@@ -13,8 +13,6 @@ type Store interface {
 	Founded(ctx context.Context, account catalog.AccountID) ([]Submission, error)
 	// The submission the flag was opened from: none for a flag opened by hand.
 	Opened(ctx context.Context, flag catalog.FlagID) ([]Submission, error)
-	// Every rejected submission whose picture the bucket still holds.
-	RejectedHeld(ctx context.Context) ([]Submission, error)
 	Save(ctx context.Context, submissions ...Submission) error
 	// Deletes a submission that still waits: ErrNotWaiting for one the operator decided, or never kept.
 	DeleteWaiting(ctx context.Context, id SubmissionID) error

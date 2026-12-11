@@ -21,7 +21,7 @@ import (
 
 type Judgements interface {
 	OfReport(ctx context.Context, report judgements.ReportID) (judgements.Judgement, error)
-	OfMessage(ctx context.Context, message messages.MessageID) (judgements.Judgement, error)
+	OfMessage(ctx context.Context, message messages.MessageID, since time.Time) (judgements.Judgement, error)
 	Save(ctx context.Context, judgement judgements.Judgement) error
 }
 
@@ -118,7 +118,7 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 	}
 
 	if report.Message != judgements.NoMessage {
-		earlier, err := u.ports.Judgements.OfMessage(ctx, report.Message)
+		earlier, err := u.ports.Judgements.OfMessage(ctx, report.Message, u.window.Since(now))
 		switch {
 		case err == nil:
 			return u.decided(ctx, judgements.Decision{Judgement: earlier.Followed(report, now)})

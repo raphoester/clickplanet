@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, other {Bắt # hộp}}",
   "mission.order.answerQuizzes": "{goal, plural, other {Trả lời đúng # câu đố}}",
   "mission.order.fortifyTiles": "{goal, plural, other {Củng cố # ô}}",
-  "mission.order.breakShields": "{goal, plural, other {Phá # khiên của {flag}}}",
+  "mission.order.breakShields": "{goal, plural, other {Phá # khiên trên các ô do {flag} nắm giữ}}",
   "mission.progress.takeFrom": "Chiếm từ {flag}",
   "mission.progress.takeIn": "Chiếm {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

@@ -72,8 +72,8 @@ type AdminServiceClient interface {
 	// kept.
 	CloseNote(context.Context, *connect.Request[v1.CloseNoteRequest]) (*connect.Response[v1.CloseNoteResponse], error)
 	// Players' reports of other players, newest first, both accounts named as the game shows them now, with any
-	// decision. reported_account_id is what InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and
-	// RemoveMessage take.
+	// decision. Never deleted by age; forgotten when either account is deleted. reported_account_id is what
+	// InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and RemoveMessage take.
 	ListReports(context.Context, *connect.Request[v1.ListReportsRequest]) (*connect.Response[v1.ListReportsResponse], error)
 	// Closes a report with what the operator did about it. A report decided again keeps the last decision. NotFound for a report no longer kept.
 	DecideReport(context.Context, *connect.Request[v1.DecideReportRequest]) (*connect.Response[v1.DecideReportResponse], error)
@@ -228,8 +228,8 @@ type AdminServiceHandler interface {
 	// kept.
 	CloseNote(context.Context, *connect.Request[v1.CloseNoteRequest]) (*connect.Response[v1.CloseNoteResponse], error)
 	// Players' reports of other players, newest first, both accounts named as the game shows them now, with any
-	// decision. reported_account_id is what InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and
-	// RemoveMessage take.
+	// decision. Never deleted by age; forgotten when either account is deleted. reported_account_id is what
+	// InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and RemoveMessage take.
 	ListReports(context.Context, *connect.Request[v1.ListReportsRequest]) (*connect.Response[v1.ListReportsResponse], error)
 	// Closes a report with what the operator did about it. A report decided again keeps the last decision. NotFound for a report no longer kept.
 	DecideReport(context.Context, *connect.Request[v1.DecideReportRequest]) (*connect.Response[v1.DecideReportResponse], error)

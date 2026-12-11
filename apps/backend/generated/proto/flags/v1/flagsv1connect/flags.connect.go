@@ -80,8 +80,7 @@ type FlagServiceClient interface {
 	// Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
 	// submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
 	// PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
-	// by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
-	// unknown one.
+	// by the operator, asked about already, or whose picture the operator deleted; NotFound for an unknown one.
 	AppealSubmission(context.Context, *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error)
 	// Sets the anthem of a flag the caller holds, open or closed, or takes it off with no anthem: the game plays it as a
 	// country's when the flag leads. Every page hears the flag again on its stream. PermissionDenied for a guest or a
@@ -238,8 +237,7 @@ type FlagServiceHandler interface {
 	// Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
 	// submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
 	// PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
-	// by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
-	// unknown one.
+	// by the operator, asked about already, or whose picture the operator deleted; NotFound for an unknown one.
 	AppealSubmission(context.Context, *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error)
 	// Sets the anthem of a flag the caller holds, open or closed, or takes it off with no anthem: the game plays it as a
 	// country's when the flag leads. Every page hears the flag again on its stream. PermissionDenied for a guest or a

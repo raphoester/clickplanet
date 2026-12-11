@@ -68,9 +68,15 @@ never imports it. The policy it applies is [Chat moderation](../../../docs/moder
 - **`GetHistory` and `React` read the same window** (`messages.Window`): the newest `historySize` within the
   retention. A parity test pins it. Two messages of the same instant can reach a stream out of `seq` order; the client
   sorts by time.
-- **Messages, reactions, announcements, removals, ended mutes and judgements are pruned after 30 days**
-  (`chat.storage.retention`, 720h): the owner's decision, since the messages hold addresses beside text. The moderation
-  history keeps its own 90 days, and a seen mark lives as long as its account.
+- **No message is deleted by age, nor a removal, a judgement or a moderation action**: they are what the judge saw and
+  did, and its evals need them. **At 30 days (`chat.storage.retention`, 720h) a message loses its sender's address and
+  user agent**, and players no longer see it: the row and its text stay. A reader of the address then finds none: a mute
+  holds the account alone.
+- **Reactions, announcements and ended mutes are still pruned at 30 days**: no judge reads them, and a kept message does
+  not need them. A seen mark lives as long as its account.
+- **A deleted account is taken off its messages** (`PlayerForgotten`): the account, the address and the user agent go,
+  the text stays. Removals and judgements name no account. The moderation history deletes the actions on the account
+  (see below).
 - **`GetHistory` is a GET (`NO_SIDE_EFFECTS`) that answers `no-store`**: it seeds what the stream then keeps current,
   so a cached answer would miss the last minutes.
 - **Chat has its own stream** (`ListenForEvents`, see [The live streams](live-streams.md)), and **sending is an RPC**,
@@ -126,25 +132,27 @@ policy's.
 ## Removals
 
 - **A removal is a row of its own** (`chat.removals`), never a delete or a flag on the message: the message stays as
-  evidence until the retention.
+  evidence.
 - **A removed message keeps its place and author, and loses its text and reactions**, in the history and in every
   quote of it. The text never leaves the server again but to the operator (`GetMessage`, `ListMessages`).
 - **Nobody acts on a removed message**: a reaction or a reply to it is `NotFound`.
 - **Every open stream is told** (`message_removed`). A client that missed it shows the message until its next load.
+- **The operator's reads (`GetMessage`, `ListMessages`) read every message, however old**; only the players' are held
+  to the last 30 days. `RemoveMessage` still refuses a message past the 30 days: no player is shown it.
 - **`ListMessages` names authors on the server** (`author_name`): the backoffice and the connector cannot compose
   names. With an `account_id` it lists that account's messages alone; an id that is not a UUID is `InvalidArgument`,
   since read as everyone it would show other people's messages as the account's.
 
 ## The moderation history
 
-**Every mute, unmute and removal is kept per account, with its reason and who made it, for 90 days**
-(`chat.moderation`, `chat.storage.moderationRetention`), past the chat's 30. The judge and the daily audit count the
-steps from it, and the operator audits Claude by it.
+**Every mute, unmute and removal is kept per account, with its reason and who made it, and never deleted by age**
+(`chat.moderation`). The judge counts the steps from its last 7 days, the daily audit reads it, and the operator audits
+Claude by it.
 
 - **It is written in the action's transaction**: never an action without its record, nor a record without its action.
 - **A removal keeps a copy of what the message said** (its text or GIF address, never the sender's address), on purpose
-  (the owner, 2026-11-06): a reason cannot be checked once the message is pruned, and Claude removes on its own. The
-  copy is personal data, so the privacy page lists it.
+  (the owner, 2026-11-06): Claude removes on its own, and the history reads alone. The copy is personal data, so the
+  privacy page lists it.
 - **Who acted is what the admin gate admitted**: the operator's account and the connected app (`Claude`). **The judge
   is no operator and a client of its own, `Claude judge`**, so the history tells it from the operator's calls. A call on
   the console listener is kept with nobody.
@@ -180,8 +188,9 @@ and the only one that costs money, so only a report reaches the model.
 - **Support tells each report (`PlayerReported`); the chat closes it with support's `DecideReport` command.** Support
   is upstream and never names the chat.
 - **The cheap reads come first and the model last**, each a way out: a report judged already; a cheating report or a
-  name's, left open for the antibot and the operator; a message judged already (many reports of one message are one
-  judgement); the conversation; the operator's own account, never acted on; the last 7 days of history; the hourly cap.
+  name's, left open for the antibot and the operator; a message judged in the last 30 days (many reports of one message
+  are one judgement; an older one is past what players see, and is dismissed); the conversation; the operator's own
+  account, never acted on; the last 7 days of history; the hourly cap.
 - **The model says what was said; the code says what it costs** (`judgements.Decide`, `Slate`). The model answers a
   category, whether it is severe, the message ids and a few words, held to a schema by structured outputs. The code
   counts the offence from the history's reasons (`offence N (chat|gifs)`) and picks the step. Child safety, self-harm,
@@ -204,8 +213,8 @@ and the only one that costs money, so only a report reaches the model.
   rename or a deletion shows on quotes too.
 - **One level**: a reply to a reply quotes the reply alone.
 - **Only a message in the window can be answered** (the rule `React` has), and **a reply stays in its room**.
-- **The history quotes a message newer ones pushed out of the window**: the quote is bounded by the retention, not the
-  window. Once the message is pruned, the reply reads as a plain message.
+- **The history quotes a message newer ones pushed out of the window**: the quote is bounded by the 30 days, not the
+  window. Past them, the reply reads as a plain message.
 - **The server sends the whole text; the client cuts it.**
 
 ## Reactions

@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Поймайте один ящик} few {Поймайте # ящика} many {Поймайте # ящиков} other {Поймайте # ящика}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Ответьте верно на один квиз} few {Ответьте верно на # квиза} many {Ответьте верно на # квизов} other {Ответьте верно на # квиза}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Укрепите одну клетку} few {Укрепите # клетки} many {Укрепите # клеток} other {Укрепите # клетки}}",
-  "mission.order.breakShields": "{goal, plural, one {Сбейте один щит у {flag}} few {Сбейте # щита у {flag}} many {Сбейте # щитов у {flag}} other {Сбейте # щита у {flag}}}",
+  "mission.order.breakShields": "{goal, plural, one {Сбейте щит на клетке, которую держит {flag}} few {Сбейте # щита на клетках, которые держит {flag}} many {Сбейте # щитов на клетках, которые держит {flag}} other {Сбейте # щита на клетках, которые держит {flag}}}",
   "mission.progress.takeFrom": "Захватите у {flag}",
   "mission.progress.takeIn": "Захватите {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

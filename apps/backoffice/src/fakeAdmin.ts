@@ -305,6 +305,8 @@ import {
     RenameFlagResponse,
     ReopenSubmissionRequest,
     ReopenSubmissionResponse,
+    DeleteRejectedPictureRequest,
+    DeleteRejectedPictureResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
 import {Credit, CreditSource} from "./gen/grpc/flags/v1/credits_pb.ts"
 import {
@@ -1234,6 +1236,20 @@ export class FakeFlags implements FlagsAdmin {
         })
         const answer = this.admin.answer("reopenSubmission", request, new ReopenSubmissionResponse({submission: reopened}))
         if (!this.admin.refusals.has("reopenSubmission")) this.keep(reopened)
+        return answer
+    }
+
+    // For good, one rejected picture at a time: the submission stays.
+    deleteRejectedPicture(request: PartialMessage<DeleteRejectedPictureRequest>): Promise<DeleteRejectedPictureResponse> {
+        const submission = this.submissions.find(each => each.id === request.submissionId)
+        if (submission === undefined) return this.refused("deleteRejectedPicture", request, "no such submission", Code.NotFound)
+        const why = submission.state !== SubmissionState.REJECTED ? "only a rejected submission is looked at again"
+            : submission.picture === undefined ? "the rejected picture was deleted: nothing is left to look at again"
+                : undefined
+        if (why !== undefined) return this.refused("deleteRejectedPicture", request, why, Code.FailedPrecondition)
+        const deleted = new KeptSubmission({...submission, picture: undefined})
+        const answer = this.admin.answer("deleteRejectedPicture", request, new DeleteRejectedPictureResponse({submission: deleted}))
+        if (!this.admin.refusals.has("deleteRejectedPicture")) this.keep(deleted)
         return answer
     }
 

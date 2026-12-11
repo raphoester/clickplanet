@@ -107,7 +107,7 @@ func (u *UseCase) callerOf(ctx context.Context, in In) (mutes.Caller, error) {
 		return mutes.CallerOf(in.Account, mutes.NoScope), nil
 	}
 	ip, err := u.addresses.LatestAddress(ctx, in.Account)
-	if err != nil && !errors.Is(err, messages.ErrNoMessage) {
+	if err != nil && !errors.Is(err, messages.ErrNoAddress) {
 		return mutes.Caller{}, fmt.Errorf("failed to read where the account posts from: %w", err)
 	}
 	return mutes.NewCaller(in.Account, ip), nil

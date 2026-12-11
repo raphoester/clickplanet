@@ -134,9 +134,8 @@ chat:
     password: ""
   storage:
     historySize: 200
+    # How long a message is shown and keeps its sender's address. The message itself is never deleted.
     retention: 720h
-    # What an operator did to an account (ListModeration) outlives the messages it was about.
-    moderationRetention: 2160h
     pruneInterval: 1h
     subscriberBuffer: 256
   service:

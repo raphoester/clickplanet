@@ -12,11 +12,11 @@ export type Actor = {kind: "app", name: string} | {kind: "operator", accountId: 
 // One line of an account's moderation history: what was done, why, and by whom.
 export type Moderated = {
     id: string, at: Date, what: string, reason: string, by: Actor,
-    // What a removed message said, kept with its removal past the chat's retention, or its GIF's address.
+    // What a removed message said, copied with its removal, or its GIF's address.
     said?: {text: string} | {gifUrl: string},
 }
 
-// The history keeps 90 days; the server answers 500 at most.
+// The server answers 500 at most.
 export const HISTORY_LIMIT = 500
 
 // The chat's mutes, unmutes and removals and the player module's renames of one account, newest first.

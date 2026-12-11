@@ -99,6 +99,8 @@ The operator writes to a player first about a flag submission (to ask more, or t
   name could land on the wrong player. Nothing checks that the account exists.
 - **A report is forgotten, where a note is anonymized.** It names two accounts and its text is about the second one, so
   blanking one account would leave a text about a player.
+- **A report is never deleted by age**, only forgotten with either account: the chat judge's evals need what it was
+  asked. Notes and letters still use `support.retention` (90 days); reports do not read it.
 - **No report of oneself.**
 - **One account reports one player once a UTC day, decided in `NewReport`.** The database holds no part of the rule, so
   two reports sent at the very same moment can both be kept. Accepted: a report does nothing by itself.

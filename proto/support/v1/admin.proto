@@ -26,8 +26,8 @@ service AdminService {
   rpc CloseNote(CloseNoteRequest) returns (CloseNoteResponse);
 
   // Players' reports of other players, newest first, both accounts named as the game shows them now, with any
-  // decision. reported_account_id is what InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and
-  // RemoveMessage take.
+  // decision. Never deleted by age; forgotten when either account is deleted. reported_account_id is what
+  // InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and RemoveMessage take.
   rpc ListReports(ListReportsRequest) returns (ListReportsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, other {抓住 # 个宝箱}}",
   "mission.order.answerQuizzes": "{goal, plural, other {答对 # 道题}}",
   "mission.order.fortifyTiles": "{goal, plural, other {加固 # 个格子}}",
-  "mission.order.breakShields": "{goal, plural, other {打破{flag}的 # 个护盾}}",
+  "mission.order.breakShields": "{goal, plural, other {打破{flag}占领的格子上的 # 个护盾}}",
   "mission.progress.takeFrom": "从{flag}占领",
   "mission.progress.takeIn": "{where}占领",
   "mission.progress.takeFromIn": "{flag}{where}",

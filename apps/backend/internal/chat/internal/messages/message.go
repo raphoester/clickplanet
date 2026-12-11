@@ -94,7 +94,7 @@ func (m Message) Answering(answered Message) (Message, error) {
 
 var (
 	ErrInvalidMessage = errors.New("invalid chat message")
-	ErrNoMessage      = errors.New("the account sent no message")
+	ErrNoAddress      = errors.New("no address is kept of what the account sent")
 	ErrNotKept        = errors.New("no message kept under this id")
 	ErrNotShown       = errors.New("the message is not shown")
 )
@@ -103,8 +103,12 @@ type Storage interface {
 	Append(ctx context.Context, record Record) error
 	// Among the newest of its own room.
 	Message(ctx context.Context, id MessageID, since time.Time, limit int) (Message, error)
+	// Of its latest message that still holds one. ErrNoAddress.
 	LatestAddress(ctx context.Context, account AccountID) (string, error)
-	DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error)
+	// Blanks the address and the user agent of the messages sent before cutoff: their text stays.
+	ForgetAddressesBefore(ctx context.Context, cutoff time.Time) (int64, error)
+	// Takes the account, its addresses and user agents off its messages: their text stays.
+	Forget(ctx context.Context, account AccountID) error
 }
 
 type Window struct {
