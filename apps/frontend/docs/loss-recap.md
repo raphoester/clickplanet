@@ -4,8 +4,9 @@
 took the most, and Strike back, which flies the camera there. Why: on a day a core player's flag loses 20% of its land
 or more, 30-39% of them quit, against 12-15% on a flat day, and the game showed nothing of it.
 
-- **The page keeps when it was last seen**, with the flag played, in local storage (`clickplanet-last-seen`): every 30
-  seconds while visible, when hidden and when closed.
+- **The account keeps when it was last seen**, with the flag played: a `flagPlayed` [guide](guides.md) mark, keyed
+  by the flag, at most every 5 minutes while visible, and when hidden and when closed. The newest mark of any browser
+  counts. The page asks nothing until the marks are known.
 - **A return is a load, or a tab shown again, 10 minutes or more after that** (`AWAY_MS`): a look at another app is
   none. A first visit asks nothing.
 - **The page writes the time now as soon as it asks**, so one stay away is told once.

@@ -43,7 +43,7 @@ as no season.
 - **A day's reveal plays from the gamemaster's debrief**: the stream carries the last moment scoring scored (a day, a
   battle or a season), in the game's words and with its ids, and the page reads the numbers from scoring by those ids.
 - **It plays for a round that ended less than 6 hours before the page opened, or that closes while the page is open,
-  once per browser.** Only the last screen's key is kept (`clickplanet-round-seen`). A battle's debrief and a season's
+  once per account.** Each screen's key is a `round` [guide](guides.md) mark. A battle's debrief and a season's
   results of one Final Battle share their keys, so nothing plays twice.
 - **The season's results are the reveal's table and champion, with no podium**, after the Final Battle's debrief (see
   [Battles](battle.md#the-debrief)). A season that ends with a day still plays the podium.

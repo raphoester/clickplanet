@@ -20,6 +20,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
+	"github.com/raphoester/clickplanet.lol-backend/internal/guides"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet"
@@ -52,10 +53,12 @@ type Config struct {
 	Announcements announcements.Config
 	Player        player.Config
 	Progression   progression.Config
-	Scoring       scoring.Config
-	Gamemaster    gamemaster.Config
-	Missions      missions.Config
-	FlagMissions  flagmissions.Config
+	// What each account was shown of the game's guides and notices, on every browser it played on.
+	Guides       guides.Config
+	Scoring      scoring.Config
+	Gamemaster   gamemaster.Config
+	Missions     missions.Config
+	FlagMissions flagmissions.Config
 	// The boxes each caller is offered.
 	Boxes boxes.Config
 	// What a box, a right answer and a sign-in grant.
@@ -130,6 +133,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 		announcements.NewModule(config.Announcements),
 		player.NewModule(config.Player),
 		progression.NewModule(config.Progression),
+		guides.NewModule(config.Guides),
 		scoring.NewModule(config.Scoring),
 		gamemaster.NewModule(config.Gamemaster),
 		missions.NewModule(config.Missions),
@@ -165,6 +169,7 @@ func (c Config) Validate() error {
 		c.Shop.Validate(),
 		c.Player.Validate(),
 		c.Progression.Validate(),
+		c.Guides.Validate(),
 		c.Scoring.Validate(),
 		c.Gamemaster.Validate(),
 		c.Missions.Validate(),

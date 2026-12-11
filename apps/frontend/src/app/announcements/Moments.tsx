@@ -39,8 +39,9 @@ import {useMomentsAcrossTabs} from "./useMomentsAcrossTabs.ts"
 
 export type MomentsProps = {
     shown: boolean
-    // A first visit, which plays its clicks before a battle's teaser.
-    guided: boolean
+    // A first visit, which plays its clicks before a battle's teaser. Unknown until the account's takes are read: the
+    // page then holds what a first visit holds back.
+    guided: boolean | undefined
     listenForClicks: ListenForClicks
     clips: ClipsBackend
     clipsAccount?: string
@@ -75,11 +76,12 @@ export default function Moments(props: MomentsProps) {
     const seenBattle = useSeenBattle(battle)
     const reveal = useRoundReveal(closed, seenBattle)
     const battleReveal = useBattleReveal(battle, closed)
-    const battleTeaser = useBattleTeaser(nextBattleOf(battles, now), now, props.guided, props.listenForClicks)
+    const held = props.guided !== false
+    const battleTeaser = useBattleTeaser(nextBattleOf(battles, now), now, held, props.listenForClicks)
     const clipNotice = useClipNotice(props.clips, props.clipsAccount)
     const worldGrew = useWorldGrew(props.board, props.guided)
     const streak = useStreakMoment(props.streak)
-    const scene = {guided: props.guided, battlePlays: battle !== undefined}
+    const scene = {guided: held, battlePlays: battle !== undefined}
     const sale = useSaleNudge(scene, now)
     const saleRuns = useShop((store) => store.sale !== undefined)
     const asks = useAsk({...scene, saleRuns}, battleTeaser.teased, now)

@@ -13,10 +13,25 @@ import {
     pointOfPin,
     shownOf,
     Submission,
+    Decided,
+    Told,
+    toldMarksOf,
+    toldOf,
     untold,
-    withTold,
 } from "./flagSubmissions.ts"
 import {FlagCatalog} from "./flags.ts"
+import {Marks, NO_MARKS, withMarks} from "./guides.ts"
+
+// The account's marks behind a Told, kept so the next marks come after them.
+const marksOf = new WeakMap<Told, Marks>()
+let clock = 0
+
+function withTold(told: Told, fresh: readonly Decided[]): Told {
+    const marks = withMarks(marksOf.get(told) ?? NO_MARKS, toldMarksOf(fresh).map((key) => ({guide: "flagSubmission" as const, key, at: ++clock})))
+    const next = toldOf(marks)
+    marksOf.set(next, marks)
+    return next
+}
 
 const submission = (id: string, changes: Partial<Submission> = {}): Submission => ({
     id, name: "Bavaria", flag: "", state: "waiting", submittedAt: 1, decidedAt: 1, paid: false, ...changes,
@@ -129,6 +144,13 @@ describe("the account's submissions", () => {
 
         const toldOpened = withTold(told, untold(opened, told, catalogOf(false), held))
         expect(untold(opened, toldOpened, catalogOf(true), held).map(({id, state}) => [id, state])).toEqual([["b", "closed"]])
+    })
+
+    it("read the state marked last for each decision", () => {
+        const marks = withMarks(NO_MARKS, ["a=closed", "a=approved", "b/appeal=rejected", "b=lost", "=approved", "c"]
+            .map((key, at) => ({guide: "flagSubmission" as const, key, at})))
+
+        expect(toldOf(marks)).toEqual({a: "approved", "b/appeal": "rejected"})
     })
 
     it("tell nothing of a flag another player claimed since", () => {

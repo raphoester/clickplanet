@@ -2,7 +2,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render} from "@testing-library/react"
 import {ClosedRound} from "../../backends/standings.ts"
-import {Battle, BATTLE_SEEN_STORAGE_KEY} from "../../domain/battle.ts"
+import {Battle} from "../../domain/battle.ts"
+import {NO_MARKS, withMarks} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {DAY_BRIEF_WAIT_MS} from "../../domain/battleBrief.ts"
 import {BattleRevealState, useBattleReveal} from "./useBattleReveal.ts"
 
@@ -24,29 +26,36 @@ function Harness({battle, closed}: {battle?: Battle, closed: ClosedRound | undef
 }
 
 beforeEach(() => {
-    window.localStorage.clear()
+    useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
 })
 
 afterEach(() => {
     cleanup()
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     vi.useRealTimers()
 })
 
 describe("useBattleReveal", () => {
-    it("announces a battle once per browser", () => {
+    it("announces a battle once per account", () => {
         const {rerender} = render(<Harness battle={battle} closed={read}/>)
         expect(latest.battle).toEqual(battle)
 
         act(() => latest.dismiss())
         expect(latest.battle).toBeUndefined()
-        expect(window.localStorage.getItem(BATTLE_SEEN_STORAGE_KEY)).toBe("entry-1")
+        expect(useGuides.getState().unsent).toEqual([expect.objectContaining({guide: "battle", key: "entry-1"})])
 
         rerender(<Harness battle={later} closed={read}/>)
         expect(latest.battle).toEqual(later)
     })
 
-    it("remembers across a reload", () => {
-        window.localStorage.setItem(BATTLE_SEEN_STORAGE_KEY, "entry-1")
+    it("remembers what another browser of the account announced", () => {
+        useGuides.setState({marks: withMarks(NO_MARKS, [{guide: "battle", key: "entry-1", at: 1}])})
+        render(<Harness battle={battle} closed={read}/>)
+        expect(latest.battle).toBeUndefined()
+    })
+
+    it("announces nothing before the account's marks are known", () => {
+        useGuides.setState({known: false})
         render(<Harness battle={battle} closed={read}/>)
         expect(latest.battle).toBeUndefined()
     })

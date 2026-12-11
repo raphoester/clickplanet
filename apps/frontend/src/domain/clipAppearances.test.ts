@@ -6,7 +6,7 @@ import {
     appearanceToShow,
     parseShownClips,
     readDue,
-    shownAfter,
+    shownWith,
     watchLinksOf,
 } from "./clipAppearances.ts"
 
@@ -54,38 +54,23 @@ describe("appearanceToShow", () => {
         const older = appearance("post-1", 1_000)
         const newer = appearance("post-2", 2_000)
 
-        expect(appearanceToShow([older, newer], [])).toBe(newer)
-        expect(appearanceToShow([newer, older], ["post-2"])).toBe(older)
+        expect(appearanceToShow([older, newer], new Set())).toBe(newer)
+        expect(appearanceToShow([newer, older], new Set(["post-2"]))).toBe(older)
     })
 
     it("shows nothing once every clip was shown", () => {
-        expect(appearanceToShow([appearance("post-1", 1_000)], ["post-1"])).toBeUndefined()
-        expect(appearanceToShow([], [])).toBeUndefined()
+        expect(appearanceToShow([appearance("post-1", 1_000)], new Set(["post-1"]))).toBeUndefined()
+        expect(appearanceToShow([], new Set())).toBeUndefined()
     })
 
     it("skips a clip with nothing to watch", () => {
-        expect(appearanceToShow([appearance("post-1", 1_000, [])], [])).toBeUndefined()
+        expect(appearanceToShow([appearance("post-1", 1_000, [])], new Set())).toBeUndefined()
     })
 })
 
-describe("shownAfter", () => {
-    it("keeps every clip of the read, then the ones shown before", () => {
-        expect(shownAfter(["post-1"], [appearance("post-3", 3), appearance("post-2", 2), appearance("post-3", 3)]))
-            .toEqual(["post-3", "post-2", "post-1"])
-    })
-
-    it("keeps a clip once", () => {
-        expect(shownAfter(["post-2", "post-1"], [appearance("post-2", 2)])).toEqual(["post-2", "post-1"])
-    })
-
-    it("keeps no more than fifty", () => {
-        const shown = Array.from({length: 50}, (_, i) => `old-${i}`)
-
-        const kept = shownAfter(shown, [appearance("post-new", 1)])
-
-        expect(kept).toHaveLength(50)
-        expect(kept[0]).toBe("post-new")
-        expect(kept).not.toContain("old-49")
+describe("shownWith", () => {
+    it("is every clip of the read, once", () => {
+        expect(shownWith([appearance("post-3", 3), appearance("post-2", 2), appearance("post-3", 3)])).toEqual(["post-3", "post-2"])
     })
 })
 

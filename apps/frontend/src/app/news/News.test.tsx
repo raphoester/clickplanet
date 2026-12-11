@@ -8,6 +8,8 @@ import {Fortified} from "../../domain/fortify.ts"
 import {Moved} from "../../domain/missionProgress.ts"
 import {Countries} from "../../domain/countries.ts"
 import {useCountry} from "../countryStore.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import {marked, NO_MARKS} from "../../domain/guides.ts"
 
 const DROP: BombDrop = {tile: 12, point: {x: 0, y: 0, z: 1}, countryId: "fr", radius: 0.03, cleared: [12, 13], struck: [], version: {epoch: 1, seq: 4}}
 const CORSICA: Fortified = {fortification: {province: 257, countryId: "bg", tile: 107526, version: {epoch: 1, seq: 9}}, name: "Corsica", tiles: 16, news: true}
@@ -19,13 +21,16 @@ function news(progress?: Moved) {
 }
 
 describe("News", () => {
-    beforeEach(() => vi.useFakeTimers())
+    beforeEach(() => {
+        vi.useFakeTimers()
+        useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
+    })
     afterEach(() => {
         cleanup()
         vi.useRealTimers()
         useNews.setState(useNews.getInitialState(), true)
         useCountry.setState(useCountry.getInitialState(), true)
-        window.localStorage.clear()
+        useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     })
 
     it("shows the mission's progress only while no news is told", () => {
@@ -40,7 +45,7 @@ describe("News", () => {
         expect(screen.getByRole("status").textContent).toContain("France is under attack")
     })
 
-    it("brings the card on fortify after the wave, until this browser has read it once", () => {
+    it("brings the card on fortify after the wave, until the account has read it once", () => {
         news()
 
         act(() => useNews.getState().tellFortified(CORSICA))
@@ -50,6 +55,7 @@ describe("News", () => {
         act(() => void vi.advanceTimersByTime(1))
         fireEvent.click(screen.getByRole("button", {name: "Got it"}))
         expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        expect(marked(useGuides.getState().marks, "fortify", "seen")).toBe(true)
 
         act(() => useNews.getState().tellFortified({...CORSICA}))
         act(() => void vi.advanceTimersByTime(FORTIFY_CARD_DELAY_MS))

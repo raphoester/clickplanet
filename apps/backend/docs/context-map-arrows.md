@@ -61,6 +61,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `gamemaster → planet` | event (Redis Streams) | `ArenaFinished` |
 | `gamemaster → quizzes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → scoring` | call (sync Connect) | `InternalService/CloseBook`, `InternalService/CloseRound`, `InternalService/OpenBook`, `InternalService/OpenRound` |
+| `guides → player` | event (Redis Streams) | `PlayerForgotten` |
 | `mcp → auth` | call (sync Connect) | `InternalService/GetTokenOperator` |
 | `missions → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `missions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |

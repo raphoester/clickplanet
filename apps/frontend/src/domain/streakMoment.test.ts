@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {StreakRead, streakClosed, streakKept, streakMomentKeyOf, streakMomentOf, streakShownOf} from "./streakMoment.ts"
+import {StreakRead, streakClosed, streakKept, streakMarksOf, streakMomentKeyOf, streakMomentOf, streakShownOf} from "./streakMoment.ts"
+import {NO_MARKS, withMarks} from "./guides.ts"
 
 const ana = "0d6a2f4e-1111-4c3b-9a55-6b0f1c2d3e4f"
 const bo = "7e1c9b2a-2222-4d8e-8f10-1a2b3c4d5e6f"
@@ -109,29 +110,27 @@ describe("streakClosed", () => {
 })
 
 describe("streakShownOf", () => {
-    it("reads what the browser kept", () => {
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: 4}))).toEqual({accountId: ana, streak: 4})
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: 0}))).toEqual({accountId: ana, streak: 0})
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: 4, frozen: "2026-12-01"})))
-            .toEqual({accountId: ana, streak: 4, frozen: "2026-12-01"})
+    const marks = (...given: [string, string, number][]) =>
+        withMarks(NO_MARKS, given.map(([guide, key, at]) => ({guide: guide as "streak" | "streakFreeze", key, at})))
+
+    it("reads the streak marked last and the latest day frozen, whichever browser marked them", () => {
+        expect(streakShownOf(marks(["streak", "4", 1]), ana)).toEqual({accountId: ana, streak: 4})
+        expect(streakShownOf(marks(["streak", "4", 1], ["streak", "0", 2]), ana)).toEqual({accountId: ana, streak: 0})
+        expect(streakShownOf(marks(["streak", "5", 2], ["streak", "4", 1], ["streakFreeze", "2026-12-01", 1], ["streakFreeze", "2026-11-20", 3]), ana))
+            .toEqual({accountId: ana, streak: 5, frozen: "2026-12-01"})
     })
 
-    it("reads a last day frozen that is not a day as none", () => {
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: 4, frozen: 3}))).toEqual({accountId: ana, streak: 4})
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: 4, frozen: ""}))).toEqual({accountId: ana, streak: 4})
+    it("reads nothing marked, or a streak that is not a count, as a first visit", () => {
+        expect(streakShownOf(NO_MARKS, ana)).toBeUndefined()
+        expect(streakShownOf(marks(["streakFreeze", "2026-12-01", 1]), ana)).toBeUndefined()
+        expect(streakShownOf(marks(["streak", "-1", 1]), ana)).toBeUndefined()
+        expect(streakShownOf(marks(["streak", "2.5", 1]), ana)).toBeUndefined()
     })
 
-    it("reads nothing kept, or anything else, as a first visit", () => {
-        expect(streakShownOf(null)).toBeUndefined()
-        expect(streakShownOf("")).toBeUndefined()
-        expect(streakShownOf("{")).toBeUndefined()
-        expect(streakShownOf("4")).toBeUndefined()
-        expect(streakShownOf("null")).toBeUndefined()
-        expect(streakShownOf(JSON.stringify({accountId: "", streak: 4}))).toBeUndefined()
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: "4"}))).toBeUndefined()
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: -1}))).toBeUndefined()
-        expect(streakShownOf(JSON.stringify({accountId: ana, streak: 2.5}))).toBeUndefined()
-        expect(streakShownOf(JSON.stringify({streak: 4}))).toBeUndefined()
+    it("reads back the marks that keep a streak shown", () => {
+        const shown = {accountId: ana, streak: 4, frozen: "2026-12-01"}
+
+        expect(streakShownOf(marks(...streakMarksOf(shown).map(([guide, key]): [string, string, number] => [guide, key, 1])), ana)).toEqual(shown)
     })
 })
 

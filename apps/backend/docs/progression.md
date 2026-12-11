@@ -31,6 +31,9 @@ tables.**
 - **`WearTitle` takes the click token (`Attested`); the caller's reads take the identity token (`Identified`).** A
   title worn changes what the other players see; a read shows only the caller's own.
 - **`GetBadges` and the public `GetProgress` need no token**: names and badges are public.
+- **`GetStats` is the caller's own stats, a guest's too, and never cached.** The public `GetProgress` hides a guest and
+  is cached for 10 s, so it cannot tell the page whether its player is a newcomer. The page reads `tiles_taken` here
+  to decide its first-visit guide ([guides](guides.md)).
 - **The operator's `GetProgress` answers zeros for an account it keeps nothing of, never `NotFound`.** Whether an
   account exists is player's to say.
 
