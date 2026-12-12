@@ -199,7 +199,7 @@ export function ShopFunnel({client}: {client: Pick<ShopAdmin, "getJourneyFunnel"
             <h2 className="list-title">Shop funnel</h2>
             <button type="button" className="button" onClick={retry} disabled={call.state === "loading"}>Refresh</button>
         </div>
-        {import.meta.env.MODE === "demo" && <p className="commerce-warning">Demo mode has no journey measurements.</p>}
+        {import.meta.env.MODE === "demo" && <p className="commerce-warning">Demo data. Only the unfiltered 7-day view has simulated figures.</p>}
         <FiltersForm apply={setFilters}/>
         {call.state === "loading" && <p role="status">Reading shop reports…</p>}
         {call.state === "failed" && <FailureNotice failure={call} onRetry={retry}/>}

@@ -15,7 +15,8 @@ Open **How counts work** for the treatment of renewals, repeat buyers and revers
 
 **Show recent funnel** opens a separate view of today or the last 7 or 14 UTC days. The selected complete month
 stays open underneath. Apply filters to read another segment. Refresh keeps the applied filters. The first observed
-report helps identify partial coverage. Demo mode has no browser measurements. An experiment filter without
+report helps identify partial coverage. Demo mode simulates only the unfiltered 7-day window. Its sample
+includes unclassified payments to show why the two active-account ratios can be unavailable. An experiment filter without
 observations cannot establish whether the arm was assigned or what its conversion rate was.
 
 Each browser step counts its own distinct accounts and received reports. Sign-in returns can cross accounts in a

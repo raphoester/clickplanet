@@ -102,7 +102,7 @@ import {
     ReportDecision,
 } from "../gen/grpc/support/v1/admin_pb.ts"
 import {PageContext, ReportReason} from "../gen/grpc/support/v1/support_pb.ts"
-import {GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {GetCommerceReportResponse, GetJourneyFunnelRequest, GetJourneyFunnelResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
 import {lastMonth} from "../commerce/figures.ts"
 import {FakeAdmin, keptSubmission, soldFlag} from "../fakeAdmin.ts"
 import {
@@ -185,7 +185,7 @@ export class DemoAdmin extends FakeAdmin {
     constructor() {
         super()
         this.commerce.set(lastMonth(new Date()), new GetCommerceReportResponse({
-            payers: 8, repeatBuyers: 3, excluded: {},
+            payers: 8, repeatBuyers: 3, excluded: {test: 3, unknown: 2},
             currencies: [
                 {currency: "eur", charges: 9, oneOffs: 4, firstInvoices: 2, renewalsByOrder: 1, unclassifiedInvoices: 2,
                     gross: 6600n, reversals: 1, reversedAmount: 400n, inputs: {
@@ -489,6 +489,25 @@ export class DemoAdmin extends FakeAdmin {
             videoId: `demo-video-${n + 1}`, name, caption, contentType: "video/mp4",
             sizeBytes: BigInt(Math.round(mb * 1024 * 1024)), keptAt: at(NOW - hours * HOUR),
             viewUrl: `/demo/${name}.mp4`, downloadUrl: `/demo/${name}.mp4`,
+        }))
+    }
+
+    override getJourneyFunnel(request: PartialMessage<GetJourneyFunnelRequest>): Promise<GetJourneyFunnelResponse> {
+        const all = new GetJourneyFunnelRequest({days: 7})
+        if (!GetJourneyFunnelRequest.equals(new GetJourneyFunnelRequest(request), all)) return super.getJourneyFunnel(request)
+        const start = new Date(NOW - 6 * 24 * HOUR).setUTCHours(0, 0, 0, 0)
+        return this.answer("getJourneyFunnel", request, new GetJourneyFunnelResponse({
+            since: at(start), until: at(NOW), firstReport: at(start + HOUR),
+            steps: [
+                {event: "eligible", accounts: 16, interactions: 27}, {event: "exposure", accounts: 15, interactions: 21},
+                {event: "visit", accounts: 11, interactions: 18}, {event: "intent", accounts: 6, interactions: 10},
+                {event: "checkout", accounts: 4, interactions: 5},
+            ],
+            sales: {
+                created: 5, outcomes: {knownBuyers: 4, paid: 2, pending: 1, unknown: 2},
+                payments: 3, payers: 2, repeatPayers: 1, excluded: {test: 1, unknown: 1},
+                active: {accounts: 16, payers: 2, grossEurCents: 1800n},
+            },
         }))
     }
 
