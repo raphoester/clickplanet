@@ -52,12 +52,14 @@ export type ClickJuiceOptions = {
     reducedMotion: () => boolean
     colours: (flag: string) => Promise<readonly Colour[]>
     number: (count: number) => string
+    // Replace the particles of a take for up to 500 ms. Return nothing for the ordinary flag puff.
+    takeEffect?: (streak: number) => Element | undefined
     now?: () => number
 }
 
-export function createClickJuice(container: HTMLElement, {reducedMotion, colours: read, number, now = () => performance.now()}: ClickJuiceOptions): ClickJuice {
+export function createClickJuice(container: HTMLElement, {reducedMotion, colours: read, number, takeEffect, now = () => performance.now()}: ClickJuiceOptions): ClickJuice {
     const streak = new ClickStreak(now)
-    const puffs: {element: HTMLElement, position: THREE.Vector3}[] = []
+    const puffs: {element: HTMLElement, position: THREE.Vector3, timer: ReturnType<typeof setTimeout>}[] = []
     const projected = new THREE.Vector3()
     const facing = new THREE.Vector3()
     const colours = new Map<string, readonly string[]>()
@@ -77,7 +79,10 @@ export function createClickJuice(container: HTMLElement, {reducedMotion, colours
     const remove = (puff: HTMLElement) => {
         puff.remove()
         const index = puffs.findIndex(({element}) => element === puff)
-        if (index >= 0) puffs.splice(index, 1)
+        if (index >= 0) {
+            clearTimeout(puffs[index].timer)
+            puffs.splice(index, 1)
+        }
     }
 
     // Where a point of the globe is on the screen, or hidden when it is off the screen or on the far side.
@@ -89,14 +94,7 @@ export function createClickJuice(container: HTMLElement, {reducedMotion, colours
         element.style.top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
     }
 
-    const puff = (position: THREE.Vector3, camera: THREE.Camera, shades: readonly string[], burst: Burst) => {
-        if (offScreen(projected.copy(position).project(camera))) return
-        if (puffs.length >= MAX_PUFFS) remove(puffs[0].element)
-
-        const puff = document.createElement("div")
-        puff.className = burst.className
-        puff.setAttribute("aria-hidden", "true")
-        place(puff, position, camera)
+    const particles = (puff: HTMLElement, shades: readonly string[], burst: Burst) => {
         const turn = Math.random() * Math.PI * 2
         for (let i = 0; i < burst.particles; i++) {
             const particle = document.createElement("span")
@@ -108,10 +106,27 @@ export function createClickJuice(container: HTMLElement, {reducedMotion, colours
             if (shades.length > 0) particle.style.setProperty("--puff-colour", shades[i % shades.length])
             puff.append(particle)
         }
-        puff.lastElementChild?.addEventListener("animationend", () => remove(puff), {once: true})
-        setTimeout(() => remove(puff), burst.lasts)
+    }
+
+    const puff = (position: THREE.Vector3, camera: THREE.Camera, burst: Burst, count: number, flag?: string) => {
+        if (offScreen(projected.copy(position).project(camera))) return
+        if (puffs.length >= MAX_PUFFS) remove(puffs[0].element)
+
+        const puff = document.createElement("div")
+        puff.className = burst.className
+        puff.setAttribute("aria-hidden", "true")
+        place(puff, position, camera)
+        const effect = flag === undefined ? undefined : takeEffect?.(count)
+        if (effect) puff.append(effect)
+        else particles(puff, flag === undefined ? STEEL : coloursOf(flag), burst)
+        const last = puff.lastElementChild
+        last?.addEventListener("animationend", (event) => {
+            // Pieces of a custom effect can finish before the whole puff fades.
+            if (event.target === last) remove(puff)
+        })
+        const timer = setTimeout(() => remove(puff), burst.lasts)
         container.append(puff)
-        puffs.push({element: puff, position: position.clone()})
+        puffs.push({element: puff, position: position.clone(), timer})
     }
 
     const fade = () => counter?.outer.classList.add("click-streak--gone")
@@ -142,9 +157,9 @@ export function createClickJuice(container: HTMLElement, {reducedMotion, colours
         }
     }
 
-    const count = (position: THREE.Vector3, camera: THREE.Camera, shades: readonly string[], burst: Burst) => {
+    const count = (position: THREE.Vector3, camera: THREE.Camera, burst: Burst, flag?: string) => {
         const count = streak.take()
-        if (!reducedMotion()) puff(position, camera, shades, burst)
+        if (!reducedMotion()) puff(position, camera, burst, count, flag)
         if (shownStreak(count)) show(count, position, camera)
         clearTimeout(breaking)
         breaking = setTimeout(fade, STREAK_BREAK_MS)
@@ -153,11 +168,11 @@ export function createClickJuice(container: HTMLElement, {reducedMotion, colours
 
     return {
         take(position, camera, flag) {
-            return count(position, camera, coloursOf(flag), PUFF)
+            return count(position, camera, PUFF, flag)
         },
 
         hit(position, camera, last) {
-            return count(position, camera, STEEL, last ? SHATTER : SPARKS)
+            return count(position, camera, last ? SHATTER : SPARKS)
         },
 
         update(camera) {

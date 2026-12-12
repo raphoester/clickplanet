@@ -92,6 +92,8 @@ import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
 import {createClickJuice} from "@clickplanet/globe/clickJuice.ts";
+import {useCosmetics} from "../cosmetics/cosmeticsStore.ts";
+import {captureEffect} from "../cosmetics/effects/captureEffect.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
@@ -864,6 +866,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         reducedMotion: prefersReducedMotion,
         colours: flagPictureColours,
         number: (count) => translator().number(count),
+        takeEffect: streak => captureEffect(useCosmetics.getState().worn.effect, streak),
     })
     // A tag per player over the point it clicked last, each bonus one click at its origin. Only what a player did live:
     // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.

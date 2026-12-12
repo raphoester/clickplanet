@@ -2,17 +2,17 @@
 import * as THREE from "three"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {STREAK_BREAK_MS} from "@clickplanet/globe/domain/clickStreak.ts"
-import {createClickJuice} from "@clickplanet/globe/clickJuice.ts"
+import {type ClickJuiceOptions, createClickJuice} from "@clickplanet/globe/clickJuice.ts"
 
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
 camera.position.set(0, 0, 5)
 camera.updateMatrixWorld()
 const tile = new THREE.Vector3(0, 0, 1)
 
-function setup(reducedMotion = false) {
+function setup(reducedMotion = false, takeEffect?: ClickJuiceOptions["takeEffect"]) {
     const container = document.createElement("div")
     const clock = {ms: 0}
-    const juice = createClickJuice(container, {reducedMotion: () => reducedMotion, colours: async () => [], number: String, now: () => clock.ms})
+    const juice = createClickJuice(container, {reducedMotion: () => reducedMotion, colours: async () => [], number: String, now: () => clock.ms, takeEffect})
     const streak = () => container.querySelector(".click-streak")
     return {container, clock, juice, streak}
 }
@@ -60,13 +60,60 @@ describe("the click's juice", () => {
     })
 
     it("draws no particles and no bounce under reduced motion, and still counts", () => {
-        const {container, juice, streak} = setup(true)
+        const takeEffect = vi.fn()
+        const {container, juice, streak} = setup(true, takeEffect)
         juice.take(tile, camera, "fr")
         juice.take(tile, camera, "fr")
 
         expect(container.querySelector(".click-puff")).toBeNull()
+        expect(takeEffect).not.toHaveBeenCalled()
         expect(streak()?.textContent).toBe("2")
         expect(Element.prototype.animate).not.toHaveBeenCalled()
+    })
+
+    it("replaces only the particles of a take and samples the current effect each time", () => {
+        const takeEffect = vi.fn<(count: number) => Element | undefined>().mockReturnValueOnce(document.createElement("i"))
+        const {container, juice, streak} = setup(false, takeEffect)
+        juice.take(tile, camera, "pl")
+        juice.hit(tile, camera, false)
+        juice.hit(tile, camera, true)
+        juice.take(tile, camera, "pw")
+        const [own, struck, broken, plain] = container.querySelectorAll(".click-puff")
+        expect(takeEffect.mock.calls).toEqual([[1], [4]])
+        expect(own.firstElementChild?.tagName).toBe("I")
+        expect(own.querySelector(".click-puff-particle")).toBeNull()
+        expect(own.getAttribute("aria-hidden")).toBe("true")
+        expect(struck.classList.contains("click-puff--steel")).toBe(true)
+        expect(broken.classList.contains("click-puff--shatter")).toBe(true)
+        expect(plain.querySelector(".click-puff-particle")).toBeTruthy()
+        expect(streak()?.textContent).toBe("4")
+    })
+
+    it("keeps at most four replacement puffs and clears their timers even during a burst", () => {
+        const takeEffect = vi.fn(() => document.createElement("i"))
+        const {container, juice} = setup(false, takeEffect)
+        juice.take(new THREE.Vector3(2, 0, 1), camera, "pl")
+        expect(takeEffect).not.toHaveBeenCalled()
+        for (let i = 0; i < 12; i++) juice.take(tile, camera, "pl")
+        expect(container.querySelectorAll(".click-puff i")).toHaveLength(4)
+        expect(vi.getTimerCount()).toBe(5) // Four puffs and the streak.
+        vi.advanceTimersByTime(500)
+        expect(container.querySelector(".click-puff")).toBeNull()
+        juice.take(tile, camera, "pl")
+        juice.dispose()
+        expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it("waits for a replacement to fade even if a piece stops moving first", () => {
+        const effect = document.createElement("span")
+        const piece = document.createElement("i")
+        effect.append(piece)
+        const {container, juice} = setup(false, () => effect)
+        juice.take(tile, camera, "pl")
+        piece.dispatchEvent(new Event("animationend", {bubbles: true}))
+        expect(container.contains(effect)).toBe(true)
+        effect.dispatchEvent(new Event("animationend", {bubbles: true}))
+        expect(container.childElementCount).toBe(0)
     })
 
     it("keeps the puff and the streak on their tile as the globe turns, and hides them behind it", () => {

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {cleanup, fireEvent, render, screen, within} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import HolderCard from "./HolderCard.tsx"
 import {usePlayerCard} from "./playerCardStore.ts"
 import {HolderShown} from "./tileHolderStore.ts"
 import {NameColor, PlayerLine} from "../../backends/player.ts"
 import {useBadges} from "../badges/badgesStore.ts"
+import {useCosmetics} from "../cosmetics/cosmeticsStore.ts"
+import {useWorn} from "../cosmetics/wornStore.ts"
+import {useShopPanel} from "../shop/shopPanelStore.ts"
 
 const NOW = 1_761_393_600_000
 
@@ -42,6 +45,9 @@ describe("HolderCard", () => {
         cleanup()
         usePlayerCard.setState({player: undefined})
         useBadges.getState().serve(undefined)
+        useWorn.getState().serve()
+        useCosmetics.setState(useCosmetics.getInitialState(), true)
+        useShopPanel.setState(useShopPanel.getInitialState(), true)
     })
 
     it("says who holds the tile, the title it wears and when it took it, beside the pointer", () => {
@@ -80,11 +86,49 @@ describe("HolderCard", () => {
     })
 
     it("shows a guest by its guest name alone, with no profile to open", () => {
+        useWorn.getState().learn(GUEST.accountId, {effect: "effect.pl"})
         show(GUEST)
 
         expect(screen.getByRole("region", {name: "guest_91aa3d"}).textContent).toContain("Took it for Germany 3 min. ago")
         expect(screen.queryByRole("button", {name: "guest_91aa3d"})).toBeNull()
         expect(screen.queryByRole("group", {name: "Fought for"})).toBeNull()
+        expect(screen.queryByRole("button", {name: "Replay"})).toBeNull()
+    })
+
+    it("replays the worn effect in the card only on request, and opens that piece on try-on", async () => {
+        const getWornCosmetics = vi.fn(async () => new Map([[FOX.accountId, {effect: "effect.pw"}]]))
+        useWorn.getState().serve({getWornCosmetics})
+        useCosmetics.setState({offers: [{
+            productId: "pack.pw", country: "pw", liveMode: false, currency: "eur", amount: 400,
+            items: [{slot: "effect", itemId: "effect.pw"}],
+        }]})
+        const onClose = vi.fn()
+        show(FOX, {onClose})
+        const group = await screen.findByRole("group", {name: "Moonlit lagoon"})
+        const poses = () => group.querySelectorAll(".capture-effect")
+        expect(poses()).toHaveLength(1)
+        fireEvent.click(within(group).getByRole("button", {name: "Replay"}))
+        expect(poses()).toHaveLength(2)
+        expect(getWornCosmetics.mock.calls).toEqual([[[FOX.accountId]]])
+        expect(onClose).not.toHaveBeenCalled()
+        expect(useShopPanel.getState().shown).toBe(false)
+
+        fireEvent.click(within(group).getByRole("button", {name: "Try on Moonlit lagoon"}))
+        expect(onClose).toHaveBeenCalledOnce()
+        expect(useShopPanel.getState()).toMatchObject({shown: true, tab: "collection", entry: "tag"})
+        expect(useCosmetics.getState()).toMatchObject({selectedProductId: "pack.pw", selectedItemId: "effect.pw"})
+    })
+
+    it("hides unknown effects, still replays a retired design, and removes it on unequip", () => {
+        useWorn.getState().learn(FOX.accountId, {effect: "effect.unknown"})
+        show(FOX)
+        expect(screen.queryByRole("button", {name: "Replay"})).toBeNull()
+        act(() => useWorn.getState().learn(FOX.accountId, {effect: "effect.pl"}))
+        expect(screen.getByText("Polish eagle")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Replay"})).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /Try on/})).toBeNull()
+        act(() => useWorn.getState().learn(FOX.accountId, {}))
+        expect(screen.queryByRole("button", {name: "Replay"})).toBeNull()
     })
 
     it("shows a deleted account by that alone, with no profile to open", () => {

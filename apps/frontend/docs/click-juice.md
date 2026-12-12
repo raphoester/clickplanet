@@ -21,6 +21,21 @@ click paints one tile of a million, and the colour change alone is hard to see. 
   changed](render-on-demand.md)). At most 4 puffs at once.
 - **Reduced motion**: no particles and no bump; the streak still shows and fades.
 
+## Worn capture effects
+
+ClickPlanet supplies an optional `takeEffect` to the shared puff. The globe reads the account's current
+`worn.effect` on a visible take. A missing or unknown piece leaves the ordinary puff in place. A shield
+always keeps its steel, including when its hit lands on the third step of a streak. The existing streak
+alone sets the cadence. Every third step that takes a tile shows the eagle or curling wave, so even a
+long burst leaves the larger figure on screen only briefly.
+
+The [effects](../src/app/cosmetics/effects/) clone four local SVG templates on demand. The puff owns
+position, visibility, the four-puff limit and the 500 ms lifetime. The shop plays a take and a crest at
+the chosen size and rests on the crest. Reduced motion and tray thumbnails show just that still.
+The [holder card](tile-holder.md) offers the same replay on request, inside the card. This is the
+holder's **current** appearance from the batched public cache. The ledger records no cosmetic history,
+and individual clicks never trigger an appearance request.
+
 ## The buzz
 
 - **Only a take or a hit buzzes**, and the break of a last shield buzzes longer. No bomb, no refusal.
