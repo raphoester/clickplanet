@@ -1,9 +1,23 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {WornCosmetics} from "../../domain/cosmetics.ts"
-import {useWorn, WORN_BATCH_MS, WORN_FRESH_MS, WORN_RETRY_MS} from "./wornStore.ts"
+import {EMOTE_RECHECK_MS, useWorn, WORN_BATCH_MS, WORN_FRESH_MS, WORN_RETRY_MS} from "./wornStore.ts"
 
 const store = useWorn.getState
 const frame = () => vi.advanceTimersByTimeAsync(WORN_BATCH_MS)
+
+function pendingRead() {
+    let finish!: (found: Map<string, WornCosmetics>) => void
+    let fail!: (error: Error) => void
+    const reading = new Promise<Map<string, WornCosmetics>>((resolve, reject) => {
+        finish = resolve
+        fail = reject
+    })
+    const getWornCosmetics = vi.fn<(ids: readonly string[]) => Promise<Map<string, WornCosmetics>>>()
+        .mockReturnValueOnce(reading)
+        .mockResolvedValue(new Map())
+    store().serve({getWornCosmetics})
+    return {getWornCosmetics, finish, fail}
+}
 
 beforeEach(() => {
     vi.useFakeTimers()
@@ -52,6 +66,87 @@ describe("public appearance", () => {
         store().ask("a")
         await frame()
         expect(getWornCosmetics).toHaveBeenCalledTimes(4)
+    })
+
+    it("checks a live pack missed by an outstanding read once, batching authors and skipping a match", async () => {
+        const {getWornCosmetics, finish} = pendingRead()
+        for (const id of ["new", "switched", "matches", "history"]) store().ask(id)
+        await frame()
+        for (let i = 0; i < 10; i++) store().hintEmote("new", "emotes.rivals")
+        store().hintEmote("switched", "emotes.rivals")
+        store().hintEmote("switched", "emotes.pl")
+        store().hintEmote("matches", "emotes.pl")
+        const latest = new Map([["new", {emotes: "emotes.rivals"}], ["switched", {emotes: "emotes.pl"}]])
+        getWornCosmetics.mockResolvedValueOnce(latest)
+        finish(new Map([["switched", {emotes: "emotes.rivals"}], ["matches", {emotes: "emotes.pl"}]]))
+        await frame()
+        expect(getWornCosmetics.mock.calls).toEqual([[["new", "switched", "matches", "history"]], [["new", "switched"]]])
+        expect(store().byAccount.get("new")).toEqual(latest.get("new"))
+        expect(store().byAccount.get("switched")).toEqual(latest.get("switched"))
+        await vi.advanceTimersByTimeAsync(WORN_FRESH_MS)
+        expect(getWornCosmetics).toHaveBeenCalledTimes(2)
+    })
+
+    it("waits out one author cooldown for a switch during an early read without delaying other authors", async () => {
+        const {getWornCosmetics, finish} = pendingRead()
+        store().learn("a", {})
+        store().hintEmote("a", "emotes.rivals")
+        store().ask("a")
+        await frame()
+        store().hintEmote("a", "emotes.pl")
+        finish(new Map([["a", {emotes: "emotes.rivals"}]]))
+        await frame()
+        store().ask("b")
+        await frame()
+        expect(getWornCosmetics.mock.calls).toEqual([[["a"]], [["b"]]])
+        await vi.advanceTimersByTimeAsync(EMOTE_RECHECK_MS - 3 * WORN_BATCH_MS - 1)
+        expect(getWornCosmetics).toHaveBeenCalledTimes(2)
+        await frame()
+        expect(getWornCosmetics.mock.calls[2]).toEqual([["a"]])
+        store().hintEmote("a", "emotes.pl")
+        store().ask("a")
+        await vi.advanceTimersByTimeAsync(WORN_FRESH_MS)
+        expect(getWornCosmetics).toHaveBeenCalledTimes(3)
+    })
+
+    it("discards in-flight hints after a failed read and honors the ordinary retry wait", async () => {
+        const {getWornCosmetics, fail} = pendingRead()
+        store().ask("a")
+        await frame()
+        store().hintEmote("a", "emotes.pl")
+        fail(new Error("offline"))
+        await vi.advanceTimersByTimeAsync(EMOTE_RECHECK_MS)
+        store().hintEmote("a", "emotes.pl")
+        store().ask("a")
+        await vi.advanceTimersByTimeAsync(WORN_RETRY_MS)
+        expect(getWornCosmetics).toHaveBeenCalledOnce()
+        store().ask("a")
+        await frame()
+        expect(getWornCosmetics).toHaveBeenCalledTimes(2)
+    })
+
+    it("drops queued hints when the player equips, the reader changes or a newer refresh supersedes the read", async () => {
+        const {getWornCosmetics, finish} = pendingRead()
+        for (const id of ["self", "changed", "fresh"]) store().ask(id)
+        await frame()
+        for (const id of ["self", "changed", "fresh"]) store().hintEmote(id, "emotes.pl")
+        store().expire("fresh")
+        finish(new Map())
+        await vi.advanceTimersByTimeAsync(0)
+        store().learn("self", {emotes: "emotes.rivals"})
+        await frame()
+        expect(getWornCosmetics.mock.calls[1]).toEqual([["fresh", "changed"]])
+        expect(store().byAccount.get("self")).toEqual({emotes: "emotes.rivals"})
+
+        const next = pendingRead()
+        store().ask("other")
+        await frame()
+        store().hintEmote("other", "emotes.pl")
+        next.finish(new Map())
+        await vi.advanceTimersByTimeAsync(0)
+        const last = pendingRead()
+        await vi.advanceTimersByTimeAsync(WORN_FRESH_MS)
+        expect(last.getWornCosmetics).not.toHaveBeenCalled()
     })
 
     it("keeps own changes over an older read in the very same millisecond, and forgets late reads after cleanup", async () => {
