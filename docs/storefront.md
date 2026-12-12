@@ -19,9 +19,11 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
 - **Journey**. Guests browse and preview with their own identity. Sign in at intent. Restore the item after login
   or Stripe, never resubmit a payment automatically. Confirm money from the server and distinguish review from access.
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.
-- **Proposed permanent collection**. Animated nameplates €2.99, themed country sets €4.99, emote packs €1.99,
-  frames €2.99, season supporter set €5.99. Only the supporter sale window ends with the season. Its dated badge and
-  cosmetic stay. Keep earned titles, official roles and season ranks visually distinct. Prices await approval.
+- **Local catalog**. Try Sunwing, Polar ice and Tidal plates, the Poland set with its own plate, frame and four
+  reactions, the Rivals reactions, the Orbit frame and a numbered supporter edition. The season closes the sale
+  of that edition. Its pin and frame stay with the owner. Earned titles and official roles keep their meaning.
+  The working one-time prices are €2.99 for plates or frames, €4.99 for the set, €1.99 for reactions and €5.99
+  for the supporter edition. These are development hypotheses. The owner deferred pricing until after hands-on review.
 
 ## Delivery board
 
@@ -33,12 +35,12 @@ and commissions a separate review before each release.
 |---|---|---|
 | Baseline and direction | Lead, experience, insights. Direction approved | Both prototypes checked at 370 and 728 pixels. No current production totals available. |
 | Verified flag returns | Commerce and experience, local changes committed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Still needs provider testing. |
-| Commercial reporting | Commerce integrated the ledger. Insights connecting events | Operator-only monthly report, costs and net settlement. Mount and exercise the unique-account funnel. Missing inputs remain unknown. |
-| Free seasonal move | Territory owner, in progress | Server enforces timing and one move across purchases and tabs. A player can keep playing when ineligible. Surface the same facts in the shop. |
-| Store and flag preview | Insights and experience, local QA passed | Name restored after simulated OAuth. Revised portrait 320 and landscape 568 display price and action. German and Arabic checked. Coin-spend lock survives a remount. |
-| Permanent collection | Shop and artwork integrated. Client and collection wiring in progress | Server prices, bundle reservations, reversal and retry tests. Live keys rejected. Recheck conflicting notices, changed terms and recovery independently. |
-| Wear and discover | Experience integrating the collection. Separate chat and profile owners | First nameplate on own identity and other players' real tags. Preserve hit areas, crowd speed, fade and idle. Verify moderated chat and seasonal recognition. |
-| Release review | Independent engineering and design reviewers, pending | Local database and app suites, localization including RTL, desktop, portrait and landscape, reduced motion and failure cases. Review payment terms and rollout. |
+| Commercial reporting | Commerce and insights integrated the report and recent funnel | Operator demo, revisions and empty settlement tested. Separate test and unknown receipts from live figures, including month boundaries. |
+| Free seasonal move | Territory owner, integrated with independent review | Race and restart tests cover lost replies. Close stalled commit, in-flight click and calendar edit races before release. |
+| Store and flag preview | Insights and experience | Verified guest return, mixed holdings, German, Arabic, narrow portrait and landscape. Finish compact order review and ocean capital framing. Independently review server credit exclusion. |
+| Permanent collection | Shop and client integrated | Seven demo offers, overlapping reservations, stale notices, changed terms and early reversals covered. Verified simulated return, equipment and removal on refund. Live keys rejected. |
+| Wear and discover | Experience, chat and profile owners | Verified other-player try-on, self profile, worn chat fallback and map geometry. Finish pointed-tag motion and review compact cases. |
+| Release review | Independent engineering and design reviewers | Run the final integrated database and client suites, bindings, context map and localization. Review payment terms and rollout gates below. |
 
 ## How we will judge it
 
@@ -48,20 +50,36 @@ Report device, product, entry, tenure, campaign, experiment and known acquisitio
 abandonment from a closed tab or source from a missing tag. Measure unique payers among eligible players and
 revenue per active player on the same population and interval.
 
-Start with absolute counts and comparable weekdays. Check whether a preview leads to more completed flag creations
-without hurting play. Do not promise significance on sparse purchases. Compute monthly coverage only with complete
-cost and settlement inputs in one currency. No verified current sales, costs or conversion baseline yet.
+Start with absolute counts and comparable weekdays. The first proposed experiment compares leading with the
+editable hometown sign against the same page with the name field in the flag form. Keep artwork, terms and price
+fixed. Assign once per account. Compare distinct flag visitors who start checkout, then verified payers among
+active accounts. Watch guest sign-in returns and return-to-play. Review two full weeks of raw counts before
+rotating a variant. A low count is inconclusive. The event schema accepts arms, but no experiment is running.
+
+Compute monthly coverage only with complete cost and settlement inputs in one currency. A positive gap is uncovered
+cost. To translate it into sales needed, divide by observed receipts per comparable sale and round up. Never use
+the list price for that denominator. No verified current sales, costs or conversion baseline yet.
 
 ## Decisions and release
 
-Replace the old blocking offer and special allegiance path inside Planet. Stick to a single availability rule
-beside the actual transfer so a separate service never needs to reconcile a second allowance. Gamemaster supplies
-expiring phase boundaries in the existing direction. The client can read availability. A purchase can only prompt.
-Require a generated context-map comparison and dependency tests. Check concurrent pledges, schedule edits, stale
-resets, partial transfer recovery and no new tiles on retry. Scoring reads the map as before.
+The [territory policy](../apps/backend/docs/move-offer.md) replaces the old blocking offer and special allegiance
+path. Keeping its allowance with the tile write means no second service reconciles a spend. Gamemaster owns the
+calendar. A purchase can only prompt. Shop owns the choice between cash and credit. Flags owns redemption and flag
+time. The [generated map](../apps/backend/docs/context-map-arrows.md) preserves the existing module pairs. Only
+Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely in Shop.
 
-Use provisional pricing for development. Defer pricing decisions until tangible products are ready. Cost and
-settlement inputs remain unknown. No production changes, publication, paid services or live activation authorized.
-Keep test orders isolated from live reporting. Review webhook expiry delivery, provider compatibility and payment
-terms before activation. Local development only. No configured test events or sample revenue represent sales.
-Run full checks centrally after integration. The initial local lint hook exceeded ten minutes under concurrent load.
+1. **Local candidate.** Test the [store](../apps/frontend/docs/storefront.md) and [collection](../apps/frontend/docs/cosmetics.md)
+   using simulated orders. Check the [operator report](../apps/backoffice/docs/commerce.md) against known fixtures.
+   The [art guide](../apps/frontend/docs/cosmetic-art.md) and [catalog](../apps/backend/docs/cosmetics.md)
+   define the item names and sale configuration. Rerun central checks after integration.
+2. **First deployment, pending approval.** Keep paid cosmetics off. Verify current webhook subscriptions, privacy,
+   consent, payment recovery and checkout expiry in an isolated provider test environment first. Stop and flush the
+   single writer, preserve a database backup, migrate and ship the matching API, routes and web client together.
+   Refresh operator and player tabs. Old binaries cannot safely process the new moves or credit command.
+   Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
+3. **Cosmetic sales, blocked.** Require verified provider delivery including delayed and reversed orders,
+   [owner review of disclosures](../apps/frontend/docs/store-disclosures.md), agreed prices and season window,
+   then an explicit activation change. Never rely on a return URL or test event to demonstrate a real payment.
+
+No production changes, publication, paid services or live activation are authorized. Monthly costs, settlement
+and conversion are unknown until the operator supplies real inputs and an observation period closes.
