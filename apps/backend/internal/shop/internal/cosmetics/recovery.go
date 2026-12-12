@@ -32,7 +32,7 @@ func (s *Sales) recoverOrder(ctx context.Context, id OrderID) error {
 	if err != nil {
 		return fmt.Errorf("read cosmetic order: %w", err)
 	}
-	if order.State != Pending && order.State != Processing {
+	if !order.needsConfirmation() {
 		return nil
 	}
 	if order.Session != "" {
@@ -40,7 +40,7 @@ func (s *Sales) recoverOrder(ctx context.Context, id OrderID) error {
 		return err
 	}
 	if !s.clock.Now().Before(order.ExpiresAt()) {
-		if err := s.store.Apply(ctx, order, Result{State: Expired}, s.clock.Now()); err != nil {
+		if err := s.store.Apply(ctx, order, Result{State: Expired}); err != nil {
 			return fmt.Errorf("release unopened reservation: %w", err)
 		}
 	}

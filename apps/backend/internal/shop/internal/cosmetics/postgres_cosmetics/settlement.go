@@ -21,7 +21,15 @@ func lockIntent(ctx context.Context, db cppg.Querier, intent payments.IntentID) 
 	return nil
 }
 
-func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Result, at time.Time) error {
+func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Result) error {
+	// A reversal proves neither the original amount nor the time money changed hands.
+	var paid sql.NullTime
+	if result.State == cosmetics.Paid {
+		if result.Intent == "" || result.PaidAt.IsZero() {
+			return cosmetics.ErrMismatch
+		}
+		paid = sql.NullTime{Time: result.PaidAt, Valid: true}
+	}
 	return s.db.InTx(ctx, func(ctx context.Context) error {
 		db := s.db.On(ctx)
 		state := result.State
@@ -39,14 +47,14 @@ func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Re
 				state = cosmetics.Reversed
 			}
 		}
-		var changed cosmetics.OrderID
-		err := db.QueryRowContext(ctx, `UPDATE cosmetic_orders SET state=$3,intent=COALESCE(NULLIF($4,''),intent),
-   paid_at=CASE WHEN $3 IN ('paid','reversed') THEN $5::timestamptz ELSE NULL END,reversed_at=$6
-   WHERE id=$1 AND COALESCE(session_id,'')=$2 AND state IN ('pending','processing')
-   AND (intent IS NULL OR intent=$4) RETURNING id`, o.ID, o.Session, state, result.Intent, at, reversed).Scan(&changed)
+		err := db.QueryRowContext(ctx, `UPDATE cosmetic_orders SET
+   state=CASE WHEN state='reversed' THEN state ELSE $3 END, intent=NULLIF($4,''),
+   paid_at=$5, reversed_at=COALESCE(reversed_at,$6)
+   WHERE id=$1 AND COALESCE(session_id,'')=$2 AND `+needsConfirmation+`
+   AND (intent IS NULL OR intent=$4) RETURNING state`, o.ID, o.Session, state, result.Intent, paid, reversed).Scan(&state)
 		if errors.Is(err, sql.ErrNoRows) {
 			var terminal bool
-			if err := db.QueryRowContext(ctx, `SELECT state NOT IN ('pending','processing') FROM cosmetic_orders WHERE id=$1`,
+			if err := db.QueryRowContext(ctx, `SELECT NOT `+needsConfirmation+` FROM cosmetic_orders WHERE id=$1`,
 				o.ID).Scan(&terminal); err != nil {
 				return fmt.Errorf("check settled cosmetic order: %w", err)
 			}
@@ -59,7 +67,7 @@ func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Re
 			return fmt.Errorf("update cosmetic payment: %w", err)
 		}
 		if state == cosmetics.Reversed || state == cosmetics.Failed || state == cosmetics.Expired {
-			return release(ctx, db, changed)
+			return release(ctx, db, o.ID)
 		}
 		return nil
 	})
@@ -76,8 +84,10 @@ func (s Store) Reverse(ctx context.Context, intent payments.IntentID, at time.Ti
 			return fmt.Errorf("keep cosmetic reversal: %w", err)
 		}
 		var id cosmetics.OrderID
+		// Expiry or failure can win the intent lock just before this notice. Keep the
+		// matching order recoverable even when its items have already been released.
 		err := db.QueryRowContext(ctx, `UPDATE cosmetic_orders SET state='reversed',reversed_at=$2
-   WHERE intent=$1 AND state IN ('paid','processing') RETURNING id`, intent, at).Scan(&id)
+   WHERE intent=$1 AND state<>'reversed' RETURNING id`, intent, at).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}

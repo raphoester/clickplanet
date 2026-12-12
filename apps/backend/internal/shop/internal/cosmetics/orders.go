@@ -46,6 +46,13 @@ type Order struct {
 	Source   orders.Source
 	State    State
 	Session  checkouts.SessionID
+	Intent   payments.IntentID
+	PaidAt   time.Time
+}
+
+// A reversal ends access immediately, but the original payment may still need verifying.
+func (o Order) needsConfirmation() bool {
+	return o.State == Pending || o.State == Processing || (o.State == Reversed && o.PaidAt.IsZero())
 }
 
 func (o Order) ExpiresAt() time.Time { return o.AgreedAt.Add(2 * time.Hour) }
@@ -56,6 +63,7 @@ func (o Order) OpenUntil() time.Time { return o.ExpiresAt().Add(-31 * time.Minut
 type Result struct {
 	State  State
 	Intent payments.IntentID
+	PaidAt time.Time
 	URL    string
 }
 
@@ -68,7 +76,7 @@ type Store interface {
 	Reserve(ctx context.Context, proposed Order) (Order, error)
 	Bind(ctx context.Context, id OrderID, session checkouts.SessionID, at time.Time) error
 	Order(ctx context.Context, id OrderID) (Order, error)
-	Apply(ctx context.Context, order Order, result Result, at time.Time) error
+	Apply(ctx context.Context, order Order, result Result) error
 	Reverse(ctx context.Context, intent payments.IntentID, at time.Time) error
 	Due(ctx context.Context, at time.Time) ([]OrderID, error)
 }
@@ -169,7 +177,7 @@ func (s *Sales) Confirm(ctx context.Context, n Notice) error {
 	if err != nil {
 		return fmt.Errorf("read cosmetic order: %w", err)
 	}
-	if order.State != Pending && order.State != Processing {
+	if !order.needsConfirmation() {
 		return nil
 	}
 	if order.Session == "" || order.Session != n.Session {
@@ -185,7 +193,7 @@ func (s *Sales) check(ctx context.Context, order Order) (Result, error) {
 		return Result{}, fmt.Errorf("inspect cosmetic checkout: %w", err)
 	}
 	if result.State != Pending {
-		if err := s.store.Apply(ctx, order, result, s.clock.Now()); err != nil {
+		if err := s.store.Apply(ctx, order, result); err != nil {
 			return Result{}, fmt.Errorf("settle cosmetic order: %w", err)
 		}
 	}

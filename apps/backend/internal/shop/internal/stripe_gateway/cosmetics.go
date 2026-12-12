@@ -92,31 +92,12 @@ func (g Gateway) CosmeticResult(ctx context.Context, o cosmetics.Order) (cosmeti
 	if s.ID != o.Session.String() || !matches(o, s) {
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
-	// Never publish a URL or release an item while the fetched intent is processing, even if the
-	// session fields lag. An unpaid session with a succeeded intent also needs another read.
-	if s.PaymentStatus == stripe.CheckoutSessionPaymentStatusUnpaid && s.PaymentIntent != nil &&
-		(s.PaymentIntent.Status == stripe.PaymentIntentStatusProcessing || s.PaymentIntent.Status == stripe.PaymentIntentStatusSucceeded) {
-		return intentResult(s)
-	}
-	switch s.Status {
-	case stripe.CheckoutSessionStatusExpired:
-		if s.PaymentStatus == stripe.CheckoutSessionPaymentStatusUnpaid {
-			return cosmetics.Result{State: cosmetics.Expired}, nil
-		}
-	case stripe.CheckoutSessionStatusOpen:
-		if s.PaymentStatus == stripe.CheckoutSessionPaymentStatusUnpaid && s.URL != "" {
-			return cosmetics.Result{State: cosmetics.Pending, URL: s.URL}, nil
-		}
-	case stripe.CheckoutSessionStatusComplete:
-		return intentResult(s)
-	}
-	return cosmetics.Result{}, cosmetics.ErrMismatch
-}
-
-func intentResult(s *stripe.CheckoutSession) (cosmetics.Result, error) {
 	pi := s.PaymentIntent
-	if pi == nil {
+	if o.Intent != "" && (pi == nil || pi.ID != o.Intent.String()) {
 		return cosmetics.Result{}, cosmetics.ErrMismatch
+	}
+	if pi == nil {
+		return unpaidResult(s, "")
 	}
 	intent, err := payments.ParseIntentID(pi.ID)
 	if err != nil {
@@ -125,22 +106,69 @@ func intentResult(s *stripe.CheckoutSession) (cosmetics.Result, error) {
 	if pi.Livemode || pi.Amount != s.AmountTotal || pi.Currency != s.Currency {
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
-	switch s.PaymentStatus {
-	case stripe.CheckoutSessionPaymentStatusPaid:
-		if pi.Status == stripe.PaymentIntentStatusSucceeded && pi.AmountReceived == s.AmountTotal {
-			return cosmetics.Result{State: cosmetics.Paid, Intent: intent}, nil
-		}
-	case stripe.CheckoutSessionPaymentStatusUnpaid:
-		if pi.Status == stripe.PaymentIntentStatusSucceeded {
+	if s.Status == stripe.CheckoutSessionStatusComplete && s.PaymentStatus == stripe.CheckoutSessionPaymentStatusPaid &&
+		pi.Status == stripe.PaymentIntentStatusSucceeded && pi.AmountReceived == s.AmountTotal {
+		return g.paidCosmetic(ctx, s, intent)
+	}
+	return unpaidResult(s, intent)
+}
+
+func unpaidResult(s *stripe.CheckoutSession, intent payments.IntentID) (cosmetics.Result, error) {
+	if s.PaymentStatus != stripe.CheckoutSessionPaymentStatusUnpaid {
+		return cosmetics.Result{}, cosmetics.ErrMismatch
+	}
+	if pi := s.PaymentIntent; pi != nil {
+		if pi.AmountReceived != 0 || pi.Status == stripe.PaymentIntentStatusSucceeded {
 			return cosmetics.Result{}, cosmetics.ErrMismatch
 		}
-		// A stale async failure only triggers this read. Processing keeps every item reserved.
-		if pi.Status == stripe.PaymentIntentStatusCanceled || pi.Status == stripe.PaymentIntentStatusRequiresPaymentMethod {
+		// Expiring a Checkout page cannot cancel a delayed payment. Only an
+		// independently failed or canceled intent can release its reservation.
+		if pi.Status == stripe.PaymentIntentStatusProcessing {
+			return cosmetics.Result{State: cosmetics.Processing, Intent: intent}, nil
+		}
+		if pi.Status != stripe.PaymentIntentStatusCanceled && pi.Status != stripe.PaymentIntentStatusRequiresPaymentMethod {
+			return cosmetics.Result{}, cosmetics.ErrMismatch
+		}
+	}
+	switch s.Status {
+	case stripe.CheckoutSessionStatusExpired:
+		return cosmetics.Result{State: cosmetics.Expired, Intent: intent}, nil
+	case stripe.CheckoutSessionStatusOpen:
+		if s.URL != "" {
+			return cosmetics.Result{State: cosmetics.Pending, URL: s.URL}, nil
+		}
+	case stripe.CheckoutSessionStatusComplete:
+		if intent != "" {
 			return cosmetics.Result{State: cosmetics.Failed, Intent: intent}, nil
 		}
-		return cosmetics.Result{State: cosmetics.Processing, Intent: intent}, nil
 	}
 	return cosmetics.Result{}, cosmetics.ErrMismatch
+}
+
+// Managed Payments issues an invoice even for a one-off. Only the matching
+// InvoicePayment's success time dates the charge, including after a missed webhook.
+func (g Gateway) paidCosmetic(ctx context.Context, s *stripe.CheckoutSession, intent payments.IntentID) (cosmetics.Result, error) {
+	list := g.client.V1InvoicePayments.List(ctx, &stripe.InvoicePaymentListParams{
+		Payment: &stripe.InvoicePaymentListPaymentParams{
+			Type: stripe.String(string(stripe.InvoicePaymentPaymentTypePaymentIntent)), PaymentIntent: stripe.String(intent.String()),
+		},
+		Status: stripe.String("paid"),
+	})
+	if err := list.Err(); err != nil {
+		return cosmetics.Result{}, fmt.Errorf("retrieve Stripe cosmetic invoice payment: %w", err)
+	}
+	if list.Meta().HasMore || len(list.Data()) != 1 {
+		return cosmetics.Result{}, cosmetics.ErrMismatch
+	}
+	p := list.Data()[0]
+	if p == nil || p.Livemode || p.Status != "paid" || p.AmountPaid != s.AmountTotal || p.Currency != s.Currency ||
+		p.Payment == nil || p.Payment.Type != stripe.InvoicePaymentPaymentTypePaymentIntent ||
+		p.Payment.PaymentIntent == nil || p.Payment.PaymentIntent.ID != intent.String() ||
+		p.Invoice == nil || p.Invoice.ID == "" || (s.Invoice != nil && p.Invoice.ID != s.Invoice.ID) ||
+		p.StatusTransitions == nil || p.StatusTransitions.PaidAt <= 0 {
+		return cosmetics.Result{}, cosmetics.ErrMismatch
+	}
+	return cosmetics.Result{State: cosmetics.Paid, Intent: intent, PaidAt: time.Unix(p.StatusTransitions.PaidAt, 0).UTC()}, nil
 }
 
 func cosmeticNotice(n *notices.Notice, e stripe.Event) (bool, error) {

@@ -101,7 +101,10 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 		o.Session = checkouts.SessionID("cs_" + suffix)
 		require.NoError(t, collection.Bind(ctx, o.ID, o.Session, at))
 		result := cosmetics.Result{State: state, Intent: payments.IntentID("pi_cosmetic_" + suffix)}
-		require.NoError(t, collection.Apply(ctx, o, result, at))
+		if state == cosmetics.Paid {
+			result.PaidAt = at
+		}
+		require.NoError(t, collection.Apply(ctx, o, result))
 		return result.Intent
 	}
 	flag(1, start.Add(-time.Hour))

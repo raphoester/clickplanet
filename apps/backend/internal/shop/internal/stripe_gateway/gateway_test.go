@@ -61,14 +61,19 @@ func (f *fakeStripe) last() request {
 func gateway(t *testing.T, answer string) (stripe_gateway.Gateway, *fakeStripe) {
 	t.Helper()
 	fake := &fakeStripe{answer: answer}
-	server := httptest.NewServer(fake)
+	return gatewayFor(t, fake), fake
+}
+
+func gatewayFor(t *testing.T, handler http.Handler) stripe_gateway.Gateway {
+	t.Helper()
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	client := stripe.NewClient("sk_test_fake", stripe.WithBackends(stripe.NewBackendsWithConfig(&stripe.BackendConfig{
 		URL: stripe.String(server.URL), HTTPClient: server.Client(), MaxNetworkRetries: stripe.Int64(0),
 	})))
 	back, err := url.Parse("https://clickplanet.lol/play")
 	require.NoError(t, err)
-	return stripe_gateway.New(client, back), fake
+	return stripe_gateway.New(client, back)
 }
 
 func order(t *testing.T, plan plans.Plan) orders.Order {

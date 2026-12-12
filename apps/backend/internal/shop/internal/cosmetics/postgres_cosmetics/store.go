@@ -24,16 +24,16 @@ func New(db cppg.Conn) Store { return Store{db: db} }
 var _ cosmetics.Store = Store{}
 
 const orderColumns = `SELECT id, account_id, product_id, items, price_id, amount, currency, country, season,
- starts_at, ends_at, agreed_at, source, state, COALESCE(session_id, '') FROM cosmetic_orders `
+ starts_at, ends_at, agreed_at, source, state, COALESCE(session_id, ''), COALESCE(intent, ''), paid_at FROM cosmetic_orders `
 
 func scanned(row *sql.Row) (cosmetics.Order, error) {
 	var o cosmetics.Order
 	var buyer uuid.UUID
 	var items []byte
-	var starts, ends sql.NullTime
+	var starts, ends, paid sql.NullTime
 	p := &o.Offer
 	err := row.Scan(&o.ID, &buyer, &p.ProductID, &items, &p.PriceID, &p.Amount, &p.Currency, &p.Country, &p.Season,
-		&starts, &ends, &o.AgreedAt, &o.Source, &o.State, &o.Session)
+		&starts, &ends, &o.AgreedAt, &o.Source, &o.State, &o.Session, &o.Intent, &paid)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, cosmetics.ErrUnknown
 	}
@@ -45,6 +45,7 @@ func scanned(row *sql.Row) (cosmetics.Order, error) {
 	}
 	p.StartsAt, p.EndsAt = starts.Time, ends.Time
 	o.Buyer = orders.AccountID(buyer)
+	o.PaidAt = paid.Time
 	return o, nil
 }
 
@@ -157,9 +158,11 @@ func (s Store) Equip(ctx context.Context, buyer orders.AccountID, slot cosmetics
 	})
 }
 
+const needsConfirmation = `(state IN ('pending','processing') OR (state='reversed' AND paid_at IS NULL))`
+
 func (s Store) Due(ctx context.Context, at time.Time) ([]cosmetics.OrderID, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `UPDATE cosmetic_orders SET check_at=$2
-  WHERE id IN (SELECT id FROM cosmetic_orders WHERE state IN ('pending','processing') AND check_at<=$1
+  WHERE id IN (SELECT id FROM cosmetic_orders WHERE `+needsConfirmation+` AND check_at<=$1
   ORDER BY check_at LIMIT 32 FOR UPDATE SKIP LOCKED) RETURNING id`, at, at.Add(10*time.Minute))
 	if err != nil {
 		return nil, fmt.Errorf("claim cosmetic orders for recovery: %w", err)

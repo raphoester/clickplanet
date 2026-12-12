@@ -52,20 +52,34 @@ about payment.
 The existing signed webhook needs `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
 `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` and
 `charge.dispute.closed`. Use the shop's existing API version. The test key needs permission to create and
-retrieve Checkout Sessions with expanded line items and PaymentIntent. A cosmetic session is marked with
-`cosmetic_order_id` and carries no flag plan.
+retrieve Checkout Sessions with expanded line items and PaymentIntent, and to list Invoice Payments by
+PaymentIntent. A cosmetic session is marked with `cosmetic_order_id` and carries no flag plan.
 
 A notification triggers a fresh Stripe read. One line at quantity one must match the order's price ID, currency
 and total, and the session must match the order and buyer. Granting requires a complete paid session and a
 succeeded PaymentIntent for the same amount received. A completed unpaid checkout stays reserved while the
-payment processes. An asynchronous failure event only prompts a fresh read. If Stripe still reports processing,
-the reservation remains in force through a later success. Confirmed failure or expiry releases its items. A mismatch fails closed for investigation
-and retry. The recovery worker checks outstanding sessions in bounded batches, including payments whose
-webhook was missed. It never creates a new session or holds a database transaction during a Stripe call.
+payment processes, even if an expiry or failure notice arrives. An unpaid expired session without an intent
+can release only an order that never recorded one. Once an intent is known, a failure or expiry must match
+that intent, with zero received and status `canceled` or `requires_payment_method`. Missing, conflicting or
+ambiguous evidence keeps the reservation for another check. The recovery worker checks outstanding sessions
+in bounded batches, including payments whose webhook was missed. It never creates a new session or holds a
+database transaction during a Stripe call.
+
+**The charge month follows payment success in UTC.** Managed Payments issues an invoice for a one-off.
+The shop reads `status_transitions.paid_at` on the [Invoice Payment](https://docs.stripe.com/api/invoice-payment/object).
+Exactly one paid test payment must match the PaymentIntent, currency, full amount and the session's invoice
+ID when supplied. Recovery retries until Stripe supplies this evidence. Intent creation, webhook delivery,
+reversal and recovery can all happen in different months and never determine the charge date. A late
+confirmation can change a past month's gross and the repeat-buyer count in a later month. Payouts and net
+settlement remain separate. Verify this lookup for immediate and delayed payments before enabling sales.
 
 The paid state grants the complete collection in one commit. A full refund or lost dispute removes only
 the affected order's items, including worn ones, in the same commit as the reversal. A partial refund leaves
 the collection alone. A reversal can arrive before the first event naming the PaymentIntent, so the shop keeps
 a hash of each reversed intent and serializes both paths by intent. This avoids storing unrelated raw intent
-IDs and prevents a late confirmation from restoring an item. Duplicate deliveries converge on the same
-order state. Cosmetic grants do not emit the shop's flag payment events.
+IDs and prevents a late confirmation from restoring an item. A matching reversal ends access immediately,
+even when it races expiry. An order reversed before payment confirmation has no `paid_at` and contributes
+nothing to the ledger yet. Both recovery and later notices can still verify the original charge. Once verified,
+the order stays reversed and the charge and reversal count together in the payment month. A later purchase
+keeps its items. Duplicate deliveries converge on the same order state. Cosmetic grants do not emit
+the shop's flag payment events.

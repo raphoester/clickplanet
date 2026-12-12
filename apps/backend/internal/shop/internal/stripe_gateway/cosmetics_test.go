@@ -70,24 +70,46 @@ func paidSession(t *testing.T) string {
 	require.NoError(t, json.Unmarshal([]byte(openSession), &session))
 	session["status"] = "complete"
 	session["payment_status"] = "paid"
-	session["payment_intent"] = map[string]any{"id": "pi_test", "amount": 299, "amount_received": 299, "currency": "eur", "status": "succeeded"}
+	session["invoice"] = "in_test"
+	session["payment_intent"] = map[string]any{
+		"id": "pi_test", "amount": 299, "amount_received": 299,
+		"currency": "eur", "status": "succeeded", "created": 1796083100,
+	}
 	data, err := json.Marshal(session)
 	require.NoError(t, err)
 	return string(data)
 }
 
+const cosmeticPayment = `{"object":"list","has_more":false,"data":[{
+ "id":"inpay_test","status":"paid","livemode":false,"invoice":"in_test","amount_paid":299,"currency":"eur",
+ "payment":{"type":"payment_intent","payment_intent":"pi_test"},"created":1796083150,
+ "status_transitions":{"paid_at":1796083199}}]}`
+
+func cosmeticGateway(t *testing.T, session, invoice string) (stripe_gateway.Gateway, *fakeStripe, *fakeStripe) {
+	t.Helper()
+	checkout, payments := &fakeStripe{answer: session}, &fakeStripe{answer: invoice}
+	mux := http.NewServeMux()
+	mux.Handle("GET /v1/checkout/sessions/cs_test", checkout)
+	mux.Handle("GET /v1/invoice_payments", payments)
+	return gatewayFor(t, mux), checkout, payments
+}
+
 func TestCosmeticFulfillmentRequiresOneMatchingPaidStripeLineAndSucceededIntent(t *testing.T) {
 	o := cosmeticOrder(t)
 	paid := paidSession(t)
-	g, fake := gateway(t, paid)
+	g, fake, payments := cosmeticGateway(t, paid, cosmeticPayment)
 	result, err := g.CosmeticResult(t.Context(), o)
 	require.NoError(t, err)
-	assert.Equal(t, cosmetics.Result{State: cosmetics.Paid, Intent: "pi_test"}, result)
+	assert.Equal(t, cosmetics.Result{State: cosmetics.Paid, Intent: "pi_test", PaidAt: time.Unix(1796083199, 0).UTC()}, result)
 	req := fake.last()
 	assert.Equal(t, http.MethodGet, req.method)
 	assert.Equal(t, "/v1/checkout/sessions/cs_test", req.path)
 	assert.Contains(t, req.query.Encode(), "line_items")
 	assert.Contains(t, req.query.Encode(), "payment_intent")
+	query := payments.last().query
+	assert.Equal(t, "payment_intent", query.Get("payment[type]"))
+	assert.Equal(t, "pi_test", query.Get("payment[payment_intent]"))
+	assert.Equal(t, "paid", query.Get("status"))
 	for _, change := range [][2]string{
 		{"price_test", "price_wrong"},
 		{`"amount_total":299`, `"amount_total":1`},
@@ -107,7 +129,32 @@ func TestCosmeticFulfillmentRequiresOneMatchingPaidStripeLineAndSucceededIntent(
 	} {
 		damaged := strings.ReplaceAll(paid, change[0], change[1])
 		require.NotEqual(t, paid, damaged)
-		g, _ := gateway(t, damaged)
+		g, _, _ := cosmeticGateway(t, damaged, cosmeticPayment)
+		_, err := g.CosmeticResult(t.Context(), o)
+		require.ErrorIs(t, err, cosmetics.ErrMismatch, change[0])
+	}
+}
+
+func TestCosmeticPaymentTimeRequiresTheExactPaidInvoicePayment(t *testing.T) {
+	o := cosmeticOrder(t)
+	paid := paidSession(t)
+	for _, change := range [][2]string{
+		{"in_test", "in_other"},
+		{"pi_test", "pi_other"},
+		{`"type":"payment_intent"`, `"type":"charge"`},
+		{`"status":"paid"`, `"status":"open"`},
+		{`"livemode":false`, `"livemode":true`},
+		{`"amount_paid":299`, `"amount_paid":1`},
+		{"eur", "usd"},
+		{"status_transitions", "missing"},
+		{"1796083199", "0"},
+		{`"has_more":false`, `"has_more":true`},
+		{`"data":[`, `"data":[{"id":"inpay_other"},`},
+		{"data", "missing"},
+	} {
+		damaged := strings.ReplaceAll(cosmeticPayment, change[0], change[1])
+		require.NotEqual(t, cosmeticPayment, damaged)
+		g, _, _ := cosmeticGateway(t, paid, damaged)
 		_, err := g.CosmeticResult(t.Context(), o)
 		require.ErrorIs(t, err, cosmetics.ErrMismatch, change[0])
 	}
@@ -130,10 +177,41 @@ func TestCosmeticPaymentWaitsForStripeAndCanFailOrExpire(t *testing.T) {
 		{strings.ReplaceAll(delayed, "processing", "canceled"), cosmetics.Failed},
 		{paidSession(t), cosmetics.Paid},
 	} {
-		g, _ := gateway(t, test.body)
+		g, _, _ := cosmeticGateway(t, test.body, cosmeticPayment)
 		result, err := g.CosmeticResult(t.Context(), o)
 		require.NoError(t, err)
 		assert.Equal(t, test.state, result.State)
+	}
+}
+
+func TestCosmeticExpiryNeedsTheSameUnpaidIntentWithNoPaymentInFlight(t *testing.T) {
+	o := cosmeticOrder(t)
+	o.Intent = "pi_test"
+	expired := strings.NewReplacer(`"complete"`, `"expired"`, `"payment_status":"paid"`, `"payment_status":"unpaid"`,
+		`"amount_received":299`, `"amount_received":0`, "succeeded", "canceled").Replace(paidSession(t))
+	for _, status := range []string{"canceled", "requires_payment_method"} {
+		g, _ := gateway(t, strings.ReplaceAll(expired, "canceled", status))
+		result, err := g.CosmeticResult(t.Context(), o)
+		require.NoError(t, err)
+		assert.Equal(t, cosmetics.Result{State: cosmetics.Expired, Intent: o.Intent}, result)
+	}
+	for _, change := range [][2]string{
+		{"pi_test", "pi_other"},
+		{"payment_intent", "missing"},
+		{`"amount":299`, `"amount":1`},
+		{`"amount_received":0`, `"amount_received":299`},
+		{`"id":"pi_test"`, `"id":"pi_test","livemode":true`},
+		{"canceled", "succeeded"},
+		{"canceled", "requires_capture"},
+		{"canceled", "requires_action"},
+		{"canceled", "unknown"},
+		{"canceled", ""},
+	} {
+		damaged := strings.ReplaceAll(expired, change[0], change[1])
+		require.NotEqual(t, expired, damaged)
+		g, _ := gateway(t, damaged)
+		_, err := g.CosmeticResult(t.Context(), o)
+		require.ErrorIs(t, err, cosmetics.ErrMismatch, change[0])
 	}
 }
 
