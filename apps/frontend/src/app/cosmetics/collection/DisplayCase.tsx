@@ -1,4 +1,4 @@
-import {type ReactNode, useState} from "react"
+import {type ReactNode, useLayoutEffect, useRef, useState} from "react"
 import {t} from "../../../i18n/page.ts"
 import {type Emote, emotePacks} from "../../chat/emotes.ts"
 import {useShopPanel} from "../../shop/shopPanelStore.ts"
@@ -62,7 +62,26 @@ function Preview({productId, label, children}: {productId?: string, label: strin
     const entry = useShopPanel(panel => panel.entry) ?? "collection"
     const product = journeyProduct(productId)
     const preview = useShopDisplay<HTMLDivElement>("preview", {entry, product}, !!product)
-    return <div ref={preview} className="collection-art" role="img" aria-label={label}>{children}</div>
+    const slot = useRef<HTMLDivElement>(null)
+
+    // A wrapped name or a late title can make the illustration taller than its row. Scale only the
+    // painted result, so neither the measured size nor the space for the controls depends on the scale.
+    useLayoutEffect(() => {
+        const area = slot.current
+        const art = preview.current
+        if (!area || !art || typeof ResizeObserver === "undefined") return
+        const observer = new ResizeObserver(() => {
+            const height = art.offsetHeight
+            art.style.scale = height > area.clientHeight ? String(area.clientHeight / height) : ""
+        })
+        observer.observe(area)
+        observer.observe(art)
+        return () => observer.disconnect()
+    }, [preview])
+
+    return <div ref={slot} className="collection-view">
+        <div ref={preview} className="collection-art" role="img" aria-label={label}>{children}</div>
+    </div>
 }
 
 type Choice = {

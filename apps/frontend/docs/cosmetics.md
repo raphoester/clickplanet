@@ -16,6 +16,11 @@ A guest has `collection === "guest"` and can preview `offers` without coins, a p
   The tab appears for a current offer, an outstanding order, a return or an owned item. It shows the player's
   country, name and earned title through [the shared art](cosmetic-art.md). The actual-size view uses the
   positioned map pill. On a short landscape screen the price and action sit beside the preview.
+- The display case takes its height from the available width and screen height. Controls get their own row.
+  Only the selected artwork is mounted and it scales down if a wrapped name or a late title makes it too tall.
+  Keep the changing stage out of scroll anchoring. Otherwise switching back from the map pill can move the
+  whole shop even when the case stays the same height. On short phones the offer scrolls with the tray so it
+  cannot cover a piece button.
 - Use `offer.productId` for selection and checkout. Each entry in `offer.items` and `owned` carries its own
   `itemId` and `slot`. Look up `worn[item.slot] === item.itemId` to show the equipped piece.
 - `select(productId, itemId)` can also pick a particular piece of a bundle. For a purchase prompt call
