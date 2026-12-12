@@ -111,6 +111,14 @@ card.
 - **No consent box**: no money moves.
 - **The [shop](shop.md#back-from-stripe) checks for an outstanding payment across tabs** before asking flags to
   spend the credit. The call still takes the click token. A use is never retried because it may already have landed.
+- **A lost answer keeps the original credit ID and blocks another payment on that target**, even if the player
+  closes and reopens the offer. Check status reads the buyer's credits and the uncached flag list. A read already
+  in flight can predate the attempt. A credit disappearing proves delivery only together with the opened submission
+  or a later expiry on a flag the buyer holds. A confirmed extension returns the open offer to Your flags so spending
+  another credit requires selecting the flag again.
+- **The server can finish a disconnected spend for seven seconds.** If the credit still appears, check again after
+  ten seconds. Only a fresh read started after that wait can release a still-held credit. Failed or inconclusive
+  checks leave a read-only check available. The next credit of the same length is a separate purchase.
 
 ## A flag's pay page
 
@@ -126,6 +134,9 @@ card.
 - **The page reads the submissions again when a flag the account holds closes or comes back**, so the note shows at once
   and a flag claimed by another leaves the list.
 - **One read at a time, one queued behind it.** A read that fails keeps what is shown.
+- **Changing buyers clears the form, submissions and credits immediately**, even on a direct switch between two
+  linked accounts. Old replies cannot reopen the paywall. A profile arriving for the same sign-in keeps the offer,
+  as does a guest signing in to finish a draft.
 - **Each decision is told once on the news line.** The states told are `flagSubmission` [guide](guides.md) marks, so a
   reload or another browser tells nothing again, and nothing is told before the marks are known. A verdict after an
   appeal is told again.

@@ -119,6 +119,22 @@ describe("FlagSubmissionForm", () => {
         })
     })
 
+    it("cannot publish a late submission after the buyer's draft was discarded, even before unmount", async () => {
+        const {submitter, uploads, submitFlag} = bucket()
+        let finish!: (submission: Submission) => void
+        submitFlag.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+        useFlagForm.getState().compose({name: "Bavaria", file: png(), pinned: {pin: PIN}})
+        render(<FlagSubmissionForm submitter={submitter} shooter={NEVER_SHOT}/>)
+        await userEvent.setup().click(sendButton())
+        await act(async () => uploads[0].land("u-1"))
+        await act(async () => {
+            useFlagForm.getState().close()
+            finish(waiting(submitFlag.mock.calls[0][0]))
+        })
+        expect(useFlagSubmissions.getState().submissions).toEqual([])
+        expect(useFlagForm.getState().shown).toBe(false)
+    })
+
     it("shows no price, even while the shop sells", () => {
         useShop.setState({plans: PLANS})
         useFlagForm.getState().compose()

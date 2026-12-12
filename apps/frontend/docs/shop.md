@@ -74,18 +74,21 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
   success or failure claim. The sale of time and the approval of a flag are separate decisions.
 - **One status read at a time.** While the payment or its refund is pending, or the network is down, reads back off
   from 2 seconds to 15 seconds, for 2 minutes at most. In that window the reader waits for a guest to sign in.
-  Once it has a buyer, changing accounts stops it. No read can create a checkout.
+  Once it has a buyer, changing accounts stops it. A replacement checkout also stops the previous reader, even
+  for the same flag. Only the matching checkout ID can update the offer. No read can create a checkout.
 - **Browser Back can skip both return addresses.** Before leaving, the tab records the checkout reference and
   deadline. A page restored from the browser cache checks the reference too. After automatic checks end, a refresh
-  makes one read without reopening an old form. For a known target, Check payment reads again. Both time out
-  after 10 seconds. An unresolved reference stays in the tab until replaced or cleared.
+  makes one read without reopening an old form. For a known target, Check payment reads again, including between
+  automatic checks and when no cash plans are on sale. Both time out after 10 seconds. An unresolved reference
+  stays in the tab until replaced or cleared.
 - **The server names the plan and the target to restore on a cancellation.** Only a submission still payable by
   this account, a flag still held or a claim still open can be restored. A pending payment or refund blocks
   another purchase for that target, including spending a credit. A confirmed failure or expiry releases the offer.
-- **Applying a credit also blocks cash checkout for that target** until the call settles. This survives reopening
-  the page within the game. The player must give fresh consent before starting a cash checkout. If another tab
-  has already opened a checkout, the [shop](../../backend/docs/shop.md#choosing-credit-or-cash) keeps the credit
-  held and the page checks the existing payment.
+- **Applying a credit also blocks cash checkout for that target** until the outcome is known. A
+  [lost credit reply](flag-submissions.md#flag-time-held) keeps the choice blocked across reopening within the game.
+  The player must give fresh consent before starting a cash checkout. If another tab has already opened a checkout,
+  the [shop](../../backend/docs/shop.md#choosing-credit-or-cash) keeps the credit held and the page checks the existing
+  payment.
 - **Consent starts unchecked on return.** A cancelled but still pending session offers Return to checkout for
   that exact session. Switching plans clears consent and requires a separate press. Both send the previous checkout
   ID so the server can verify the old session before resuming it or replacing it. An in-progress refusal from the

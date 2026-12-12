@@ -55,7 +55,8 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
 
     const shown = shownOf(submission, catalog)
     const selling = plans.length > 0
-    const offered = selling && payable(submission)
+    const canPay = payable(submission)
+    const offered = selling && canPay
     const actions = useReviewActions(offered)
     const toChange = changeable(submission) ? () => back(submission) : undefined
     const capital = typed?.pinned ? capitalOf(typed.pinned) : submission.pin && coordinatesOf(submission.pin)
@@ -81,15 +82,15 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
             {appealable(submission) && <AskAPerson submission={submission} submitter={submitter}/>}
             {offered && <ShopMove/>}
             {creditable(submission) && <CreditOffer submitter={submitter} target={{kind: "submission", id: submission.id}}/>}
-            {offered && <PlanOffer key={submission.id}
-                                   actionsIn={actions.slot}
-                                   shop={shop}
-                                   plans={plans}
-                                   target={{kind: "submission", id: submission.id}}
-                                   starts="approved"
-                                   toCheckout={toCheckout}
-                                   onBack={toChange}
-                                   onRefused={readAgain}/>}
+            {canPay && <PlanOffer key={submission.id}
+                                  actionsIn={actions.slot}
+                                  shop={shop}
+                                  plans={plans}
+                                  target={{kind: "submission", id: submission.id}}
+                                  starts="approved"
+                                  toCheckout={toCheckout}
+                                  onBack={toChange}
+                                  onRefused={readAgain}/>}
         </div>
     </Modal>
 }

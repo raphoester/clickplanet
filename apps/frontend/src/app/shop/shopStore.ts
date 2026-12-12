@@ -1,11 +1,15 @@
 import {useEffect} from "react"
 import {create} from "zustand"
 import type {AccountStore} from "../account/accountStore.ts"
+import {buyerOf, sameBuyer} from "./buyer.ts"
+import {useFlagForm} from "../flags/flagFormStore.ts"
 import {Shop} from "../../backends/shop.ts"
 import {CheckoutTarget, Plan, PlanPrice, Renewal, Sale, saleRuns} from "../../domain/shop.ts"
 
 // setTimeout's longest wait: a sale that ends later is checked again then.
 const LONGEST_WAIT_MS = 2 ** 31 - 1
+
+export type CreditUse = CheckoutTarget & {creditId: string, checking?: boolean, check?: () => void}
 
 type ShopStore = {
     // None while the shop is off, or until a read: then no plan and no pay button shows.
@@ -17,6 +21,7 @@ type ShopStore = {
     choose: (plan: Plan) => void
     // A return with no final outcome yet. Do not offer to pay for that target again.
     awaiting?: {
+        id: string
         target: CheckoutTarget
         state: "pending" | "refundPending" | "checking" | "unconfirmed"
         check?: () => void
@@ -27,7 +32,7 @@ type ShopStore = {
     // A credit may not be spent on a target while Stripe's page for it is opening.
     opening?: CheckoutTarget
     // A credit may still be in flight after leaving the paywall. It and Stripe cannot pay for the same target.
-    applyingCredit?: CheckoutTarget
+    applyingCredit?: CreditUse
     // Invalidate a slow checkout when the account changes, even before React unmounts the offer.
     generation: number
     // The account's renewals; none for a guest.
@@ -102,19 +107,17 @@ export const useShop = create<ShopStore>()((set) => {
 export function useShopFeed(shop: Shop, account: Pick<AccountStore, "state" | "subscribe">): void {
     useEffect(() => {
         const {serve} = useShop.getState()
-        const buyer = () => {
-            const state = account.state()
-            return state.kind === "ready" && state.me.linked.length ? state.me : undefined
-        }
-        let current = buyer()
+        let current = buyerOf(account.state())
         serve(shop, !!current)
-        // A linked account can replace another linked account. Invalidate the old request before its promise resumes.
+        // Discard the old offer synchronously. A guest signing in keeps the draft or claim they came for.
         const stop = account.subscribe(() => {
-            const next = buyer()
-            if (current === next) return
-            // A guest carries their term through sign-in. A departing buyer leaves no choice for the next one.
-            if (current) useShop.setState({chosen: undefined})
-            current = next
+            const previous = current
+            current = buyerOf(account.state())
+            if (sameBuyer(previous, current)) return
+            if (previous) {
+                useFlagForm.getState().close()
+                useShop.setState({chosen: undefined})
+            }
             serve(shop, !!current)
         })
         return () => {

@@ -391,7 +391,7 @@ describe("the flag time held", () => {
     it("does not spend a credit while this flag has an unresolved cash payment", () => {
         flagIs("closed")
         useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}]})
-        useShop.setState({awaiting: {target: {kind: "flag", flag: FLAG}, state: "pending"}})
+        useShop.setState({awaiting: {id: "check-1", target: {kind: "flag", flag: FLAG}, state: "pending"}})
         render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
                               toCheckout={vi.fn()}/>)
         expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
@@ -399,6 +399,19 @@ describe("the flag time held", () => {
         expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
         act(() => useShop.setState({opening: undefined}))
         expect(screen.getByRole("button", {name: "Use 1 month"})).not.toBeNull()
+    })
+
+    it("keeps Check payment available for a credit blocked by an old checkout with no plans on sale", async () => {
+        flagIs("closed")
+        const check = vi.fn()
+        useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}]})
+        useShop.setState({awaiting: {id: "old", target: {kind: "flag", flag: FLAG}, state: "pending", check}})
+        render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
+                              toCheckout={vi.fn()}/>)
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
+        await userEvent.setup().click(screen.getByRole("button", {name: "Check payment"}))
+        expect(check).toHaveBeenCalledOnce()
     })
 
     it("is not offered on a removed flag", () => {

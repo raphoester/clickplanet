@@ -36,7 +36,7 @@ describe("PlanOffer", () => {
     it("offers a status check instead of a second payment for a pending target only", async () => {
         const check = vi.fn()
         const shop = shopOf()
-        useShop.setState({awaiting: {target: {kind: "submission", id: "s-1"}, state: "pending", check}})
+        useShop.setState({awaiting: {id: "check-1", target: {kind: "submission", id: "s-1"}, state: "pending", check}})
         const {rerender} = render(<PlanOffer shop={shop} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
         expect(screen.getByRole("status").textContent).toContain("Payment pending")
         expect(screen.queryByRole("checkbox")).toBeNull()
@@ -97,7 +97,7 @@ describe("PlanOffer", () => {
         const checkout = vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1", checkoutId: id}))
         const target = {kind: "submission", id: "s-1"} as const
         const toCheckout = vi.fn()
-        useShop.setState({awaiting: {target, state: "pending", resume: {plan: "month", id}}})
+        useShop.setState({awaiting: {id, target, state: "pending", resume: {plan: "month", id}}})
         render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={target} starts="approved" toCheckout={toCheckout}/>)
         const user = userEvent.setup()
         const consent = screen.getByRole("checkbox") as HTMLInputElement

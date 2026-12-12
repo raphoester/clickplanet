@@ -58,8 +58,8 @@ export default function PlanOffer(props: PlanOfferProps) {
                 {t("shop.checkPayment")}
             </button>}
         </div>}
-        {(!awaiting || awaiting.resume) && <Offer key={`${key}:${starts}:${generation}:${awaiting?.resume?.id ?? ""}`}
-                                                {...props} resume={awaiting?.resume}/>}
+        {props.plans.length > 0 && (!awaiting || awaiting.resume) &&
+            <Offer key={`${key}:${starts}:${generation}:${awaiting?.resume?.id ?? ""}`} {...props} resume={awaiting?.resume}/>}
     </>
 }
 
@@ -120,7 +120,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
             if (opening !== request) return
             const id = page.checkoutId
             useShop.setState({opening: undefined, awaiting: id ? {
-                target, state: "checking", check: review && (() => review(id, target)),
+                id, target, state: "checking", check: review && (() => review(id, target)),
             } : undefined})
         } catch (e) {
             if (useShop.getState().opening !== request) return
@@ -182,7 +182,7 @@ function leaveOffer(target: CheckoutTarget, id?: string, plan?: Plan) {
         return
     }
     useShop.setState({opening: undefined, awaiting: {
-        target, state: "pending", check: review && (() => review(id, target)),
+        id, target, state: "pending", check: review && (() => review(id, target)),
         resume: plan && {id, plan},
     }})
 }

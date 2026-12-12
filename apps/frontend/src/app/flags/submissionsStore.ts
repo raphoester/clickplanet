@@ -2,7 +2,9 @@ import {useEffect} from "react"
 import {create} from "zustand"
 import {FlagSubmitter} from "../../backends/flags.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
-import {Held, HeldCredit, Submission, untold} from "../../domain/flagSubmissions.ts"
+import {Held, HeldCredit, MyFlags, Submission, untold} from "../../domain/flagSubmissions.ts"
+import type {AccountStore} from "../account/accountStore.ts"
+import {buyerOf, sameBuyer} from "../shop/buyer.ts"
 import {useNews} from "../news/newsStore.ts"
 import {useFlags} from "./flagsStore.ts"
 import {keepTold, toldSubmissions} from "./toldSubmissions.ts"
@@ -24,7 +26,7 @@ type FlagSubmissionsStore = {
     setWho: (who: Who) => void
     // None forgets the list.
     serve: (submitter: FlagSubmitter | undefined) => void
-    refresh: () => void
+    refresh: () => Promise<MyFlags | undefined>
     // The answer of a send, before the next read says it, in the place of the one it replaced.
     submitted: (submission: Submission, replaced?: string) => void
     // The answer of an appeal, before the next read says it, in its place: none once signed out, as none is held.
@@ -34,33 +36,38 @@ type FlagSubmissionsStore = {
 export const useFlagSubmissions = create<FlagSubmissionsStore>()((set, get) => {
     let submitter: FlagSubmitter | undefined
     let served = 0
-    let reading = false
-    let queued = false
+    let reading: Promise<MyFlags | undefined> | undefined
+    let queued: Promise<MyFlags | undefined> | undefined
 
-    const read = () => {
+    // A caller checking a spend needs the answer to a read started after it asked, even if a read is in flight.
+    const read = (): Promise<MyFlags | undefined> => {
         const from = submitter
-        if (from === undefined) return
-        if (reading) {
-            queued = true
-            return
-        }
-        reading = true
+        if (!from) return Promise.resolve(undefined)
         const generation = served
-        const current = () => generation === served
-        from.myFlags().then(
-            ({submissions, held, credits}) => {
-                if (current()) set({submissions, held, credits, read: true})
+        if (reading) {
+            queued ??= reading.then(() => {
+                if (generation !== served) return
+                queued = undefined
+                return read()
+            })
+            return queued
+        }
+        reading = from.myFlags().then(
+            (flags) => {
+                if (generation !== served) return
+                set({...flags, read: true})
+                return flags
             },
-            (e: unknown) => console.error("could not read the flags you submitted", e),
+            (e: unknown) => {
+                console.error("could not read the flags you submitted", e)
+                return undefined
+            },
         ).finally(() => {
-            if (!current()) return
-            reading = false
+            if (generation !== served) return
+            reading = undefined
             if (!get().read) set({read: true})
-            if (queued) {
-                queued = false
-                read()
-            }
         })
+        return reading
     }
 
     return {
@@ -73,8 +80,8 @@ export const useFlagSubmissions = create<FlagSubmissionsStore>()((set, get) => {
         serve: (next) => {
             submitter = next
             served += 1
-            reading = false
-            queued = false
+            reading = undefined
+            queued = undefined
             set({submissions: [], held: [], credits: [], read: false})
             read()
         },
@@ -113,27 +120,36 @@ export function useVerdictReads(waiting: boolean, now: () => number = Date.now):
 
 // A signed-in account's submissions: read at once, each time the flags stream opens, and when the form opens; each
 // decision the page sees first is told once on the news line.
-export function useFlagSubmissionsFeed(submitter: FlagSubmitter, who: Who): void {
-    const signedIn = who === "player"
-
+export function useFlagSubmissionsFeed(submitter: FlagSubmitter, account: Pick<AccountStore, "state" | "subscribe">): void {
     useEffect(() => {
-        const {setWho} = useFlagSubmissions.getState()
-        setWho(who)
-        return () => setWho("nobody")
-    }, [who])
-
-    useEffect(() => {
-        if (!signedIn) return
-        const {serve, refresh} = useFlagSubmissions.getState()
-        serve(submitter)
+        const {setWho, serve, refresh} = useFlagSubmissions.getState()
+        let current: ReturnType<typeof buyerOf>
+        const update = () => {
+            const state = account.state()
+            const previous = current
+            current = buyerOf(state)
+            if (!sameBuyer(previous, current)) {
+                if (previous) {
+                    const {told, dismiss} = useNews.getState()
+                    for (const news of told) if (news.kind === "submission" || news.kind === "shop") dismiss(news)
+                }
+                serve(current ? submitter : undefined)
+            }
+            const who = current ? "player" : state.kind === "ready" && state.offered.length ? "guest" : "nobody"
+            if (who !== useFlagSubmissions.getState().who) setWho(who)
+        }
+        update()
+        const stopAccount = account.subscribe(update)
         const stopOpenings = useFlags.subscribe((flags, was) => {
-            if (flags.openings !== was.openings || heldChanged(flags.catalog, was.catalog)) refresh()
+            if (current && (flags.openings !== was.openings || heldChanged(flags.catalog, was.catalog))) void refresh()
         })
         return () => {
+            stopAccount()
             stopOpenings()
             serve(undefined)
+            setWho("nobody")
         }
-    }, [submitter, signedIn])
+    }, [submitter, account])
 
     useEffect(() => {
         const stopSubmissions = useFlagSubmissions.subscribe(({submissions, held}, was) => {

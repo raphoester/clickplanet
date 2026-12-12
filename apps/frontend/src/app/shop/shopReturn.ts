@@ -1,5 +1,4 @@
 import {useEffect} from "react"
-import type {Me} from "../../backends/account.ts"
 import type {Shop} from "../../backends/shop.ts"
 import {awaitsPayment, CheckoutTarget, payable} from "../../domain/shop.ts"
 import {Checkout, ShopNotice, ShopReturn, shopReturnOf} from "../../domain/shopReturn.ts"
@@ -8,6 +7,7 @@ import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlags} from "../flags/flagsStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useNews} from "../news/newsStore.ts"
+import {buyerOf, sameBuyer} from "./buyer.ts"
 import {trackShop} from "./journey.ts"
 import {hasFlagIntent} from "./shopPanelStore.ts"
 import {useShop} from "./shopStore.ts"
@@ -127,7 +127,7 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
     // its duplicate guard, but don't push the old target in front of the new draft while the map is loading.
     const preferDraft = afterSignIn && !back.fromAddress && hasFlagIntent()
     let stopped = false
-    let buyer: Me | undefined
+    let buyer: ReturnType<typeof buyerOf>
     let restored = false
     let notice: ShopNotice | undefined
     let delay = 2_000
@@ -152,6 +152,7 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
     const stop = () => {
         stopped = true
         stopAccount()
+        stopShop()
         stopRestore()
         stopFlags()
         clearTimeout(retry)
@@ -161,44 +162,51 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
     }
     const offerCheck = () => {
         const {awaiting} = useShop.getState()
-        if (awaiting) {
+        if (awaiting && awaiting.id === checkout) {
             const state = awaiting.state === "checking" ? "unconfirmed" : awaiting.state
-            useShop.setState({awaiting: {...awaiting, state, check: () => void read(true)}})
-        } else tell("unconfirmed")
+            const check = () => {
+                if (useShop.getState().awaiting?.check === check) void read(true)
+            }
+            useShop.setState({awaiting: {...awaiting, state, check}})
+        } else if (!awaiting && Date.now() >= until) tell("unconfirmed")
     }
     // Expiry ends automatic checks, never the Stripe session. A later refresh makes one bounded read.
     const expiry = until > Date.now() ? setTimeout(() => {
         clearTimeout(retry)
         stopRestore()
+        clearTimeout(manualTimeout)
         request?.abort()
+        request = undefined
         if (!buyer) stopAccount()
         offerCheck()
     }, until - Date.now()) : undefined
 
     const read = async (manual = false) => {
-        if (!checkout || stopped || (!manual && Date.now() >= until)) return
-        if (manual) {
-            const {awaiting} = useShop.getState()
-            if (awaiting) useShop.setState({awaiting: {...awaiting, check: undefined}})
-        }
+        if (!checkout || stopped || request || (!manual && Date.now() >= until)) return
+        const {awaiting} = useShop.getState()
+        if (awaiting && awaiting.id !== checkout) return
+        clearTimeout(retry)
         const attempt = new AbortController()
         request = attempt
+        if (awaiting?.check) useShop.setState({awaiting: {...awaiting, check: undefined}})
         if (manual) {
             manualTimeout = setTimeout(() => {
                 attempt.abort()
+                request = undefined
                 offerCheck()
             }, MANUAL_READ_MS)
         }
         const result = await shop.myCheckout(checkout, attempt.signal).catch(() => "offline" as const)
         if (stopped || attempt.signal.aborted) return
+        request = undefined
         clearTimeout(manualTimeout)
         if (result === undefined) {
             clearTimeout(expiry)
             forget()
             tell("unconfirmed")
             const {awaiting} = useShop.getState()
-            if (awaiting) {
-                useShop.setState({awaiting: {target: awaiting.target, state: "unconfirmed"}})
+            if (awaiting?.id === checkout) {
+                useShop.setState({awaiting: {id: checkout, target: awaiting.target, state: "unconfirmed"}})
                 offerCheck()
             }
             return
@@ -213,7 +221,7 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
             // Only a buyer who left checkout can explicitly reopen that same session. A successful return
             // awaiting its webhook never offers a payment action.
             const resume = state === "pending" && route === "cancelled" ? {id: checkout, plan: result.plan} : undefined
-            useShop.setState({awaiting: pending ? {target, state, resume} : undefined})
+            useShop.setState({awaiting: pending ? {id: checkout, target, state, resume} : undefined})
             if (!manual && !preferDraft && !restored && route === "cancelled" && (state === "pending" || state === "expired" || state === "failed")) {
                 restored = true
                 stopRestore = restore(result)
@@ -228,7 +236,9 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
                 return
             }
         }
-        if (manual) return offerCheck()
+        // The buyer can check for an expired provider session even during automatic backoff.
+        offerCheck()
+        if (Date.now() >= until) return
         retry = setTimeout(() => void read(), delay)
         delay = Math.min(delay * 2, 15_000)
     }
@@ -236,16 +246,19 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
     const start = () => {
         const state = account.state()
         if (state.kind === "loading" && !buyer) return
-        if (state.kind !== "ready" || !state.me.linked.length || (buyer && state.me !== buyer)) {
+        const next = buyerOf(state)
+        if (!next || (buyer && !sameBuyer(buyer, next))) {
             if (!buyer || notice === "checking") tell("unconfirmed")
             // An emailed sign-in can finish without navigating. Never switch buyers once a read started.
             if (!buyer && checkout && Date.now() < until) return
+            if (buyer && checkout && useShop.getState().awaiting?.id === checkout) useShop.setState({awaiting: undefined})
             stopRestore(true)
             stop()
             return
         }
-        if (buyer) return
-        buyer = state.me
+        const started = !!buyer
+        buyer = next
+        if (started) return
         if (!checkout) {
             tell("unconfirmed")
             clearTimeout(expiry)
@@ -256,7 +269,14 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
         void read(Date.now() >= until)
     }
     const stopAccount = account.subscribe(start)
-    start()
+    // A replacement may arrive after dismissal, without going through review(). The old reader must then
+    // lose its timers, callbacks and in-flight reply, even for the same target.
+    const stopShop = useShop.subscribe(({awaiting}) => {
+        if (awaiting && awaiting.id !== checkout) stop()
+    })
+    const {awaiting} = useShop.getState()
+    if (awaiting && awaiting.id !== checkout) stop()
+    else start()
     return stop
 }
 
@@ -265,7 +285,7 @@ export function useShopReturn(back: ShopVisit | undefined, shop: Shop, account: 
         let stop = back && returnFromShop(back, shop, account, tab(), afterSignIn)
         const review = (checkout: string, target: CheckoutTarget) => {
             stop?.()
-            useShop.setState({awaiting: {target, state: "checking"}})
+            useShop.setState({awaiting: {id: checkout, target, state: "checking"}})
             stop = returnFromShop(rememberDeparture(checkout), shop, account)
         }
         const returned = (event: PageTransitionEvent) => {

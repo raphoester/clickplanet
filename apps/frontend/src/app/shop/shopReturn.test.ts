@@ -268,6 +268,66 @@ describe("a buyer back from Stripe", () => {
         expect(myCheckout).toHaveBeenCalledTimes(1)
     })
 
+    it("can check provider expiry immediately during backoff, with only one read in flight", async () => {
+        const {start, myCheckout, from, storage} = setup()
+        let finish!: (value: Checkout) => void
+        myCheckout.mockResolvedValueOnce(pending).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+        const stop = start(from("cancelled"))
+        await vi.advanceTimersByTimeAsync(0)
+        const outstanding = useShop.getState().awaiting!
+        expect(outstanding.id).toBe(ID)
+        outstanding.check!()
+        outstanding.check!()
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(myCheckout).toHaveBeenCalledTimes(2)
+        expect(useShop.getState().awaiting?.check).toBeUndefined()
+        finish({...pending, state: "expired"})
+        await vi.advanceTimersByTimeAsync(PAID_READ_FOR_MS)
+        expect(myCheckout).toHaveBeenCalledTimes(2)
+        expect(news()).toMatchObject({back: "expired"})
+        expect(useShop.getState().awaiting).toBeUndefined()
+        expect(visitFromShop(PAGE, storage)).toBeUndefined()
+        stop()
+    })
+
+    it.each(["pending", "expired", "paid"] as const)("ignores an earlier %s after a replacement, including the old deadline", async state => {
+        const {start, myCheckout, from} = setup()
+        let finish!: (value: Checkout) => void
+        myCheckout.mockResolvedValueOnce(pending).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+        const stop = start(from("cancelled"))
+        await vi.advanceTimersByTimeAsync(0)
+        const oldCheck = useShop.getState().awaiting!.check!
+        await vi.advanceTimersByTimeAsync(2_000)
+        const replacement = {id: "replacement", target: pending.target, state: "pending" as const, check: vi.fn(),
+            resume: {id: "replacement", plan: "week" as const}}
+        useShop.setState({awaiting: replacement})
+        expect(myCheckout.mock.calls[1][1]?.aborted).toBe(true)
+        finish({...pending, state})
+        oldCheck()
+        await vi.advanceTimersByTimeAsync(PAID_READ_FOR_MS)
+        expect(myCheckout).toHaveBeenCalledTimes(2)
+        expect(useShop.getState().awaiting).toBe(replacement)
+        expect(useFlagForm.getState().shown).toBe(true)
+        expect(news()).toMatchObject({back: "pending"})
+        expect(refresh).not.toHaveBeenCalled()
+        stop()
+    })
+
+    it("keeps polling for a profile update but ignores a late answer after a linked buyer switch", async () => {
+        const {start, myCheckout, sign} = setup()
+        myCheckout.mockResolvedValueOnce(pending).mockResolvedValueOnce(paid)
+        const stop = start()
+        sign({...player, accountId: "a"})
+        await vi.advanceTimersByTimeAsync(0)
+        expect(news()).toMatchObject({back: "pending"})
+        sign({...player, accountId: "b"})
+        expect(useShop.getState().awaiting).toBeUndefined()
+        await vi.advanceTimersByTimeAsync(PAID_READ_FOR_MS)
+        expect(myCheckout).toHaveBeenCalledOnce()
+        expect(refresh).not.toHaveBeenCalled()
+        stop()
+    })
+
     it("bounds a stalled manual check and allows another read, ignoring the late result", async () => {
         const {start, myCheckout} = setup()
         start()

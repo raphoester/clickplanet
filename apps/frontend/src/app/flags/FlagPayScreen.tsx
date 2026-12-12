@@ -57,7 +57,8 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
     const line = holds ? flagTimeLine(time) : undefined
     const selling = plans.length > 0
     const renewing = holds && time.kind === "renews"
-    const offered = selling && sold !== undefined && !sold.removed && (holds || closed) && !renewing
+    const creditable = sold !== undefined && !sold.removed && (holds || closed)
+    const offered = selling && creditable && !renewing
     const actions = useReviewActions(offered)
     const back = fromHub ? toHub : undefined
     // A box ticked under one line is no consent to another: the offer starts again when its line changes.
@@ -104,16 +105,16 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
                 && <HeldAnthem flag={flag} anthem={sold.anthem} submitter={submitter}/>}
             {stopFailed && <p className="support-notice" role="alert">{t("shop.stopFailed")}</p>}
             {offered && closed && <ShopMove/>}
-            {sold !== undefined && !sold.removed && (holds || closed)
-                && <CreditOffer submitter={submitter} target={{kind: "flag", flag}}/>}
-            {offered && <PlanOffer key={`${flag}-${starts}`}
-                                   actionsIn={actions.slot}
-                                   shop={shop}
-                                   plans={plans}
-                                   target={{kind: "flag", flag}}
-                                   starts={starts}
-                                   toCheckout={toCheckout}
-                                   onBack={back}/>}
+            {creditable && <CreditOffer submitter={submitter} target={{kind: "flag", flag}}/>}
+            {/* A credit can encounter an outstanding payment even when no cash plans are on sale. */}
+            {creditable && <PlanOffer key={`${flag}-${starts}`}
+                                      actionsIn={actions.slot}
+                                      shop={shop}
+                                      plans={offered ? plans : []}
+                                      target={{kind: "flag", flag}}
+                                      starts={starts}
+                                      toCheckout={toCheckout}
+                                      onBack={back}/>}
         </div>
     </Modal>
 }

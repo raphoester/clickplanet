@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render, renderHook} from "@testing-library/react"
+import {useFlagForm} from "../flags/flagFormStore.ts"
 import type {AccountState} from "../account/accountStore.ts"
 import {Shop} from "../../backends/shop.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
@@ -23,6 +24,7 @@ const shop = (changes: Partial<Shop> = {}): Shop => ({
 
 afterEach(() => {
     cleanup()
+    useFlagForm.getState().close()
     useShop.setState(useShop.getInitialState(), true)
 })
 
@@ -65,15 +67,22 @@ describe("useShopFeed", () => {
         expect(useShop.getState().chosen).toBe("year")
         const generation = useShop.getState().generation
         const opening = {kind: "flag", flag: "xb"} as const
-        useShop.setState({opening, applyingCredit: {kind: "submission", id: "s-1"}})
+        useFlagForm.getState().payFor("xb")
+        useShop.setState({opening, applyingCredit: {creditId: "coins:1", kind: "submission", id: "s-1"},
+            chosen: "week", awaiting: {id: "old", target: opening, state: "checking"}})
+        state = {...state, accountId: "a"}
         notify()
         expect(useShop.getState().opening).toBe(opening)
+        expect(useFlagForm.getState().shown).toBe(true)
         state = {kind: "ready", offered: [], me: {linked: ["google"]}}
         notify()
         expect(useShop.getState().generation).not.toBe(generation)
         expect(useShop.getState().chosen).toBeUndefined()
         expect(useShop.getState().opening).toBeUndefined()
         expect(useShop.getState().applyingCredit).toBeUndefined()
+        expect(useShop.getState().chosen).toBeUndefined()
+        expect(useShop.getState().awaiting).toBeUndefined()
+        expect(useFlagForm.getState()).toMatchObject({shown: false, step: {kind: "door"}})
     })
 
     it("shows no plan while the shop is off", async () => {
