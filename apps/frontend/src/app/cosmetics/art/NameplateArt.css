@@ -34,6 +34,12 @@
     --trim-bottom: linear-gradient(var(--trim-rim), var(--trim-rim));
 }
 
+.cosmetic-trim.cosmetic-pw {
+    --trim-rim: color-mix(in srgb, var(--gold) 78%, var(--cream));
+    --trim-top: linear-gradient(110deg, var(--gold-shade), var(--gold) 28%, var(--cream) 40%, var(--gold) 65%, var(--gold-shade));
+    --trim-bottom: repeating-linear-gradient(150deg, var(--art-stone) 0 6px, var(--art-flash) 6px 9px);
+}
+
 .cosmetic-trim.cosmetic-orbit {
     --trim-rim: color-mix(in srgb, var(--secondary-light) 60%, var(--art-flash));
     --trim-top: repeating-linear-gradient(90deg, var(--art-lit) 0 3px, var(--art-edge) 3px 6px);

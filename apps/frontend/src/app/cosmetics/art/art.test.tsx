@@ -3,12 +3,16 @@ import {readFileSync} from "node:fs"
 import {URL} from "node:url"
 import {cleanup, render, screen} from "@testing-library/react"
 import {afterEach, describe, expect, it} from "vitest"
+import {countrySets} from "../countrySets.ts"
 import {EmoteArt, NameplateArt, SupporterPin} from "./index.ts"
 
 const styles = ["Enamel.css", "NameplateArt.css"]
     .map(file => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n")
 
-const motifs = ["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.pl", "frame.orbit", "frame.demo"]
+const countries = Object.values(countrySets)
+const motifs = ["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.demo",
+    ...countries.map(set => set.frame.id)]
+const packs = ["emotes.rivals", ...countries.map(set => set.emotes.id)]
 const designs = [...motifs, "nameplate.pl", "frame.season-2"]
 const reactions = [0, 1, 2, 3] as const
 const name = "أميرةالعالمالواسعالواسع"
@@ -148,18 +152,18 @@ describe("cosmetic art", () => {
         }
     })
 
-    it("draws eight distinct reactions, leaving their labels to the host", () => {
-        const pictures = ["emotes.rivals", "emotes.pl"].flatMap(design => reactions.map(reaction => {
+    it("draws four distinct reactions per pack, leaving their labels to the host", () => {
+        const pictures = packs.flatMap(design => reactions.map(reaction => {
             const {container} = render(<EmoteArt design={design} reaction={reaction}/>)
             const sticker = container.querySelector("svg")!
             expect(sticker.getAttribute("aria-hidden")).toBe("true")
             expect(sticker.textContent).toBe("")
             return [...sticker.querySelectorAll("path")].map(path => path.getAttribute("d")).join(" ")
         }))
-        expect(new Set(pictures).size).toBe(8)
+        expect(new Set(pictures).size).toBe(packs.length * reactions.length)
     })
 
-    it.each(["", "unknown", "frame.", "frame.unknown", "frame.solar", "nameplate.orbit", "frame.season-2x",
+    it.each(["", "unknown", "frame.", "frame.unknown", "frame.solar", "nameplate.orbit", "nameplate.pw", "frame.season-2x",
         "__proto__", "toString"])("leaves an unknown %j plain", design => {
         const {container} = render(<>
             <NameplateArt design={design} size="showcase">Ana</NameplateArt>
@@ -175,7 +179,7 @@ describe("cosmetic art", () => {
         const copies = <>
             {designs.map(design => <NameplateArt key={design} design={design} size="showcase">Ana</NameplateArt>)}
             <SupporterPin season="season-2"/>
-            <EmoteArt design="emotes.pl" reaction={1}/>
+            {packs.map(design => <EmoteArt key={design} design={design} reaction={1}/>)}
         </>
         const first = render(<>{copies}{copies}</>)
         const second = render(copies)

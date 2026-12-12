@@ -1,5 +1,10 @@
 // Standalone, offline review sheet. Run with vite-node as documented in docs/cosmetic-art.md.
+import {readFileSync} from "node:fs"
 import {renderToStaticMarkup} from "react-dom/server"
+import {t, translator} from "../../../i18n/page.ts"
+import {emotePacks} from "../../chat/emotes.ts"
+import {nameOf} from "../collection/catalog.ts"
+import {countrySets} from "../countrySets.ts"
 import {NameplateArt, EmoteArt, SupporterPin} from "./index.ts"
 import {renderArt} from "../renderArt.tsx"
 import TitleBadge from "../../titles/TitleBadge.tsx"
@@ -12,9 +17,11 @@ import enamel from "./Enamel.css?raw"
 import plates from "./NameplateArt.css?raw"
 import fixture from "./fixture.css?raw"
 
+const countries = Object.entries(countrySets)
+const flags = new Map(countries.map(([code]) => [code, readFileSync(`static/countries/svg/${code}.svg`, "base64")]))
 const designs = [
+    ...countries.map(([code, {frame}]) => [frame.id, translator().country(code), code === "pl" ? "AleksandraZnadBałtyku" : "Mira", "ltr", code]),
     ["frame.orbit", "Orbit", "Mira"],
-    ["frame.pl", "Poland", "AleksandraZnadBałtyku"],
     ["nameplate.solar", "Sunwing", "Raphaël"],
     ["nameplate.aurora", "Polar ice", "Krzysztof"],
     ["nameplate.tidal", "Tidal", "أميرةالعالمالواسعالواسع", "rtl"],
@@ -23,21 +30,21 @@ const designs = [
     ["frame.season-2", "Season 2", "Anastasia"],
 ]
 
-function Flag() {
-    return <span className="fixture-flag" role="img" aria-label="Poland"/>
+function Flag({code = "pl"}: {code?: string}) {
+    return <img className="fixture-flag" src={`data:image/svg+xml;base64,${flags.get(code)}`} alt={translator().country(code)}/>
 }
 
-function Identity() {
+function Identity({code}: {code?: string}) {
     return <>
-        <Flag/>
+        <Flag code={code}/>
         <span>Mira<small>Defender</small></span>
     </>
 }
 
-function Tag({design, name}: {design: string, name: string}) {
+function Tag({design, name, code}: {design: string, name: string, code?: string}) {
     return <span className="click-plate player-tag">
         <NameplateArt design={design} size="tag">
-            <span className="player-tag-flag"><Flag/></span>
+            <span className="player-tag-flag"><Flag code={code}/></span>
             <TitleBadge size={14} title={{
                 id: "fish_terminator", name: "Fish Terminator",
                 rank: {trackId: "fish", trackName: "Fish", number: 3, count: 4},
@@ -51,11 +58,11 @@ export function Fixture() {
     return <main>
         <h1>Planet collection</h1>
         <section>
-            {designs.map(([id, label, name, dir]) => <figure key={id}>
-                <NameplateArt design={id} size="showcase"><Identity/></NameplateArt>
+            {designs.map(([id, label, name, dir, code]) => <figure key={id}>
+                <NameplateArt design={id} size="showcase"><Identity code={code}/></NameplateArt>
                 <div className="fixture-row" dir={dir}>
-                    <Tag name={name} design=""/>
-                    <Tag name={name} design={id}/>
+                    <Tag name={name} design="" code={code}/>
+                    <Tag name={name} design={id} code={code}/>
                 </div>
                 <figcaption>{label}</figcaption>
             </figure>)}
@@ -66,12 +73,12 @@ export function Fixture() {
         </div>
         <h2>Reactions</h2>
         <section>
-            {["rivals", "pl"].map(id => <article key={id}>
-                <h3>{id === "pl" ? "Poland" : "Rivals"}</h3>
+            {emotePacks.map(({id, emotes}) => <article key={id}>
+                <h3>{nameOf(id)}</h3>
                 <div className="fixture-reactions">
-                    {([0, 1, 2, 3] as const).map(reaction =>
-                        <span key={reaction} role="img" aria-label={["Celebrate", "Defeat", "Truce", "Betrayal"][reaction]}>
-                            <EmoteArt design={`emotes.${id}`} reaction={reaction}/>
+                    {emotes.map(({reaction, label}) =>
+                        <span key={reaction} role="img" aria-label={t(label)}>
+                            <EmoteArt design={id} reaction={reaction}/>
                         </span>)}
                 </div>
             </article>)}
@@ -83,6 +90,9 @@ export function Fixture() {
             </figure>
             <figure>
                 {renderArt({itemId: "frame.pl", size: "showcase", player: {displayName: "AleksandraZnadBałtyku", flag: <Flag/>}})}
+            </figure>
+            <figure dir="rtl">
+                {renderArt({itemId: "frame.pw", size: "showcase", player: {displayName: "أميرةالعالمالواسعالواسع", flag: <Flag code="pw"/>}})}
             </figure>
             <figure dir="rtl">
                 <NameplateArt design="frame.orbit" size="showcase"><Flag/><bdi>أميرةالعالمالواسعالواسع</bdi></NameplateArt>

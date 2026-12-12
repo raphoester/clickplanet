@@ -1,6 +1,7 @@
 import {useId} from "react"
 import {countrySets} from "../countrySets.ts"
 import {Enamel, Glint} from "./Enamel.tsx"
+import Jellyfish from "./Jellyfish.tsx"
 
 type Reaction = 0 | 1 | 2 | 3
 const countries = Object.values(countrySets)
@@ -20,8 +21,10 @@ export function EmoteArt({design, reaction}: {design: string, reaction: Reaction
                 strokeLinejoin="round" strokeLinecap="round">
         <Enamel id={id}/>
         <g transform={poses[reaction]}>
-            {eagle ? <Eaglet id={id}/> : <Globe id={id}/>}
-            <Expression eagle={eagle} id={id}/>
+            {country?.emotes.face === "jellyfish" ? <Jellyfish id={id} reaction={reaction}/> : <>
+                {eagle ? <Eaglet id={id}/> : <Globe id={id}/>}
+                <Expression eagle={eagle} id={id}/>
+            </>}
         </g>
     </svg>
 }

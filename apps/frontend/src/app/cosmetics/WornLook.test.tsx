@@ -40,7 +40,7 @@ const info = {name: ana.name, color: ana.color, guest: false, admin: true, tiles
 const button = (name: string) => screen.getByRole("button", {name})
 const countrySet = {
     productId: "pack.pl", country: "pl", liveMode: false, currency: "eur", amount: 400,
-    items: [{slot: "emotes", itemId: "emotes.pl"}, {slot: "frame", itemId: "frame.pl"}],
+    items: [{slot: "emotes", itemId: "emotes.pl"}, {slot: "frame", itemId: "frame.pl"}, {slot: "effect", itemId: "effect.pl"}],
 } as const
 
 afterEach(() => {
@@ -272,7 +272,7 @@ describe("the player's own look", () => {
 
     it("uses the current offer's country and actual pieces, never an expired or already worn set", () => {
         const item = {slot: "frame", itemId: "nameplate.tidal"} as const
-        const set = {...countrySet, country: "fr", items: [countrySet.items[0], item]}
+        const set = {...countrySet, country: "fr", items: [countrySet.items[0], item, countrySet.items[2]]}
         offered.add(item.itemId)
         useCosmetics.setState({offers: [countrySet, {...set, endsAt: Date.now() - 10}]})
         render(<WornLook accountId={FAKE_YOU} countryId="fr" name="Mira" own onClose={vi.fn()}/>)

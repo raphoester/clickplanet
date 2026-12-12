@@ -1,5 +1,7 @@
 // The same silhouettes as Plumage and the showcase crests, redrawn for a 44px tag. Broad facets replace
 // subpixel filigree. Static paths keep each map tag independent of SVG IDs and paint servers.
+const coral = "M18 25Q9 20 9 10L11 5M10 15L4 11 3 8M9 12L15 10 16 7M14 22L5 19 4 17"
+
 const sides = {
     sunwing: <>
         <path d="M23 13Q10 10 1.5 3.5Q2 10 8 15L3 13Q5 20 12 23L7 22Q10 29 18 30L15 34L24 31Z"
@@ -26,6 +28,17 @@ const sides = {
         <path d="M4 26Q15 28 16 18L18 23Q11 31 4 26ZM11 33Q19 30 21 25L22 30Z" fill="var(--art-deep)"/>
         <path d="M4 25Q13 26 15 20Q13 29 4 25ZM11 31Q15 30 17 27Q16 31 11 31Z" fill="var(--art-flash)"/>
         <path d="M3 19Q7 22 4 23Q2 23 3 19ZM15 4Q20 5 18 8Q15 8 15 4Z" fill="var(--freeze-light)" stroke="var(--ink)"/>
+    </>,
+    reef: <>
+        <g fill="none" strokeLinecap="round">
+            <path d={coral} stroke="var(--ink)" strokeWidth="5"/>
+            <path d={coral} stroke="var(--gold)" strokeWidth="2.5"/>
+        </g>
+        <path d="M22 18Q16 18 12 22Q7 25 1 23Q3 28 9 29L6 31Q13 35 23 30Z"
+              fill="var(--art-stone)" stroke="var(--ink)" strokeWidth="1.8"/>
+        <path d="M4 25Q9 26 15 22Q9 29 4 25Z" fill="var(--text)"/>
+        <path d="M9 31Q14 29 18 24L19 30Z" fill="var(--art-deep)"/>
+        <path d="M6 4 7 6 6 8 5 6ZM12 33 14 36 12 39 10 36Z" fill="var(--art-lit)" stroke="var(--ink)"/>
     </>,
     feathers: <>
         <path d="M23 13Q14 5 4 4Q5 9 10 13L1.5 10Q3 17 10 21L5 20Q8 27 16 29L11 32Q17 35 24 30Z"
@@ -84,6 +97,14 @@ const crests = {
               fill="var(--art-stone)" stroke="var(--ink)" strokeWidth="1.5"/>
         <path d="M12 8 13 5 19 8 17 4 21 7 22 2 23 7 27 4 25 8 31 5 32 8Z" fill="var(--art-flash)"/>
         <circle cx="22" cy="8" r="3" fill="var(--cream)" stroke="var(--ink)" strokeWidth="1.2"/>
+    </>,
+    lagoon: <>
+        <path d="M2 8Q6 5 12 6Q22-1 32 6Q38 5 42 8Z" fill="var(--art-deep)" stroke="var(--ink)" strokeWidth="1.5"/>
+        <circle cx="19" cy="5.4" r="4.6" fill="var(--gold)" stroke="var(--ink)" strokeWidth="1.4"/>
+        <path d="M16 5Q17 2 20 2Q19 4 16 5Z" fill="var(--cream)"/>
+        <path d="M23 8Q21 5 25 4Q29 1 31 6Q35 5 36 8Z" fill="var(--art-stone)" stroke="var(--ink)" strokeWidth="1.5"/>
+        <path d="M6 8Q12 10 19 8Q24 7 38 9Q32 11 23 11Q12 11 6 8Z"
+              fill="var(--art-flash)" stroke="var(--ink)" strokeWidth="1.3"/>
     </>,
     eagle: <>
         <path d="M2 8 11 4 22 7 33 4 42 8Z" fill="var(--art-stone)" stroke="var(--ink)" strokeWidth="1.5"/>

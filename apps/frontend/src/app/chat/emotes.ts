@@ -21,7 +21,6 @@ export const rivals = pack("emotes.rivals", [
 ])
 
 export const emotePacks = [rivals, ...Object.values(countrySets).map(({emotes}) => pack(emotes.id, emotes.lines))]
-export const poland = emotePacks.find(pack => pack.id === countrySets.pl.emotes.id)!
 
 export type Pack = ReturnType<typeof pack>
 export type Emote = Pack["emotes"][number]
