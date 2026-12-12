@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react"
+import WornLook from "./WornLook.tsx"
 import {FakeAccountBackend} from "../../backends/fakeAccountBackend.ts"
 import {FAKE_YOU} from "../../backends/fakeAccounts.ts"
 import {FakeClipsBackend} from "../../backends/fakeClipsBackend.ts"
@@ -50,6 +51,19 @@ afterEach(() => {
 })
 
 describe("a public look", () => {
+    it.each(["MoonlitVoyager", "أميرةالعالمالواسعالواسع"])("keeps the complete name %s on a framed centerpiece", name => {
+        useWorn.getState().learn("ana", {nameplate: "nameplate.aurora", frame: "frame.orbit", badge: "badge.3"})
+        useBadges.getState().wear("ana", title)
+        const {container} = render(<WornLook accountId="ana" countryId="pl" name={name} onClose={vi.fn()}/>)
+        expect(container.querySelector(".cosmetic-orbit")).not.toBeNull()
+        expect(container.querySelector(".cosmetic-profile .cosmetic-showcase bdi")?.textContent).toBe(name)
+        expect(container.querySelector(".click-plate")).toBeNull()
+        expect(screen.getAllByText(name)).toHaveLength(1)
+        expect(screen.getByRole("img", {name: "Settler"})).toBeTruthy()
+        expect(screen.getByText("Season 3 supporter")).toBeTruthy()
+        expect(screen.queryByRole("button")).toBeNull()
+    })
+
     it("keeps the measured children and earned title through a late equip, flag change and removal", () => {
         useNameplates.setState({nameplates: {ana}})
         useBadges.getState().wear("ana", title)
@@ -93,7 +107,9 @@ describe("a public look", () => {
         expect(within(card).getByRole("img", {name: "Germany"})).toBeDefined()
         expect(within(card).getByRole("img", {name: "Admin"})).toBeDefined()
         expect(within(card).getByRole("group", {name: "Wearing Sunwing and Orbit"})).toBeDefined()
-        expect(card.querySelector(".cosmetic-profile .cosmetic-solar")).not.toBeNull()
+        expect(card.querySelector(".cosmetic-profile .cosmetic-showcase .cosmetic-solar")).not.toBeNull()
+        expect(card.querySelector(".worn-identity .click-plate")).toBeNull()
+        expect(card.querySelector(".worn-identity bdi")?.textContent).toBe(ana.name)
         expect(card.querySelector(".cosmetic-orbit")).not.toBeNull()
         expect(screen.getByText("Season 2 supporter").querySelector(".cosmetic-pin")).not.toBeNull()
         expect(screen.queryByRole("button", {name: /pin/})).toBeNull()
@@ -182,7 +198,7 @@ describe("the player's own look", () => {
         act(() => useWorn.getState().learn(FAKE_YOU, {frame: "frame.pl", nameplate: "nameplate.pl"}))
         const look = await screen.findByRole("group", {name: "Wearing Poland nameplate and Poland frame"})
         expect(look.querySelector(".cosmetic-frame.cosmetic-pl")).not.toBeNull()
-        expect(look.querySelector(".player-tag .cosmetic-trim.cosmetic-pl")).not.toBeNull()
+        expect(look.querySelector(".cosmetic-showcase .cosmetic-illustration.cosmetic-pl")).not.toBeNull()
         expect(within(look).getByText("You")).toBeDefined()
         expect(screen.queryByRole("button", {name: /View|Try on/})).toBeNull()
         act(() => useWorn.getState().learn(FAKE_YOU, {}))

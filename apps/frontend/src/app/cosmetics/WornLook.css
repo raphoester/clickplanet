@@ -12,26 +12,37 @@
 }
 
 .worn-identity {
-    inline-size: min(100%, 360px);
-    font: 700 var(--text-l)/1.2 var(--font-text);
-}
-
-.worn-identity .click-plate {
-    position: relative;
-    isolation: isolate;
-    will-change: auto;
-    max-inline-size: min(100%, 160px);
+    container-type: inline-size;
+    inline-size: min(calc(100% - var(--space-3)), 448px);
+    font: 700 var(--display-l)/1.2 var(--font-text);
 }
 
 .worn-identity bdi {
     min-inline-size: 0;
-    color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
+    /* Keep a chosen hue. Plain lettering has the full contrast of the shop preview. */
+    color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1))
+        calc(100% - (100% - var(--author-name-lightness)) * var(--author-chroma, 1)));
+    text-shadow: var(--text-drop);
 }
 
-.worn-identity .cosmetic-showcase bdi {
-    padding-block-end: .24em;
-    font-size: clamp(var(--text-m), 6.4cqi, var(--display-l));
-    line-height: 1.18;
+/* The plate's crown and keel rise over the frame. Both end ornaments remain outside the wings. */
+.worn-identity .cosmetic-profile:has(.cosmetic-showcase) {
+    display: flex;
+    inline-size: 100%;
+    font-size: clamp(var(--text-m), 5.2cqi, var(--display-l));
+    padding: 0 1.65em;
+}
+
+.worn-identity .cosmetic-profile:has(.cosmetic-showcase) .cosmetic-frame {
+    inset-block: 16%;
+    background:
+        repeating-conic-gradient(from 6deg at 50% 50%, var(--sheen) 0deg, transparent 3deg 18deg),
+        radial-gradient(ellipse at 50% 50%, var(--art-sky), var(--ground-glow) 63%, var(--ground));
+}
+
+.worn-identity .cosmetic-profile:has(.cosmetic-showcase) .cosmetic-frame > svg {
+    inline-size: 2.45em;
+    margin-inline: -.8em;
 }
 
 .worn-supporter,
@@ -44,15 +55,55 @@
 
 .worn-supporter {
     gap: var(--space-1);
-    font: 600 var(--text-s)/1.3 var(--font-text);
-    color: var(--text-soft);
+    font: 700 var(--text-s)/1.3 var(--font-text);
+    color: var(--gold-light);
     overflow-wrap: anywhere;
 }
 
+.worn-supporter > .cosmetic-pin {
+    width: 1.9em;
+    height: 1.9em;
+}
+
 .worn-links {
-    flex-wrap: wrap;
+    inline-size: min(100%, 500px);
+    gap: var(--space-1);
+    align-items: stretch;
 }
 
 .worn-links:empty {
     display: none;
+}
+
+.worn-links .item-link {
+    min-block-size: 36px;
+    min-inline-size: 0;
+    border: var(--outline-thin) solid var(--ink);
+    box-shadow: var(--drop-xs), inset 0 2px var(--sheen);
+    background: var(--panel-raised);
+    color: var(--text);
+    text-wrap: balance;
+    text-decoration: none;
+}
+
+.worn-links .item-link:is(:hover, :focus-visible) {
+    background: var(--secondary);
+    color: var(--text);
+}
+
+@container (max-width: 325px) {
+    .worn-identity .cosmetic-profile:has(.cosmetic-showcase) {
+        padding-inline: 1.35em;
+    }
+}
+
+@media (max-width: 510px), (max-height: 500px) {
+    .worn-identity {
+        max-inline-size: 330px;
+    }
+
+    .worn-links .item-link {
+        font-size: var(--text-xs);
+        padding-inline: var(--space-1);
+    }
 }
