@@ -377,13 +377,12 @@ What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Strip
    | Regional flag, 1 week | `txcd_10201003` (video games, streamed, not a subscription) | 4.00 EUR, one-off |
    | Regional flag, 1 month | `txcd_10201004` (video games, streamed, subscription) | 10.00 EUR, monthly |
    | Regional flag, 1 year | `txcd_10201004` | 60.00 EUR, yearly |
-   | Sunwing, Polar ice or Tidal nameplate | `txcd_10000000` | 2.99 EUR each, one-off |
-   | Orbit profile frame | `txcd_10000000` | 2.99 EUR, one-off |
+   | Sunwing, Polar ice, Tidal or Orbit frame for the map and profile | `txcd_10000000` | 2.99 EUR each, one-off |
    | Rivals emotes | `txcd_10000000` | 1.99 EUR, one-off |
-   | Poland set | `txcd_10000000` | 4.99 EUR, one-off |
+   | Poland set with one frame and four chat emotes | `txcd_10000000` | 4.00 EUR, one-off |
 
-   `shop.stripe.plans` in `backend.yaml` names each price, and **its amount must be the price's own**: it is what the
-   page shows.
+   In `backend.yaml`, `shop.stripe.plans` and `shop.cosmetics.offers` name the active price for each offer.
+   Each amount must match its Stripe price. Keep past prices available for outstanding orders.
 3. **The terms on Stripe's page**: `https://clickplanet.lol/sale` and `https://clickplanet.lol/privacy`.
 4. **A restricted key**: Checkout Sessions, Subscriptions and Refunds written, Invoices and Invoice Payments read. A call refused for a
    missing right names the resource in the log. It is `STRIPE_SECRET_KEY`.

@@ -27,14 +27,26 @@ func TestProductionCosmeticSalesUseTheApprovedLiveCatalog(t *testing.T) {
 		return // Deployment can pause sales and remove the catalog.
 	}
 	require.True(t, sales.LiveMode)
-	approved := map[string]uint32{
-		"nameplate.aurora": 299, "nameplate.solar": 299, "nameplate.tidal": 299,
-		"pack.pl": 499, "emotes.rivals": 199, "frame.orbit": 299,
+	type product struct {
+		amount uint32
+		items  map[string]string
 	}
-	got := make(map[string]uint32)
+	approved := map[string]product{
+		"nameplate.aurora": {299, map[string]string{"nameplate.aurora": "frame"}},
+		"nameplate.solar":  {299, map[string]string{"nameplate.solar": "frame"}},
+		"nameplate.tidal":  {299, map[string]string{"nameplate.tidal": "frame"}},
+		"frame.orbit":      {299, map[string]string{"frame.orbit": "frame"}},
+		"pack.pl":          {400, map[string]string{"frame.pl": "frame", "emotes.pl": "emote_pack"}},
+		"emotes.rivals":    {199, map[string]string{"emotes.rivals": "emote_pack"}},
+	}
+	got := make(map[string]product)
 	for _, offer := range sales.Offers {
 		assert.Equal(t, "eur", offer.Currency)
-		got[string(offer.ProductID)] = offer.Amount
+		items := make(map[string]string)
+		for _, item := range offer.Items {
+			items[string(item.ItemID)] = string(item.Slot)
+		}
+		got[string(offer.ProductID)] = product{offer.Amount, items}
 	}
 	assert.Equal(t, approved, got)
 }

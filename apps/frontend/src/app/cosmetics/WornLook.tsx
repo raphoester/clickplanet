@@ -1,6 +1,6 @@
 import type {ReactNode} from "react"
 import type {NameColor} from "../../backends/player.ts"
-import {t, translator} from "../../i18n/page.ts"
+import {t} from "../../i18n/page.ts"
 import WornTitle from "../badges/WornTitle.tsx"
 import {authorStyle} from "../chat/authorStyle.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
@@ -26,12 +26,12 @@ type Props = {
 
 // The phone's plain name goes in children. Keep it when only a pin is worn or there is nothing to show.
 export default function WornLook({accountId, name, color, countryId, entry = "profile", own, onClose, children}: Props) {
-    const {nameplate, frame, badge} = useWornIdentity(accountId)
+    const {frame, badge} = useWornIdentity(accountId)
     const countryItem = useCosmetics(state => {
         if (!own || !countryId) return
         const set = state.offers.find(offer => offer.country === countryId && available(offer))
-        if (!set || set.items.some(({itemId}) => itemId === nameplate || itemId === frame)) return
-        return (set.items.find(item => item.slot === "nameplate") ?? set.items.find(item => item.slot === "frame"))?.itemId
+        const item = set?.items.find(item => item.slot === "frame")
+        if (item && item.itemId !== frame) return item.itemId
     })
     const owned = useCosmetics(state => !!countryItem && state.collection === "ready" &&
         state.owned.some(({itemId}) => itemId === countryItem))
@@ -39,24 +39,22 @@ export default function WornLook({accountId, name, color, countryId, entry = "pr
     const link = {entry, own, onClose}
     const player = {
         displayName: name,
+        nameStyle: authorStyle({color, guest: false}),
         flag: <CountryFlag code={countryId}/>,
         earnedTitle: <WornTitle accountId={accountId} size={20}/>,
     }
-    const pieces = [nameplate, frame].flatMap(id => id ? [nameOf(id)] : [])
 
     return <>
-        {!frame && !nameplate && children}
-        {(frame || nameplate || badge) && <div className="worn-look">
-            {pieces.length > 0 && <div className="worn-identity" role="group" style={authorStyle({color, guest: false})}
-                                       aria-label={t("collection.nowWearing", {item: translator().list(pieces)})}>
-                {frame ? renderArt({player, itemId: frame, size: "showcase", companionPlate: nameplate})
-                    : nameplate && renderArt({player, itemId: nameplate, size: "showcase"})}
+        {!frame && children}
+        {(frame || badge) && <div className="worn-look">
+            {frame && <div className="worn-identity" role="group"
+                           aria-label={t("collection.nowWearing", {item: nameOf(frame)})}>
+                {renderArt({player, itemId: frame, size: "showcase"})}
             </div>}
             {season && <span className="worn-supporter">
                 <SupporterPin season={season}/>{nameOf(`supporter.${season}`)}
             </span>}
             <div className="worn-links">
-                {nameplate && <ItemLink itemId={nameplate} {...link}/>}
                 {frame && <ItemLink itemId={frame} {...link}/>}
                 {badge && <ItemLink itemId={badge} {...link}/>}
             </div>

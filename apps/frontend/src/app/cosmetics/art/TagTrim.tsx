@@ -36,7 +36,34 @@ const sides = {
         <path d="M8 22 21 25 22 30 14 32 19 28Q13 28 8 22Z" fill="var(--art-stone)"/>
         <path d="M5 28 8 31 6 34 3 31Z" fill="var(--art-stone)" stroke="var(--ink)"/>
     </>,
+    orbit: <>
+        <path d="M5 14Q13 8 24 13L23 31Q15 35 6 32L19 27 18 17Z" fill="var(--art-rim)" stroke="var(--ink)" strokeWidth="1.6"/>
+        <circle cx="10.5" cy="21.5" r="8" fill="var(--art-stone)" stroke="var(--ink)" strokeWidth="1.8"/>
+        <path d="M4 20 7 15 11 15 9 18 10 20 7 24ZM12 19 14 16 17 20 14 23Z" fill="var(--cream)"/>
+        <path d="M5 25Q13 27 17 20Q16 32 5 25Z" fill="var(--art-deep)"/>
+        <path d="M3.5 22C-4 33 23 19 18 17" fill="none" stroke="var(--ink)" strokeWidth="3.6" strokeLinecap="round"/>
+        <path d="M3.5 22C-4 33 23 19 18 17" fill="none" stroke="var(--art-rim)" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M5 5 6 8 9 9 6 10 5 13 4 10 1 9 4 8ZM11 33 14 36 11 39 8 36Z" fill="var(--art-lit)" stroke="var(--ink)"/>
+    </>,
+    mail: <>
+        <path d="M1 12 13 6 24 18 21 31 8 33 4 26Z" fill="var(--gold)" stroke="var(--ink)" strokeWidth="1.8"/>
+        <path d="M3 13 13 8 20 17 10 18Z" fill="var(--art-stone)" stroke="var(--ink)"/>
+        <path d="M1 12 15 17 23 16 21 29 8 30 4 26Z" fill="var(--cream)" stroke="var(--ink)" strokeWidth="1.5"/>
+        <path d="M4 26 11 21 21 27 8 30Z" fill="var(--art-stone)" stroke="var(--ink)"/>
+        <path d="M2 13 11 21 20 23" fill="none" stroke="var(--ink)"/>
+        <path d="M4 14 7 15 10 18 7 17ZM10 16 13 17 16 20 13 19Z" fill="var(--art-stone)"/>
+    </>,
 }
+
+// The right end is mirrored by the host. The comet's tail flies away from the name.
+const comet = <>
+    <path d="M3 30 21 26 21 31 9 35 12 31Z" fill="var(--art-rim)" stroke="var(--ink)" strokeWidth="1.5"/>
+    <path d="M1.5 5 16 16 15 11 22 22 14 31 4 23 1 15 6 18Z" fill="var(--art-stone)" stroke="var(--ink)" strokeWidth="1.8"/>
+    <path d="M4 10 16 21 11 21ZM4 18 13 25 7 24Z" fill="var(--art-flash)"/>
+    <path d="M9 21 17 19 18 26 12 30Z" fill="var(--art-rim)" stroke="var(--ink)" strokeWidth="1.5"/>
+    <path d="M11 22 16 21 14 26Z" fill="var(--text)"/>
+    <path d="M4 29 6 33 4 36 2 33ZM11 4 13 7 11 10 9 7Z" fill="var(--art-lit)" stroke="var(--ink)"/>
+</>
 
 const crests = {
     sunrise: <>
@@ -64,6 +91,16 @@ const crests = {
         <path d="M25 3Q30 2 29 7L24 5Z" fill="var(--gold)" stroke="var(--ink)"/>
         <path d="M20 3 24 4 23 5Z" fill="var(--ink)"/>
     </>,
+    star: <>
+        <path d="M2 8Q22-3 42 8Z" fill="var(--art-stone)" stroke="var(--ink)" strokeWidth="1.5"/>
+        <path d="M22 1 25 5 32 6 25 8 22 11 19 8 12 6 19 5Z" fill="var(--art-rim)" stroke="var(--ink)" strokeWidth="1.4"/>
+        <path d="M22 2 19 6 22 6 22 10 25 6 22 6Z" fill="var(--text)"/>
+    </>,
+    stamp: <>
+        <path d="M3 8 10 6 7 3 22 6 37 3 34 6 41 8Z" fill="var(--art-rim)" stroke="var(--ink)" strokeWidth="1.5"/>
+        <path d="M16 2 27 1 28 10 17 11Z" fill="var(--art-deep)" stroke="var(--ink)" strokeWidth="1.5"/>
+        <path d="M22 4C25 1 29 5 22 9C16 6 18 2 22 4Z" fill="var(--art-flash)"/>
+    </>,
 }
 
 type Props = {finish: string, side: keyof typeof sides, crest: keyof typeof crests}
@@ -72,7 +109,7 @@ export default function TagTrim({finish, side, crest}: Props) {
     return <span className={`cosmetic-enamel cosmetic-trim cosmetic-${finish}`} aria-hidden="true">
         <span className="cosmetic-rails"/>
         {[0, 1].map(end => <svg key={end} className="cosmetic-end" viewBox="0 0 28 44" focusable="false" strokeLinejoin="round">
-            {sides[side]}
+            {side === "orbit" && end === 1 ? comet : sides[side]}
             <path d="M21.5 12 27 22 21.5 32 16 22Z" fill="var(--art-rim)" stroke="var(--ink)" strokeWidth="1.5"/>
             <path d="M21.5 15 25.5 22 21.5 29 17.5 22Z" fill="var(--art-stone)" stroke="var(--ink)"/>
             <path d="M21.5 16 18.5 22H21.5Z" fill="var(--text)"/>

@@ -42,7 +42,8 @@
     gap: var(--space-2);
 }
 
-.collection-categories {
+.collection-categories,
+.collection-size {
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-m);
@@ -51,7 +52,7 @@
 }
 
 .collection-categories button,
-.collection-size,
+.collection-size button,
 .collection-choice {
     color: var(--text-soft);
     font: 600 var(--text-s)/1.2 var(--font-text);
@@ -61,7 +62,7 @@
 }
 
 .collection-categories button,
-.collection-size {
+.collection-size button {
     display: inline-flex;
     justify-content: center;
     align-items: center;
@@ -73,7 +74,8 @@
     flex: auto;
 }
 
-.collection-categories button[aria-pressed="true"] {
+.collection-categories button[aria-pressed="true"],
+.collection-size button[aria-pressed="true"] {
     color: var(--text);
     background: var(--secondary);
     border-color: var(--ink);
@@ -114,8 +116,7 @@
     display: grid;
     justify-items: center;
     grid-template-columns: minmax(0, 1fr);
-    /* The case sets the height. Give the controls their natural row and centre the art in the rest.
-       A frame has no controls, so it gets the entire stage. */
+    /* The case sets the height. Give the controls their natural row and centre the art in the rest. */
     block-size: clamp(196px, 48cqi + 56px, 312px);
     grid-template-rows: minmax(0, 1fr) auto;
     padding: var(--space-2);
@@ -181,10 +182,6 @@
     font-size: clamp(var(--text-l), 5cqi, var(--display-xl));
 }
 
-.collection-art > .framed-plate {
-    inline-size: 100%;
-}
-
 .collection-art > .collection-chat-sample {
     display: flex;
     justify-content: center;
@@ -200,22 +197,19 @@
     min-inline-size: 0;
 }
 
-.collection-art > .cosmetic-profile {
-    max-inline-size: calc(100% - 0.7em);
-}
-
 .collection-size,
 .collection-reactions {
     margin-block-start: var(--space-1);
 }
 
 .collection-size {
-    color: var(--text);
-    border-radius: var(--radius-pill);
-    border-color: var(--ink);
-    background: var(--panel-raised);
-    box-shadow: var(--drop-xs), inset 0 2px var(--sheen);
-    min-block-size: 44px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-inline-size: 100%;
+    padding: 2px;
+}
+
+.collection-size button {
     padding-inline: var(--space-4);
 }
 
@@ -245,6 +239,11 @@
     background: var(--panel);
     border-block-start: var(--outline-thin) solid var(--ink);
     box-shadow: inset 0 2px var(--sheen);
+}
+
+/* Fit all four frames in one row. A set's two pieces share the same space equally. */
+.collection-lining > .collection-tray {
+    grid-template-columns: repeat(auto-fit, minmax(20%, 1fr));
 }
 
 .collection > .collection-tray {
@@ -279,6 +278,11 @@
     font-size: var(--text-xs);
 }
 
+/* Centre small pieces beside the taller frame and align the labels underneath. */
+.collection-lining .collection-sample:has(> .cosmetic-emote, > .cosmetic-pin) {
+    flex-grow: 1;
+}
+
 .collection-choice-detail {
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
@@ -300,13 +304,20 @@
     flex: 1 1 50%;
 }
 
+/* Reserve just enough height for the longest translated title on this shelf. */
 .collection-details h3 {
+    grid-area: 1 / 1;
+    align-self: center;
     margin: 0 0 var(--space-1);
     text-align: inherit;
     font-size: var(--display-xl);
     color: var(--gold);
     line-height: 1.1;
     text-shadow: var(--text-outline);
+}
+
+.collection-details h3[aria-hidden="true"] {
+    visibility: hidden;
 }
 
 .collection-caption p,
@@ -397,13 +408,25 @@
     }
 
     .collection-categories button {
-        flex-basis: 27%;
         padding-inline: var(--space-1);
         overflow-wrap: break-word;
     }
 
     .collection-choice {
         font-size: var(--text-xs);
+    }
+
+    .collection-lining > .collection-tray {
+        gap: var(--space-1);
+        padding-inline: var(--space-1);
+    }
+
+    .collection-lining .collection-choice {
+        padding-inline: 2px;
+    }
+
+    .collection-lining .collection-sample {
+        padding-inline: 0;
     }
 }
 
@@ -466,8 +489,8 @@
         max-inline-size: 300px;
     }
 
-    .collection-size {
-        min-block-size: 36px;
+    .collection-size button {
+        min-block-size: 32px;
         padding-block: 2px;
         font-size: var(--text-xs);
     }
@@ -556,7 +579,7 @@
 
 @media (hover: hover) {
     .collection-choice:hover,
-    .collection-size:hover,
+    .collection-size button[aria-pressed="false"]:hover,
     .collection-categories button[aria-pressed="false"]:hover {
         background: var(--panel-raised);
         color: var(--text);
@@ -577,7 +600,7 @@
     }
 
     .collection-choice:active,
-    .collection-size:active {
+    .collection-size button:active {
         transform: translateY(2px);
     }
 }

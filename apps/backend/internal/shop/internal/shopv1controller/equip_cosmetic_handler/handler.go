@@ -28,10 +28,18 @@ func (h EquipCosmeticHandler) EquipCosmetic(
 		return nil, connect.NewError(connect.CodePermissionDenied, orders.ErrGuest)
 	}
 	slot := cosmeticmessage.Slot(req.Msg.GetSlot())
+	item := cosmetics.ItemID(req.Msg.GetItemId())
+	// Older clients can still set or clear the one frame through the former nameplate slot.
+	if slot == cosmetics.Nameplate {
+		slot = cosmetics.Frame
+		if item == "nameplate.pl" {
+			item = "frame.pl"
+		}
+	}
 	if !slot.Valid() {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("unknown cosmetic slot"))
 	}
-	err = h.Collection.Equip(ctx, buyer, slot, cosmetics.ItemID(req.Msg.GetItemId()))
+	err = h.Collection.Equip(ctx, buyer, slot, item)
 	if errors.Is(err, cosmetics.ErrNotOwned) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, cosmetics.ErrNotOwned)
 	}

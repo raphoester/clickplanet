@@ -69,7 +69,8 @@ var states = map[cosmetics.State]shopv1.CosmeticOrderState{
 	cosmetics.Reversed:   shopv1.CosmeticOrderState_COSMETIC_ORDER_STATE_REVERSED,
 }
 
-const Columns = `o.id, o.state, o.product_id, o.amount, o.currency, o.country, o.season, o.starts_at, o.ends_at, o.items, o.checkout_live`
+// Append the items to read, either the checkout snapshot or the current grants.
+const Columns = `o.id, o.state, o.product_id, o.amount, o.currency, o.country, o.season, o.starts_at, o.ends_at, o.checkout_live`
 
 func Order(row interface{ Scan(...any) error }, extra ...any) (*shopv1.CosmeticOrder, error) {
 	var order shopv1.CosmeticOrder
@@ -80,7 +81,7 @@ func Order(row interface{ Scan(...any) error }, extra ...any) (*shopv1.CosmeticO
 	var live bool
 	fields := make([]any, 0, 11+len(extra))
 	fields = append(fields, &order.OrderId, &state, &offer.ProductID, &offer.Amount, &offer.Currency,
-		&offer.Country, &offer.Season, &starts, &ends, &items, &live)
+		&offer.Country, &offer.Season, &starts, &ends, &live, &items)
 	if err := row.Scan(append(fields, extra...)...); err != nil {
 		return nil, fmt.Errorf("read cosmetic order: %w", err)
 	}

@@ -47,6 +47,18 @@ describe("ShopFunnel", () => {
         expect(screen.getByText("Including cosmetics").nextSibling?.textContent).toBe("2")
     })
 
+    it("keeps historical product filters under the shared frame names", async () => {
+        const getJourneyFunnel = vi.fn(async () => new GetJourneyFunnelResponse())
+        render(<ShopFunnel client={{getJourneyFunnel}}/>)
+        await screen.findByText(/No matching browser reports/)
+        for (const [name, id] of [
+            ["Sunwing frame", "nameplate.solar"], ["Polar ice frame", "nameplate.aurora"],
+            ["Tidal frame", "nameplate.tidal"], ["Orbit frame", "frame.orbit"], ["Poland set", "pack.pl"],
+        ]) {
+            expect(screen.getByRole<HTMLOptionElement>("option", {name}).value).toBe(id)
+        }
+    })
+
     it("applies the selected season and omits unavailable sales", async () => {
         const getJourneyFunnel = vi.fn(async () => new GetJourneyFunnelResponse())
         render(<ShopFunnel client={{getJourneyFunnel}}/>)

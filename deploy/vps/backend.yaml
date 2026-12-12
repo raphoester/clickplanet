@@ -491,26 +491,25 @@ shop:
         amount: 299
         currency: eur
         items:
-          - {itemID: nameplate.solar, slot: nameplate}
+          - {itemID: nameplate.solar, slot: frame}
       - productID: nameplate.aurora
         priceID: price_1UlwJlLHEylmuTbaLY51q6xM
         amount: 299
         currency: eur
         items:
-          - {itemID: nameplate.aurora, slot: nameplate}
+          - {itemID: nameplate.aurora, slot: frame}
       - productID: nameplate.tidal
         priceID: price_1UlwJmLHEylmuTbafw3Nebt3
         amount: 299
         currency: eur
         items:
-          - {itemID: nameplate.tidal, slot: nameplate}
+          - {itemID: nameplate.tidal, slot: frame}
       - productID: pack.pl
-        priceID: price_1UlwJnLHEylmuTba75k1Cu2o
-        amount: 499
+        priceID: price_1UlxgVLHEylmuTbalY7X2bmN
+        amount: 400
         currency: eur
         country: pl
         items:
-          - {itemID: nameplate.pl, slot: nameplate}
           - {itemID: frame.pl, slot: frame}
           - {itemID: emotes.pl, slot: emote_pack}
       - productID: frame.orbit

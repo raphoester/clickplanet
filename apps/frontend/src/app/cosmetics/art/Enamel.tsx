@@ -63,12 +63,31 @@ export function Planet({id}: {id: string}) {
         <ellipse rx="39" ry="10" transform="rotate(-24)" fill="none" strokeWidth="7"/>
         <ellipse rx="39" ry="10" transform="rotate(-24)" fill="none" stroke="var(--art-rim)" strokeWidth="3"/>
         <circle r="26" fill={`url(#${id}-glass)`} strokeWidth="3.5"/>
+        <path d="M-23 6Q-10 26 17-11L21-12 24-5Q28 14 7 23Q-16 29-23 6Z" fill="var(--art-deep)" opacity=".55" stroke="none"/>
         <path fill={`url(#${id}-pearl)`} stroke="none"
-              d="M-21-9-13-19-4-21 1-15-6-10-4-4-10 2-14 13-18 9-16 0ZM6-9 12-15 19-9 23 0 14-1 13 8 3 14-1 3Z"/>
+              d="M-21-9-13-19-4-21 1-15-6-10-4-4-10 2-14 13-18 9-16 0ZM6-9 12-15 19-9 23 0 14-1 13 8 3 14-1 3Z
+                 M-1-8 3-10 4-6 1-4ZM13 11 19 7 16 15 9 19Z"/>
+        <path d="M-18 9-16 0-5-5-10 2-14 13ZM6-9 12-15 9-6-1 3ZM14-1 18-6 23 0Z" fill="var(--text-muted)" stroke="none"/>
         <path fill="none" stroke="var(--text)" strokeWidth="2.5" d="M-19-12Q-11-24 2-22"/>
         <path fill="none" strokeWidth="8" d="M-35 16C-31 31 39-2 35-16"/>
         <path fill="none" stroke="var(--art-rim)" strokeWidth="4" d="M-35 16C-31 31 39-2 35-16"/>
         <path fill="none" stroke="var(--art-lit)" strokeWidth="2" d="M-33 18Q-28 23-5 12"/>
         <Glint x={21} y={-20} scale={.65}/>
+    </g>
+}
+
+// A perforated postage stamp with a heart in orbit. No ribbon, laurel, rank number or crown.
+export function Stamp({id}: {id: string}) {
+    return <g strokeLinejoin="round" strokeLinecap="round">
+        <path d="M-39-43H-26q6 10 12 0H-6q6 10 12 0H14q6 10 12 0H39V-27q-10 6 0 12V-6q-10 6 0 12V15q-10 6 0 12V43
+                 H26q-6-10-12 0H6q-6-10-12 0H-14q-6-10-12 0H-39V27q10-6 0-12V6q10-6 0-12V-15q10-6 0-12Z"
+              fill={`url(#${id}-metal)`} stroke="var(--ink)" strokeWidth="5"/>
+        <rect x="-27" y="-31" width="54" height="62" rx="4" fill={`url(#${id}-sky)`} stroke="var(--ink)" strokeWidth="3"/>
+        <path d="M0-12C12-30 32-13 17 2L0 19-17 2C-32-13-12-30 0-12Z"
+              fill={`url(#${id}-glass)`} stroke="var(--art-lit)" strokeWidth="3"/>
+        <path d="M-16-9Q-14-15-9-13" fill="none" stroke="var(--text)" strokeWidth="4"/>
+        <path d="M-21 5C-43 30 30 5 23-8" fill="none" stroke="var(--ink)" strokeWidth="8"/>
+        <path d="M-21 5C-43 30 30 5 23-8" fill="none" stroke="var(--art-rim)" strokeWidth="4"/>
+        <Glint x={14} y={18} scale={.58}/>
     </g>
 }

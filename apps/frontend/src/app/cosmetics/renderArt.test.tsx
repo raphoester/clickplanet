@@ -13,9 +13,20 @@ const player = {
 afterEach(cleanup)
 
 describe("an item's live artwork", () => {
-    it("uses the map pill's geometry, identity order, and actual name colour", () => {
-        const {container} = render(renderArt({itemId: "nameplate.solar", size: "tag", player})!)
+    it.each([
+        "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl",
+        "nameplate.pl", "frame.3", "frame.season-2", "frame.demo",
+    ])("shows %s once at close-up and at map size without changing the measured identity", itemId => {
+        const {container, rerender} = render(renderArt({itemId, size: "showcase", player})!)
+        expect(container.querySelectorAll(".cosmetic-showcase .cosmetic-illustration")).toHaveLength(1)
+        expect(container.querySelector(".cosmetic-profile, .click-plate")).toBeNull()
+        expect(screen.getByText(player.displayName).style.color).toBe("yellow")
+
+        rerender(renderArt({itemId, size: "tag", player})!)
         const pill = container.querySelector(".click-plate.player-tag")!
+        expect(pill.querySelectorAll(":scope > .cosmetic-trim")).toHaveLength(1)
+        expect(pill.querySelector(".cosmetic-showcase, .cosmetic-profile")).toBeNull()
+        expect(pill.children).toHaveLength(4)
         expect(pill.textContent).toBe("PolandDefenderAleksandraZnadBałtyku")
         expect(screen.getByText("Defender").parentElement).toBe(pill)
         const name = screen.getByText(player.displayName)
@@ -24,7 +35,7 @@ describe("an item's live artwork", () => {
         expect(name.style.color).toBe("yellow")
     })
 
-    it.each(["nameplate.pl", "frame.pl"])("keeps a long name intact and directionally isolated on %s", itemId => {
+    it.each(["nameplate.tidal", "frame.pl"])("keeps a long name intact and directionally isolated on %s", itemId => {
         const {container} = render(renderArt({itemId, size: "showcase", player: {...player, displayName: "أميرةالعالمالواسعالواسع"}})!)
         expect(container.querySelector('.collection-wearer[data-length="long"] bdi')?.textContent).toBe("أميرةالعالمالواسعالواسع")
         expect(screen.getByText("Poland")).toBeTruthy()
@@ -36,7 +47,8 @@ describe("an item's live artwork", () => {
         expect(container.querySelectorAll(".cosmetic-emote")).toHaveLength(4)
         rerender(renderArt({itemId: "emotes.pl", size: "thumbnail", player})!)
         expect(container.querySelectorAll(".cosmetic-emote")).toHaveLength(1)
-        rerender(renderArt({itemId: "nameplate.pl", size: "thumbnail", player})!)
+        rerender(renderArt({itemId: "frame.pl", size: "thumbnail", player})!)
+        expect(container.querySelector(".cosmetic-showcase .cosmetic-pl")).toBeTruthy()
         expect(container.textContent).toBe("Poland")
         rerender(renderArt({itemId: "badge.3", size: "showcase", player})!)
         expect(container.querySelector(".cosmetic-pin")).toBeTruthy()

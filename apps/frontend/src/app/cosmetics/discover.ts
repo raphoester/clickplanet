@@ -1,4 +1,5 @@
 import {useShallow} from "zustand/react/shallow"
+import {canonicalFrameId} from "../../domain/cosmetics.ts"
 import type {ShopEntry} from "../shop/journey.ts"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
 import {knownItem} from "./collection/catalog.ts"
@@ -7,9 +8,11 @@ import {available} from "./offers.ts"
 
 export type DiscoveryEntry = Extract<ShopEntry, "tag" | "profile" | "chat" | "country" | "season" | "collection">
 
-function destination(store: CosmeticsStore, itemId?: string) {
-    if (!itemId || !knownItem(itemId)) return
-    const offer = store.offers.find(value => value.items.some(item => item.itemId === itemId) && available(value))
+function destination(store: CosmeticsStore, id?: string) {
+    if (!id) return
+    const itemId = canonicalFrameId(id)
+    if (!knownItem(itemId)) return
+    const offer = store.offers.find(value => value.items.some(item => canonicalFrameId(item.itemId) === itemId) && available(value))
     if (offer) return {productId: offer.productId, itemId}
     if (store.collection === "ready" && store.owned.some(item => item.itemId === itemId)) return {itemId}
 }

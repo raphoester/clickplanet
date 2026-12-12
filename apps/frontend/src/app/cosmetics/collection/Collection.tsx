@@ -69,7 +69,6 @@ function Gallery(props: GalleryProps) {
 
         {itemId ? <>
             <DisplayCase {...art} mapBackdrop={props.mapBackdrop} productId={offer?.productId}
-                         itemIds={owned ? offer?.itemIds.filter(id => equippedItemIds.includes(id)) : offer?.itemIds}
                          itemId={itemId} label={nameOf(itemId, offer?.season)} celebrate={collected || equipped}>
                 {offer && category && <Tray {...art} label={t(categories[category])}
                                             selected={offer.productId} onChoose={select}
@@ -91,7 +90,7 @@ function Gallery(props: GalleryProps) {
                                 }))}/>}
             </DisplayCase>
             <Details key={offer?.productId} {...props} product={selected} itemId={itemId} owned={owned} equipped={equipped}
-                     collected={collected}/>
+                     collected={collected} shelf={shelf}/>
             {mine && <Tray {...art} selected={itemId} onChoose={setPiece}
                            label={t("collection.mine")} choices={pieces.map(id => ({
                                id, itemId: id, name: nameOf(id),

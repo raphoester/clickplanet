@@ -6,43 +6,42 @@ import {useShopDisplay} from "../../shop/useShopDisplay.ts"
 import {EmoteArt} from "../art/index.ts"
 import {journeyProduct} from "../offers.ts"
 import type {StageArt} from "../renderArt.tsx"
+import {categoryOf} from "./catalog.ts"
 import type {CollectionProps} from "./collectionTypes.ts"
 
 type Artwork = Pick<CollectionProps, "player"> & {renderArt: (art: StageArt) => ReactNode}
 
 type DisplayCaseProps = Artwork & Pick<CollectionProps, "mapBackdrop"> & {
     itemId: string
-    itemIds?: readonly string[]
     productId?: string
     label: string
     celebrate: boolean
     children: ReactNode
 }
 
+type View = "showcase" | "tag"
+
 export function DisplayCase(props: DisplayCaseProps) {
-    const [actual, setActual] = useState(false)
+    const [view, setView] = useState<View>("showcase")
     return <div className="collection-case">
         <div className="collection-lining">
-            <Stage key={props.productId ?? ""} {...props} actual={actual} toggle={() => setActual(!actual)}/>
+            <Stage key={props.productId ?? ""} {...props} view={view} onView={setView}/>
             {props.children}
         </div>
     </div>
 }
 
-function Stage({player, renderArt, mapBackdrop, itemId, itemIds, productId, label, celebrate, actual, toggle}:
-    DisplayCaseProps & {actual: boolean, toggle: () => void}) {
+function Stage({player, renderArt, mapBackdrop, itemId, productId, label, celebrate, view, onView}:
+    DisplayCaseProps & {view: View, onView: (view: View) => void}) {
     const entry = useShopPanel(panel => panel.entry) ?? "collection"
     const product = journeyProduct(productId)
     const impression = useShopDisplay<HTMLDivElement>("impression", {entry, product}, !!product)
-    const plate = itemId.startsWith("nameplate.")
-    const tag = plate && actual
-    // The displayed offer may be a historical order. Never pair an unrelated inventory item with a frame.
-    const companionPlate = itemId.startsWith("frame.") ? itemIds?.find(id => id.startsWith("nameplate.")) : undefined
+    const frame = categoryOf(itemId) === "frame"
     const [reaction, choose] = useState<Emote["reaction"]>(0)
     const pack = emotePacks.find(value => value.id === itemId)
-    const art: StageArt = {player, itemId, size: tag ? "tag" : "showcase", companionPlate, reaction: pack && reaction}
+    const art: StageArt = {player, itemId, size: frame ? view : "showcase", reaction: pack && reaction}
     return <div ref={impression} className="collection-stage" data-celebrate={celebrate}>
-        {tag && mapBackdrop && <div className="collection-map" aria-hidden="true">{mapBackdrop}</div>}
+        {art.size === "tag" && mapBackdrop && <div className="collection-map" aria-hidden="true">{mapBackdrop}</div>}
         <Preview key={itemId} productId={productId} label={t("collection.preview", {name: player.displayName, item: label})}>
             {renderArt(art)}
         </Preview>
@@ -52,9 +51,14 @@ function Stage({player, renderArt, mapBackdrop, itemId, itemIds, productId, labe
                 <EmoteArt design={emote.design} reaction={emote.reaction}/>
             </button>)}
         </div>}
-        {plate && <button type="button" className="collection-size" onClick={toggle}>
-            {tag ? t("collection.closeUp") : t("collection.actualSize")}
-        </button>}
+        {frame && <div className="collection-size" role="group" aria-label={t("collection.frameUse")}>
+            <button type="button" aria-pressed={view === "showcase"} onClick={() => onView("showcase")}>
+                {t("collection.profilePreview")}
+            </button>
+            <button type="button" aria-pressed={view === "tag"} onClick={() => onView("tag")}>
+                {t("collection.mapPreview")}
+            </button>
+        </div>}
     </div>
 }
 
@@ -107,7 +111,7 @@ export function Tray({label, choices, selected, onChoose, player, renderArt}: Tr
                 <span className="collection-sample" aria-hidden="true">
                     {renderArt({player, itemId, size: "thumbnail"})}
                 </span>
-                <span>{name}</span>
+                <span>{name}</span>{" "}
                 {detail && <span className="collection-choice-detail">{detail}</span>}
             </button>)}
     </div>

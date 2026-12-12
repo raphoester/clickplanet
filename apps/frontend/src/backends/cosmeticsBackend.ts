@@ -6,8 +6,8 @@ import {
     CosmeticSlot as SlotPb,
 } from "../gen/grpc/shop/v1/cosmetics_pb.ts"
 import {
-    CosmeticCollection, CosmeticItem, CosmeticOffer, CosmeticOrder, CosmeticOrderState, CosmeticSlot, outstanding,
-    wornBySlot, WornCosmetics,
+    canonicalFrameId, collectionItems, CosmeticCollection, CosmeticItem, CosmeticOffer, CosmeticOrder, CosmeticOrderState,
+    CosmeticSlot, equipSlot, outstanding, wornBySlot, WornCosmetics,
 } from "../domain/cosmetics.ts"
 import {CosmeticCheckout, CosmeticPurchase, CosmeticRefusal, CosmeticRefusedError, Cosmetics} from "./cosmetics.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
@@ -21,8 +21,7 @@ const SLOTS: Record<SlotPb, CosmeticSlot | undefined> = {
     [SlotPb.BADGE]: "badge",
 }
 
-const WIRE_SLOT: Record<CosmeticSlot, SlotPb> = {
-    nameplate: SlotPb.NAMEPLATE,
+const WIRE_SLOT = {
     frame: SlotPb.FRAME,
     emotes: SlotPb.EMOTE_PACK,
     badge: SlotPb.BADGE,
@@ -98,7 +97,7 @@ export class ConnectCosmetics implements Cosmetics {
         return this.asBuyer(signal, async (options) => {
             const res = await retrying(() => this.client.getMyCosmetics({}, options), "GetMyCosmetics", signal)
             return {
-                owned: itemsOf(res.owned),
+                owned: collectionItems(itemsOf(res.owned)),
                 worn: wornBySlot(itemsOf(res.worn)),
                 pendingOrders: res.pendingOrders.flatMap((order) => orderOf(order) ?? []).filter(outstanding),
             }
@@ -107,7 +106,7 @@ export class ConnectCosmetics implements Cosmetics {
 
     public equipCosmetic(slot: CosmeticSlot, itemId = "", signal?: AbortSignal): Promise<void> {
         return this.asBuyer(signal, async (options) => {
-            await this.client.equipCosmetic({slot: WIRE_SLOT[slot], itemId}, options)
+            await this.client.equipCosmetic({slot: WIRE_SLOT[equipSlot(slot)], itemId: canonicalFrameId(itemId)}, options)
         })
     }
 

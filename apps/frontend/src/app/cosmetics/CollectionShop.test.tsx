@@ -16,9 +16,10 @@ import {journeyProduct, ordersOf} from "./offers.ts"
 
 const origin = "https://game.test"
 const store = useCosmetics.getState
-const button = (name: string) => screen.getByRole("button", {name})
-const click = (name: string) => fireEvent.click(button(name))
+const button = (name: string | RegExp) => screen.getByRole("button", {name})
+const click = (name: string | RegExp) => fireEvent.click(button(name))
 const settle = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+const equipFrame = /^Equip .*frame$/i
 const empty: CosmeticCollection = {owned: [], pendingOrders: [], worn: {}}
 let stop: () => void
 
@@ -109,7 +110,7 @@ describe("the live collection", () => {
         const {fake, checkout} = await setup("Mira")
         const mine = vi.spyOn(fake, "getMyCosmetics").mockResolvedValue(empty)
         act(() => { discover("frame.pl", "profile") })
-        await pay("€4.99")
+        await pay("€4.00")
         await settle(2_000)
         expect(screen.getByText(/Payment confirmed/)).toBeTruthy()
         const check = vi.spyOn(fake, "getMyCosmeticOrder")
@@ -123,8 +124,94 @@ describe("the live collection", () => {
         expect(check).not.toHaveBeenCalled()
         deliver({...empty, owned: store().order!.offer.items})
         await settle()
-        expect(button("Equip Profile frame")).toBeTruthy()
+        expect(button(equipFrame)).toBeTruthy()
         expect(checkout).toHaveBeenCalledOnce()
+    })
+
+    it("blocks new and resumed sales of an old map-only frame until the server updates", async () => {
+        const {fake, checkout, navigate} = await setup("Mira")
+        const frame = fake.offers[0]
+        const old = {...frame, items: [{itemId: frame.productId, slot: "nameplate" as const}]}
+        fake.offers[0] = old
+        act(() => store().refresh())
+        await settle()
+        expect(discover(frame.productId, "tag")).toBe(false)
+        const pending = {orderId: "old", state: "pending" as const, offer: old}
+        expect(ordersOf([pending], undefined, [old])[0]).toMatchObject({
+            state: "awaiting-payment", resumable: false, offer: {itemIds: [frame.productId]},
+        })
+        await act(async () => store().purchase({...old, startsNow: true}))
+        expect(checkout).not.toHaveBeenCalled()
+        expect(navigate).not.toHaveBeenCalled()
+        fake.offers[0] = frame
+        act(() => store().refresh())
+        await settle()
+        act(() => { expect(discover(frame.productId, "tag")).toBe(true) })
+    })
+
+    it("withholds the old three-piece set even when the server still offers it at the reviewed price", async () => {
+        const {fake, checkout, navigate} = await setup("Mira")
+        const pack = fake.offers[3]
+        const plate = {itemId: "nameplate.pl", slot: "nameplate"} as const
+        fake.offers[3] = {...pack, items: [plate, ...pack.items]}
+        act(() => store().refresh())
+        await settle()
+        expect(discover("frame.pl", "profile")).toBe(false)
+        expect(discover("nameplate.pl", "tag")).toBe(false)
+        act(() => { expect(discover("frame.orbit", "profile")).toBe(true) })
+        expect(screen.queryByRole("button", {name: "Sets"})).toBeNull()
+        await act(async () => store().purchase({...pack, startsNow: true}))
+        expect(checkout).not.toHaveBeenCalled()
+        expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it("checks a legacy Poland order at its original terms, then offers one frame to equip", async () => {
+        const {fake, checkout, reload, reports} = await setup("Mira")
+        const pack = fake.offers[3]
+        const plate = {itemId: "nameplate.pl", slot: "nameplate"} as const
+        fake.offers[3] = {...pack, amount: 499, items: [plate, ...pack.items]}
+        fake.respond("cancelled")
+        const {orderId, url} = await fake.createCosmeticCheckout({...fake.offers[3], startsNow: true})
+        await reload(new URL(url))
+        expect(store().order?.offer).toMatchObject({amount: 499, items: [plate, ...pack.items]})
+        expect(button("Check status")).toBeTruthy()
+        expect(screen.queryByText("Return to checkout")).toBeNull()
+        expect(screen.queryByText(/Buy for/)).toBeNull()
+        expect(screen.queryByText("Map nameplate")).toBeNull()
+        fake.offers[3] = pack
+        act(() => store().refresh())
+        await settle()
+        expect(screen.queryByText("Return to checkout")).toBeNull()
+        expect(screen.queryByText(/Buy for/)).toBeNull()
+        fake.settle("paid", orderId)
+        click("Check status")
+        await settle()
+        expect(store().owned).toEqual(pack.items)
+        const equip = vi.spyOn(fake, "equipCosmetic")
+        click(equipFrame)
+        await settle()
+        expect(equip).toHaveBeenCalledOnce()
+        expect(store().worn).toEqual({frame: "frame.pl"})
+        expect(reports.filter(r => r.event === "equip").map(r => r.product)).toEqual(["pack.pl"])
+        expect(checkout).toHaveBeenCalledOnce()
+    })
+
+    it("keeps the original single product id through purchase and one frame equip", async () => {
+        const {fake, checkout, reports} = await setup("Mira")
+        const equip = vi.spyOn(fake, "equipCosmetic")
+        act(() => { expect(discover("nameplate.solar", "tag")).toBe(true) })
+        await pay("€2.99")
+        await settle(2_000)
+        click("Equip")
+        await settle()
+        expect(checkout.mock.calls[0][0]).toMatchObject({productId: "nameplate.solar", amount: 299})
+        expect(equip).toHaveBeenCalledOnce()
+        expect(equip.mock.calls[0].slice(0, 2)).toEqual(["frame", "nameplate.solar"])
+        expect(store().worn).toEqual({frame: "nameplate.solar"})
+        expect(reports.filter(r => r.event === "equip").map(r => r.product)).toEqual(["nameplate.solar"])
+        click("Unequip")
+        await settle()
+        expect(store().worn).toEqual({})
     })
 
     it("keeps A's paid receipt when checking B while delivery lags, including after reload", async () => {
@@ -132,7 +219,7 @@ describe("the live collection", () => {
         const read = fake.getMyCosmetics.bind(fake)
         const mine = vi.spyOn(fake, "getMyCosmetics").mockImplementation(async () => ({...await read(), owned: []}))
         act(() => { discover("frame.pl", "profile") })
-        await pay("€4.99")
+        await pay("€4.00")
         await settle(2_000)
         expect(screen.getByText(/Payment confirmed/)).toBeTruthy()
         fake.respond("cancelled")
@@ -159,7 +246,7 @@ describe("the live collection", () => {
         mine.mockRestore()
         click("Check status")
         await settle()
-        expect(button("Equip Profile frame")).toBeTruthy()
+        expect(button(equipFrame)).toBeTruthy()
         expect(checkout).toHaveBeenCalledTimes(2)
     })
 
@@ -167,7 +254,7 @@ describe("the live collection", () => {
         const {fake, checkout, reload, profile} = await setup("Mira")
         fake.respond("pending")
         act(() => { discover("frame.pl", "profile") })
-        await pay("€4.99")
+        await pay("€4.00")
         fake.respond("cancelled")
         act(() => { discover("frame.orbit", "profile") })
         await pay("€2.99")
@@ -191,14 +278,14 @@ describe("the live collection", () => {
         const {fake, checkout, reload, load} = await setup("Mira")
         fake.respond("pending")
         act(() => { discover("frame.pl", "profile") })
-        await pay("€4.99")
+        await pay("€4.00")
         const check = vi.spyOn(fake, "getMyCosmeticOrder")
         await reload(undefined, true)
         act(() => { discover("frame.pl", "profile") })
         await settle(10_000)
         expect(check).not.toHaveBeenCalled()
         expect(screen.queryByText("Return to checkout")).toBeNull()
-        await store().purchase({productId: "pack.pl", startsNow: true, liveMode: false, amount: 499, currency: "eur"})
+        await store().purchase({productId: "pack.pl", startsNow: true, liveMode: false, amount: 400, currency: "eur"})
         expect(checkout).toHaveBeenCalledOnce()
         click("Try again")
         await settle()
@@ -212,7 +299,7 @@ describe("the live collection", () => {
         const {fake, checkout, reload, change} = await setup("Mira")
         fake.respond("pending")
         act(() => { discover("frame.pl", "profile") })
-        await pay("€4.99")
+        await pay("€4.00")
         const check = vi.spyOn(fake, "getMyCosmeticOrder")
         await reload(undefined, true)
         act(() => change())
@@ -222,7 +309,7 @@ describe("the live collection", () => {
         act(() => change("Ana"))
         await settle()
         act(() => { discover("frame.pl", "profile") })
-        expect(button("Buy for €4.99")).toBeTruthy()
+        expect(button("Buy for €4.00")).toBeTruthy()
         expect(check).not.toHaveBeenCalled()
         expect(checkout).toHaveBeenCalledOnce()
     })
@@ -250,7 +337,7 @@ describe("the live collection", () => {
         fake.respond("pending")
         navigate.mockImplementationOnce(() => {})
         act(() => { discover("frame.pl", "profile") })
-        await pay("€4.99")
+        await pay("€4.00")
         await reload(new URL(navigate.mock.calls[0][0]))
         await reload()
         expect(screen.getByRole("img", {name: "Poland frame on Mira"})).toBeTruthy()
@@ -265,7 +352,7 @@ describe("the live collection", () => {
         mine.mockRestore()
         click("Check status")
         await settle()
-        expect(button("Equip Profile frame")).toBeTruthy()
+        expect(button(equipFrame)).toBeTruthy()
         expect(visitFromCosmetics(new URL(origin))).toBeUndefined()
         expect(checkout).toHaveBeenCalledOnce()
     })
@@ -276,9 +363,9 @@ describe("the live collection", () => {
         await pay("€5.99")
         await settle(60_000)
         expect(store().offers.some(o => o.productId === "supporter.2")).toBe(false)
-        fireEvent.click(screen.getByRole("button", {name: /^Profile frame/}))
+        click(/frame *Owned$/i)
         expect(screen.getByRole("img", {name: "Season 2 frame on Mira"})).toBeTruthy()
-        click("Equip Profile frame")
+        click(equipFrame)
         await settle()
         expect(store().worn.frame).toBe("frame.2")
         expect(reports.find(r => r.event === "equip")?.product).toBe("supporter.2")
@@ -295,7 +382,7 @@ describe("the live collection", () => {
         act(() => change("Mira"))
         await settle()
         expect(screen.getByRole("img", {name: "Poland frame on Mira"})).toBeTruthy()
-        expect(button("Buy for €4.99")).toBeTruthy()
+        expect(button("Buy for €4.00")).toBeTruthy()
         expect(screen.queryByRole("checkbox")).toBeNull()
         expect(checkout).not.toHaveBeenCalled()
         expect(reports.map(r => r.event)).toEqual(expect.arrayContaining(["intent", "auth_required", "auth_return"]))
@@ -358,7 +445,7 @@ describe("the live collection", () => {
         finish()
         await settle()
         expect(navigate).not.toHaveBeenCalled()
-        click("Buy for €4.99")
+        click("Buy for €4.00")
         expect(screen.getByRole("checkbox", {name: /No real money/})).toHaveProperty("checked", false)
     })
 
@@ -366,23 +453,23 @@ describe("the live collection", () => {
         const {fake, checkout, change, reports} = await setup("Mira")
         fake.respond("cancelled")
         act(() => { discover("nameplate.pl", "tag") })
-        click("Buy for €4.99")
+        click("Buy for €4.00")
         fireEvent.click(screen.getByRole("checkbox"))
-        click("Pay €4.99")
+        click("Pay €4.00")
         await settle()
-        expect(screen.queryByText("Equip Map nameplate")).toBeNull()
+        expect(screen.queryByRole("button", {name: equipFrame})).toBeNull()
         click("Return to checkout")
         expect(screen.getByRole("checkbox")).toHaveProperty("checked", false)
         fireEvent.click(screen.getByRole("checkbox"))
-        click("Pay €4.99")
+        click("Pay €4.00")
         await settle()
         expect(screen.queryByText("Return to checkout")).toBeNull()
         expect(checkout).toHaveBeenCalledTimes(2)
         expect(fake.sources).toHaveLength(1)
         await settle(2_000)
-        click("Equip Map nameplate")
+        click(equipFrame)
         await settle()
-        expect(store().worn.nameplate).toBe("nameplate.pl")
+        expect(store().worn).toEqual({frame: "frame.pl"})
         expect(reports.map(r => r.event)).toEqual(expect.arrayContaining(["checkout", "cancel", "equip"]))
         fake.on = false
         act(() => store().refresh())
@@ -402,6 +489,19 @@ describe("the live collection", () => {
         expect(ordersOf([order], {...order, state: "processing"}, [offer])[0].resumable).toBe(false)
         expect(ordersOf([order], undefined, [{...offer, amount: 10}])[0].resumable).toBe(false)
         expect(ordersOf([order], undefined, [{...offer, liveMode: true}])[0].resumable).toBe(false)
+        const legacy = {...offer, items: [{itemId: offer.productId, slot: "nameplate"} as const]}
+        expect(ordersOf([order], {...order, offer: legacy}, [offer])[0]).toMatchObject({
+            resumable: false, offer: {itemIds: [offer.productId]},
+        })
+        const pack = fake.offers[3]
+        const original = {...pack, amount: 499, items: [{itemId: "nameplate.pl", slot: "nameplate"} as const, ...pack.items]}
+        const pending = {...order, offer: original}
+        expect(ordersOf([pending], undefined, [{...pack, amount: 499}])[0]).toMatchObject({
+            resumable: false, offer: {amount: 499, itemIds: ["frame.pl", "emotes.pl"]},
+        })
+        expect(ordersOf([pending], undefined, [original])[0].resumable).toBe(false)
+        const duplicate = {...pack, items: [pack.items[0], pack.items[0]]}
+        expect(ordersOf([{...order, offer: pack}], undefined, [duplicate])[0].resumable).toBe(false)
         expect(journeyProduct("supporter.26")).toBe("supporter.26")
         expect(journeyProduct("supporter.4294967296")).toBeUndefined()
         expect(journeyProduct("Alice")).toBeUndefined()

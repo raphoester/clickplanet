@@ -81,3 +81,23 @@ export function Feathers({id}: {id: string}) {
               fill={glass} strokeWidth="2"/>
     </g>
 }
+
+// An open envelope behind the matching postage stamp.
+export function AirMail({id}: {id: string}) {
+    return <g stroke="var(--ink)" strokeLinejoin="round">
+        <path d="M22 58 116 14 204 91 174 163 94 185 43 139Z"
+              fill={`url(#${id}-metal)`} strokeWidth="5"/>
+        <path d="M30 62 114 23 194 93 164 152 94 175 49 135Z"
+              fill={`url(#${id}-glass)`} strokeWidth="3"/>
+        <path d="M31 63 114 25 86 83Z" fill="var(--art-flash)" strokeWidth="2"/>
+        <path d="M113 28 143 58 112 78 87 83Z" fill="var(--art-deep)" stroke="none"/>
+        <path d="M22 58 108 90 192 80 168 160 66 162 44 138Z"
+              fill={`url(#${id}-pearl)`} strokeWidth="5"/>
+        <path d="M44 138 88 96 130 113 165 159 66 162Z" fill={`url(#${id}-glass)`} strokeWidth="3"/>
+        <path d="M22 58 105 85 187 79 158 126 86 105Z" fill={`url(#${id}-pearl)`} strokeWidth="3"/>
+        <path d="M34 68 47 72 59 81 47 78ZM59 76 73 81 86 92 72 87ZM86 85 100 90 114 102 100 98Z"
+              fill="var(--art-stone)" stroke="none"/>
+        <path d="M36 83 47 124 55 116ZM73 150 142 154 84 157Z" fill="var(--art-lit)" stroke="none"/>
+        <path d="M37 145 50 161 32 156ZM61 171 78 176 69 186Z" fill="var(--art-flash)" strokeWidth="3"/>
+    </g>
+}

@@ -3,13 +3,13 @@ import {readFileSync} from "node:fs"
 import {URL} from "node:url"
 import {cleanup, render, screen} from "@testing-library/react"
 import {afterEach, describe, expect, it} from "vitest"
-import {EmoteArt, NameplateArt, ProfileArt, SupporterPin} from "./index.ts"
+import {EmoteArt, NameplateArt, SupporterPin} from "./index.ts"
 
 const styles = ["Enamel.css", "NameplateArt.css"]
     .map(file => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n")
 
-const designs = ["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "nameplate.pl"]
-const frames = ["frame.orbit", "frame.pl", "frame.season-2", "frame.demo"]
+const motifs = ["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.pl", "frame.orbit", "frame.demo"]
+const designs = [...motifs, "nameplate.pl", "frame.season-2"]
 const reactions = [0, 1, 2, 3] as const
 const name = "أميرةالعالمالواسعالواسع"
 const identity = <>
@@ -79,27 +79,25 @@ describe("cosmetic art", () => {
     it("gives each tag its own wings, crest, rails and fallback rim", () => {
         const {container} = render(<>
             <style>{styles}</style>
-            {designs.map(design => <NameplateArt key={design} design={design} size="tag">{identity}</NameplateArt>)}
+            {motifs.map(design => <NameplateArt key={design} design={design} size="tag">{identity}</NameplateArt>)}
         </>)
         const trims = [...container.querySelectorAll(".cosmetic-trim")]
         for (const part of [".cosmetic-end", ".cosmetic-finial"]) {
             const shapes = trims.map(trim => trim.querySelector(`${part} path`)!.getAttribute("d"))
-            expect(new Set(shapes).size).toBe(designs.length)
+            expect(new Set(shapes).size).toBe(motifs.length)
         }
         for (const edge of ["--trim-top", "--trim-bottom", "--trim-rim"]) {
             const colors = trims.map(trim => getComputedStyle(trim).getPropertyValue(edge))
             expect(colors).not.toContain("")
-            expect(new Set(colors).size).toBe(designs.length)
+            expect(new Set(colors).size).toBe(motifs.length)
         }
     })
 
-    it.each([...designs, ...frames])("keeps the name and earned title accessible inside %s", design => {
-        const {container} = render(design.startsWith("frame.")
-            ? <ProfileArt design={design}>{identity}</ProfileArt>
-            : <NameplateArt design={design} size="showcase">{identity}</NameplateArt>)
+    it.each(designs)("keeps the name and earned title accessible inside the %s showcase", design => {
+        const {container} = render(<NameplateArt design={design} size="showcase">{identity}</NameplateArt>)
         expect(screen.getByText(name).closest("[aria-hidden]")).toBeNull()
         expect(screen.getAllByRole("img").map(icon => icon.getAttribute("aria-label"))).toEqual(["Poland", "Defender"])
-        expect(container.querySelector("svg")).not.toBeNull()
+        expect(container.querySelector(".cosmetic-showcase .cosmetic-illustration svg")).not.toBeNull()
         for (const svg of container.querySelectorAll("svg")) {
             expect(svg.closest('[aria-hidden="true"]')).not.toBeNull()
             expect(svg.getAttribute("focusable")).toBe("false")
@@ -107,17 +105,46 @@ describe("cosmetic art", () => {
         expect(container.querySelector("text, title, foreignObject, button, [tabindex]")).toBeNull()
     })
 
-    it("renders a decorative pin for the same edition as its matching frame", () => {
-        for (const season of ["demo", "season-0", "season-1", "season-2", "2"]) {
-            const {container} = render(<>
-                <ProfileArt design={`frame.${season}`}>Mira</ProfileArt>
-                <SupporterPin season={season}/>
-            </>)
-            const pin = container.querySelector("svg.cosmetic-pin")!
-            expect(pin.getAttribute("aria-hidden")).toBe("true")
-            expect(pin.textContent).toBe("")
-            const frame = container.querySelector(".cosmetic-frame")!
-            expect([...pin.classList].filter(c => frame.classList.contains(c))).toHaveLength(2)
+    it.each(["tag", "showcase"] as const)("keeps the original Polish artwork under both ids at %s size", size => {
+        const {container, rerender} = render(<NameplateArt design="frame.pl" size={size}>{identity}</NameplateArt>)
+        expect(container.querySelector(".cosmetic-pl svg path")).not.toBeNull()
+        const original = container.innerHTML
+        rerender(<NameplateArt design="nameplate.pl" size={size}>{identity}</NameplateArt>)
+        expect(container.innerHTML).toBe(original)
+    })
+
+    it("draws the planet and comet as distinct ends of Orbit at both sizes", () => {
+        const {container} = render(<>
+            <NameplateArt design="frame.orbit" size="showcase">Mira</NameplateArt>
+            <NameplateArt design="frame.orbit" size="tag">Mira</NameplateArt>
+        </>)
+        for (const selector of [
+            ".cosmetic-illustration.cosmetic-orbit .cosmetic-orbit-end",
+            ".cosmetic-trim.cosmetic-orbit .cosmetic-end",
+        ]) {
+            const ends = container.querySelectorAll(selector)
+            expect(ends).toHaveLength(2)
+            expect(ends[0].querySelector("circle")).not.toBeNull()
+            expect(ends[1].querySelector("path")).not.toBeNull()
+            expect(ends[0].innerHTML).not.toEqual(ends[1].innerHTML)
+        }
+    })
+
+    it.each([
+        ["demo", "dusk"], ["season-0", "dawn"], ["season-1", "dusk"], ["season-2", "polar"],
+        ["season.3", "dawn"], ["season_4", "dusk"], ["season5", "polar"], ["s6", "dawn"], ["2", "polar"],
+    ])("matches the %s pin's enamel on the map and profile", (season, finish) => {
+        const design = `frame.${season}`
+        const {container} = render(<>
+            <NameplateArt design={design} size="showcase">Mira</NameplateArt>
+            <NameplateArt design={design} size="tag">Mira</NameplateArt>
+            <SupporterPin season={season}/>
+        </>)
+        const pin = container.querySelector("svg.cosmetic-pin")!
+        expect(pin.getAttribute("aria-hidden")).toBe("true")
+        expect(pin.textContent).toBe("")
+        for (const part of ["pin", "illustration", "trim"]) {
+            expect(container.querySelector(`.cosmetic-${part}.cosmetic-${finish} path`)).not.toBeNull()
         }
     })
 
@@ -132,22 +159,21 @@ describe("cosmetic art", () => {
         expect(new Set(pictures).size).toBe(8)
     })
 
-    it.each(["", "unknown", "frame.", "frame.unknown", "__proto__", "toString"])("leaves an unknown %j plain", design => {
+    it.each(["", "unknown", "frame.", "frame.unknown", "frame.solar", "nameplate.orbit", "frame.season-2x",
+        "__proto__", "toString"])("leaves an unknown %j plain", design => {
         const {container} = render(<>
             <NameplateArt design={design} size="showcase">Ana</NameplateArt>
             <NameplateArt design={design} size="tag">Bo</NameplateArt>
-            <ProfileArt design={design}>Mira</ProfileArt>
             <SupporterPin season={design}/>
             <EmoteArt design={design} reaction={0}/>
             <EmoteArt design="emotes.pl" reaction={4 as 0}/>
         </>)
-        expect(container.innerHTML).toBe("AnaBoMira")
+        expect(container.innerHTML).toBe("AnaBo")
     })
 
     it("resolves every paint and mirrored shape within its own copy, even across React roots", () => {
         const copies = <>
             {designs.map(design => <NameplateArt key={design} design={design} size="showcase">Ana</NameplateArt>)}
-            {frames.map(design => <ProfileArt key={design} design={design}>Bo</ProfileArt>)}
             <SupporterPin season="season-2"/>
             <EmoteArt design="emotes.pl" reaction={1}/>
         </>

@@ -2,7 +2,10 @@ import {useEffect} from "react"
 import {create} from "zustand"
 import type {Me} from "../../backends/account.ts"
 import {cosmeticFailure, CosmeticFailure, CosmeticPurchase, Cosmetics} from "../../backends/cosmetics.ts"
-import {CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, outstanding, wearing} from "../../domain/cosmetics.ts"
+import {
+    canonicalFrameId, collectionItems, CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, currentWorn,
+    equipSlot, outstanding, sameCosmeticOffer, sameCosmeticQuote, wearing,
+} from "../../domain/cosmetics.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
 import {
@@ -10,6 +13,7 @@ import {
     newCosmeticCheck, OrderFailure, rememberCosmeticVisit, saveCosmeticChecks, savedCosmeticChecks, visitForReturn,
     watchCosmeticOrder,
 } from "./cosmeticReturn.ts"
+import {available} from "./offers.ts"
 import {useWorn} from "./wornStore.ts"
 
 type Account = Pick<AccountStore, "state" | "subscribe" | "load">
@@ -56,12 +60,13 @@ const EMPTY = {
 }
 
 function selectionFor({offer}: CosmeticOrder, {productId, itemId}: CosmeticVisit) {
-    const matches = offer.productId === productId && offer.items.some(item => item.itemId === itemId)
-    return {selectedProductId: offer.productId, selectedItemId: matches ? itemId : undefined}
+    const piece = itemId && canonicalFrameId(itemId)
+    const matches = offer.productId === productId && offer.items.some(item => canonicalFrameId(item.itemId) === piece)
+    return {selectedProductId: offer.productId, selectedItemId: matches ? piece : undefined}
 }
 
 function delivered(order: CosmeticOrder, owned: CosmeticCollection["owned"]) {
-    return order.offer.items.every(piece => owned.some(item => item.itemId === piece.itemId))
+    return order.offer.items.every(piece => owned.some(item => item.itemId === canonicalFrameId(piece.itemId)))
 }
 
 export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
@@ -185,8 +190,9 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         const read = ++collectionRead
         if (get().collection === "error") set({collection: "loading"})
         try {
-            const mine = await backend.getMyCosmetics(signal)
+            const snapshot = await backend.getMyCosmetics(signal)
             if (read !== collectionRead) return
+            const mine = {...snapshot, owned: collectionItems(snapshot.owned), worn: currentWorn(snapshot.worn)}
             const {checks, orderId} = get()
             if (!checks.length) {
                 set({...mine, collection: "ready"})
@@ -307,8 +313,9 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
 
     return {
         ...EMPTY, offers: [], catalog: "loading", collection: "loading",
-        select: (selectedProductId, selectedItemId) => set({
-            selectedProductId, selectedItemId, inventory: !selectedProductId && !!selectedItemId, error: undefined,
+        select: (selectedProductId, itemId) => set({
+            selectedProductId, selectedItemId: itemId && canonicalFrameId(itemId),
+            inventory: !selectedProductId && !!itemId, error: undefined,
         }),
         rememberForSignIn: (productId) => {
             if (!intent?.back) intent = productId ? {productId, itemId: get().selectedItemId} : {inventory: true}
@@ -327,15 +334,24 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             const {orderId, checking, check} = get()
             if (orderId && !checking) check(orderId)
         },
-        purchase: async ({productId, startsNow, liveMode, amount, currency}, beforeRedirect) => {
-            if (get().busy || retryProfile || (get().checks.length && get().collection !== "ready")) return
+        purchase: async (quote, beforeRedirect) => {
+            if (get().busy || retryProfile) return
+            const {productId, startsNow, liveMode, amount, currency} = quote
             if (!session) {
                 get().rememberForSignIn(productId)
                 set({error: "not-yours"})
                 return
             }
             if (!startsNow) return set({error: "invalid"})
-            if (get().checks.some(check => check.order?.offer.productId === productId)) return
+            const {offers, collection, pendingOrders, checks, order} = get()
+            if (collection !== "ready") return
+            const offer = offers.find(value => value.productId === productId)
+            const previous = order?.offer.productId === productId ? order : pendingOrders.find(o => o.offer.productId === productId)
+            if (checks.some(check => check.order?.offer.productId === productId || check.orderId === previous?.orderId)) return
+            if (!offer || !available(offer) || !sameCosmeticQuote(offer, quote)
+                || previous && outstanding(previous) && !sameCosmeticOffer(offer, previous.offer)) {
+                return set({error: "unavailable"})
+            }
             const {signal} = session
             const itemId = get().selectedItemId
             set({busy: "purchase", error: undefined, selectedProductId: productId})
@@ -362,6 +378,8 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         equip: async (slot, itemId) => {
             if (get().busy) return
             if (!session) return set({error: "not-yours"})
+            slot = equipSlot(slot)
+            if (itemId) itemId = canonicalFrameId(itemId)
             const {signal} = session
             set({busy: "equip", error: undefined})
             try {
@@ -414,6 +432,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         serve: (from, account, toCheckout, visit) => {
             backend = from
             navigate = toCheckout
+            if (visit?.itemId) visit = {...visit, itemId: canonicalFrameId(visit.itemId)}
             intent = visit
             useWorn.getState().serve(from)
             void readCatalog()

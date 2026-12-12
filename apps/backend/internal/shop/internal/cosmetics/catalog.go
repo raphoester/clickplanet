@@ -24,7 +24,7 @@ const (
 )
 
 func (s Slot) Valid() bool {
-	return s == Nameplate || s == Frame || s == EmotePack || s == Badge
+	return s == Frame || s == EmotePack || s == Badge
 }
 
 type Item struct {

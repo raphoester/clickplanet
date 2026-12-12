@@ -1,6 +1,6 @@
 import {
-    CosmeticCollection, CosmeticItem, CosmeticOffer, CosmeticOrder, CosmeticOrderState, CosmeticSlot, outstanding,
-    wearing, WornCosmetics,
+    canonicalFrameId, collectionItems, CosmeticCollection, CosmeticItem, CosmeticOffer, CosmeticOrder, CosmeticOrderState,
+    CosmeticSlot, equipSlot, outstanding, sameCosmeticOffer, wearing, WornCosmetics,
 } from "../domain/cosmetics.ts"
 import {CosmeticCheckout, CosmeticPurchase, CosmeticRefusedError, Cosmetics, MAX_WORN_ASKED} from "./cosmetics.ts"
 import type {Season} from "./season.ts"
@@ -11,12 +11,12 @@ function samples({number, startsAt, endsAt}: Season): CosmeticOffer[] {
         productId, items: [{itemId: productId, slot}], liveMode: false, amount, currency: "eur",
     })
     return [
-        single("nameplate.solar", "nameplate", 299),
-        single("nameplate.aurora", "nameplate", 299),
-        single("nameplate.tidal", "nameplate", 299),
+        single("nameplate.solar", "frame", 299),
+        single("nameplate.aurora", "frame", 299),
+        single("nameplate.tidal", "frame", 299),
         {
-            productId: "pack.pl", country: "pl", liveMode: false, amount: 499, currency: "eur",
-            items: [{itemId: "nameplate.pl", slot: "nameplate"}, {itemId: "frame.pl", slot: "frame"}, {itemId: "emotes.pl", slot: "emotes"}],
+            productId: "pack.pl", country: "pl", liveMode: false, amount: 400, currency: "eur",
+            items: [{itemId: "frame.pl", slot: "frame"}, {itemId: "emotes.pl", slot: "emotes"}],
         },
         single("frame.orbit", "frame", 299),
         single("emotes.rivals", "emotes", 199),
@@ -61,7 +61,7 @@ export class FakeCosmetics implements Cosmetics {
         purchase.order = {...order, state}
         if (state !== "reversed") return
         let worn = this.worn.get(accountId) ?? {}
-        for (const {slot, itemId} of order.offer.items) {
+        for (const {slot, itemId} of collectionItems(order.offer.items)) {
             if (worn[slot] === itemId) worn = wearing(worn, slot)
         }
         this.worn.set(accountId, worn)
@@ -95,6 +95,8 @@ export class FakeCosmetics implements Cosmetics {
 
     public async equipCosmetic(slot: CosmeticSlot, itemId?: string): Promise<void> {
         const buyer = this.buyer()
+        slot = equipSlot(slot)
+        if (itemId) itemId = canonicalFrameId(itemId)
         if (itemId && !owned(this.ordersOf(buyer)).some((item) => item.slot === slot && item.itemId === itemId)) {
             throw new CosmeticRefusedError("unavailable")
         }
@@ -118,8 +120,10 @@ export class FakeCosmetics implements Cosmetics {
         const reserved = pending.find((o) => o.offer.productId === productId)
         const orderId = reserved?.orderId ?? crypto.randomUUID()
         if (reserved?.state === "processing") return {orderId, url: ""}
+        if (reserved && !sameCosmeticOffer(offer, reserved.offer)) throw new CosmeticRefusedError("unavailable")
         if (!reserved) {
-            const overlaps = ({itemId}: CosmeticItem) => offer.items.some((i) => i.itemId === itemId)
+            const ids = new Set(offer.items.map(item => canonicalFrameId(item.itemId)))
+            const overlaps = ({itemId}: CosmeticItem) => ids.has(canonicalFrameId(itemId))
             if (owned(orders).some(overlaps)) throw new CosmeticRefusedError("owned")
             if (pending.some((o) => o.offer.items.some(overlaps))) throw new CosmeticRefusedError("unavailable")
             const order: CosmeticOrder = {orderId, state: "pending", offer: structuredClone(offer)}
@@ -153,6 +157,6 @@ export class FakeCosmetics implements Cosmetics {
     }
 }
 
-function owned(orders: readonly CosmeticOrder[]): CosmeticItem[] {
-    return orders.filter(({state}) => state === "paid").flatMap(({offer}) => offer.items)
+function owned(orders: readonly CosmeticOrder[]): readonly CosmeticItem[] {
+    return collectionItems(orders.filter(({state}) => state === "paid").flatMap(({offer}) => offer.items))
 }

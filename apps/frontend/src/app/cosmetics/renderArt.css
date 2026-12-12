@@ -22,10 +22,6 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
     text-wrap: balance;
-}
-
-.worn-identity bdi,
-.framed-plate bdi {
     /* Keep a chosen hue. Plain lettering has the full contrast of the shop preview. */
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1))
         calc(100% - (100% - var(--author-name-lightness)) * var(--author-chroma, 1)));
@@ -107,10 +103,6 @@
     }
 }
 
-.collection-sample > .cosmetic-profile {
-    font-size: min(10px, 2.2cqi);
-}
-
 .collection-sample > .cosmetic-pin {
     inline-size: 2.8em;
     block-size: auto;
@@ -123,39 +115,6 @@
 .collection-sample .cosmetic-glint,
 .collection-sample .cosmetic-reflection::before {
     animation: none;
-}
-
-.framed-plate {
-    display: block;
-    container-type: inline-size;
-    inline-size: min(100%, 448px);
-    margin-inline: auto;
-}
-
-/* The plate's crown and keel rise over the frame. Both end ornaments remain outside the wings. */
-.framed-plate .cosmetic-profile {
-    display: flex;
-    inline-size: 100%;
-    font-size: clamp(var(--text-m), 5.2cqi, var(--display-l));
-    padding: 0 1.65em;
-}
-
-.framed-plate .cosmetic-profile .cosmetic-frame {
-    inset-block: 16%;
-    background:
-        repeating-conic-gradient(from 6deg at 50% 50%, var(--sheen) 0deg, transparent 3deg 18deg),
-        radial-gradient(ellipse at 50% 50%, var(--art-sky), var(--ground-glow) 63%, var(--ground));
-}
-
-.framed-plate .cosmetic-profile .cosmetic-frame > svg {
-    inline-size: 2.45em;
-    margin-inline: -.8em;
-}
-
-@container (max-width: 325px) {
-    .framed-plate .cosmetic-profile {
-        padding-inline: 1.35em;
-    }
 }
 
 .collection-chat-sample {

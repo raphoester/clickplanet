@@ -5,13 +5,14 @@ import type {Key} from "../../../i18n/translator.ts"
 import {useShopPanel} from "../../shop/shopPanelStore.ts"
 import {useShopDisplay} from "../../shop/useShopDisplay.ts"
 import {journeyProduct} from "../offers.ts"
-import {kindOf, nameOf, priceOf, type Product} from "./catalog.ts"
+import {categoryOf, kindOf, nameOf, priceOf, type Product} from "./catalog.ts"
 import type {CollectionProps} from "./collectionTypes.ts"
 import {Purchase} from "./Purchase.tsx"
 
 type DetailsProps = Pick<CollectionProps, "state" | "busy" | "ownedItemIds" | "onSignIn" | "onBuy" |
     "onEquip" | "onUnequip" | "onRetry" | "onIntent" | "signInUnavailable"> & {
     product?: Product
+    shelf: readonly Product[]
     itemId: string
     owned: boolean
     equipped: boolean
@@ -31,8 +32,10 @@ export function Details(props: DetailsProps) {
     return <div ref={detail} className="collection-details">
         <div className="collection-caption" aria-live="polite" aria-atomic="true">
             <h3>{name}</h3>
+            {props.shelf.filter(p => p !== product).map(({offer}) =>
+                <h3 key={offer.productId} aria-hidden="true">{nameOf(offer.productId, offer.season)}</h3>)}
             {set ? <p>{t("collection.includes", {pieces: translator().list(offer.itemIds.map(kindOf))})}</p>
-                : <p>{kindOf(itemId)}</p>}
+                : <p>{categoryOf(itemId) === "frame" ? t("collection.frameUse") : kindOf(itemId)}</p>}
             {equipped || collected ? <p className="collection-reward" key={equipped ? "equipped" : "collected"}>
                 <CheckIcon/>{equipped ? t("collection.nowWearing", {item: nameOf(itemId)}) : t("collection.collected")}
             </p> : !product?.order && (!limited || props.owned) && <p>{t("collection.keep")}</p>}

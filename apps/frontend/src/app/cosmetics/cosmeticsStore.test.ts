@@ -10,7 +10,7 @@ import {useCosmetics, useCosmeticsFeed} from "./cosmeticsStore.ts"
 import {useWorn, useWornCosmetics} from "./wornStore.ts"
 
 const store = useCosmetics.getState
-const buy = {productId: "pack.pl", startsNow: true, liveMode: false, amount: 499, currency: "eur"}
+const buy = {productId: "pack.pl", startsNow: true, liveMode: false, amount: 400, currency: "eur"}
 const mail = "e1856fcf-a624-4763-b17c-ee36620bafc7"
 const settle = () => vi.advanceTimersByTimeAsync(0)
 const origin = "https://game.test"
@@ -95,13 +95,17 @@ describe("the collection feed", () => {
         expect(store().owned).toEqual([])
         await vi.advanceTimersByTimeAsync(2_000)
         expect(store().order?.state).toBe("paid")
-        expect(store().owned).toHaveLength(3)
+        expect(store().owned).toHaveLength(2)
         expect(store().pendingOrders).toHaveLength(0)
+        const equip = vi.spyOn(fake, "equipCosmetic")
         await store().equip("frame", "frame.pl")
         expect(useWorn.getState().byAccount.get("a")).toEqual({frame: "frame.pl"})
         await store().equip("frame")
         expect(store().worn).toEqual({})
         await store().equip("nameplate", "nameplate.pl")
+        expect(equip.mock.calls.map(([slot, itemId]) => [slot, itemId])).toEqual([
+            ["frame", "frame.pl"], ["frame", undefined], ["frame", "frame.pl"],
+        ])
         fake.settle("reversed")
         store().refresh()
         await settle()
@@ -112,9 +116,52 @@ describe("the collection feed", () => {
         expect(store().orderId).toBeUndefined()
     })
 
+    it("restores the Poland frame and finishes an old three-piece receipt only after both current items arrive", async () => {
+        const {serve, fake} = setup("a")
+        const pack = fake.offers[3]
+        const plate = {itemId: "nameplate.pl", slot: "nameplate"} as const
+        const legacy = {...pack, amount: 499, items: [plate, ...pack.items]}
+        const order: CosmeticOrder = {orderId: mail, state: "paid", offer: legacy}
+        vi.spyOn(fake, "getMyCosmeticOrder").mockResolvedValue(order)
+        const mine = vi.spyOn(fake, "getMyCosmetics").mockResolvedValue({...empty, owned: [plate], worn: {nameplate: plate.itemId}})
+        const checkout = vi.spyOn(fake, "createCosmeticCheckout")
+        serve({back: {route: "paid", orderId: mail}, productId: "pack.pl", itemId: "nameplate.pl"})
+        await settle()
+        expect(store().selectedItemId).toBe("frame.pl")
+        expect(store().owned).toEqual([pack.items[0]])
+        expect(store().worn).toEqual({frame: "frame.pl"})
+        expect(store().checks[0].order).toEqual(order)
+        await store().purchase(buy)
+        expect(checkout).not.toHaveBeenCalled()
+        mine.mockResolvedValue({...empty, owned: pack.items})
+        store().retryInventory()
+        await settle()
+        expect(store().checks).toEqual([])
+        expect(savedCosmeticChecks("a")).toEqual([])
+        expect(store().order?.offer).toMatchObject({amount: 499, items: [plate, ...pack.items]})
+        expect(visitFromCosmetics(new URL(origin))).toBeUndefined()
+    })
+
+    it("blocks both an obsolete quote and a new quote for an old reservation before requesting checkout", async () => {
+        const {serve, fake, navigate} = setup("a")
+        const pack = fake.offers[3]
+        const legacy = {...pack, amount: 499, items: [{itemId: "nameplate.pl", slot: "nameplate"} as const, ...pack.items]}
+        vi.spyOn(fake, "getMyCosmetics").mockResolvedValue({...empty, pendingOrders: [{orderId: mail, state: "pending", offer: legacy}]})
+        const checkout = vi.spyOn(fake, "createCosmeticCheckout")
+        serve()
+        await store().purchase(buy)
+        await settle()
+        await store().purchase({...buy, amount: 499})
+        await store().purchase(buy)
+        expect(store().error).toBe("unavailable")
+        expect(checkout).not.toHaveBeenCalled()
+        expect(navigate).not.toHaveBeenCalled()
+    })
+
     it("lets a cancellation remain pending, then checks a processing order with no second navigation", async () => {
         const {fake, serve, navigate} = setup("a")
         serve()
+        await settle()
         fake.respond("cancelled")
         await store().purchase(buy)
         await settle()
@@ -131,13 +178,14 @@ describe("the collection feed", () => {
         store().check(store().orderId!)
         await settle()
         expect(store().order?.state).toBe("paid")
-        expect(store().owned).toHaveLength(3)
+        expect(store().owned).toHaveLength(2)
         expect(fake.sources).toHaveLength(1)
     })
 
     it("keeps a second payment independent and drops only the older reversed receipt", async () => {
         const {fake, serve, change} = setup("a")
         serve()
+        await settle()
         const read = fake.getMyCosmetics.bind(fake)
         vi.spyOn(fake, "getMyCosmetics").mockImplementation(async () => ({...await read(), owned: []}))
         await store().purchase(buy)
@@ -165,6 +213,7 @@ describe("the collection feed", () => {
     it("expires each pending guard on its original deadline across other checkouts and reloads", async () => {
         const {serve, fake} = setup("a")
         serve()
+        await settle()
         fake.respond("pending")
         await store().purchase(buy)
         await vi.advanceTimersByTimeAsync(14 * 60_000)
@@ -206,6 +255,7 @@ describe("the collection feed", () => {
         const check = vi.spyOn(fake, "getMyCosmeticOrder")
         fake.respond("pending")
         serve()
+        await settle()
         await store().purchase(buy)
         await settle()
         const saved = visitFromCosmetics(new URL(origin))
@@ -247,10 +297,12 @@ describe("the collection feed", () => {
         let mine!: (value: CosmeticCollection) => void
         let checked!: (value: CosmeticOrder) => void
         let checkout!: (value: {orderId: string, url: string}) => void
+        serve()
+        await settle()
         vi.spyOn(fake, "getMyCosmetics").mockImplementationOnce(() => new Promise((resolve) => { mine = resolve }))
         vi.spyOn(fake, "getMyCosmeticOrder").mockImplementationOnce(() => new Promise((resolve) => { checked = resolve }))
         vi.spyOn(fake, "createCosmeticCheckout").mockImplementationOnce(() => new Promise((resolve) => { checkout = resolve }))
-        serve()
+        store().refresh()
         const paying = store().purchase(buy)
         store().returnFromCheckout({route: "paid", orderId: mail})
         change("b")
@@ -289,6 +341,7 @@ describe("the collection feed", () => {
         const {serve, fake} = setup("a")
         const checkout = vi.spyOn(fake, "createCosmeticCheckout").mockRejectedValueOnce(new Error("offline"))
         serve()
+        await settle()
         await store().purchase(buy)
         await vi.advanceTimersByTimeAsync(CHECK_FOR_MS)
         expect(store().error).toBe("failed")
