@@ -23,6 +23,7 @@ import {usePlayerCard} from "../players/playerCardStore.ts"
 import SeasonChip, {SeasonDetails} from "../season/SeasonChip.tsx"
 import PlayerTag from "../tags/PlayerTag.tsx"
 import {playerTagWriter} from "../tags/playerTagWriter.tsx"
+import {useCosmetics} from "./cosmeticsStore.ts"
 import {useWorn} from "./wornStore.ts"
 
 const {offered, discover} = vi.hoisted(() => ({
@@ -36,9 +37,14 @@ const title = {id: "settler", name: "Settler"}
 const info = {name: ana.name, color: ana.color, guest: false, admin: true, tilesTaken: 100, streakCurrent: 1,
     streakBest: 2, freezesHeld: 0, frozenDays: [], titles: [title], playsFor: [], playsAgainst: [], pastNames: []}
 const button = (name: string) => screen.getByRole("button", {name})
+const countrySet = {
+    productId: "pack.pl", country: "pl", currency: "eur", amount: 499,
+    items: [{slot: "frame", itemId: "frame.pl"}, {slot: "nameplate", itemId: "nameplate.pl"}],
+} as const
 
 afterEach(() => {
     cleanup()
+    useCosmetics.setState(useCosmetics.getInitialState(), true)
     useWorn.getState().serve()
     offered.clear()
     discover.mockReset().mockReturnValue(true)
@@ -221,6 +227,7 @@ describe("the player's own look", () => {
     })
 
     it("keeps the frame across phone tabs and offers the current country's matching item", async () => {
+        useCosmetics.setState({offers: [countrySet]})
         useCountry.getState().choose({code: "pl"})
         useScreen.getState().openSheet("you")
         useWorn.getState().learn(FAKE_YOU, {frame: "frame.orbit"})
@@ -236,6 +243,21 @@ describe("the player's own look", () => {
         fireEvent.click(button("Try on Poland nameplate"))
         expect(discover).toHaveBeenLastCalledWith("nameplate.pl", "country")
         expect(useScreen.getState().sheet).toBeUndefined()
+    })
+
+    it("uses the current offer's country and actual pieces, never an expired or already worn set", () => {
+        const item = {slot: "nameplate", itemId: "nameplate.tidal"} as const
+        const set = {...countrySet, country: "fr", items: [countrySet.items[0], item]}
+        offered.add(item.itemId)
+        useCosmetics.setState({offers: [countrySet, {...set, endsAt: Date.now() - 10}]})
+        render(<WornLook accountId={FAKE_YOU} countryId="fr" name="Mira" own onClose={vi.fn()}/>)
+        expect(screen.queryByRole("button")).toBeNull()
+        act(() => useCosmetics.setState({offers: [countrySet, set]}))
+        expect(button("Try on Tidal")).toBeDefined()
+        act(() => useCosmetics.setState({collection: "ready", owned: [item]}))
+        expect(button("View Tidal")).toBeDefined()
+        act(() => useWorn.getState().learn(FAKE_YOU, {frame: "frame.pl"}))
+        expect(screen.queryByRole("button")).toBeNull()
     })
 })
 

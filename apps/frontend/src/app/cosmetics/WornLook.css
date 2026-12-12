@@ -17,34 +17,6 @@
     font: 700 var(--display-l)/1.2 var(--font-text);
 }
 
-.worn-identity bdi {
-    min-inline-size: 0;
-    /* Keep a chosen hue. Plain lettering has the full contrast of the shop preview. */
-    color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1))
-        calc(100% - (100% - var(--author-name-lightness)) * var(--author-chroma, 1)));
-    text-shadow: var(--text-drop);
-}
-
-/* The plate's crown and keel rise over the frame. Both end ornaments remain outside the wings. */
-.worn-identity .cosmetic-profile:has(.cosmetic-showcase) {
-    display: flex;
-    inline-size: 100%;
-    font-size: clamp(var(--text-m), 5.2cqi, var(--display-l));
-    padding: 0 1.65em;
-}
-
-.worn-identity .cosmetic-profile:has(.cosmetic-showcase) .cosmetic-frame {
-    inset-block: 16%;
-    background:
-        repeating-conic-gradient(from 6deg at 50% 50%, var(--sheen) 0deg, transparent 3deg 18deg),
-        radial-gradient(ellipse at 50% 50%, var(--art-sky), var(--ground-glow) 63%, var(--ground));
-}
-
-.worn-identity .cosmetic-profile:has(.cosmetic-showcase) .cosmetic-frame > svg {
-    inline-size: 2.45em;
-    margin-inline: -.8em;
-}
-
 .worn-supporter,
 .worn-links {
     display: flex;
@@ -89,12 +61,6 @@
 .worn-links .item-link:is(:hover, :focus-visible) {
     background: var(--secondary);
     color: var(--text);
-}
-
-@container (max-width: 325px) {
-    .worn-identity .cosmetic-profile:has(.cosmetic-showcase) {
-        padding-inline: 1.35em;
-    }
 }
 
 @media (max-width: 510px), (max-height: 500px) {
