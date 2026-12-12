@@ -21,12 +21,13 @@ func TestAnAddressGoesOnceTheLedgerKeepsItNoMore(t *testing.T) {
 		id := reverts.ID{15: n}
 		require.NoError(t, store.Add(t.Context(), reverts.Asked(id, ledger.Caller{Scope: "9.9.9.9"}, false,
 			reverts.OperatorOf(reverts.AccountID{15: 9}, ""), asked)))
-		require.NoError(t, store.Change(t.Context(), id, func(revert reverts.Revert) (reverts.Revert, error) {
-			return revert.Taken(asked)
-		}))
-		require.NoError(t, store.Change(t.Context(), id, func(revert reverts.Revert) (reverts.Revert, error) {
-			return revert.Done(reverts.Counts{Touched: 3}, asked)
-		}))
+		taken, found, err := store.Claim(t.Context(), asked)
+		require.NoError(t, err)
+		require.True(t, found)
+		done, err := taken.Done(reverts.Counts{Touched: 3}, asked)
+		require.NoError(t, err)
+		_, err = store.Finish(t.Context(), done)
+		require.NoError(t, err)
 	}
 	clock := cptime.NewFixedClock(at.Add(72*time.Hour + time.Minute))
 

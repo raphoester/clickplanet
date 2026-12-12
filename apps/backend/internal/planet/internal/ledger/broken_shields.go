@@ -23,11 +23,17 @@ func newBrokenShields() *brokenShields {
 
 // record reads an event as the map with the caller's events reads it.
 func (b *brokenShields) record(event Event, made bool) {
-	struck := map[uint32]broken{}
+	var struck map[uint32]broken
 	if made {
 		event.Strikes(func(strike Strike) {
+			if struck == nil {
+				struck = make(map[uint32]broken)
+			}
 			struck[strike.Tile] = broken{flag: strike.Owner, shields: struck[strike.Tile].shields + 1}
 		})
+	}
+	if len(struck) == 0 && len(b.tiles) == 0 {
+		return
 	}
 
 	marked(event, func(tile uint32, flag string, shields int, taken bool) {
@@ -61,6 +67,9 @@ func (b *brokenShields) wipe() {
 }
 
 func (b *brokenShields) cut(carry Carry) {
+	if len(b.tiles) == 0 {
+		return
+	}
 	before := b.tiles
 	b.tiles = map[uint32]broken{}
 	children := map[uint32][]uint32{}

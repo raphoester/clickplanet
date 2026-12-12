@@ -26,12 +26,18 @@ func (s stubUseCase) Execute(context.Context) (reverts.Revert, bool, error) {
 	return s.revert, s.ran, s.err
 }
 
+func (s stubUseCase) Drain(context.Context) (reverts.Revert, bool, error) {
+	return s.revert, s.ran, s.err
+}
+
 var at = time.Date(2026, 12, 11, 17, 0, 0, 0, time.UTC)
 
 func ended(t *testing.T, end func(reverts.Revert) (reverts.Revert, error)) reverts.Revert {
 	t.Helper()
-	taken, err := reverts.Asked(reverts.ID{0: 2}, ledger.Caller{Scope: "9.9.9.9"}, false,
-		reverts.OperatorOf(reverts.AccountID{0: 1}, "Claude"), at).Taken(at)
+	row := reverts.Asked(reverts.ID{0: 2}, ledger.Caller{Scope: "9.9.9.9"}, false,
+		reverts.OperatorOf(reverts.AccountID{0: 1}, "Claude"), at).TakeSnapshot()
+	row.State = reverts.Running
+	taken, err := row.Restore()
 	require.NoError(t, err)
 	revert, err := end(taken)
 	require.NoError(t, err)

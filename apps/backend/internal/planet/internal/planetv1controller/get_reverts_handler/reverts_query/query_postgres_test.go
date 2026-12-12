@@ -61,12 +61,14 @@ func (s *testSuite) TestAPlayersRevertsComeNewestFirstWithWhoAskedThem() {
 	first := s.ask(1, ledger.Caller{Account: guest}, reverts.OperatorOf(operator, ""), at)
 	second := s.ask(2, ledger.Caller{Account: guest}, reverts.OperatorOf(cpsession.NoAccount, ""), at.Add(time.Minute))
 	s.ask(3, ledger.Caller{Scope: "9.9.9.9"}, reverts.OperatorOf(operator, "Claude"), at)
-	s.Require().NoError(s.store.Change(s.T().Context(), first, func(revert reverts.Revert) (reverts.Revert, error) {
-		return revert.Taken(at.Add(time.Second))
-	}))
-	s.Require().NoError(s.store.Change(s.T().Context(), first, func(revert reverts.Revert) (reverts.Revert, error) {
-		return revert.Done(reverts.Counts{Touched: 40, Held: 31, Restored: 30, Shields: 12}, at.Add(2*time.Minute))
-	}))
+	taken, found, err := s.store.Claim(s.T().Context(), at.Add(time.Second))
+	s.Require().NoError(err)
+	s.Require().True(found)
+	s.Require().Equal(first, taken.TakeSnapshot().ID)
+	result, err := taken.Done(reverts.Counts{Touched: 40, Held: 31, Restored: 30, Shields: 12}, at.Add(2*time.Minute))
+	s.Require().NoError(err)
+	_, err = s.store.Finish(s.T().Context(), result)
+	s.Require().NoError(err)
 
 	got := s.reverts(ledger.Caller{Account: guest})
 

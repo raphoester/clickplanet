@@ -1,5 +1,5 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {absent} from "./clientTransport.ts"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {PlayerService} from "../gen/grpc/player/v1/player_connect.ts"
 import {
     GetPlayerResponse,
@@ -26,27 +26,8 @@ import {
     RosterEvent,
 } from "./player.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
+import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 import {Recruiters} from "../domain/landing.ts"
-
-export function newPlayerServiceClient(config: Config): PromiseClient<typeof PlayerService> {
-    return createPromiseClient(PlayerService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
-
-export function newKeepalivePlayerServiceClient(config: Config): PromiseClient<typeof PlayerService> {
-    return createPromiseClient(PlayerService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        fetch: (input, init) => fetch(input, {...init, keepalive: true}),
-    }))
-}
 
 // A public read, with no session: the landing that asks it goes with the call that mints the first one.
 export function nameHolder(client: PromiseClient<typeof PlayerService>): Recruiters {
@@ -130,31 +111,15 @@ export class ConnectPlayerBackend implements PlayerBackend, PresenceBackend, Pla
     }
 
     public listenForRoster(onEvent: (event: RosterEvent) => void, onUnavailable: () => void): () => void {
-        const client = this.client
-        let unavailable = false
-        let stop = () => {}
-        stop = openStream(
-            async function* (signal) {
-                try {
-                    yield* client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT})
-                } catch (e) {
-                    if (e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.NotFound)) {
-                        unavailable = true
-                        onUnavailable()
-                        stop()
-                        return
-                    }
-                    throw e
-                }
-            },
+        return openStream(
+            (signal) => this.client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT}),
             (event) => {
-                if (unavailable) return
                 const rosterEvent = rosterEventOf(event)
                 if (rosterEvent) onEvent(rosterEvent)
             },
             "roster",
+            {stopsOn: absent, onStopped: onUnavailable},
         )
-        return () => stop()
     }
 
     public async player(accountId: string): Promise<Player | undefined> {

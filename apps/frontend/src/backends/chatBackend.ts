@@ -34,30 +34,10 @@ import {
     ReactionCount as ReactionCountPb,
 } from "../gen/grpc/chat/v1/chat_pb.ts";
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts";
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect";
-import {createConnectTransport} from "@connectrpc/connect-web";
-import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect";
+import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
 import {SESSION_HEADER, SessionProvider} from "./session.ts";
 import {FlagMissionOrder} from "./missions.ts";
-
-export function newChatServiceClient(config: Config): PromiseClient<typeof ChatService> {
-    return createPromiseClient(ChatService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
-
-export function newKeepaliveChatServiceClient(config: Config): PromiseClient<typeof ChatService> {
-    return createPromiseClient(ChatService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        fetch: (input, init) => globalThis.fetch(input, {...init, keepalive: true}),
-    }))
-}
 
 const WORLD = ""
 

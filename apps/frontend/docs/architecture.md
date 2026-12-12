@@ -23,6 +23,8 @@ The generic globe, the shared UI and the network layer are not in `src/`: they a
   page's language. See [Translation](i18n.md).
 - **A function that changes nothing hands back the value it was given** (the leaderboard's badges, the chat log): a
   quiet board or an echo of a line already shown then costs no render.
+- Both games keep chat lines in time order, breaking ties by id. The shared log inserts a live message or
+  announcement in place in a new array. Only a history batch needs a set of ids and a sort.
 - **Ties break on the country code** (the leaderboard, a landmass's leader), so rows of equal rank stop swapping.
 - **The chat log merges two sources that overlap** (`addMessages`, in `packages/ui`). Your own message comes twice (the
   `SendMessage` answer and the broadcast), and the history is read after the stream is already open. So the log drops a

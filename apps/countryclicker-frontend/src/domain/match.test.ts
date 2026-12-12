@@ -70,6 +70,21 @@ describe("withTake", () => {
         expect(after.shields.get(4)).toBe(1)
     })
 
+    it("only copies layers that change and leaves earlier snapshots intact", () => {
+        const before = match()
+        const hit = withTake(before, {tile: 4, owner: 2, seat: 0, version: 3, shields: 1, cut: []})
+        expect(hit.owners).toBe(before.owners)
+        expect(hit.nations).toBe(before.nations)
+        expect(hit.infected).toBe(before.infected)
+        expect(before.shields.get(4)).toBe(2)
+
+        const taken = withTake(hit, {tile: 2, owner: 1, seat: 0, version: 4, shields: 0, cut: []})
+        expect(taken.shields).toBe(hit.shields)
+        expect(taken.infected).toBe(hit.infected)
+        expect(hit.owners[1]).toBe(0)
+        expect(hit.nations[0].tiles).toBe(1)
+    })
+
     it("puts out a nation its last tile left", () => {
         const after = withTake(match(), {tile: 4, owner: 1, seat: 0, version: 3, shields: 0, cut: []})
         expect(after.nations[1].out).toBe(true)

@@ -13,7 +13,9 @@
   to convert from UTC.
 - **The long calls take `LONG_CALL_MS` (2 minutes)** instead of the transport's 10 s: a replay is megabytes, and some ops
   runs page through every player. **A revert is no long call**: the server answers at once and runs it in the
-  background, so the page reads it every 2 s until it ends.
+  background. The visible page reads the history every 2 s while a known revert waits or runs, retrying transient
+  read failures. A lost submission reply triggers a history check because the server may have accepted the request.
+  If a read fails before any pending job is known, Retry reads the history again. It never resubmits the request.
 - **Every page takes its clients as a prop** (`clients.ts`, `CLIENTS` by default), so a test hands it `FakeAdmin`, which
   answers every method, records each request, and can refuse a method or hold its answer. The jsdom tests drive each
   action through its page.

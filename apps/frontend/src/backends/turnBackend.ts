@@ -1,6 +1,6 @@
 import {Timestamp} from "@bufbuild/protobuf"
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {createPromiseClient, PromiseClient} from "@connectrpc/connect"
+import {absent, clientTransport} from "./clientTransport.ts"
 import {GamemasterService} from "../gen/grpc/gamemaster/v1/gamemaster_connect.ts"
 import {
     Day as DayMessage,
@@ -21,13 +21,7 @@ import {Config, NO_TIMEOUT, openStream, pageWakeups, Wakeups} from "@clickplanet
 import {BattleEnded, BattleToCome, Debrief, PLAIN_TURN, Turn, TurnBackend, TurnKind, TurnListener} from "./turn.ts"
 
 export function newGamemasterServiceClient(config: Config): PromiseClient<typeof GamemasterService> {
-    return createPromiseClient(GamemasterService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
+    return createPromiseClient(GamemasterService, clientTransport(config))
 }
 
 // A season's first read scans planet's ledger for seconds.
@@ -44,24 +38,8 @@ export class ConnectTurnBackend implements TurnBackend {
     }
 
     public follow({onTurn, onBattles, onSeasons, onDebrief}: TurnListener): () => void {
-        const client = this.client
-        let stop = () => {}
-        stop = openStream(
-            async function* (signal) {
-                try {
-                    yield* client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT})
-                } catch (e) {
-                    if (e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.NotFound)) {
-                        onTurn(PLAIN_TURN)
-                        onBattles([])
-                        onSeasons(NO_SEASONS)
-                        onDebrief(undefined)
-                        stop()
-                        return
-                    }
-                    throw e
-                }
-            },
+        return openStream(
+            (signal) => this.client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT}),
             (event: GamemasterEvent) => {
                 switch (event.event.case) {
                     case "turn":
@@ -80,9 +58,17 @@ export class ConnectTurnBackend implements TurnBackend {
                 }
             },
             "gamemaster",
-            {wakeups: this.wakeups},
+            {
+                wakeups: this.wakeups,
+                stopsOn: absent,
+                onStopped: () => {
+                    onTurn(PLAIN_TURN)
+                    onBattles([])
+                    onSeasons(NO_SEASONS)
+                    onDebrief(undefined)
+                },
+            },
         )
-        return () => stop()
     }
 
     public async seasonReplay(season: number, finale: boolean): Promise<MapHistory | undefined> {
@@ -90,7 +76,7 @@ export class ConnectTurnBackend implements TurnBackend {
             const res = await this.client.getSeasonReplay({season, finale}, {timeoutMs: REPLAY_TIMEOUT_MS})
             return res.history && historyOf(res.history)
         } catch (e) {
-            if (e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.NotFound)) return undefined
+            if (absent(e)) return undefined
             throw e
         }
     }
@@ -100,7 +86,7 @@ export class ConnectTurnBackend implements TurnBackend {
             const res = await this.client.getSeasonTotals({season}, {timeoutMs: TOTALS_TIMEOUT_MS})
             return res.totals && totalsOf(res.totals)
         } catch (e) {
-            if (e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.NotFound)) return undefined
+            if (absent(e)) return undefined
             throw e
         }
     }

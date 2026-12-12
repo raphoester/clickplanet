@@ -1,5 +1,4 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ProgressionService} from "../gen/grpc/progression/v1/progression_connect.ts"
 import {
     CountryTiles as CountryTilesPb,
@@ -39,17 +38,7 @@ import {
 } from "./progression.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {titleOf} from "./title.ts"
-import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
-
-export function newProgressionServiceClient(config: Config): PromiseClient<typeof ProgressionService> {
-    return createPromiseClient(ProgressionService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 
 export class ConnectProgressionBackend implements ProgressionBackend, ProgressReader, BadgesBackend, ProgressionListener, LevelReader, TakesReader {
     constructor(

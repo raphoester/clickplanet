@@ -3,6 +3,7 @@ package inmemory_tile_storage_test
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
@@ -105,4 +106,24 @@ func (s *testSuite) TestAWipeThatCannotBeKeptLeavesTheMap() {
 	s.False(wiped)
 	owner, _ := storage.Owner(12)
 	s.Equal("fr", owner)
+}
+
+func (s *testSuite) TestAWipeWaitsForTheWriteAndItsRecord() {
+	ctx := s.T().Context()
+	storage := s.newStorage(inmemory_tile_storage.Config{})
+	epoch := storage.Version().Epoch
+	wiping := make(chan struct{})
+	done := make(chan error, 1)
+	storage.During(func(clicks.Stage) {
+		go func() {
+			close(wiping)
+			_, err := storage.Wipe(ctx, keeps(true))
+			done <- err
+		}()
+		<-wiping
+		s.Never(func() bool { return len(done) > 0 }, 50*time.Millisecond, 5*time.Millisecond)
+		s.Equal(epoch, storage.Version().Epoch)
+	})
+	s.Require().NoError(<-done)
+	s.Greater(storage.Version().Epoch, epoch)
 }

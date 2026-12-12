@@ -40,6 +40,8 @@ and no result came.
 
 - **Every wake reopens the match's stream** (`reopenOnWake`, unless it spoke in the last second), and the server sends
   the match whole first. ClickPlanet's stream waits a minute of silence on a wake; a match is too short for that.
+- **A gap in the sequence ends the old stream.** Its buffered events are ignored, even if they arrive after the next
+  stream has delivered a fresh match.
 - **What the page held beside the state goes when the stream opens again after a gap** (`onResumed`): the last box
   opened, the last knock-out, the charge switched on, the note.
 - **The room is gone** (`onStopped`): the page asks `GetCurrentMatch`; with no room, home says "This room is gone".
@@ -112,6 +114,9 @@ calls, the page checks what it can know, in ClickPlanet's order:
   ([configuration](../../countryclicker-backend/docs/configuration.md)) leaves this to a browser's first clicks.
 - **Land cut off goes blank with the change that cut it**: each event carries its `cut`, applied at that event's
   version.
+- **One `BoardChange` applies a whole event in order.** It copies each layer on its first change and tallies moves
+  against the owner at that step. A tile taken and then cut in the same event counts both moves. Untouched layers
+  keep their identity so the globe can skip them.
 - **A knock-out's note gives the whole country names** (`fullCountryName`, ClickPlanet's chat names), never the
   catalogue's cut ones ("Liechtenst...").
 

@@ -31,6 +31,10 @@ a place on it; the jobs' calls and the reads too big for a tool are the jobs' an
 ## The menu and the address bar
 
 - **`MENU` in `navigation.ts` is the only list of pages**, and a page's label is its title.
+- **Home and the small replay form load with the console.** After the operator check, the first visit to a moderation,
+  clips or operations page loads the related tools together. This keeps those screens out of the initial download
+  while avoiding another round trip for each panel. The menu and sign-out stay available during a download. If a
+  previous deployment's file is gone, Reload fetches the current app at the same address.
 - **The page shown and what is open on it are in the address bar** (`#/reports/report-3`,
   `#/players/<account id or address>`): a reload or a link opens them again, and Back goes to the route before. The
   address bar keeps a player's id alone; what the opener knew (its name, its row) is kept beside it while it stays open.

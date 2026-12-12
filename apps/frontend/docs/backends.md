@@ -1,9 +1,14 @@
 # `src/backends/`: the contracts and the transport
 
-**One contract per bounded context of the backend, over one Connect transport.** What every context needs and none
+**One contract per bounded context of the backend.** What every context needs and none
 owns (`retrying`, `retryingAtOnce`, `NO_TIMEOUT`, `openStream`) is `transport.ts` in `packages/net`, which Country
 Clicker's page runs too. It is generic over the message and knows nothing of what it carries, so each context keeps
 its own mapping. `planetBackend.ts` is production, `fakeBackend.ts` development, and `main.tsx` wires one.
+
+`gameClients` shares a Connect transport across services that use the same request options. `clientTransport`
+defines the five policies. Standard calls allow GET for safe reads. POST-only calls, credentialed authentication,
+flag revalidation and page-exit requests each have their own transport. Smaller entry points such as Home import
+just the service factories they use.
 
 ## The streams
 
@@ -20,6 +25,8 @@ its own mapping. `planetBackend.ts` is production, `fakeBackend.ts` development,
   a reconnect only loops on it: a new `EntryKind` once made every tab opened before the deploy reconnect every 500 ms.
 - **Each attempt's signal is aborted when its loop ends.** connect-es drops `return()` from a stream's iterator, so
   leaving the `for await` on an error leaves the fetch open, and the server's heartbeats keep it alive.
+  Only the current attempt can deliver messages, including those buffered before cancellation. One timer watches
+  for silence while connected and schedules the next attempt during backoff.
 - **A reopened stream has a gap, and nothing replays it.** `openStream` calls `onResumed` on the first message of a
   connection after an earlier live one. The chat reads its history again; the planet reads again what is older than the
   opening (see [The counts are the server's](counts.md)), and `GetBudget` and `GetChargeRules`, since a `rulesChanged`

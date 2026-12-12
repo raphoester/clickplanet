@@ -21,6 +21,9 @@ outline, the boxes on their tiles, the bomb's range, and the seats' names. A fix
   [Drawing only when something changed](../../frontend/docs/render-on-demand.md)). Everything that touches the scene
   from outside the loop calls `invalidate()`. A box in sight is paced like a glint, an infected tile is a pulse, a
   seat's name fades by the clock with no frame. Not taken: the idle spin.
+- **The globe shares the match's immutable tile layers.** Only a pending blast or claim needs display copies.
+  A claim takes precedence when both hold the same tile. A new version still confirms clicks in flight even when
+  the owners have stayed the same.
 - **`endStrayFingers` is called as ClickPlanet calls it** ([its doc](../../frontend/docs/stray-fingers.md)): iOS takes a
   finger for its swipe home and never ends it, and the next drag is read as a pinch that zooms out to the whole earth.
 
@@ -32,6 +35,9 @@ band inside the tile was mostly hidden under the flag. Zoomed out it is a band i
 territory shader. The two cross-fade with the painted flags.
 
 ## Your click, painted at once
+
+Only a take creates a pending claim. A click on your own tile or on a shield plays its effects without holding
+the tile. The next snapshot settles the pending tiles directly from `TileOwnership`.
 
 **ClickPlanet's claim, from `packages/globe`, used by both games.** The globe keeps two layers: `served`, what the
 server said, and `owners`, what shows, your clicks in flight included. `strike` paints, `rollback` undoes unless the

@@ -31,5 +31,9 @@
   once the link is gone.
 - **The tools are tabs, one at a time, so the page stays short**; what the player said is folded and read only once
   opened.
-- **The revert tab lists the player's last 20 reverts**, with who asked each, so a revert that outlived a reload still
-  shows how it ended. A closed tab stops reading its revert: the server goes on.
+- **The revert tab uses the player's last 20 reverts for both progress and history.** Closing the tab stops reads and
+  leaves the server running. Reopening it resumes updates for pending jobs. Actions wait until the history has loaded
+  and those jobs have ended.
+- **Only the dry run requested in this panel can enable Revert.** Its id ties the confirmation to the counts. A past
+  dry run, even one that finished after the tab reopened, cannot authorize a change. Submitting the real revert spends
+  the preview, including when its reply is lost.

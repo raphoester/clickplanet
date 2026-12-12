@@ -69,7 +69,7 @@ type Storage struct {
 	// Under mu: the shields placed since the last flush, confirmed by the flush that saves their tiles.
 	placed []clicks.PlacementID
 
-	// Held by a swap of the stage, and read-held by a write and its record (During), so no swap comes between them.
+	// Held across every epoch change and read-held by a write and its record (During).
 	// Taken before flushing and mu.
 	staging sync.RWMutex
 
@@ -112,8 +112,8 @@ func (s *Storage) Stage() clicks.Stage {
 	return s.stage
 }
 
-// During runs write on the stage that plays, and hands it that stage: no swap of the map or of its board comes between
-// a write write makes and what it records of it. write never calls During again, and holds no lock of the storage.
+// During keeps the stage and epoch stable across a write and its record. It permits ordinary tile changes.
+// The caller must hold no storage locks and must not nest calls to During.
 func (s *Storage) During(write func(on clicks.Stage)) {
 	s.staging.RLock()
 	defer s.staging.RUnlock()

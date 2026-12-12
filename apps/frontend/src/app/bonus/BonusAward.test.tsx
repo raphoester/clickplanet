@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
-import BonusAward, {AWARD_MS, DISMISS_GRACE_MS} from "./BonusAward.tsx"
+import BonusAward from "./BonusAward.tsx"
+import {AWARD_MS, DISMISS_GRACE_MS} from "./usePassingAward.ts"
 import {useBonus} from "./bonusStore.ts"
 import {useBonusGuide} from "./bonusGuideStore.ts"
 import {BonusReward} from "../../domain/bonus.ts"

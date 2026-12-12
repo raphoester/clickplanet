@@ -1,0 +1,47 @@
+import {ReactElement} from "react"
+import {CLIENTS} from "../clients.ts"
+import {FlagsPage} from "../flags/FlagsPage.tsx"
+import {OperationsPage} from "../navigation.ts"
+import {AntibotRulesPanel} from "../ops/AntibotRulesPanel.tsx"
+import {BonusRulesPanel} from "../ops/BonusRulesPanel.tsx"
+import {CoinRulesPanel} from "../ops/CoinRulesPanel.tsx"
+import {DiscordMembersPanel} from "../ops/DiscordMembersPanel.tsx"
+import {MissionRulesPanel} from "../ops/MissionRulesPanel.tsx"
+import {RulesPanel} from "../ops/RulesPanel.tsx"
+import {SchedulePanel} from "../ops/SchedulePanel.tsx"
+import {SeasonsPanel} from "../ops/SeasonsPanel.tsx"
+import {TimelinePanel} from "../ops/TimelinePanel.tsx"
+import {TitlesPanel} from "../ops/TitlesPanel.tsx"
+import {PromoPage} from "../promo/PromoPage.tsx"
+
+export default function Operations({page}: {page: OperationsPage}): ReactElement {
+    const {alerts, antibot, bonuses, boxes, coins, flags, flagMissions, gamemaster, missions, planet, progression, promo, quizzes} = CLIENTS
+    const schedule = {gamemaster, planet, antibot, bonuses, boxes, quizzes, missions}
+
+    switch (page) {
+    case "promo":
+        return <PromoPage promo={promo} planet={planet} bonuses={bonuses} boxes={boxes} quizzes={quizzes}/>
+    case "flags":
+        return <FlagsPage flags={flags}/>
+    case "titles":
+        return <TitlesPanel progression={progression}/>
+    case "discord":
+        return <DiscordMembersPanel alerts={alerts}/>
+    case "rules":
+        return <RulesPanel planet={planet}/>
+    case "bonusRules":
+        return <BonusRulesPanel bonuses={bonuses} boxes={boxes} quizzes={quizzes}/>
+    case "antibotRules":
+        return <AntibotRulesPanel antibot={antibot}/>
+    case "missionRules":
+        return <MissionRulesPanel missions={missions} flagMissions={flagMissions}/>
+    case "coinRules":
+        return <CoinRulesPanel coins={coins}/>
+    case "schedule":
+        return <SchedulePanel {...schedule}/>
+    case "seasons":
+        return <SeasonsPanel {...schedule}/>
+    case "timeline":
+        return <TimelinePanel gamemaster={gamemaster} planet={planet}/>
+    }
+}

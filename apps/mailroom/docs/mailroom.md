@@ -5,6 +5,8 @@ Email Routing can only forward a mail, drop it or hand it to a Worker. So this W
 `support+<note id>@` and `news@` to the backend, raw, and does what the backend's answer says. Reading the mail (the
 note, the words, the quoted history) is the backend's (see its [Support](../../backend/docs/support.md#answering-a-note)).
 
+- **The HTTP transport reads and closes the original mail stream.** The Worker passes along the envelope's raw
+  size so it can send attachments without first buffering a whole message in WebAssembly. A read failure is temporary.
 - **The backend's answer decides**:
   - **202**: kept in its note. Done.
   - **Any other 2xx: a stray mail**, which no note keeps (a mail to `support@` or `news@` itself, a reply to a note

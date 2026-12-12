@@ -1,18 +1,12 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {clientTransport} from "./clientTransport.ts"
 import {EmailService} from "../gen/grpc/promo/v1/emails_connect.ts"
 import {EmailKeyBackend, KeyOutcome, MailClicksBackend, MarketingEmailsBackend} from "./emails.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {Config, retrying} from "@clickplanet/net/transport.ts"
 
 export function newEmailServiceClient(config: Config): PromiseClient<typeof EmailService> {
-    return createPromiseClient(EmailService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
+    return createPromiseClient(EmailService, clientTransport(config))
 }
 
 // A set says what is kept, whatever was before: sent twice, it is the same.

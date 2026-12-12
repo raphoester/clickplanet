@@ -1,5 +1,5 @@
 import {Timestamp} from "@bufbuild/protobuf"
-import {ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
+import {ReactNode, useCallback, useMemo, useRef, useState} from "react"
 import {LONG_CALL_MS} from "../api.ts"
 import {loadPlaces, Places} from "../boards/places.ts"
 import {Clients, CLIENTS, PlanetAdmin, SupportAdmin} from "../clients.ts"
@@ -7,8 +7,7 @@ import {clockOf} from "../components/time.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {LedgerChange} from "../gen/grpc/planet/v1/ledger_pb.ts"
 import {PageId} from "../navigation.ts"
-import {Call, useCall} from "../useCall.ts"
-import {usePageVisible} from "../usePageVisible.ts"
+import {useCall, useLast, useRefresh} from "../useCall.ts"
 import {ActivityCharts} from "./ActivityCharts.tsx"
 import {FIRST_SPAN, Span, SPANS, totalsOf, wholeOf} from "./activity.ts"
 import {CountryTable} from "./CountryTable.tsx"
@@ -28,7 +27,6 @@ type Props = {clients?: Clients, onGo?: (page: PageId) => void, places?: (board:
 
 export function HomePage({clients = CLIENTS, onGo, places: readPlaces = loadPlaces}: Props) {
     const [span, setSpan] = useState<Span>(FIRST_SPAN)
-    const visible = usePageVisible()
 
     const kept = useRef<Ledger | undefined>(undefined)
     const readLedger = useCallback(async (signal: AbortSignal) => {
@@ -70,17 +68,7 @@ export function HomePage({clients = CLIENTS, onGo, places: readPlaces = loadPlac
 
     const reading = [ledgerCall, mapCall, rosterCall, inboxCall].some(call => call.state === "loading")
 
-    const endedAt = useRef(0)
-    useEffect(() => {
-        if (!reading) endedAt.current = Date.now()
-    }, [reading])
-
-    // The next read is a minute after the last one ended, and waits while the page is hidden.
-    useEffect(() => {
-        if (reading || !visible) return
-        const timer = setTimeout(reload, Math.max(0, endedAt.current + REFRESH_MS - Date.now()))
-        return () => clearTimeout(timer)
-    }, [reading, visible, reload])
+    useRefresh(!reading, REFRESH_MS, reload)
 
     const places = placesCall.state === "done" && placesCall.value.board.name === board ? placesCall.value : undefined
 
@@ -162,17 +150,6 @@ function Tile({label, value, sub, more = false, onGo}: TileProps) {
                 : <button type="button" className="tile-body tile-link" onClick={onGo}>{body}</button>}
         </li>
     )
-}
-
-// The last answer stays shown, dimmed, while the next one is read.
-function useLast<T>(call: Call<T>): T | undefined {
-    const [last, setLast] = useState<T | undefined>(undefined)
-
-    useEffect(() => {
-        if (call.state === "done") setLast(call.value)
-    }, [call])
-
-    return call.state === "done" ? call.value : last
 }
 
 // The span's changes: what was kept, and what was read since. A read that finds the world on another board than the

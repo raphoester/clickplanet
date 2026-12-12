@@ -125,21 +125,17 @@ func (s *sight) enclose(mv *move, tile ground.Tile) bool {
 // joins is whether the nation's land touches tile in two places that do not touch each other: only then can a take
 // of it close a pocket the land had not closed already.
 func (s *sight) joins(tile ground.Tile) bool {
-	var first ground.Tile
 	group := make([]ground.Tile, 0, ground.MaxDegree)
 	for _, other := range s.m.ground.Neighbours(tile) {
-		if s.m.owners[other-1] != s.own {
-			continue
+		if s.m.owners[other-1] == s.own {
+			group = append(group, other)
 		}
-		if first == 0 {
-			first = other
-		}
-		group = append(group, other)
 	}
 	if len(group) < 2 {
 		return false
 	}
-	linked := []ground.Tile{first}
+	linked := make([]ground.Tile, 1, ground.MaxDegree)
+	linked[0] = group[0]
 	for grown := true; grown; {
 		grown = false
 		for _, other := range group {
@@ -172,30 +168,11 @@ func (s *sight) virus(mv *move, tile ground.Tile) {
 // bombs hands try a blast on every enemy tile in range that hurts its enemies more than its own land, its own losses
 // counted twice: a bot never drops a bomb that scores 0 or less.
 func (s *sight) bombs(mv *move, try func(*move)) {
-	seen := make([]bool, len(s.m.owners))
-	var ring []ground.Tile
-	for i, owner := range s.m.owners {
-		if owner == s.own {
-			seen[i] = true
-			ring = append(ring, ground.Tile(i+1))
+	s.m.border.within(s.m.ground, s.m.rules.Loot.BombRange, func(tile ground.Tile) {
+		if s.enemy(tile) && s.blast(mv, tile) > 0 {
+			try(mv)
 		}
-	}
-	for range s.m.rules.Loot.BombRange {
-		var next []ground.Tile
-		for _, tile := range ring {
-			for _, other := range s.m.ground.Touching(tile) {
-				if seen[other-1] {
-					continue
-				}
-				seen[other-1] = true
-				next = append(next, other)
-				if s.enemy(other) && s.blast(mv, other) > 0 {
-					try(mv)
-				}
-			}
-		}
-		ring = next
-	}
+	})
 }
 
 // blast is the bomb on tile, and its score: an enemy tile it hits one, a tile of the nation's own minus two.
@@ -227,9 +204,8 @@ func (s *sight) hurt(mv *move, hit ground.Tile) int {
 // shields hands try a shield on the capital, and on every tile of the land an enemy touches: only where the tile has
 // room for one more.
 func (s *sight) shields(mv *move, try func(*move)) {
-	for i, owner := range s.m.owners {
-		tile := ground.Tile(i + 1)
-		if owner != s.own || int(s.m.shields[i]) >= s.m.rules.Loot.ShieldPerTile {
+	for _, tile := range s.m.border.land {
+		if int(s.m.shields[tile-1]) >= s.m.rules.Loot.ShieldPerTile {
 			continue
 		}
 		if tile == s.nation.Capital || s.around(tile, s.enemy) > 0 {

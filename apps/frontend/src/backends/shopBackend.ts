@@ -1,5 +1,4 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
 import {
     Plan as PlanPb,
@@ -11,17 +10,7 @@ import {
 import type {Catalog, CheckoutTarget, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../domain/shop.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
-import {Config, retrying} from "@clickplanet/net/transport.ts"
-
-export function newShopServiceClient(config: Config): PromiseClient<typeof ShopService> {
-    return createPromiseClient(ShopService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {retrying} from "@clickplanet/net/transport.ts"
 
 const PLANS: Record<PlanPb, Plan | undefined> = {
     [PlanPb.UNSPECIFIED]: undefined,
@@ -64,7 +53,7 @@ export function renewalOf(renewal: RenewalPb): Renewal | undefined {
     return {id: renewal.id, plan, target, state, periodEndsAt: renewal.periodEndsAt?.toDate().getTime() ?? 0}
 }
 
-const absent = (e: unknown) => e instanceof ConnectError && [Code.Unimplemented, Code.Unauthenticated].includes(e.code)
+const shopUnavailable = (e: unknown) => e instanceof ConnectError && [Code.Unimplemented, Code.Unauthenticated].includes(e.code)
 
 // The shop module, with the token that names the account, as ListMySubmissions sends it; ListPlans with none.
 export class ConnectShop implements Shop {
@@ -81,7 +70,7 @@ export class ConnectShop implements Shop {
             const sale = saleOf(res.sale)
             return sale === undefined ? {plans} : {plans, sale}
         } catch (e) {
-            if (absent(e)) return {plans: []}
+            if (shopUnavailable(e)) return {plans: []}
             throw e
         }
     }
@@ -111,7 +100,7 @@ export class ConnectShop implements Shop {
             const res = await retrying(() => this.client.listMyRenewals({}, {headers}), "ListMyRenewals")
             return res.renewals.flatMap((renewal) => renewalOf(renewal) ?? [])
         } catch (e) {
-            if (absent(e)) return []
+            if (shopUnavailable(e)) return []
             throw e
         }
     }

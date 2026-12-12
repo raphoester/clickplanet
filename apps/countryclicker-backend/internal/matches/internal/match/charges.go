@@ -103,7 +103,7 @@ type Loot struct {
 func (m *Match) looted(seat int, takes []Take, random *rand.Rand) []Change {
 	var changes []Change
 	for _, take := range takes {
-		if take.Struck || !m.boxes[take.Tile-1] {
+		if take.Struck || !m.boxes.at(take.Tile) {
 			continue
 		}
 		changes = append(changes, m.open(seat, take.Tile, random))
@@ -112,7 +112,7 @@ func (m *Match) looted(seat int, takes []Take, random *rand.Rand) []Change {
 }
 
 func (m *Match) open(seat int, tile ground.Tile, random *rand.Rand) Change {
-	m.boxes[tile-1] = false
+	m.boxes.set(tile, false)
 	kind, amount := m.content(random)
 	held := &m.seats[seat].charges
 	gained := min(amount, max(0, sizeOf(m.rules.Loot, kind)-held.Count(kind)))
@@ -122,7 +122,7 @@ func (m *Match) open(seat int, tile ground.Tile, random *rand.Rand) Change {
 
 // boxAtHome is whether a box lies on tile and the seat's nation holds it: a click there opens the box and takes nothing.
 func (m *Match) boxAtHome(seat int, tile ground.Tile) bool {
-	return m.ground.Valid(tile) && m.boxes[tile-1] && m.owners[tile-1] == m.nations[m.seats[seat].Nation].Owner()
+	return m.ground.Valid(tile) && m.boxes.at(tile) && m.owners[tile-1] == m.nations[m.seats[seat].Nation].Owner()
 }
 
 // content is a box's kind, drawn by the rules' weights, and how many: 1 to the most a box holds of it.

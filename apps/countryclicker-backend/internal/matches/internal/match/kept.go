@@ -94,6 +94,7 @@ func (m *Match) Kept(now time.Time) Kept {
 		Reason:  m.reason,
 		Left:    max(0, m.clock().Sub(now)),
 		Version: m.version,
+		Boxes:   m.boxes.snapshot(),
 	}
 	kept.Nations = slices.Clone(m.nations)
 	for _, nation := range m.nations {
@@ -120,9 +121,6 @@ func (m *Match) Kept(now time.Time) Kept {
 		}
 		if m.shields[i] > 0 {
 			kept.Shields = append(kept.Shields, Strike{Tile: ground.Tile(i + 1), Shields: int(m.shields[i])})
-		}
-		if m.boxes[i] {
-			kept.Boxes = append(kept.Boxes, ground.Tile(i+1))
 		}
 	}
 	for _, v := range m.viruses {
@@ -170,7 +168,6 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 		owners:    make([]Owner, g.Tiles()),
 		holders:   make([]uint8, g.Tiles()),
 		shields:   make([]uint8, g.Tiles()),
-		boxes:     make([]bool, g.Tiles()),
 		infection: map[ground.Tile]*virus{},
 	}
 	switch k.Phase {
@@ -221,7 +218,7 @@ func (m *Match) restoreLoot(k Kept, now time.Time) error {
 		if !m.ground.Valid(tile) {
 			return fmt.Errorf("%w: a box on tile %d, off the board", ErrNotRestorable, tile)
 		}
-		m.boxes[tile-1] = true
+		m.boxes.set(tile, true)
 	}
 	for _, kept := range k.Viruses {
 		if kept.Seat < 0 || kept.Seat >= len(m.seats) || kept.Infections < 1 {

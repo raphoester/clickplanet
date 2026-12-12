@@ -62,7 +62,7 @@ function inside(box: PlateBox, x: number, y: number): boolean {
 // tells it. `box`: where the last update showed it, none while it is hidden.
 type Plate = {
     element: HTMLElement, point: THREE.Vector3, at: number, width: number, height: number, sized: boolean,
-    box: PlateBox | undefined,
+    box: PlateBox | undefined, opacity: number,
 }
 
 // A small plate over the point each key clicked last, a while: a player's name in both games. One plate a key, and the
@@ -80,13 +80,21 @@ export function createClickPlates(
     const byElement = new Map<Element, Plate>()
     const projected = new THREE.Vector3()
     const toCamera = new THREE.Vector3()
+    const view = new THREE.Matrix4()
+    const projection = new THREE.Matrix4()
+    let lastWidth = 0
+    let lastHeight = 0
+    let needsLayout = true
 
     // Where the browser has it, a plate whose content came late (a name read after the click) is sized as it comes,
     // with no layout read in a frame.
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => {
         for (const entry of entries) {
             const plate = byElement.get(entry.target)
-            if (plate) plate.sized = false
+            if (plate) {
+                plate.sized = false
+                needsLayout = true
+            }
         }
     })
 
@@ -95,11 +103,49 @@ export function createClickPlates(
         byElement.delete(plate.element)
         plate.element.remove()
         plates.delete(key)
+        needsLayout = true
         onGone(plate.element)
+    }
+
+    // Finish measuring before writing transforms. Hit tests keep the same boxes until something moves.
+    function layout(camera: THREE.OrthographicCamera, width: number, height: number) {
+        view.copy(camera.matrixWorldInverse)
+        projection.copy(camera.projectionMatrix)
+        lastWidth = width
+        lastHeight = height
+        needsLayout = false
+        const candidates: Plate[] = []
+        const boxes: PlateBox[] = []
+        for (const plate of plates.values()) {
+            plate.box = undefined
+            if (isBehindGlobe(plate.point, toCamera)) continue
+            if (!plate.sized) {
+                plate.width = plate.element.offsetWidth
+                plate.height = plate.element.offsetHeight
+                plate.sized = true
+            }
+            if (plate.width === 0) continue
+            projected.copy(plate.point).project(camera)
+            const x = (projected.x + 1) / 2 * width
+            const y = (1 - projected.y) / 2 * height - ABOVE_PX
+            candidates.push(plate)
+            boxes.push({left: x - plate.width / 2, top: y - plate.height, right: x + plate.width / 2, bottom: y})
+        }
+
+        const shown = shownPlates(boxes)
+        for (let i = 0; i < candidates.length; i++) {
+            if (!shown[i]) continue
+            const plate = candidates[i]
+            const box = boxes[i]
+            plate.box = box
+            const x = (box.left + box.right) / 2
+            plate.element.style.transform = `translate(${x.toFixed(1)}px, ${box.bottom.toFixed(1)}px) translate(-50%, -100%)`
+        }
     }
 
     return {
         show(key, point, seconds) {
+            needsLayout = true
             const made = plates.get(key)
             if (made) {
                 made.point.set(point.x, point.y, point.z)
@@ -115,7 +161,7 @@ export function createClickPlates(
             layer.appendChild(element)
             const plate: Plate = {
                 element, point: new THREE.Vector3(point.x, point.y, point.z), at: seconds, width: 0, height: 0, sized: false,
-                box: undefined,
+                box: undefined, opacity: 0,
             }
             plates.set(key, plate)
             byElement.set(element, plate)
@@ -125,45 +171,25 @@ export function createClickPlates(
 
         update(seconds, camera, width, height) {
             if (plates.size === 0) return "none"
-            camera.getWorldDirection(toCamera).negate()
-            const seen: {plate: Plate, x: number, y: number, opacity: number}[] = []
             for (const [key, plate] of plates) {
-                const opacity = plateOpacity(seconds - plate.at, times)
-                if (opacity <= 0) {
-                    drop(key, plate)
-                    continue
-                }
-                plate.box = undefined
-                if (isBehindGlobe(plate.point, toCamera)) {
-                    plate.element.style.opacity = "0"
-                    continue
-                }
-                if (!plate.sized) {
-                    plate.width = plate.element.offsetWidth
-                    plate.height = plate.element.offsetHeight
-                    plate.sized = true
-                }
-                if (plate.width === 0) {
-                    plate.element.style.opacity = "0"
-                    continue
-                }
-                projected.copy(plate.point).project(camera)
-                seen.push({plate, x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height - ABOVE_PX, opacity})
+                if (seconds - plate.at >= times.shownSeconds + times.fadeSeconds) drop(key, plate)
+            }
+            if (plates.size === 0) return "none"
+
+            camera.getWorldDirection(toCamera).negate()
+            if (needsLayout || width !== lastWidth || height !== lastHeight
+                || !view.equals(camera.matrixWorldInverse) || !projection.equals(camera.projectionMatrix)) {
+                layout(camera, width, height)
             }
 
-            const boxes = seen.map(({plate, x, y}) => ({
-                left: x - plate.width / 2, top: y - plate.height, right: x + plate.width / 2, bottom: y,
-            }))
-            const shown = shownPlates(boxes)
             let fading = false
-            seen.forEach(({plate, x, y, opacity}, i) => {
-                plate.element.style.opacity = shown[i] ? String(opacity) : "0"
-                if (!shown[i]) return
-                plate.box = boxes[i]
-                plate.element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
-                if (opacity < 1) fading = true
-            })
-            if (plates.size === 0) return "none"
+            for (const plate of plates.values()) {
+                const opacity = plate.box ? plateOpacity(seconds - plate.at, times) : 0
+                if (opacity > 0 && opacity < 1) fading = true
+                if (opacity === plate.opacity) continue
+                plate.element.style.opacity = String(opacity)
+                plate.opacity = opacity
+            }
             return fading ? "fading" : "shown"
         },
 
@@ -176,6 +202,7 @@ export function createClickPlates(
         },
 
         clear() {
+            if (plates.size === 0) return
             for (const [key, plate] of [...plates]) drop(key, plate)
         },
 

@@ -79,24 +79,23 @@ func (m *Match) Rules() rules.Rules {
 	return m.rules
 }
 
+func (m *Match) seatView(i int) SeatView {
+	seat := &m.seats[i]
+	return SeatView{
+		Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest,
+		Charges: seat.charges, Clicks: m.stock(i),
+	}
+}
+
 func (m *Match) Snapshot() Snapshot {
 	seats := make([]SeatView, len(m.seats))
-	for i, seat := range m.seats {
-		seats[i] = SeatView{
-			Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest,
-			Charges: seat.charges, Clicks: m.stock(i),
-		}
+	for i := range m.seats {
+		seats[i] = m.seatView(i)
 	}
 	var shields []Strike
 	for i, count := range m.shields {
 		if count > 0 {
 			shields = append(shields, Strike{Tile: ground.Tile(i + 1), Shields: int(count)})
-		}
-	}
-	var boxes []ground.Tile
-	for i, box := range m.boxes {
-		if box {
-			boxes = append(boxes, ground.Tile(i+1))
 		}
 	}
 	return Snapshot{
@@ -112,7 +111,7 @@ func (m *Match) Snapshot() Snapshot {
 		Stopped:       m.Stopped(),
 		Owners:        slices.Clone(m.owners),
 		Shields:       shields,
-		Boxes:         boxes,
+		Boxes:         m.boxes.snapshot(),
 		Infected:      m.Infected(),
 		BombRadius:    m.BombRadius(),
 		Loot:          m.rules.Loot,
@@ -163,10 +162,8 @@ func (m *Match) counts() []NationCount {
 	counts := make([]NationCount, len(m.nations))
 	for i, nation := range m.nations {
 		counts[i] = NationCount{Nation: nation, Out: m.Out(i)}
-	}
-	for _, owner := range m.owners {
-		if owner != 0 {
-			counts[owner-1].Tiles++
+		if m.phase != Countdown {
+			counts[i].Tiles = m.tiles[i]
 		}
 	}
 	return counts
@@ -196,10 +193,9 @@ type SeatResult struct {
 func (m *Match) Result() Result {
 	ranking := m.counts()
 	slices.SortStableFunc(ranking, func(a, b NationCount) int { return cmp.Compare(b.Tiles, a.Tiles) })
-	views := m.Snapshot().Seats
 	seats := make([]SeatResult, len(m.seats))
 	for i, seat := range m.seats {
-		seats[i] = SeatResult{SeatView: views[i], Taken: seat.takes}
+		seats[i] = SeatResult{SeatView: m.seatView(i), Taken: seat.takes}
 	}
 	slices.SortStableFunc(seats, func(a, b SeatResult) int { return cmp.Compare(b.Taken, a.Taken) })
 	inNation := map[int]int{}

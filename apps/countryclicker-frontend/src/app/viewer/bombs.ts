@@ -15,7 +15,7 @@ export type Bombs = {
     readonly object: THREE.Object3D
     drop(bomb: BombDropped, centre: THREE.Vector3, radius: number, own: boolean, seconds: number, shown: (tile: number) => TileLook): void
     see(truth: Truth): void
-    looks(): Map<number, TileLook>
+    looks(): ReadonlyMap<number, TileLook>
     // The stream opened again after a gap: no tile waits for a blast any more, the state it sends is the map.
     reset(): void
     // ClickPlanet's aim ring on centre, a point on the sphere, with the arc the bomb clears; none puts it away.

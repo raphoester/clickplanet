@@ -3,15 +3,20 @@ package world_replay_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/postgres_era_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/world_replay"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
-func TestAReplayReadsItsSeasonByThePrimaryKeyAndNotTheSeasonsBefore(t *testing.T) {
+func seedSeason(t testing.TB) *cppg.Postgres {
+	t.Helper()
 	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at, payload)
@@ -22,7 +27,11 @@ func TestAReplayReadsItsSeasonByThePrimaryKeyAndNotTheSeasonsBefore(t *testing.T
 	require.NoError(t, err)
 	_, err = db.On(t.Context()).ExecContext(t.Context(), `VACUUM ANALYZE ledger_events`)
 	require.NoError(t, err)
+	return db
+}
 
+func TestAReplayReadsItsSeasonByThePrimaryKeyAndNotTheSeasonsBefore(t *testing.T) {
+	db := seedSeason(t)
 	rows, err := db.On(t.Context()).QueryContext(t.Context(), "EXPLAIN "+world_replay.Events, 150000, painted)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, rows.Close()) }()
@@ -38,4 +47,24 @@ func TestAReplayReadsItsSeasonByThePrimaryKeyAndNotTheSeasonsBefore(t *testing.T
 	assert.Contains(t, plan, "Index Cond: (\"position\" >= ", plan)
 	assert.NotContains(t, plan, "Seq Scan", plan)
 	assert.NotContains(t, plan, "Sort", plan)
+}
+
+// Include streaming and scanning all 200,000 rows as well as reconstructing
+// the board. Leave planning and the live map out of the timed loop.
+func BenchmarkUndoFromPostgres(b *testing.B) {
+	db := seedSeason(b)
+	caller := ledger.Caller{Scope: "203.0.113.7"}
+	_, err := db.On(b.Context()).ExecContext(b.Context(), `UPDATE ledger_events SET scope = $1 WHERE position % 100 = 1`, caller.Scope)
+	require.NoError(b, err)
+	world := world_replay.NewPostgresReplay(db, postgres_era_store.New(db), noCarries{})
+	now := painted.Add(72 * time.Hour)
+	plan, err := world.Plan(b.Context(), now, now)
+	require.NoError(b, err)
+	b.ReportAllocs()
+	for b.Loop() {
+		read, err := world.Replay(b.Context(), plan, now, ledger.NewUndoing(caller, plan.Eras[0].Stage()))
+		if err != nil || read.Before != 200_000 {
+			b.Fatalf("replayed %v: %v", read, err)
+		}
+	}
 }

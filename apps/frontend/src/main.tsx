@@ -4,13 +4,13 @@ import {StrictMode} from "react"
 import './tokens.css'
 import './index.css'
 
-import {newClickServiceClient, PlanetBackend} from "./backends/planetBackend.ts"
-import {newBonusServiceClient} from "./backends/bonusesBackend.ts"
-import {newQuizServiceClient, QuizzesBackend} from "./backends/quizzesBackend.ts"
-import {BoxesBackend, newBoxServiceClient} from "./backends/boxesBackend.ts"
+import {gameClients} from "./backends/clients.ts"
+import {PlanetBackend} from "./backends/planetBackend.ts"
+import {QuizzesBackend} from "./backends/quizzesBackend.ts"
+import {BoxesBackend} from "./backends/boxesBackend.ts"
 import {NoSession, SessionProvider} from "./backends/session.ts"
-import {localTokenStore, newAuthServiceClient, SessionClient, turnstileAttester} from "./backends/turnstileSession.ts"
-import {ChatServiceBackend, newChatServiceClient, newKeepaliveChatServiceClient} from "./backends/chatBackend.ts"
+import {localTokenStore, SessionClient, turnstileAttester} from "./backends/turnstileSession.ts"
+import {ChatServiceBackend} from "./backends/chatBackend.ts"
 import {FakeBackend} from "./backends/fakeBackend.ts"
 import {loadBorders, loadProvinces} from "@clickplanet/globe/borderField.ts"
 import {boardNamed, boardOf, FIRST_BOARD} from "./app/viewer/boards.ts"
@@ -28,40 +28,34 @@ import {FakeNameplates} from "./backends/fakeNameplates.ts"
 import {FakeCrowd} from "./backends/fakeCrowd.ts"
 import {FakeMissionsBackend} from "./backends/fakeMissionsBackend.ts"
 import {FakeCoinsBackend} from "./backends/fakeCoinsBackend.ts"
-import {newScoringServiceClient} from "./backends/scoringBackend.ts"
 import {closedOf} from "./domain/debrief.ts"
 import {groundsHit} from "@clickplanet/globe/domain/blast.ts"
 import {battleCommands, FakeTurnBackend, seasonRunningAt} from "./backends/fakeTurnBackend.ts"
-import {ConnectTurnBackend, newGamemasterServiceClient} from "./backends/turnBackend.ts"
+import {ConnectTurnBackend} from "./backends/turnBackend.ts"
 import {API_BASE_URL} from "./backends/apiAddress.ts"
 import {ConnectionHealth, connectionInterceptor, followBrowser} from "@clickplanet/net/connection.ts"
 import {Restarts, restartInterceptor} from "@clickplanet/net/restarts.ts"
 import {FakeStandingsBackend} from "./backends/fakeStandingsBackend.ts"
 import {ConnectStandingsBackend} from "./backends/standingsBackend.ts"
 import {FakeSupportBackend} from "./backends/fakeSupportBackend.ts"
-import {ConnectSupportBackend, newSupportServiceClient} from "./backends/supportBackend.ts"
+import {ConnectSupportBackend} from "./backends/supportBackend.ts"
 import {loadPointGeometryData} from "@clickplanet/globe/points.ts"
 import type {Globe} from "./app/viewer/globe.ts"
 import PlayScreen, {Backends} from "./app/play/PlayScreen.tsx"
 import {ConnectAccountBackend} from "./backends/accountBackend.ts"
-import {
-    ConnectPlayerBackend,
-    nameHolder,
-    newKeepalivePlayerServiceClient,
-    newPlayerServiceClient,
-} from "./backends/playerBackend.ts"
-import {ConnectProgressionBackend, newProgressionServiceClient} from "./backends/progressionBackend.ts"
+import {ConnectPlayerBackend, nameHolder} from "./backends/playerBackend.ts"
+import {ConnectProgressionBackend} from "./backends/progressionBackend.ts"
 import {PlayerCards} from "./backends/playerCards.ts"
-import {ConnectMissionsBackend, newFlagMissionServiceClient, newMissionServiceClient} from "./backends/missionsBackend.ts"
-import {ConnectCoinsBackend, newCoinServiceClient} from "./backends/coinsBackend.ts"
+import {ConnectMissionsBackend} from "./backends/missionsBackend.ts"
+import {ConnectCoinsBackend} from "./backends/coinsBackend.ts"
 import {AccountStore} from "./app/account/accountStore.ts"
 import {useBadges} from "./app/badges/badgesStore.ts"
 import {rememberSignIn} from "./app/account/rememberedSignIn.ts"
 import SignInGate from "./app/account/SignInGate.tsx"
 import {useShop} from "./app/shop/shopStore.ts"
 import {callbackOf, CALLBACK_PATH} from "./domain/signInCallback.ts"
-import {ConnectClipsBackend, newClipsServiceClient} from "./backends/clipsBackend.ts"
-import {ConnectEmailKeyBackend, ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
+import {ConnectClipsBackend} from "./backends/clipsBackend.ts"
+import {ConnectEmailKeyBackend, ConnectEmailsBackend} from "./backends/emailsBackend.ts"
 import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
 import {FakePushAsks} from "./backends/fakePushAsks.ts"
 import {useNews} from "./app/news/newsStore.ts"
@@ -69,7 +63,7 @@ import {useGuides} from "./app/guides/guidesStore.ts"
 import {ConnectPushAsks} from "./backends/pushAsksBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
-import {ConnectPromoBackend, newPromoServiceClient} from "./backends/promoBackend.ts"
+import {ConnectPromoBackend} from "./backends/promoBackend.ts"
 import {FakeAccountBackend} from "./backends/fakeAccountBackend.ts"
 import {SHARE_FLAG_PARAM, sharedCountry, sharedFlagCode, withoutSharedFlag} from "./domain/shareCard.ts"
 import {linkedShot, withoutLinkedShot} from "./domain/linkedShot.ts"
@@ -77,7 +71,7 @@ import {discordJoinAsked, withoutDiscordJoin} from "./domain/discordJoin.ts"
 import {decideFrontGuide, enterFrontGuide, FrontGuide} from "./app/frontGuide.ts"
 import {TakesReader} from "./backends/progression.ts"
 import {NO_ACCOUNT_GUIDES} from "./backends/guides.ts"
-import {ConnectGuidesBackend, newGuideServiceClient} from "./backends/guidesBackend.ts"
+import {ConnectGuidesBackend} from "./backends/guidesBackend.ts"
 import {useCountry} from "./app/countryStore.ts"
 import {
     firstLanding,
@@ -90,10 +84,10 @@ import {
     withoutLanding,
 } from "./domain/landing.ts"
 import {handedReferrer, localLandingStore} from "./backends/landingStore.ts"
-import {ConnectAlertsBackend, newAlertsServiceClient} from "./backends/alertsBackend.ts"
+import {ConnectAlertsBackend} from "./backends/alertsBackend.ts"
 import {FakeAlertsBackend} from "./backends/fakeAlertsBackend.ts"
 import {DiscordAlerts} from "./app/alerts/discordAlerts.ts"
-import {ConnectAntibotBackend, newAntibotServiceClient} from "./backends/antibotBackend.ts"
+import {ConnectAntibotBackend} from "./backends/antibotBackend.ts"
 import {FakeAntibotBackend} from "./backends/fakeAntibotBackend.ts"
 import {ConnectRecentHistory} from "./backends/recentHistory.ts"
 import {ConnectLossRecaps} from "./backends/lossRecaps.ts"
@@ -102,7 +96,7 @@ import {FakeRecentHistory} from "./backends/fakeRecentHistory.ts"
 import {FakeShownNames} from "./backends/fakeShownNames.ts"
 import {languageInterceptor} from "./backends/language.ts"
 import {pageLanguage, speakChosenLanguage} from "./i18n/start.ts"
-import {ConnectFlagsBackend, newFlagServiceClient} from "./backends/flagsBackend.ts"
+import {ConnectFlagsBackend} from "./backends/flagsBackend.ts"
 import {FakeFlagsBackend, NameRefusal} from "./backends/fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./backends/fakeFlagSubmissions.ts"
 import {ConnectFlagSubmissions} from "./backends/flagSubmissionsBackend.ts"
@@ -110,7 +104,7 @@ import {paintFakeFlag, pictureOfUpload} from "./backends/fakeFlagPictures.ts"
 import type {RejectionReason} from "./domain/flagSubmissions.ts"
 import {afterFirstRead} from "./app/flags/flagsStore.ts"
 import {isOpenedCode} from "./domain/flags.ts"
-import {ConnectShop, newShopServiceClient} from "./backends/shopBackend.ts"
+import {ConnectShop} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
 import type {Plan} from "./domain/shop.ts"
@@ -191,7 +185,7 @@ function nameLandmasses(board: Promise<BoardAsset>) {
     }).catch((e) => console.error("could not read the names of the board's provinces: they read as their landmasses", e))
 }
 
-const config = {
+const clients = gameClients({
     baseUrl: API_BASE_URL,
     timeoutMs: 10_000,
     interceptors: [
@@ -199,11 +193,11 @@ const config = {
         restartInterceptor(new Restarts(() => window.location.reload())),
         languageInterceptor(speaking.then((translator) => translator.language)),
     ],
-}
+})
 
 const holder: Recruiters = import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND
     ? chatterNamed
-    : nameHolder(newPlayerServiceClient(config))
+    : nameHolder(clients.player)
 const landing: Promise<Landing> = firstLanding(localLandingStore(), seen, recruiterName === undefined ? undefined : {
     name: recruiterName,
     accountOf: (name) => holder(name).catch((e) => {
@@ -214,7 +208,7 @@ const landing: Promise<Landing> = firstLanding(localLandingStore(), seen, recrui
 
 const sitekey = import.meta.env.VITE_TURNSTILE_SITEKEY
 const klipyKey: string | undefined = import.meta.env.VITE_KLIPY_KEY
-const authClient = newAuthServiceClient(config)
+const authClient = clients.auth
 const attest = sitekey ? turnstileAttester(sitekey, "session") : async () => ""
 const session: SessionProvider = sitekey
     ? new SessionClient(authClient, attest, {store: localTokenStore(), landing})
@@ -695,22 +689,22 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         },
     }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))
 } else {
-    const backend = new PlanetBackend(newClickServiceClient(config), 100, session, newBonusServiceClient(config), boards)
+    const backend = new PlanetBackend(clients.clicks, 100, session, clients.bonuses, boards)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
     nameLandmasses(board)
-    const quizzes = new QuizzesBackend(newQuizServiceClient(config), backend, backend, session)
-    const boxes = new BoxesBackend(newBoxServiceClient(config), backend, backend, session)
-    const chatBackend = new ChatServiceBackend(newChatServiceClient(config), session, newKeepaliveChatServiceClient(config))
-    const turn = new ConnectTurnBackend(newGamemasterServiceClient(config))
-    const player = new ConnectPlayerBackend(newPlayerServiceClient(config), session, newKeepalivePlayerServiceClient(config))
-    const progression = new ConnectProgressionBackend(newProgressionServiceClient(config), session)
-    const standings = new ConnectStandingsBackend(newScoringServiceClient(config), session)
-    const missions = new ConnectMissionsBackend(newMissionServiceClient(config), newFlagMissionServiceClient(config), session)
-    const support = new ConnectSupportBackend(newSupportServiceClient(config), session)
-    const clips = new ConnectClipsBackend(newClipsServiceClient(config), session)
-    const emails = new ConnectEmailsBackend(newEmailServiceClient(config), session)
-    const promo = new ConnectPromoBackend(newPromoServiceClient(config))
-    const antibot = new ConnectAntibotBackend(newAntibotServiceClient(config), session)
+    const quizzes = new QuizzesBackend(clients.quizzes, backend, backend, session)
+    const boxes = new BoxesBackend(clients.boxes, backend, backend, session)
+    const chatBackend = new ChatServiceBackend(clients.chat, session, clients.keepaliveChat)
+    const turn = new ConnectTurnBackend(clients.gamemaster)
+    const player = new ConnectPlayerBackend(clients.player, session, clients.keepalivePlayer)
+    const progression = new ConnectProgressionBackend(clients.progression, session)
+    const standings = new ConnectStandingsBackend(clients.scoring, session)
+    const missions = new ConnectMissionsBackend(clients.missions, clients.flagMissions, session)
+    const support = new ConnectSupportBackend(clients.support, session)
+    const clips = new ConnectClipsBackend(clients.clips, session)
+    const emails = new ConnectEmailsBackend(clients.emails, session)
+    const promo = new ConnectPromoBackend(clients.promo)
+    const antibot = new ConnectAntibotBackend(clients.antibot, session)
     const account = new AccountStore(new ConnectAccountBackend(authClient, attest, landing), player, progression, session, {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
@@ -718,7 +712,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         language: pageLanguage(),
         optOutOfEmails: () => emails.setEmailsOn(false),
     })
-    const alertsBackend = new ConnectAlertsBackend(newAlertsServiceClient(config), session)
+    const alertsBackend = new ConnectAlertsBackend(clients.alerts, session)
     const alerts = new DiscordAlerts(alertsBackend, () => account.connectDiscord(), joinDiscord)
     const pushAsks = new ConnectPushAsks(authClient)
 
@@ -762,7 +756,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         grantRules: backend,
         sessions: backend,
         levels: progression,
-        coins: new ConnectCoinsBackend(newCoinServiceClient(config), session),
+        coins: new ConnectCoinsBackend(clients.coins, session),
         clips,
         emails,
         promo,
@@ -770,15 +764,15 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         pushAsks,
         push: webPushOf(alertsBackend, pushAsks),
         gifs: klipyKey ? new KlipyGifs(klipyKey) : undefined,
-        recentHistory: new ConnectRecentHistory(newClickServiceClient(config)),
-        lossRecaps: new ConnectLossRecaps(newClickServiceClient(config), session),
+        recentHistory: new ConnectRecentHistory(clients.clicks),
+        lossRecaps: new ConnectLossRecaps(clients.clicks, session),
         shownNames: clips,
         landings: localLandingStore(),
-        flags: new ConnectFlagsBackend(newFlagServiceClient(config), newFlagServiceClient(config, true)),
-        flagSubmissions: new ConnectFlagSubmissions(newFlagServiceClient(config), session),
-        guides: new ConnectGuidesBackend(newGuideServiceClient(config), session),
+        flags: new ConnectFlagsBackend(clients.flags, clients.freshFlags),
+        flagSubmissions: new ConnectFlagSubmissions(clients.flags, session),
+        guides: new ConnectGuidesBackend(clients.guides, session),
         takes: progression,
-        shop: new ConnectShop(newShopServiceClient(config), session),
+        shop: new ConnectShop(clients.shop, session),
         toCheckout: (url) => window.location.assign(url),
-    }, visitFromMail(mailLink, new ConnectEmailKeyBackend(newEmailServiceClient(config))), decideFrontGuide(browserTakes, progression))
+    }, visitFromMail(mailLink, new ConnectEmailKeyBackend(clients.emails)), decideFrontGuide(browserTakes, progression))
 }

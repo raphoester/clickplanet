@@ -70,6 +70,15 @@ describe("addMessages", () => {
         expect(ids(log)).toEqual(["b", "c"])
     })
 
+    it("merges one live line exactly as a batch, including late arrivals and timestamp ties", () => {
+        const lines = [message("c", 2), message("b", 2), message("z", 10), message("a", 1), message("d", 2), message("z", 10)]
+        const live = lines.reduce<ChatMessage[]>((log, line) => addMessages(log, [line], 3), [])
+        expect(live).toEqual(addMessages([], lines, 3))
+        expect(addMessages(live, [message("late", 1)], 3)).toBe(live)
+        expect(ids(addMessages(live, [message("old", 0)], 2))).toEqual(["d", "z"])
+        expect(addMessages(live, [message("new", 12)], 0)).toEqual([])
+    })
+
     it("caps at 200 by default", () => {
         const many = Array.from({length: CHAT_LOG_LIMIT + 10}, (_, i) => message(`m${i}`, i))
 

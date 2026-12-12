@@ -1,4 +1,4 @@
-import {ReactNode, useCallback, useEffect, useMemo, useState} from "react"
+import {ComponentType, lazy, ReactNode, Suspense, useCallback, useEffect, useState} from "react"
 import {authAdmin} from "./api.ts"
 import {CLIENTS} from "./clients.ts"
 import {FailureNotice} from "./components/FailureNotice.tsx"
@@ -7,35 +7,15 @@ import {ConnectPage} from "./connect/ConnectPage.tsx"
 import {clearPending, pendingRequest} from "./connect/pending.ts"
 import {HomePage} from "./home/HomePage.tsx"
 import {ReplayPanel} from "./map/ReplayPanel.tsx"
-import {ClipStatsPage} from "./clips/ClipStatsPage.tsx"
-import {LabPage} from "./lab/LabPage.tsx"
-import {OpenPlayer, Opened, PageId, titleOf} from "./navigation.ts"
-import {RulesPanel} from "./ops/RulesPanel.tsx"
-import {AntibotRulesPanel} from "./ops/AntibotRulesPanel.tsx"
-import {BonusRulesPanel} from "./ops/BonusRulesPanel.tsx"
-import {MissionRulesPanel} from "./ops/MissionRulesPanel.tsx"
-import {CoinRulesPanel} from "./ops/CoinRulesPanel.tsx"
-import {DiscordMembersPanel} from "./ops/DiscordMembersPanel.tsx"
-import {SchedulePanel} from "./ops/SchedulePanel.tsx"
-import {SeasonsPanel} from "./ops/SeasonsPanel.tsx"
-import {TimelinePanel} from "./ops/TimelinePanel.tsx"
-import {TitlesPanel} from "./ops/TitlesPanel.tsx"
-import {callerOf, idOf} from "./players/caller.ts"
-import {PlayersPage} from "./players/PlayersPage.tsx"
-import {ReportsView} from "./reports/ReportsView.tsx"
-import {GraffitiView} from "./graffiti/GraffitiView.tsx"
-import {SubmissionsView} from "./submissions/SubmissionsView.tsx"
+import {OpenPlayer, Opened, PageId, Route, titleOf} from "./navigation.ts"
+import {idOf} from "./players/caller.ts"
 import {Callback} from "./signIn/callback.ts"
 import {SignInCallback} from "./signIn/SignInCallback.tsx"
 import {SignOutButton} from "./signIn/SignOutButton.tsx"
-import {NotesView} from "./support/NotesView.tsx"
 import {useCall} from "./useCall.ts"
 import {useRoute} from "./useRoute.ts"
 import {useWide} from "./useWide.ts"
-import {PromoPage} from "./promo/PromoPage.tsx"
-import {FlagsPage} from "./flags/FlagsPage.tsx"
 import {readFlags, useListedFlags} from "./flags.ts"
-import {VideosPage} from "./videos/VideosPage.tsx"
 
 export function App({callback}: {callback: Callback | undefined}) {
     const [returning, setReturning] = useState(callback)
@@ -102,10 +82,6 @@ function Console({operator, onSignedOut}: {operator: string, onSignedOut: () => 
 
     // A page picked in the menu opens at its top: Players at its list, Reports with none open.
     const go = (to: PageId) => setRoute({page: to, item: ""})
-    const fromRoute = useMemo(() => openedOf(route.item), [route.item])
-    const player = page !== "players" || route.item === "" ? undefined
-        : known !== undefined && idOf(known.caller) === route.item ? known : fromRoute
-
     return (
         <OpenPlayer.Provider value={openPlayer}>
             <Page
@@ -119,69 +95,62 @@ function Console({operator, onSignedOut}: {operator: string, onSignedOut: () => 
                 }
             >
                 <h2 className="page-title">{titleOf(page)}</h2>
-                {page === "home" && <HomePage onGo={go}/>}
-                {page === "notes" && (
-                    <NotesView opened={route.item} onOpen={id => setRoute({page: "notes", item: id})}/>
-                )}
-                {page === "reports" && (
-                    <ReportsView opened={route.item} onOpen={id => setRoute({page: "reports", item: id})}/>
-                )}
-                {page === "players" && (
-                    <PlayersPage
-                        opened={player}
-                        onOpen={opened => opened === undefined ? go("players") : openPlayer(opened)}
-                    />
-                )}
-                {page === "graffiti" && (
-                    <GraffitiView opened={route.item} onOpen={key => setRoute({page: "graffiti", item: key})}/>
-                )}
-                {page === "submissions" && (
-                    <SubmissionsView opened={route.item} onOpen={id => setRoute({page: "submissions", item: id})}/>
-                )}
-                {page === "replay" && <ReplayPanel planet={CLIENTS.planet}/>}
-                {page === "clips" && <ClipStatsPage publishing={CLIENTS.publishing}/>}
-                {page === "lab" && <LabPage publishing={CLIENTS.publishing} auth={CLIENTS.auth} alerts={CLIENTS.alerts}/>}
-                {page === "videos" && <VideosPage clips={CLIENTS.clips}/>}
-                {page === "promo" && (
-                    <PromoPage
-                        promo={CLIENTS.promo} planet={CLIENTS.planet} bonuses={CLIENTS.bonuses} boxes={CLIENTS.boxes}
-                        quizzes={CLIENTS.quizzes}
-                    />
-                )}
-                {page === "flags" && <FlagsPage flags={CLIENTS.flags}/>}
-                {page === "titles" && <TitlesPanel progression={CLIENTS.progression}/>}
-                {page === "discord" && <DiscordMembersPanel alerts={CLIENTS.alerts}/>}
-                {page === "rules" && <RulesPanel planet={CLIENTS.planet}/>}
-                {page === "bonusRules" && (
-                    <BonusRulesPanel bonuses={CLIENTS.bonuses} boxes={CLIENTS.boxes} quizzes={CLIENTS.quizzes}/>
-                )}
-                {page === "antibotRules" && <AntibotRulesPanel antibot={CLIENTS.antibot}/>}
-                {page === "missionRules" && <MissionRulesPanel missions={CLIENTS.missions} flagMissions={CLIENTS.flagMissions}/>}
-                {page === "coinRules" && <CoinRulesPanel coins={CLIENTS.coins}/>}
-                {page === "schedule" && (
-                    <SchedulePanel
-                        gamemaster={CLIENTS.gamemaster} planet={CLIENTS.planet} antibot={CLIENTS.antibot}
-                        bonuses={CLIENTS.bonuses} boxes={CLIENTS.boxes} quizzes={CLIENTS.quizzes}
-                        missions={CLIENTS.missions}
-                    />
-                )}
-                {page === "seasons" && (
-                    <SeasonsPanel
-                        gamemaster={CLIENTS.gamemaster} planet={CLIENTS.planet} antibot={CLIENTS.antibot}
-                        bonuses={CLIENTS.bonuses} boxes={CLIENTS.boxes} quizzes={CLIENTS.quizzes}
-                        missions={CLIENTS.missions}
-                    />
-                )}
-                {page === "timeline" && <TimelinePanel gamemaster={CLIENTS.gamemaster} planet={CLIENTS.planet}/>}
+                <Suspense key={page} fallback={<p className="muted" role="status">Loading…</p>}>
+                    <CurrentPage route={route} setRoute={setRoute} known={known} openPlayer={openPlayer}/>
+                </Suspense>
             </Page>
         </OpenPlayer.Provider>
     )
 }
 
-// A player the address bar names, with nothing else known of it.
-function openedOf(item: string): Opened | undefined {
-    const caller = callerOf(item)
-    return caller === undefined ? undefined : {caller}
+// Keep navigation available even when a deploy has replaced the bundle a tab was about to load.
+function section<P extends object>(load: () => Promise<{default: ComponentType<P>}>) {
+    return lazy(() => load().catch(error => {
+        console.error("Could not load a backoffice page", error)
+        return {default: PageUnavailable}
+    }))
+}
+
+function PageUnavailable() {
+    return (
+        <div className="notice" role="alert">
+            <p>This page could not load. Reload to try again.</p>
+            <button type="button" className="button" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+    )
+}
+
+const Moderation = section(() => import("./pages/Moderation.tsx"))
+const Clips = section(() => import("./pages/Clips.tsx"))
+const Operations = section(() => import("./pages/Operations.tsx"))
+
+type CurrentPageProps = {
+    route: Route
+    setRoute: (route: Route) => void
+    known?: Opened
+    openPlayer: (opened: Opened) => void
+}
+
+function CurrentPage({route, setRoute, known, openPlayer}: CurrentPageProps) {
+    const {page, item} = route
+    switch (page) {
+    case "home":
+        return <HomePage onGo={page => setRoute({page, item: ""})}/>
+    case "replay":
+        return <ReplayPanel planet={CLIENTS.planet}/>
+    case "notes":
+    case "reports":
+    case "players":
+    case "graffiti":
+    case "submissions":
+        return <Moderation page={page} item={item} setRoute={setRoute} known={known} openPlayer={openPlayer}/>
+    case "clips":
+    case "lab":
+    case "videos":
+        return <Clips page={page}/>
+    default:
+        return <Operations page={page}/>
+    }
 }
 
 type PageProps = {menu?: ReactNode, sidebar?: ReactNode, header: ReactNode, children: ReactNode}

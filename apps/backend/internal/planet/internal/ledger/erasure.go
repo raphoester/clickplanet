@@ -40,7 +40,7 @@ func (e *Erasure) Read(entry Entry) (Event, bool, error) {
 		e.forget(entry.Stage, event)
 		return nil, false, nil
 	}
-	return e.through(entry.Stage, event), true, nil
+	return e.before(entry.Stage, event, true).apply(event), true, nil
 }
 
 // Wipe is a change of every tile the ledger never saw: a reset blanks the map, a cut carries it onto another board.
@@ -64,55 +64,72 @@ func (e *Erasure) forget(on clicks.Stage, event Event) {
 	})
 }
 
-func (e *Erasure) through(on clicks.Stage, event Event) Event {
+// before keeps just the forgotten paint this event touches, then consumes the
+// paint on tiles it took. A reader interested only in owners needs no scenes.
+func (e *Erasure) before(on clicks.Stage, event Event, includeShields bool) paint {
 	if len(e.painted) == 0 {
-		return event
+		return nil
 	}
-	painted := map[uint32]painting{}
+	var painted paint
 	look := func(tile uint32) {
 		if was, ok := e.painted[stagedTile{stage: on, tile: tile}]; ok {
+			if painted == nil {
+				painted = make(paint)
+			}
 			painted[tile] = was
 		}
 	}
-	event.Strikes(func(strike Strike) { look(strike.Tile) })
-	event.Show(func(scene Scene) {
-		if scene.Change != nil {
-			look(scene.Change.Tile)
-		}
-	})
+	if includeShields {
+		event.Strikes(func(strike Strike) { look(strike.Tile) })
+		event.Show(func(scene Scene) {
+			if scene.Change != nil {
+				look(scene.Change.Tile)
+			}
+		})
+	}
 	event.Replay(func(taking Taking) {
 		look(taking.Tile)
 		delete(e.painted, stagedTile{stage: on, tile: taking.Tile})
 	})
-	if len(painted) == 0 {
+	return painted
+}
+
+type paint map[uint32]painting
+
+func (p paint) apply(event Event) Event {
+	if len(p) == 0 {
 		return event
 	}
-	return seenThrough{event: event, painted: painted}
+	return seenThrough{event: event, paint: p}
 }
 
 type seenThrough struct {
-	event   Event
-	painted map[uint32]painting
+	event Event
+	paint
 }
 
 // A tile that no longer wears the forgotten paint changed in a way the ledger never saw: a revert or a reset.
-func (s seenThrough) under(tile uint32, wears string) (string, bool) {
-	painted, ok := s.painted[tile]
+func (p paint) under(tile uint32, wears string) (string, bool) {
+	painted, ok := p[tile]
 	if !ok || painted.paint != wears {
 		return "", false
 	}
 	return painted.under, true
 }
 
+func (p paint) previous(taking Taking) (string, bool) {
+	if under, painted := p.under(taking.Tile, taking.Previous); painted {
+		return under, under != taking.Country
+	}
+	return taking.Previous, true
+}
+
 func (s seenThrough) Replay(see func(Taking)) {
 	s.event.Replay(func(taking Taking) {
-		if under, painted := s.under(taking.Tile, taking.Previous); painted {
-			if under == taking.Country {
-				return
-			}
-			taking.Previous = under
+		if previous, kept := s.previous(taking); kept {
+			taking.Previous = previous
+			see(taking)
 		}
-		see(taking)
 	})
 }
 

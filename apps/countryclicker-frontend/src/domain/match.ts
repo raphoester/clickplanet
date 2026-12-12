@@ -1,3 +1,4 @@
+import {BoardChange} from "./boardChange.ts"
 import type {ClickStock} from "@clickplanet/ui/clickBudget.ts"
 import type {Difficulty, KnockOutLand, MapSize, Offer} from "./roomSettings.ts"
 
@@ -142,77 +143,40 @@ export type Placement = {tile: number, seat: number, version: number, shields: n
 // the state again.
 export function withTake(match: Match, take: Take): Match {
     if (take.version <= match.version) return match
-    const index = take.tile - 1
-    if (index < 0 || index >= match.owners.length) return {...match, version: take.version}
-
-    const owners = match.owners.slice()
-    const tiles = new Map<number, number>()
-    move(owners, tiles, take.tile, take.owner)
-    const shields = new Map(match.shields)
-    setShields(shields, take.tile, take.shields)
-    blank(owners, tiles, shields, take.cut)
-    const changed = match.owners[index] === take.owner ? take.cut : [take.tile, ...take.cut]
-    return {...match, owners, nations: counted(match, tiles), shields, infected: cured(match.infected, changed), version: take.version}
+    if (take.tile < 1 || take.tile > match.owners.length) return {...match, version: take.version}
+    const board = new BoardChange(match)
+    board.take(take)
+    board.reset(take.cut)
+    return board.finish(take.version)
 }
 
-// The match after a bomb: its blank and its strikes, at one version.
 export function withBlast(match: Match, blast: Blast): Match {
     if (blast.version <= match.version) return match
-    const owners = match.owners.slice()
-    const tiles = new Map<number, number>()
-    const shields = new Map(match.shields)
-    blank(owners, tiles, shields, blast.cleared)
-    for (const {tile, shields: left} of blast.struck) setShields(shields, tile, left)
-    blank(owners, tiles, shields, blast.cut)
-    return {
-        ...match, owners, nations: counted(match, tiles), shields, seats: bombed(match, blast.seat, blast.bombs),
-        infected: cured(match.infected, [...blast.cleared, ...blast.cut]), version: blast.version,
-    }
+    const board = new BoardChange(match)
+    board.reset(blast.cleared)
+    for (const {tile, shields} of blast.struck) board.shield(tile, shields)
+    board.reset(blast.cut)
+    return board.finish(blast.version, {seats: bombed(match, blast.seat, blast.bombs)})
 }
 
-// The match after a knock-out: the nation out, its land blank or the taker's, at one version.
 export function withKnockOut(match: Match, knockOut: KnockOut): Match {
     if (knockOut.version <= match.version) return match
-    const owners = match.owners.slice()
-    const tiles = new Map<number, number>()
-    const shields = new Map(match.shields)
-    for (const tile of knockOut.taken) {
-        if (tile >= 1 && tile <= owners.length) move(owners, tiles, tile, knockOut.by + 1)
-        shields.delete(tile)
-    }
-    blank(owners, tiles, shields, knockOut.cleared)
-    blank(owners, tiles, shields, knockOut.cut)
-    const nations = counted(match, tiles).map((nation) => nation.index === knockOut.nation ? {...nation, out: true} : nation)
-    const changed = [...knockOut.taken, ...knockOut.cleared, ...knockOut.cut]
-    return {...match, owners, nations, shields, infected: cured(match.infected, changed), version: knockOut.version}
+    const board = new BoardChange(match)
+    board.reset(knockOut.taken, knockOut.by + 1)
+    board.reset(knockOut.cleared)
+    board.reset(knockOut.cut)
+    return board.finish(knockOut.version, {knockedOut: knockOut.nation})
 }
 
-// The match after a charge's claim: every take in it at one version, and the virus's tiles.
 export function withClaim(match: Match, claim: Claim): Match {
     if (claim.version <= match.version) return match
-    const owners = match.owners.slice()
-    const tiles = new Map<number, number>()
-    const shields = new Map(match.shields)
-    const changed: number[] = []
-    for (const take of claim.takes) {
-        if (take.tile < 1 || take.tile > owners.length) continue
-        if (owners[take.tile - 1] !== take.owner) changed.push(take.tile)
-        move(owners, tiles, take.tile, take.owner)
-        setShields(shields, take.tile, take.shields)
-    }
-    let infected = cured(match.infected, changed)
+    const board = new BoardChange(match)
+    for (const take of claim.takes) board.take(take)
     if (claim.kind === "virus") {
-        const next = new Set(infected)
-        for (const tile of claim.infected) next.add(tile)
-        if (claim.ended) for (const tile of claim.infected) next.delete(tile)
-        infected = next
+        for (const tile of claim.infected) board.infect(tile, !claim.ended)
     }
-    blank(owners, tiles, shields, claim.cut)
-    infected = cured(infected, claim.cut)
-    return {
-        ...match, owners, nations: counted(match, tiles), shields, seats: charged(match, claim.seat, claim.charges),
-        infected, version: claim.version,
-    }
+    board.reset(claim.cut)
+    return board.finish(claim.version, {seats: charged(match, claim.seat, claim.charges)})
 }
 
 // A refill a seat used, ClickPlanet's: its clicks are full, and what it holds now. It changes no tile.
@@ -236,9 +200,9 @@ export function withDropped(match: Match, tiles: readonly number[]): Match {
 // The match after a shield placed: the tile's count, and the seat's charges, at one version.
 export function withPlacement(match: Match, placement: Placement): Match {
     if (placement.version <= match.version) return match
-    const shields = new Map(match.shields)
-    setShields(shields, placement.tile, placement.shields)
-    return {...match, shields, seats: charged(match, placement.seat, placement.charges), version: placement.version}
+    const board = new BoardChange(match)
+    board.shield(placement.tile, placement.shields)
+    return board.finish(placement.version, {seats: charged(match, placement.seat, placement.charges)})
 }
 
 function bombed(match: Match, seat: number, bombs: number): Seat[] {
@@ -247,46 +211,6 @@ function bombed(match: Match, seat: number, bombs: number): Seat[] {
 
 function charged(match: Match, seat: number, charges: Charges): Seat[] {
     return match.seats.map((each) => each.index === seat ? {...each, charges} : each)
-}
-
-// A tile that changed owner is cured.
-function cured(infected: ReadonlySet<number>, tiles: readonly number[]): ReadonlySet<number> {
-    if (!tiles.some((tile) => infected.has(tile))) return infected
-    const next = new Set(infected)
-    for (const tile of tiles) next.delete(tile)
-    return next
-}
-
-// blank makes each tile neutral, with no shield.
-function blank(owners: Uint8Array, tiles: Map<number, number>, shields: Map<number, number>, blanked: readonly number[]) {
-    for (const tile of blanked) {
-        if (tile >= 1 && tile <= owners.length) move(owners, tiles, tile, 0)
-        shields.delete(tile)
-    }
-}
-
-// move gives tile to owner, and counts the change in each nation's tiles.
-function move(owners: Uint8Array, tiles: Map<number, number>, tile: number, owner: number) {
-    const before = owners[tile - 1]
-    if (before === owner) return
-    owners[tile - 1] = owner
-    tiles.set(before, (tiles.get(before) ?? 0) - 1)
-    tiles.set(owner, (tiles.get(owner) ?? 0) + 1)
-}
-
-function setShields(shields: Map<number, number>, tile: number, count: number) {
-    if (count > 0) shields.set(tile, count)
-    else shields.delete(tile)
-}
-
-// The nations after their tiles moved: one left with none is out for good.
-function counted(match: Match, moved: ReadonlyMap<number, number>): Nation[] {
-    return match.nations.map((nation) => {
-        const change = moved.get(nation.index + 1) ?? 0
-        if (change === 0) return nation
-        const tiles = nation.tiles + change
-        return {...nation, tiles, out: nation.out || (match.phase === "playing" && tiles === 0)}
-    })
 }
 
 // Whether your nation is out: you watch the end, and cannot click.

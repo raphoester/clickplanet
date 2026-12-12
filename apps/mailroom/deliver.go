@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -11,6 +10,7 @@ import (
 type Mail interface {
 	To() string
 	Raw() io.ReadCloser
+	RawSize() int
 	SetReject(reason string) error
 	Forward(to string) error
 }
@@ -24,14 +24,7 @@ type Backend struct {
 
 // A returned error answers the sending server a temporary failure: it tries again later.
 func (b Backend) Deliver(ctx context.Context, mail Mail) error {
-	raw := mail.Raw()
-	defer func() { _ = raw.Close() }()
-	body, err := io.ReadAll(raw)
-	if err != nil {
-		return fmt.Errorf("failed to read the mail: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, b.URL, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, b.URL, nil)
 	if err != nil {
 		return fmt.Errorf("failed to build the request: %w", err)
 	}
@@ -39,6 +32,9 @@ func (b Backend) Deliver(ctx context.Context, mail Mail) error {
 	req.Header.Set("Content-Type", "message/rfc822")
 	req.Header.Set("X-Envelope-To", mail.To())
 
+	// The transport owns and closes the stream. Keep attachments out of the Worker's heap.
+	req.Body = mail.Raw()
+	req.ContentLength = int64(mail.RawSize())
 	res, err := b.HTTP.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to reach the backend: %w", err)

@@ -13,8 +13,10 @@ import (
 )
 
 type Store interface {
-	Next(ctx context.Context) (reverts.ID, bool, error)
-	Change(ctx context.Context, id reverts.ID, change func(reverts.Revert) (reverts.Revert, error)) error
+	StopRunning(ctx context.Context, at time.Time) (reverts.Revert, bool, error)
+	ReleaseClaim(ctx context.Context, at time.Time) (reverts.Revert, bool, error)
+	Claim(ctx context.Context, at time.Time) (reverts.Revert, bool, error)
+	Finish(ctx context.Context, result reverts.Revert) (reverts.Revert, error)
 }
 
 type Map interface {
@@ -23,75 +25,145 @@ type Map interface {
 
 type Reverter interface {
 	Execute(ctx context.Context, in revert_player_usecase.In) (revert_player_usecase.Out, error)
+	Flush(ctx context.Context) error
 }
 
 type Executor interface {
 	Execute(ctx context.Context) (reverts.Revert, bool, error)
+	// Drain only releases an uncertain claim or persists the worker's existing result.
+	Drain(ctx context.Context) (reverts.Revert, bool, error)
 }
 
-// The end of a revert is kept past the server's stop, so the next boot knows to run it again.
+// One bound for a completion attempt and for the entire shutdown drain.
 const endTimeout = 10 * time.Second
 
 func New(store Store, tiles Map, reverter Reverter, clock cptime.Clock) *UseCase {
-	return &UseCase{store: store, tiles: tiles, reverter: reverter, clock: clock}
+	return &UseCase{store: store, tiles: tiles, reverter: reverter, clock: clock, recovering: true}
 }
 
-// UseCase runs the oldest revert that has not ended, while the world's map plays, and keeps how it ended. Stopped by
-// the server, or by an arena that opened as it ran, it waits again: it gives back the rest when it runs again.
+// UseCase belongs to the single, serial planet-reverts runner. Resolve any uncertain state before
+// taking new work, even during an arena. A job left running at boot may have crashed the process,
+// while one whose claim failed cannot have started work. Only the latter is safe to requeue.
 type UseCase struct {
 	store    Store
 	tiles    Map
 	reverter Reverter
 	clock    cptime.Clock
+
+	recovering  bool
+	unconfirmed bool
+	pending     *completion
+}
+
+type completion struct {
+	taken      reverts.Revert
+	result     reverts.Revert
+	cause      error
+	needsFlush bool
 }
 
 var _ Executor = (*UseCase)(nil)
 
 func (u *UseCase) Execute(ctx context.Context) (reverts.Revert, bool, error) {
-	if u.tiles.Stage().Map != clicks.World {
+	if ctx.Err() != nil {
 		return reverts.Revert{}, false, nil
 	}
-	id, found, err := u.store.Next(ctx)
-	if err != nil || !found {
-		return reverts.Revert{}, false, err //nolint:wrapcheck // the store names the read.
+	if u.pending != nil || u.unconfirmed {
+		return u.Drain(ctx)
+	}
+	if u.recovering {
+		stopped, found, err := u.store.StopRunning(ctx, u.clock.Now())
+		if found || err != nil {
+			return stopped, found, err //nolint:wrapcheck // the store names the transition.
+		}
+		u.recovering = false
+	}
+	if u.tiles.Stage().Map != clicks.World || ctx.Err() != nil {
+		return reverts.Revert{}, false, nil
+	}
+	taken, found, err := u.store.Claim(ctx, u.clock.Now())
+	if err != nil {
+		// The UPDATE can commit even if its answer is lost.
+		u.unconfirmed = true
+		return reverts.Revert{}, false, fmt.Errorf("failed to claim the next revert: %w", err)
+	}
+	if !found {
+		return reverts.Revert{}, false, nil
 	}
 
-	var taken reverts.Revert
-	if err := u.store.Change(ctx, id, func(revert reverts.Revert) (reverts.Revert, error) {
-		var err error
-		taken, err = revert.Taken(u.clock.Now())
-		return taken, err //nolint:wrapcheck // named by the caller.
-	}); err != nil {
-		return reverts.Revert{}, false, fmt.Errorf("failed to take the revert %s: %w", id, err)
+	u.pending, err = u.run(ctx, taken)
+	if err != nil {
+		return taken, true, err
 	}
-	if !taken.Running() {
-		return taken, true, nil
+	if ctx.Err() != nil {
+		// The runner drains with its own deadline after cancellation.
+		return reverts.Revert{}, false, nil
 	}
+	return u.finish(ctx)
+}
 
+func (u *UseCase) run(ctx context.Context, taken reverts.Revert) (*completion, error) {
 	kept := taken.TakeSnapshot()
-	out, err := u.reverter.Execute(ctx, revert_player_usecase.In{
-		Scope: kept.Caller.Scope, Account: kept.Caller.Account, DryRun: kept.DryRun,
-	})
+	var out revert_player_usecase.Out
+	cause := ctx.Err()
+	if cause == nil {
+		out, cause = u.reverter.Execute(ctx, revert_player_usecase.In{
+			Scope: kept.Caller.Scope, Account: kept.Caller.Account, DryRun: kept.DryRun,
+		})
+	}
 	counts := reverts.Counts{Touched: out.Touched, Held: out.Held, Restored: out.Restored, Shields: out.Shields}
-
-	end := func(revert reverts.Revert, at time.Time) (reverts.Revert, error) { return revert.Done(counts, at) }
+	at := u.clock.Now()
+	var result reverts.Revert
+	var err error
 	switch {
-	case err == nil:
-	case ctx.Err() != nil, errors.Is(err, revert_player_usecase.ErrArenaPlays), errors.Is(err, revert_player_usecase.ErrMapChanged):
-		end = func(revert reverts.Revert, at time.Time) (reverts.Revert, error) { return revert.Interrupted(at) }
+	case cause == nil:
+		result, err = taken.Done(counts, at)
+	case ctx.Err() != nil, errors.Is(cause, revert_player_usecase.ErrArenaPlays), errors.Is(cause, revert_player_usecase.ErrMapChanged):
+		result, err = taken.Interrupted(at)
 	default:
-		end = func(revert reverts.Revert, at time.Time) (reverts.Revert, error) { return revert.Failed(counts, at) }
+		result, err = taken.Failed(counts, at)
 	}
+	if err != nil {
+		return nil, fmt.Errorf("invalid claim for revert %s: %w", kept.ID, err)
+	}
+	return &completion{taken: taken, result: result, cause: cause, needsFlush: cause == nil && !kept.DryRun}, nil
+}
 
-	endCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTimeout)
-	defer cancel()
-	var ended reverts.Revert
-	if keepErr := u.store.Change(endCtx, id, func(revert reverts.Revert) (reverts.Revert, error) {
-		var err error
-		ended, err = end(revert, u.clock.Now())
-		return ended, err
-	}); keepErr != nil {
-		return taken, true, errors.Join(err, fmt.Errorf("failed to keep the end of the revert %s: %w", id, keepErr))
+func (u *UseCase) Drain(ctx context.Context) (reverts.Revert, bool, error) {
+	if u.pending != nil {
+		return u.finish(ctx)
 	}
-	return ended, true, err
+	if u.unconfirmed {
+		released, found, err := u.store.ReleaseClaim(ctx, u.clock.Now())
+		if err != nil {
+			return reverts.Revert{}, false, fmt.Errorf("failed to release an uncertain claim: %w", err)
+		}
+		u.unconfirmed = false
+		return released, found, nil
+	}
+	return reverts.Revert{}, false, nil
+}
+
+func (u *UseCase) finish(ctx context.Context) (reverts.Revert, bool, error) {
+	endCtx, cancel := context.WithTimeout(ctx, endTimeout)
+	defer cancel()
+
+	pending := u.pending
+	if pending.needsFlush {
+		if err := u.reverter.Flush(endCtx); err != nil {
+			return pending.taken, true, fmt.Errorf("failed to persist revert %s: %w", pending.taken.TakeSnapshot().ID, err)
+		}
+		pending.needsFlush = false
+	}
+	ended, err := u.store.Finish(endCtx, pending.result)
+	if err != nil {
+		// A missing or already resolved row cannot accept the result. A connection error can be retried.
+		if errors.Is(err, reverts.ErrNoRevert) || errors.Is(err, reverts.ErrNotRunning) {
+			u.pending = nil
+		}
+		return pending.taken, true, errors.Join(pending.cause, fmt.Errorf("failed to keep the end of the revert %s: %w",
+			pending.taken.TakeSnapshot().ID, err))
+	}
+	u.pending = nil
+	return ended, true, pending.cause
 }

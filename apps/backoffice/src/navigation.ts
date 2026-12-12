@@ -2,10 +2,12 @@ import {createContext, useContext} from "react"
 import {Player} from "./gen/grpc/planet/v1/admin_pb.ts"
 import {Caller} from "./players/caller.ts"
 
-export type PageId =
-    | "home" | "notes" | "reports" | "players" | "replay" | "clips" | "lab" | "videos" | "titles" | "discord" | "rules"
-    | "bonusRules" | "antibotRules" | "missionRules" | "coinRules" | "schedule" | "seasons" | "timeline" | "promo" | "graffiti" | "flags"
-    | "submissions"
+export type ModerationPage = "notes" | "reports" | "players" | "graffiti" | "submissions"
+export type ClipsPage = "clips" | "lab" | "videos"
+export type OperationsPage =
+    | "titles" | "discord" | "rules" | "bonusRules" | "antibotRules" | "missionRules" | "coinRules"
+    | "schedule" | "seasons" | "timeline" | "promo" | "flags"
+export type PageId = "home" | "replay" | ModerationPage | ClipsPage | OperationsPage
 
 export type MenuGroup = {label: string, pages: {page: PageId, label: string}[]}
 

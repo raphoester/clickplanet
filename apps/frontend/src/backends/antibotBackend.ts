@@ -1,18 +1,8 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {AntibotService} from "../gen/grpc/antibot/v1/antibot_connect.ts"
 import {NoticeAcknowledger, WarningAcknowledger, WarningsListener} from "./antibot.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream, retryingAtOnce} from "@clickplanet/net/transport.ts"
-
-export function newAntibotServiceClient(config: Config): PromiseClient<typeof AntibotService> {
-    return createPromiseClient(AntibotService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {NO_TIMEOUT, openStream, retryingAtOnce} from "@clickplanet/net/transport.ts"
 
 export class ConnectAntibotBackend implements WarningsListener, WarningAcknowledger, NoticeAcknowledger {
     constructor(

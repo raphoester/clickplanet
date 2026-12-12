@@ -1,5 +1,5 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {clientTransport} from "./clientTransport.ts"
 import {FlagService} from "../gen/grpc/flags/v1/flags_connect.ts"
 import type {PartialMessage} from "@bufbuild/protobuf"
 import {Anthem, Flag, FlagEvent, Picture as PicturePb, Pin as PinPb} from "../gen/grpc/flags/v1/flags_pb.ts"
@@ -10,14 +10,7 @@ import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transpo
 
 // The fresh client asks past the browser's copy, which may predate the change it reads for.
 export function newFlagServiceClient(config: Config, fresh = false): PromiseClient<typeof FlagService> {
-    return createPromiseClient(FlagService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-        fetch: fresh ? (input, init) => globalThis.fetch(input, {...init, cache: "no-cache"}) : undefined,
-    }))
+    return createPromiseClient(FlagService, clientTransport(config, fresh ? "fresh" : "standard"))
 }
 
 export function flagChangedOf(event: FlagEvent): ListedFlag | undefined {

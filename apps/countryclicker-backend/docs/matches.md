@@ -121,6 +121,10 @@ ClickPlanet's six charges, won from boxes on the map. **Every distance is in til
 knob means the same on every board.
 
 - **A box never drops on a capital or next to one**, so it never hides a capital's shields.
+- **The match keeps the occupied box tiles in tile order.** A drop, an opening or a restore invalidates the bots'
+  distances to the nearest box. The next bot walks four steps from all boxes together, across bridges too. Every bot
+  can reuse that table until a box changes, since ownership and shields do not affect those distances. Opening a box
+  on home land leaves the map version unchanged, so the version alone cannot tell when to rebuild the table.
 - **A seat's own click on a box on its own land opens it**, takes nothing and counts no version: the page sends a tap on
   a box as a click on its tile. The bots never click their own land, so they leave those boxes to the guests.
 - **A full stack keeps 0, and the loot is told all the same** (ClickPlanet's).
@@ -152,8 +156,10 @@ pay (`plans.go`).
   With 50 matches, a 70% bot fell under a 35-win bar by chance.
 - **Tried and dropped**: a rule that takes back the enemy tiles next to a joint (a tile whose loss cuts land off) lost
   to no rule at every weight, since a retake trades a click for a click. Shields on the joints do the job.
-- **The cost**: every room ticks on one goroutine every 100 ms. A turn that scores its moves takes 15 to 165 µs, so 200
-  rooms of 12 hard bots would take about half of that goroutine's second; a bot with no click skips before it scores.
+- **One goroutine ticks all rooms every 100 ms.** The room lock lets each bot borrow the same buffers for its turn.
+  One pass finds the nation's land and the tiles it can take. The bomb search and shield scores reuse that land.
+  The order matters for seeded ties. Land stays in board order, with neutral targets scored before enemy targets
+  and each group in discovery order. `BenchmarkABotsTurn` measures a turn on the smallest and largest boards.
 
 ## The end
 

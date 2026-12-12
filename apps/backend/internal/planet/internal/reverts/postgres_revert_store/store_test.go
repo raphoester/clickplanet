@@ -16,7 +16,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenSchema(t, "planet", migrations.FS)
 
 	suite.Run(t, &reverts.StoreContractSuite{
-		NewStore: func() reverts.Store {
+		NewStore: func() reverts.InspectableStore {
 			require.NoError(t, db.Purge(t.Context()))
 			return postgres_revert_store.New(db)
 		},

@@ -32,6 +32,11 @@ export class TileOwnership {
         return this.codes[this.owners[tile]]
     }
 
+    // A fresh snapshot settles even clicks on tiles whose server owner did not change.
+    public pendingTiles(): Iterable<number> {
+        return this.pending.keys()
+    }
+
     // From a read: a click in flight stays painted, and the read is what its rollback goes back to.
     public take(tile: number, country: string | undefined, changes: OwnerChange[]): void {
         if (!this.inRange(tile)) return

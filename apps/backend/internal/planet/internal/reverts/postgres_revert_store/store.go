@@ -40,45 +40,66 @@ func (s *Store) Add(ctx context.Context, revert reverts.Revert) error {
 	return nil
 }
 
-func (s *Store) Change(ctx context.Context, id reverts.ID, change func(reverts.Revert) (reverts.Revert, error)) error {
-	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // the steps name what failed.
-		tx := s.db.On(ctx)
-		before, err := scan(tx.QueryRowContext(ctx, `
-			SELECT id, kind::text, caller, dry_run, operator_id, client, state::text, asked_at, changed_at,
-				touched, held, restored, shields
-			FROM reverts WHERE id = $1 FOR UPDATE
-		`, uuid.UUID(id)))
-		if err != nil {
-			return err
-		}
-		after, err := change(before)
-		if err != nil {
-			return err
-		}
-		kept := after.TakeSnapshot()
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE reverts SET state = $2::revert_state, changed_at = $3, touched = $4, held = $5, restored = $6, shields = $7
-			WHERE id = $1
-		`, uuid.UUID(id), string(kept.State), kept.ChangedAt.UTC(),
-			kept.Counts.Touched, kept.Counts.Held, kept.Counts.Restored, kept.Counts.Shields); err != nil {
-			return fmt.Errorf("failed to keep the revert %s: %w", id, err)
-		}
-		return nil
-	})
+const columns = `id, kind::text, caller, dry_run, operator_id, client, state::text, asked_at, changed_at,
+	touched, held, restored, shields`
+
+func (s *Store) StopRunning(ctx context.Context, at time.Time) (reverts.Revert, bool, error) {
+	return s.transition(ctx, reverts.Running, reverts.Stopped, at)
 }
 
-func (s *Store) Next(ctx context.Context) (reverts.ID, bool, error) {
-	var id uuid.UUID
-	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT id FROM reverts WHERE state IN ('waiting', 'running') ORDER BY asked_at, id LIMIT 1
-	`).Scan(&id)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return reverts.ID{}, false, nil
-	case err != nil:
-		return reverts.ID{}, false, fmt.Errorf("failed to read the next revert: %w", err)
+func (s *Store) ReleaseClaim(ctx context.Context, at time.Time) (reverts.Revert, bool, error) {
+	return s.transition(ctx, reverts.Running, reverts.Waiting, at)
+}
+
+func (s *Store) Claim(ctx context.Context, at time.Time) (reverts.Revert, bool, error) {
+	return s.transition(ctx, reverts.Waiting, reverts.Running, at)
+}
+
+// The subquery uses reverts_unended even with a generic prepared plan. Recheck the state on the
+// UPDATE itself so a concurrent claim cannot take an already claimed row.
+func (s *Store) transition(ctx context.Context, from, to reverts.State, at time.Time) (reverts.Revert, bool, error) {
+	revert, err := scan(s.db.On(ctx).QueryRowContext(ctx, `
+		UPDATE reverts SET state = $2::revert_state, changed_at = $3
+		WHERE id = (
+			SELECT id FROM reverts WHERE state IN ('waiting', 'running') AND state = $1::revert_state
+			ORDER BY asked_at, id LIMIT 1
+		) AND state = $1::revert_state
+		RETURNING `+columns, string(from), string(to), at.UTC()))
+	if errors.Is(err, reverts.ErrNoRevert) {
+		return reverts.Revert{}, false, nil
 	}
-	return reverts.ID(id), true, nil
+	if err != nil {
+		return reverts.Revert{}, false, fmt.Errorf("failed to move a revert from %s to %s: %w", from, to, err)
+	}
+	return revert, true, nil
+}
+
+func (s *Store) Finish(ctx context.Context, result reverts.Revert) (reverts.Revert, error) {
+	kept := result.TakeSnapshot()
+	// PostgreSQL rounds fractional microseconds. Use the same timestamp for the write and a lost-answer retry.
+	changed := kept.ChangedAt.UTC().Truncate(time.Microsecond)
+	ended, err := scan(s.db.On(ctx).QueryRowContext(ctx, `
+		UPDATE reverts SET state = $2::revert_state, changed_at = $3, touched = $4, held = $5, restored = $6, shields = $7
+		WHERE id = $1 AND state = 'running'
+		RETURNING `+columns, uuid.UUID(kept.ID), string(kept.State), changed,
+		kept.Counts.Touched, kept.Counts.Held, kept.Counts.Restored, kept.Counts.Shields))
+	if !errors.Is(err, reverts.ErrNoRevert) {
+		return ended, err
+	}
+	// The first UPDATE may have committed even if its answer was lost.
+	current, err := s.Get(ctx, kept.ID)
+	if err != nil {
+		return reverts.Revert{}, err
+	}
+	row := current.TakeSnapshot()
+	if row.State != kept.State || row.Counts != kept.Counts || !row.ChangedAt.Equal(changed) {
+		return reverts.Revert{}, reverts.ErrNotRunning
+	}
+	return current, nil
+}
+
+func (s *Store) Get(ctx context.Context, id reverts.ID) (reverts.Revert, error) {
+	return scan(s.db.On(ctx).QueryRowContext(ctx, `SELECT `+columns+` FROM reverts WHERE id = $1`, uuid.UUID(id)))
 }
 
 func (s *Store) Forget(ctx context.Context, account reverts.AccountID) error {

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {HeldChanges, type HeldTile, type TileLook, type Truth} from "./heldChanges.ts"
+import {HeldChanges, type HeldTile, type TileLook, type Truth, visibleTiles} from "./heldChanges.ts"
 
 const FRANCE = 1
 const SPAIN = 2
@@ -101,5 +101,29 @@ describe("HeldChanges", () => {
         held.see(truthOf(6, [SPAIN, FRANCE, SPAIN, SPAIN]))
 
         expect([...held.looks().keys()]).toEqual([1])
+    })
+})
+
+describe("visibleTiles", () => {
+    const truth = truthOf(5, [FRANCE, SPAIN], [[2, 1]])
+    const infected = new Set([1])
+
+    it("shares all three layers while no effect holds a tile", () => {
+        const tiles = visibleTiles(truth, infected, new Map(), new Map())
+        expect(tiles.owners).toBe(truth.owners)
+        expect(tiles.shields).toBe(truth.shields)
+        expect(tiles.infected).toBe(infected)
+    })
+
+    it("draws held claims over blasts without changing the state the server sent", () => {
+        const blast = new Map([[2, {owner: FRANCE, shields: 3, infected: true}]])
+        const claim = new Map([[2, {owner: 0, shields: 0, infected: false}]])
+        const tiles = visibleTiles(truth, infected, blast, claim)
+        expect([...tiles.owners]).toEqual([FRANCE, 0])
+        expect(tiles.shields.size).toBe(0)
+        expect([...tiles.infected]).toEqual([1])
+        expect(truth.owners[1]).toBe(SPAIN)
+        expect(truth.shields.get(2)).toBe(1)
+        expect([...infected]).toEqual([1])
     })
 })

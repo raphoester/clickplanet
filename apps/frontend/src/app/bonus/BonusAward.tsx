@@ -1,4 +1,4 @@
-import {ReactNode, useEffect, useRef} from 'react'
+import {ReactNode} from 'react'
 import {BonusReward} from '../../domain/bonus.ts'
 import {isFirstWin} from '../../domain/bonusGuide.ts'
 import {t} from '../../i18n/page.ts'
@@ -7,11 +7,8 @@ import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
 import {useBonus} from './bonusStore.ts'
 import {useBonusGuide} from './bonusGuideStore.ts'
 import {useEscape} from '@clickplanet/ui/useDialog.ts'
+import {usePassingAward} from './usePassingAward.ts'
 import './BonusAward.css'
-
-export const AWARD_MS = 2900
-
-export const DISMISS_GRACE_MS = 400
 
 type AwardProps = {
     reward: BonusReward
@@ -35,32 +32,9 @@ export default function BonusAward() {
 }
 
 function PassingAward({reward, onDone}: AwardProps) {
-    usePassing(onDone, reward)
+    usePassingAward(onDone, reward)
 
     return <AwardCard reward={reward}/>
-}
-
-// A passing card goes by itself after AWARD_MS, or at a tap once it had time to be seen.
-export function usePassing(onDone: () => void, shown: unknown) {
-    const done = useRef(onDone)
-    useEffect(() => {
-        done.current = onDone
-    }, [onDone])
-
-    useEffect(() => {
-        let armed = false
-        const grace = setTimeout(() => armed = true, DISMISS_GRACE_MS)
-        const timer = setTimeout(() => done.current(), AWARD_MS)
-        const dismiss = () => {
-            if (armed) done.current()
-        }
-        window.addEventListener("pointerdown", dismiss, true)
-        return () => {
-            clearTimeout(grace)
-            clearTimeout(timer)
-            window.removeEventListener("pointerdown", dismiss, true)
-        }
-    }, [shown])
 }
 
 function KeptAward({reward, onDone}: AwardProps) {

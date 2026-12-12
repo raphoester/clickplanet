@@ -7,11 +7,15 @@ import (
 
 type Store interface {
 	Add(ctx context.Context, revert Revert) error
-	// Change runs under a lock on the revert, and keeps the state and the counts it answers: never its caller nor who
-	// asked it, which only Forget and Blank take off. ErrNoRevert for none.
-	Change(ctx context.Context, id ID, change func(Revert) (Revert, error)) error
-	// Next is the oldest revert that has not ended, by the time it was asked: false for none.
-	Next(ctx context.Context) (ID, bool, error)
+	// StopRunning retires one job left by a dead process. Only the runner's startup calls this.
+	StopRunning(ctx context.Context, at time.Time) (Revert, bool, error)
+	// ReleaseClaim returns an unacknowledged claim to the queue. The sole worker has not started it.
+	ReleaseClaim(ctx context.Context, at time.Time) (Revert, bool, error)
+	// Claim atomically takes the oldest waiting revert, breaking ties by ID.
+	Claim(ctx context.Context, at time.Time) (Revert, bool, error)
+	// Finish stores the result of a running job. Retrying the same result is safe. The returned
+	// record reflects any deletion since the claim, even when the worker still has the old identity.
+	Finish(ctx context.Context, result Revert) (Revert, error)
 	// Forget takes the account off every revert: as the player reverted, and as the operator who asked it.
 	Forget(ctx context.Context, account AccountID) error
 	// Blank takes the address off every revert of a scope asked before the time, once it ended.

@@ -1,5 +1,5 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {absent} from "./clientTransport.ts"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {FlagMissionService} from "../gen/grpc/flagmissions/v1/flagmissions_connect.ts"
 import {FlagMission as FlagMissionPb, FlagMissionEvent} from "../gen/grpc/flagmissions/v1/flagmissions_pb.ts"
 import {MissionService} from "../gen/grpc/missions/v1/missions_connect.ts"
@@ -18,25 +18,7 @@ import {
     MissionsBackend,
 } from "./missions.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
-
-export function newMissionServiceClient(config: Config): PromiseClient<typeof MissionService> {
-    return createPromiseClient(MissionService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
-
-export function newFlagMissionServiceClient(config: Config): PromiseClient<typeof FlagMissionService> {
-    return createPromiseClient(FlagMissionService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 
 // The player's own missions and its flag's mission are two services, read and followed side by side.
 export class ConnectMissionsBackend implements MissionsBackend {
@@ -92,26 +74,21 @@ export class ConnectMissionsBackend implements MissionsBackend {
         what: string,
     ): () => void {
         const session = this.session
-        let stop = () => {}
-        stop = openStream(
+        return openStream(
             async function* (signal) {
                 const token = await session.token()
-                if (!token) return
+                if (!token || signal.aborted) return
                 try {
                     yield* open(signal, {[SESSION_HEADER]: token})
                 } catch (e) {
-                    if (e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.NotFound)) {
-                        stop()
-                        return
-                    }
-                    if (e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate()
+                    if (!signal.aborted && e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate()
                     throw e
                 }
             },
             onMessage,
             what,
+            {stopsOn: absent},
         )
-        return () => stop()
     }
 
     private async authenticated<T>(call: (headers: Headers) => Promise<T>): Promise<T> {

@@ -27,7 +27,7 @@ export type Claims = {
     readonly object: THREE.Object3D
     play(claim: TilesClaimed, own: boolean, seconds: number, shown: (tile: number) => TileLook, owners: Uint8Array): void
     see(truth: Truth): void
-    looks(): Map<number, TileLook>
+    looks(): ReadonlyMap<number, TileLook>
     // The stream opened again after a gap: no tile waits for an animation any more, the state it sends is the map.
     reset(): void
     // Tiles a virus infects no more, whatever cured them: ClickPlanet's goo bursts on each.

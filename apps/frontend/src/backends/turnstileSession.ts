@@ -1,18 +1,12 @@
 import {createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {clientTransport} from "./clientTransport.ts"
 import {AuthService} from "../gen/grpc/auth/v1/auth_connect.ts"
 import {SessionProvider, SessionUnavailableError} from "./session.ts"
 import {Config} from "@clickplanet/net/transport.ts"
 import {Landing} from "../domain/landing.ts"
 
 export function newAuthServiceClient(config: Config): PromiseClient<typeof AuthService> {
-    return createPromiseClient(AuthService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-        fetch: (input, init) => globalThis.fetch(input, {...init, credentials: "include"}),
-    }))
+    return createPromiseClient(AuthService, clientTransport(config, "auth"))
 }
 
 export type Attester = () => Promise<string>

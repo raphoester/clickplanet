@@ -275,6 +275,55 @@ describe("openStream", () => {
         expect(source.latest().signal.aborted).toBe(true)
     })
 
+    it("ignores buffered messages from an attempt replaced on wake", async () => {
+        const source = fakeSource<string>()
+        const page = fakeWakeups()
+        const seen: string[] = []
+        const stop = openStream(source.open, m => seen.push(m), "test", {
+            wakeups: page.wakeups, onResumed: () => seen.push("resumed"),
+        })
+        source.latest().push("first")
+        await settle()
+
+        vi.setSystemTime(Date.now() + SILENCE_LIMIT_MS)
+        source.latest().push("late")
+        page.wake()
+        source.latest().push("current")
+        await settle()
+
+        expect(seen).toEqual(["first", "resumed", "current"])
+        expect(vi.getTimerCount()).toBe(1)
+        stop()
+        expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it("drops the remainder of a buffered batch when its handler stops listening", async () => {
+        const source = fakeSource<string>()
+        const seen: string[] = []
+        const stop = openStream(source.open, message => {
+            seen.push(message)
+            stop()
+        }, "test")
+        source.latest().push("last")
+        source.latest().push("stale")
+        await settle()
+
+        expect(seen).toEqual(["last"])
+        expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it("opens only once if subscribing to wakeups immediately reports a visible page", () => {
+        const source = fakeSource<string>()
+        const stop = openStream(source.open, () => {}, "test", {wakeups: wake => {
+            wake()
+            return () => {}
+        }})
+        expect(source.opened).toHaveLength(1)
+        stop()
+        expect(source.latest().signal.aborted).toBe(true)
+        expect(vi.getTimerCount()).toBe(0)
+    })
+
     it("does not reopen after the caller stops listening", async () => {
         const source = fakeSource<string>()
         const close = openStream(source.open, () => {}, "test")
