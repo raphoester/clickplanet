@@ -3,12 +3,13 @@
 Import `Collection` and `CollectionProps` from [index.ts](index.ts). Mount in the shop's scrolling tab body, keyed
 by account. The shell owns the dialog, focus trap, scroll area, reads and writes.
 
-- Pass current server offers in order. Map each product to its `itemIds`, integer `amount` in minor units, ISO
+- Pass current server offers in order. Map each product to its `itemIds`, `liveMode`, integer `amount` in minor units, ISO
   `currency`, optional `season` and `endsAt` in epoch milliseconds. Refresh when sales change. The server decides
   availability. Keep supplying owned and equipped IDs even with no offers.
 - Feed `onSelect` back into `selectedProductId`. Omit the selection for the first supported offer. Save the ID
   on sign-in or checkout and restore it on return. Preview size, the piece within a set, My items and the
-  unchecked consent step are local. Only `onBuy({productId, startsNow: true})` requests checkout.
+  unchecked consent step are local. Only `onBuy({productId, liveMode, amount, currency, startsNow: true})` requests
+  checkout. Always echo the terms of the offer shown to the buyer. A different mode requires a fresh review.
 - Use `state="guest"` for browsing or `"ready"` after an account read. Supply pending orders and the latest
   relevant return per product in `orders`, each with the server's offer snapshot. Map pending or processing to
   `awaiting-payment`, verified paid to `confirmed`, and reversed to `refunded`. Clear terminal notices after

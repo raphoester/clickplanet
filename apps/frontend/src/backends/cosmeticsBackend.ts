@@ -47,11 +47,11 @@ function itemsOf(items: readonly ItemPb[]): CosmeticItem[] {
 
 // A future slot can be skipped in a collection, but never show a bundle with pieces missing.
 function offerOf(value: OfferPb): CosmeticOffer | undefined {
-    const {productId, amount, currency, country, season, startsAt, endsAt} = value
+    const {productId, liveMode, amount, currency, country, season, startsAt, endsAt} = value
     const items = itemsOf(value.items)
     if (!productId || !amount || !/^[a-z]{3}$/.test(currency) || !items.length || items.length !== value.items.length) return
     return {
-        productId, items, amount, currency, country: country || undefined, season: season || undefined,
+        productId, items, liveMode, amount, currency, country: country || undefined, season: season || undefined,
         startsAt: startsAt?.toDate().getTime(), endsAt: endsAt?.toDate().getTime(),
     }
 }

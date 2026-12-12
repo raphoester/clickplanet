@@ -3,8 +3,8 @@ import type {ShopProduct} from "../shop/journey.ts"
 import {supported} from "./collection/catalog.ts"
 import type {CollectionOffer, CollectionOrder} from "./collection/index.ts"
 
-export function offerOf({productId, amount, currency, season, endsAt, items}: CosmeticOffer): CollectionOffer {
-    return {productId, amount, currency, season, endsAt, itemIds: items.map(item => item.itemId)}
+export function offerOf({productId, liveMode, amount, currency, season, endsAt, items}: CosmeticOffer): CollectionOffer {
+    return {productId, liveMode, amount, currency, season, endsAt, itemIds: items.map(item => item.itemId)}
 }
 
 export function available(offer: CosmeticOffer): boolean {
@@ -22,6 +22,7 @@ export function ordersOf(pending: readonly CosmeticOrder[], verified: CosmeticOr
     return [...orders.values()].map(({offer, state, orderId}) => {
         const current = offers.find(value => value.productId === offer.productId)
         const resumable = state === "pending" && !guarded.includes(orderId) && current && available(current)
+            && current.liveMode === offer.liveMode
             && current.amount === offer.amount && current.currency === offer.currency && current.endsAt === offer.endsAt
             && current.startsAt === offer.startsAt && current.season === offer.season && current.country === offer.country
             && current.items.length === offer.items.length

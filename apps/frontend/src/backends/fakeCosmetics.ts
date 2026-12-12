@@ -8,20 +8,20 @@ import type {Season} from "./season.ts"
 function samples({number, startsAt, endsAt}: Season): CosmeticOffer[] {
     const season = String(number)
     const single = (productId: string, slot: CosmeticSlot, amount: number): CosmeticOffer => ({
-        productId, items: [{itemId: productId, slot}], amount, currency: "eur",
+        productId, items: [{itemId: productId, slot}], liveMode: false, amount, currency: "eur",
     })
     return [
         single("nameplate.solar", "nameplate", 299),
         single("nameplate.aurora", "nameplate", 299),
         single("nameplate.tidal", "nameplate", 299),
         {
-            productId: "pack.pl", country: "pl", amount: 499, currency: "eur",
+            productId: "pack.pl", country: "pl", liveMode: false, amount: 499, currency: "eur",
             items: [{itemId: "nameplate.pl", slot: "nameplate"}, {itemId: "frame.pl", slot: "frame"}, {itemId: "emotes.pl", slot: "emotes"}],
         },
         single("frame.orbit", "frame", 299),
         single("emotes.rivals", "emotes", 199),
         {
-            productId: `supporter.${season}`, season, startsAt, endsAt, amount: 599, currency: "eur",
+            productId: `supporter.${season}`, season, startsAt, endsAt, liveMode: false, amount: 599, currency: "eur",
             items: [{itemId: `badge.${season}`, slot: "badge"}, {itemId: `frame.${season}`, slot: "frame"}],
         },
     ]
@@ -102,13 +102,15 @@ export class FakeCosmetics implements Cosmetics {
     }
 
     public async createCosmeticCheckout(
-        {productId, startsNow, source}: CosmeticPurchase & {source?: string}, signal?: AbortSignal,
+        {productId, startsNow, liveMode, amount, currency, source}: CosmeticPurchase & {source?: string}, signal?: AbortSignal,
     ): Promise<CosmeticCheckout> {
         const accountId = this.buyer()
         if (!startsNow || (source && !/^[A-Za-z0-9:-]{1,64}$/.test(source))) throw new CosmeticRefusedError("invalid")
         const offer = (await this.listCosmetics()).find((o) => o.productId === productId)
         signal?.throwIfAborted()
-        if (!offer) throw new CosmeticRefusedError("unavailable")
+        if (!offer || liveMode || offer.liveMode || amount !== offer.amount || currency !== offer.currency) {
+            throw new CosmeticRefusedError("unavailable")
+        }
 
         // No await between looking at reservations and keeping this one, even for simultaneous attempts.
         const orders = this.ordersOf(accountId)

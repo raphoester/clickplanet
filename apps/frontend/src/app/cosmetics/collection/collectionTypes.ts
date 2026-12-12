@@ -1,4 +1,5 @@
 import type {CSSProperties, ReactNode} from "react"
+import type {CosmeticQuote} from "../../../domain/cosmetics.ts"
 
 export type CollectionPlayer = {
     displayName: string
@@ -7,11 +8,8 @@ export type CollectionPlayer = {
     earnedTitle?: ReactNode
 }
 
-export type CollectionOffer = {
-    productId: string
+export type CollectionOffer = CosmeticQuote & {
     itemIds: readonly string[]
-    amount: number
-    currency: string
     season?: string
     endsAt?: number
 }
@@ -47,7 +45,7 @@ export type CollectionProps = {
     onPreview?: (itemId: string) => void
     onIntent?: (productId: string) => void
     onSignIn: (productId?: string) => void
-    onBuy: (request: {productId: string, startsNow: true}) => void
+    onBuy: (request: CosmeticQuote & {startsNow: true}) => void
     onEquip: (itemId: string) => void
     onUnequip: (itemId: string) => void
     onRetry: () => void

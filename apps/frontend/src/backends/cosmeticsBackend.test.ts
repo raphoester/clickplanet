@@ -12,10 +12,11 @@ import {NoSession, SESSION_HEADER} from "./session.ts"
 const item = {slot: CosmeticSlot.EMOTE_PACK, itemId: "emotes.pl"}
 const future = {slot: 91 as CosmeticSlot, itemId: "other"}
 const offer = new CosmeticOffer({
-    productId: "pack.pl", items: [item], amount: 490, currency: "eur", country: "pl",
+    productId: "pack.pl", items: [item], liveMode: true, amount: 490, currency: "eur", country: "pl",
     startsAt: Timestamp.fromDate(new Date(10_000)), endsAt: Timestamp.fromDate(new Date(60_000)),
 })
 const order = new CosmeticOrder({orderId: "abc", state: CosmeticOrderState.PROCESSING, offer})
+const purchase = {productId: "pack.pl", startsNow: true, liveMode: true, amount: 490, currency: "eur"}
 
 function adapter(calls: Record<string, unknown>, identity = vi.fn(async () => "buyer")) {
     const session = new NoSession()
@@ -55,7 +56,7 @@ describe("ConnectCosmetics", () => {
         })
         const offers = await backend.listCosmetics()
         expect(offers).toEqual([{
-            productId: "pack.pl", currency: "eur", amount: 490, country: "pl", startsAt: 10_000, endsAt: 60_000,
+            productId: "pack.pl", liveMode: true, currency: "eur", amount: 490, country: "pl", startsAt: 10_000, endsAt: 60_000,
             items: [{slot: "emotes", itemId: "emotes.pl"}],
         }])
         expect(await backend.getWornCosmetics(["a"])).toEqual(new Map([["a", {emotes: "emotes.pl"}]]))
@@ -73,7 +74,7 @@ describe("ConnectCosmetics", () => {
         }
         const backend = new ConnectCosmetics(client, new NoSession())
         expect(await backend.listCosmetics()).toEqual([])
-        await expect(backend.createCosmeticCheckout({productId: "a", startsNow: true})).rejects.toMatchObject({refusal: "not-yours"})
+        await expect(backend.createCosmeticCheckout(purchase)).rejects.toMatchObject({refusal: "not-yours"})
         expect(client.createCosmeticCheckout).not.toHaveBeenCalled()
     })
 
@@ -87,7 +88,7 @@ describe("ConnectCosmetics", () => {
         const options = expect.objectContaining({headers: new Headers({[SESSION_HEADER]: "buyer"})})
         expect(equipCosmetic).toHaveBeenNthCalledWith(1, item, options)
         expect(equipCosmetic).toHaveBeenNthCalledWith(2, {...item, itemId: ""}, options)
-        const request = {productId: "pack.pl", startsNow: true, source: "mail:1"}
+        const request = {...purchase, source: "mail:1"}
         expect(await backend.createCosmeticCheckout(request)).toEqual({orderId: "abc", url: ""})
         expect(createCosmeticCheckout).toHaveBeenCalledWith(request, options)
         expect((await backend.getMyCosmeticOrder("abc")).state).toBe("processing")
@@ -100,7 +101,7 @@ describe("ConnectCosmetics", () => {
     ] as const)("maps refusal %s", async (code, refusal) => {
         const createCosmeticCheckout = vi.fn().mockRejectedValue(new ConnectError("no", code))
         const backend = adapter({createCosmeticCheckout})
-        await expect(backend.createCosmeticCheckout({productId: "a", startsNow: true})).rejects.toMatchObject({refusal})
+        await expect(backend.createCosmeticCheckout(purchase)).rejects.toMatchObject({refusal})
         expect(createCosmeticCheckout).toHaveBeenCalledTimes(1)
     })
 
@@ -109,7 +110,7 @@ describe("ConnectCosmetics", () => {
         const getMyCosmeticOrder = vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce({order})
             .mockResolvedValueOnce({order: {...order, state: 42}})
         const backend = adapter({createCosmeticCheckout, getMyCosmeticOrder})
-        await expect(backend.createCosmeticCheckout({productId: "a", startsNow: true})).rejects.toThrow()
+        await expect(backend.createCosmeticCheckout(purchase)).rejects.toThrow()
         expect(createCosmeticCheckout).toHaveBeenCalledTimes(1)
         for (const id of ["abc", "different", "abc"]) await expect(backend.getMyCosmeticOrder(id)).rejects.toThrow()
     })

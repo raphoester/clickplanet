@@ -198,7 +198,7 @@ describe("the live collection", () => {
         await settle(10_000)
         expect(check).not.toHaveBeenCalled()
         expect(screen.queryByText("Return to checkout")).toBeNull()
-        await store().purchase({productId: "pack.pl", startsNow: true})
+        await store().purchase({productId: "pack.pl", startsNow: true, liveMode: false, amount: 499, currency: "eur"})
         expect(checkout).toHaveBeenCalledOnce()
         click("Try again")
         await settle()
@@ -331,6 +331,37 @@ describe("the live collection", () => {
         expect(navigate).not.toHaveBeenCalled()
     })
 
+    it("sends the reviewed live quote and drops a late redirect when the catalog switches to test", async () => {
+        const {fake, checkout, navigate} = await setup("Mira")
+        const pack = fake.offers.find(o => o.productId === "pack.pl")!
+        const live = {...pack, liveMode: true, amount: 523, currency: "eur"}
+        vi.spyOn(fake, "listCosmetics").mockResolvedValueOnce([live])
+        act(() => store().refresh())
+        await settle()
+        act(() => { discover("frame.pl", "profile") })
+        let finish!: () => void
+        checkout.mockImplementationOnce(() => new Promise(resolve => {
+            finish = () => resolve({orderId: "late", url: "https://example.test/late"})
+        }))
+        click("Buy for €5.23")
+        const box = screen.getByRole("checkbox", {name: /one-time purchase/})
+        expect(box).toHaveProperty("checked", false)
+        expect(checkout).not.toHaveBeenCalled()
+        fireEvent.click(box)
+        click("Pay €5.23")
+        expect(checkout).toHaveBeenCalledOnce()
+        expect(checkout.mock.calls[0][0]).toEqual({
+            productId: "pack.pl", liveMode: true, amount: 523, currency: "eur", startsNow: true,
+        })
+        act(() => store().refresh())
+        await settle()
+        finish()
+        await settle()
+        expect(navigate).not.toHaveBeenCalled()
+        click("Buy for €4.99")
+        expect(screen.getByRole("checkbox", {name: /No real money/})).toHaveProperty("checked", false)
+    })
+
     it("resumes a cancellation once, grants only after confirmation and inventory, and clears account-specific art", async () => {
         const {fake, checkout, change, reports} = await setup("Mira")
         fake.respond("cancelled")
@@ -370,6 +401,7 @@ describe("the live collection", () => {
         expect(ordersOf([order], undefined, [offer])[0].resumable).toBe(true)
         expect(ordersOf([order], {...order, state: "processing"}, [offer])[0].resumable).toBe(false)
         expect(ordersOf([order], undefined, [{...offer, amount: 10}])[0].resumable).toBe(false)
+        expect(ordersOf([order], undefined, [{...offer, liveMode: true}])[0].resumable).toBe(false)
         expect(journeyProduct("supporter.26")).toBe("supporter.26")
         expect(journeyProduct("supporter.4294967296")).toBeUndefined()
         expect(journeyProduct("Alice")).toBeUndefined()

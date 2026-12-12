@@ -24,7 +24,11 @@ A guest has `collection === "guest"` and can preview `offers` without coins, a p
   abandons the prompt. Email sign-in works in memory even if storage is unavailable.
 - When `entry` appears, open the collection and call `consumeEntry()`. Observe `selectedProductId` for the
   restored selection. On a payment return the buyer's order supplies the product, possibly after the page opens.
-- Only a fresh, explicit payment action calls `purchase({productId, startsNow: true})`. Start consent unchecked.
+- Only a fresh, explicit payment action calls `purchase({productId, liveMode, amount, currency, startsNow: true})`.
+  The offer supplies the payment mode. Show the real purchase agreement only for `liveMode: true` and the
+  test notice otherwise. Changing the displayed offer clears consent, including on a resumed checkout.
+  Echo the exact mode, amount and currency the buyer reviewed. Older clients omit these fields and the server
+  refuses their live purchases. A return link or a sign-in never supplies consent.
   The store sends the visit's mail source, suppresses simultaneous submissions and never retries checkout.
   Closing the shop, leaving the tab or changing products discards a late redirect. A lost answer triggers
   inventory and catalog reads. `busy` identifies the action in flight and `error` its
@@ -91,7 +95,8 @@ batches. `useWorn.getState().expire(accountId)` requests a fresh appearance on o
 
 In [fake mode](commands.md), run `signIn()` and wait for `cosmetics().collection === "ready"`. The console's
 `cosmetics()` returns the current store snapshot. For example, try
-`await cosmetics().purchase({productId: "pack.pl", startsNow: true})`. The fake returns in the same page
+`await cosmetics().purchase({productId: "pack.pl", liveMode: false, amount: 499, currency: "eur", startsNow: true})`.
+The fake returns in the same page
 and confirms two seconds later. Then try `await cosmetics().equip("frame", "frame.pl")`.
 
 - Before the next purchase use `fakeCosmetics.respond("cancelled")`, `"pending"`, `"processing"`, `"failed"` or

@@ -57,7 +57,7 @@ function Action(props: DetailsProps) {
         <p role="status">{t(orderMessage[product.order])}</p>
         <Retry onRetry={onRetry} busy={busy} order/>
         {product.resumable && product.order === "awaiting-payment" && priceOf(product.offer) &&
-            <Purchase key={product.offer.productId} price={priceOf(product.offer)!} productId={product.offer.productId}
+            <Purchase offer={product.offer} price={priceOf(product.offer)!}
                       busy={busy} onBuy={props.onBuy} onIntent={props.onIntent} resume/>}
     </>
     if (owned) return <button type="button" className={equipped ? "button button-secondary" : "button button-gold"}
@@ -90,8 +90,7 @@ function Action(props: DetailsProps) {
                         onClick={() => props.onSignIn(offer.productId)}>{t("collection.signInToBuy")}</button>}
             <p>{rich("collection.priceOnce", {price: <bdi>{price}</bdi>})}</p>
         </> : <>
-            <Purchase key={[offer.productId, offer.amount, offer.currency, offer.endsAt, ...offer.itemIds].join("/")}
-                      price={price} productId={offer.productId} busy={busy} onBuy={props.onBuy} onIntent={props.onIntent}/>
+            <Purchase offer={offer} price={price} busy={busy} onBuy={props.onBuy} onIntent={props.onIntent}/>
             <p>{t("collection.once")}</p>
         </>}
     </>

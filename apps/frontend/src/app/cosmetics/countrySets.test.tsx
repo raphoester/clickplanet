@@ -37,7 +37,7 @@ it.each(Object.values(countrySets))("names, wears and draws every piece of $pack
     const {pack, nameplate, frame, emotes, finish} = set
     const worn = {nameplate: nameplate.id, frame: frame.id, emotes: emotes.id}
     expect(knownItem(pack.id)).toBe(false)
-    expect(supported({productId: pack.id, itemIds: Object.values(worn), amount: 100, currency: "eur"})).toBe(true)
+    expect(supported({productId: pack.id, itemIds: Object.values(worn), amount: 100, liveMode: false, currency: "eur"})).toBe(true)
     for (const piece of [pack, nameplate, frame, emotes]) expect(nameOf(piece.id)).toBe(t(piece.name))
 
     useWorn.getState().learn("ana", worn)
@@ -71,7 +71,7 @@ it("round-trips each moderated line to exactly one pack and reaction, including 
 })
 
 it("rejects unregistered IDs and pieces in the wrong slot", () => {
-    const offer = {productId: "pack.pl", itemIds: ["frame.pl"], amount: 100, currency: "eur"}
+    const offer = {productId: "pack.pl", itemIds: ["frame.pl"], amount: 100, liveMode: false, currency: "eur"}
     expect(supported({...offer, productId: "pack.unknown"})).toBe(false)
     for (const id of ["pack.pl", "nameplate.unknown", "frame.unknown", "emotes.unknown", "toString"]) {
         expect(supported({...offer, itemIds: [id]})).toBe(false)

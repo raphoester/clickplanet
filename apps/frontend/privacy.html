@@ -376,8 +376,8 @@
     <p>When you delete your account, we keep it for 30 days in case you change your mind. From the moment you
         delete it, the other players no longer see it, and you are signed out on all your devices. If you sign in
         again within those 30 days, it comes back as it was. After 30 days, your account is deleted, and so is
-        everything this page keeps until then, except the records of payments and what the table above says stays
-        with no account.</p>
+        everything this page keeps until then, except the records of payments,
+        <a href="#cosmetics">cosmetic records</a> and what the table above says stays with no account.</p>
 
     <p>The text, the photos and the videos of a suggestion or a bug report stay after your account and your email
         address are removed from them. Do not write personal details in one, and do not show any in a photo or a
@@ -398,7 +398,7 @@
         a flag you want to claim or a cosmetic selection after sign-in. It can also remember where you entered
         the shop. For a regional flag it can keep a checkout reference and a deadline for checking payment on
         return.</p>
-    <p>For test cosmetics the tab can keep your account id, the item you chose and up to 16 order references
+    <p>For cosmetics the tab can keep your account id, the item you chose and up to 16 order references
         so it can check delivery after a reload. Each return has its own 15-minute limit. Reloading the page
         does not extend it. We check the order with the server before adding anything to your collection.</p>
     <p>If you follow a tagged link in one of our marketing emails, we record the first click and the tab keeps
@@ -464,8 +464,8 @@
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic's
                 privacy policy</a>.
         </li>
-        <li><strong>Stripe</strong>, through Link, when you start checkout for a regional flag. We also use
-            Stripe for cosmetic test orders. See <a href="#payments">Payments</a> and
+        <li><strong>Stripe</strong>, through Link, when you start checkout for a regional flag or a cosmetic item.
+            See <a href="#payments">Payments</a> and
             <a href="#cosmetics">Cosmetic collection</a> below.
         </li>
         <li><strong>Google and Discord</strong>, only if you sign in with them. That service sees that you sign
@@ -517,19 +517,21 @@
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
     <h2 id="cosmetics">Cosmetic collection</h2>
-    <p><strong>Cosmetic checkout is a test. No real money is charged.</strong> Use test payment details only.</p>
-    <p>To check a test payment, prevent duplicate orders and add items to the right account, we record your
+    <p>To check payments, prevent duplicate orders and add items to the right account, we record your
         account and order ids, the offer and its items, price, currency, sale dates, when you agreed to delivery
-        and any email source tag. We also keep payment references and the order's status, including when you
-        leave checkout unfinished.</p>
-    <p>When we open a test checkout with Stripe we send it your account, order, product and price references,
+        and any email source tag. We also keep payment references, whether it was a test and the order’s status,
+        including when you leave checkout unfinished.</p>
+    <p>When we open checkout with Stripe we send it your account, order, product and price references,
         the time you agreed to delivery and any email source tag. A tagged email's id can travel with the order.
         The separate shop activity reports above omit that id.</p>
     <p>We keep your collection and what you equip so you can use them across visits. Only you can browse your
         inventory and orders in the game. Your account id and the items you equip are public. Other players can
         see your chosen nameplate, profile frame, badge and emote pack. Taking an item off keeps it in your
         collection.</p>
-    <p>See <a href="/sale#cosmetics">how the test collection works</a> and
+    <p>Cosmetic orders, your collection and your equipped items have no automatic expiry. After we delete
+        your account these records remain under its old id. Anyone with that id can still look up what
+        you had equipped. You can take items off before deleting your account.</p>
+    <p>See <a href="/sale#cosmetics">how the collection works</a> and
         <a href="/refunds#cosmetics">what happens to reversed orders</a>.</p>
 
     <h2>Google user data</h2>
