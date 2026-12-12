@@ -154,6 +154,22 @@ describe("the collection feed", () => {
         expect(visitFromCosmetics(new URL(origin))).toBeUndefined()
     })
 
+    it.each([499, 400])("keeps the free effect selected when checking a %i-cent Poland order", async amount => {
+        const {serve, fake} = setup("a")
+        const pack = fake.offers[3]
+        const plate = {itemId: "nameplate.pl", slot: "nameplate"} as const
+        const items = pack.items.slice(0, 2)
+        const offer = {...pack, amount, items: amount === 499 ? [plate, ...items] : items}
+        vi.spyOn(fake, "getMyCosmeticOrder").mockResolvedValue({orderId: mail, state: "paid", offer})
+        serve()
+        await settle()
+        store().select("pack.pl", "effect.pl")
+        store().check(mail)
+        await settle()
+        expect(store().selectedItemId).toBe("effect.pl")
+        expect(store().order?.offer).toEqual(offer)
+    })
+
     it("blocks both an obsolete quote and a new quote for an old reservation before requesting checkout", async () => {
         const {serve, fake, navigate} = setup("a")
         const pack = fake.offers[3]

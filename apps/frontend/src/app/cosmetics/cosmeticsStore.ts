@@ -61,7 +61,7 @@ const EMPTY = {
 
 function selectionFor({offer}: CosmeticOrder, {productId, itemId}: CosmeticVisit) {
     const piece = itemId && canonicalFrameId(itemId)
-    const matches = offer.productId === productId && offer.items.some(item => canonicalFrameId(item.itemId) === piece)
+    const matches = offer.productId === productId && expectedGrants(offer).some(item => item.itemId === piece)
     return {selectedProductId: offer.productId, selectedItemId: matches ? piece : undefined}
 }
 
