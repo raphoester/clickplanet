@@ -56,7 +56,7 @@ func (s *Store) outstanding(ctx context.Context, buyer orders.AccountID, same []
                 SELECT 1 FROM stripe_events e WHERE e.checkout_id = c.checkout_id
                     AND e.session_id = c.session_id AND e.outcome IN ('expired', 'failed')))
             OR p.state = 'refused'
-            OR (p.state = 'paid' AND c.price_id IS NOT NULL AND (p.granted_at IS NULL OR
+            OR (p.state = 'paid' AND NOT p.legacy_delivery AND (p.granted_at IS NULL OR
                 ($3 AND c.plan <> 'week' AND (r.id IS NULL OR r.state = 'renewing')))))
         ORDER BY p.id IS NOT NULL DESC, c.opened_at DESC, c.checkout_id LIMIT 1
     `, uuid.UUID(buyer), pq.Array(ids), includeRenewals).Scan(&id, &session, &kind, &target, &plan, &source, &at, &price, &coupon, &processing)
@@ -109,8 +109,9 @@ func (s *Store) Retire(ctx context.Context, attempt checkouts.Attempt, at time.T
 	var retired string
 	err := s.db.On(ctx).QueryRowContext(ctx, `
         UPDATE checkouts SET expired_at = COALESCE(expired_at, $3)
-        WHERE checkout_id = $1 AND session_id IS NOT DISTINCT FROM NULLIF($2,'') RETURNING checkout_id::text
-    `, string(attempt.Order.Checkout()), attempt.Session.String(), at.UTC()).Scan(&retired)
+        WHERE checkout_id = $1 AND session_id IS NOT DISTINCT FROM NULLIF($2,'') AND account_id = $4
+        RETURNING checkout_id::text
+    `, string(attempt.Order.Checkout()), attempt.Session.String(), at.UTC(), uuid.UUID(attempt.Order.TakeSnapshot().Buyer)).Scan(&retired)
 	if err != nil {
 		return fmt.Errorf("retire checkout session: %w", err)
 	}

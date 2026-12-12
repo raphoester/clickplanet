@@ -43,9 +43,19 @@ func Metadata(account, submission, plan string) map[string]any {
 // Session is a week's Checkout Session, paid.
 func Session(id, intent string, metadata map[string]any) map[string]any {
 	return map[string]any{
-		"id": id, "object": "checkout.session", "mode": "payment", "payment_status": "paid", "payment_intent": intent,
+		"id": id, "object": "checkout.session", "mode": "payment", "status": "complete", "payment_status": "paid", "payment_intent": intent,
 		"amount_total": 400, "currency": "eur", "metadata": metadata, "client_reference_id": metadata["account_id"],
 	}
+}
+
+// ExpiredSession is an abandoned page with no payment in flight.
+func ExpiredSession(id string, metadata map[string]any) map[string]any {
+	session := Session(id, "", metadata)
+	session["status"], session["payment_status"], session["payment_intent"] = "expired", "unpaid", nil
+	if metadata["plan"] != "week" {
+		session["mode"] = "subscription"
+	}
+	return session
 }
 
 // Invoice is a month's or a year's invoice, paid, of a subscription.

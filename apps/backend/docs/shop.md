@@ -82,11 +82,18 @@ settles. A legacy return with no reference has no verifiable receipt.
 - **`GetMyCheckout` is private to the linked buyer.** Unknown, malformed and other accounts' references all answer
   `NotFound`. The query matches the recorded account, plan, target and reference. A week must also match the exact
   Stripe session. The records join at read time so a webhook that arrives before the checkout is saved still counts.
-  Checking the status never calls Stripe.
+  When Stripe is on, a pending reference with a bound session can trigger one inspection of that exact page.
+  The return screen polls the same RPC, so Shop allows one inspection per buyer every 15 seconds and gives it
+  three seconds. Other reads stay local. The check cannot open or close a page, confirm payment or spend credit.
+  A confirmed expiry is kept against the same session. Shop reads the receipt again after inspection so a payment
+  that arrived meanwhile wins. An unavailable or ambiguous answer leaves the local state in force.
 - **Paid confirms a charge only.** The flags module decides review and access. A refusal awaiting refund has its own
   state. A full refund or lost dispute reads as reversed. Payment records take precedence over a delayed failure or
-  expiry notice. Signed webhooks confirm failure and expiry. Automatic expiry updates require the operator to enable
-  [the optional event](../../../deploy/vps/README.md#the-shop). With no confirmed outcome the checkout stays pending.
+  expiry notice. Automatic expiry updates require [the optional event](../../../deploy/vps/README.md#the-shop).
+  An expired session must be unpaid, without a subscription or a payment in flight. A lookup expands the intent
+  and requires any attempt to have failed or been canceled with no money collected or authorized. A completed
+  unpaid session can still settle, so only a matching signed delayed failure can release it. Contradictory intent,
+  subscription or invoice details keep the guard in place.
 - **A reversal can arrive before the payment.** An advisory lock serializes both transactions by PaymentIntent.
   The inbox keeps a digest of an unmatched intent since the same Stripe account handles other sales. If the payment
   follows, the shop records it as reversed and never requests a grant.
@@ -111,10 +118,17 @@ settles. A legacy return with no reference has no verifiable receipt.
   no session was attached. A late response can no longer publish it. A failed replay returns an error so the buyer
   can retry with the current offer.
 
-**Rollout.** Ship the compatible client, drain the previous shop writers, migrate, then start the new backend.
-Older readers expect every checkout to have a session id. For rollback, stop writers first and review unbound
-reservations before applying the down migration and restarting the previous version. The migration discards only
-unpublished reservations and the guard fields. It preserves hosted sessions and payment records. Sessions from
+**Rollout.** Ship the compatible client, stop the previous shop writers and drain their grants before migrating.
+Resolve any pending or dead-lettered grants on older pages first. The old writer kept no successful grant
+acknowledgement. The migration marks existing paid receipts on unpriced pages without a subscription id or
+verified mode as legacy deliveries. Only a drained writer makes that safe. It leaves receipt mode and all dates
+untouched. New receipts on those same pages wait for delivery, even if the event is old or its mode unknown.
+An active renewal still blocks a second plan.
+
+Start the new backend after migration. Older readers expect every checkout to have a session id. For rollback,
+stop writers first and review unbound reservations before applying the down migrations and restarting the
+previous version. Drain grant delivery again before dropping the legacy marker. Rolling back the checkout guard
+discards only unpublished reservations and the guard fields. It preserves hosted sessions and payment records. Sessions from
 before checkout references have no recorded buyer and cannot participate in resumption.
 
 ## Choosing credit or cash

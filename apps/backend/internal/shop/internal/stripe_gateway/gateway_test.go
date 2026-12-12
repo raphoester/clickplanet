@@ -316,6 +316,9 @@ func TestOnlyAnOpenUnpaidMatchingSessionCanBeResumed(t *testing.T) {
 		{"complete", "paid", checkouts.Live{}},
 		{"expired", "unpaid", checkouts.Live{Expired: true}},
 		{"expired", "paid", checkouts.Live{}},
+		{"expired", "no_payment_required", checkouts.Live{}},
+		{"expired", "", checkouts.Live{}},
+		{"", "unpaid", checkouts.Live{}},
 	} {
 		answer, err := json.Marshal(map[string]any{
 			"id": attempt.Session.String(), "metadata": attempt.Order.Metadata(), "status": tc.state, "payment_status": tc.payment, "url": page,
@@ -335,4 +338,57 @@ func TestOnlyAnOpenUnpaidMatchingSessionCanBeResumed(t *testing.T) {
 	gate, _ := gateway(t, `{"id":"cs_this","status":"open","payment_status":"unpaid","url":"https://checkout.stripe.com/c/pay/cs_this"}`)
 	_, err := gate.Inspect(t.Context(), attempt)
 	require.Error(t, err, "no matching metadata")
+}
+
+func TestExpiryRequiresTheSameBuyerAndNoSubscriptionInProgress(t *testing.T) {
+	a := checkouts.Reserved(order(t, plans.Month), fullPrice(month))
+	a.Session = "cs_this"
+	for _, field := range []string{"client_reference_id", "subscription"} {
+		session := map[string]any{
+			"id": a.Session.String(), "metadata": a.Order.Metadata(), "mode": "subscription",
+			"status": "expired", "payment_status": "unpaid", field: "another",
+		}
+		answer, err := json.Marshal(session)
+		require.NoError(t, err)
+		gate, _ := gateway(t, string(answer))
+		live, err := gate.Inspect(t.Context(), a)
+		if field == "client_reference_id" {
+			require.Error(t, err)
+		} else {
+			require.NoError(t, err)
+		}
+		assert.Empty(t, live)
+	}
+}
+
+func TestAnExpiredPageCannotReleaseMoneyStillInFlight(t *testing.T) {
+	attempt := checkouts.Reserved(order(t, plans.Week), fullPrice(week))
+	attempt.Session = "cs_this"
+	for _, tc := range []struct {
+		intent  any
+		expired bool
+	}{
+		{"pi_this", false},
+		{map[string]any{"id": "pi_this", "status": "processing"}, false},
+		{map[string]any{"id": "pi_this", "status": "succeeded"}, false},
+		{map[string]any{"id": "pi_this", "status": "requires_capture"}, false},
+		{map[string]any{"id": "pi_this", "status": "canceled", "amount_received": 1}, false},
+		{map[string]any{"id": "pi_this", "status": "canceled"}, true},
+		{map[string]any{"id": "pi_this", "status": "requires_payment_method"}, true},
+	} {
+		answer, err := json.Marshal(map[string]any{
+			"id": attempt.Session.String(), "metadata": attempt.Order.Metadata(), "status": "expired",
+			"payment_status": "unpaid", "payment_intent": tc.intent,
+		})
+		require.NoError(t, err)
+		gate, fake := gateway(t, string(answer))
+		live, err := gate.Inspect(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, checkouts.Live{Expired: tc.expired}, live, "%v", tc.intent)
+		assert.Contains(t, fake.last().query.Encode(), "payment_intent")
+		closed, err := gate.CloseUnpaid(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, tc.expired, closed, "%v", tc.intent)
+		assert.Contains(t, fake.last().form.Encode(), "payment_intent")
+	}
 }

@@ -5,10 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
 	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
@@ -22,7 +24,18 @@ func NewPostgresQuery(db cppg.Conn) PostgresQuery {
 }
 
 type PostgresQuery struct {
-	db cppg.Conn
+	db      cppg.Conn
+	expiry  Expiry
+	limiter cpconnect.Limiter
+}
+
+type Expiry interface {
+	CheckExpiry(ctx context.Context, id orders.CheckoutID, order orders.Snapshot, session string) error
+}
+
+func (q PostgresQuery) WithExpiryCheck(expiry Expiry, limiter cpconnect.Limiter) PostgresQuery {
+	q.expiry, q.limiter = expiry, limiter
+	return q
 }
 
 // Mine returns nothing unless the caller opened the page. A paid session or first invoice takes precedence over
@@ -30,9 +43,41 @@ type PostgresQuery struct {
 func (q PostgresQuery) Mine(
 	ctx context.Context, buyer orders.AccountID, id orders.CheckoutID,
 ) (*shopv1.GetMyCheckoutResponse, error) {
-	var plan, kind, target, state string
+	receipt, err := q.local(ctx, buyer, id)
+	if err != nil {
+		return nil, err
+	}
+	if receipt.state != "pending" || receipt.session == "" || q.expiry == nil {
+		return receipt.message()
+	}
+	if allowed, _ := q.limiter.Take(buyer.String()); !allowed {
+		return receipt.message()
+	}
+	to, err := orders.TargetOf(orders.TargetKind(receipt.kind), receipt.target)
+	if err != nil {
+		return nil, fmt.Errorf("read the pending target: %w", err)
+	}
+	order := orders.Snapshot{Buyer: buyer, Plan: plans.Plan(receipt.plan), Target: to, AgreedAt: receipt.opened.UTC()}
+	if err := q.expiry.CheckExpiry(ctx, id, order, receipt.session); err != nil {
+		return nil, fmt.Errorf("check pending checkout: %w", err)
+	}
+	// A receipt may have arrived during inspection. Read it locally, without another probe.
+	receipt, err = q.local(ctx, buyer, id)
+	if err != nil {
+		return nil, err
+	}
+	return receipt.message()
+}
+
+type checkout struct {
+	plan, kind, target, state, session string
+	opened                             time.Time
+}
+
+func (q PostgresQuery) local(ctx context.Context, buyer orders.AccountID, id orders.CheckoutID) (checkout, error) {
+	var c checkout
 	err := q.db.On(ctx).QueryRowContext(ctx, `
-        SELECT c.plan::text, c.target_kind::text, c.target, COALESCE(
+        SELECT c.plan::text, c.target_kind::text, c.target, COALESCE(c.session_id, ''), c.opened_at, COALESCE(
             (SELECT p.state::text FROM payments p
              WHERE p.checkout_id = c.checkout_id AND p.account_id = c.account_id
                 AND p.plan = c.plan AND p.target_kind = c.target_kind AND p.target = c.target
@@ -43,26 +88,30 @@ func (q PostgresQuery) Mine(
              ORDER BY e.received_at DESC, e.id DESC LIMIT 1),
             CASE WHEN c.expired_at IS NOT NULL THEN 'expired' ELSE 'pending' END)
         FROM checkouts c WHERE c.account_id = $1 AND c.checkout_id = $2
-    `, uuid.UUID(buyer), string(id)).Scan(&plan, &kind, &target, &state)
+    `, uuid.UUID(buyer), string(id)).Scan(&c.plan, &c.kind, &c.target, &c.session, &c.opened, &c.state)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrUnknown
+		return checkout{}, ErrUnknown
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to read the buyer's checkout: %w", err)
+		return checkout{}, fmt.Errorf("failed to read the buyer's checkout: %w", err)
 	}
-	result := &shopv1.GetMyCheckoutResponse{Plan: renewalmessage.Plan(plans.Plan(plan))}
+	return c, nil
+}
+
+func (c checkout) message() (*shopv1.GetMyCheckoutResponse, error) {
+	result := &shopv1.GetMyCheckoutResponse{Plan: renewalmessage.Plan(plans.Plan(c.plan))}
 	if result.Plan == shopv1.Plan_PLAN_UNSPECIFIED {
-		return nil, fmt.Errorf("unknown checkout plan %q", plan)
+		return nil, fmt.Errorf("unknown checkout plan %q", c.plan)
 	}
-	switch kind {
+	switch c.kind {
 	case "submission":
-		result.Target = &shopv1.GetMyCheckoutResponse_SubmissionId{SubmissionId: target}
+		result.Target = &shopv1.GetMyCheckoutResponse_SubmissionId{SubmissionId: c.target}
 	case "flag":
-		result.Target = &shopv1.GetMyCheckoutResponse_Flag{Flag: target}
+		result.Target = &shopv1.GetMyCheckoutResponse_Flag{Flag: c.target}
 	default:
-		return nil, fmt.Errorf("unknown checkout target %q", kind)
+		return nil, fmt.Errorf("unknown checkout target %q", c.kind)
 	}
-	switch state {
+	switch c.state {
 	case "pending":
 		result.State = shopv1.CheckoutState_CHECKOUT_STATE_PENDING
 	case "paid":
@@ -76,7 +125,7 @@ func (q PostgresQuery) Mine(
 	case "refused":
 		result.State = shopv1.CheckoutState_CHECKOUT_STATE_REFUND_PENDING
 	default:
-		return nil, fmt.Errorf("unknown checkout state %q", state)
+		return nil, fmt.Errorf("unknown checkout state %q", c.state)
 	}
 	return result, nil
 }

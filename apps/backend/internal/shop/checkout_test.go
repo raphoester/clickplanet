@@ -176,6 +176,9 @@ func TestOnlyConfirmedCheckoutOutcomesAreShown(t *testing.T) {
 		c := newCheckout(t, plans.Week, "")
 		failed := stripe_gateway.Session("cs_this", "pi_this", c.metadata())
 		failed["payment_status"] = "unpaid"
+		if kind == stripe.EventTypeCheckoutSessionExpired {
+			failed = stripe_gateway.ExpiredSession("cs_this", c.metadata())
+		}
 		c.send(t, "evt_failed", kind, failed)
 		c.send(t, "evt_failed", kind, failed)
 		c.save(t)

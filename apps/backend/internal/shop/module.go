@@ -22,6 +22,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/postgres_checkout_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/usecases/check_expiry_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/postgres_inputs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/usecases/save_inputs_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
@@ -194,13 +195,19 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	plansListed := list_plans_handler.New(catalog, clock)
 	checkout := create_checkout_usecase.New(clock, catalog, rpc_payables.New(flags),
 		create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI)
+	receipts := checkout_query.NewPostgresQuery(db)
+	if config.Stripe.on() {
+		probes := cpratelimit.New("shop-checkout-expiry", cpratelimit.Config{Burst: 1, PerSecond: 1.0 / 15}, clock)
+		props.Runners.Add(probes)
+		receipts = receipts.WithExpiryCheck(check_expiry_usecase.New(clock, stripeAPI, opened), probes)
+	}
 	if err := props.RPC.Mount(
 		func(options ...connect.HandlerOption) (string, http.Handler) {
 			return shopv1connect.NewShopServiceHandler(shopv1controller.ShopService{
 				ListPlansHandler:      plansListed,
 				CreateCheckoutHandler: create_checkout_handler.New(checkout),
 				UseCreditHandler:      use_credit_handler.New(checkout),
-				GetMyCheckoutHandler:  get_my_checkout_handler.New(checkout_query.NewPostgresQuery(db)),
+				GetMyCheckoutHandler:  get_my_checkout_handler.New(receipts),
 				ListMyRenewalsHandler: list_my_renewals_handler.New(renewals_query.NewPostgresQuery(db)),
 				StopRenewalHandler:    stop_renewal_handler.New(stop_renewal_usecase.New(clock, renewed, stripeAPI)),
 			}, options...)

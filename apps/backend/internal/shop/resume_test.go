@@ -20,6 +20,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/postgres_checkout_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders/usecases/create_checkout_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/postgres_payment_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals/postgres_renewal_store"
@@ -135,19 +136,65 @@ func TestCreditNamesOnlyTheLinkedBuyersPendingCheckout(t *testing.T) {
 	session := strings.TrimPrefix(page.GetUrl(), "https://checkout.stripe.com/")
 	metadata := c.metadata()
 	metadata["checkout_id"] = page.GetCheckoutId()
-	c.send(t, "evt_expired", stripe.EventTypeCheckoutSessionExpired, stripe_gateway.Session(session, "pi_this", metadata))
+	c.send(t, "evt_expired", stripe.EventTypeCheckoutSessionExpired, stripe_gateway.ExpiredSession(session, metadata))
 	_, err = spend.UseCredit(ctx, req)
 	require.NoError(t, err, "expiry releases the credit choice")
 }
 
+func TestContradictoryOutcomesCannotAdmitCreditBeforeALatePayment(t *testing.T) {
+	c := newCheckout(t, plans.Week, "xb")
+	store := postgres_checkout_store.New(c.db)
+	require.NoError(t, store.Reserve(t.Context(), checkouts.Reserved(c.order, plans.Offer{Price: plans.Price{ID: "price_week"}})))
+	require.NoError(t, store.Bind(t.Context(), c.order.Checkout(), "cs_this"))
+	shop := checkoutForFlag(t, c)
+	spend := use_credit_handler.New(shop)
+	ctx := cpctx.AddLinkedToContext(cpctx.AddAccountToContext(t.Context(), founder))
+	req := connect.NewRequest(&shopv1.UseCreditRequest{CreditId: "coins:1", Target: &shopv1.UseCreditRequest_Flag{Flag: "xb"}})
+	guarded := func() {
+		t.Helper()
+		_, err := spend.UseCredit(ctx, req)
+		assertPrevious(t, err, string(c.order.Checkout()))
+	}
+
+	session := stripe_gateway.Session("cs_this", "pi_this", c.metadata())
+	session["status"] = "expired"
+	c.send(t, "evt_expired", stripe.EventTypeCheckoutSessionExpired, session)
+	c.check(t, shopv1.CheckoutState_CHECKOUT_STATE_PENDING)
+	guarded()
+	session["status"] = "complete"
+	c.send(t, "evt_failed", stripe.EventTypeCheckoutSessionAsyncPaymentFailed, session)
+	c.check(t, shopv1.CheckoutState_CHECKOUT_STATE_PENDING)
+	guarded()
+	session["payment_status"] = "unpaid"
+	session["payment_intent"] = map[string]any{"id": "pi_this", "status": "processing"}
+	c.send(t, "evt_delayed", stripe.EventTypeCheckoutSessionAsyncPaymentFailed, session)
+	c.check(t, shopv1.CheckoutState_CHECKOUT_STATE_PENDING)
+	guarded()
+	c.send(t, "evt_success", stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded, stripe_gateway.Session("cs_this", "pi_this", c.metadata()))
+	c.check(t, shopv1.CheckoutState_CHECKOUT_STATE_PAID)
+	guarded()
+	require.NoError(t, postgres_payment_store.New(c.db).MarkGranted(t.Context(), "cs_this", time.Now()))
+	_, err := spend.UseCredit(ctx, req)
+	require.NoError(t, err, "an explicit extension is allowed after delivery")
+}
+
 func TestASettledCheckoutWaitsForItsGrantAndRenewal(t *testing.T) {
+	t.Run("reserved page", func(t *testing.T) { testSettledCheckout(t, false) })
+	t.Run("older page", func(t *testing.T) { testSettledCheckout(t, true) })
+}
+
+func testSettledCheckout(t *testing.T, olderPage bool) {
 	for _, plan := range []plans.Plan{plans.Week, plans.Month} {
 		c := newCheckout(t, plan, "xb")
 		h := create_checkout_handler.New(checkoutForFlag(t, c))
 		store := postgres_checkout_store.New(c.db)
-		reserved := checkouts.Reserved(c.order, plans.Offer{Price: plans.Price{ID: "price_" + plans.PriceID(plan)}})
-		require.NoError(t, store.Reserve(t.Context(), reserved))
-		require.NoError(t, store.Bind(t.Context(), c.order.Checkout(), "cs_this"))
+		if olderPage {
+			c.save(t)
+		} else {
+			reserved := checkouts.Reserved(c.order, plans.Offer{Price: plans.Price{ID: "price_" + plans.PriceID(plan)}})
+			require.NoError(t, store.Reserve(t.Context(), reserved))
+			require.NoError(t, store.Bind(t.Context(), c.order.Checkout(), "cs_this"))
+		}
 		if plan == plans.Week {
 			c.send(t, "evt_paid", stripe.EventTypeCheckoutSessionCompleted, stripe_gateway.Session("cs_this", "pi_this", c.metadata()))
 		} else {
@@ -198,6 +245,48 @@ func TestASettledCheckoutWaitsForItsGrantAndRenewal(t *testing.T) {
 		extra, err := askForPage(t.Context(), h, shopv1.Plan_PLAN_WEEK, "")
 		require.NoError(t, err)
 		assert.NotEqual(t, id, extra.GetCheckoutId(), "additional time needs its own fresh purchase")
+	}
+}
+
+func TestOnlyPaymentsDeliveredByTheOldWriterCanSkipGrantAcknowledgement(t *testing.T) {
+	for _, plan := range []plans.Plan{plans.Week, plans.Month} {
+		c := newCheckout(t, plan, "xb")
+		c.save(t)
+		shop := checkoutForFlag(t, c)
+		ctx := t.Context()
+		order := c.order.TakeSnapshot()
+		paymentID := payments.PaymentID("cs_this")
+		if plan.Renews() {
+			paymentID = "in_this"
+		}
+		// Neither the old page, an old event date nor an unclassified mode proves delivery.
+		p, _, err := payments.Pay(payments.Charged{
+			ID: paymentID, Order: order, Checkout: c.order.Checkout(), Intent: "pi_this",
+			At: time.Now().AddDate(-1, 0, 0), Amount: 400, Currency: "eur",
+		})
+		require.NoError(t, err)
+		require.NoError(t, postgres_payment_store.New(c.db).Save(ctx, p))
+		use := create_checkout_usecase.Credit{Account: founder, Linked: true, ID: "coins:1", Target: order.Target}
+		var pending *create_checkout_usecase.InProgress
+		require.ErrorAs(t, shop.UseCredit(ctx, use), &pending)
+		assert.Equal(t, c.order.Checkout(), pending.ID)
+
+		// Model an already drained historical payment without creating a fake grant time or subscription.
+		_, err = c.db.On(ctx).ExecContext(ctx, "UPDATE payments SET legacy_delivery = true WHERE id = $1", paymentID.String())
+		require.NoError(t, err)
+		if plan.Renews() {
+			c.send(t, "evt_renewing", stripe.EventTypeCustomerSubscriptionCreated,
+				stripe_gateway.Subscription("sub_old", "active", false, time.Now().AddDate(0, 1, 0), c.metadata()))
+			_, err = askForPage(ctx, create_checkout_handler.New(shop), shopv1.Plan_PLAN_WEEK, "")
+			require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+		}
+		require.NoError(t, shop.UseCredit(ctx, use))
+		if plan.Renews() {
+			c.send(t, "evt_stopped", stripe.EventTypeCustomerSubscriptionDeleted,
+				stripe_gateway.Subscription("sub_old", "canceled", false, time.Now().AddDate(0, 1, 0), c.metadata()))
+		}
+		_, err = askForPage(ctx, create_checkout_handler.New(shop), shopv1.Plan_PLAN_WEEK, "")
+		require.NoError(t, err, "an older receipt must not lock the account out of a fresh purchase")
 	}
 }
 

@@ -152,16 +152,46 @@ func ended(kind notices.Kind) read {
 		if id == "" {
 			return orders.ErrNotOurs
 		}
-		if _, err := orders.FromMetadata(session.Metadata); err != nil {
+		order, err := orders.FromMetadata(session.Metadata)
+		if err != nil {
 			return err //nolint:wrapcheck // the order names it.
 		}
 		sessionID, err := checkouts.ParseSessionID(session.ID)
 		if err != nil {
 			return err //nolint:wrapcheck // the parse names it.
 		}
+		if (session.ClientReferenceID != "" && session.ClientReferenceID != order.Buyer.String()) || !confirmsOutcome(kind, &session, raw) {
+			*notice = ignored(*notice, "the session does not confirm the checkout outcome")
+			return nil
+		}
 		notice.Kind, notice.Session, notice.Checkout = kind, sessionID, id
 		return nil
 	}
+}
+
+func confirmsOutcome(kind notices.Kind, s *stripe.CheckoutSession, raw json.RawMessage) bool {
+	if !unpaid(s) {
+		return false
+	}
+	if kind == notices.Expired {
+		return s.Status == stripe.CheckoutSessionStatusExpired && noPaymentInFlight(s.PaymentIntent)
+	}
+	if s.Status != stripe.CheckoutSessionStatusComplete {
+		return false
+	}
+	if noPaymentInFlight(s.PaymentIntent) {
+		return true
+	}
+	// A signed async_payment_failed normally carries just the intent id. The event confirms failure
+	// in that case. If the intent is expanded its state must agree.
+	var ref struct {
+		Intent string `json:"payment_intent"`
+	}
+	if err := json.Unmarshal(raw, &ref); err != nil {
+		return false
+	}
+	_, err := payments.ParseIntentID(ref.Intent)
+	return err == nil
 }
 
 // A month or a year paid: its first invoice, and each renewal.
