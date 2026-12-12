@@ -8,7 +8,8 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
 
 - **Confirmed**. Keep the current flag lifecycle, coin credits, approval, appeals, renewals and reversals. Present the
   real map and a capital first. The configured week is €4 once, month €10 recurring and year €60 recurring. Always
-  display the server's actual prices, first payment, renewal and duration, including genuine promotions.
+  display the server's actual prices, first payment, renewal and duration, including genuine promotions. With no
+  prior choice, open on the one-time week if available. Reserve percentage badges for real promotions.
 - **Confirmed**. Keep and promote carrying territory. One optional move of currently held tiles with shields per
   player per season to any playable flag, equally available for free. Normal allegiance timer applies. No move in
   battle or in the last hour before scoring. A purchase never refreshes it. Show availability before purchase.
@@ -35,11 +36,11 @@ and commissions a separate review before each release.
 |---|---|---|
 | Baseline and direction | Lead, experience, insights. Direction approved | Both prototypes checked at 370 and 728 pixels. No current production totals available. |
 | Verified flag returns | Commerce and experience, local changes committed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Still needs provider testing. |
-| Commercial reporting | Commerce and insights integrated the report and recent funnel | Operator demo, revisions and empty settlement tested. Separate test and unknown receipts from live figures, including month boundaries. |
-| Free seasonal move | Territory owner, integrated with independent review | Race and restart tests cover lost replies. Close stalled commit, in-flight click and calendar edit races before release. |
-| Store and flag preview | Insights and experience | Verified guest return, mixed holdings, German, Arabic, narrow portrait and landscape. Finish compact order review and ocean capital framing. Independently review server credit exclusion. |
-| Permanent collection | Shop and client integrated | Seven demo offers, overlapping reservations, stale notices, changed terms and early reversals covered. Verified simulated return, equipment and removal on refund. Live keys rejected. |
-| Wear and discover | Experience, chat and profile owners | Verified other-player try-on, self profile, worn chat fallback and map geometry. Finish pointed-tag motion and review compact cases. |
+| Commercial reporting | Commerce and insights, reviewed | Operator demo, revisions, incomplete settlement and UTC rollover tested. Live-only receipts exclude test and unclassified amounts. Earlier real receipts can be missing. |
+| Free seasonal move | Territory owner, independently reviewed | Tested competing moves, rollback, restart, stalled commits, in-flight clicks, stale windows, edited schedules and cutoff boundaries. Single writer required. |
+| Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit guard under final recovery checks. |
+| Permanent collection | Shop and client integrated | Seven demo offers. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Live keys rejected. |
+| Wear and discover | Experience, chat and profile owners | Verified player-card try-on, full worn profile, moderated chat fallback, active-tag glint and 50-tag desktop hit bounds. No physical phone performance measurement. |
 | Release review | Independent engineering and design reviewers | Run the final integrated database and client suites, bindings, context map and localization. Review payment terms and rollout gates below. |
 
 ## How we will judge it
@@ -60,6 +61,15 @@ Compute monthly coverage only with complete cost and settlement inputs in one cu
 cost. To translate it into sales needed, divide by observed receipts per comparable sale and round up. Never use
 the list price for that denominator. No verified current sales, costs or conversion baseline yet.
 
+## Local walkthrough
+
+Run `VITE_FAKE_BACKEND=1 npm run dev` in [the game](../apps/frontend/docs/commands.md) and open `/play`.
+Start with a guest. Enter a town, compare durations, open the form and return from sign-in. From the collection,
+try a plate at map size, then inspect the Poland frame and reactions. Use the [simulation controls](../apps/frontend/docs/cosmetics.md#playing-locally)
+to verify pending, confirmation and reversal. Equip individual pieces and check You, the dock and chat.
+Run `npm run demo` in [backoffice](../apps/backoffice/docs/running-locally.md) to review Ops → Commerce. Both
+previews use simulated data and are independent of each other.
+
 ## Decisions and release
 
 The [territory policy](../apps/backend/docs/move-offer.md) replaces the old blocking offer and special allegiance
@@ -77,6 +87,8 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    single writer, preserve a database backup, migrate and ship the matching API, routes and web client together.
    Refresh operator and player tabs. Old binaries cannot safely process the new moves or credit command.
    Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
+   Monitor exclusive lock time and process restarts. An unresolved move commit or a two-second stall stops the
+   writer before a flush can overwrite durable territory. Other recent unflushed play can be lost.
 3. **Cosmetic sales, blocked.** Require verified provider delivery including delayed and reversed orders,
    [owner review of disclosures](../apps/frontend/docs/store-disclosures.md), agreed prices and season window,
    then an explicit activation change. Never rely on a return URL or test event to demonstrate a real payment.
