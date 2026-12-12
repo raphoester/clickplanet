@@ -168,8 +168,15 @@ func (g Gateway) paidCosmetic(ctx context.Context, s *stripe.CheckoutSession, in
 		p.StatusTransitions == nil || p.StatusTransitions.PaidAt <= 0 {
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
+	// The SDK's boolean alone cannot distinguish a test receipt from a missing mode.
+	var receipt struct {
+		LiveMode *bool `json:"livemode"`
+	}
+	if p.LastResponse == nil || json.Unmarshal(p.LastResponse.RawJSON, &receipt) != nil || receipt.LiveMode == nil {
+		return cosmetics.Result{}, cosmetics.ErrMismatch
+	}
 	return cosmetics.Result{
-		State: cosmetics.Paid, Intent: intent, PaidAt: time.Unix(p.StatusTransitions.PaidAt, 0).UTC(), LiveMode: &p.Livemode,
+		State: cosmetics.Paid, Intent: intent, PaidAt: time.Unix(p.StatusTransitions.PaidAt, 0).UTC(), LiveMode: receipt.LiveMode,
 	}, nil
 }
 

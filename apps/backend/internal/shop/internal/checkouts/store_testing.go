@@ -14,6 +14,14 @@ import (
 
 var _ Store = (*MemoryStore)(nil)
 
+func Opened(page Page, order orders.Order) Checkout {
+	kept := order.TakeSnapshot()
+	return Checkout{
+		id: order.Checkout(), buyer: kept.Buyer, plan: kept.Plan, session: page.Session,
+		target: kept.Target, source: order.Source(), openedAt: kept.AgreedAt,
+	}
+}
+
 type MemoryStore struct {
 	mu       sync.Mutex
 	rows     []Snapshot

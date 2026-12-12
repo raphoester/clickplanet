@@ -47,14 +47,6 @@ type Checkout struct {
 	openedAt time.Time
 }
 
-func Opened(page Page, order orders.Order) Checkout {
-	kept := order.TakeSnapshot()
-	return Checkout{
-		id: order.Checkout(), buyer: kept.Buyer, plan: kept.Plan, session: page.Session,
-		target: kept.Target, source: order.Source(), openedAt: kept.AgreedAt,
-	}
-}
-
 // Stripe closes a Checkout Session's page after a day.
 const pageLife = 24 * time.Hour
 

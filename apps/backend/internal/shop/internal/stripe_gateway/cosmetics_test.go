@@ -144,6 +144,8 @@ func TestCosmeticPaymentTimeRequiresTheExactPaidInvoicePayment(t *testing.T) {
 		{`"type":"payment_intent"`, `"type":"charge"`},
 		{`"status":"paid"`, `"status":"open"`},
 		{`"livemode":false`, `"livemode":true`},
+		{`"livemode":false`, `"livemode":null`},
+		{`"livemode":false,`, ""},
 		{`"amount_paid":299`, `"amount_paid":1`},
 		{"eur", "usd"},
 		{"status_transitions", "missing"},
