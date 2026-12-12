@@ -16,12 +16,12 @@ export function available(offer: CosmeticOffer): boolean {
 // Pending is the only order which may still have its original Stripe page. Processing is never resumable.
 // Neither a redirect nor this projection grants ownership.
 export function ordersOf(pending: readonly CosmeticOrder[], verified: CosmeticOrder | undefined,
-                         offers: readonly CosmeticOffer[], paidReturn?: string): CollectionOrder[] {
-    const orders = pending.filter(order => order.orderId !== verified?.orderId)
-    if (verified) orders.push(verified)
-    return orders.map(({offer, state, orderId}) => {
+                         offers: readonly CosmeticOffer[], guarded: readonly string[] = []): CollectionOrder[] {
+    const orders = new Map(pending.map(order => [order.orderId, order]))
+    if (verified) orders.set(verified.orderId, verified)
+    return [...orders.values()].map(({offer, state, orderId}) => {
         const current = offers.find(value => value.productId === offer.productId)
-        const resumable = state === "pending" && paidReturn !== orderId && current && available(current)
+        const resumable = state === "pending" && !guarded.includes(orderId) && current && available(current)
             && current.amount === offer.amount && current.currency === offer.currency && current.endsAt === offer.endsAt
             && current.startsAt === offer.startsAt && current.season === offer.season && current.country === offer.country
             && current.items.length === offer.items.length

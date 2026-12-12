@@ -3,12 +3,15 @@ import {CosmeticOrder, outstanding} from "../../domain/cosmetics.ts"
 
 const ORDER_PARAM = "cosmeticOrder"
 const TAB_KEY = "clickplanet-cosmetic-visit"
+const CHECKS_KEY = "clickplanet-cosmetic-checks"
 const INTENT_MS = 15 * 60_000
+export const MAX_COSMETIC_CHECKS = 16
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PRODUCT = /^[a-z0-9][a-z0-9._-]{0,63}$/
 export const CHECK_FOR_MS = 120_000
 
 export type CosmeticReturn = {route: "paid" | "cancelled", orderId: string}
+export type CosmeticCheck = {orderId: string, until: number}
 export type CosmeticVisit = {
     productId?: string
     itemId?: string
@@ -91,6 +94,47 @@ export function visitForReturn(back: CosmeticReturn): CosmeticVisit {
 
 export function forgetCosmeticReturn(orderId: string): void {
     if (savedVisit()?.visit.back?.orderId === orderId) rememberCosmeticVisit()
+}
+
+// The destination changes with each redirect. The outstanding checks belong to the buyer, independently
+// of that destination. Never persist an offer, a payment result or consent in these references.
+export function newCosmeticCheck(orderId: string): CosmeticCheck {
+    const saved = savedVisit()
+    const until = saved?.visit.back?.orderId === orderId ? saved.until : Date.now() + INTENT_MS
+    return {orderId, until}
+}
+
+export function savedCosmeticChecks(accountId: string): CosmeticCheck[] {
+    try {
+        const raw = window.sessionStorage.getItem(CHECKS_KEY)
+        if (!raw || raw.length > 4096) return []
+        const saved = JSON.parse(raw)
+        if (saved?.accountId !== accountId || !Array.isArray(saved.checks)) return []
+        const now = Date.now()
+        const checks = new Map<string, CosmeticCheck>()
+        for (const entry of saved.checks.slice(-MAX_COSMETIC_CHECKS)) {
+            if (!entry || typeof entry.orderId !== "string" || !UUID.test(entry.orderId) ||
+                !Number.isSafeInteger(entry.until) || entry.until <= now || entry.until > now + INTENT_MS) continue
+            checks.set(entry.orderId, {orderId: entry.orderId, until: entry.until})
+        }
+        const valid = [...checks.values()]
+        // A far-future deadline must not become valid as the tab ages.
+        if (valid.length !== saved.checks.length) saveCosmeticChecks(accountId, valid)
+        return valid
+    } catch {
+        return []
+    }
+}
+
+export function saveCosmeticChecks(accountId: string, checks: readonly CosmeticCheck[]): void {
+    try {
+        const refs = checks.filter(check => check.until > Date.now()).slice(-MAX_COSMETIC_CHECKS)
+            .map(({orderId, until}) => ({orderId, until}))
+        if (!refs.length) return window.sessionStorage.removeItem(CHECKS_KEY)
+        window.sessionStorage.setItem(CHECKS_KEY, JSON.stringify({accountId, checks: refs}))
+    } catch {
+        // The current page still retains its buyer-only reads without tab storage.
+    }
 }
 
 export function visitFromCosmetics(page: URL): CosmeticVisit | undefined {

@@ -5,7 +5,7 @@ import {FakeCosmetics} from "../../backends/fakeCosmetics.ts"
 import type {CosmeticCollection, CosmeticOrder} from "../../domain/cosmetics.ts"
 import type {AccountState} from "../account/accountStore.ts"
 import {MAIL_KEY} from "../flags/mailVisit.ts"
-import {CHECK_FOR_MS, cosmeticReturnOf, CosmeticVisit, visitFromCosmetics} from "./cosmeticReturn.ts"
+import {CHECK_FOR_MS, cosmeticReturnOf, CosmeticVisit, savedCosmeticChecks, visitFromCosmetics} from "./cosmeticReturn.ts"
 import {useCosmetics, useCosmeticsFeed} from "./cosmeticsStore.ts"
 import {useWorn, useWornCosmetics} from "./wornStore.ts"
 
@@ -134,6 +134,54 @@ describe("the collection feed", () => {
         expect(fake.sources).toHaveLength(1)
     })
 
+    it("keeps a second payment independent and drops only the older reversed receipt", async () => {
+        const {fake, serve, change} = setup("a")
+        serve()
+        const read = fake.getMyCosmetics.bind(fake)
+        vi.spyOn(fake, "getMyCosmetics").mockImplementation(async () => ({...await read(), owned: []}))
+        await store().purchase(buy)
+        await vi.advanceTimersByTimeAsync(2_000)
+        const first = store().orderId!
+        fake.respond("pending")
+        await store().purchase({productId: "frame.orbit", startsNow: true})
+        await settle()
+        const second = store().orderId!
+        expect(store().checks.map(c => c.order?.state).sort()).toEqual(["paid", "pending"])
+        await store().purchase(buy)
+        expect(fake.sources).toHaveLength(2)
+        fake.settle("reversed", first)
+        store().refresh()
+        await settle()
+        expect(store().checks.map(check => check.orderId)).toEqual([second])
+        expect(savedCosmeticChecks("a").map(check => check.orderId)).toEqual([second])
+        change("b")
+        await settle()
+        expect(store().checks).toEqual([])
+        expect(savedCosmeticChecks("a")).toEqual([])
+        expect(store().order).toBeUndefined()
+    })
+
+    it("expires each pending guard on its original deadline across other checkouts and reloads", async () => {
+        const {serve, fake} = setup("a")
+        serve()
+        fake.respond("pending")
+        await store().purchase(buy)
+        await vi.advanceTimersByTimeAsync(14 * 60_000)
+        fake.respond("pending")
+        await store().purchase({productId: "frame.orbit", startsNow: true})
+        await settle()
+        const second = store().orderId!
+        stop!()
+        serve(visitFromCosmetics(new URL(origin)))
+        await settle()
+        expect(store().checks).toHaveLength(2)
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(store().checks.map(check => check.orderId)).toEqual([second])
+        await vi.advanceTimersByTimeAsync(14 * 60_000)
+        expect(store().checks).toEqual([])
+        expect(savedCosmeticChecks("a")).toEqual([])
+    })
+
     it("waits for sign-in before checking a return, and treats a paid URL for someone else's order as unconfirmed", async () => {
         const {fake, serve, change} = setup()
         const check = vi.spyOn(fake, "getMyCosmeticOrder")
@@ -163,7 +211,7 @@ describe("the collection feed", () => {
         expect(saved).toMatchObject({accountId: "a", back: {route: "paid"}})
         change()
         expect(visitFromCosmetics(new URL(origin))).toBeUndefined()
-        expect(store().paidReturn).toBeUndefined()
+        expect(store().checks).toEqual([])
         stop!()
         change("b")
         check.mockClear()
@@ -189,7 +237,7 @@ describe("the collection feed", () => {
         await settle()
         expect(store().selectedProductId).toBe("pack.pl")
         expect(store().selectedItemId).toBeUndefined()
-        expect(store().paidReturn).toBe(orderId)
+        expect(store().checks.map(check => check.orderId)).toEqual([orderId])
         expect(checkout).not.toHaveBeenCalled()
     })
 

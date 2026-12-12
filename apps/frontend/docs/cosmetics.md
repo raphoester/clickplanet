@@ -44,18 +44,25 @@ account ID when available. Only a matching return can restore the selection. The
 the product and must contain the saved piece. That order also supplies the set for previews and equipment after
 the sale ends. The tab stores no consent or proof of payment.
 
-The sign-in destination is consumed once. A paid return keeps its lookup through reloads for up to 15 minutes
-from the return, with no extension on reload. While confirmation is outstanding, that checkout cannot be
-resumed. The tab drops the lookup on a change of buyer, an inaccessible or unsuccessful order, or once the
-confirmed set is in inventory. With tab storage unavailable a fresh return URL still starts a buyer-only check,
-but a subsequent reload loses the reference and the original selection.
+The sign-in destination is consumed once. Each paid return blocks resuming that order while confirmation
+is outstanding. A later checkout or cancellation can change the destination without replacing earlier checks.
+For a known buyer the tab keeps up to 16 order IDs and their individual deadlines, up to 15 minutes from each
+return. Reloading does not renew them. The tab drops references on a change of buyer, an inaccessible or
+unsuccessful order, a reversal or delivery of all pieces. With storage unavailable a fresh return URL still
+starts a buyer-only check, but a subsequent reload loses the references and the original selection.
+
+Only buyer reads populate the in-memory receipts in `checks`. A verified payment awaiting delivery stays
+protected during this session even past the tab deadline. On reload, a saved order absent from the pending
+list gets a buyer-only lookup before the collection offers checkout. No saved reference proves payment or
+grants items. A different offer remains purchasable while another order is checked.
 
 `pendingOrders` is the account's outstanding list. `order` is the latest verified lookup for `orderId`. Prefer
-that snapshot over a duplicate in the list. Pending may still have a resumable payment page. Processing means
+that snapshot over a retained receipt, and either over a duplicate in the list. Pending may still have a
+resumable payment page. Processing means
 wait. Either reserves its pieces across bundles. An empty checkout URL starts a check in place. The server
 alone confirms paid, failed, expired or reversed. Check status keeps a paid order on screen until every piece
-appears in `owned`. A paid order waiting for delivery and a failed inventory read both use `retryInventory()`.
-This rereads the collection without starting another payment check.
+appears in `owned`. A paid foreground order waiting for delivery and a failed inventory read both use
+`retryInventory()`. Checking a different order brings its receipt into the foreground.
 
 Checks run one at a time for up to two minutes, backing off on delays or network failure. Show `checking` and
 `orderError` separately. Use `check(orderId)` for a pending order or a manual status check after timeout.

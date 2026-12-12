@@ -3,8 +3,8 @@ import {CosmeticRefusedError} from "../../backends/cosmetics.ts"
 import type {CosmeticOrder} from "../../domain/cosmetics.ts"
 import {shopReturnOf, withoutShopReturn} from "../../domain/shopReturn.ts"
 import {
-    CHECK_FOR_MS, cosmeticReturnOf, forgetCosmeticReturn, rememberCosmeticVisit, visitFromCosmetics, watchCosmeticOrder,
-    withoutCosmeticReturn,
+    CHECK_FOR_MS, cosmeticReturnOf, forgetCosmeticReturn, MAX_COSMETIC_CHECKS, newCosmeticCheck, rememberCosmeticVisit,
+    saveCosmeticChecks, savedCosmeticChecks, visitFromCosmetics, watchCosmeticOrder, withoutCosmeticReturn,
 } from "./cosmeticReturn.ts"
 
 const id = "e1856fcf-a624-4763-b17c-ee36620bafc7"
@@ -77,6 +77,26 @@ describe("cosmetic returns", () => {
         expect(newer).toEqual({back: {route: "paid", orderId: other}})
         forgetCosmeticReturn(id)
         expect(visitFromCosmetics(page(""))).toEqual(newer)
+    })
+
+    it("bounds buyer-only check references, drops expired entries and never accepts stored proof", () => {
+        vi.useFakeTimers()
+        tabStorage()
+        const checks = Array.from({length: MAX_COSMETIC_CHECKS + 2}, (_, n) =>
+            ({...newCosmeticCheck(crypto.randomUUID()), order, n}))
+        saveCosmeticChecks("Mira", checks)
+        const saved = savedCosmeticChecks("Mira")
+        expect(saved).toEqual(checks.slice(2).map(({orderId, until}) => ({orderId, until})))
+        expect(savedCosmeticChecks("Noah")).toEqual([])
+        const key = "clickplanet-cosmetic-checks"
+        expect(window.sessionStorage.getItem(key)).not.toContain("paid")
+        window.sessionStorage.setItem(key, JSON.stringify({accountId: "Mira", checks: [
+            {...saved[0], order}, {...saved[0], orderId: "invalid"}, null,
+            {...saved[1], until: Date.now() + 16 * 60_000},
+        ]}))
+        expect(savedCosmeticChecks("Mira")).toEqual([saved[0]])
+        vi.advanceTimersByTime(15 * 60_000)
+        expect(savedCosmeticChecks("Mira")).toEqual([])
     })
 
     it("checks serially after a network error, stops on a reversal, and gives up on a foreign order", async () => {

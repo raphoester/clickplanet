@@ -21,7 +21,7 @@ type ShopProps = Identity & {backend: CoinsBackend, afterSignIn?: boolean}
 
 function hasCollection(state: CosmeticsStore) {
     return !!(state.entry || state.orderId || state.offers.some(available)
-        || state.owned.length || state.pendingOrders.length)
+        || state.owned.length || state.pendingOrders.length || state.checks.length)
 }
 
 // Keep the ordinary shop intact when the server offers no collection. An existing purchase or a return
@@ -68,7 +68,7 @@ type BodyProps = Identity & {signIn: boolean, onSignIn: (value: boolean) => void
 
 function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
     const state = useCosmetics()
-    const {offers, collection, owned, pendingOrders, order, selectedProductId, selectedItemId, refresh} = state
+    const {offers, collection, owned, pendingOrders, checks, order, selectedProductId, selectedItemId, refresh} = state
     const user = useAccount(account)
     const entry = useShopPanel(panel => panel.entry) ?? "collection"
     const [action, setAction] = useState<"purchase" | "equip">()
@@ -101,11 +101,12 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
     const products = offers.filter(available)
     const profile = user.kind === "ready" ? user : undefined
     const buyer = profile?.me.linked.length
-    const catalogError = state.catalog === "error" && !owned.length && !pendingOrders.length && !order
+    const receipts = checks.flatMap(check => check.order ? [check.order] : [])
+    const catalogError = state.catalog === "error" && !owned.length && !pendingOrders.length && !order && !receipts.length
     const read = catalogError || collection === "error" ? "error" : state.catalog === "loading" ? "loading" : collection
 
     const catalog = products.map(offerOf)
-    const orders = ordersOf(pendingOrders, order, products, state.paidReturn)
+    const orders = ordersOf([...pendingOrders, ...receipts], order, products, checks.map(check => check.orderId))
 
     function productFor(itemId: string) {
         const matches = [...catalog, ...orders.map(o => o.offer)].filter(offer => offer.itemIds.includes(itemId))
@@ -116,8 +117,8 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
         if (catalogError) return refresh()
         if (collection === "error") return state.retryInventory()
         const id = selectedProductId ?? catalog[0]?.productId ?? orders[0]?.offer.productId
-        const known = order?.offer.productId === id ? order : pendingOrders.find(o => o.offer.productId === id)
-        if (known && outstanding(known)) return state.check(known.orderId)
+        const known = order?.offer.productId === id ? order : [...receipts, ...pendingOrders].find(o => o.offer.productId === id)
+        if (known && (outstanding(known) || known.orderId !== order?.orderId)) return state.check(known.orderId)
         // A paid order must keep blocking checkout while its pieces are still on their way.
         if (known?.state === "paid") return state.retryInventory()
         if (known) state.dismissOrder()
