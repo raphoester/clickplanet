@@ -42,10 +42,14 @@ describe("a move before paying for a flag", () => {
 
     it("keeps keyboard focus in the dialog when the focused rules expire", () => {
         useMoveOffer.getState().receive({state: "available", seasonId, tiles: 7, roundEndsAt: now + 1_000})
-        render(<div role="dialog" tabIndex={-1}><ShopMove/></div>)
+        render(<div role="dialog" tabIndex={-1}>
+            <button type="button" tabIndex={-1}>Other tab</button>
+            <button type="button">Flags</button>
+            <ShopMove/>
+        </div>)
         screen.getByText(limit).closest("summary")!.focus()
         act(() => vi.advanceTimersByTime(1_000))
-        expect(document.activeElement).toBe(screen.getByRole("dialog"))
+        expect(document.activeElement).toBe(screen.getByRole("button", {name: "Flags"}))
     })
 
     it("shows the count and seasonal allowance, with the rules behind a single disclosure", () => {

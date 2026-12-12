@@ -28,7 +28,9 @@ function MoveLine({status, now}: {status: MoveStatus, now: number}) {
         const line = details.current
         return () => {
             if (line?.contains(document.activeElement)) {
-                line.closest<HTMLElement>('[role="dialog"]')?.focus({preventScroll: true})
+                const dialog = line.closest<HTMLElement>('[role="dialog"]')
+                const first = dialog?.querySelector<HTMLButtonElement>('button:enabled:not([tabindex="-1"])')
+                first?.focus({preventScroll: true})
             }
         }
     }, [])
