@@ -33,6 +33,9 @@ it.**
   said once its nameplate is read again (see [Nameplates](nameplates.md)).
 - **Its streak and its title are read from the badges store by account id**, not with the name (see
   [Badges](badges.md)). **A guest has neither, nor a colour**: the server gives a guest no badge.
+- **The name wears the same frame as in [chat](chat.md#names)**, even when the player fights for a different
+  country. Leave the flag, crown, title and streak outside the frame so each stays readable on narrow screens.
+  Guests skip the appearance read.
 - **An admin wears a crown**, as the server says (`admin` on the nameplate, the roster line and the card).
 - **A card is read by the line's account id, never by its name**: a name that changed hands would open another
   player's card.

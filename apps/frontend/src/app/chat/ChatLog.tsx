@@ -7,6 +7,7 @@ import AdminCrown from "../components/AdminCrown.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
 import Streak from "../badges/Streak.tsx";
 import WornTitle from "../badges/WornTitle.tsx";
+import SocialName from "../cosmetics/social/SocialName.tsx";
 import {muteLengthOf, MuteUnit} from "../../domain/mute.ts";
 import {medalOf} from "../../domain/roundReveal.ts";
 import {authorOf} from "./chatAuthor.ts";
@@ -78,6 +79,8 @@ export default function ChatLog({onReact, ...props}: ChatLogProps) {
                           words={wordsOfLog()}
                           reported={reported}
                           author={(accountId) => authorOf(plateOf(accountId))}
+                          renderAuthor={({authorAccountId}, name) => plateOf(authorAccountId)?.guest
+                              ? name : <SocialName accountId={authorAccountId} name={name}/>}
                           renderText={message => {
                               const emote = emoteOf(message, plateOf(message.authorAccountId))
                               if (emote) return <ChatEmote accountId={message.authorAccountId} emote={emote}/>

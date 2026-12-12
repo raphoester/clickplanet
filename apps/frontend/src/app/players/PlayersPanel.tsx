@@ -6,6 +6,7 @@ import AdminCrown from "../components/AdminCrown.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
 import Streak from "../badges/Streak.tsx"
 import WornTitle from "../badges/WornTitle.tsx"
+import SocialName from "../cosmetics/social/SocialName.tsx"
 import {truncate} from "../truncate.ts"
 import {usePlayerCard} from "./playerCardStore.ts"
 import {rosterEntries, useRoster} from "./rosterStore.ts"
@@ -55,7 +56,8 @@ function PlayersGroup({title, entries}: PlayersGroupProps) {
                         className="players-entry-name player-name-button"
                         title={entry.name}
                         onClick={() => openPlayer(entry)}>
-                    {truncate(entry.name, NAME_MAX_LENGTH)}
+                    <SocialName accountId={entry.guest ? undefined : entry.accountId}
+                                name={truncate(entry.name, NAME_MAX_LENGTH)}/>
                 </button>
                 {entry.admin && <AdminCrown/>}
                 <WornTitle accountId={entry.accountId} size={18}/>

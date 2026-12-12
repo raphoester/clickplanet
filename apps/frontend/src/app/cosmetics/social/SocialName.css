@@ -1,0 +1,47 @@
+/* Keep the original text baseline and button. Only the name yields to the badges and time. */
+.player-name-button:has(> .social-name) {
+    overflow: visible;
+    padding-block: var(--space-2);
+    margin-block: calc(-1 * var(--space-2));
+}
+
+.social-name {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    padding-inline: var(--space-5);
+    text-align: center;
+}
+
+.social-name > bdi {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.player-name-button:is(:hover, :focus-visible) .social-name > bdi {
+    text-decoration: underline;
+    text-underline-offset: 1px;
+}
+
+/* Keep the 20px clasps 4px clear of the letters. The larger roster type also needs a taller plate. */
+.social-name > .cosmetic-trim {
+    inset: calc(50% - 16px) 0;
+}
+
+.players-entry-name .social-name > .cosmetic-trim {
+    inset-block: calc(50% - 18px);
+}
+
+.social-name .cosmetic-end {
+    inline-size: 20px;
+}
+
+.social-name .cosmetic-finial {
+    inline-size: 32px;
+}
+
+.social-name .cosmetic-rails {
+    inset: var(--space-1) var(--space-4);
+    border-width: 1px;
+}
