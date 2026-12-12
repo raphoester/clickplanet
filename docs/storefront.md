@@ -41,7 +41,19 @@ and commissions a separate review before each release.
 | Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit share one check, including expiry and older orders. |
 | Permanent collection | Shop and client integrated | Seven demo offers. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Live keys rejected. |
 | Wear and discover | Experience, chat and profile owners | Verified player-card try-on, full worn profile, moderated chat fallback, active-tag glint and 50-tag desktop hit bounds. No physical phone performance measurement. |
-| Release review | Independent engineering and design reviewers | Run the final integrated database and client suites, bindings, context map and localization. Review payment terms and rollout gates below. |
+| Release review | Lead and independent engineering and design reviewers | Local candidate verified. Delayed identity, two outstanding orders, guest recovery and account changes covered. Provider verification and owner approvals remain open. |
+
+### Verification of the local candidate
+
+The full game suite passed 5,003 tests, the operator suite passed 723 and the API suite passed 1,384 packages.
+Builds and lint passed. The generated API bindings and context map match the sources. The migration ordering,
+dead-code and cycle checks passed. The shared UI changes also passed Country Clicker’s frontend and backend
+checks. All 18 translations are current with English. The integrated checks were run separately after local
+commit hooks timed out under concurrent load. These checks used local databases and simulated provider responses.
+
+The design review covered desktop, portrait down to 320 × 568, landscape, Arabic and reduced-motion styles.
+The map check compared plain and decorated tags at the same positions and camera motion. All 50 hit boxes and
+fade states matched. The test did not simulate a slow phone CPU. Treat the results as desktop evidence only.
 
 ## How we will judge it
 
@@ -81,7 +93,8 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
 1. **Local candidate.** Test the [store](../apps/frontend/docs/storefront.md) and [collection](../apps/frontend/docs/cosmetics.md)
    using simulated orders. Check the [operator report](../apps/backoffice/docs/commerce.md) against known fixtures.
    The [art guide](../apps/frontend/docs/cosmetic-art.md) and [catalog](../apps/backend/docs/cosmetics.md)
-   define the item names and sale configuration. Rerun central checks after integration.
+   define the item names and sale configuration. Test two unfinished orders on the same account. Return from
+   the first, cancel the second, reload before the profile arrives and confirm the first cannot be paid twice.
 2. **First deployment, pending approval.** Keep paid cosmetics off. Verify current webhook subscriptions, privacy,
    consent, payment recovery and checkout expiry in an isolated provider test environment first. Pause new writes
    and [drain outstanding flag grants](../apps/backend/docs/shop.md#resuming-a-flag-checkout), including failed
