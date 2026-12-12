@@ -36,6 +36,8 @@ func (l Log) Execute(ctx context.Context, notice notices.Notice) error {
 	case notices.Renewal:
 		attributes = append(attributes, slog.String("renewal", notice.Renewal.ID.String()),
 			slog.String("state", string(notice.Renewal.State)), slog.Time("period_ends_at", notice.Renewal.PeriodEndsAt))
+	case notices.Failed, notices.Expired:
+		attributes = append(attributes, slog.String("session", notice.Session.String()))
 	case notices.Ignored:
 		attributes = append(attributes, slog.String("why", notice.Why))
 	}

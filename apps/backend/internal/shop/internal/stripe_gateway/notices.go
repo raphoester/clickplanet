@@ -9,6 +9,7 @@ import (
 	"github.com/stripe/stripe-go/v87"
 	"github.com/stripe/stripe-go/v87/webhook"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
@@ -71,6 +72,10 @@ func readOf(kind stripe.EventType) (read, bool) {
 	switch kind {
 	case stripe.EventTypeCheckoutSessionCompleted, stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded:
 		return session, true
+	case stripe.EventTypeCheckoutSessionAsyncPaymentFailed:
+		return ended(notices.Failed), true
+	case stripe.EventTypeCheckoutSessionExpired:
+		return ended(notices.Expired), true
 	case stripe.EventTypeInvoicePaid:
 		return invoice, true
 	case stripe.EventTypeChargeRefunded:
@@ -118,9 +123,31 @@ func session(notice *notices.Notice, raw json.RawMessage) error {
 	}
 	notice.Kind, notice.Payment = notices.Paid, payments.Charged{
 		ID: id, Order: order, Intent: intent, Amount: session.AmountTotal, Currency: string(session.Currency),
-		At: notice.At, Source: orders.SourceOf(session.Metadata),
+		At: notice.At, Source: orders.SourceOf(session.Metadata), Checkout: orders.CheckoutOf(session.Metadata),
 	}
 	return nil
+}
+
+func ended(kind notices.Kind) read {
+	return func(notice *notices.Notice, raw json.RawMessage) error {
+		var session stripe.CheckoutSession
+		if err := json.Unmarshal(raw, &session); err != nil {
+			return fmt.Errorf("failed to read the session: %w", err)
+		}
+		id := orders.CheckoutOf(session.Metadata)
+		if id == "" {
+			return orders.ErrNotOurs
+		}
+		if _, err := orders.FromMetadata(session.Metadata); err != nil {
+			return err //nolint:wrapcheck // the order names it.
+		}
+		sessionID, err := checkouts.ParseSessionID(session.ID)
+		if err != nil {
+			return err //nolint:wrapcheck // the parse names it.
+		}
+		notice.Kind, notice.Session, notice.Checkout = kind, sessionID, id
+		return nil
+	}
 }
 
 // A month or a year paid: its first invoice, and each renewal.
@@ -153,6 +180,7 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	// The first invoice pays the page the buyer opened; a renewal pays for none, so the funnel counts a page once.
 	if invoice.BillingReason == stripe.InvoiceBillingReasonSubscriptionCreate {
 		notice.Payment.Source = orders.SourceOf(invoice.Parent.SubscriptionDetails.Metadata)
+		notice.Payment.Checkout = orders.CheckoutOf(invoice.Parent.SubscriptionDetails.Metadata)
 	}
 	return nil
 }

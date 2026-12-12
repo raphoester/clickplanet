@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 )
 
 var ErrInvalidCheckout = errors.New("not a Checkout Session of Stripe's")
@@ -37,14 +38,21 @@ type Page struct {
 
 // Checkout is a page opened for a target, tagged with where its buyer came from.
 type Checkout struct {
+	id       orders.CheckoutID
+	buyer    orders.AccountID
+	plan     plans.Plan
 	session  SessionID
 	target   orders.Target
 	source   orders.Source
 	openedAt time.Time
 }
 
-func Opened(page Page, target orders.Target, source orders.Source, at time.Time) Checkout {
-	return Checkout{session: page.Session, target: target, source: source, openedAt: at}
+func Opened(page Page, order orders.Order) Checkout {
+	kept := order.TakeSnapshot()
+	return Checkout{
+		id: order.Checkout(), buyer: kept.Buyer, plan: kept.Plan, session: page.Session,
+		target: kept.Target, source: order.Source(), openedAt: kept.AgreedAt,
+	}
 }
 
 // Stripe closes a Checkout Session's page after a day.
@@ -56,10 +64,13 @@ func (c Checkout) Expirable(now time.Time) (SessionID, bool) {
 }
 
 func (c Checkout) TakeSnapshot() Snapshot {
-	return Snapshot{Session: c.session, Target: c.target, Source: c.source, OpenedAt: c.openedAt}
+	return Snapshot{ID: c.id, Buyer: c.buyer, Plan: c.plan, Session: c.session, Target: c.target, Source: c.source, OpenedAt: c.openedAt}
 }
 
 type Snapshot struct {
+	ID      orders.CheckoutID
+	Buyer   orders.AccountID
+	Plan    plans.Plan
 	Session SessionID
 	Target  orders.Target
 	// None for a page the buyer opened with no source.
@@ -74,5 +85,5 @@ func (s Snapshot) Restore() (Checkout, error) {
 	if _, err := orders.ParseSource(s.Source.String()); err != nil {
 		return Checkout{}, fmt.Errorf("the checkout %s: %w", s.Session, err)
 	}
-	return Checkout{session: s.Session, target: s.Target, source: s.Source, openedAt: s.OpenedAt}, nil
+	return Checkout{id: s.ID, buyer: s.Buyer, plan: s.Plan, session: s.Session, target: s.Target, source: s.Source, openedAt: s.OpenedAt}, nil
 }

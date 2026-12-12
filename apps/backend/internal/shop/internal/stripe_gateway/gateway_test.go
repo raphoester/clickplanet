@@ -98,14 +98,19 @@ func fullPrice(price plans.Price) plans.Offer {
 func TestAWeekIsSoldOnStripesPageUnderManagedPayments(t *testing.T) {
 	gate, fake := gateway(t, `{"id":"cs_1","object":"checkout.session","url":"https://checkout.stripe.com/c/pay/cs_1"}`)
 
-	page, err := gate.Checkout(t.Context(), order(t, plans.Week), fullPrice(week))
+	placed := order(t, plans.Week)
+	page, err := gate.Checkout(t.Context(), placed, fullPrice(week))
 	require.NoError(t, err)
 
 	assert.Equal(t, checkouts.Page{Session: "cs_1", URL: "https://checkout.stripe.com/c/pay/cs_1"}, page)
 	sent := fake.last()
 	assert.Equal(t, http.MethodPost, sent.method)
 	assert.Equal(t, "/v1/checkout/sessions", sent.path)
+	ref := string(placed.Checkout())
+	require.NotEmpty(t, orders.ParseCheckoutID(ref))
 	for key, value := range map[string]string{
+		"metadata[checkout_id]":                      ref,
+		"payment_intent_data[metadata][checkout_id]": ref,
 		"mode":                                      "payment",
 		"managed_payments[enabled]":                 "true",
 		"line_items[0][price]":                      "price_week",
@@ -116,8 +121,8 @@ func TestAWeekIsSoldOnStripesPageUnderManagedPayments(t *testing.T) {
 		"metadata[plan]":                            "week",
 		"metadata[starts_now_agreed_at]":            "2026-11-24T09:00:00Z",
 		"payment_intent_data[metadata][account_id]": account,
-		"success_url":                               "https://clickplanet.lol/play?shop=paid",
-		"cancel_url":                                "https://clickplanet.lol/play?shop=cancelled",
+		"success_url":                               "https://clickplanet.lol/play?checkout=" + ref + "&shop=paid",
+		"cancel_url":                                "https://clickplanet.lol/play?checkout=" + ref + "&shop=cancelled",
 	} {
 		assert.Equal(t, value, sent.form.Get(key), key)
 	}
@@ -151,6 +156,10 @@ func TestAMonthIsSoldAsASubscriptionThatCarriesItsOrder(t *testing.T) {
 
 	sent := fake.last()
 	assert.Equal(t, "subscription", sent.form.Get("mode"))
+	ref := sent.form.Get("subscription_data[metadata][checkout_id]")
+	require.NotEmpty(t, orders.ParseCheckoutID(ref))
+	assert.Equal(t, ref, sent.form.Get("metadata[checkout_id]"))
+	assert.Contains(t, sent.form.Get("success_url"), "checkout="+ref)
 	assert.Equal(t, "true", sent.form.Get("managed_payments[enabled]"))
 	assert.Equal(t, "month", sent.form.Get("subscription_data[metadata][plan]"))
 	assert.Equal(t, submission, sent.form.Get("subscription_data[metadata][submission_id]"))
@@ -181,6 +190,10 @@ func TestASalesCouponIsTakenOffAMonthsFirstInvoice(t *testing.T) {
 
 	sent := fake.last()
 	assert.Equal(t, "subscription", sent.form.Get("mode"))
+	ref := sent.form.Get("subscription_data[metadata][checkout_id]")
+	require.NotEmpty(t, orders.ParseCheckoutID(ref))
+	assert.Equal(t, ref, sent.form.Get("metadata[checkout_id]"))
+	assert.Contains(t, sent.form.Get("success_url"), "checkout="+ref)
 	assert.Equal(t, "BLACKFRIDAY2026", sent.form.Get("discounts[0][coupon]"))
 	assert.False(t, sent.form.Has("subscription_data[coupon]"), "the coupon's duration says which invoices it takes")
 }

@@ -380,6 +380,10 @@ What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Strip
    signing secret is `STRIPE_WEBHOOK_SECRET`.
 6. **Check**: Stripe's "Send test event" answers 200, and journald shows `Stripe event heard`.
 
+**Optional expiry reporting** requires `checkout.session.expired` on the webhook above. The checkout return feature
+does not change live webhook settings. Until the owner approves enabling this event, an abandoned checkout can stay
+pending. A return to the game or elapsed time alone cannot establish that the session expired.
+
 **A sale** is a Stripe coupon (percent off, duration once, redeemable until the sale's end, limited to the three
 products, in test and live mode), then `shop.stripe.sale` in `backend.yaml` with the same percent. The server's clock
 starts and ends it, with no deploy.

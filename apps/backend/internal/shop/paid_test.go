@@ -152,6 +152,7 @@ func TestStripesEventsReachTheFlagsModuleAsCallsOnceAndARefusalIsRefunded(t *tes
 			pay_usecase.New(db, inbox, paid, intents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
 			hear_renewal_usecase.New(db, inbox, renewed),
+			inbox,
 		), 1<<20)
 
 	now := time.Now()
@@ -249,6 +250,7 @@ func TestAFlagRejectedAfterItsPaymentIsRefundedAndItsRenewalCancelled(t *testing
 			pay_usecase.New(db, inbox, paid, intents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
 			hear_renewal_usecase.New(db, inbox, renewed),
+			inbox,
 		), 1<<20)
 
 	now := time.Now()

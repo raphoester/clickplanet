@@ -38,6 +38,9 @@ const (
 	// ShopServiceCreateCheckoutProcedure is the fully-qualified name of the ShopService's
 	// CreateCheckout RPC.
 	ShopServiceCreateCheckoutProcedure = "/shop.v1.ShopService/CreateCheckout"
+	// ShopServiceGetMyCheckoutProcedure is the fully-qualified name of the ShopService's GetMyCheckout
+	// RPC.
+	ShopServiceGetMyCheckoutProcedure = "/shop.v1.ShopService/GetMyCheckout"
 	// ShopServiceListMyRenewalsProcedure is the fully-qualified name of the ShopService's
 	// ListMyRenewals RPC.
 	ShopServiceListMyRenewalsProcedure = "/shop.v1.ShopService/ListMyRenewals"
@@ -56,6 +59,9 @@ type ShopServiceClient interface {
 	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
 	// for a source of another shape.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
+	// The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
+	// reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
+	GetMyCheckout(context.Context, *connect.Request[v1.GetMyCheckoutRequest]) (*connect.Response[v1.GetMyCheckoutResponse], error)
 	// The caller's plans that renew, each until the end of its period paid. None for a guest.
 	ListMyRenewals(context.Context, *connect.Request[v1.ListMyRenewalsRequest]) (*connect.Response[v1.ListMyRenewalsResponse], error)
 	// Stops a renewal of the caller's at the end of the period paid: the time paid stays. NotFound for no renewal of the
@@ -87,6 +93,12 @@ func NewShopServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(shopServiceMethods.ByName("CreateCheckout")),
 			connect.WithClientOptions(opts...),
 		),
+		getMyCheckout: connect.NewClient[v1.GetMyCheckoutRequest, v1.GetMyCheckoutResponse](
+			httpClient,
+			baseURL+ShopServiceGetMyCheckoutProcedure,
+			connect.WithSchema(shopServiceMethods.ByName("GetMyCheckout")),
+			connect.WithClientOptions(opts...),
+		),
 		listMyRenewals: connect.NewClient[v1.ListMyRenewalsRequest, v1.ListMyRenewalsResponse](
 			httpClient,
 			baseURL+ShopServiceListMyRenewalsProcedure,
@@ -106,6 +118,7 @@ func NewShopServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 type shopServiceClient struct {
 	listPlans      *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
 	createCheckout *connect.Client[v1.CreateCheckoutRequest, v1.CreateCheckoutResponse]
+	getMyCheckout  *connect.Client[v1.GetMyCheckoutRequest, v1.GetMyCheckoutResponse]
 	listMyRenewals *connect.Client[v1.ListMyRenewalsRequest, v1.ListMyRenewalsResponse]
 	stopRenewal    *connect.Client[v1.StopRenewalRequest, v1.StopRenewalResponse]
 }
@@ -118,6 +131,11 @@ func (c *shopServiceClient) ListPlans(ctx context.Context, req *connect.Request[
 // CreateCheckout calls shop.v1.ShopService.CreateCheckout.
 func (c *shopServiceClient) CreateCheckout(ctx context.Context, req *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error) {
 	return c.createCheckout.CallUnary(ctx, req)
+}
+
+// GetMyCheckout calls shop.v1.ShopService.GetMyCheckout.
+func (c *shopServiceClient) GetMyCheckout(ctx context.Context, req *connect.Request[v1.GetMyCheckoutRequest]) (*connect.Response[v1.GetMyCheckoutResponse], error) {
+	return c.getMyCheckout.CallUnary(ctx, req)
 }
 
 // ListMyRenewals calls shop.v1.ShopService.ListMyRenewals.
@@ -141,6 +159,9 @@ type ShopServiceHandler interface {
 	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
 	// for a source of another shape.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
+	// The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
+	// reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
+	GetMyCheckout(context.Context, *connect.Request[v1.GetMyCheckoutRequest]) (*connect.Response[v1.GetMyCheckoutResponse], error)
 	// The caller's plans that renew, each until the end of its period paid. None for a guest.
 	ListMyRenewals(context.Context, *connect.Request[v1.ListMyRenewalsRequest]) (*connect.Response[v1.ListMyRenewalsResponse], error)
 	// Stops a renewal of the caller's at the end of the period paid: the time paid stays. NotFound for no renewal of the
@@ -168,6 +189,12 @@ func NewShopServiceHandler(svc ShopServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(shopServiceMethods.ByName("CreateCheckout")),
 		connect.WithHandlerOptions(opts...),
 	)
+	shopServiceGetMyCheckoutHandler := connect.NewUnaryHandler(
+		ShopServiceGetMyCheckoutProcedure,
+		svc.GetMyCheckout,
+		connect.WithSchema(shopServiceMethods.ByName("GetMyCheckout")),
+		connect.WithHandlerOptions(opts...),
+	)
 	shopServiceListMyRenewalsHandler := connect.NewUnaryHandler(
 		ShopServiceListMyRenewalsProcedure,
 		svc.ListMyRenewals,
@@ -186,6 +213,8 @@ func NewShopServiceHandler(svc ShopServiceHandler, opts ...connect.HandlerOption
 			shopServiceListPlansHandler.ServeHTTP(w, r)
 		case ShopServiceCreateCheckoutProcedure:
 			shopServiceCreateCheckoutHandler.ServeHTTP(w, r)
+		case ShopServiceGetMyCheckoutProcedure:
+			shopServiceGetMyCheckoutHandler.ServeHTTP(w, r)
 		case ShopServiceListMyRenewalsProcedure:
 			shopServiceListMyRenewalsHandler.ServeHTTP(w, r)
 		case ShopServiceStopRenewalProcedure:
@@ -205,6 +234,10 @@ func (UnimplementedShopServiceHandler) ListPlans(context.Context, *connect.Reque
 
 func (UnimplementedShopServiceHandler) CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.ShopService.CreateCheckout is not implemented"))
+}
+
+func (UnimplementedShopServiceHandler) GetMyCheckout(context.Context, *connect.Request[v1.GetMyCheckoutRequest]) (*connect.Response[v1.GetMyCheckoutResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.ShopService.GetMyCheckout is not implemented"))
 }
 
 func (UnimplementedShopServiceHandler) ListMyRenewals(context.Context, *connect.Request[v1.ListMyRenewalsRequest]) (*connect.Response[v1.ListMyRenewalsResponse], error) {

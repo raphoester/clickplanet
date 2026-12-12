@@ -19,6 +19,10 @@ service ShopService {
   // for a source of another shape.
   rpc CreateCheckout(CreateCheckoutRequest) returns (CreateCheckoutResponse);
 
+  // The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
+  // reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
+  rpc GetMyCheckout(GetMyCheckoutRequest) returns (GetMyCheckoutResponse);
+
   // The caller's plans that renew, each until the end of its period paid. None for a guest.
   rpc ListMyRenewals(ListMyRenewalsRequest) returns (ListMyRenewalsResponse);
 
@@ -83,6 +87,36 @@ message CreateCheckoutRequest {
 message CreateCheckoutResponse {
   // Stripe's page.
   string url = 1;
+}
+
+message GetMyCheckoutRequest {
+  // The opaque checkout reference on the return to the game. Neither a receipt nor permission to read one.
+  string checkout_id = 1;
+}
+
+message GetMyCheckoutResponse {
+  CheckoutState state = 1;
+  Plan plan = 2;
+  oneof target {
+    string submission_id = 3;
+    string flag = 4;
+  }
+}
+
+enum CheckoutState {
+  CHECKOUT_STATE_UNSPECIFIED = 0;
+  // No confirmed outcome yet. Leaving Stripe's page does not end a checkout.
+  CHECKOUT_STATE_PENDING = 1;
+  // The one-time payment or the subscription's first invoice was paid. Approval and delivery can still be pending.
+  CHECKOUT_STATE_PAID = 2;
+  // A full refund or a lost dispute.
+  CHECKOUT_STATE_REVERSED = 3;
+  // Stripe reported a failed delayed payment.
+  CHECKOUT_STATE_FAILED = 4;
+  // Stripe confirmed the session expired.
+  CHECKOUT_STATE_EXPIRED = 5;
+  // The flags module refused the payment. No full refund confirmed yet.
+  CHECKOUT_STATE_REFUND_PENDING = 6;
 }
 
 message ListMyRenewalsRequest {}

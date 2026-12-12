@@ -97,7 +97,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to make the checkout: %w", err)
 	}
-	if err := u.stores.Checkouts.Save(ctx, checkouts.Opened(page, in.Target, source, now)); err != nil {
+	if err := u.stores.Checkouts.Save(ctx, checkouts.Opened(page, order)); err != nil {
 		return "", fmt.Errorf("failed to keep the checkout: %w", err)
 	}
 	return page.URL, nil

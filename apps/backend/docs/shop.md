@@ -68,6 +68,27 @@ with "failed to refund a rejected flag" in the log: then the operator refunds by
   refuses an order without it, and its `starts_now_agreed_at` goes to Stripe with the payment.
 - **What the shop never sold is not its business** (`ErrNotOurs`): the Stripe account sells other things.
 
+## Confirming a checkout
+
+**Only the shop confirms payment.** Both returns carry an opaque `checkout` UUID alongside the existing `shop`
+navigation hint. A cancellation can leave a session open, and Stripe can send a buyer back before a bank payment
+settles. A legacy return with no reference has no verifiable receipt.
+
+- **A reference belongs to one checkout.** The server creates it before contacting Stripe and sends it in the order
+  metadata. The first invoice of a subscription carries that metadata but has no Checkout Session id. A later
+  renewal pays a new period and cannot confirm the first invoice.
+- **`GetMyCheckout` is private to the linked buyer.** Unknown, malformed and other accounts' references all answer
+  `NotFound`. The query matches the recorded account, plan, target and reference. A week must also match the exact
+  Stripe session. The records join at read time so a webhook that arrives before the checkout is saved still counts.
+  Checking the status never calls Stripe.
+- **Paid confirms a charge only.** The flags module decides review and access. A refusal awaiting refund has its own
+  state. A full refund or lost dispute reads as reversed. Payment records take precedence over a delayed failure or
+  expiry notice. Only Stripe's signed events can confirm failure or expiry. Expiry depends on the operator enabling
+  [the optional event](../../../deploy/vps/README.md#the-shop). With no confirmed outcome the checkout stays pending.
+- **A reversal can arrive before the payment.** An advisory lock serializes both transactions by PaymentIntent.
+  The inbox keeps a digest of an unmatched intent since the same Stripe account handles other sales. If the payment
+  follows, the shop records it as reversed and never requests a grant.
+
 ## A sale
 
 **A sale takes a Stripe coupon off every plan's first payment, from one moment until another** (`shop.stripe.sale`: the

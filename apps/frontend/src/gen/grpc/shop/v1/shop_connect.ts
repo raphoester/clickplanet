@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateCheckoutRequest, CreateCheckoutResponse, ListMyRenewalsRequest, ListMyRenewalsResponse, ListPlansRequest, ListPlansResponse, StopRenewalRequest, StopRenewalResponse } from "./shop_pb.js";
+import { CreateCheckoutRequest, CreateCheckoutResponse, GetMyCheckoutRequest, GetMyCheckoutResponse, ListMyRenewalsRequest, ListMyRenewalsResponse, ListPlansRequest, ListPlansResponse, StopRenewalRequest, StopRenewalResponse } from "./shop_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -40,6 +40,18 @@ export const ShopService = {
       name: "CreateCheckout",
       I: CreateCheckoutRequest,
       O: CreateCheckoutResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
+     * reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
+     *
+     * @generated from rpc shop.v1.ShopService.GetMyCheckout
+     */
+    getMyCheckout: {
+      name: "GetMyCheckout",
+      I: GetMyCheckoutRequest,
+      O: GetMyCheckoutResponse,
       kind: MethodKind.Unary,
     },
     /**

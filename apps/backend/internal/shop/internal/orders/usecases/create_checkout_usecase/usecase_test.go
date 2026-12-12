@@ -112,7 +112,12 @@ func TestTheFounderGetsStripesPageForItsOrder(t *testing.T) {
 	kept, err := opened.OfTarget(t.Context(), target(t))
 	require.NoError(t, err)
 	require.Len(t, kept, 1, "kept, so a rejection closes the page")
-	assert.Equal(t, checkouts.Snapshot{Session: "cs_1", Target: target(t), OpenedAt: now}, kept[0].TakeSnapshot())
+	saved := kept[0].TakeSnapshot()
+	require.NotEmpty(t, saved.ID)
+	assert.Equal(t, checkouts.Snapshot{
+		ID: saved.ID, Buyer: buyer, Plan: plans.Month, Session: "cs_1",
+		Target: target(t), OpenedAt: now,
+	}, saved)
 }
 
 const mail = "mail:e1856fcf-a624-4763-b17c-ee36620bafc7"

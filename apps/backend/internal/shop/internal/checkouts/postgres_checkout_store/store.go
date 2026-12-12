@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 )
 
 func New(db cppg.Conn) *Store {
@@ -24,10 +27,11 @@ func (s *Store) Save(ctx context.Context, checkout checkouts.Checkout) error {
 	kept := checkout.TakeSnapshot()
 	kind, target := kept.Target.Kept()
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
-		INSERT INTO checkouts (session_id, target_kind, target, source, opened_at)
-		VALUES ($1, $2::target_kind, $3, NULLIF($4, ''), $5)
+		INSERT INTO checkouts (session_id, target_kind, target, source, opened_at, checkout_id, account_id, plan)
+		VALUES ($1, $2::target_kind, $3, NULLIF($4, ''), $5, NULLIF($6, '')::uuid, $7, NULLIF($8, '')::plan)
 		ON CONFLICT (session_id) DO NOTHING
-	`, kept.Session.String(), string(kind), target, kept.Source.String(), kept.OpenedAt.UTC()); err != nil {
+	`, kept.Session.String(), string(kind), target, kept.Source.String(), kept.OpenedAt.UTC(),
+		string(kept.ID), uuid.NullUUID{UUID: uuid.UUID(kept.Buyer), Valid: kept.ID != ""}, string(kept.Plan)); err != nil {
 		return fmt.Errorf("failed to keep the checkout %s: %w", kept.Session, err)
 	}
 	return nil
@@ -36,7 +40,8 @@ func (s *Store) Save(ctx context.Context, checkout checkouts.Checkout) error {
 func (s *Store) OfTarget(ctx context.Context, target orders.Target) ([]checkouts.Checkout, error) {
 	kind, id := target.Kept()
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
-		SELECT session_id, COALESCE(source, ''), opened_at FROM checkouts
+		SELECT session_id, COALESCE(source, ''), opened_at, COALESCE(checkout_id::text, ''),
+			account_id, COALESCE(plan::text, '') FROM checkouts
 		WHERE target_kind = $1::target_kind AND target = $2
 		ORDER BY opened_at, session_id
 	`, string(kind), id)
@@ -46,10 +51,15 @@ func (s *Store) OfTarget(ctx context.Context, target orders.Target) ([]checkouts
 	var opened []checkouts.Checkout
 	for rows.Next() {
 		kept := checkouts.Snapshot{Target: target}
-		var session, source string
-		if err := rows.Scan(&session, &source, &kept.OpenedAt); err != nil {
+		var session, source, ref, plan string
+		var buyer uuid.NullUUID
+		if err := rows.Scan(&session, &source, &kept.OpenedAt, &ref, &buyer, &plan); err != nil {
 			_ = rows.Close()
 			return nil, fmt.Errorf("failed to read a checkout of %s: %w", id, err)
+		}
+		if ref != "" {
+			kept.ID, kept.Plan = orders.CheckoutID(ref), plans.Plan(plan)
+			kept.Buyer = orders.AccountID(buyer.UUID)
 		}
 		kept.Session, kept.Source, kept.OpenedAt = checkouts.SessionID(session), orders.Source(source), kept.OpenedAt.UTC()
 		checkout, err := kept.Restore()

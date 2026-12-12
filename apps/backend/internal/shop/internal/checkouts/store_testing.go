@@ -5,6 +5,7 @@ package checkouts
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 )
@@ -42,4 +43,9 @@ func (m *MemoryStore) OfTarget(_ context.Context, target orders.Target) ([]Check
 		opened = append(opened, checkout)
 	}
 	return opened, nil
+}
+
+// Legacy is a page opened before the shop kept references.
+func Legacy(page Page, target orders.Target, source orders.Source, at time.Time) Checkout {
+	return Checkout{session: page.Session, target: target, source: source, openedAt: at}
 }

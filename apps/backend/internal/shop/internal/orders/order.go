@@ -128,9 +128,10 @@ func (s Source) String() string {
 
 // Order is what a buyer asked for on the page: a plan, for a submission or a flag of its own.
 type Order struct {
-	buyer  AccountID
-	plan   plans.Plan
-	target Target
+	checkout CheckoutID
+	buyer    AccountID
+	plan     plans.Plan
+	target   Target
 	// When the buyer asked for the flag to start at once: Stripe keeps it with the payment.
 	agreedAt time.Time
 	source   Source
@@ -142,7 +143,9 @@ func Place(buyer AccountID, plan plans.Plan, target Target, startsNow bool, sour
 	if !startsNow {
 		return Order{}, ErrNoAgreement
 	}
-	return Order{buyer: buyer, plan: plan, target: target, agreedAt: at, source: source}, nil
+	return Order{
+		checkout: CheckoutID(uuid.NewString()), buyer: buyer, plan: plan, target: target, agreedAt: at, source: source,
+	}, nil
 }
 
 // Source is where its buyer came from, none for an order the page tagged with none.
@@ -150,7 +153,26 @@ func (o Order) Source() Source {
 	return o.source
 }
 
+// CheckoutID links one page to its initial payment, including an invoice which lacks a session id.
+type CheckoutID string
+
+func ParseCheckoutID(s string) CheckoutID {
+	id, err := uuid.Parse(s)
+	if err != nil || id == uuid.Nil || id.String() != s {
+		return ""
+	}
+	return CheckoutID(s)
+}
+
+func (o Order) Checkout() CheckoutID { return o.checkout }
+
+// CheckoutOf leaves an older order or an unreadable reference unlinked without holding up delivery.
+func CheckoutOf(metadata map[string]string) CheckoutID {
+	return ParseCheckoutID(metadata[checkoutKey])
+}
+
 const (
+	checkoutKey   = "checkout_id"
 	accountKey    = "account_id"
 	submissionKey = "submission_id"
 	flagKey       = "flag"
@@ -163,7 +185,8 @@ const (
 // each payment it tells names the order by it, and the source it came from.
 func (o Order) Metadata() map[string]string {
 	metadata := map[string]string{
-		accountKey: o.buyer.String(), planKey: string(o.plan), agreedKey: o.agreedAt.UTC().Format(time.RFC3339),
+		checkoutKey: string(o.checkout), accountKey: o.buyer.String(), planKey: string(o.plan),
+		agreedKey: o.agreedAt.UTC().Format(time.RFC3339),
 	}
 	if o.target.submission != "" {
 		metadata[submissionKey] = o.target.submission

@@ -36,9 +36,12 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		if err != nil || !fresh {
 			return err //nolint:wrapcheck // the inbox named it.
 		}
+		if _, err := u.inbox.LockIntent(ctx, in.Intent); err != nil {
+			return fmt.Errorf("failed to lock the intent: %w", err)
+		}
 		payment, err := u.store.OfIntent(ctx, in.Intent)
 		if errors.Is(err, payments.ErrUnknownPayment) {
-			return nil
+			return u.inbox.RememberReversal(ctx, in.Event, in.Intent) //nolint:wrapcheck // the inbox names it.
 		}
 		if err != nil {
 			return fmt.Errorf("failed to read the payment: %w", err)

@@ -45,6 +45,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_payables"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler/checkout_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_sale_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_source_funnel_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_source_funnel_handler/funnel_query"
@@ -169,6 +171,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 					clock, catalog, rpc_payables.New(flags),
 					create_checkout_usecase.Stores{Renewals: renewed, Checkouts: opened}, stripeAPI,
 				)),
+				GetMyCheckoutHandler:  get_my_checkout_handler.New(checkout_query.NewPostgresQuery(db)),
 				ListMyRenewalsHandler: list_my_renewals_handler.New(renewals_query.NewPostgresQuery(db)),
 				StopRenewalHandler:    stop_renewal_handler.New(stop_renewal_usecase.New(clock, renewed, stripeAPI)),
 			}, options...)
@@ -193,6 +196,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			pay_usecase.New(db, inbox, paid, stripeAPI, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
 			hear_renewal_usecase.New(db, inbox, renewed),
+			inbox,
 		), props.Logger)
 		if err := props.AdminHTTP.Handle("POST "+receive_notice_handler.Path, receive_notice_handler.New(
 			stripe_gateway.NewReader(config.Stripe.WebhookSecret), receive, maxNoticeBytes,
@@ -220,7 +224,7 @@ type StripeConfig struct {
 	SecretKey string
 	// The webhook endpoint's signing secret (whsec_).
 	WebhookSecret string
-	// The game's page Stripe sends the buyer back to, with ?shop=paid or ?shop=cancelled.
+	// The game's page Stripe sends the buyer back to, with a navigation hint and the checkout reference.
 	ReturnURL string
 	Plans     PlansConfig
 	// None: no sale.

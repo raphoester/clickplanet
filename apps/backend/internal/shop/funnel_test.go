@@ -50,6 +50,7 @@ func funnelEndpoint(db *cppg.Postgres) http.Handler {
 			pay_usecase.New(db, inbox, paid, invoiceIntents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
 			hear_renewal_usecase.New(db, inbox, postgres_renewal_store.New(db)),
+			inbox,
 		), 1<<20)
 }
 
@@ -105,9 +106,9 @@ func TestAPagePaidCountsOnceWhateverOrderStripesEventsComeIn(t *testing.T) {
 			target, err := orders.ParseTarget(submission, "")
 			require.NoError(t, err)
 			opened := postgres_checkout_store.New(db)
-			require.NoError(t, opened.Save(t.Context(), checkouts.Opened(checkouts.Page{Session: "cs_week"}, target, week,
+			require.NoError(t, opened.Save(t.Context(), checkouts.Legacy(checkouts.Page{Session: "cs_week"}, target, week,
 				time.Now())))
-			require.NoError(t, opened.Save(t.Context(), checkouts.Opened(checkouts.Page{Session: "cs_month"}, target, month,
+			require.NoError(t, opened.Save(t.Context(), checkouts.Legacy(checkouts.Page{Session: "cs_month"}, target, month,
 				time.Now())))
 			endpoint := funnelEndpoint(db)
 

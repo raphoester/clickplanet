@@ -46,8 +46,8 @@ func (g Gateway) Checkout(ctx context.Context, order orders.Order, offer plans.O
 		ManagedPayments:   &stripe.CheckoutSessionCreateManagedPaymentsParams{Enabled: stripe.Bool(true)},
 		ClientReferenceID: stripe.String(kept.Buyer.String()),
 		Metadata:          metadata,
-		SuccessURL:        stripe.String(g.back(paidQuery)),
-		CancelURL:         stripe.String(g.back(cancelledQuery)),
+		SuccessURL:        stripe.String(g.back(paidQuery, order.Checkout())),
+		CancelURL:         stripe.String(g.back(cancelledQuery, order.Checkout())),
 	}
 	for _, coupon := range offer.Coupons {
 		params.Discounts = append(params.Discounts, &stripe.CheckoutSessionCreateDiscountParams{
@@ -86,10 +86,11 @@ func (g Gateway) Expire(ctx context.Context, id checkouts.SessionID) error {
 	return nil
 }
 
-func (g Gateway) back(outcome string) string {
+func (g Gateway) back(outcome string, id orders.CheckoutID) string {
 	back := *g.returnURL
 	query := back.Query()
 	query.Set("shop", outcome)
+	query.Set("checkout", string(id))
 	back.RawQuery = query.Encode()
 	return back.String()
 }

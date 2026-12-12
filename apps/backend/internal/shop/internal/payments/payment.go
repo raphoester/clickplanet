@@ -67,6 +67,7 @@ const (
 
 // Payment is money Stripe took for an order, from its payment to a refund or a dispute lost.
 type Payment struct {
+	checkout orders.CheckoutID
 	id       PaymentID
 	order    orders.Snapshot
 	intent   IntentID
@@ -81,6 +82,7 @@ type Payment struct {
 
 // Charged is what Stripe tells of a payment: its order, its intent, and how much it took.
 type Charged struct {
+	Checkout orders.CheckoutID
 	ID       PaymentID
 	Order    orders.Snapshot
 	Intent   IntentID
@@ -103,7 +105,7 @@ type Taken struct {
 func Pay(charged Charged) (Payment, *shopv1.PaymentTaken, error) {
 	payment, err := Snapshot{
 		ID: charged.ID, Order: charged.Order, Intent: charged.Intent, Amount: charged.Amount, Currency: charged.Currency,
-		State: Paid, PaidAt: charged.At, DecidedAt: charged.At, Source: charged.Source,
+		State: Paid, PaidAt: charged.At, DecidedAt: charged.At, Source: charged.Source, Checkout: charged.Checkout,
 	}.Restore()
 	if err != nil {
 		return Payment{}, nil, err
@@ -160,14 +162,15 @@ func (p Payment) Refundable() (IntentID, bool) {
 func (p Payment) TakeSnapshot() Snapshot {
 	return Snapshot{
 		ID: p.id, Order: p.order, Intent: p.intent, Amount: p.amount, Currency: p.currency, State: p.state,
-		PaidAt: p.paidAt, DecidedAt: p.decidedAt, Source: p.source,
+		PaidAt: p.paidAt, DecidedAt: p.decidedAt, Source: p.source, Checkout: p.checkout,
 	}
 }
 
 type Snapshot struct {
-	ID     PaymentID
-	Order  orders.Snapshot
-	Intent IntentID
+	Checkout orders.CheckoutID
+	ID       PaymentID
+	Order    orders.Snapshot
+	Intent   IntentID
 	// In the currency's smallest unit, taxes included.
 	Amount    int64
 	Currency  string
@@ -201,6 +204,6 @@ func (s Snapshot) Restore() (Payment, error) {
 	}
 	return Payment{
 		id: s.ID, order: s.Order, intent: s.Intent, amount: s.Amount, currency: s.Currency, state: s.State,
-		paidAt: s.PaidAt, decidedAt: s.DecidedAt, source: s.Source,
+		paidAt: s.PaidAt, decidedAt: s.DecidedAt, source: s.Source, checkout: s.Checkout,
 	}, nil
 }
