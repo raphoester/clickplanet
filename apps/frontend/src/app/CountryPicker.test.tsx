@@ -107,4 +107,22 @@ describe("the free seasonal move", () => {
         await userEvent.click(optionOf(container, "de")!)
         expect(setCountry).toHaveBeenCalledWith({code: "de"})
     })
+
+    it("offers a move without a count for mixed holdings, including to the current flag", async () => {
+        const setCountry = vi.fn()
+        useMoveOffer.getState().receive({state: "available", seasonId: "s1", tiles: 8})
+        const {container} = render(<CountryPicker country={{code: "fr"}} setCountry={setCountry}/>)
+        await userEvent.click(screen.getByRole("checkbox", {name: "Move my tiles from other flags"}))
+        await userEvent.click(optionOf(container, "fr")!)
+        expect(setCountry).not.toHaveBeenCalled()
+        expect(useMoveOffer.getState().offer).toEqual({countryId: "fr", seasonId: "s1", acquired: false})
+    })
+
+    it("does not advertise a deadline that expired before the decision arrived", () => {
+        useMoveOffer.getState().receive({state: "available", seasonId: "s1", tiles: 8, closesAt: Date.now() - 1})
+        render(<CountryPicker country={{code: "fr"}} setCountry={vi.fn()}/>)
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        expect(screen.queryByText(/Available until/)).toBeNull()
+        expect(screen.getByPlaceholderText("Search a country")).not.toBeNull()
+    })
 })

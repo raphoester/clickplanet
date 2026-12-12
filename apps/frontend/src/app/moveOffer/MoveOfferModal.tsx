@@ -22,7 +22,9 @@ export default function MoveOfferModal() {
 
     return <Modal title={title} footer={footer} className="move-offer" onClose={sending ? undefined : dismiss}>
         <div aria-busy={sending || undefined}>
-            <p className="move-offer-line">{t("moveOffer.question", {tiles: offer.tiles, flag})}</p>
+            <p className="move-offer-line">{offer.tiles === undefined
+                ? t("moveOffer.questionMixed", {flag})
+                : t("moveOffer.question", {tiles: offer.tiles, flag})}</p>
             <p>{t("moveOffer.rules")}</p>
             {confirming && <p className="move-offer-sure">{t("moveOffer.sure")}</p>}
             {failed && <p className="move-offer-failed" role="alert">{t("moveOffer.failed")}</p>}

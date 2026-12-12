@@ -1,41 +1,50 @@
 import {useEffect, useRef} from "react"
 import type {MoveOfferSource} from "../../backends/backend.ts"
+import {stands} from "../../domain/standing.ts"
 import {useSchedule} from "../battle/scheduleStore.ts"
 import {useFlags} from "../flags/flagsStore.ts"
+import {useStanding} from "../knockout/standingStore.ts"
 import {useMoveOffer} from "./moveOfferStore.ts"
 
 export function useMoveOfferFeed(source: MoveOfferSource): void {
-    const status = useMoveOffer(store => store.status)
     const dayEndsAt = useSchedule(store => store.seasons.today?.endsAt)
     const season = useSchedule(store => store.seasons.current?.bookId)
     const settled = useSchedule(store => store.closed)
     const previousSeason = useRef(season)
-    const offered = useMoveOffer(store => store.offer?.countryId)
-    const closed = useFlags(store => offered !== undefined && store.catalog.closedFlag(offered))
 
     useEffect(() => {
         const {serve, receive} = useMoveOffer.getState()
         serve(source)
-        const stop = source.listenForMoveStatus(receive)
+        let listening = true
+        const stop = source.listenForMoveStatus(status => {
+            if (listening) receive(status)
+        })
+        // A flag can close or drop out independently of the move stream. Recheck only
+        // on a change for this destination, including a new flag reaching the catalog.
+        const reconsider = (changed: (countryId: string) => boolean) => {
+            const {status, offer} = useMoveOffer.getState()
+            const countryId = offer?.countryId ?? status?.offer?.countryId
+            if (status?.state !== "available" || !countryId || !changed(countryId)) return
+            if (offer) receive(status)
+            void source.getMoveStatus()
+        }
+        const stopFlags = useFlags.subscribe(({catalog}, was) => {
+            reconsider(code => catalog.playable(code) !== was.catalog.playable(code))
+        })
+        const stopStanding = useStanding.subscribe(({standing}, was) => {
+            reconsider(code => stands(standing, code) !== stands(was.standing, code))
+        })
         return () => {
+            listening = false
+            stopFlags()
+            stopStanding()
             stop()
             serve(undefined)
         }
     }, [source])
 
     useEffect(() => {
-        if (closed || season || previousSeason.current || dayEndsAt || settled) void source.getMoveStatus()
+        if (season || previousSeason.current || dayEndsAt || settled) void source.getMoveStatus()
         previousSeason.current = season
-    }, [closed, dayEndsAt, season, settled, source])
-
-    // Only the server decides. Its timestamps tell us when to ask again.
-    useEffect(() => {
-        if (!status || status.state === "used") return
-        const now = Date.now()
-        const times = [status.changeableAt, status.closesAt, status.roundEndsAt]
-            .filter((at): at is number => at !== undefined && at > now)
-        if (!times.length) return
-        const timer = setTimeout(() => void source.getMoveStatus(), Math.min(...times) - now + 100)
-        return () => clearTimeout(timer)
-    }, [source, status])
+    }, [dayEndsAt, season, settled, source])
 }

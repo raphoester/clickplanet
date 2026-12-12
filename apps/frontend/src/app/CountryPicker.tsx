@@ -80,7 +80,7 @@ export default function CountryPicker(props: CountryPickerProps) {
         <p className="country-picker-rule" role="status">{ruleLineOf(locked, now)}</p>
         {canMove && <label className="country-picker-move panel-box">
             <input type="checkbox" checked={moving} onChange={event => setMoving(event.target.checked)}/>
-            <span>{t("moveOffer.choose", {tiles: status.tiles})}
+            <span>{status.allHeldFor ? t("moveOffer.choose", {tiles: status.tiles}) : t("moveOffer.chooseMixed")}
                 {status.closesAt && <small>{t("moveOffer.until", {time: describeEnd(status.closesAt, now)})}</small>}
             </span>
         </label>}
