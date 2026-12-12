@@ -1,4 +1,5 @@
 import {type ReactNode, useId} from "react"
+import {countrySetFor} from "../countrySets.ts"
 import {Enamel, Glint, Jewel, Planet} from "./Enamel.tsx"
 import "./ProfileArt.css"
 
@@ -12,34 +13,36 @@ function edition(season: string) {
 
 export function ProfileArt({design, children}: {design: string, children: ReactNode}) {
     const id = useId()
-    const finish = design === "frame.orbit" ? "orbit" : design === "frame.pl" ? "pl"
-        : design.startsWith("frame.") ? edition(design.slice(6)) : undefined
+    const country = countrySetFor("frame", design)
+    const finish = country?.finish ?? (design === "frame.orbit" ? "orbit"
+        : design.startsWith("frame.") ? edition(design.slice(6)) : undefined)
     if (!finish) return <>{children}</>
+    const end = country?.frame.end ?? (finish === "orbit" ? "orbit" : "stamp")
 
     return <span className="cosmetic-profile">
         <span className={`cosmetic-enamel cosmetic-frame cosmetic-${finish}`} aria-hidden="true">
             <svg viewBox="0 0 80 120" focusable="false">
                 <Enamel id={id}/>
                 <g id={id + "-end"}>
-                    <FrameEnd id={id} finish={finish}/>
+                    <FrameEnd id={id} end={end}/>
                 </g>
             </svg>
             <svg viewBox="0 0 80 120" focusable="false">
-                {finish === "orbit" ? <Comet id={id}/> : <use href={`#${id}-end`} transform="translate(80 0) scale(-1 1)"/>}
+                {end === "orbit" ? <Comet id={id}/> : <use href={`#${id}-end`} transform="translate(80 0) scale(-1 1)"/>}
             </svg>
         </span>
         {children}
     </span>
 }
 
-function FrameEnd({id, finish}: {id: string, finish: string}) {
-    if (finish === "orbit") return <g transform="translate(38 60)">
+function FrameEnd({id, end}: {id: string, end: "orbit" | "feather" | "stamp"}) {
+    if (end === "orbit") return <g transform="translate(38 60)">
         <path d="M-25-57Q25-43 22-29M-29 54Q26 47 28 11" stroke="var(--art-lit)" strokeDasharray="3 5"
               strokeWidth="3" fill="none"/>
         <Planet id={id}/>
         <circle cx="4" cy="41" r="5" stroke="var(--ink)" strokeWidth="2" fill="var(--art-rim)"/>
     </g>
-    if (finish === "pl") return <g stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round">
+    if (end === "feather") return <g stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round">
         <path d="M4 98Q9 45 67 5Q83 24 61 48L69 44Q67 65 48 76L57 75Q42 102 4 98Z" fill={`url(#${id}-metal)`}/>
         <path d="M12 89Q26 40 64 16Q70 37 44 53L57 51Q47 64 32 67L41 69Z" fill={`url(#${id}-pearl)`} strokeWidth="2"/>
         <path d="M15 90 60 53 34 80 44 78Q37 91 15 90Z" fill={`url(#${id}-glass)`} strokeWidth="2"/>

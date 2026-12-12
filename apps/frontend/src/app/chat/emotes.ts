@@ -1,11 +1,12 @@
 import type {ChatMessage} from "../../backends/chat.ts"
 import type {Nameplate} from "../../backends/nameplates.ts"
+import {countrySets, type EmoteLines} from "../cosmetics/countrySets.ts"
 
 // These lines are the entire message on the wire and in moderation, quotes and older clients.
 // Keep them stable across languages and independent of the collection's display names.
 const labels = ["chat.emote.victory", "chat.emote.defeat", "chat.emote.truce", "chat.emote.betrayal"] as const
 
-function pack(id: string, lines: [string, string, string, string]) {
+function pack(id: string, lines: EmoteLines) {
     const emotes = ([0, 1, 2, 3] as const).map(reaction => ({
         design: id, reaction, label: labels[reaction], text: lines[reaction],
     }))
@@ -19,17 +20,13 @@ export const rivals = pack("emotes.rivals", [
     "[Globe feels betrayed!]",
 ])
 
-export const poland = pack("emotes.pl", [
-    "[Polish eagle celebrates!]",
-    "[Polish eagle cries in defeat]",
-    "[Polish eagle offers a truce]",
-    "[Polish eagle feels betrayed!]",
-])
+export const emotePacks = [rivals, ...Object.values(countrySets).map(({emotes}) => pack(emotes.id, emotes.lines))]
+export const poland = emotePacks.find(pack => pack.id === countrySets.pl.emotes.id)!
 
 export type Pack = ReturnType<typeof pack>
 export type Emote = Pack["emotes"][number]
 
-const emoteByText = new Map([...rivals.emotes, ...poland.emotes].map(emote => [emote.text, emote]))
+export const emoteByText = new Map(emotePacks.flatMap(pack => pack.emotes).map(emote => [emote.text, emote]))
 
 export function emoteOf(message: ChatMessage, author: Nameplate | null | undefined): Emote | undefined {
     if (message.removed || message.gif || !message.authorAccountId || author?.guest !== false) return

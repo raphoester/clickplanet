@@ -1,5 +1,6 @@
 import {t, translator} from "../../../i18n/page.ts"
 import type {Key} from "../../../i18n/translator.ts"
+import {countrySets} from "../countrySets.ts"
 import type {CollectionOffer, CollectionOrder} from "./collectionTypes.ts"
 
 export const categories = {
@@ -12,17 +13,16 @@ export const categories = {
 
 export type Category = keyof typeof categories
 
-const names = {
-    "nameplate.solar": "collection.sunwing",
-    "nameplate.aurora": "collection.polarIce",
-    "nameplate.tidal": "collection.tidal",
-    "pack.pl": "collection.poland",
-    "nameplate.pl": "collection.polandNameplate",
-    "frame.pl": "collection.polandFrame",
-    "emotes.pl": "collection.polandEmotes",
-    "frame.orbit": "collection.orbit",
-    "emotes.rivals": "collection.rivals",
-} as const satisfies Record<string, Key>
+const names = new Map<string, Key>([
+    ["nameplate.solar", "collection.sunwing"],
+    ["nameplate.aurora", "collection.polarIce"],
+    ["nameplate.tidal", "collection.tidal"],
+    ["frame.orbit", "collection.orbit"],
+    ["emotes.rivals", "collection.rivals"],
+])
+for (const {pack, nameplate, frame, emotes} of Object.values(countrySets)) {
+    for (const piece of [pack, nameplate, frame, emotes]) names.set(piece.id, piece.name)
+}
 
 export function categoryOf(productId: string): Category | undefined {
     const prefix = productId.split(".")[0]
@@ -30,7 +30,8 @@ export function categoryOf(productId: string): Category | undefined {
 }
 
 export function nameOf(id: string, season?: string): string {
-    if (Object.hasOwn(names, id)) return t(names[id as keyof typeof names])
+    const key = names.get(id)
+    if (key) return t(key)
     const raw = season || id.slice(id.indexOf(".") + 1)
     const number = /^(?:season[._-]?|s)?(\d+)$/.exec(raw)?.[1]
     const edition = number && Number.isSafeInteger(Number(number))
@@ -48,12 +49,12 @@ export function kindOf(itemId: string): string {
 }
 
 export function knownItem(id: string): boolean {
-    return (id !== "pack.pl" && Object.hasOwn(names, id)) || /^(badge|frame)\.(?:demo|(?:season[._-]?|s)?\d+)$/.test(id)
+    return (!id.startsWith("pack.") && names.has(id)) || /^(badge|frame)\.(?:demo|(?:season[._-]?|s)?\d+)$/.test(id)
 }
 
 // Only offer products this build can name. Which pieces are in a set is the server's decision.
 export function supported({productId, itemIds}: CollectionOffer): boolean {
-    if (!Object.hasOwn(names, productId) && !productId.startsWith("supporter.")) return false
+    if (!names.has(productId) && !productId.startsWith("supporter.")) return false
     return itemIds.length > 0 && itemIds.every(knownItem)
 }
 

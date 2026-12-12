@@ -1863,6 +1863,7 @@ describe("ChatPanel emotes", () => {
     beforeEach(() => {
         vi.spyOn(emotePack, "useEmotePack").mockImplementation(id => id ? worn.get(id) : undefined)
         vi.spyOn(discovery, "useDiscoverable").mockImplementation(id => !!id && available.has(id))
+        vi.spyOn(discovery, "useDiscoverableItems").mockImplementation(ids => ids.filter(id => available.has(id)))
         vi.spyOn(discovery, "discover").mockReturnValue(true)
     })
 
@@ -1915,6 +1916,16 @@ describe("ChatPanel emotes", () => {
         expect(messageBox()).toHaveProperty("value", "[Polish eagle cries in defeat]")
         expect(backend.sendMessage).toHaveBeenCalledOnce()
         expect(screen.queryByRole("list")).toBeNull()
+    })
+
+    it("focuses the worn country pack ahead of the Rivals preview", async () => {
+        worn.set(OWN_ACCOUNT, "emotes.pl")
+        available.add("emotes.rivals")
+        const {backend} = stubBackend()
+        const {user} = setup(backend, "Me", OWN_ACCOUNT)
+        await user.click(button())
+        expect(within(picker()).getByRole("button", {name: "Preview Rivals in the collection"})).toBeDefined()
+        expect(document.activeElement).toBe(within(picker()).getByRole("button", {name: "Send “Victory!”"}))
     })
 
     it("lets a guest preview only discoverable packs and keeps the GIF picker separate", async () => {

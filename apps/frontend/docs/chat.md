@@ -72,8 +72,9 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
 
 ## Collection emotes
 
-- **An emote is one ordinary text message.** The eight lines in [emotes.ts](../src/app/chat/emotes.ts) are stable
-  across languages. They describe the picture so quotes, folded previews, reports and older clients remain readable.
+- **An emote is one ordinary text message.** [emotes.ts](../src/app/chat/emotes.ts) indexes the lines for Rivals
+  and the [country sets](../src/app/cosmetics/countrySets.ts). Each line must be unique across packs and stable
+  across languages. It describes the picture so quotes, folded previews, reports and older clients remain readable.
   The picker sends through the same composer with the current reply, leaving a separate draft intact. Filtering,
   mutes, rate limits, delivery, removal and reporting all apply to the original message.
 - **Art follows what the author wears now.** Only an exact whole line from a known player can ask the public

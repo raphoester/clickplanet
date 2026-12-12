@@ -1,3 +1,4 @@
+import {useShallow} from "zustand/react/shallow"
 import type {ShopEntry} from "../shop/journey.ts"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
 import {knownItem} from "./collection/catalog.ts"
@@ -15,6 +16,10 @@ function destination(store: CosmeticsStore, itemId?: string) {
 
 export function useDiscoverable(itemId?: string): boolean {
     return useCosmetics(state => !!destination(state, itemId))
+}
+
+export function useDiscoverableItems(ids: readonly string[]): string[] {
+    return useCosmetics(useShallow(state => ids.filter(id => destination(state, id))))
 }
 
 // Recheck availability on tap. The last season may have ended while a player's card was open.

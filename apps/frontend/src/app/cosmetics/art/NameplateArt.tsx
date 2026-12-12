@@ -1,9 +1,12 @@
 import {type ReactNode, useId} from "react"
+import {countrySets} from "../countrySets.ts"
 import {Enamel, Glint, Jewel, Mirror} from "./Enamel.tsx"
 import {Feathers, Ice, Sunwing, Wave} from "./Plumage.tsx"
 import "./NameplateArt.css"
 
-const plates = {
+type Plate = {finish: string, side: typeof Sunwing, crest: typeof Sunrise, tip: ReactNode}
+
+const plates: Record<string, Plate> = {
     "nameplate.solar": {
         finish: "solar", side: Sunwing, crest: Sunrise,
         tip: <>
@@ -29,21 +32,25 @@ const plates = {
             <path fill="var(--art-deep)" d="M0 11Q2 16 7 12Q6 16 8 17Q1 16 0 11Z"/>
         </>,
     },
-    "nameplate.pl": {
-        finish: "pl", side: Feathers, crest: Eagle,
+}
+
+const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell}
+for (const {finish, nameplate} of Object.values(countrySets)) {
+    plates[nameplate.id] = {
+        finish, side: Feathers, crest: crests[nameplate.crest],
         tip: <>
             <path fill="var(--art-stone)" d="M0 4H7V15L4 12 1 15Z"/>
             <path fill="var(--text)" d="M0 4H7V9H0Z"/>
             <path fill="var(--gold)" d="M0 3H7V4H0Z"/>
         </>,
-    },
+    }
 }
 
 type Props = {design: string, size: "showcase" | "tag", children: ReactNode}
 
 export function NameplateArt({design, size, children}: Props) {
     if (!Object.hasOwn(plates, design)) return <>{children}</>
-    const plate = plates[design as keyof typeof plates]
+    const plate = plates[design]
     if (size === "tag") {
         // The flag, title and name stay direct flex items of the map pill. Even its intrinsic width must not change.
         return <>
@@ -63,7 +70,7 @@ export function NameplateArt({design, size, children}: Props) {
     </span>
 }
 
-function Illustration({plate}: {plate: typeof plates[keyof typeof plates]}) {
+function Illustration({plate}: {plate: Plate}) {
     const id = useId()
     const {side: Side, crest: Crest, finish} = plate
     return <span className={`cosmetic-enamel cosmetic-illustration cosmetic-${finish}`} aria-hidden="true">

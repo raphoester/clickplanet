@@ -12,10 +12,12 @@ import {ChatSendFailure} from "./useRoomLog.ts";
 import {t, translator} from "../../i18n/page.ts";
 import {Key} from "../../i18n/translator.ts";
 import {EmoteArt} from "../cosmetics/art/index.ts";
-import {useDiscoverable} from "../cosmetics/discover.ts";
+import {useDiscoverableItems} from "../cosmetics/discover.ts";
 import {useEmotePack} from "./emotePack.ts";
-import {poland, rivals} from "./emotes.ts";
+import {emotePacks} from "./emotes.ts";
 import {EmotePicker} from "./Emotes.tsx";
+
+const packIds = emotePacks.map(pack => pack.id)
 
 export type ChatComposerProps = {
     accountId?: string
@@ -46,10 +48,9 @@ export default function ChatComposer(props: ChatComposerProps) {
     const {replyingTo, gifs} = props
     const painted = paintOf(useNameplate(replyingTo?.authorAccountId ?? ""))
     const worn = useEmotePack(props.accountId)
-    const showRivals = useDiscoverable(rivals.id)
-    const showPoland = useDiscoverable(poland.id)
-    const packs = (worn === poland.id ? [poland, rivals] : [rivals, poland])
-        .filter(pack => pack.id === worn || (pack === rivals ? showRivals : showPoland))
+    const previews = useDiscoverableItems(packIds)
+    const packs = emotePacks.filter(pack => pack.id === worn || previews.includes(pack.id))
+        .sort((a, b) => Number(b.id === worn) - Number(a.id === worn))
 
     return <SharedChatComposer
         maxLength={MAX_TEXT_LENGTH}
