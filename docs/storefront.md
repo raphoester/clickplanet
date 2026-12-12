@@ -38,7 +38,7 @@ and commissions a separate review before each release.
 | Verified flag returns | Commerce and experience, local changes committed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Still needs provider testing. |
 | Commercial reporting | Commerce and insights, reviewed | Operator demo, revisions, incomplete settlement and UTC rollover tested. Live-only receipts exclude test and unclassified amounts. Earlier real receipts can be missing. |
 | Free seasonal move | Territory owner, independently reviewed | Tested competing moves, rollback, restart, stalled commits, in-flight clicks, stale windows, edited schedules and cutoff boundaries. Single writer required. |
-| Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit guard under final recovery checks. |
+| Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit share one check, including expiry and older orders. |
 | Permanent collection | Shop and client integrated | Seven demo offers. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Live keys rejected. |
 | Wear and discover | Experience, chat and profile owners | Verified player-card try-on, full worn profile, moderated chat fallback, active-tag glint and 50-tag desktop hit bounds. No physical phone performance measurement. |
 | Release review | Independent engineering and design reviewers | Run the final integrated database and client suites, bindings, context map and localization. Review payment terms and rollout gates below. |
@@ -83,8 +83,11 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    The [art guide](../apps/frontend/docs/cosmetic-art.md) and [catalog](../apps/backend/docs/cosmetics.md)
    define the item names and sale configuration. Rerun central checks after integration.
 2. **First deployment, pending approval.** Keep paid cosmetics off. Verify current webhook subscriptions, privacy,
-   consent, payment recovery and checkout expiry in an isolated provider test environment first. Stop and flush the
-   single writer, preserve a database backup, migrate and ship the matching API, routes and web client together.
+   consent, payment recovery and checkout expiry in an isolated provider test environment first. Pause new writes
+   and [drain outstanding flag grants](../apps/backend/docs/shop.md#resuming-a-flag-checkout), including failed
+   deliveries. Older receipts have no grant acknowledgement. Do not mark them delivered until reconciled.
+   Flush and stop the single writer, preserve a database backup and deploy matching routes, backend and client
+   in one release window. Start the new writer only after the migrations.
    Refresh operator and player tabs. Old binaries cannot safely process the new moves or credit command.
    Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
    Monitor exclusive lock time and process restarts. An unresolved move commit or a two-second stall stops the
