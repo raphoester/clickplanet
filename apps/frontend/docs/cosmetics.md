@@ -5,6 +5,18 @@ sales off, after a season ends and when the current catalog no longer contains t
 which offers are for sale and how much they cost. Sale timestamps are milliseconds in the page, and amounts are
 tax-inclusive minor units in the given currency. No piece confers a gameplay benefit.
 
+## One frame for the map and profile
+
+The map tag and profile share one `FRAME` slot (`frame` in the client). Equip or clear it once for both.
+Use the slot supplied with the item. The standalone frames keep their product and item ids
+`nameplate.solar`, `nameplate.aurora`, `nameplate.tidal` and `frame.orbit`, so a prefix cannot tell you the slot.
+The Poland set (`pack.pl`) grants only `frame.pl` and `emotes.pl`. The four emotes equip together, independently
+of the frame.
+
+Existing orders keep their original terms. Treat earlier references to `nameplate.pl` as `frame.pl` in the
+collection. If a player wore different designs on the map and profile, keep the profile frame equipped and
+leave the other design available in My items.
+
 ## Collection integration
 
 `PlayScreen` starts `useCosmeticsFeed` once. The UI reads `useCosmetics` from
@@ -91,7 +103,7 @@ Neither discovery nor returning from sign-in starts a payment. Visible artwork a
 through [the shop journey](shop.md#measuring-the-shop). Only server-confirmed equipment changes count as equips.
 
 `useWornCosmetics(accountId)` from [`wornStore.ts`](../src/app/cosmetics/wornStore.ts) returns a stable map
-with optional `nameplate`, `frame`, `emotes` and `badge` item ids. Missing ids and unread accounts draw the
+with optional `frame`, `emotes` and `badge` item ids. Missing ids and unread accounts draw the
 ordinary player. The public feed follows [badges](badges.md), batching a frame of requests in groups of 100,
 keeping even empty results for five minutes and waiting a minute after errors. Own changes win over older
 batches. `useWorn.getState().expire(accountId)` requests a fresh appearance on opening a player card.
@@ -100,9 +112,9 @@ batches. `useWorn.getState().expire(accountId)` requests a fresh appearance on o
 
 In [fake mode](commands.md), run `signIn()` and wait for `cosmetics().collection === "ready"`. The console's
 `cosmetics()` returns the current store snapshot. For example, try
-`await cosmetics().purchase({productId: "pack.pl", liveMode: false, amount: 499, currency: "eur", startsNow: true})`.
-The fake returns in the same page
-and confirms two seconds later. Then try `await cosmetics().equip("frame", "frame.pl")`.
+`await cosmetics().purchase({productId: "pack.pl", liveMode: false, amount: 400, currency: "eur", startsNow: true})`.
+The fake returns in the same page and confirms two seconds later. Try `await cosmetics().equip("frame", "frame.pl")`
+and then `await cosmetics().equip("frame")`. Check the map tag and profile after each change.
 
 - Before the next purchase use `fakeCosmetics.respond("cancelled")`, `"pending"`, `"processing"`, `"failed"` or
   `"expired"`. With `fakeCosmetics.respond("paid", 15000)` confirmation takes fifteen seconds.

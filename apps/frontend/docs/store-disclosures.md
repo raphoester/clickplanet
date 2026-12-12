@@ -10,8 +10,9 @@ The server controls which offers are on sale, their terms and whether payment is
   the signed-in account that started checkout.
   They have no scheduled expiry and survive map resets, season changes and removal of the offer. They give no
   flag time, extra seasonal moves, gameplay advantage, earned rank or official role.
-- **Equipping and visibility.** The player can wear or remove one nameplate, frame, emote pack and badge
-  independently. Changing a selection leaves the item in the collection. The [public appearance
+- **Equipping and visibility.** One frame decorates both the map tag and profile. Equipping or removing it
+  changes both at once. The player can choose an emote pack and a badge independently. Changing a selection
+  leaves the item in the collection. The [public appearance
   lookup](../../../proto/shop/v1/cosmetics.proto) returns account ids and worn item ids with their slots.
   The full collection and order status are private to the buyer. The [game](cosmetics.md#in-the-game) reads
   public selections to render a player's appearance and let others discover the same design.
