@@ -17,12 +17,12 @@ import (
 var _ schedule.Store = (*Store)(nil)
 
 func New(db cppg.Conn, edits sync.Locker) *Store {
-	return &Store{db: db, edits: edits}
+	return &Store{db: db, Locker: edits}
 }
 
 type Store struct {
-	db    cppg.Conn
-	edits sync.Locker
+	sync.Locker // Shared by entry and season edits, from validation through persistence.
+	db          cppg.Conn
 }
 
 const columns = `id, rule_set, kind, description, starts_at, ends_at, priority, times, made_at`
@@ -62,9 +62,6 @@ func (s *Store) Unended(ctx context.Context, at time.Time) ([]schedule.Entry, er
 }
 
 func (s *Store) Save(ctx context.Context, entry schedule.Entry) error {
-	s.edits.Lock()
-	defer s.edits.Unlock()
-
 	kept := entry.TakeSnapshot()
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
 		INSERT INTO schedule_entries (`+columns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -79,9 +76,6 @@ func (s *Store) Save(ctx context.Context, entry schedule.Entry) error {
 }
 
 func (s *Store) Delete(ctx context.Context, id schedule.EntryID) error {
-	s.edits.Lock()
-	defer s.edits.Unlock()
-
 	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM schedule_entries WHERE id = $1`, uuid.UUID(id)); err != nil {
 		return fmt.Errorf("failed to delete the entry %s: %w", id, err)
 	}

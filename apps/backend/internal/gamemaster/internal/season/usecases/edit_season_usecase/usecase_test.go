@@ -1,6 +1,7 @@
 package edit_season_usecase_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -23,6 +24,26 @@ var (
 )
 
 var rush = season.Finale{Length: 2 * time.Hour, Set: "rush", Description: "Triple points.", Times: 3}
+
+type slowKeeper struct{ clock *cptime.FixedClock }
+
+func (k slowKeeper) Keeps(context.Context, schedule.SetName) error {
+	k.clock.Advance(time.Second)
+	return nil
+}
+
+func TestAFinaleCannotStartDuringItsRuleSetLookup(t *testing.T) {
+	seasons := inmemory_season_store.New()
+	require.NoError(t, seasons.Save(t.Context(), zero.Restore()))
+	clock := cptime.NewFixedClock(season.Origin.Add(zero.Length - rush.Length - time.Second))
+	edit := edit_season_usecase.New(seasons, inmemory_entry_store.New(), []schedule.Keeper{slowKeeper{clock}},
+		season.Cutoff(21*time.Hour), clock)
+	err := edit.Execute(t.Context(), 0, season.Draft{Length: zero.Length, Finale: rush})
+	require.ErrorIs(t, err, season.ErrInvalidSeason)
+	calendar, err := seasons.Calendar(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, []season.Snapshot{zero}, calendar.TakeSnapshot())
+}
 
 func editing(seasons *inmemory_season_store.Store, entries *inmemory_entry_store.Store, at time.Time) *edit_season_usecase.UseCase {
 	keepers := []schedule.Keeper{

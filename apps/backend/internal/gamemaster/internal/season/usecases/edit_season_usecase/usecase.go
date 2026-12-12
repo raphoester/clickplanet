@@ -3,6 +3,7 @@ package edit_season_usecase
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments"
@@ -12,6 +13,7 @@ import (
 )
 
 type Seasons interface {
+	sync.Locker
 	Calendar(ctx context.Context) (season.Calendar, error)
 	Save(ctx context.Context, season season.Season) error
 }
@@ -35,23 +37,29 @@ type UseCase struct {
 }
 
 func (u *UseCase) Execute(ctx context.Context, number season.Number, draft season.Draft) error {
-	now := u.clock.Now()
+	u.seasons.Lock()
+	defer u.seasons.Unlock()
+
 	calendar, err := u.seasons.Calendar(ctx)
 	if err != nil {
 		return fmt.Errorf("could not read the seasons: %w", err)
 	}
-	edited, err := calendar.Edited(number, draft, now)
-	if err != nil {
-		return err //nolint:wrapcheck // the calendar says why.
-	}
 	if draft.Finale.Planned() {
+		if _, err := calendar.Edited(number, draft, u.clock.Now()); err != nil {
+			return err //nolint:wrapcheck // the calendar says why.
+		}
 		if err := schedule.Playable(ctx, draft.Finale.Set, u.keepers...); err != nil {
 			return fmt.Errorf("cannot schedule the finale's rule set %q: %w", draft.Finale.Set, err)
 		}
 	}
-	entries, err := u.entries.Unended(ctx, now)
+	entries, err := u.entries.Unended(ctx, u.clock.Now())
 	if err != nil {
 		return fmt.Errorf("could not read the schedule: %w", err)
+	}
+	now := u.clock.Now()
+	edited, err := calendar.Edited(number, draft, now)
+	if err != nil {
+		return err //nolint:wrapcheck // the calendar says why.
 	}
 	if err := moments.NewPlan(calendar.With(edited), u.cutoff, now, nil, entries...).Clashes(now); err != nil {
 		return err //nolint:wrapcheck // the plan names each battle.

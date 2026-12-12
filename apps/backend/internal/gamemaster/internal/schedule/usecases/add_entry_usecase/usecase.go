@@ -3,6 +3,7 @@ package add_entry_usecase
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
@@ -10,6 +11,7 @@ import (
 )
 
 type Entries interface {
+	sync.Locker
 	Save(ctx context.Context, entry schedule.Entry) error
 }
 
@@ -35,20 +37,28 @@ func (u *UseCase) Execute(ctx context.Context, draft schedule.Draft) (schedule.E
 	if err != nil {
 		return schedule.EntryID{}, fmt.Errorf("could not name the entry: %w", err)
 	}
-	now := u.clock.Now()
-	entry, err := schedule.NewEntry(id, draft, now)
+	entry, err := schedule.NewEntry(id, draft, u.clock.Now())
 	if err != nil {
 		return schedule.EntryID{}, err //nolint:wrapcheck // the entry says every reason.
 	}
+	if err := schedule.Playable(ctx, draft.Set, u.keepers...); err != nil {
+		return schedule.EntryID{}, fmt.Errorf("cannot schedule the rule set %q: %w", draft.Set, err)
+	}
+
+	u.entries.Lock()
+	defer u.entries.Unlock()
 	plan, err := u.plans.With(ctx, entry)
 	if err != nil {
 		return schedule.EntryID{}, fmt.Errorf("could not plan the seasons: %w", err)
 	}
+	// A move may have held the schedule past the proposed start.
+	now := u.clock.Now()
+	entry, err = schedule.NewEntry(id, draft, now)
+	if err != nil {
+		return schedule.EntryID{}, err //nolint:wrapcheck // the entry says every reason.
+	}
 	if err := plan.Clashes(now); err != nil {
 		return schedule.EntryID{}, err //nolint:wrapcheck // the plan names each battle.
-	}
-	if err := schedule.Playable(ctx, draft.Set, u.keepers...); err != nil {
-		return schedule.EntryID{}, fmt.Errorf("cannot schedule the rule set %q: %w", draft.Set, err)
 	}
 	if err := u.entries.Save(ctx, entry); err != nil {
 		return schedule.EntryID{}, fmt.Errorf("could not keep the entry: %w", err)

@@ -12,9 +12,10 @@ import (
 )
 
 type Store struct {
-	mu       sync.Mutex
-	entries  map[schedule.EntryID]schedule.EntrySnapshot
-	failWith error
+	sync.Mutex // Serializes edits separately from individual store operations.
+	mu         sync.Mutex
+	entries    map[schedule.EntryID]schedule.EntrySnapshot
+	failWith   error
 }
 
 var _ schedule.Store = (*Store)(nil)

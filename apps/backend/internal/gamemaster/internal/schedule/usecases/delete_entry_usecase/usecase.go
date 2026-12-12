@@ -3,12 +3,14 @@ package delete_entry_usecase
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Entries interface {
+	sync.Locker
 	Entry(ctx context.Context, id schedule.EntryID) (schedule.Entry, error)
 	Delete(ctx context.Context, id schedule.EntryID) error
 }
@@ -24,6 +26,9 @@ type UseCase struct {
 }
 
 func (u *UseCase) Execute(ctx context.Context, id schedule.EntryID) error {
+	u.entries.Lock()
+	defer u.entries.Unlock()
+
 	entry, err := u.entries.Entry(ctx, id)
 	if err != nil {
 		return err //nolint:wrapcheck // the store names the entry.

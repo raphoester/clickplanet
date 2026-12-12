@@ -3,6 +3,7 @@ package edit_entry_usecase
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
@@ -10,6 +11,7 @@ import (
 )
 
 type Entries interface {
+	sync.Locker
 	Entry(ctx context.Context, id schedule.EntryID) (schedule.Entry, error)
 	Save(ctx context.Context, entry schedule.Entry) error
 }
@@ -31,12 +33,14 @@ type UseCase struct {
 }
 
 func (u *UseCase) Execute(ctx context.Context, id schedule.EntryID, draft schedule.Draft) error {
+	u.entries.Lock()
+	defer u.entries.Unlock()
+
 	entry, err := u.entries.Entry(ctx, id)
 	if err != nil {
 		return err //nolint:wrapcheck // the store names the entry.
 	}
-	now := u.clock.Now()
-	edited, err := entry.Edited(draft, now)
+	edited, err := entry.Edited(draft, u.clock.Now())
 	if err != nil {
 		return err //nolint:wrapcheck // the entry says every reason.
 	}
@@ -44,11 +48,16 @@ func (u *UseCase) Execute(ctx context.Context, id schedule.EntryID, draft schedu
 	if err != nil {
 		return fmt.Errorf("could not plan the seasons: %w", err)
 	}
-	if err := plan.Clashes(now); err != nil {
-		return err //nolint:wrapcheck // the plan names each battle.
-	}
 	if err := schedule.Playable(ctx, draft.Set, u.keepers...); err != nil {
 		return fmt.Errorf("cannot schedule the rule set %q: %w", draft.Set, err)
+	}
+	now := u.clock.Now()
+	edited, err = entry.Edited(draft, now)
+	if err != nil {
+		return err //nolint:wrapcheck // the entry might have started during the lookups.
+	}
+	if err := plan.Clashes(now); err != nil {
+		return err //nolint:wrapcheck // the plan names each battle.
 	}
 	if err := u.entries.Save(ctx, edited); err != nil {
 		return fmt.Errorf("could not keep the entry %s: %w", id, err)
