@@ -80,7 +80,6 @@ describe("useShopFeed", () => {
         expect(useShop.getState().chosen).toBeUndefined()
         expect(useShop.getState().opening).toBeUndefined()
         expect(useShop.getState().applyingCredit).toBeUndefined()
-        expect(useShop.getState().chosen).toBeUndefined()
         expect(useShop.getState().awaiting).toBeUndefined()
         expect(useFlagForm.getState()).toMatchObject({shown: false, step: {kind: "door"}})
     })
