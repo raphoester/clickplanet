@@ -51,7 +51,8 @@ export default function HolderCardPlace({holders, players, pointing, accountId, 
     }, [holders, players, pointing, accountId, show])
 
     useEffect(() => {
-        if (pointing || held || !holder) return
+        // A tap on Replay can synthesize a mouseleave on the globe. Only hover cards time out.
+        if (pointing || held || !holder || holder.touch) return
         const timer = setTimeout(dismiss, LEAVE_GRACE_MS)
         return () => clearTimeout(timer)
     }, [pointing, held, holder, dismiss])

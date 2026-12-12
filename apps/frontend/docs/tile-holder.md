@@ -8,7 +8,9 @@ holds it** (`HolderCard`). A tap takes a tile, so a tap cannot ask: a hold is th
 - **It is drawn over the globe, outside the four zones**, because it is about the tile under the pointer: beside a
   mouse, above a finger, which covers what is under it, and kept on screen (`domain/cardPlacement.ts`).
 - **It stays while the pointer is on the tile or on the card**, and goes 300 ms after it left both, so a mouse can reach
-  the name. On a phone it stays after the finger lifts.
+  the name. Touch cards stay open until dismissed. Tapping the effect replay can send a synthetic mouse leave
+  from the globe, so the grace period applies only to hover. On short screens the body scrolls independently
+  of the close button and the capture time.
 - **A tap that closes it does nothing else** (`swallowNextClick`): closing the card never takes a tile. A mouse click
   goes through, so a painter's click still paints.
 - **Three calls, and planet never learns a name**: `GetTileHolder`, then the public card (`GetPlayer` and
