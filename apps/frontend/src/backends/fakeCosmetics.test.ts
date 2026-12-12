@@ -78,7 +78,7 @@ describe("FakeCosmetics", () => {
         vi.advanceTimersByTime(10_000)
         expect(await fake.getMyCosmeticOrder(first.orderId)).toMatchObject({state: "pending", offer: {amount: 500}})
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})
-        await expect(fake.createCosmeticCheckout({...request, amount: 401})).rejects.toMatchObject({refusal: "unavailable"})
+        await expect(fake.createCosmeticCheckout({...request, amount: fake.offers[3].amount})).rejects.toMatchObject({refusal: "unavailable"})
         fake.offers[3].amount--
         fake.offers[3].items = [...fake.offers[3].items].reverse()
         fake.respond("failed", 10)
@@ -111,6 +111,7 @@ describe("FakeCosmetics", () => {
         await expect(fake.createCosmeticCheckout(other)).rejects.toMatchObject({refusal: "unavailable"})
         expect((await fake.getMyCosmetics()).pendingOrders[0].offer).toEqual(original)
         fake.settle("processing", orderId)
+        await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})
         await expect(fake.createCosmeticCheckout(other)).rejects.toMatchObject({refusal: "unavailable"})
         fake.settle("paid", orderId)
         await expect(fake.createCosmeticCheckout(other)).rejects.toMatchObject({refusal: "owned"})

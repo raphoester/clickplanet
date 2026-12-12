@@ -292,7 +292,7 @@ describe("Collection", () => {
         expect(props.onBuy).toHaveBeenCalledOnce()
         expect(props.onBuy).toHaveBeenCalledWith({
             productId: solar.productId, liveMode: true, amount: 299, currency: "eur", startsNow: true,
-        })
+        }, expect.any(Function))
     })
 
     it("requires fresh consent for each offer and dispatches a single explicit checkout", async () => {
@@ -319,7 +319,7 @@ describe("Collection", () => {
         expect(props.onBuy).toHaveBeenCalledTimes(1)
         expect(props.onBuy).toHaveBeenCalledWith({
             productId: ice.productId, liveMode: false, amount: 299, currency: "eur", startsNow: true,
-        })
+        }, expect.any(Function))
         expect(button("Pay €2.99").disabled).toBe(true)
         expect(screen.queryByText("Added to your collection!")).toBeNull()
     })

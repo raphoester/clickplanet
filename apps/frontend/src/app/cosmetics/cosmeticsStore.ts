@@ -47,7 +47,7 @@ export type CosmeticsStore = CosmeticCollection & {
     retryInventory: () => void
     refresh: () => void
     purchase: (request: CosmeticPurchase, beforeRedirect?: () => boolean) => Promise<void>
-    equip: (slot: CosmeticSlot, itemId?: string) => Promise<void>
+    equip: (slot: CosmeticSlot, itemId?: string) => Promise<boolean>
     check: (orderId: string) => void
     dismissOrder: () => void
     returnFromCheckout: (back: CosmeticReturn) => void
@@ -376,21 +376,25 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             }
         },
         equip: async (slot, itemId) => {
-            if (get().busy) return
-            if (!session) return set({error: "not-yours"})
+            if (get().busy) return false
+            if (!session) {
+                set({error: "not-yours"})
+                return false
+            }
             slot = equipSlot(slot)
             if (itemId) itemId = canonicalFrameId(itemId)
             const {signal} = session
             set({busy: "equip", error: undefined})
             try {
                 await backend.equipCosmetic(slot, itemId, signal)
-                if (signal.aborted) return
+                if (signal.aborted) return false
                 collectionRead++
                 set(({worn}) => ({worn: wearing(worn, slot, itemId)}))
                 publish()
+                return true
             } catch (e) {
-                if (signal.aborted) return
-                set({error: cosmeticFailure(e)})
+                if (!signal.aborted) set({error: cosmeticFailure(e)})
+                return false
             } finally {
                 if (!signal.aborted) {
                     set({busy: undefined})
@@ -420,6 +424,8 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
                 first = false
                 set({
                     order, checking: outstanding(order), orderError: undefined,
+                    // This receipt can predate a repurchase. Only a fresh inventory can tell which pieces remain.
+                    ...(changed && order.state === "reversed" ? {collection: "loading" as const} : {}),
                     ...(select ? selectionFor(order, hint) : {}),
                 })
                 reconcileReturn(order)

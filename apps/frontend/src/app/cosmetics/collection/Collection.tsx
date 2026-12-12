@@ -19,8 +19,7 @@ export function Collection(props: CollectionProps) {
     const guest = props.state === "guest"
     const orders = guest ? [] : props.orders ?? []
     const products = productsOf(props.catalog, orders)
-    const reversed = new Set(orders.filter(o => o.state === "refunded").flatMap(o => o.offer.itemIds))
-    const owned = guest ? [] : props.ownedItemIds.filter(id => knownItem(id) && !reversed.has(id))
+    const owned = guest ? [] : props.ownedItemIds.filter(knownItem)
     return <Gallery key={props.state} {...props} products={products} ownedItemIds={owned}/>
 }
 

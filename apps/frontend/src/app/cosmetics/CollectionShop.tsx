@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useRef, useState} from "react"
+import {useEffect, useState} from "react"
 import {outstanding, sameCosmeticOffer, sameCosmeticQuote} from "../../domain/cosmetics.ts"
 import {t} from "../../i18n/page.ts"
 import type {AccountStore} from "../account/accountStore.ts"
@@ -72,11 +72,6 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
     const user = useAccount(account)
     const entry = useShopPanel(panel => panel.entry) ?? "collection"
     const [action, setAction] = useState<"purchase" | "equip">()
-    const active = useRef(false)
-    useLayoutEffect(() => {
-        active.current = true
-        return () => {active.current = false}
-    }, [])
 
     function cancelSignIn() {
         state.forgetIntent()
@@ -130,9 +125,8 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
         if (!item || state.busy || (!wear && state.worn[item.slot] !== itemId)) return
         const product = productFor(itemId)
         setAction("equip")
-        await state.equip(item.slot, wear ? itemId : undefined)
-        const current = useCosmetics.getState()
-        if (wear && !current.error && current.worn[item.slot] === itemId) {
+        const saved = await state.equip(item.slot, wear ? itemId : undefined)
+        if (wear && saved) {
             trackShop("equip", {entry, product: journeyProduct(product)})
         }
     }
@@ -163,14 +157,14 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
                         onSignIn(true)
                     }}
                     onIntent={id => trackShop("intent", {entry, product: journeyProduct(id)})}
-                    onBuy={request => {
+                    onBuy={(request, reviewOpen) => {
                         const reviewed = products.find(o => o.productId === request.productId)
                         setAction("purchase")
                         void state.purchase(request, () => {
                             const panel = useShopPanel.getState()
                             const current = useCosmetics.getState()
                             const offer = current.offers.find(o => o.productId === request.productId)
-                            if (!active.current || !panel.shown || panel.tab !== "collection"
+                            if (!reviewOpen() || !panel.shown || panel.tab !== "collection"
                                 || current.selectedProductId !== request.productId || !offer || !available(offer)
                                 || !reviewed || !sameCosmeticOffer(offer, reviewed) || !sameCosmeticQuote(offer, request)) return false
                             trackShop("checkout", {entry, product: journeyProduct(request.productId)})

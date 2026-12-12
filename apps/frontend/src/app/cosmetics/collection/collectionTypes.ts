@@ -45,7 +45,7 @@ export type CollectionProps = {
     onPreview?: (itemId: string) => void
     onIntent?: (productId: string) => void
     onSignIn: (productId?: string) => void
-    onBuy: (request: CosmeticQuote & {startsNow: true}) => void
+    onBuy: (request: CosmeticQuote & {startsNow: true}, reviewOpen: () => boolean) => void
     onEquip: (itemId: string) => void
     onUnequip: (itemId: string) => void
     onRetry: () => void

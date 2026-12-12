@@ -224,6 +224,23 @@ describe("the live collection", () => {
         expect(checkout).toHaveBeenCalledOnce()
     })
 
+    it("keeps a replacement set wearable when a buyer revisits the refunded order", async () => {
+        const {fake, reload} = await setup("Mira")
+        const quote = {...fake.offers[3], startsNow: true}
+        const original = await fake.createCosmeticCheckout(quote)
+        fake.settle("paid", original.orderId)
+        fake.settle("reversed", original.orderId)
+        const replacement = await fake.createCosmeticCheckout(quote)
+        fake.settle("paid", replacement.orderId)
+        await reload(new URL(original.url))
+        expect(screen.getByText(/This payment was reversed/)).toBeTruthy()
+        click("My items")
+        click("Polish eagle")
+        click("Equip")
+        await settle()
+        expect(store().worn.effect).toBe("effect.pl")
+    })
+
     it("restores the Palau effect after checkout and reports the set only on a successful equip", async () => {
         const {fake, checkout, navigate, reload, reports} = await setup("Mira")
         act(() => { expect(discover("effect.pw", "profile")).toBe(true) })
@@ -474,6 +491,23 @@ describe("the live collection", () => {
         finish()
         await settle()
         expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it.each(["My items", "Palau"])("leaves a late checkout in the shop after visiting %s", async destination => {
+        const {checkout, navigate, reports} = await setup("Mira")
+        act(() => { discover("frame.pl", "profile") })
+        let finish!: () => void
+        checkout.mockImplementationOnce(() => new Promise(resolve => {
+            finish = () => resolve({orderId: "late", url: "https://example.test/late"})
+        }))
+        await pay("€5.00")
+        click(destination)
+        if (destination === "Palau") click("Poland")
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        finish()
+        await settle()
+        expect(navigate).not.toHaveBeenCalled()
+        expect(reports.some(report => report.event === "checkout")).toBe(false)
     })
 
     it("sends the reviewed live quote and drops a late redirect when the catalog switches to test", async () => {

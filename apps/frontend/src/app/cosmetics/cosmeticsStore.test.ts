@@ -344,7 +344,7 @@ describe("the collection feed", () => {
         const equip = store().equip("frame")
         change()
         done()
-        await equip
+        expect(await equip).toBe(false)
         expect(store()).toMatchObject({...empty, collection: "guest"})
         expect(store().busy).toBeUndefined()
         expect(useWorn.getState().byAccount.get("a")).toEqual({frame: "frame.pl"})
@@ -360,7 +360,7 @@ describe("the collection feed", () => {
         expect(store().error).toBe("failed")
         expect(checkout).toHaveBeenCalledOnce()
         expect(store().offers.some(({season}) => season)).toBe(false)
-        await store().equip("frame", "frame.pl")
+        expect(await store().equip("frame", "frame.pl")).toBe(false)
         expect(store().error).toBe("unavailable")
         expect(store().worn).toEqual({})
     })

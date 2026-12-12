@@ -8,7 +8,8 @@ by account. The shell owns the dialog, focus trap, scroll area, reads and writes
   availability. Keep supplying owned and equipped IDs even with no offers.
 - Feed `onSelect` back into `selectedProductId`. Omit the selection for the first supported offer. Save the ID
   on sign-in or checkout and restore it on return. The preview mode, the piece within a set, My items and the
-  unchecked consent step are local. Only `onBuy({productId, liveMode, amount, currency, startsNow: true})` requests
+  unchecked consent step are local. Check `reviewOpen()` before redirecting, even if the same product is selected
+  again. Only `onBuy({productId, liveMode, amount, currency, startsNow: true}, reviewOpen)` requests
   checkout. Always echo the terms of the offer shown to the buyer. A different mode requires a fresh review.
 - Use `state="guest"` for browsing or `"ready"` after an account read. Supply pending orders and the latest
   relevant return per product in `orders`, each with the server's offer snapshot. Map pending or processing to

@@ -125,8 +125,8 @@ export class FakeCosmetics implements Cosmetics {
         const pending = orders.filter(outstanding)
         const reserved = pending.find((o) => o.offer.productId === productId)
         const orderId = reserved?.orderId ?? crypto.randomUUID()
-        if (reserved?.state === "processing") return {orderId, url: ""}
         if (reserved && !sameCosmeticOffer(offer, reserved.offer)) throw new CosmeticRefusedError("unavailable")
+        if (reserved?.state === "processing") return {orderId, url: ""}
         if (!reserved) {
             const ids = new Set(expectedGrants(offer).map(item => item.itemId))
             const overlaps = ({itemId}: CosmeticItem) => ids.has(itemId)
