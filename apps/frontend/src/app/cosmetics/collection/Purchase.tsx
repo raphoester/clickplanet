@@ -10,7 +10,7 @@ type PurchaseProps = Pick<CollectionProps, "busy" | "onBuy" | "onIntent"> & {
     resume?: boolean
 }
 
-// This subtree belongs to one offer. Changing the product, its contents or its price discards the waiver.
+// This subtree belongs to one offer. Changing the product, its contents or its price discards the consent.
 export function Purchase({productId, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
     const [review, setReview] = useState(false)
     const [agreed, setAgreed] = useState(false)
@@ -45,6 +45,6 @@ export function Purchase({productId, price, busy, onBuy, onIntent, resume}: Purc
                 {busy ? t("common.loading") : rich("shop.payPrice", {price: money})}
             </button>}
         </div>
-        {review && <FinePrint renews={false}/>}
+        {review && <FinePrint renews={false} cosmetics/>}
     </div>
 }

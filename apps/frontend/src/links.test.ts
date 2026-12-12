@@ -39,3 +39,26 @@ describe("the terms of sale and the refunds", () => {
         })
     }
 })
+
+describe("test collection disclosures", () => {
+    const pages = {sale, refunds, terms, privacy}
+    for (const [page, html] of Object.entries(pages)) {
+        it(`keeps the ${page} test section separate from regional flags and links to real sections`, () => {
+            expect(html.match(/<h2 id="cosmetics">/g)).toHaveLength(1)
+            const section = html.split('<h2 id="cosmetics">')[1].split(/<h2|<\/main>/)[0]
+            expect(section).toContain("No real money is charged.")
+            for (const [, target, anchor] of html.matchAll(/href="(?:\/(sale|refunds|terms|privacy))?#([^"]+)"/g)) {
+                const linked = target ? pages[target as keyof typeof pages] : html
+                expect(linked, `${target || page}#${anchor}`).toContain(`id="${anchor}"`)
+            }
+        })
+    }
+
+    it("keeps the support address and distinguishes full and partial reversals", () => {
+        const cosmetics = refunds.split('<h2 id="cosmetics">')[1]
+        expect(cosmetics).toContain("mailto:privacy@clickplanet.lol")
+        expect(cosmetics).toContain("full refund")
+        expect(cosmetics).toContain("partial refund")
+        expect(cosmetics).toContain("payment dispute")
+    })
+})

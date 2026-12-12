@@ -33,15 +33,16 @@ export function Consent({starts, agreed, disabled, onAgree}: ConsentProps) {
     </label>
 }
 
-export function FinePrint({renews}: {renews: boolean}) {
+export function FinePrint({renews, cosmetics = false}: {renews: boolean, cosmetics?: boolean}) {
+    const section = cosmetics ? "#cosmetics" : ""
     return <>
         <p className="shop-trust">
             <LockIcon size={13}/>
             <span>{renews ? t("shop.secureStopAnytime") : t("shop.secure")}</span>
         </p>
         <p className="shop-legal">
-            <a href="/sale" target="_blank" rel="noopener noreferrer">{t("shop.sale")}</a>
-            <a href="/refunds" target="_blank" rel="noopener noreferrer">{t("shop.refunds")}</a>
+            <a href={`/sale${section}`} target="_blank" rel="noopener noreferrer">{t("shop.sale")}</a>
+            <a href={`/refunds${section}`} target="_blank" rel="noopener noreferrer">{t("shop.refunds")}</a>
         </p>
     </>
 }

@@ -394,14 +394,17 @@
     <p>Your browser keeps some settings in local storage: the country you play for, your sound settings, and
         your chat name and id. They are not sent to us, except the chat name and id when you post a message. The
         id also goes to KLIPY when you look for a GIF (below). Clearing your site data removes them.</p>
-    <p>The shop uses this tab's session storage to restore a draft flag name and plan for up to 15 minutes
-        across sign-in. It can also keep a checkout reference and a deadline for checking payment on return.
-        If you follow a tagged link in one of our marketing emails, we record the first click and the tab keeps
-        the email's id for the visit.</p>
+    <p>For up to 15 minutes, the shop can use this tab's session storage to restore a draft flag name, a plan,
+        a flag you want to claim or a cosmetic selection after sign-in. It can also remember where you entered
+        the shop, a cosmetic order reference and your return from test checkout. For a regional flag it can
+        keep a checkout reference and a deadline for checking payment on return.</p>
+    <p>If you follow a tagged link in one of our marketing emails, we record the first click and the tab keeps
+        the email's id for the visit. It can remember which flag page to open and keep a sign-in marker for up
+        to 15 minutes to count a return from a sign-in provider.</p>
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
     <h2>How we measure use of the shop</h2>
-    <p>ClickPlanet counts how many active players use the shop and buy flag time. Whether you play as a guest
+    <p>ClickPlanet counts how many active players use the shop and complete purchases. Whether you play as a guest
         or sign in, the game reports when you first take a tile while flag plans are available, even if you
         never open the shop. We count this once per account per UTC day. The shop report leaves out which
         tile you took.</p>
@@ -410,12 +413,13 @@
         link or equip an item. These reports do not confirm a payment or a cancellation.</p>
     <p>Each report has a random event id, the time we received it, a broad device type and a source marked
         "mail" for a tagged email link or "unknown" otherwise. It may include the product, where you entered
-        the shop, whether a promotion was on and which version of a test you saw. The report excludes the
+        the shop, whether an offer showed a promotion and which version of a test you saw. The report excludes the
         email id, web addresses, referring page, IP address and full browser user agent.</p>
     <p>We use your existing game session to tell whether you are a guest or signed in and, when possible,
         roughly how old your account is. We store a hash of your account id in the report. We can match that
-        hash to our flag payment records to count buyers among active players. Only our operators can read
-        the combined counts.</p>
+        hash to our payment records to count buyers among active players. We also count repeat buyers,
+        failed and expired checkouts, refunds and lost disputes. Testing can appear in shop activity.
+        Test payments do not count as real purchases or revenue. Only our operators can read the combined counts.</p>
     <p>The tab keeps a random journey id and its expiry in session storage. We use that id for up to 30 minutes
         to link steps across sign-in, even if you switch accounts. Our server keeps the reports and daily counts
         for 14 days, covering the current UTC day and the previous 13. It checks hourly for older records to
@@ -457,8 +461,9 @@
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic's
                 privacy policy</a>.
         </li>
-        <li><strong>Stripe</strong>, through Link, when you start checkout for a regional flag. See
-            <a href="#payments">Payments</a> below.
+        <li><strong>Stripe</strong>, through Link, when you start checkout for a regional flag. We also use
+            Stripe for cosmetic test orders. See <a href="#payments">Payments</a> and
+            <a href="#cosmetics">Cosmetic collection</a> below.
         </li>
         <li><strong>Google and Discord</strong>, only if you sign in with them. That service sees that you sign
             in to ClickPlanet, and sends us the data in the table above. See
@@ -506,6 +511,23 @@
         the sale itself, and the law's duty to keep accounts.</p>
     <p>The <a href="/sale">terms of sale</a> and the <a href="/refunds">refunds page</a> say what you buy and when we
         refund it.</p>
+
+    <!-- DRAFT: the owner reviews this text before the merge. -->
+    <h2 id="cosmetics">Cosmetic collection</h2>
+    <p><strong>Cosmetic checkout is a test. No real money is charged.</strong> Use test payment details only.</p>
+    <p>To check a test payment, prevent duplicate orders and add items to the right account, we record your
+        account and order ids, the offer and its items, price, currency, sale dates, when you agreed to delivery
+        and any email source tag. We also keep payment references and the order's status, including when you
+        leave checkout unfinished.</p>
+    <p>When we open a test checkout with Stripe we send it your account, order, product and price references,
+        the time you agreed to delivery and any email source tag. A tagged email's id can travel with the order.
+        The separate shop activity reports above omit that id.</p>
+    <p>We keep your collection and what you equip so you can use them across visits. Only you can browse your
+        inventory and orders in the game. Your account id and the items you equip are public. Other players can
+        see your chosen nameplate, profile frame, badge and emote pack. Taking an item off keeps it in your
+        collection.</p>
+    <p>See <a href="/sale#cosmetics">how the test collection works</a> and
+        <a href="/refunds#cosmetics">what happens to reversed orders</a>.</p>
 
     <h2>Google user data</h2>
     <p>If you sign in with Google, we ask Google for two things only: the id Google gives your account, and your

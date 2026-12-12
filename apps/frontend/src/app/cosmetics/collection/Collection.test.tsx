@@ -123,7 +123,19 @@ describe("Collection", () => {
         expect(props.onSignIn).toHaveBeenCalledWith(emotes.productId)
     })
 
-    it("requires a fresh waiver for each offer and dispatches a single explicit checkout", async () => {
+    it("links cosmetic checkout directly to the collection sections without losing the review", () => {
+        setup()
+        click("Buy for €4.31")
+        expect(screen.getByRole("checkbox", {name: /No real money will be charged/})).toBe(consent())
+        for (const [name, path] of [["Terms of sale", "/sale#cosmetics"], ["Refunds", "/refunds#cosmetics"]]) {
+            const link = screen.getByRole("link", {name})
+            expect(link.getAttribute("href")).toBe(path)
+            expect(link.getAttribute("target")).toBe("_blank")
+            expect(link.getAttribute("rel")).toContain("noreferrer")
+        }
+    })
+
+    it("requires fresh consent for each offer and dispatches a single explicit checkout", async () => {
         const {props, update} = setup()
         const user = userEvent.setup()
         click("Buy for €4.31")
