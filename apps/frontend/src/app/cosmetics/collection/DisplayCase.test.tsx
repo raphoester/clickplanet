@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import {afterEach, describe, expect, it} from "vitest"
+import {afterEach, describe, expect, it, vi} from "vitest"
 import {renderArt} from "../renderArt.tsx"
+import {Collection} from "./Collection.tsx"
 import {DisplayCase} from "./DisplayCase.tsx"
 
 const player = {displayName: "MoonlitVoyager", flag: <span>Poland</span>, earnedTitle: <span>Settler</span>}
@@ -11,6 +12,23 @@ const props = {player, renderArt, label: "Preview", celebrate: false, children: 
 afterEach(cleanup)
 
 describe("the display case", () => {
+    it("shows a set together before purchase, then only pairs an owned frame with a plate actually worn", () => {
+        const offer = {productId: "pack.pl", itemIds: ["nameplate.pl", "frame.pl"], amount: 499, currency: "eur"}
+        const view = (owned: string[], equipped: string[]) =>
+            <Collection player={player} renderArt={renderArt} state="ready" catalog={[offer]} initialItemId="frame.pl"
+                        ownedItemIds={owned} equippedItemIds={equipped}
+                        onSignIn={vi.fn()} onSelect={vi.fn()} onBuy={vi.fn()} onEquip={vi.fn()} onUnequip={vi.fn()}
+                        onRetry={vi.fn()}/>
+        const {container, rerender} = render(view([], []))
+        const companion = () => container.querySelector(".framed-plate")
+        expect(companion()).toBeTruthy()
+        rerender(view(offer.itemIds, ["frame.pl"]))
+        expect(companion()).toBeNull()
+        expect(screen.getByRole("button", {name: "Unequip Profile frame"})).toBeDefined()
+        rerender(view(offer.itemIds, offer.itemIds))
+        expect(companion()).toBeTruthy()
+    })
+
     it("previews only the plate in the selected frame's offer and leaves solo frames and inventory alone", () => {
         const frame = {...props, itemId: "frame.pl"}
         const {container, rerender} = render(<DisplayCase {...frame} productId="pack.pl"
