@@ -6,7 +6,7 @@ technology and ignores pointers. A pin or reaction needs a label on its host. No
 
 | Component | Designs | Placement |
 | --- | --- | --- |
-| `NameplateArt` | `nameplate.solar`, `nameplate.aurora`, `nameplate.tidal`, `nameplate.pl` | Wrap the identity. Use `size="showcase"` in a width-constrained preview or `size="tag"` directly inside the map pill. |
+| `NameplateArt` | `nameplate.solar`, `nameplate.aurora`, `nameplate.tidal`, `nameplate.pl` | Wrap the identity. Use `size="showcase"` in a width-constrained preview or `size="tag"` directly inside a positioned `.click-plate.player-tag`. |
 | `ProfileArt` | `frame.orbit`, `frame.pl`, `frame.<season>` | Wrap the identity row. The frame grows with its contents and inherits their type size. |
 | `SupporterPin` | `season` such as `season-2`, `2` or `demo` | A postage stamp, paired with the season's localized name or date. |
 | `EmoteArt` | `emotes.rivals`, `emotes.pl` | The reaction indices in order are 0 celebration, 1 defeat, 2 diplomacy and 3 betrayal. |
@@ -17,18 +17,22 @@ Unknown designs leave the identity intact. A missing pin or unsupported reaction
 
 ## Layout and cost
 
-- [Map tags](player-tags.md) get one absolute decoration behind the existing flex items. The positioned
-  `.click-plate` provides the stacking context and clips the ends. Their width is the pill's existing inline padding.
-  Keeping the name a direct child preserves the same available width, ellipsis, overlap and tap bounds. Do not wrap
-  the flag, worn title and name in a new flex item. A standalone tag preview needs the same positioned pill.
+- [Map tags](player-tags.md) keep the flag, worn title and name as direct flex items. A single absolute layer
+  behind them paints the whole frame. The map measures and hits only the original pill, so equipping an item
+  preserves name truncation and the tiles a player can tap. The shop and dock reserve room for the entire frame.
+- [TagTrim](../src/app/cosmetics/art/TagTrim.tsx) redraws the showcase silhouettes with fewer facets at map size.
+  At least 36px on each side leaves 8px between the 28px ornaments and the identity. The enamel bed grows with the
+  name. Only its rails clip the reflection. Keep the 108 × 44px minimum and any overflow in
+  [PlayerTag.css](../src/app/tags/PlayerTag.css) in sync with [playerTags.ts](../src/app/viewer/playerTags.ts).
+  When there is too little space between tags or at the map edge, the finish's `--trim-rim` colors the original pill.
 - Give the showcase a definite available width. Its wings follow the width of the preview up to 600px. Its center
   grows vertically as the live name wraps. Leave height automatic and use `bdi` around a player name. Without
   container units the identity falls back to a plain enamel plate.
 - All pieces are legible at rest. The showcase adds a moving reflection and glints when motion is allowed.
-  The compact pill catches a glint on its two 2px rails when pointed at, in the owner's dock and in an actual-size
+  The tag catches a glint on its two 2px rails when pointed at, in the owner's dock and in an actual-size
   preview. Other players' idle tags create no animation layer. Both effects use transform and opacity, respect
-  reduced motion and honor the globe's idle pause. Each illustration owns its paint servers and
-  mirrored shapes through React `useId`. Multiple copies can coexist and unmount independently.
+  reduced motion and honor the globe's idle pause. Tags use static paths without IDs. Larger illustrations own
+  their paint servers and mirrored shapes through React `useId`. Multiple copies can coexist and unmount independently.
 - The supporter stamp has no ribbons, laurels, scroll or crown. Keep earned titles and official roles separate.
   Resolve ownership, the worn design and any season date before rendering the art.
 

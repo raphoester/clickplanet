@@ -321,16 +321,6 @@
         font-size: var(--text-xs);
     }
 
-    .shop-modal .flag-status .shop-move {
-        padding: var(--space-2);
-        gap: var(--space-2);
-        margin-block: 0;
-    }
-
-    .shop-modal .flag-status .shop-move-tiles {
-        width: 28px;
-    }
-
     .shop-modal .modal-footer:has(.flag-review-actions:empty) {
         display: none;
     }

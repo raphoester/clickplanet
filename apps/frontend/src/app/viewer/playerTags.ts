@@ -5,6 +5,10 @@ import {createClickPlates, type PlatePoint} from "@clickplanet/globe/clickPlates
 const SHOWN_SECONDS = 8
 const FADE_SECONDS = 2
 
+// Space for the wings and crest in PlayerTag.css, including the minimum art size on a very short name.
+// Check every visible pair even before their cosmetics arrive. Equipping never moves a hit box or hides a name.
+const TRIM_OVERFLOW = {x: 36, y: 12}
+
 // A tag drawn in its element: the flag changes when its player clicks for another one.
 export type PlayerTagDrawing = {
     flag(countryId: string): void
@@ -47,7 +51,7 @@ export function createPlayerTags(container: HTMLElement, writer: PlayerTagWriter
     const plates = createClickPlates(container, {shownSeconds: SHOWN_SECONDS, fadeSeconds: FADE_SECONDS}, (element) => {
         drawings.get(element)?.erase()
         drawings.delete(element)
-    })
+    }, TRIM_OVERFLOW)
 
     // The tag under the mouse is lit, and the hand shows on the globe's box: the plates take no pointer.
     let lit: HTMLElement | undefined

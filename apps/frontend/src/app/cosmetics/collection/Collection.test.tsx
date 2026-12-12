@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import {readFileSync} from "node:fs"
 import {cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {afterEach, describe, expect, it, vi} from "vitest"
@@ -49,6 +50,39 @@ afterEach(() => {
 })
 
 describe("Collection", () => {
+    it("keeps a single sized stage, the piece buttons and the offer in place through a full try-on", async () => {
+        const user = userEvent.setup()
+        render(<style>{readFileSync("src/app/cosmetics/collection/Collection.css", "utf8")}</style>)
+        const {props} = setup({selectedProductId: pack.productId})
+        const stage = document.querySelector(".collection-stage")!
+        const pieces = within(screen.getByRole("group", {name: "Try on each piece"})).getAllByRole("button")
+        const buy = button("Buy for €8.90")
+        // jsdom has no layout engine. Check that the stage owns its size and cannot anchor the shop's scroll.
+        const size = getComputedStyle(stage).blockSize
+        expect(size).toContain("cqi")
+        expect(getComputedStyle(stage).overflowAnchor).toBe("none")
+
+        async function tryOn(control: HTMLElement) {
+            control.focus()
+            await user.keyboard("{Enter}")
+            expect(document.activeElement).toBe(control)
+            expect(screen.getByRole("img").closest(".collection-stage")).toBe(stage)
+            expect(getComputedStyle(stage).blockSize).toBe(size)
+            expect(button("Buy for €8.90")).toBe(buy)
+        }
+
+        await tryOn(button("Actual map size"))
+        await tryOn(pieces[1])
+        await tryOn(pieces[2])
+        const reactions = within(screen.getByRole("group", {name: "Preview"}))
+        for (const reaction of reactions.getAllByRole("button")) await tryOn(reaction)
+        await tryOn(pieces[0])
+        expect(preview().getAttribute("data-size")).toBe("tag")
+        await tryOn(button("See close-up"))
+        expect(preview().getAttribute("data-size")).toBe("showcase")
+        expect(props.onBuy).not.toHaveBeenCalled()
+    })
+
     it("opens on the specific frame a visitor saw in a country set", () => {
         const onPreview = vi.fn()
         const onIntent = vi.fn()

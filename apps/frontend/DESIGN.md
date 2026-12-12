@@ -110,6 +110,8 @@ phone and a desktop, and why: [The screen](docs/screen.md).
 - **Keep the frame still when switching tabs.** Size a tabbed menu to the available space so its tabs and close
   button stay under the player's finger. Scroll long content inside the frame. A standalone prompt can fit its
   contents. Show the bottom fade only when there is more to read.
+- **Reserve space for the whole set.** Switching the piece on display must leave the choice buttons, item
+  description and purchase action in place. Check the smallest and largest pieces at the same screen size.
 - **The cards beside the pointer are the one thing outside the zones**: the card on who holds a tile, and in orbit the
   card on a territory. Each is about what is under the pointer, and goes when the pointer leaves.
 - **A line holds two things at most.** A third goes where it fits, a place.

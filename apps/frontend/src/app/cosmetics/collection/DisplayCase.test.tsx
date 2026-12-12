@@ -10,9 +10,40 @@ import {DisplayCase} from "./DisplayCase.tsx"
 const player = {displayName: "MoonlitVoyager", flag: <span>Poland</span>, earnedTitle: <span>Settler</span>}
 const props = {player, renderArt, label: "Preview", celebrate: false, children: null}
 
-afterEach(cleanup)
+afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+})
 
 describe("the display case", () => {
+    it("fits tall artwork without resizing the controls and restores the map tag to its actual size", async () => {
+        let resize: () => void
+        const observe = vi.fn()
+        const disconnect = vi.fn()
+        vi.stubGlobal("ResizeObserver", class {
+            constructor(callback: () => void) { resize = callback }
+            observe = observe
+            disconnect = disconnect
+        })
+        const {unmount} = render(<DisplayCase {...props} itemId="nameplate.pl"/>)
+        const art = screen.getByRole("img")
+        const slot = art.parentElement!
+        expect(observe).toHaveBeenCalledWith(slot)
+        expect(observe).toHaveBeenCalledWith(art)
+        Object.defineProperty(slot, "clientHeight", {value: 150})
+        Object.defineProperty(art, "offsetHeight", {get: () => art.querySelector(".collection-tag") ? 24 : 200})
+        resize!()
+        expect(art.style.scale).toBe("0.75")
+        const size = screen.getByRole("button", {name: "Actual map size"})
+        expect(art.contains(size)).toBe(false)
+        await userEvent.click(size)
+        resize!()
+        expect(art.style.scale).toBe("")
+        expect(screen.getByRole("img")).toBe(art)
+        unmount()
+        expect(disconnect).toHaveBeenCalled()
+    })
+
     it("shows a set together before purchase, then only pairs an owned frame with a plate actually worn", () => {
         const offer = {productId: "pack.pl", itemIds: ["nameplate.pl", "frame.pl"], liveMode: false, amount: 499, currency: "eur"}
         const view = (owned: string[], equipped: string[]) =>

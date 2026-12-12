@@ -2,6 +2,7 @@
 import {readFileSync} from "node:fs"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import {CoinsRead, Offer, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
 import {ChargeKind} from "../../domain/bonus.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
@@ -230,12 +231,19 @@ describe("the world stage", () => {
         openShopDoor()
     }
 
-    it("discloses a live move separately from the weekly flag offer", () => {
+    it("keeps the move disclosure in the shop's Tab loop and separate from the flag offer", async () => {
+        const user = userEvent.setup()
         visit("player")
         useMoveOffer.getState().receive({state: "available", seasonId: "active", tiles: 27})
         render(<ShopPlace backend={shop()}/>)
-        expect(screen.getByText("Bring your 27 tiles")).toBeTruthy()
+        const summary = screen.getByText("Bring your 27 tiles").closest("summary")!
+        screen.getByRole("button", {name: "Plans"}).focus()
+        await user.tab()
+        expect(document.activeElement).toBe(summary)
+        await user.click(summary)
         expect(screen.getByText(/Buying a flag never adds a move/)).toBeTruthy()
+        expect(useFlagForm.getState().shown).toBe(false)
+        expect(useMoveOffer.getState().offer).toBeUndefined()
         act(() => useMoveOffer.getState().receive(undefined))
         expect(screen.queryByText(/Bring your/)).toBeNull()
         expect(screen.getByRole("button", {name: "Make my flag"})).toBeTruthy()

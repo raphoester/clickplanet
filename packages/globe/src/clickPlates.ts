@@ -44,9 +44,9 @@ export function shownPlates(boxes: readonly PlateBox[]): boolean[] {
     })
 }
 
-function near(a: PlateBox, b: PlateBox): boolean {
-    return a.left < b.right + APART_PX && b.left < a.right + APART_PX
-        && a.top < b.bottom + APART_PX && b.top < a.bottom + APART_PX
+function near(a: PlateBox, b: PlateBox, across = APART_PX, down = APART_PX): boolean {
+    return a.left < b.right + across && b.left < a.right + across
+        && a.top < b.bottom + down && b.top < a.bottom + down
 }
 
 // How much of a plate shows at an age: whole, then fading, then 0 or less once gone.
@@ -70,8 +70,11 @@ type Plate = {
 // shows nothing and hides nothing. The plates take no pointer, so a drag that starts on one still turns the globe: a
 // game whose plates answer a tap asks `at` where the tap fell.
 // `onGone` is told each plate taken off, so the game can let go of what it wrote in it.
+// Optional paint outside a plate, in pixels per side. If the paint would touch another shown plate's paint or
+// the canvas edge, ask for compact styling. Neither style may change the measured box or the order of play.
 export function createClickPlates(
     container: HTMLElement, times: PlateTimes, onGone: (element: HTMLElement) => void = () => {},
+    overflow?: {x: number, y: number},
 ): ClickPlates {
     const layer = document.createElement("div")
     layer.className = "click-plates"
@@ -138,6 +141,12 @@ export function createClickPlates(
             const plate = candidates[i]
             const box = boxes[i]
             plate.box = box
+            if (overflow) {
+                const {x, y} = overflow
+                const compact = box.left < x || box.right > width - x || box.top < y || box.bottom > height - y
+                    || boxes.some((other, j) => shown[j] && i !== j && near(box, other, 2 * x + APART_PX, 2 * y + APART_PX))
+                plate.element.classList.toggle("click-plate--compact", compact)
+            }
             const x = (box.left + box.right) / 2
             plate.element.style.transform = `translate(${x.toFixed(1)}px, ${box.bottom.toFixed(1)}px) translate(-50%, -100%)`
         }

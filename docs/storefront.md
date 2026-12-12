@@ -13,10 +13,14 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
 - **Confirmed**. Keep and promote carrying territory. One optional move of currently held tiles with shields per
   player per season to any playable flag, equally available for free. Normal allegiance timer applies. No move in
   battle or in the last hour before scoring. A purchase never refreshes it. Show availability before purchase.
-  Preserve past plays and existing flag rights. No new take, XP or mission credit.
+  Show the tile count and the free seasonal allowance at a glance. Explain the daily pause on request.
+  A daily cutoff must never look like the end of the offer. Preserve past plays and existing flag rights.
+  No new take, XP or mission credit.
 - **Confirmed**. Use the World stage globe and oversized flag as the storefront, with the Collector’s case enamel
   craftsmanship for each item. Use ClickPlanet's type, outlines and interaction colors. Show the real scale of a
-  worn item as well as a close-up. No purchase should be needed to see either.
+  worn item as well as a close-up. The map preview uses the same ornaments and text clearance as a tag on
+  the globe. When space runs out, protect other players' names and the original tap areas. Keep the product
+  choices and purchase action still when comparing pieces. No purchase should be needed to preview them.
 - **Journey**. Guests browse and preview with their own identity. Sign in at intent. Restore the item after login
   or Stripe, never resubmit a payment automatically. Confirm money from the server and distinguish review from access.
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.

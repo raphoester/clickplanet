@@ -54,10 +54,18 @@
     font-size: .84em;
 }
 
-.cosmetic-plate:has(.collection-wearer:not([data-length="short"])) {
-    inline-size: 70cqi;
+/* Make room for the clasps and lower rail inside the existing stage height. The crest and keel extend
+   8.66cqi and 6.67cqi beyond the bed. Leave the text the same usable width so it wraps at the same point. */
+.cosmetic-plate:has(.collection-wearer) {
     max-inline-size: 70cqi;
-    padding: 5.8cqi 11cqi;
+    margin-block: 8.7cqi 7.3cqi;
+    padding: 5.9cqi 12.4cqi 7.3cqi;
+}
+
+.cosmetic-plate:has(.collection-wearer:not([data-length="short"])) {
+    inline-size: 73cqi;
+    max-inline-size: 73cqi;
+    padding: 6.2cqi 12.5cqi 7.8cqi;
 }
 
 .cosmetic-plate .collection-wearer:not([data-length="short"]) {

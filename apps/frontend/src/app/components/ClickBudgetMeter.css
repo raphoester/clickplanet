@@ -339,12 +339,8 @@
 
 .click-budget-footer .dock-tag {
     position: relative;
-    isolation: isolate;
     will-change: auto;
-    height: 22px;
-    min-inline-size: 0;
     margin-inline-end: auto;
-    padding-block: 0;
 }
 
 .click-budget-footer button.dock-tag {
@@ -370,6 +366,26 @@
     .click-budget-footer:has(.level-line) .dock-tag {
         display: flex;
         flex-shrink: 0;
-        max-inline-size: min(160px, 100cqi - 320px);
+        --tag-room: calc(100cqi - 320px);
+    }
+}
+
+/* Preserve the name, earned title and XP on small laptops. Below 140px of room only the colored rim fits. */
+@container (width < 460px) {
+    .click-budget-footer:has(.level-line) .player-tag.dock-tag {
+        min-inline-size: 0;
+        min-block-size: 0;
+        padding: var(--space-1) var(--space-2);
+    }
+
+    .click-budget-footer .dock-tag > .cosmetic-trim {
+        background: var(--ground-glow);
+        border-radius: inherit;
+        border: var(--outline-thin) solid var(--trim-rim);
+        outline: var(--outline-thin) solid var(--ink);
+    }
+
+    .click-budget-footer .dock-tag > .cosmetic-trim > * {
+        display: none;
     }
 }
