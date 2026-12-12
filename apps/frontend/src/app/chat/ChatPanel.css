@@ -361,16 +361,6 @@
     margin-top: var(--space-2);
 }
 
-.chat-sheet {
-    height: calc(100% - var(--status-bar-height) - var(--tab-bar-height) - var(--space-3));
-}
-
-/* The head on the body's column: the tabs and the cross line up with the Discord bar, the log and the composer. */
-.chat-sheet .sheet-head {
-    padding-left: var(--space-3);
-    padding-right: var(--space-3);
-}
-
 .chat-sheet .sheet-body {
     gap: var(--space-2);
     overflow: hidden;
@@ -408,10 +398,6 @@
 }
 
 @media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
-    .chat-sheet {
-        height: auto;
-    }
-
     .chat-toast {
         left: var(--dock-left);
     }

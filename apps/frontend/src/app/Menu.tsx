@@ -202,7 +202,7 @@ export default function Menu(props: MenuProps) {
                                     changeRef={picker.opener}
                                     onChange={change}/>
 
-                        <div className="menu-body"
+                        <div key={shown.id} className="menu-body"
                              role="tabpanel"
                              aria-labelledby={`${tabsId}-${shown.id}`}>
                             {shown.id === "board" && <BoardPlace {...props} hallOfFame={undefined} headless={props.standings !== undefined}/>}

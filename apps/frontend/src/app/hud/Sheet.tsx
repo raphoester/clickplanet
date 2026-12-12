@@ -3,6 +3,7 @@ import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {usePanelSound} from "../sound/interfaceSounds.ts"
+import {useScreen} from "./screenStore.ts"
 import {t} from "../../i18n/page.ts"
 import "./Sheet.css"
 
@@ -17,6 +18,7 @@ export type SheetProps = {
 export default function Sheet(props: SheetProps) {
     const title = useRef<HTMLHeadingElement>(null)
     const titleId = useId()
+    const transition = useScreen((screen) => screen.tabTransition)
 
     useEffect(() => {
         title.current?.focus()
@@ -26,6 +28,7 @@ export default function Sheet(props: SheetProps) {
     usePanelSound()
 
     return <section className={props.className ? `sheet panel ${props.className}` : "sheet panel"}
+                    data-tab={transition}
                     aria-labelledby={titleId}>
         <div className="sheet-head">
             <span className="sheet-handle" aria-hidden="true"/>

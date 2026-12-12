@@ -2,7 +2,7 @@ import {create} from "zustand"
 
 export type MenuTab = "board" | "missions" | "share" | "settings"
 
-export type SheetName = "board" | "missions" | "chat" | "you" | "share" | "settings" | "season" | "battle" | "clicks"
+export type SheetName = MenuTab | "chat" | "you" | "season" | "battle" | "clicks"
 
 export type PopoverName = "season" | "battle" | "clicks" | "bonuses"
 
@@ -12,6 +12,7 @@ export const CHAT_OPEN_KEY = "clickplanet-chat-open"
 
 type ScreenStore = {
     sheet?: SheetName
+    tabTransition?: "open" | "switch"
     menuTab: MenuTab
     popovers: Readonly<Record<PopoverName, boolean>>
     // The desktop menu's panel and the chat as the player last left them; unset until the player opens or folds one.
@@ -51,17 +52,28 @@ function keepOpen(key: string, open: boolean | undefined) {
     }
 }
 
+const isTab = (name?: SheetName) => name !== undefined && name !== "season" && name !== "battle" && name !== "clicks"
+
+// Each place mounts its own sheet. Only the first one slides into view.
+function showSheet({sheet: previous, popovers}: ScreenStore, sheet: SheetName): Partial<ScreenStore> {
+    return {
+        sheet,
+        tabTransition: isTab(sheet) ? (isTab(previous) ? "switch" : "open") : undefined,
+        popovers: {...popovers, bonuses: false},
+    }
+}
+
+const CLOSED = {sheet: undefined, tabTransition: undefined}
+
 export const useScreen = create<ScreenStore>()((set) => ({
     sheet: undefined,
     menuTab: "board",
     popovers: NO_POPOVER,
     menuOpen: storedOpen(MENU_OPEN_KEY),
     chatOpen: storedOpen(CHAT_OPEN_KEY),
-    openSheet: (sheet) => set(({popovers}) => ({sheet, popovers: {...popovers, bonuses: false}})),
-    toggleSheet: (sheet) => set(({sheet: open, popovers}) => open === sheet
-        ? {sheet: undefined}
-        : {sheet, popovers: {...popovers, bonuses: false}}),
-    closeSheet: () => set({sheet: undefined}),
+    openSheet: (sheet) => set((state) => showSheet(state, sheet)),
+    toggleSheet: (sheet) => set((state) => state.sheet === sheet ? CLOSED : showSheet(state, sheet)),
+    closeSheet: () => set(CLOSED),
     setMenuTab: (menuTab) => set({menuTab}),
     setMenuOpen: (menuOpen) => set({menuOpen}),
     setChatOpen: (chatOpen) => set({chatOpen}),
@@ -70,7 +82,7 @@ export const useScreen = create<ScreenStore>()((set) => ({
         return {popovers: {...popovers, ...shut, [popover]: !popovers[popover]}}
     }),
     closePopover: (popover) => set(({popovers}) => ({popovers: {...popovers, [popover]: false}})),
-    closeAll: () => set({sheet: undefined, popovers: NO_POPOVER}),
+    closeAll: () => set({...CLOSED, popovers: NO_POPOVER}),
 }))
 
 useScreen.subscribe(({menuOpen, chatOpen}, was) => {

@@ -4,6 +4,10 @@ The game menu and the phone shop button open **Your flag**. The coin chip opens 
 `ShopPlace` in the play screen, so the shop works before the dock or a coin balance is available. The coin chip
 still requires a balance. The panel store remembers visibility, category and the entry point when known.
 
+The shop keeps the same frame and header across tabs. The active tab scrolls below the header, starting at
+the top on each switch. Check the frame, tab row and close button against the same screen coordinates when
+switching between a short inventory, a long offer and the flag preview.
+
 ## The flag on the globe
 
 - `FlagWorld` layers an original animated flag, capital and optional name over the board image from the home page.
