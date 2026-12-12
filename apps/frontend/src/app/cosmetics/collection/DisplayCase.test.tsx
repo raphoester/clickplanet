@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {emotePacks} from "../../chat/emotes.ts"
 import {renderArt} from "../renderArt.tsx"
-import {Collection} from "./Collection.tsx"
 import {DisplayCase} from "./DisplayCase.tsx"
 
 const player = {displayName: "MoonlitVoyager", flag: <span>Poland</span>, earnedTitle: <span>Settler</span>}
@@ -25,7 +24,7 @@ describe("the display case", () => {
             observe = observe
             disconnect = disconnect
         })
-        const {unmount} = render(<DisplayCase {...props} itemId="nameplate.pl"/>)
+        const {unmount} = render(<DisplayCase {...props} itemId="nameplate.solar"/>)
         const art = screen.getByRole("img")
         const slot = art.parentElement!
         expect(observe).toHaveBeenCalledWith(slot)
@@ -34,7 +33,7 @@ describe("the display case", () => {
         Object.defineProperty(art, "offsetHeight", {get: () => art.querySelector(".collection-tag") ? 24 : 200})
         resize!()
         expect(art.style.scale).toBe("0.75")
-        const size = screen.getByRole("button", {name: "Actual map size"})
+        const size = screen.getByRole("button", {name: "Map"})
         expect(art.contains(size)).toBe(false)
         await userEvent.click(size)
         resize!()
@@ -44,35 +43,23 @@ describe("the display case", () => {
         expect(disconnect).toHaveBeenCalled()
     })
 
-    it("shows a set together before purchase, then only pairs an owned frame with a plate actually worn", () => {
-        const offer = {productId: "pack.pl", itemIds: ["nameplate.pl", "frame.pl"], liveMode: false, amount: 499, currency: "eur"}
-        const view = (owned: string[], equipped: string[]) =>
-            <Collection player={player} renderArt={renderArt} state="ready" catalog={[offer]} initialItemId="frame.pl"
-                        ownedItemIds={owned} equippedItemIds={equipped}
-                        onSignIn={vi.fn()} onSelect={vi.fn()} onBuy={vi.fn()} onEquip={vi.fn()} onUnequip={vi.fn()}
-                        onRetry={vi.fn()}/>
-        const {container, rerender} = render(view([], []))
-        const companion = () => container.querySelector(".framed-plate")
-        expect(companion()).toBeTruthy()
-        rerender(view(offer.itemIds, ["frame.pl"]))
-        expect(companion()).toBeNull()
-        expect(screen.getByRole("button", {name: "Unequip Profile frame"})).toBeDefined()
-        rerender(view(offer.itemIds, offer.itemIds))
-        expect(companion()).toBeTruthy()
-    })
-
-    it("previews only the plate in the selected frame's offer and leaves solo frames and inventory alone", () => {
-        const frame = {...props, itemId: "frame.pl"}
-        const {container, rerender} = render(<DisplayCase {...frame} productId="pack.pl"
-                                                        itemIds={["frame.pl", "nameplate.tidal"]}/>)
-        expect(container.querySelector(".cosmetic-profile .cosmetic-illustration.cosmetic-tidal")).toBeTruthy()
-        expect(screen.getAllByText(player.displayName)).toHaveLength(1)
-        rerender(<DisplayCase {...frame} productId="pack.pl" itemIds={["frame.pl", "emotes.pl"]}/>)
-        expect(container.querySelector(".cosmetic-showcase")).toBeNull()
-        expect(container.querySelector(".cosmetic-profile bdi")?.textContent).toBe(player.displayName)
-        rerender(<DisplayCase {...frame}/>)
-        expect(container.querySelector(".cosmetic-showcase")).toBeNull()
-    })
+    it.each(["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.demo"])(
+        "renders the same %s design on the profile and map", async itemId => {
+            const draw = vi.fn(renderArt)
+            render(<DisplayCase {...props} itemId={itemId} renderArt={draw} mapBackdrop={<span>Globe</span>}/>)
+            expect(draw).toHaveBeenLastCalledWith({player, itemId, size: "showcase"})
+            expect(screen.queryByText("Globe")).toBeNull()
+            const group = within(screen.getByRole("group", {name: "Map and profile"}))
+            const map = group.getByRole("button", {name: "Map"})
+            await userEvent.click(map)
+            expect(draw).toHaveBeenLastCalledWith({player, itemId, size: "tag"})
+            expect(screen.getByText("Globe").parentElement?.getAttribute("aria-hidden")).toBe("true")
+            await userEvent.click(map)
+            expect(map.getAttribute("aria-pressed")).toBe("true")
+            await userEvent.click(group.getByRole("button", {name: "Profile"}))
+            expect(draw).toHaveBeenLastCalledWith({player, itemId, size: "showcase"})
+            expect(screen.queryByText("Globe")).toBeNull()
+        })
 
     it.each(emotePacks)("previews each $id reaction at both sizes without sending", async ({id: itemId}) => {
         const user = userEvent.setup()

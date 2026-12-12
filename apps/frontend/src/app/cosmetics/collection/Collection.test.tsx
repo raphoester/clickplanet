@@ -8,17 +8,20 @@ import {ENGLISH_TRANSLATOR, Translator} from "../../../i18n/translator.ts"
 import {Collection, type CollectionOffer, type CollectionProps} from "./index.ts"
 
 const solar: CollectionOffer = {
-    productId: "nameplate.solar", itemIds: ["nameplate.solar"], liveMode: false, amount: 431, currency: "eur",
+    productId: "nameplate.solar", itemIds: ["nameplate.solar"], liveMode: false, amount: 299, currency: "eur",
 }
 const ice = {...solar, productId: "nameplate.aurora", itemIds: ["nameplate.aurora"]}
-const pack = {...solar, productId: "pack.pl", itemIds: ["nameplate.pl", "frame.pl", "emotes.pl"], amount: 890}
+const tidal = {...solar, productId: "nameplate.tidal", itemIds: ["nameplate.tidal"]}
+const orbit = {...solar, productId: "frame.orbit", itemIds: ["frame.orbit"]}
+const pack = {...solar, productId: "pack.pl", itemIds: ["frame.pl", "emotes.pl"], amount: 400}
+const rivals = {...solar, productId: "emotes.rivals", itemIds: ["emotes.rivals"], amount: 199}
 const supporter = {...solar, productId: "supporter.26", itemIds: ["badge.26", "frame.26"], season: "26"}
 
 function setup(overrides: Partial<CollectionProps> = {}) {
     let props: CollectionProps = {
         state: "ready",
         player: {displayName: "ميرَا", flag: <span>Flag</span>, earnedTitle: <span>Defender</span>},
-        catalog: [solar, ice, pack, supporter],
+        catalog: [solar, ice, tidal, orbit, pack, rivals, supporter],
         selectedProductId: solar.productId,
         ownedItemIds: [],
         equippedItemIds: [],
@@ -50,13 +53,48 @@ afterEach(() => {
 })
 
 describe("Collection", () => {
+    it("groups all four frames on the same shelf and equips each once for both views", () => {
+        const frames = [solar, ice, tidal, orbit]
+        const {props, update} = setup({catalog: [...frames, pack, rivals]})
+        const categories = within(screen.getByRole("group", {name: "Collection categories"}))
+        expect(categories.getAllByRole("button").map(tab => tab.textContent)).toEqual([
+            "Frames", "Sets", "Emotes", "My items",
+        ])
+        const shelf = within(screen.getByRole("group", {name: "Frames"}))
+        const choices = shelf.getAllByRole("button")
+        const names = ["Sunwing", "Polar ice", "Tidal", "Orbit"]
+        expect(choices).toHaveLength(4)
+        for (const [index, name] of names.entries()) {
+            expect(shelf.getByRole("button", {name: `${name} €2.99`})).toBe(choices[index])
+        }
+        for (const [index, {productId, itemIds}] of frames.entries()) {
+            fireEvent.click(choices[index])
+            expect(props.onSelect).toHaveBeenLastCalledWith(productId)
+            update({selectedProductId: productId, ownedItemIds: itemIds, equippedItemIds: []})
+            expect(screen.getByText("Map and profile")).toBeTruthy()
+            expect(screen.getByRole("heading").textContent).toBe(names[index])
+            expect(button("Frames").getAttribute("aria-pressed")).toBe("true")
+            expect(choices[index].getAttribute("aria-pressed")).toBe("true")
+            expect(preview().getAttribute("data-item")).toBe(productId)
+            click("Map")
+            click("Equip")
+            expect(props.onEquip).toHaveBeenLastCalledWith(productId)
+            update({equippedItemIds: itemIds})
+            click("Profile")
+            click("Unequip")
+            expect(props.onUnequip).toHaveBeenLastCalledWith(productId)
+        }
+        expect(props.onEquip).toHaveBeenCalledTimes(frames.length)
+        expect(props.onUnequip).toHaveBeenCalledTimes(frames.length)
+    })
+
     it("keeps a single sized stage, the piece buttons and the offer in place through a full try-on", async () => {
         const user = userEvent.setup()
         render(<style>{readFileSync("src/app/cosmetics/collection/Collection.css", "utf8")}</style>)
         const {props} = setup({selectedProductId: pack.productId})
         const stage = document.querySelector(".collection-stage")!
         const pieces = within(screen.getByRole("group", {name: "Try on each piece"})).getAllByRole("button")
-        const buy = button("Buy for €8.90")
+        const buy = button("Buy for €4.00")
         // jsdom has no layout engine. Check that the stage owns its size and cannot anchor the shop's scroll.
         const size = getComputedStyle(stage).blockSize
         expect(size).toContain("cqi")
@@ -68,17 +106,18 @@ describe("Collection", () => {
             expect(document.activeElement).toBe(control)
             expect(screen.getByRole("img").closest(".collection-stage")).toBe(stage)
             expect(getComputedStyle(stage).blockSize).toBe(size)
-            expect(button("Buy for €8.90")).toBe(buy)
+            expect(button("Buy for €4.00")).toBe(buy)
         }
 
-        await tryOn(button("Actual map size"))
+        await tryOn(button("Map"))
         await tryOn(pieces[1])
-        await tryOn(pieces[2])
+        expect(screen.queryByRole("button", {name: "Map"})).toBeNull()
+        expect(preview().getAttribute("data-size")).toBe("showcase")
         const reactions = within(screen.getByRole("group", {name: "Preview"}))
         for (const reaction of reactions.getAllByRole("button")) await tryOn(reaction)
         await tryOn(pieces[0])
         expect(preview().getAttribute("data-size")).toBe("tag")
-        await tryOn(button("See close-up"))
+        await tryOn(button("Profile"))
         expect(preview().getAttribute("data-size")).toBe("showcase")
         expect(props.onBuy).not.toHaveBeenCalled()
     })
@@ -90,7 +129,7 @@ describe("Collection", () => {
         expect(preview().getAttribute("data-item")).toBe("frame.pl")
         click("Chat emotes")
         expect(onPreview).toHaveBeenCalledWith("emotes.pl")
-        click("Buy for €8.90")
+        click("Buy for €4.00")
         expect(onIntent).toHaveBeenCalledWith(pack.productId)
         expect(consent().checked).toBe(false)
     })
@@ -105,10 +144,14 @@ describe("Collection", () => {
     it("keeps product selection controlled and tries on the real map tag with the same identity", async () => {
         const {props, update} = setup()
         const user = userEvent.setup()
-        const toggle = button("Actual map size")
-        toggle.focus()
+        const map = button("Map")
+        expect(button("Profile").getAttribute("aria-pressed")).toBe("true")
+        expect(map.getAttribute("aria-pressed")).toBe("false")
+        map.focus()
         await user.keyboard("{Enter}")
-        expect(button("See close-up")).toBe(document.activeElement)
+        expect(document.activeElement).toBe(map)
+        expect(map.getAttribute("aria-pressed")).toBe("true")
+        expect(button("Profile").getAttribute("aria-pressed")).toBe("false")
         expect(preview().getAttribute("data-size")).toBe("tag")
         expect(preview().textContent).toBe("FlagميرَاDefender")
         click(/Polar ice/)
@@ -116,7 +159,8 @@ describe("Collection", () => {
         expect(preview().getAttribute("data-item")).toBe(solar.productId)
         update({selectedProductId: ice.productId})
         expect(preview().getAttribute("data-item")).toBe(ice.productId)
-        click("See close-up")
+        expect(preview().getAttribute("data-size")).toBe("tag")
+        click("Profile")
         expect(preview().getAttribute("data-size")).toBe("showcase")
         expect(props.onBuy).not.toHaveBeenCalled()
         expect(props.onEquip).not.toHaveBeenCalled()
@@ -124,12 +168,12 @@ describe("Collection", () => {
 
     it("lets a guest browse with no account data, then restores intent without paying", () => {
         const {props, update} = setup({state: "guest", ownedItemIds: solar.itemIds, equippedItemIds: solar.itemIds})
-        expect(screen.getByText(/once$/).textContent).toBe("€4.31 once")
+        expect(screen.getByText(/once$/).textContent).toBe("€2.99 once")
         expect(screen.queryByRole("checkbox")).toBeNull()
         click("Sign in to buy")
         expect(props.onSignIn).toHaveBeenCalledWith(solar.productId)
         update({state: "ready", ownedItemIds: [], equippedItemIds: []})
-        expect(button("Buy for €4.31")).toBeTruthy()
+        expect(button("Buy for €2.99")).toBeTruthy()
         expect(props.onBuy).not.toHaveBeenCalled()
     })
 
@@ -144,14 +188,12 @@ describe("Collection", () => {
         expect(props.onBuy).not.toHaveBeenCalled()
     })
 
-    it("opens a profile frame or an emote pack directly and keeps My items private for guests", () => {
-        const frame = {...solar, productId: "frame.orbit", itemIds: ["frame.orbit"]}
-        const emotes = {...solar, productId: "emotes.rivals", itemIds: ["emotes.rivals"]}
-        const {props, update} = setup({state: "guest", catalog: [frame, emotes], selectedProductId: frame.productId})
+    it("opens a frame or an emote pack directly and keeps My items private for guests", () => {
+        const {props, update} = setup({state: "guest", catalog: [orbit, rivals], selectedProductId: orbit.productId})
         expect(preview().getAttribute("data-item")).toBe("frame.orbit")
         click("Emotes")
-        expect(props.onSelect).toHaveBeenCalledWith(emotes.productId)
-        update({selectedProductId: emotes.productId})
+        expect(props.onSelect).toHaveBeenCalledWith(rivals.productId)
+        update({selectedProductId: rivals.productId})
         expect(preview().getAttribute("data-item")).toBe("emotes.rivals")
         click("My items")
         expect(screen.queryByRole("img")).toBeNull()
@@ -161,7 +203,7 @@ describe("Collection", () => {
 
     it.each([false, true])("links to the correct policies and confirms the mode (live %s)", liveMode => {
         setup({catalog: [{...solar, liveMode}]})
-        click("Buy for €4.31")
+        click("Buy for €2.99")
         const name = liveMode ? /one-time purchase.*as soon as payment is confirmed/ : /No real money will be charged/
         expect(screen.getByRole("checkbox", {name})).toBe(consent())
         expect(!!screen.queryByText(/This is a test/)).toBe(!liveMode)
@@ -179,7 +221,7 @@ describe("Collection", () => {
             orders: resume ? [{offer, state: "awaiting-payment" as const, resumable: true}] : [],
         })
         const {props, update} = setup(offers(solar))
-        const start = resume ? "Return to checkout" : "Buy for €4.31"
+        const start = resume ? "Return to checkout" : "Buy for €2.99"
         click(start)
         fireEvent.click(consent())
         update(offers({...solar, liveMode: true}))
@@ -187,41 +229,41 @@ describe("Collection", () => {
         expect(props.onBuy).not.toHaveBeenCalled()
         click(start)
         expect(consent().checked).toBe(false)
-        expect(button("Pay €4.31").disabled).toBe(true)
+        expect(button("Pay €2.99").disabled).toBe(true)
         fireEvent.click(consent())
-        click("Pay €4.31")
+        click("Pay €2.99")
         expect(props.onBuy).toHaveBeenCalledOnce()
         expect(props.onBuy).toHaveBeenCalledWith({
-            productId: solar.productId, liveMode: true, amount: 431, currency: "eur", startsNow: true,
+            productId: solar.productId, liveMode: true, amount: 299, currency: "eur", startsNow: true,
         })
     })
 
     it("requires fresh consent for each offer and dispatches a single explicit checkout", async () => {
         const {props, update} = setup()
         const user = userEvent.setup()
-        click("Buy for €4.31")
+        click("Buy for €2.99")
         expect(consent()).toBe(document.activeElement)
-        expect(button("Pay €4.31").disabled).toBe(true)
+        expect(button("Pay €2.99").disabled).toBe(true)
         await user.keyboard(" ")
-        expect(button("Pay €4.31").disabled).toBe(false)
+        expect(button("Pay €2.99").disabled).toBe(false)
         update({catalog: [{...solar, amount: 840}]})
         click("Buy for €8.40")
         expect(consent().checked).toBe(false)
         fireEvent.click(consent())
         update({catalog: [ice], selectedProductId: ice.productId})
-        click("Buy for €4.31")
+        click("Buy for €2.99")
         expect(consent().checked).toBe(false)
         fireEvent.click(consent())
         click("Back")
-        click("Buy for €4.31")
+        click("Buy for €2.99")
         expect(consent().checked).toBe(false)
         fireEvent.click(consent())
-        await user.dblClick(button("Pay €4.31"))
+        await user.dblClick(button("Pay €2.99"))
         expect(props.onBuy).toHaveBeenCalledTimes(1)
         expect(props.onBuy).toHaveBeenCalledWith({
-            productId: ice.productId, liveMode: false, amount: 431, currency: "eur", startsNow: true,
+            productId: ice.productId, liveMode: false, amount: 299, currency: "eur", startsNow: true,
         })
-        expect(button("Pay €4.31").disabled).toBe(true)
+        expect(button("Pay €2.99").disabled).toBe(true)
         expect(screen.queryByText("Added to your collection!")).toBeNull()
     })
 
@@ -231,22 +273,30 @@ describe("Collection", () => {
         expect(props.onSelect).toHaveBeenCalledWith(pack.productId)
         update({selectedProductId: pack.productId})
         const choices = within(screen.getByRole("group", {name: "Try on each piece"}))
-        expect(choices.getAllByRole("button")).toHaveLength(3)
-        click("Profile frame")
+        expect(choices.getAllByRole("button")).toHaveLength(2)
+        expect(screen.getByText("Includes Frame and Chat emotes")).toBeTruthy()
+        click("Frame")
         expect(preview().getAttribute("data-item")).toBe("frame.pl")
-        expect(screen.queryByText("Actual map size")).toBeNull()
-        expect(button("Buy for €8.90")).toBeTruthy()
+        click("Map")
+        expect(preview().getAttribute("data-size")).toBe("tag")
+        expect(button("Buy for €4.00")).toBeTruthy()
         update({orders: [{offer: pack, state: "confirmed"}]})
         expect(screen.queryByText("Added to your collection!")).toBeNull()
         expect(screen.queryByText("Equip")).toBeNull()
         update({ownedItemIds: pack.itemIds})
         expect(screen.getByText("Added to your collection!")).toBeTruthy()
-        click("Equip Profile frame")
+        click("Equip Frame")
         expect(props.onEquip).toHaveBeenCalledWith("frame.pl")
-        expect(screen.queryByText("Unequip")).toBeNull()
+        expect(screen.queryByText("Unequip Frame")).toBeNull()
         update({equippedItemIds: ["frame.pl"]})
-        click("Unequip Profile frame")
+        click("Unequip Frame")
         expect(props.onUnequip).toHaveBeenCalledWith("frame.pl")
+        click(/Chat emotes Owned/)
+        click("Equip Chat emotes")
+        expect(props.onEquip).toHaveBeenLastCalledWith("emotes.pl")
+        update({equippedItemIds: pack.itemIds})
+        click("Unequip Chat emotes")
+        expect(props.onUnequip).toHaveBeenLastCalledWith("emotes.pl")
         expect(props.onBuy).not.toHaveBeenCalled()
     })
 
@@ -274,7 +324,7 @@ describe("Collection", () => {
     })
 
     it("does not offer an overlapping set, even while another order is still pending", () => {
-        const {props, update} = setup({selectedProductId: pack.productId, ownedItemIds: ["frame.pl"]})
+        const {props, update} = setup({selectedProductId: pack.productId, initialItemId: "emotes.pl", ownedItemIds: ["frame.pl"]})
         expect(screen.getByText(/already own part/)).toBeTruthy()
         expect(screen.queryByText(/Buy for/)).toBeNull()
         const frame = {...solar, productId: "frame.pl", itemIds: ["frame.pl"]}

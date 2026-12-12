@@ -4,9 +4,8 @@ import {countrySets} from "../countrySets.ts"
 import type {CollectionOffer, CollectionOrder} from "./collectionTypes.ts"
 
 export const categories = {
-    nameplate: "collection.nameplates",
-    pack: "collection.sets",
     frame: "collection.frames",
+    pack: "collection.sets",
     emotes: "collection.emotes",
     supporter: "collection.supporters",
 } as const satisfies Record<string, Key>
@@ -20,12 +19,14 @@ const names = new Map<string, Key>([
     ["frame.orbit", "collection.orbit"],
     ["emotes.rivals", "collection.rivals"],
 ])
-for (const {pack, nameplate, frame, emotes} of Object.values(countrySets)) {
-    for (const piece of [pack, nameplate, frame, emotes]) names.set(piece.id, piece.name)
+for (const {pack, frame, emotes} of Object.values(countrySets)) {
+    for (const piece of [pack, frame, emotes]) names.set(piece.id, piece.name)
 }
 
-export function categoryOf(productId: string): Category | undefined {
-    const prefix = productId.split(".")[0]
+export function categoryOf(id: string): Category | undefined {
+    const prefix = id.split(".")[0]
+    // The first three frames keep their published product and item IDs.
+    if (prefix === "nameplate") return "frame"
     return Object.hasOwn(categories, prefix) ? prefix as Category : undefined
 }
 
@@ -42,8 +43,7 @@ export function nameOf(id: string, season?: string): string {
 }
 
 export function kindOf(itemId: string): string {
-    if (itemId.startsWith("nameplate.")) return t("collection.nameplate")
-    if (itemId.startsWith("frame.")) return t("collection.frame")
+    if (categoryOf(itemId) === "frame") return t("collection.frame")
     if (itemId.startsWith("emotes.")) return t("collection.emotePack")
     return t("collection.supporterPin")
 }
