@@ -178,6 +178,8 @@
   "clicks.refill": "628046757fa5340c",
   "clicks.under": "d40c14f9b1e85bc4",
   "clicks.plainRate": "dbf0d369e03c1d15",
+  "player.tryOn": "247683d06b4b7338",
+  "player.viewItem": "114f0da9402467e2",
   "player.report": "b6ce788d9786917c",
   "player.gone": "a0116c692a353ede",
   "player.statsFailed": "03535defefef6424",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "2236b6d59fadf507",
   "announcement.bombedTiles": "2136ac89dd22b671",
   "moveOffer.choose": "35e03176058183cf",
+  "moveOffer.chooseMixed": "c4707352b40ad0d1",
   "moveOffer.until": "95581a330c0df46e",
   "moveOffer.rules": "5a590d839db0842b",
   "moveOffer.used": "a82de1f5f69620b7",
   "moveOffer.paused": "b77343c15721c983",
   "moveOffer.empty": "085312076f725089",
   "moveOffer.question": "c956e70db008772b",
+  "moveOffer.questionMixed": "c3342fc9c8ad41a8",
   "moveOffer.move": "6ecc3df6bffdd06c",
   "moveOffer.keep": "0d472b0953093973",
   "moveOffer.sure": "840e7f2a5c87d3ee",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "aad35682322ea601",
   "shop.move.rule": "a1012a9339153d80",
   "shop.move.change": "2e69cd2ee99a0dec",
-  "shop.move.close": "f8c0ff3a458503e6"
+  "shop.move.close": "f8c0ff3a458503e6",
+  "collection.equipItem": "d3353b30e873cd35",
+  "collection.unequipItem": "67b37c5e923d2bb7"
 }
