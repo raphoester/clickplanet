@@ -3,7 +3,8 @@ import {CosmeticRefusedError} from "../../backends/cosmetics.ts"
 import type {CosmeticOrder} from "../../domain/cosmetics.ts"
 import {shopReturnOf, withoutShopReturn} from "../../domain/shopReturn.ts"
 import {
-    CHECK_FOR_MS, cosmeticReturnOf, rememberCosmeticVisit, visitFromCosmetics, watchCosmeticOrder, withoutCosmeticReturn,
+    CHECK_FOR_MS, cosmeticReturnOf, forgetCosmeticReturn, rememberCosmeticVisit, visitFromCosmetics, watchCosmeticOrder,
+    withoutCosmeticReturn,
 } from "./cosmeticReturn.ts"
 
 const id = "e1856fcf-a624-4763-b17c-ee36620bafc7"
@@ -11,6 +12,11 @@ const page = (query: string) => new URL(`https://game.test/play?${query}`)
 const order: CosmeticOrder = {
     orderId: id, state: "paid",
     offer: {productId: "frame.pl", items: [{slot: "frame", itemId: "frame.pl"}], currency: "eur", amount: 299},
+}
+
+function tabStorage() {
+    const tab = new Map<string, string>()
+    vi.stubGlobal("window", {sessionStorage: {getItem: tab.get.bind(tab), setItem: tab.set.bind(tab), removeItem: tab.delete.bind(tab)}})
 }
 
 afterEach(() => {
@@ -39,8 +45,7 @@ describe("cosmetic returns", () => {
 
     it("carries a selection or lookup through sign-in, never injecting it into a flag trip", () => {
         vi.useFakeTimers()
-        const tab = new Map<string, string>()
-        vi.stubGlobal("window", {sessionStorage: {getItem: tab.get.bind(tab), setItem: tab.set.bind(tab), removeItem: tab.delete.bind(tab)}})
+        tabStorage()
         rememberCosmeticVisit({productId: "nameplate.solar"})
         expect(visitFromCosmetics(page(""))).toEqual({productId: "nameplate.solar"})
         vi.advanceTimersByTime(15 * 60_000)
@@ -50,6 +55,28 @@ describe("cosmetic returns", () => {
         expect(visitFromCosmetics(page("shop=paid"))).toBeUndefined()
         rememberCosmeticVisit()
         expect(visitFromCosmetics(page(""))).toBeUndefined()
+    })
+
+    it("restores only a matching checkout's selection and keeps the original return deadline", () => {
+        vi.useFakeTimers()
+        tabStorage()
+        const selection = {accountId: "Mira", productId: "pack.pl", itemId: "frame.pl"}
+        rememberCosmeticVisit(selection, id)
+        expect(visitFromCosmetics(page(""))).toBeUndefined()
+        const visit = visitFromCosmetics(page(`shop=paid&cosmeticOrder=${id}`))!
+        expect(visit).toEqual({...selection, back: {route: "paid", orderId: id}})
+        vi.advanceTimersByTime(14 * 60_000)
+        rememberCosmeticVisit(visit)
+        expect(visitFromCosmetics(page(""))).toEqual(visit)
+        vi.advanceTimersByTime(60_000)
+        expect(visitFromCosmetics(page(""))).toBeUndefined()
+
+        const other = "bb9534b2-0d2f-4d02-8231-3512ca4c67f8"
+        rememberCosmeticVisit(selection, id)
+        const newer = visitFromCosmetics(page(`shop=paid&cosmeticOrder=${other}`))
+        expect(newer).toEqual({back: {route: "paid", orderId: other}})
+        forgetCosmeticReturn(id)
+        expect(visitFromCosmetics(page(""))).toEqual(newer)
     })
 
     it("checks serially after a network error, stops on a reversal, and gives up on a foreign order", async () => {

@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react"
-import type {CosmeticOrder} from "../../domain/cosmetics.ts"
+import {outstanding} from "../../domain/cosmetics.ts"
 import {t} from "../../i18n/page.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import SignInButtons from "../account/SignInButtons.tsx"
@@ -60,14 +60,13 @@ export default function CollectionShop({backend, afterSignIn, ...identity}: Shop
 
     return <ShopPlace backend={backend} afterSignIn={afterSignIn} collection={visible || open ? {
         label: t("collection.title"),
-        content: <CollectionBody {...identity} signIn={signIn} onSignIn={setSignIn}
-                                 paidReturn={back?.route === "paid" ? back.orderId : undefined}/>,
+        content: <CollectionBody {...identity} signIn={signIn} onSignIn={setSignIn}/>,
     } : undefined}/>
 }
 
-type BodyProps = Identity & {signIn: boolean, onSignIn: (value: boolean) => void, paidReturn?: string}
+type BodyProps = Identity & {signIn: boolean, onSignIn: (value: boolean) => void}
 
-function CollectionBody({account, country, signIn, onSignIn, paidReturn}: BodyProps) {
+function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
     const state = useCosmetics()
     const {offers, collection, owned, pendingOrders, order, selectedProductId, selectedItemId, refresh} = state
     const user = useAccount(account)
@@ -105,24 +104,35 @@ function CollectionBody({account, country, signIn, onSignIn, paidReturn}: BodyPr
     const catalogError = state.catalog === "error" && !owned.length && !pendingOrders.length && !order
     const read = catalogError || collection === "error" ? "error" : state.catalog === "loading" ? "loading" : collection
 
-    const orderFor = (id?: string) => order?.offer.productId === id ? order : pendingOrders.find(o => o.offer.productId === id)
-    const lookup = (known: CosmeticOrder | undefined) => {
-        if (known && (known.state === "pending" || known.state === "processing")) state.check(known.orderId)
-        else {
-            if (known) state.dismissOrder()
-            refresh()
-        }
+    const catalog = products.map(offerOf)
+    const orders = ordersOf(pendingOrders, order, products, state.paidReturn)
+
+    function productFor(itemId: string) {
+        const matches = [...catalog, ...orders.map(o => o.offer)].filter(offer => offer.itemIds.includes(itemId))
+        return (matches.find(offer => offer.productId === selectedProductId) ?? matches[0])?.productId
+    }
+
+    function retry() {
+        if (catalogError) return refresh()
+        if (collection === "error") return state.retryInventory()
+        const id = selectedProductId ?? catalog[0]?.productId ?? orders[0]?.offer.productId
+        const known = order?.offer.productId === id ? order : pendingOrders.find(o => o.offer.productId === id)
+        if (known && outstanding(known)) return state.check(known.orderId)
+        // A paid order must keep blocking checkout while its pieces are still on their way.
+        if (known?.state === "paid") return state.retryInventory()
+        if (known) state.dismissOrder()
+        refresh()
     }
 
     async function equip(itemId: string, wear: boolean) {
         const item = owned.find(item => item.itemId === itemId)
         if (!item || state.busy || (!wear && state.worn[item.slot] !== itemId)) return
-        const product = products.find(offer => offer.items.some(piece => piece.itemId === itemId))
+        const product = productFor(itemId)
         setAction("equip")
         await state.equip(item.slot, wear ? itemId : undefined)
         const current = useCosmetics.getState()
         if (wear && !current.error && current.worn[item.slot] === itemId) {
-            trackShop("equip", {entry, product: journeyProduct(product?.productId)})
+            trackShop("equip", {entry, product: journeyProduct(product)})
         }
     }
 
@@ -135,18 +145,15 @@ function CollectionBody({account, country, signIn, onSignIn, paidReturn}: BodyPr
             flag: <CountryFlag code={country}/>,
             earnedTitle: profile?.accountId && <WornTitle accountId={profile.accountId} size={14}/>,
             nameStyle: authorStyle({color: profile?.color, guest: !buyer}),
-        }} catalog={products.map(offerOf)} renderArt={renderArt} signInUnavailable={!profile?.offered.length}
+        }} catalog={catalog} renderArt={renderArt} signInUnavailable={!profile?.offered.length}
                     mapBackdrop={<img src="/static/home/globe-close.jpg" alt=""/>}
                     selectedProductId={selectedProductId} initialItemId={selectedItemId}
-                    initialInventory={!selectedProductId && !!selectedItemId}
+                    initialInventory={state.inventory}
                     ownedItemIds={owned.map(item => item.itemId)} equippedItemIds={equipped}
-                    orders={ordersOf(pendingOrders, order, products, paidReturn)}
+                    orders={orders}
                     busy={!!state.busy}
                     onSelect={productId => state.select(productId)}
-                    onPreview={itemId => {
-                        const offer = products.find(offer => offer.items.some(item => item.itemId === itemId))
-                        state.select(offer?.productId, itemId)
-                    }}
+                    onPreview={itemId => state.select(productFor(itemId), itemId)}
                     onSignIn={productId => {
                         const product = journeyProduct(productId)
                         if (product) trackShop("intent", {product, entry})
@@ -167,6 +174,6 @@ function CollectionBody({account, country, signIn, onSignIn, paidReturn}: BodyPr
                     }}
                     onEquip={id => void equip(id, true)}
                     onUnequip={id => void equip(id, false)}
-                    onRetry={() => lookup(orderFor(selectedProductId ?? products[0]?.productId))}/>
+                    onRetry={retry}/>
     </>
 }

@@ -100,7 +100,7 @@ function Gallery(props: GalleryProps) {
             <p role="status">{mine ? t(props.state === "guest" ? "collection.signInToSee" : "collection.empty")
                 : t(products.length ? "collection.unavailable" : "collection.noOffers")}</p>
             {mine && props.state === "guest" && !props.signInUnavailable &&
-                <button type="button" className="button button-action" onClick={() => props.onSignIn(product?.offer.productId)}>
+                <button type="button" className="button button-action" onClick={() => props.onSignIn()}>
                     {t("common.signIn")}
                 </button>}
             {products.length > 0 && <button type="button" className="button button-secondary"

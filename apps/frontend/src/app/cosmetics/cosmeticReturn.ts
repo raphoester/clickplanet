@@ -9,7 +9,13 @@ const PRODUCT = /^[a-z0-9][a-z0-9._-]{0,63}$/
 export const CHECK_FOR_MS = 120_000
 
 export type CosmeticReturn = {route: "paid" | "cancelled", orderId: string}
-export type CosmeticVisit = {productId?: string, itemId?: string, back?: CosmeticReturn}
+export type CosmeticVisit = {
+    productId?: string
+    itemId?: string
+    inventory?: true
+    back?: CosmeticReturn
+    accountId?: string
+}
 
 export function cosmeticReturnOf(page: URL): CosmeticReturn | undefined {
     const routes = page.searchParams.getAll("shop")
@@ -29,43 +35,73 @@ export function withoutCosmeticReturn(page: URL): URL {
     return clean
 }
 
-// Keep just the product or the order lookup through OAuth. Neither consent nor any payment state crosses the trip.
-export function rememberCosmeticVisit(visit?: CosmeticVisit): void {
+// A departure only associates the displayed piece with a future return for this exact order.
+// Reloading a return or linking it to a buyer must not extend its lifetime.
+export function rememberCosmeticVisit(visit?: CosmeticVisit, departure?: string): void {
     try {
-        if (visit) window.sessionStorage.setItem(TAB_KEY, JSON.stringify({...visit, until: Date.now() + INTENT_MS}))
-        else window.sessionStorage.removeItem(TAB_KEY)
+        if (!visit) return window.sessionStorage.removeItem(TAB_KEY)
+        const saved = visit.back && savedVisit()
+        const until = saved && saved.visit.back?.orderId === visit.back?.orderId ? saved.until : Date.now() + INTENT_MS
+        window.sessionStorage.setItem(TAB_KEY, JSON.stringify({...visit, departure, until}))
     } catch {
         // Email sign-in and the current return still work without tab storage.
     }
 }
 
-export function visitFromCosmetics(page: URL): CosmeticVisit | undefined {
-    if (page.searchParams.has(ORDER_PARAM)) {
-        const back = cosmeticReturnOf(page)
-        rememberCosmeticVisit(back && {back})
-        return back && {back}
-    }
-    if (page.searchParams.has("shop") || page.searchParams.has("checkout")) {
-        rememberCosmeticVisit()
-        return
-    }
+function savedVisit(): {visit: CosmeticVisit, until: number, departure?: string} | undefined {
     try {
-        const visit = JSON.parse(window.sessionStorage.getItem(TAB_KEY) ?? "null") as (CosmeticVisit & {until: number}) | null
+        const saved = JSON.parse(window.sessionStorage.getItem(TAB_KEY) ?? "null") as
+            (CosmeticVisit & {until: number, departure?: string}) | null
         const now = Date.now()
-        if (!visit || typeof visit.until !== "number" || visit.until <= now || visit.until > now + INTENT_MS) return
-        const {back, productId, itemId} = visit
-        if (back && (back.route === "paid" || back.route === "cancelled")
-            && typeof back.orderId === "string" && UUID.test(back.orderId)) {
-            return {back: {route: back.route, orderId: back.orderId}}
+        if (!saved) return
+        if (typeof saved.until !== "number" || saved.until <= now || saved.until > now + INTENT_MS) {
+            window.sessionStorage.removeItem(TAB_KEY)
+            return
         }
-        if (back !== undefined) return
-        if (productId === undefined) return {}
+        const {back, departure, productId, itemId, inventory, accountId, until} = saved
+        const visit: CosmeticVisit = {}
+        if (departure !== undefined && (typeof departure !== "string" || !UUID.test(departure))) return
+        if (back !== undefined) {
+            if (!back || (back.route !== "paid" && back.route !== "cancelled")
+                || typeof back.orderId !== "string" || !UUID.test(back.orderId)) return
+            visit.back = {route: back.route, orderId: back.orderId}
+        }
+        if (accountId !== undefined) {
+            if (typeof accountId !== "string" || !accountId) return
+            visit.accountId = accountId
+        }
         if (typeof productId === "string" && PRODUCT.test(productId)) {
-            return typeof itemId === "string" && PRODUCT.test(itemId) ? {productId, itemId} : {productId}
-        }
+            visit.productId = productId
+            if (typeof itemId === "string" && PRODUCT.test(itemId)) visit.itemId = itemId
+        } else if (!back && productId !== undefined) return
+        else if (inventory === true && !back) visit.inventory = true
+        return {visit, until, departure}
     } catch {
         // A missing or unreadable visit opens nothing.
     }
+}
+
+export function visitForReturn(back: CosmeticReturn): CosmeticVisit {
+    const saved = savedVisit()
+    const original = saved?.departure === back.orderId || saved?.visit.back?.orderId === back.orderId
+    const visit = original ? {...saved.visit, back} : {back}
+    rememberCosmeticVisit(visit)
+    return visit
+}
+
+export function forgetCosmeticReturn(orderId: string): void {
+    if (savedVisit()?.visit.back?.orderId === orderId) rememberCosmeticVisit()
+}
+
+export function visitFromCosmetics(page: URL): CosmeticVisit | undefined {
+    const back = cosmeticReturnOf(page)
+    if (back) return visitForReturn(back)
+    if (page.searchParams.has(ORDER_PARAM) || page.searchParams.has("shop") || page.searchParams.has("checkout")) {
+        rememberCosmeticVisit()
+        return
+    }
+    const saved = savedVisit()
+    if (!saved?.departure) return saved?.visit
 }
 
 export type OrderFailure = CosmeticFailure | "timeout"

@@ -120,7 +120,7 @@ describe("Collection", () => {
         click("My items")
         expect(screen.queryByRole("img")).toBeNull()
         click("Sign in")
-        expect(props.onSignIn).toHaveBeenCalledWith(emotes.productId)
+        expect(props.onSignIn).toHaveBeenCalledWith()
     })
 
     it("links cosmetic checkout directly to the collection sections without losing the review", () => {

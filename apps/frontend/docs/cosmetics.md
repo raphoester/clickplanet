@@ -18,10 +18,10 @@ A guest has `collection === "guest"` and can preview `offers` without coins, a p
   positioned map pill. On a short landscape screen the price and action sit beside the preview.
 - Use `offer.productId` for selection and checkout. Each entry in `offer.items` and `owned` carries its own
   `itemId` and `slot`. Look up `worn[item.slot] === item.itemId` to show the equipped piece.
-- `select(productId, itemId)` can also pick a particular piece of a bundle. Before opening sign-in call
-  `rememberForSignIn(productId)`.
-  Call `forgetIntent()` if the player abandons the prompt. A tab keeps just the selection or order reference for
-  up to 15 minutes. Email sign-in works in memory even if storage is unavailable.
+- `select(productId, itemId)` can also pick a particular piece of a bundle. For a purchase prompt call
+  `rememberForSignIn(productId)`. From My items call `rememberForSignIn()` to reopen inventory after sign-in.
+  The latter reports the sign-in steps without a product or purchase intent. Call `forgetIntent()` if the player
+  abandons the prompt. Email sign-in works in memory even if storage is unavailable.
 - When `entry` appears, open the collection and call `consumeEntry()`. Observe `selectedProductId` for the
   restored selection. On a payment return the buyer's order supplies the product, possibly after the page opens.
 - Only a fresh, explicit payment action calls `purchase({productId, startsNow: true})`. Start consent unchecked.
@@ -39,10 +39,23 @@ Both `/play?shop=paid&cosmeticOrder=<uuid>` and the corresponding `shop=cancelle
 order**. The page consumes the query once, keeping unrelated parameters and the hash. Mixed flag and cosmetic
 references, duplicates and malformed ids yield no receipt. A guest needs to sign in before any buyer lookup.
 
+Before redirecting, this tab saves the selected product and piece against the checkout ID and the buyer's
+account ID when available. Only a matching return can restore the selection. The buyer's verified order supplies
+the product and must contain the saved piece. That order also supplies the set for previews and equipment after
+the sale ends. The tab stores no consent or proof of payment.
+
+The sign-in destination is consumed once. A paid return keeps its lookup through reloads for up to 15 minutes
+from the return, with no extension on reload. While confirmation is outstanding, that checkout cannot be
+resumed. The tab drops the lookup on a change of buyer, an inaccessible or unsuccessful order, or once the
+confirmed set is in inventory. With tab storage unavailable a fresh return URL still starts a buyer-only check,
+but a subsequent reload loses the reference and the original selection.
+
 `pendingOrders` is the account's outstanding list. `order` is the latest verified lookup for `orderId`. Prefer
 that snapshot over a duplicate in the list. Pending may still have a resumable payment page. Processing means
 wait. Either reserves its pieces across bundles. An empty checkout URL starts a check in place. The server
-alone confirms paid, failed, expired or reversed. Offer a paid item for equip once it also appears in `owned`.
+alone confirms paid, failed, expired or reversed. Check status keeps a paid order on screen until every piece
+appears in `owned`. A paid order waiting for delivery and a failed inventory read both use `retryInventory()`.
+This rereads the collection without starting another payment check.
 
 Checks run one at a time for up to two minutes, backing off on delays or network failure. Show `checking` and
 `orderError` separately. Use `check(orderId)` for a pending order or a manual status check after timeout.

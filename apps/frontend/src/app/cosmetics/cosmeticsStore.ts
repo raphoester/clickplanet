@@ -5,12 +5,16 @@ import {cosmeticFailure, CosmeticFailure, CosmeticPurchase, Cosmetics} from "../
 import {CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, outstanding, wearing} from "../../domain/cosmetics.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
-import {CosmeticReturn, CosmeticVisit, OrderFailure, rememberCosmeticVisit, watchCosmeticOrder} from "./cosmeticReturn.ts"
+import {
+    CosmeticReturn, CosmeticVisit, forgetCosmeticReturn, OrderFailure, rememberCosmeticVisit, visitForReturn,
+    watchCosmeticOrder,
+} from "./cosmeticReturn.ts"
 import {useWorn} from "./wornStore.ts"
 
 type Account = Pick<AccountStore, "state" | "subscribe">
 type Navigate = (url: string) => void
 type Read = "loading" | "ready" | "error"
+type ReturnVisit = CosmeticVisit & {back: CosmeticReturn}
 
 export type CosmeticsStore = CosmeticCollection & {
     offers: readonly CosmeticOffer[]
@@ -18,10 +22,12 @@ export type CosmeticsStore = CosmeticCollection & {
     collection: Read | "guest"
     selectedProductId?: string
     selectedItemId?: string
+    inventory?: boolean
     // A one-shot request to open the collection after sign-in or a return. The UI acknowledges it with consumeEntry.
     entry?: CosmeticVisit
     orderId?: string
     order?: CosmeticOrder
+    paidReturn?: string
     checking: boolean
     orderError?: OrderFailure
     busy?: "purchase" | "equip"
@@ -31,6 +37,7 @@ export type CosmeticsStore = CosmeticCollection & {
     rememberForSignIn: (productId?: string) => void
     forgetIntent: () => void
     consumeEntry: () => void
+    retryInventory: () => void
     refresh: () => void
     purchase: (request: CosmeticPurchase, beforeRedirect?: () => boolean) => Promise<void>
     equip: (slot: CosmeticSlot, itemId?: string) => Promise<void>
@@ -42,7 +49,12 @@ export type CosmeticsStore = CosmeticCollection & {
 
 const EMPTY = {
     owned: [], worn: {}, pendingOrders: [], orderId: undefined, order: undefined, checking: false,
-    orderError: undefined, busy: undefined, error: undefined,
+    orderError: undefined, busy: undefined, error: undefined, inventory: undefined, paidReturn: undefined,
+}
+
+function selectionFor({offer}: CosmeticOrder, {productId, itemId}: CosmeticVisit) {
+    const matches = offer.productId === productId && offer.items.some(item => item.itemId === itemId)
+    return {selectedProductId: offer.productId, selectedItemId: matches ? itemId : undefined}
 }
 
 export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
@@ -52,6 +64,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
     let accountId: string | undefined
     let session: AbortController | undefined
     let intent: CosmeticVisit | undefined
+    let returning: ReturnVisit | undefined
     let catalogRead = 0
     let collectionRead = 0
     let stopChecking: (() => void) | undefined
@@ -83,6 +96,36 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         if (accountId && get().collection === "ready") useWorn.getState().learn(accountId, get().worn)
     }
 
+    // The account can become known after a buyer-only lookup has started.
+    function bindReturn(visit: ReturnVisit) {
+        if (visit.accountId && accountId && visit.accountId !== accountId) {
+            forgetCosmeticReturn(visit.back.orderId)
+            returning = undefined
+            get().dismissOrder()
+            set({entry: undefined, paidReturn: undefined, selectedProductId: undefined, selectedItemId: undefined})
+            return false
+        }
+        returning = {...visit, accountId: visit.accountId ?? accountId}
+        rememberCosmeticVisit(returning)
+        return true
+    }
+
+    function finishReturn(orderId: string) {
+        if (returning?.back.orderId !== orderId) return
+        returning = undefined
+        forgetCosmeticReturn(orderId)
+        set({paidReturn: undefined})
+    }
+
+    function reconcileReturn(order: CosmeticOrder | undefined) {
+        if (!order || returning?.back.orderId !== order.orderId) return
+        if (outstanding(order) && returning.back.route === "paid") return
+        const {collection, owned} = get()
+        if (order.state === "paid" && (collection !== "ready" ||
+            !order.offer.items.every(piece => owned.some(item => item.itemId === piece.itemId)))) return
+        finishReturn(order.orderId)
+    }
+
     async function readMine() {
         if (!session) return
         const read = ++collectionRead
@@ -91,6 +134,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             const mine = await backend.getMyCosmetics(session.signal)
             if (read !== collectionRead) return
             set({...mine, collection: "ready"})
+            reconcileReturn(get().order)
             publish()
         } catch {
             if (read === collectionRead) set({collection: "error"})
@@ -102,16 +146,25 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         session = undefined
         buyer = undefined
         accountId = undefined
+        returning = undefined
         collectionRead++
         stopChecking?.()
         stopChecking = undefined
     }
 
     function enter(visit: CosmeticVisit) {
-        const order = get().order
-        const selectedProductId = order && visit.back?.orderId === order.orderId ? order.offer.productId : visit.productId
-        set({entry: visit, selectedProductId, selectedItemId: visit.itemId, error: undefined})
-        if (visit.back) get().check(visit.back.orderId)
+        const {back, productId, itemId, inventory} = visit
+        if (!back) {
+            set({entry: visit, selectedProductId: productId, selectedItemId: itemId, inventory, error: undefined})
+            return
+        }
+        if (!bindReturn({...visit, back})) return
+        const previous = get().order
+        const selection = previous?.orderId === back.orderId ? selectionFor(previous, visit)
+            : {selectedProductId: undefined, selectedItemId: undefined}
+        set({entry: {back}, ...selection, inventory: undefined, error: undefined,
+            paidReturn: back.route === "paid" ? back.orderId : undefined})
+        get().check(back.orderId)
     }
 
     // Follow the same Me object as the account store. The profile's id can arrive later or fail to load.
@@ -122,6 +175,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         if (next && buyer === next && (!accountId || id === accountId)) {
             if (id !== accountId) {
                 accountId = id
+                if (returning) bindReturn(returning)
                 publish()
             }
             return
@@ -142,24 +196,28 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         void readMine()
         if (intent) {
             const visit = intent
-            get().forgetIntent()
+            intent = undefined
+            if (!visit.back) rememberCosmeticVisit()
             enter(visit)
         }
     }
 
     return {
         ...EMPTY, offers: [], catalog: "loading", collection: "loading",
-        select: (selectedProductId, selectedItemId) => set({selectedProductId, selectedItemId, error: undefined}),
+        select: (selectedProductId, selectedItemId) => set({
+            selectedProductId, selectedItemId, inventory: !selectedProductId && !!selectedItemId, error: undefined,
+        }),
         rememberForSignIn: (productId) => {
-            intent = intent?.back ? intent : {productId, itemId: get().selectedItemId}
+            if (!intent?.back) intent = productId ? {productId, itemId: get().selectedItemId} : {inventory: true}
             rememberCosmeticVisit(intent)
-            set({selectedProductId: productId})
+            set({selectedProductId: productId, selectedItemId: intent.itemId, inventory: intent.inventory})
         },
         forgetIntent: () => {
             intent = undefined
             rememberCosmeticVisit()
         },
         consumeEntry: () => set({entry: undefined}),
+        retryInventory: () => void readMine(),
         refresh: () => {
             void readCatalog()
             void readMine()
@@ -175,6 +233,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             }
             if (!startsNow) return set({error: "invalid"})
             const {signal} = session
+            const itemId = get().selectedItemId
             set({busy: "purchase", error: undefined, selectedProductId: productId})
             try {
                 const source = visitSource()
@@ -182,8 +241,10 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
                 const {orderId, url} = await backend.createCosmeticCheckout(request, signal)
                 if (signal.aborted) return
                 if (!url) get().check(orderId)
-                else if (!beforeRedirect || beforeRedirect()) navigate(url)
-                else void readMine() // The page closed. Retain the reservation without dragging the buyer away.
+                else if (!beforeRedirect || beforeRedirect()) {
+                    rememberCosmeticVisit({accountId, productId, itemId}, orderId)
+                    navigate(url)
+                } else void readMine() // The page closed. Retain the reservation without dragging the buyer away.
             } catch (e) {
                 if (signal.aborted) return
                 set({error: cosmeticFailure(e)})
@@ -216,7 +277,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             }
         },
         returnFromCheckout: (back) => {
-            if (session) enter({back})
+            if (session) enter(visitForReturn(back))
         },
         dismissOrder: () => {
             stopChecking?.()
@@ -229,6 +290,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             const previous = get().order
             set({orderId, order: previous?.orderId === orderId ? previous : undefined, checking: true, orderError: undefined})
             const selection = get().selectedProductId
+            const hint = returning?.back.orderId === orderId ? returning : {productId: selection, itemId: get().selectedItemId}
             let first = true
             stopChecking = watchCosmeticOrder(backend, orderId, (order) => {
                 const changed = get().order?.state !== order.state
@@ -236,10 +298,14 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
                 first = false
                 set({
                     order, checking: outstanding(order), orderError: undefined,
-                    ...(select ? {selectedProductId: order.offer.productId, selectedItemId: undefined} : {}),
+                    ...(select ? selectionFor(order, hint) : {}),
                 })
+                reconcileReturn(order)
                 if (changed) void readMine()
-            }, (orderError) => set({orderError, checking: orderError === "failed"}))
+            }, (orderError) => {
+                if (orderError !== "failed" && orderError !== "timeout") finishReturn(orderId)
+                set({orderError, checking: orderError === "failed"})
+            })
         },
         serve: (from, account, toCheckout, visit) => {
             backend = from
@@ -249,7 +315,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             void readCatalog()
             const stop = account.subscribe(() => follow(account))
             follow(account)
-            if (visit && !buyer) set({entry: visit, selectedProductId: visit.productId})
+            if (visit && !buyer) set({entry: visit, selectedProductId: visit.back ? undefined : visit.productId})
             return () => {
                 stop()
                 resetBuyer()
