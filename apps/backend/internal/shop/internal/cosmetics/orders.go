@@ -39,6 +39,7 @@ const (
 )
 
 type Order struct {
+	LiveMode bool
 	ID       OrderID
 	Buyer    orders.AccountID
 	Offer    Offer
@@ -95,6 +96,9 @@ func New(clock cptime.Clock, catalog Catalog, store Store, gateway Gateway) *Sal
 }
 
 type Checkout struct {
+	LiveMode  bool
+	Amount    uint32
+	Currency  string
 	Buyer     orders.AccountID
 	Product   ProductID
 	StartsNow bool
@@ -110,13 +114,21 @@ func (s *Sales) Create(ctx context.Context, in Checkout) (Page, error) {
 	if !in.StartsNow {
 		return Page{}, ErrConsent
 	}
+	if in.LiveMode != s.catalog.LiveMode {
+		return Page{}, ErrUnavailable
+	}
 	now := s.clock.Now().UTC()
 	for _, offer := range s.catalog.Offers(now) {
 		if offer.ProductID != in.Product {
 			continue
 		}
+		// A stale client must never turn a sandbox offer or a different price into a live checkout.
+		if s.catalog.LiveMode && (in.Amount != offer.Amount || in.Currency != offer.Currency) {
+			return Page{}, ErrUnavailable
+		}
 		order, err := s.store.Reserve(ctx, Order{
-			ID: OrderID(uuid.NewString()), Buyer: in.Buyer, Offer: offer, AgreedAt: now.Truncate(time.Second),
+			LiveMode: s.catalog.LiveMode,
+			ID:       OrderID(uuid.NewString()), Buyer: in.Buyer, Offer: offer, AgreedAt: now.Truncate(time.Second),
 			Source: in.Source, State: Pending,
 		})
 		if err != nil {
@@ -134,6 +146,9 @@ func (s *Sales) Create(ctx context.Context, in Checkout) (Page, error) {
 }
 
 func (s *Sales) resume(ctx context.Context, order Order) (Page, error) {
+	if order.LiveMode != s.catalog.LiveMode {
+		return Page{}, ErrMismatch
+	}
 	page := Page{Order: order.ID}
 	if order.State == Processing {
 		return page, nil
@@ -189,6 +204,9 @@ func (s *Sales) Confirm(ctx context.Context, n Notice) error {
 }
 
 func (s *Sales) check(ctx context.Context, order Order) (Result, error) {
+	if order.LiveMode != s.catalog.LiveMode {
+		return Result{}, ErrMismatch
+	}
 	result, err := s.gateway.CosmeticResult(ctx, order)
 	if err != nil {
 		return Result{}, fmt.Errorf("inspect cosmetic checkout: %w", err)
@@ -199,6 +217,10 @@ func (s *Sales) check(ctx context.Context, order Order) (Result, error) {
 		}
 	}
 	return result, nil
+}
+
+func (s *Sales) AcceptsMode(live *bool) bool {
+	return live != nil && *live == s.catalog.LiveMode
 }
 
 func (s *Sales) Reverse(ctx context.Context, intent payments.IntentID, at time.Time) error {

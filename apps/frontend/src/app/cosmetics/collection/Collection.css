@@ -280,6 +280,12 @@
 
 .collection-actions > .button {
     flex: auto;
+    /* Let translated text flow around the isolated price without flex gaps. */
+    display: block;
+}
+
+.collection-actions .shop-currency {
+    white-space: nowrap;
 }
 
 .collection-reward {
@@ -322,6 +328,7 @@
     .collection-categories button {
         flex-basis: 27%;
         padding-inline: var(--space-1);
+        overflow-wrap: break-word;
     }
 
     .collection-choice {

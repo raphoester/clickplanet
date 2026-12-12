@@ -89,8 +89,11 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 	}
 	cosmetic := func(account byte, at time.Time, state cosmetics.State, live *bool) payments.IntentID {
 		t.Helper()
-		o, err := collection.Reserve(ctx, cosmetics.Order{
-			ID: cosmetics.OrderID(uuid.NewString()), Buyer: orders.AccountID{15: account}, AgreedAt: at,
+		isLive := live != nil && *live
+		store := collection.InMode(isLive)
+		o, err := store.Reserve(ctx, cosmetics.Order{
+			LiveMode: isLive,
+			ID:       cosmetics.OrderID(uuid.NewString()), Buyer: orders.AccountID{15: account}, AgreedAt: at,
 			Offer: cosmetics.Offer{
 				ProductID: "aurora", PriceID: "price_plate", Amount: 299, Currency: "eur",
 				Items: []cosmetics.Item{{ItemID: "aurora", Slot: cosmetics.Nameplate}},
@@ -99,12 +102,17 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 		require.NoError(t, err)
 		suffix := o.Buyer.String()[34:]
 		o.Session = checkouts.SessionID("cs_" + suffix)
-		require.NoError(t, collection.Bind(ctx, o.ID, o.Session, at))
+		require.NoError(t, store.Bind(ctx, o.ID, o.Session, at))
 		result := cosmetics.Result{State: state, Intent: payments.IntentID("pi_cosmetic_" + suffix)}
 		if state == cosmetics.Paid {
-			result.PaidAt, result.LiveMode = at, live
+			result.PaidAt, result.LiveMode = at, &isLive
 		}
-		require.NoError(t, collection.Apply(ctx, o, result))
+		require.NoError(t, store.Apply(ctx, o, result))
+		if live == nil {
+			// Only historical orders can lack a verified receipt mode.
+			_, err = db.On(ctx).ExecContext(ctx, "UPDATE cosmetic_orders SET livemode=NULL WHERE id=$1", o.ID)
+			require.NoError(t, err)
+		}
 		return result.Intent
 	}
 	flag(1, start.Add(-time.Hour))
@@ -112,7 +120,7 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 	cosmetic(2, start.Add(-time.Minute), cosmetics.Paid, proto.Bool(true))
 	flag(2, start)
 	refunded := cosmetic(3, start.Add(time.Hour), cosmetics.Paid, proto.Bool(true))
-	require.NoError(t, collection.Reverse(ctx, refunded, start.AddDate(0, 1, 0)))
+	require.NoError(t, collection.InMode(true).Reverse(ctx, refunded, start.AddDate(0, 1, 0)))
 	cosmetic(4, start, cosmetics.Failed, proto.Bool(true))
 	cosmetic(5, start, cosmetics.Processing, proto.Bool(true))
 	cosmetic(6, start.AddDate(0, 1, 0), cosmetics.Paid, proto.Bool(true))

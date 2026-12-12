@@ -42,8 +42,8 @@ func Item(i cosmetics.Item) (*shopv1.CosmeticItem, error) {
 	return &shopv1.CosmeticItem{ItemId: string(i.ItemID), Slot: slot}, nil
 }
 
-func Offer(o cosmetics.Offer) (*shopv1.CosmeticOffer, error) {
-	offer := &shopv1.CosmeticOffer{ProductId: string(o.ProductID), Amount: o.Amount, Currency: o.Currency, Country: o.Country, Season: o.Season}
+func Offer(o cosmetics.Offer, live bool) (*shopv1.CosmeticOffer, error) {
+	offer := &shopv1.CosmeticOffer{LiveMode: live, ProductId: string(o.ProductID), Amount: o.Amount, Currency: o.Currency, Country: o.Country, Season: o.Season}
 	if !o.StartsAt.IsZero() {
 		offer.StartsAt = timestamppb.New(o.StartsAt)
 	}
@@ -69,7 +69,7 @@ var states = map[cosmetics.State]shopv1.CosmeticOrderState{
 	cosmetics.Reversed:   shopv1.CosmeticOrderState_COSMETIC_ORDER_STATE_REVERSED,
 }
 
-const Columns = `o.id, o.state, o.product_id, o.amount, o.currency, o.country, o.season, o.starts_at, o.ends_at, o.items`
+const Columns = `o.id, o.state, o.product_id, o.amount, o.currency, o.country, o.season, o.starts_at, o.ends_at, o.items, o.checkout_live`
 
 func Order(row interface{ Scan(...any) error }, extra ...any) (*shopv1.CosmeticOrder, error) {
 	var order shopv1.CosmeticOrder
@@ -77,9 +77,10 @@ func Order(row interface{ Scan(...any) error }, extra ...any) (*shopv1.CosmeticO
 	var state cosmetics.State
 	var starts, ends sql.NullTime
 	var items []byte
-	fields := make([]any, 0, 10+len(extra))
+	var live bool
+	fields := make([]any, 0, 11+len(extra))
 	fields = append(fields, &order.OrderId, &state, &offer.ProductID, &offer.Amount, &offer.Currency,
-		&offer.Country, &offer.Season, &starts, &ends, &items)
+		&offer.Country, &offer.Season, &starts, &ends, &items, &live)
 	if err := row.Scan(append(fields, extra...)...); err != nil {
 		return nil, fmt.Errorf("read cosmetic order: %w", err)
 	}
@@ -88,7 +89,7 @@ func Order(row interface{ Scan(...any) error }, extra ...any) (*shopv1.CosmeticO
 	}
 	offer.StartsAt, offer.EndsAt = starts.Time, ends.Time
 	var err error
-	order.Offer, err = Offer(offer)
+	order.Offer, err = Offer(offer, live)
 	if err != nil {
 		return nil, err
 	}

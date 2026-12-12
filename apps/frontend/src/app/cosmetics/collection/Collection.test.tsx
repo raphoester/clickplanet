@@ -6,7 +6,9 @@ import {speak, translator} from "../../../i18n/page.ts"
 import {ENGLISH_TRANSLATOR, Translator} from "../../../i18n/translator.ts"
 import {Collection, type CollectionOffer, type CollectionProps} from "./index.ts"
 
-const solar: CollectionOffer = {productId: "nameplate.solar", itemIds: ["nameplate.solar"], amount: 431, currency: "eur"}
+const solar: CollectionOffer = {
+    productId: "nameplate.solar", itemIds: ["nameplate.solar"], liveMode: false, amount: 431, currency: "eur",
+}
 const ice = {...solar, productId: "nameplate.aurora", itemIds: ["nameplate.aurora"]}
 const pack = {...solar, productId: "pack.pl", itemIds: ["nameplate.pl", "frame.pl", "emotes.pl"], amount: 890}
 const supporter = {...solar, productId: "supporter.26", itemIds: ["badge.26", "frame.26"], season: "26"}
@@ -123,16 +125,41 @@ describe("Collection", () => {
         expect(props.onSignIn).toHaveBeenCalledWith()
     })
 
-    it("links cosmetic checkout directly to the collection sections without losing the review", () => {
-        setup()
+    it.each([false, true])("links to the correct policies and confirms the mode (live %s)", liveMode => {
+        setup({catalog: [{...solar, liveMode}]})
         click("Buy for €4.31")
-        expect(screen.getByRole("checkbox", {name: /No real money will be charged/})).toBe(consent())
+        const name = liveMode ? /one-time purchase.*as soon as payment is confirmed/ : /No real money will be charged/
+        expect(screen.getByRole("checkbox", {name})).toBe(consent())
+        expect(!!screen.queryByText(/This is a test/)).toBe(!liveMode)
         for (const [name, path] of [["Terms of sale", "/sale#cosmetics"], ["Refunds", "/refunds#cosmetics"]]) {
             const link = screen.getByRole("link", {name})
             expect(link.getAttribute("href")).toBe(path)
             expect(link.getAttribute("target")).toBe("_blank")
             expect(link.getAttribute("rel")).toContain("noreferrer")
         }
+    })
+
+    it.each([false, true])("discards test consent before a real purchase (resume %s)", resume => {
+        const offers = (offer: CollectionOffer) => ({
+            catalog: [offer],
+            orders: resume ? [{offer, state: "awaiting-payment" as const, resumable: true}] : [],
+        })
+        const {props, update} = setup(offers(solar))
+        const start = resume ? "Return to checkout" : "Buy for €4.31"
+        click(start)
+        fireEvent.click(consent())
+        update(offers({...solar, liveMode: true}))
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        expect(props.onBuy).not.toHaveBeenCalled()
+        click(start)
+        expect(consent().checked).toBe(false)
+        expect(button("Pay €4.31").disabled).toBe(true)
+        fireEvent.click(consent())
+        click("Pay €4.31")
+        expect(props.onBuy).toHaveBeenCalledOnce()
+        expect(props.onBuy).toHaveBeenCalledWith({
+            productId: solar.productId, liveMode: true, amount: 431, currency: "eur", startsNow: true,
+        })
     })
 
     it("requires fresh consent for each offer and dispatches a single explicit checkout", async () => {
@@ -157,7 +184,9 @@ describe("Collection", () => {
         fireEvent.click(consent())
         await user.dblClick(button("Pay €4.31"))
         expect(props.onBuy).toHaveBeenCalledTimes(1)
-        expect(props.onBuy).toHaveBeenCalledWith({productId: ice.productId, startsNow: true})
+        expect(props.onBuy).toHaveBeenCalledWith({
+            productId: ice.productId, liveMode: false, amount: 431, currency: "eur", startsNow: true,
+        })
         expect(button("Pay €4.31").disabled).toBe(true)
         expect(screen.queryByText("Added to your collection!")).toBeNull()
     })

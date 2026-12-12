@@ -30,8 +30,9 @@ func New(client *stripe.Client, returnURL *url.URL) Gateway {
 
 // Gateway is Stripe's API, in the shop's words. It decides nothing.
 type Gateway struct {
-	client    *stripe.Client
-	returnURL *url.URL
+	cosmeticLive bool
+	client       *stripe.Client
+	returnURL    *url.URL
 }
 
 // Checkout makes a Stripe Checkout Session under Managed Payments, Stripe being the seller, and answers its page. The

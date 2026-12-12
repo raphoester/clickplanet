@@ -1691,7 +1691,7 @@ it("draws the linked player's real worn pack only after equip and falls back on 
         await screen.findByText(fallback)
         await waitFor(() => expect(useWorn.getState().byAccount.has(FAKE_YOU)).toBe(true))
         expect(screen.queryByRole("button", {name: /Truce.*Preview Rivals/})).toBeNull()
-        await fake.createCosmeticCheckout({productId: "emotes.rivals", startsNow: true})
+        await fake.createCosmeticCheckout({productId: "emotes.rivals", startsNow: true, liveMode: false, amount: 199, currency: "eur"})
         fake.settle("paid")
         expect((await fake.getMyCosmetics()).worn.emotes).toBeUndefined()
         expect(screen.getByText(fallback)).toBeDefined()
@@ -1748,7 +1748,7 @@ describe("another player's emotes", () => {
         expect(screen.getByText(truce)).toBeDefined()
         expect(reads.mock.calls).toEqual([[[author]]])
 
-        await fake.createCosmeticCheckout({productId: "emotes.rivals", startsNow: true})
+        await fake.createCosmeticCheckout({productId: "emotes.rivals", startsNow: true, liveMode: false, amount: 199, currency: "eur"})
         fake.settle("paid")
         await fake.equipCosmetic("emotes", "emotes.rivals")
         await act(async () => broadcast(message("new", truce)))
@@ -1758,7 +1758,7 @@ describe("another player's emotes", () => {
         expect(reads).toHaveBeenCalledTimes(2)
 
         await tick(EMOTE_RECHECK_MS)
-        await fake.createCosmeticCheckout({productId: "pack.pl", startsNow: true})
+        await fake.createCosmeticCheckout({productId: "pack.pl", startsNow: true, liveMode: false, amount: 499, currency: "eur"})
         fake.settle("paid")
         await fake.equipCosmetic("emotes", "emotes.pl")
         reads.mockRejectedValueOnce(new Error("offline"))

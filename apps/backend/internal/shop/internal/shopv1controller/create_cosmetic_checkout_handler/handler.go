@@ -32,6 +32,7 @@ func (h CreateCosmeticCheckoutHandler) CreateCosmeticCheckout(
 	}
 	page, err := h.Sales.Create(ctx, cosmetics.Checkout{
 		Buyer: buyer, Product: cosmetics.ProductID(req.Msg.GetProductId()), StartsNow: req.Msg.GetStartsNow(), Source: source,
+		LiveMode: req.Msg.GetLiveMode(), Amount: req.Msg.GetAmount(), Currency: req.Msg.GetCurrency(),
 	})
 	switch {
 	case errors.Is(err, cosmetics.ErrOwned):

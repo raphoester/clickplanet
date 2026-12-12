@@ -27,7 +27,16 @@ func (Off) CosmeticResult(context.Context, cosmetics.Order) (cosmetics.Result, e
 	return cosmetics.Result{}, plans.ErrOff
 }
 
+// WithCosmeticMode sets the expected environment independently of the order and Stripe's response.
+func (g Gateway) WithCosmeticMode(live bool) Gateway {
+	g.cosmeticLive = live
+	return g
+}
+
 func (g Gateway) OpenCosmetic(ctx context.Context, o cosmetics.Order) (checkouts.Page, error) {
+	if o.LiveMode != g.cosmeticLive {
+		return checkouts.Page{}, cosmetics.ErrMismatch
+	}
 	metadata := map[string]string{
 		cosmeticKey: string(o.ID), "account_id": o.Buyer.String(), "product_id": string(o.Offer.ProductID),
 		"starts_now_agreed_at": o.AgreedAt.UTC().Format(time.RFC3339),
@@ -43,7 +52,6 @@ func (g Gateway) OpenCosmetic(ctx context.Context, o cosmetics.Order) (checkouts
 	params := &stripe.CheckoutSessionCreateParams{
 		Mode:              stripe.String(string(stripe.CheckoutSessionModePayment)),
 		ManagedPayments:   &stripe.CheckoutSessionCreateManagedPaymentsParams{Enabled: stripe.Bool(true)},
-		AdaptivePricing:   &stripe.CheckoutSessionCreateAdaptivePricingParams{Enabled: stripe.Bool(false)},
 		LineItems:         []*stripe.CheckoutSessionCreateLineItemParams{{Price: stripe.String(o.Offer.PriceID.String()), Quantity: stripe.Int64(1)}},
 		ClientReferenceID: stripe.String(o.Buyer.String()), Metadata: metadata,
 		PaymentIntentData: &stripe.CheckoutSessionCreatePaymentIntentDataParams{Metadata: metadata},
@@ -66,8 +74,32 @@ func (g Gateway) OpenCosmetic(ctx context.Context, o cosmetics.Order) (checkouts
 	return checkouts.Page{Session: id, URL: session.URL}, nil
 }
 
+// stripe-go decodes both a missing boolean and false as false. Require an explicit
+// environment on the session, expanded price and any expanded intent.
+type stripeMode struct {
+	LiveMode *bool `json:"livemode"`
+}
+
+func (m stripeMode) matches(live bool) bool {
+	return m.LiveMode != nil && *m.LiveMode == live
+}
+
 func matches(o cosmetics.Order, s *stripe.CheckoutSession) bool {
-	if s.Livemode || s.Mode != stripe.CheckoutSessionModePayment || s.ManagedPayments == nil || !s.ManagedPayments.Enabled ||
+	var modes struct {
+		stripeMode
+		Intent *stripeMode `json:"payment_intent"`
+		Items  struct {
+			Data []struct {
+				Price stripeMode `json:"price"`
+			} `json:"data"`
+		} `json:"line_items"`
+	}
+	if s.LastResponse == nil || json.Unmarshal(s.LastResponse.RawJSON, &modes) != nil ||
+		!modes.matches(o.LiveMode) || len(modes.Items.Data) != 1 || !modes.Items.Data[0].Price.matches(o.LiveMode) ||
+		(s.PaymentIntent != nil && (modes.Intent == nil || !modes.Intent.matches(o.LiveMode))) {
+		return false
+	}
+	if s.Livemode != o.LiveMode || s.Mode != stripe.CheckoutSessionModePayment || s.ManagedPayments == nil || !s.ManagedPayments.Enabled ||
 		s.ClientReferenceID != o.Buyer.String() || s.Metadata[cosmeticKey] != string(o.ID) ||
 		s.Metadata["account_id"] != o.Buyer.String() || s.Metadata["product_id"] != string(o.Offer.ProductID) ||
 		s.AmountTotal != int64(o.Offer.Amount) || string(s.Currency) != o.Offer.Currency ||
@@ -82,6 +114,9 @@ func matches(o cosmetics.Order, s *stripe.CheckoutSession) bool {
 // Webhook payloads omit line items. The same authoritative retrieval verifies a
 // delayed payment, a retry of the browser request and recovery after missed events.
 func (g Gateway) CosmeticResult(ctx context.Context, o cosmetics.Order) (cosmetics.Result, error) {
+	if o.LiveMode != g.cosmeticLive {
+		return cosmetics.Result{}, cosmetics.ErrMismatch
+	}
 	params := &stripe.CheckoutSessionRetrieveParams{}
 	params.AddExpand("line_items")
 	params.AddExpand("payment_intent")
@@ -103,7 +138,7 @@ func (g Gateway) CosmeticResult(ctx context.Context, o cosmetics.Order) (cosmeti
 	if err != nil {
 		return cosmetics.Result{}, fmt.Errorf("read cosmetic intent: %w", err)
 	}
-	if pi.Livemode || pi.Amount != s.AmountTotal || pi.Currency != s.Currency {
+	if pi.Livemode != o.LiveMode || pi.Amount != s.AmountTotal || pi.Currency != s.Currency {
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
 	if s.Status == stripe.CheckoutSessionStatusComplete && s.PaymentStatus == stripe.CheckoutSessionPaymentStatusPaid &&
@@ -161,7 +196,7 @@ func (g Gateway) paidCosmetic(ctx context.Context, s *stripe.CheckoutSession, in
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
 	p := list.Data()[0]
-	if p == nil || p.Livemode || p.Status != "paid" || p.AmountPaid != s.AmountTotal || p.Currency != s.Currency ||
+	if p == nil || p.Livemode != g.cosmeticLive || p.Status != "paid" || p.AmountPaid != s.AmountTotal || p.Currency != s.Currency ||
 		p.Payment == nil || p.Payment.Type != stripe.InvoicePaymentPaymentTypePaymentIntent ||
 		p.Payment.PaymentIntent == nil || p.Payment.PaymentIntent.ID != intent.String() ||
 		p.Invoice == nil || p.Invoice.ID == "" || (s.Invoice != nil && p.Invoice.ID != s.Invoice.ID) ||
@@ -169,10 +204,8 @@ func (g Gateway) paidCosmetic(ctx context.Context, s *stripe.CheckoutSession, in
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
 	// The SDK's boolean alone cannot distinguish a test receipt from a missing mode.
-	var receipt struct {
-		LiveMode *bool `json:"livemode"`
-	}
-	if p.LastResponse == nil || json.Unmarshal(p.LastResponse.RawJSON, &receipt) != nil || receipt.LiveMode == nil {
+	var receipt stripeMode
+	if p.LastResponse == nil || json.Unmarshal(p.LastResponse.RawJSON, &receipt) != nil || !receipt.matches(g.cosmeticLive) {
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
 	return cosmetics.Result{

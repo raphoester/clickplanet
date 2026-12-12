@@ -11,7 +11,7 @@ const id = "e1856fcf-a624-4763-b17c-ee36620bafc7"
 const page = (query: string) => new URL(`https://game.test/play?${query}`)
 const order: CosmeticOrder = {
     orderId: id, state: "paid",
-    offer: {productId: "frame.pl", items: [{slot: "frame", itemId: "frame.pl"}], currency: "eur", amount: 299},
+    offer: {productId: "frame.pl", items: [{slot: "frame", itemId: "frame.pl"}], liveMode: false, currency: "eur", amount: 299},
 }
 
 function tabStorage() {

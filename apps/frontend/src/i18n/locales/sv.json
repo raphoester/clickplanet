@@ -1134,6 +1134,7 @@
   "collection.once": "Engångsköp",
   "collection.priceOnce": "{price} en gång",
   "collection.consent": "Det här är ett test. Inga riktiga pengar dras. Lägg till mina saker så snart betalningen är bekräftad.",
+  "collection.liveConsent": "Jag gör ett engångsköp. Lägg till de här sakerna på mitt konto så snart betalningen är bekräftad.",
   "collection.pending": "Väntar",
   "collection.awaiting": "Väntar på bekräftelse av betalningen.",
   "collection.checkStatus": "Kolla status",

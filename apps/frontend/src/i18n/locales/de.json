@@ -1134,6 +1134,7 @@
   "collection.once": "Einmalkauf",
   "collection.priceOnce": "{price} einmalig",
   "collection.consent": "Das ist ein Test. Es wird kein echtes Geld abgebucht. Füge meine Items sofort hinzu, sobald die Zahlung bestätigt ist.",
+  "collection.liveConsent": "Ich kaufe diese Items einmalig. Füge sie meinem Konto hinzu, sobald die Zahlung bestätigt ist.",
   "collection.pending": "Ausstehend",
   "collection.awaiting": "Warte auf die Zahlungsbestätigung.",
   "collection.checkStatus": "Status prüfen",

@@ -1134,6 +1134,7 @@
   "collection.once": "Achat unique",
   "collection.priceOnce": "{price} une seule fois",
   "collection.consent": "Ceci est un test. Aucun vrai argent ne sera débité. Ajoute mes objets dès que le paiement est confirmé.",
+  "collection.liveConsent": "Je fais un achat unique. Ajoute ces objets à mon compte dès que le paiement est confirmé.",
   "collection.pending": "En attente",
   "collection.awaiting": "En attente de la confirmation du paiement.",
   "collection.checkStatus": "Vérifier l’état",

@@ -1134,6 +1134,7 @@
   "collection.once": "Egyszeri vásárlás",
   "collection.priceOnce": "{price}, egyszeri díj",
   "collection.consent": "Ez egy teszt. Valódi pénzt nem terhelünk le. Adj hozzá a tárgyaimat, amint a fizetés megerősítésre kerül.",
+  "collection.liveConsent": "Ezeket a tárgyakat egyszeri fizetéssel veszem meg. Add hozzá őket a fiókomhoz, amint visszaigazolták a fizetést.",
   "collection.pending": "Függőben",
   "collection.awaiting": "Fizetés visszaigazolására várunk.",
   "collection.checkStatus": "Állapot ellenőrzése",

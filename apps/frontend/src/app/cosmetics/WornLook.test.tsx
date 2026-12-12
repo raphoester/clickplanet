@@ -38,7 +38,7 @@ const info = {name: ana.name, color: ana.color, guest: false, admin: true, tiles
     streakBest: 2, freezesHeld: 0, frozenDays: [], titles: [title], playsFor: [], playsAgainst: [], pastNames: []}
 const button = (name: string) => screen.getByRole("button", {name})
 const countrySet = {
-    productId: "pack.pl", country: "pl", currency: "eur", amount: 499,
+    productId: "pack.pl", country: "pl", liveMode: false, currency: "eur", amount: 499,
     items: [{slot: "frame", itemId: "frame.pl"}, {slot: "nameplate", itemId: "nameplate.pl"}],
 } as const
 

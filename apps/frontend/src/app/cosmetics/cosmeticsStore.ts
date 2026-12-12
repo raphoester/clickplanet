@@ -327,7 +327,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             const {orderId, checking, check} = get()
             if (orderId && !checking) check(orderId)
         },
-        purchase: async ({productId, startsNow}, beforeRedirect) => {
+        purchase: async ({productId, startsNow, liveMode, amount, currency}, beforeRedirect) => {
             if (get().busy || retryProfile || (get().checks.length && get().collection !== "ready")) return
             if (!session) {
                 get().rememberForSignIn(productId)
@@ -341,7 +341,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             set({busy: "purchase", error: undefined, selectedProductId: productId})
             try {
                 const source = visitSource()
-                const request = {productId, startsNow, ...(source ? {source} : {})}
+                const request = {productId, startsNow, liveMode, amount, currency, ...(source ? {source} : {})}
                 const {orderId, url} = await backend.createCosmeticCheckout(request, signal)
                 if (signal.aborted) return
                 if (!url) get().check(orderId)

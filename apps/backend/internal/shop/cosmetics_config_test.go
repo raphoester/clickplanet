@@ -58,7 +58,7 @@ func testOffers() []cosmetics.Offer {
 	}
 }
 
-func TestCosmeticSalesRequireAnExplicitCatalogAndStripeTestMode(t *testing.T) {
+func TestCosmeticSalesRequireAnExplicitCatalogAndDefaultToTestMode(t *testing.T) {
 	var c Config
 	c.Cosmetics.Offers = testOffers()
 	catalog, err := c.cosmeticCatalog()
@@ -80,6 +80,39 @@ func TestCosmeticSalesRequireAnExplicitCatalogAndStripeTestMode(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestCosmeticLiveSalesAndPausedRecoveryRequireMatchingStripeConfiguration(t *testing.T) {
+	c := Config{
+		Stripe:    StripeConfig{WebhookSecret: "whsec_fake"},
+		Cosmetics: CosmeticsConfig{Enabled: true, LiveMode: true, Offers: testOffers()},
+	}
+	for _, key := range []string{"", "rk_test_fake", "sk_test_fake", "sk_unknown"} {
+		c.Stripe.SecretKey = key
+		_, err := c.cosmeticCatalog()
+		require.Error(t, err)
+		assert.False(t, c.acceptsCosmetics())
+	}
+	for _, key := range []string{"rk_live_fake", "sk_live_fake"} {
+		c.Stripe.SecretKey = key
+		catalog, err := c.cosmeticCatalog()
+		require.NoError(t, err)
+		require.True(t, catalog.LiveMode)
+		assert.NotEmpty(t, catalog.Offers(time.Now()))
+	}
+	c.Cosmetics.Enabled = false
+	c.Cosmetics.Offers = nil
+	paused, err := c.cosmeticCatalog()
+	require.NoError(t, err)
+	assert.Empty(t, paused.Offers(time.Now()))
+	assert.True(t, paused.LiveMode)
+	assert.True(t, c.acceptsCosmetics())
+	c.Stripe.WebhookSecret = ""
+	_, err = c.cosmeticCatalog()
+	require.Error(t, err)
+	c.Cosmetics.LiveMode = false
+	_, err = c.cosmeticCatalog()
+	require.NoError(t, err, "an older configuration with no cosmetics must still boot")
+}
+
 type testCosmeticRPC struct{ handler http.Handler }
 
 func (r *testCosmeticRPC) Mount(build cpbootstrap.ServiceBuilder, interceptors ...connect.Interceptor) error {
@@ -98,6 +131,7 @@ func TestCosmeticRPCMountLeavesOnlyOffersAndWornItemsPublic(t *testing.T) {
 	offers[6].StartsAt, offers[6].EndsAt = now, now.Add(time.Hour)
 	catalog, err := cosmetics.NewCatalog(offers)
 	require.NoError(t, err)
+	catalog.LiveMode = true
 	rpc := &testCosmeticRPC{}
 	require.NoError(t, mountCosmetics(cpbootstrap.Props{RPC: rpc, Sessions: rpc}, clock, nil, catalog, cosmetics.New(clock, cosmetics.Catalog{}, nil, nil)))
 	ts := httptest.NewServer(rpc.handler)
@@ -109,6 +143,7 @@ func TestCosmeticRPCMountLeavesOnlyOffersAndWornItemsPublic(t *testing.T) {
 	require.Len(t, listed.Msg.GetOffers(), 7)
 	assert.Equal(t, "demo", listed.Msg.GetOffers()[6].GetSeason())
 	assert.Equal(t, "pl", listed.Msg.GetOffers()[3].GetCountry())
+	assert.True(t, listed.Msg.GetOffers()[3].GetLiveMode())
 	assert.Equal(t, shopv1.CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK, listed.Msg.GetOffers()[3].GetItems()[2].GetSlot())
 	clock.Advance(time.Hour)
 	listed, err = client.ListCosmetics(ctx, connect.NewRequest(&shopv1.ListCosmeticsRequest{}))

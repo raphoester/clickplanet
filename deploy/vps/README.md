@@ -370,18 +370,22 @@ any 2xx as done.
 What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Stripe must hold, in live mode:
 
 1. **Managed Payments on** (Settings → Managed Payments), after a business profile that describes the game.
-2. **One product per plan**, each with one price, **tax included** (Managed Payments uses the price's tax behavior):
+2. **One product per plan or cosmetic offer**, each with one price, **tax included** (Managed Payments uses the price's tax behavior):
 
    | product | tax code | price |
    |---|---|---|
    | Regional flag, 1 week | `txcd_10201003` (video games, streamed, not a subscription) | 4.00 EUR, one-off |
    | Regional flag, 1 month | `txcd_10201004` (video games, streamed, subscription) | 10.00 EUR, monthly |
    | Regional flag, 1 year | `txcd_10201004` | 60.00 EUR, yearly |
+   | Sunwing, Polar ice or Tidal nameplate | `txcd_10000000` | 2.99 EUR each, one-off |
+   | Orbit profile frame | `txcd_10000000` | 2.99 EUR, one-off |
+   | Rivals emotes | `txcd_10000000` | 1.99 EUR, one-off |
+   | Poland set | `txcd_10000000` | 4.99 EUR, one-off |
 
    `shop.stripe.plans` in `backend.yaml` names each price, and **its amount must be the price's own**: it is what the
    page shows.
 3. **The terms on Stripe's page**: `https://clickplanet.lol/sale` and `https://clickplanet.lol/privacy`.
-4. **A restricted key**: Checkout Sessions, Subscriptions and Refunds written, Invoices read. A call refused for a
+4. **A restricted key**: Checkout Sessions, Subscriptions and Refunds written, Invoices and Invoice Payments read. A call refused for a
    missing right names the resource in the log. It is `STRIPE_SECRET_KEY`.
 5. **The webhook** to `https://api.clickplanet.lol/stripe/webhook`, **API version `2026-10-28.endive`** (stripe-go's:
    an event of another version is refused), with `checkout.session.completed`,
@@ -390,16 +394,19 @@ What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Strip
    signing secret is `STRIPE_WEBHOOK_SECRET`.
 6. **Check**: Stripe's "Send test event" answers 200, and journald shows `Stripe event heard`.
 
-**Optional expiry reporting** requires `checkout.session.expired` on the webhook above. The checkout return feature
+**Expiry reporting** uses `checkout.session.expired` on the webhook above. The checkout return feature
 does not change live webhook settings. Without that event an abandoned checkout can stay pending until the buyer
 checks it. The shop can verify expiry directly against the original session. A redirect or elapsed time alone
 cannot establish that it expired.
 
 **Storefront rollout.** Follow the [release gates](../../docs/storefront.md#decisions-and-release) before the
 first upgrade. Reconcile and drain flag grants before migrating existing receipts. The API and game page switch
-together. All shipped configurations keep permanent cosmetic purchases disabled.
+together for that upgrade. The [permanent catalog](../../apps/backend/docs/cosmetics.md) uses separate
+`shop.cosmetics.offers` in the same file. Production uses a live key and `liveMode: true`. Test with a
+separate database and test key. To pause new cosmetic sales set only `shop.cosmetics.enabled` to false.
+Keep the live server and mode in place to deliver open orders and process refunds.
 
-**A sale** is a Stripe coupon (percent off, duration once, redeemable until the sale's end, limited to the three
+**A flag sale** is a Stripe coupon (percent off, duration once, redeemable until the sale's end, limited to the three
 products, in test and live mode), then `shop.stripe.sale` in `backend.yaml` with the same percent. The server's clock
 starts and ends it, with no deploy.
 

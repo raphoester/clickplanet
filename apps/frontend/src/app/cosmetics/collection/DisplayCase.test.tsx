@@ -14,7 +14,7 @@ afterEach(cleanup)
 
 describe("the display case", () => {
     it("shows a set together before purchase, then only pairs an owned frame with a plate actually worn", () => {
-        const offer = {productId: "pack.pl", itemIds: ["nameplate.pl", "frame.pl"], amount: 499, currency: "eur"}
+        const offer = {productId: "pack.pl", itemIds: ["nameplate.pl", "frame.pl"], liveMode: false, amount: 499, currency: "eur"}
         const view = (owned: string[], equipped: string[]) =>
             <Collection player={player} renderArt={renderArt} state="ready" catalog={[offer]} initialItemId="frame.pl"
                         ownedItemIds={owned} equippedItemIds={equipped}

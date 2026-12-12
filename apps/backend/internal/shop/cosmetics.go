@@ -3,7 +3,6 @@ package shop
 import (
 	"errors"
 	"net/http"
-	"strings"
 
 	"connectrpc.com/connect"
 
@@ -27,22 +26,26 @@ import (
 )
 
 type CosmeticsConfig struct {
-	Enabled bool
-	Offers  []cosmetics.Offer
+	Enabled  bool
+	LiveMode bool
+	Offers   []cosmetics.Offer
 }
 
-func (c StripeConfig) acceptsCosmetics() bool {
-	return c.on() && (strings.HasPrefix(c.SecretKey, "sk_test_") || strings.HasPrefix(c.SecretKey, "rk_test_"))
+func (c Config) acceptsCosmetics() bool {
+	live, known := c.Stripe.keyMode()
+	return c.Stripe.on() && known && live == c.Cosmetics.LiveMode
 }
 
 func (c Config) cosmeticCatalog() (cosmetics.Catalog, error) {
+	if (c.Cosmetics.Enabled || c.Cosmetics.LiveMode) && !c.acceptsCosmetics() {
+		return cosmetics.Catalog{}, errors.New("cosmetics require a webhook and Stripe key matching liveMode")
+	}
 	if !c.Cosmetics.Enabled {
-		return cosmetics.Catalog{}, nil
+		return cosmetics.Catalog{LiveMode: c.Cosmetics.LiveMode}, nil
 	}
-	if !c.Stripe.acceptsCosmetics() {
-		return cosmetics.Catalog{}, errors.New("cosmetic sales require Stripe test mode and a webhook")
-	}
-	return cosmetics.NewCatalog(c.Cosmetics.Offers) //nolint:wrapcheck // the caller names the config block.
+	catalog, err := cosmetics.NewCatalog(c.Cosmetics.Offers)
+	catalog.LiveMode = c.Cosmetics.LiveMode
+	return catalog, err //nolint:wrapcheck // the caller names the config block.
 }
 
 func mountCosmetics(props cpbootstrap.Props, clock cptime.Clock, db cppg.Conn, catalog cosmetics.Catalog, sales *cosmetics.Sales) error {
@@ -50,7 +53,7 @@ func mountCosmetics(props cpbootstrap.Props, clock cptime.Clock, db cppg.Conn, c
 		ListCosmeticsHandler:          list_cosmetics_handler.ListCosmeticsHandler{Catalog: catalog, Clock: clock},
 		GetMyCosmeticsHandler:         get_my_cosmetics_handler.GetMyCosmeticsHandler{Query: inventory_query.PostgresQuery{DB: db}},
 		GetWornCosmeticsHandler:       get_worn_cosmetics_handler.GetWornCosmeticsHandler{Query: worn_query.PostgresQuery{DB: db}},
-		EquipCosmeticHandler:          equip_cosmetic_handler.EquipCosmeticHandler{Collection: postgres_cosmetics.New(db)},
+		EquipCosmeticHandler:          equip_cosmetic_handler.EquipCosmeticHandler{Collection: postgres_cosmetics.New(db).InMode(catalog.LiveMode)},
 		CreateCosmeticCheckoutHandler: create_cosmetic_checkout_handler.CreateCosmeticCheckoutHandler{Sales: sales},
 		GetMyCosmeticOrderHandler:     get_my_cosmetic_order_handler.GetMyCosmeticOrderHandler{Query: order_query.PostgresQuery{DB: db}},
 	}

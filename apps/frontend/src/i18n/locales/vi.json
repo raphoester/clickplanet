@@ -1134,6 +1134,7 @@
   "collection.once": "Mua một lần",
   "collection.priceOnce": "{price} một lần",
   "collection.consent": "Đây là thử nghiệm. Không trừ tiền thật nào. Thêm đồ của mình ngay khi thanh toán được xác nhận.",
+  "collection.liveConsent": "Mình mua một lần. Thêm những món đồ này vào tài khoản của mình ngay khi thanh toán được xác nhận.",
   "collection.pending": "Đang chờ",
   "collection.awaiting": "Đang chờ xác nhận thanh toán.",
   "collection.checkStatus": "Kiểm tra trạng thái",

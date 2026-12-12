@@ -2,33 +2,40 @@ import {useLayoutEffect, useRef, useState} from "react"
 import {t} from "../../../i18n/page.ts"
 import {rich} from "../../../i18n/rich.tsx"
 import {FinePrint} from "../../shop/PayTerms.tsx"
-import type {CollectionProps} from "./collectionTypes.ts"
+import type {CollectionOffer, CollectionProps} from "./collectionTypes.ts"
 
 type PurchaseProps = Pick<CollectionProps, "busy" | "onBuy" | "onIntent"> & {
-    productId: string
+    offer: CollectionOffer
     price: string
     resume?: boolean
 }
 
-// This subtree belongs to one offer. Changing the product, its contents or its price discards the consent.
-export function Purchase({productId, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
+// A refreshed catalog can switch from a test to a real purchase, including on a resumed order.
+export function Purchase(props: PurchaseProps) {
+    return <Review key={JSON.stringify(props.offer)} {...props}/>
+}
+
+function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
+    const {productId, liveMode, amount, currency} = offer
     const [review, setReview] = useState(false)
     const [agreed, setAgreed] = useState(false)
-    const open = useRef<HTMLButtonElement>(null)
+    const purchase = useRef<HTMLDivElement>(null)
     const consent = useRef<HTMLInputElement>(null)
     const money = <bdi className="shop-currency">{price}</bdi>
     useLayoutEffect(() => {
-        if (review) consent.current?.focus()
+        if (!review) return
+        consent.current?.focus({preventScroll: true})
+        purchase.current?.scrollIntoView?.({block: "center"})
     }, [review])
 
-    return <div className="collection-purchase">
+    return <div className="collection-purchase" ref={purchase}>
         {review && <label className="shop-consent">
             <input type="checkbox" ref={consent} checked={agreed} disabled={busy}
                    onChange={event => setAgreed(event.target.checked)}/>
-            <span>{t("collection.consent")}</span>
+            <span>{t(liveMode ? "collection.liveConsent" : "collection.consent")}</span>
         </label>}
         <div className="collection-actions">
-            <button type="button" ref={open} disabled={busy}
+            <button type="button" disabled={busy}
                     className={review ? "button button-secondary" : "button button-action"}
                     onClick={() => {
                         if (!review) onIntent?.(productId)
@@ -40,7 +47,7 @@ export function Purchase({productId, price, busy, onBuy, onIntent, resume}: Purc
             {review && <button type="button" className="button button-action" disabled={!agreed || busy}
                                onClick={() => {
                                    setAgreed(false)
-                                   onBuy({productId, startsNow: true})
+                                   onBuy({productId, liveMode, amount, currency, startsNow: true})
                                }}>
                 {busy ? t("common.loading") : rich("shop.payPrice", {price: money})}
             </button>}

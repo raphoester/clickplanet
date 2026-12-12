@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {FakeCosmetics} from "./fakeCosmetics.ts"
 
-const request = {productId: "pack.pl", startsNow: true, source: "mail:test"}
+const request = {productId: "pack.pl", liveMode: false, amount: 499, currency: "eur", startsNow: true, source: "mail:test"}
 const season = {bookId: "s7", number: 7, startsAt: 10_000, endsAt: 100_000}
 
 function setup() {
@@ -28,6 +28,8 @@ describe("FakeCosmetics", () => {
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "not-yours"})
         await expect(fake.equipCosmetic("frame")).rejects.toMatchObject({refusal: "not-yours"})
         account.id = "b"
+        expect((await fake.listCosmetics()).every(offer => offer.liveMode === false)).toBe(true)
+        await expect(fake.createCosmeticCheckout({...request, liveMode: true})).rejects.toMatchObject({refusal: "unavailable"})
         await expect(fake.createCosmeticCheckout({...request, startsNow: false})).rejects.toMatchObject({refusal: "invalid"})
         await expect(fake.createCosmeticCheckout({...request, source: "?"})).rejects.toMatchObject({refusal: "invalid"})
         await expect(fake.getWornCosmetics(Array(101).fill("a"))).rejects.toMatchObject({refusal: "invalid"})
@@ -60,6 +62,8 @@ describe("FakeCosmetics", () => {
         fake.offers[3].amount++
         vi.advanceTimersByTime(10_000)
         expect(await fake.getMyCosmeticOrder(first.orderId)).toMatchObject({state: "pending", offer: {amount: 499}})
+        await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})
+        fake.offers[3].amount--
         fake.respond("failed", 10)
         const resumed = await fake.createCosmeticCheckout(request)
         expect(resumed.orderId).toBe(first.orderId)
@@ -76,7 +80,7 @@ describe("FakeCosmetics", () => {
     it("grants a full set, publishes only worn slots, and reverses only this order's pieces", async () => {
         const {fake, account} = setup()
         const {orderId} = await fake.createCosmeticCheckout(request)
-        await fake.createCosmeticCheckout({...request, productId: "frame.orbit"})
+        await fake.createCosmeticCheckout({...request, productId: "frame.orbit", amount: 299})
         await expect(fake.equipCosmetic("frame", "frame.pl")).rejects.toMatchObject({refusal: "unavailable"})
         vi.advanceTimersByTime(2_000)
         expect((await fake.getMyCosmetics()).owned).toHaveLength(4)
@@ -99,7 +103,7 @@ describe("FakeCosmetics", () => {
     it("lets a supporter order finish after the sale closes and keeps it wearable while off", async () => {
         const {fake} = setup()
         vi.setSystemTime(99_999)
-        const {orderId} = await fake.createCosmeticCheckout({...request, productId: "supporter.7"})
+        const {orderId} = await fake.createCosmeticCheckout({...request, productId: "supporter.7", amount: 599})
         vi.advanceTimersByTime(1)
         expect(await fake.listCosmetics()).toHaveLength(6)
         fake.on = false

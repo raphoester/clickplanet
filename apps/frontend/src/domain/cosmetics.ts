@@ -5,6 +5,7 @@ export type WornCosmetics = Readonly<Partial<Record<CosmeticSlot, string>>>
 export type CosmeticOffer = {
     productId: string
     items: readonly CosmeticItem[]
+    liveMode: boolean
     // Tax-inclusive, in the currency's smallest unit.
     amount: number
     currency: string
@@ -13,6 +14,9 @@ export type CosmeticOffer = {
     startsAt?: number
     endsAt?: number
 }
+
+// Echo the offer the buyer reviewed, even if a newer catalog arrives before checkout.
+export type CosmeticQuote = Pick<CosmeticOffer, "productId" | "liveMode" | "amount" | "currency">
 
 export type CosmeticOrderState = "pending" | "processing" | "paid" | "failed" | "expired" | "reversed"
 export type CosmeticOrder = {

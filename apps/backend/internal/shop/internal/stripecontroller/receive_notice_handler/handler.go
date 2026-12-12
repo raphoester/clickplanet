@@ -51,7 +51,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.useCase.Execute(r.Context(), notice); err != nil {
+	if err := h.useCase.Execute(r.Context(), notice); errors.Is(err, notices.ErrInvalidNote) {
+		http.Error(w, "invalid event", http.StatusBadRequest)
+		return
+	} else if err != nil {
 		http.Error(w, "not kept, send again", http.StatusInternalServerError)
 		return
 	}

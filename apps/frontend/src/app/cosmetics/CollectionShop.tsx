@@ -167,8 +167,12 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
                         setAction("purchase")
                         void state.purchase(request, () => {
                             const panel = useShopPanel.getState()
+                            const current = useCosmetics.getState()
+                            const offer = current.offers.find(o => o.productId === request.productId)
                             if (!active.current || !panel.shown || panel.tab !== "collection"
-                                || useCosmetics.getState().selectedProductId !== request.productId) return false
+                                || current.selectedProductId !== request.productId || !offer
+                                || offer.liveMode !== request.liveMode || offer.amount !== request.amount
+                                || offer.currency !== request.currency) return false
                             trackShop("checkout", {entry, product: journeyProduct(request.productId)})
                             return true
                         })

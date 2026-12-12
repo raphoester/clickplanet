@@ -1,8 +1,8 @@
-import type {CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, WornCosmetics} from "../domain/cosmetics.ts"
+import type {CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticQuote, CosmeticSlot, WornCosmetics} from "../domain/cosmetics.ts"
 
 export const MAX_WORN_ASKED = 100
 
-export type CosmeticPurchase = {productId: string, startsNow: boolean}
+export type CosmeticPurchase = CosmeticQuote & {startsNow: boolean}
 export type CosmeticCheckout = {orderId: string, url: string}
 
 export interface Cosmetics {

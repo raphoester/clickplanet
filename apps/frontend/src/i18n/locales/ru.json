@@ -1134,6 +1134,7 @@
   "collection.once": "Разовая покупка",
   "collection.priceOnce": "{price} один раз",
   "collection.consent": "Это тест, реальные деньги не спишутся. Добавь мои предметы, как только подтвердится оплата.",
+  "collection.liveConsent": "Я делаю разовую покупку. Добавь эти предметы в мой аккаунт, как только подтвердится оплата.",
   "collection.pending": "Ожидает",
   "collection.awaiting": "Ждём подтверждения оплаты.",
   "collection.checkStatus": "Проверить статус",

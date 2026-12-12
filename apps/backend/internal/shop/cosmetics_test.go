@@ -79,6 +79,11 @@ type collection struct {
 
 func newCollection(t *testing.T) collection {
 	t.Helper()
+	return collectionInMode(t, false)
+}
+
+func collectionInMode(t *testing.T, live bool) collection {
+	t.Helper()
 	db := server.OpenNewSchema(t, "shop", migrations.FS)
 	clock := cptime.NewFixedClock(time.Now().UTC().Truncate(time.Second))
 	pages := &fakePages{result: cosmetics.Result{State: cosmetics.Pending, URL: "https://checkout.invalid/page"}}
@@ -92,10 +97,11 @@ func newCollection(t *testing.T) collection {
 		{ProductID: "frame.orbit", PriceID: "price_testOrbit", Amount: 299, Currency: "eur", Items: []cosmetics.Item{{Slot: cosmetics.Frame, ItemID: "frame.orbit"}}},
 	})
 	require.NoError(t, err)
-	store := postgres_cosmetics.New(db)
+	catalog.LiveMode = live
+	store := postgres_cosmetics.New(db).InMode(live)
 	return collection{
 		db: db, clock: clock, pages: pages, store: store, sales: cosmetics.New(clock, catalog, store, pages),
-		checkout:  cosmetics.Checkout{Buyer: buyer, Product: "pack.pl", StartsNow: true, Source: "test"},
+		checkout:  cosmetics.Checkout{Buyer: buyer, Product: "pack.pl", StartsNow: true, Source: "test", LiveMode: live, Amount: 499, Currency: "eur"},
 		inventory: inventory_query.PostgresQuery{DB: db}, public: worn_query.PostgresQuery{DB: db},
 	}
 }
@@ -137,7 +143,7 @@ func (c collection) worn(t *testing.T) []*shopv1.WornCosmetics {
 }
 
 func (c collection) off() *cosmetics.Sales {
-	return cosmetics.New(c.clock, cosmetics.Catalog{}, c.store, c.pages)
+	return cosmetics.New(c.clock, cosmetics.Catalog{LiveMode: c.checkout.LiveMode}, c.store, c.pages)
 }
 
 func (c collection) webhook() http.Handler {
@@ -204,7 +210,7 @@ func TestCosmeticConcurrentBundleAndSingleItemOnlyOpenOneCheckout(t *testing.T) 
 	assert.Equal(t, c.pages.opened[0].ID, pages[winner].Order)
 	assert.Empty(t, pages[1-winner])
 	assert.Len(t, c.mine(t).GetPendingOrders(), 1)
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_winner", PaidAt: c.clock.Now()}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: "pi_winner", PaidAt: c.clock.Now()}
 	c.clock.Advance(3 * time.Minute)
 	require.NoError(t, c.off().Recover(t.Context()))
 	assert.Len(t, c.mine(t).GetOwned(), len(c.pages.opened[0].Offer.Items))
@@ -250,7 +256,7 @@ func TestCosmeticRetryAfterLosingTheBoundPageFindsTheOriginalPayment(t *testing.
 	ctx := t.Context()
 	o := c.open(t)
 	c.clock.Advance(time.Minute)
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_already", PaidAt: o.AgreedAt.Add(time.Second)}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: "pi_already", PaidAt: o.AgreedAt.Add(time.Second)}
 	page, err := c.sales.Create(ctx, c.checkout)
 	require.NoError(t, err)
 	assert.Equal(t, cosmetics.Page{Order: o.ID}, page)
@@ -348,7 +354,7 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	endpoint := c.webhook()
 	_, err := c.off().Create(ctx, c.checkout)
 	require.ErrorIs(t, err, cosmetics.ErrUnavailable)
-	session := map[string]any{"id": o.Session, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)}}
+	session := map[string]any{"id": o.Session, "livemode": false, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)}}
 	send := func(id string, kind stripe.EventType, body map[string]any) {
 		t.Helper()
 		payload, sig := stripe_gateway.Signed(id, kind, body, time.Now())
@@ -364,7 +370,7 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, page.URL)
 	assert.Equal(t, o.ID, page.Order)
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_pack", PaidAt: c.clock.Now()}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: "pi_pack", PaidAt: c.clock.Now()}
 	send("evt_paid", stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded, session)
 	assert.Equal(t, cosmetics.Paid, c.order(t, o.ID).State)
 	assert.Len(t, c.mine(t).GetOwned(), 3)
@@ -405,7 +411,7 @@ func TestCosmeticEarlyAndRacingRefundsCannotLeaveAGrant(t *testing.T) {
 			c.pages.result = cosmetics.Result{State: cosmetics.Processing, Intent: intent}
 			require.NoError(t, c.sales.Confirm(t.Context(), notice))
 		}
-		c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: intent, PaidAt: c.clock.Now()}
+		c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: intent, PaidAt: c.clock.Now()}
 		refund := func() error { return c.sales.Reverse(t.Context(), intent, c.clock.Now()) }
 		if i == 0 {
 			require.NoError(t, refund())
@@ -424,7 +430,7 @@ func TestCosmeticEarlyAndRacingRefundsCannotLeaveAGrant(t *testing.T) {
 }
 
 func TestCosmeticRefundWaitsForProofOfPaymentAndRecoveryKeepsItsMonth(t *testing.T) {
-	c := newCollection(t)
+	c := collectionInMode(t, true)
 	ctx := t.Context()
 	dec := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	nov := dec.AddDate(0, -1, 0)
@@ -499,7 +505,7 @@ func TestCosmeticReversalBeforeProcessingCannotManufactureACharge(t *testing.T) 
 	assert.Equal(t, cosmetics.Reversed, c.order(t, o.ID).State)
 	assert.True(t, c.order(t, o.ID).PaidAt.IsZero())
 	assert.Empty(t, c.mine(t).GetOwned())
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: intent}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: intent}
 	require.ErrorIs(t, c.sales.Confirm(ctx, n), cosmetics.ErrMismatch)
 	c.pages.result.PaidAt = c.clock.Now()
 	require.NoError(t, c.sales.Confirm(ctx, n))
@@ -544,7 +550,7 @@ func TestCosmeticProcessingExpiryPreservesTheIntentAndRacesAReversal(t *testing.
 		}
 		require.Equal(t, cosmetics.Reversed, c.order(t, o.ID).State)
 		assert.True(t, c.order(t, o.ID).PaidAt.IsZero())
-		c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: intent, PaidAt: c.clock.Now()}
+		c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: intent, PaidAt: c.clock.Now()}
 		require.NoError(t, c.sales.Confirm(ctx, cosmetics.Notice{Order: o.ID, Session: o.Session}))
 		assert.True(t, c.order(t, o.ID).PaidAt.Equal(c.clock.Now()))
 		assert.Empty(t, c.mine(t).GetOwned())
@@ -555,7 +561,7 @@ func TestCosmeticStaleAsyncFailureKeepsTheReservationThroughSuccess(t *testing.T
 	c := newCollection(t)
 	c.checkout.Product = "frame.pl"
 	o := c.open(t)
-	session := map[string]any{"id": o.Session, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)}}
+	session := map[string]any{"id": o.Session, "livemode": false, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)}}
 	endpoint := c.webhook()
 	send := func(id string, event stripe.EventType) {
 		t.Helper()
@@ -571,7 +577,7 @@ func TestCosmeticStaleAsyncFailureKeepsTheReservationThroughSuccess(t *testing.T
 	_, err := c.sales.Create(t.Context(), competing)
 	require.ErrorIs(t, err, cosmetics.ErrReserved)
 
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_delayed", PaidAt: c.clock.Now().Add(time.Second)}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: "pi_delayed", PaidAt: c.clock.Now().Add(time.Second)}
 	c.clock.Advance(time.Hour)
 	send("evt_expired", stripe.EventTypeCheckoutSessionExpired)
 	assert.True(t, c.order(t, o.ID).PaidAt.Equal(c.pages.result.PaidAt))
@@ -589,13 +595,13 @@ func TestCosmeticStaleAsyncFailureKeepsTheReservationThroughSuccess(t *testing.T
 func TestCosmeticAsyncFailureReleasesTheBundleAndRecoveryFindsAMissedPayment(t *testing.T) {
 	c := newCollection(t)
 	o := c.open(t)
-	session := map[string]any{"id": o.Session, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)}}
+	session := map[string]any{"id": o.Session, "livemode": false, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)}}
 	c.pages.result = cosmetics.Result{State: cosmetics.Failed, Intent: "pi_failure"}
 	payload, sig := stripe_gateway.Signed("evt_failed", stripe.EventTypeCheckoutSessionAsyncPaymentFailed, session, time.Now())
 	require.Equal(t, http.StatusOK, post(t, c.webhook(), payload, sig))
 	assert.Equal(t, cosmetics.Failed, c.order(t, o.ID).State)
 	retry := c.open(t)
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_recovered", PaidAt: c.clock.Now()}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: "pi_recovered", PaidAt: c.clock.Now()}
 	c.clock.Advance(3 * time.Minute)
 	require.NoError(t, c.off().Recover(t.Context()))
 	assert.Equal(t, cosmetics.Paid, c.order(t, retry.ID).State)
@@ -642,7 +648,7 @@ func TestCosmeticAnOwnedItemBlocksTheWholeBundleAndSlotsAreIndependent(t *testin
 		t.Helper()
 		c.checkout.Product = product
 		o := c.open(t)
-		c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: intent, PaidAt: c.clock.Now()}
+		c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: intent, PaidAt: c.clock.Now()}
 		require.NoError(t, c.sales.Confirm(ctx, cosmetics.Notice{Order: o.ID, Session: o.Session}))
 	}
 	purchase("frame.pl", "pi_solo")
@@ -668,7 +674,7 @@ func TestCosmeticAnOwnedItemBlocksTheWholeBundleAndSlotsAreIndependent(t *testin
 func TestCosmeticConfirmationRejectsAnotherSession(t *testing.T) {
 	c := newCollection(t)
 	o := c.open(t)
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_wrong", PaidAt: c.clock.Now()}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: "pi_wrong", PaidAt: c.clock.Now()}
 	err := c.sales.Confirm(t.Context(), cosmetics.Notice{Order: o.ID, Session: "cs_wrong"})
 	require.ErrorIs(t, err, cosmetics.ErrMismatch)
 	assert.Empty(t, c.mine(t).GetOwned())

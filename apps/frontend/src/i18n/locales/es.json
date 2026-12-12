@@ -1134,6 +1134,7 @@
   "collection.once": "Compra única",
   "collection.priceOnce": "{price} una vez",
   "collection.consent": "Esto es una prueba. No se cobrará dinero real. Añade mis objetos en cuanto se confirme el pago.",
+  "collection.liveConsent": "Hago una compra única. Añade estos objetos a mi cuenta en cuanto se confirme el pago.",
   "collection.pending": "Pendiente",
   "collection.awaiting": "Esperando la confirmación del pago.",
   "collection.checkStatus": "Ver estado",

@@ -1134,6 +1134,7 @@
   "collection.once": "شراء لمرة واحدة",
   "collection.priceOnce": "{price} لمرة واحدة",
   "collection.consent": "هذا اختبار. لن يُخصم أي مبلغ حقيقي. أضف مشترياتي فور تأكيد الدفع.",
+  "collection.liveConsent": "أشتري هذه العناصر لمرة واحدة. أضفها إلى حسابي فور تأكيد الدفع.",
   "collection.pending": "قيد الانتظار",
   "collection.awaiting": "في انتظار تأكيد الدفع.",
   "collection.checkStatus": "تحقّق من الحالة",

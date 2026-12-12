@@ -1,6 +1,6 @@
 # The shop
 
-[Permanent cosmetics](cosmetics.md) use a separate test-only catalog and the same signed webhook. The flag plans below keep their own payment flow.
+[Permanent cosmetics](cosmetics.md) use a separate one-time catalog and the same signed webhook. The flag plans below keep their own payment flow.
 
 **A player pays for a sold flag's time on Stripe's own page: a week paid once, or a month or a year that renews.**
 
@@ -210,7 +210,7 @@ when Stripe is off. It counts positive, verified live charges, including charges
 payment identifier leaves the query.
 
 - **The signed Stripe event supplies the mode for flags.** For cosmetics the matching paid InvoicePayment
-  supplies it. Cosmetic checkout still accepts test charges only. Reversals preserve the original receipt mode.
+  supplies it. It must match the checkout environment recorded with the order. Reversals preserve the original receipt mode.
   An earlier transaction without mode evidence stays unclassified, even if its ID looks like a live payment.
   Both reports show separate counts for test and unclassified receipts. Neither can establish gross, payers,
   repeat purchases, reversals or renewals in a live report. An older real purchase can therefore be missing.

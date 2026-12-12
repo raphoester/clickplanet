@@ -51,6 +51,8 @@ message CosmeticOffer {
   google.protobuf.Timestamp starts_at = 7;
   // End of sale, excluded.
   google.protobuf.Timestamp ends_at = 8;
+  // True only when checkout will charge real money.
+  bool live_mode = 9;
 }
 
 message ListCosmeticsRequest {}
@@ -94,6 +96,10 @@ message CreateCosmeticCheckoutRequest {
   bool starts_now = 2;
   // Same optional attribution tag as CreateCheckout.
   string source = 3;
+  // Acknowledge the displayed terms. Live checkout requires an exact match.
+  bool live_mode = 4;
+  uint32 amount = 5;
+  string currency = 6;
 }
 
 message CreateCosmeticCheckoutResponse {

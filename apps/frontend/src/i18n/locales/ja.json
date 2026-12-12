@@ -1134,6 +1134,7 @@
   "collection.once": "買い切り",
   "collection.priceOnce": "{price}・1回だけ",
   "collection.consent": "これはテストだ。実際のお金は請求されない。支払いが確定したら、すぐアイテムを追加して。",
+  "collection.liveConsent": "買い切りで購入する。支払いが確定したら、すぐにこのアイテムを自分のアカウントに追加して。",
   "collection.pending": "保留中",
   "collection.awaiting": "支払いの確認待ち。",
   "collection.checkStatus": "状態を確認",

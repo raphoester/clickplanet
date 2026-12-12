@@ -10,7 +10,7 @@ import {useCosmetics, useCosmeticsFeed} from "./cosmeticsStore.ts"
 import {useWorn, useWornCosmetics} from "./wornStore.ts"
 
 const store = useCosmetics.getState
-const buy = {productId: "pack.pl", startsNow: true}
+const buy = {productId: "pack.pl", startsNow: true, liveMode: false, amount: 499, currency: "eur"}
 const mail = "e1856fcf-a624-4763-b17c-ee36620bafc7"
 const settle = () => vi.advanceTimersByTimeAsync(0)
 const origin = "https://game.test"
@@ -144,7 +144,7 @@ describe("the collection feed", () => {
         await vi.advanceTimersByTimeAsync(2_000)
         const first = store().orderId!
         fake.respond("pending")
-        await store().purchase({productId: "frame.orbit", startsNow: true})
+        await store().purchase({...buy, productId: "frame.orbit", amount: 299})
         await settle()
         const second = store().orderId!
         expect(store().checks.map(c => c.order?.state).sort()).toEqual(["paid", "pending"])
@@ -169,7 +169,7 @@ describe("the collection feed", () => {
         await store().purchase(buy)
         await vi.advanceTimersByTimeAsync(14 * 60_000)
         fake.respond("pending")
-        await store().purchase({productId: "frame.orbit", startsNow: true})
+        await store().purchase({...buy, productId: "frame.orbit", amount: 299})
         await settle()
         const second = store().orderId!
         stop!()

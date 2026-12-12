@@ -40,13 +40,12 @@ describe("the terms of sale and the refunds", () => {
     }
 })
 
-describe("test collection disclosures", () => {
+describe("cosmetic collection disclosures", () => {
     const pages = {sale, refunds, terms, privacy}
     for (const [page, html] of Object.entries(pages)) {
-        it(`keeps the ${page} test section separate from regional flags and links to real sections`, () => {
+        it(`keeps ${page} accurate for paid items and links to real sections`, () => {
             expect(html.match(/<h2 id="cosmetics">/g)).toHaveLength(1)
-            const section = html.split('<h2 id="cosmetics">')[1].split(/<h2|<\/main>/)[0]
-            expect(section).toContain("No real money is charged.")
+            expect(html).not.toMatch(/testing only|cosmetic checkout is a test|No real money is charged|test collection/i)
             for (const [, target, anchor] of html.matchAll(/href="(?:\/(sale|refunds|terms|privacy))?#([^"]+)"/g)) {
                 const linked = target ? pages[target as keyof typeof pages] : html
                 expect(linked, `${target || page}#${anchor}`).toContain(`id="${anchor}"`)
@@ -54,9 +53,19 @@ describe("test collection disclosures", () => {
         })
     }
 
+    it("explains one-time delivery, test mode and access after account deletion", () => {
+        const cosmetics = sale.split('<h2 id="cosmetics">')[1]
+        expect(cosmetics).toContain("You pay once")
+        expect(cosmetics).toContain("marked as a test")
+        expect(cosmetics).toContain("as soon as payment is confirmed")
+        expect(cosmetics).toContain("permanently deleted")
+        expect(privacy.split('<h2 id="cosmetics">')[1]).toContain("what you equip")
+    })
+
     it("keeps the support address and distinguishes full and partial reversals", () => {
         const cosmetics = refunds.split('<h2 id="cosmetics">')[1]
         expect(cosmetics).toContain("mailto:privacy@clickplanet.lol")
+        expect(cosmetics).toContain("https://support.link.com/topics/sold-through-link")
         expect(cosmetics).toContain("full refund")
         expect(cosmetics).toContain("partial refund")
         expect(cosmetics).toContain("payment dispute")
