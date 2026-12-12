@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "سجّل الدخول للشراء",
   "collection.once": "شراء لمرة واحدة",
   "collection.priceOnce": "{price} لمرة واحدة",
-  "collection.consent": "أريد عناصري فور الدفع، وأعلم أنني أفقد حق الإلغاء بعد استلامها.",
+  "collection.consent": "هذا اختبار. لن يُخصم أي مبلغ حقيقي. أضف مشترياتي فور تأكيد الدفع.",
   "collection.pending": "قيد الانتظار",
   "collection.awaiting": "في انتظار تأكيد الدفع.",
   "collection.checkStatus": "تحقّق من الحالة",

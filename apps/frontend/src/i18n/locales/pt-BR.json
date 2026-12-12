@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Entrar para comprar",
   "collection.once": "Compra única",
   "collection.priceOnce": "{price}, pagamento único",
-  "collection.consent": "Quero receber meus itens assim que eu pagar. Sei que, depois de recebê-los, perco o direito de cancelar.",
+  "collection.consent": "Isto é um teste. Nenhum dinheiro real será cobrado. Adicione meus itens assim que o pagamento for confirmado.",
   "collection.pending": "Pendente",
   "collection.awaiting": "Aguardando a confirmação do pagamento.",
   "collection.checkStatus": "Verificar status",

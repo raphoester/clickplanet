@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Sign in to buy",
   "collection.once": "One-time purchase",
   "collection.priceOnce": "{price} once",
-  "collection.consent": "I want my items as soon as I pay. I know I can't cancel once I receive them.",
+  "collection.consent": "This is a test. No real money will be charged. Add my items as soon as payment is confirmed.",
   "collection.pending": "Pending",
   "collection.awaiting": "Waiting for payment confirmation.",
   "collection.checkStatus": "Check status",

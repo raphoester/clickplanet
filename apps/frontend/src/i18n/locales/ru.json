@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Войти, чтобы купить",
   "collection.once": "Разовая покупка",
   "collection.priceOnce": "{price} один раз",
-  "collection.consent": "Я хочу получить предметы сразу после оплаты. Я знаю, что не смогу отменить покупку, когда получу их.",
+  "collection.consent": "Это тест, реальные деньги не спишутся. Добавь мои предметы, как только подтвердится оплата.",
   "collection.pending": "Ожидает",
   "collection.awaiting": "Ждём подтверждения оплаты.",
   "collection.checkStatus": "Проверить статус",

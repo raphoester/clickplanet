@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "登录后购买",
   "collection.once": "一次性购买",
   "collection.priceOnce": "一次性支付{price}",
-  "collection.consent": "我要在付款后立即获得这些物品。我知道收到后，我将无法取消购买。",
+  "collection.consent": "这是测试，不会真的扣款。付款确认后，请立即添加我的物品。",
   "collection.pending": "待处理",
   "collection.awaiting": "等待付款确认。",
   "collection.checkStatus": "查看状态",

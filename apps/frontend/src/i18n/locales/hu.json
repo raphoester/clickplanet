@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Jelentkezz be a vásárláshoz",
   "collection.once": "Egyszeri vásárlás",
   "collection.priceOnce": "{price}, egyszeri díj",
-  "collection.consent": "Azonnal meg akarom kapni a tárgyaimat, amint fizetek. Tudom, hogy amint megkapom őket, már nem állhatok el a vásárlástól.",
+  "collection.consent": "Ez egy teszt. Valódi pénzt nem terhelünk le. Adj hozzá a tárgyaimat, amint a fizetés megerősítésre kerül.",
   "collection.pending": "Függőben",
   "collection.awaiting": "Fizetés visszaigazolására várunk.",
   "collection.checkStatus": "Állapot ellenőrzése",

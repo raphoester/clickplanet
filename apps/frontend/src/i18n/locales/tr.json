@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Satın almak için giriş yap",
   "collection.once": "Tek seferlik satın alma",
   "collection.priceOnce": "{price} tek seferlik",
-  "collection.consent": "Ödediğim anda eşyalarımı hemen istiyorum. Teslim aldıktan sonra iptal edemeyeceğimi ve cayma hakkımı kaybedeceğimi biliyorum.",
+  "collection.consent": "Bu bir test. Gerçek para alınmayacak. Ödeme onaylanınca eşyalarımı hemen ekle.",
   "collection.pending": "Beklemede",
   "collection.awaiting": "Ödeme onayı bekleniyor.",
   "collection.checkStatus": "Durumu kontrol et",

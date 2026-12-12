@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Zum Kaufen anmelden",
   "collection.once": "Einmalkauf",
   "collection.priceOnce": "{price} einmalig",
-  "collection.consent": "Ich will meine Sachen sofort nach der Zahlung. Ich weiß, dass ich nach dem Erhalt nicht mehr widerrufen kann.",
+  "collection.consent": "Das ist ein Test. Es wird kein echtes Geld abgebucht. Füge meine Items sofort hinzu, sobald die Zahlung bestätigt ist.",
   "collection.pending": "Ausstehend",
   "collection.awaiting": "Warte auf die Zahlungsbestätigung.",
   "collection.checkStatus": "Status prüfen",

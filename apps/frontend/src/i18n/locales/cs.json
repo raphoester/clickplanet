@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Přihlas se a kup",
   "collection.once": "Jednorázový nákup",
   "collection.priceOnce": "{price} jednou",
-  "collection.consent": "Chci své položky hned po zaplacení. Vím, že je po doručení už nemůžu zrušit.",
+  "collection.consent": "Toto je test. Nebudou se účtovat žádné skutečné peníze. Přidej mi moje věci hned, jakmile se platba potvrdí.",
   "collection.pending": "Čeká se",
   "collection.awaiting": "Čekáme na potvrzení platby.",
   "collection.checkStatus": "Zkontrolovat stav",

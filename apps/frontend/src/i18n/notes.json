@@ -417,7 +417,7 @@
   "collection.ends": "Only the sale ends at the supplied local date and time. The items stay with the buyer.",
   "collection.priceOnce": "A single payment of {price}, with no renewal.",
   "collection.checkStatus": "Button to check the order and refresh inventory. It never submits payment.",
-  "collection.consent": "Explicit checkout consent to immediate supply of digital content and loss of the right to withdraw once delivered.",
+  "collection.consent": "Test checkout checkbox. No real money is charged. The player asks for immediate delivery once the simulated payment is confirmed.",
   "collection.reversed": "A completed payment has been refunded or reversed.",
   "collection.nowWearing": "The selected cosmetic {item} is currently equipped.",
   "collection.equip": "Button to start wearing a cosmetic that the player already owns.",

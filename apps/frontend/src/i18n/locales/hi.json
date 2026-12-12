@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "खरीदने के लिए साइन इन करो",
   "collection.once": "एक बार की खरीद",
   "collection.priceOnce": "{price} एक बार",
-  "collection.consent": "पैसे देते ही मुझे अपनी चीज़ें तुरंत चाहिए। मुझे पता है कि चीज़ें मिलने के बाद मेरा कैंसल करने का हक़ खत्म हो जाता है।",
+  "collection.consent": "यह टेस्ट है। कोई असली पैसा नहीं लिया जाएगा। पेमेंट पक्का होते ही मेरे आइटम तुरंत जोड़ दो।",
   "collection.pending": "प्रतीक्षा में",
   "collection.awaiting": "पेमेंट की पुष्टि का इंतज़ार है।",
   "collection.checkStatus": "स्थिति देखो",

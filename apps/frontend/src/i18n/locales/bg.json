@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Влез, за да купиш",
   "collection.once": "Еднократна покупка",
   "collection.priceOnce": "{price} еднократно",
-  "collection.consent": "Искам предметите си веднага щом платя. Знам, че не мога да се откажа от покупката, след като ги получа.",
+  "collection.consent": "Това е тест. Реални пари няма да бъдат взети. Добави предметите ми веднага щом плащането се потвърди.",
   "collection.pending": "Чака се",
   "collection.awaiting": "Чакаме потвърждение на плащането.",
   "collection.checkStatus": "Провери статуса",

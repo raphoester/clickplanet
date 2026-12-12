@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Masuk untuk beli",
   "collection.once": "Sekali bayar",
   "collection.priceOnce": "{price} sekali bayar",
-  "collection.consent": "Saya mau barang saya begitu saya bayar. Saya tahu saya tidak bisa membatalkan setelah barangnya saya terima.",
+  "collection.consent": "Ini tes. Tidak ada uang sungguhan yang ditagih. Tambahkan itemku begitu pembayaran dikonfirmasi.",
   "collection.pending": "Menunggu",
   "collection.awaiting": "Menunggu konfirmasi pembayaran.",
   "collection.checkStatus": "Cek status",

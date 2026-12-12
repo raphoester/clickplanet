@@ -1133,7 +1133,7 @@
   "collection.signInToBuy": "Đăng nhập để mua",
   "collection.once": "Mua một lần",
   "collection.priceOnce": "{price} một lần",
-  "collection.consent": "Tôi muốn nhận món đồ ngay khi thanh toán. Tôi biết mình sẽ mất quyền hủy sau khi đã nhận đồ.",
+  "collection.consent": "Đây là thử nghiệm. Không trừ tiền thật nào. Thêm đồ của mình ngay khi thanh toán được xác nhận.",
   "collection.pending": "Đang chờ",
   "collection.awaiting": "Đang chờ xác nhận thanh toán.",
   "collection.checkStatus": "Kiểm tra trạng thái",
