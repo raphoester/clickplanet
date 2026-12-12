@@ -25,6 +25,10 @@ import {KlipyGifs} from "./backends/klipyGifs.ts"
 import {FakePresenceBackend} from "./backends/fakePresenceBackend.ts"
 import {FakeBadges} from "./backends/fakeBadges.ts"
 import {FakeNameplates} from "./backends/fakeNameplates.ts"
+import {FakeCosmetics} from "./backends/fakeCosmetics.ts"
+import {ConnectCosmetics} from "./backends/cosmeticsBackend.ts"
+import {useCosmetics} from "./app/cosmetics/cosmeticsStore.ts"
+import {cosmeticReturnOf, visitFromCosmetics, withoutCosmeticReturn} from "./app/cosmetics/cosmeticReturn.ts"
 import {FakeCrowd} from "./backends/fakeCrowd.ts"
 import {FakeMissionsBackend} from "./backends/fakeMissionsBackend.ts"
 import {FakeCoinsBackend} from "./backends/fakeCoinsBackend.ts"
@@ -128,6 +132,7 @@ const callback = callbackOf(new URL(window.location.href))
 if (callback) window.history.replaceState(null, "", CALLBACK_PATH)
 
 const page = new URL(window.location.href)
+const cosmeticVisit = visitFromCosmetics(page)
 const shared = sharedCountry(page)
 if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
@@ -138,14 +143,15 @@ const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
-const shopReturn = visitFromShop(page)
+const shopReturn = cosmeticVisit ? undefined : visitFromShop(page)
 const mailLink = mailLinkOf(page)
 const pushOpened = pushOpenedOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
     || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || shopReturnOf(page)
-    || hasMailLink(page) || pushOpened !== undefined) {
+    || page.searchParams.has("cosmeticOrder") || hasMailLink(page) || pushOpened !== undefined) {
+    const clean = withoutCosmeticReturn(withoutShopReturn(page))
     window.history.replaceState(null, "", withoutPushOpened(
-        withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page))))))))
+        withoutMailLink(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(clean)))))))
 }
 
 // The page was opened by a tap on an attack alert (?push=<send>): told once.
@@ -248,6 +254,7 @@ function start(backends: Backends, mailOpens: MailOpens | undefined, front: Prom
             <SignInGate callback={callback} account={backends.account}>
                 <PlayScreen linkedShot={shot}
                             front={front}
+                            cosmeticVisit={cosmeticVisit}
                             shopReturn={shopReturn}
                             mailOpens={mailOpens}
                             afterSignIn={callback?.kind === "code"}
@@ -606,7 +613,13 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeSupport = new FakeSupportBackend()
     const fakeAntibot = new FakeAntibotBackend()
     Object.assign(window, {fakeChat, fakeSupport, fakePromo, fakeAntibot})
-    const fakeTurn = new FakeTurnBackend(seasonRunningAt(Date.now()))
+    const season = seasonRunningAt(Date.now())
+    const fakeTurn = new FakeTurnBackend(season)
+    const fakeCosmetics = new FakeCosmetics(() => {
+        const state = account.state()
+        return state.kind === "ready" && state.me.linked.length ? FAKE_YOU : undefined
+    }, window.location.origin, season)
+    Object.assign(window, {fakeCosmetics, cosmetics: useCosmetics.getState})
     Object.assign(window, battleCommands(fakeTurn))
     const fakeStandings = new FakeStandingsBackend(undefined, undefined, undefined, played.tiles)
     const fakeBadges = new FakeBadges([fakePresence, fakeStandings, fakeCrowd])
@@ -652,6 +665,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         streaks: fakePresence,
         badges: fakeBadges,
         nameplates: fakeNameplates,
+        cosmetics: fakeCosmetics,
         titles: fakePresence,
         warnings: fakeAntibot,
         tileHolders: fake,
@@ -685,7 +699,10 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: fakeShop,
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
-            const back = visitFromShop(new URL(url), null)
+            const page = new URL(url)
+            const cosmetic = cosmeticReturnOf(page)
+            if (cosmetic) return useCosmetics.getState().returnFromCheckout(cosmetic)
+            const back = visitFromShop(page, null)
             if (back) {
                 useFlagForm.getState().close()
                 returnFromShop(back, fakeShop, account)
@@ -747,6 +764,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         streaks: progression,
         badges: progression,
         nameplates: player,
+        cosmetics: new ConnectCosmetics(clients.cosmetics, session),
         titles: progression,
         warnings: antibot,
         tileHolders: backend,

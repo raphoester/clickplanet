@@ -58,6 +58,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Storefront](docs/storefront.md) — the flag preview, categories, coin shelves and guest sign-in intent.
 - [Collectible art](docs/cosmetic-art.md) — nameplates, profile frames, season pins, emotes and map sizing.
 - [Shop](docs/shop.md) — plans on one page, the withdrawal waiver, no checkout retry, a mail's source.
+- [Cosmetics](docs/cosmetics.md) — permanent items, buyer-only order checks, public appearance and the fake checkout.
 - [Coins](docs/coins.md) — the page computes no balance; no euro door; red coins, blue euros.
 - [Missions](docs/missions.md) — the page never decides done; one red per target.
 - [Quizzes](docs/quizzes.md) — a state machine, the countdown on the compositor, leaving forfeits.

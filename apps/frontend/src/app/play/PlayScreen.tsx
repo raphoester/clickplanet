@@ -94,6 +94,9 @@ import {BadgesBackend} from "../../backends/badges.ts";
 import {NameplatesBackend} from "../../backends/nameplates.ts";
 import {useNameplatesFeed} from "../nameplates/useNameplatesFeed.ts";
 import {useOwnNameplate} from "../nameplates/nameplatesStore.ts";
+import type {Cosmetics} from "../../backends/cosmetics.ts";
+import type {CosmeticVisit} from "../cosmetics/cosmeticReturn.ts";
+import {useCosmeticsFeed} from "../cosmetics/cosmeticsStore.ts";
 import {onlineCount, useRoster} from "../players/rosterStore.ts";
 import SignInPitchModal from "../account/SignInPitchModal.tsx";
 import SignInNudgeModal from "../account/SignInNudgeModal.tsx";
@@ -214,6 +217,7 @@ export type Backends = {
     streaks: ProgressReader
     badges: BadgesBackend
     nameplates: NameplatesBackend
+    cosmetics: Cosmetics
     titles: ProgressionListener
     warnings: WarningsListener & WarningAcknowledger
     tileHolders: TileHolders
@@ -262,6 +266,7 @@ export type Backends = {
 
 export type PlayScreenProps = {
     linkedShot?: Shot
+    cosmeticVisit?: CosmeticVisit
     // Whether a first visit is guided to its front: known once the account's takes are read. Must keep its identity.
     front: Promise<FrontGuide>
     // Back from Stripe's page.
@@ -314,6 +319,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const announce = useAnnouncements((announcements) => announcements.announce)
     useBadgesFeed(backends.badges)
     useNameplatesFeed(backends.nameplates)
+    useCosmeticsFeed(backends.cosmetics, backends.account, backends.toCheckout, props.cosmeticVisit)
     useOwnNameplate(ownAccountId, username, color)
     useRosterFeed(backends.presence)
     useProgressionEvents(backends.titles, linked, {

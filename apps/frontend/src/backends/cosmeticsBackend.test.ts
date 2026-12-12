@@ -1,0 +1,116 @@
+import {afterEach, describe, expect, it, vi} from "vitest"
+import {Timestamp} from "@bufbuild/protobuf"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
+import type {CosmeticService} from "../gen/grpc/shop/v1/cosmetics_connect.ts"
+import {
+    CosmeticOffer, CosmeticOrder, CosmeticOrderState, CosmeticSlot, GetMyCosmeticsResponse, GetWornCosmeticsResponse,
+} from "../gen/grpc/shop/v1/cosmetics_pb.ts"
+import {gameClients} from "./clients.ts"
+import {ConnectCosmetics} from "./cosmeticsBackend.ts"
+import {NoSession, SESSION_HEADER} from "./session.ts"
+
+const item = {slot: CosmeticSlot.EMOTE_PACK, itemId: "emotes.pl"}
+const future = {slot: 91 as CosmeticSlot, itemId: "other"}
+const offer = new CosmeticOffer({
+    productId: "pack.pl", items: [item], amount: 490, currency: "eur", country: "pl",
+    startsAt: Timestamp.fromDate(new Date(10_000)), endsAt: Timestamp.fromDate(new Date(60_000)),
+})
+const order = new CosmeticOrder({orderId: "abc", state: CosmeticOrderState.PROCESSING, offer})
+
+function adapter(calls: Record<string, unknown>, identity = vi.fn(async () => "buyer")) {
+    const session = new NoSession()
+    session.identity = identity
+    return new ConnectCosmetics(calls as unknown as PromiseClient<typeof CosmeticService>, session)
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe("ConnectCosmetics", () => {
+    it("uses anonymous GET for catalog and appearance, POST with identity only for the buyer", async () => {
+        const sent: RequestInit[] = []
+        vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+            sent.push(init)
+            return new Response(new Uint8Array(), {headers: {"content-type": "application/proto"}})
+        })
+        const client = gameClients({baseUrl: "https://api.test"}).cosmetics
+        const session = new NoSession()
+        session.identity = vi.fn(async () => "identity")
+        const backend = new ConnectCosmetics(client, session)
+        await backend.listCosmetics()
+        await backend.getWornCosmetics(["a"])
+        await backend.getMyCosmetics()
+        await backend.equipCosmetic("frame")
+        expect(sent.map((s) => s.method)).toEqual(["GET", "GET", "POST", "POST"])
+        expect(sent.map((s) => new Headers(s.headers).get(SESSION_HEADER))).toEqual([null, null, "identity", "identity"])
+        expect(session.identity).toHaveBeenCalledTimes(2)
+    })
+
+    it("reads prices, sale windows and public slots, skipping a bundle if any slot is unknown", async () => {
+        const backend = adapter({
+            listCosmetics: async () => ({offers: [offer, new CosmeticOffer({...offer, items: [item, future]})]}),
+            getWornCosmetics: async () => new GetWornCosmeticsResponse({worn: [{accountId: "a", items: [item, future]}]}),
+            getMyCosmetics: async () => new GetMyCosmeticsResponse({
+                owned: [item, future], worn: [item], pendingOrders: [order, {...order, state: CosmeticOrderState.PAID}],
+            }),
+        })
+        const offers = await backend.listCosmetics()
+        expect(offers).toEqual([{
+            productId: "pack.pl", currency: "eur", amount: 490, country: "pl", startsAt: 10_000, endsAt: 60_000,
+            items: [{slot: "emotes", itemId: "emotes.pl"}],
+        }])
+        expect(await backend.getWornCosmetics(["a"])).toEqual(new Map([["a", {emotes: "emotes.pl"}]]))
+        expect(await backend.getMyCosmetics()).toEqual({
+            owned: offers[0].items, worn: {emotes: "emotes.pl"},
+            pendingOrders: [{orderId: "abc", state: "processing", offer: offers[0]}],
+        })
+    })
+
+    it("treats a missing catalog as off, and a missing identity as a refusal", async () => {
+        const client = {
+            ...gameClients({baseUrl: "https://api.test"}).cosmetics,
+            listCosmetics: vi.fn().mockRejectedValue(new ConnectError("off", Code.Unimplemented)),
+            createCosmeticCheckout: vi.fn(),
+        }
+        const backend = new ConnectCosmetics(client, new NoSession())
+        expect(await backend.listCosmetics()).toEqual([])
+        await expect(backend.createCosmeticCheckout({productId: "a", startsNow: true})).rejects.toMatchObject({refusal: "not-yours"})
+        expect(client.createCosmeticCheckout).not.toHaveBeenCalled()
+    })
+
+    it("sets and clears one slot, sends consent and attribution, and checks an order with no checkout URL", async () => {
+        const equipCosmetic = vi.fn()
+        const createCosmeticCheckout = vi.fn(async () => ({orderId: "abc", url: ""}))
+        const getMyCosmeticOrder = vi.fn(async () => ({order}))
+        const backend = adapter({equipCosmetic, createCosmeticCheckout, getMyCosmeticOrder})
+        await backend.equipCosmetic("emotes", "emotes.pl")
+        await backend.equipCosmetic("emotes")
+        const options = expect.objectContaining({headers: new Headers({[SESSION_HEADER]: "buyer"})})
+        expect(equipCosmetic).toHaveBeenNthCalledWith(1, item, options)
+        expect(equipCosmetic).toHaveBeenNthCalledWith(2, {...item, itemId: ""}, options)
+        const request = {productId: "pack.pl", startsNow: true, source: "mail:1"}
+        expect(await backend.createCosmeticCheckout(request)).toEqual({orderId: "abc", url: ""})
+        expect(createCosmeticCheckout).toHaveBeenCalledWith(request, options)
+        expect((await backend.getMyCosmeticOrder("abc")).state).toBe("processing")
+        expect(getMyCosmeticOrder).toHaveBeenCalledWith({orderId: "abc"}, options)
+    })
+
+    it.each([
+        [Code.AlreadyExists, "owned"], [Code.FailedPrecondition, "unavailable"], [Code.PermissionDenied, "not-yours"],
+        [Code.NotFound, "not-found"], [Code.InvalidArgument, "invalid"],
+    ] as const)("maps refusal %s", async (code, refusal) => {
+        const createCosmeticCheckout = vi.fn().mockRejectedValue(new ConnectError("no", code))
+        const backend = adapter({createCosmeticCheckout})
+        await expect(backend.createCosmeticCheckout({productId: "a", startsNow: true})).rejects.toMatchObject({refusal})
+        expect(createCosmeticCheckout).toHaveBeenCalledTimes(1)
+    })
+
+    it("never retries a lost checkout and never accepts a missing, mismatched or unknown order", async () => {
+        const createCosmeticCheckout = vi.fn().mockRejectedValue(new ConnectError("late", Code.DeadlineExceeded))
+        const getMyCosmeticOrder = vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce({order})
+            .mockResolvedValueOnce({order: {...order, state: 42}})
+        const backend = adapter({createCosmeticCheckout, getMyCosmeticOrder})
+        await expect(backend.createCosmeticCheckout({productId: "a", startsNow: true})).rejects.toThrow()
+        expect(createCosmeticCheckout).toHaveBeenCalledTimes(1)
+        for (const id of ["abc", "different", "abc"]) await expect(backend.getMyCosmeticOrder(id)).rejects.toThrow()
+    })
+})
