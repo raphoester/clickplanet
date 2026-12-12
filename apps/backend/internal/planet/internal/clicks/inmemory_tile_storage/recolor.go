@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -37,24 +39,119 @@ func (s *Storage) HeldFor(account cpsession.AccountID) (int, string, bool) {
 	return held, s.board.nameOf(all), true
 }
 
-// Recolor takes a single snapshot, like a board change. No take, shield, flush or stage swap
-// can land between choosing the tiles, committing them and publishing the change.
-func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag string, commit clicks.CommitRecolor) (int, error) {
-	s.staging.Lock()
-	defer s.staging.Unlock()
-	s.flushing.Lock()
-	defer s.flushing.Unlock()
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// The large tile write runs before the world lock. Once locked we have this
+// long for the recheck, pending placements, ledger and commit.
+const recolorTimeout = 500 * time.Millisecond
 
-	id, ok := s.board.holders.idOf(account)
-	if !ok || s.stage.Map != clicks.World || !s.capitals.Stands(flag, s.out.has(flag)) {
+func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag string, until time.Time, commit clicks.CommitRecolor) (int, error) {
+	if !s.moving.TryLock() {
+		return 0, clicks.ErrWorldBusy
+	}
+	defer s.moving.Unlock()
+
+	if !s.mu.TryRLock() {
+		return 0, clicks.ErrWorldBusy
+	}
+	on, epoch := s.stage, s.version.Epoch
+	moved := s.selectedLocked(account, flag)
+	s.mu.RUnlock()
+	if len(moved) == 0 {
 		return 0, nil
 	}
-	to, err := s.board.intern(flag)
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var (
+		unlock           func()
+		to               uint16
+		pending, changes unsaved
+	)
+	defer func() {
+		if unlock != nil {
+			unlock()
+		}
+	}()
+
+	err := commit(ctx, on, moved, func(ctx context.Context) error {
+		// Ordinary play continues while these rows are still uncommitted.
+		rows := make([]Tile, len(moved))
+		for i, tile := range moved {
+			rows[i] = Tile{ID: tile.Tile, Owner: flag, Shields: tile.Shields, Holder: account}
+		}
+		if err := s.persistence.Save(ctx, on, rows, nil, nil); err != nil {
+			return fmt.Errorf("failed to prepare moved tiles: %w", err)
+		}
+		unlock = s.tryLockWorld(cancel)
+		if unlock == nil {
+			return clicks.ErrWorldBusy
+		}
+		if ctx.Err() != nil || !s.clock.Now().Before(until) || s.version.Epoch != epoch ||
+			!slices.Equal(moved, s.selectedLocked(account, flag)) {
+			return clicks.ErrWorldBusy
+		}
+		var err error
+		to, err = s.board.intern(flag)
+		if err != nil {
+			return fmt.Errorf("failed to move tiles to %q: %w", flag, err)
+		}
+		// Confirm pending placements in the same transaction. Their tile rows
+		// must not overwrite the new flag. Rollback restores all dirty bits.
+		pending = s.drainLocked()
+		for i, tile := range pending.tiles {
+			if tile.Holder == account && tile.Owner != "" {
+				pending.tiles[i].Owner = flag
+			}
+		}
+		if err := s.save(ctx, on, pending); err != nil {
+			return err
+		}
+		changes = s.recoloredLocked(flag, to, moved)
+		return s.save(ctx, on, changes)
+	})
 	if err != nil {
-		return 0, fmt.Errorf("failed to move tiles to %q: %w", flag, err)
+		if unlock != nil {
+			s.markDirtyLocked(pending)
+		}
+		return 0, fmt.Errorf("could not commit recolor: %w", err)
 	}
+	s.publishRecolorLocked(flag, to, moved, changes.provinces)
+	return len(moved), nil
+}
+
+func (s *Storage) tryLockWorld(cancel context.CancelFunc) func() {
+	if !s.staging.TryLock() {
+		return nil
+	}
+	if !s.flushing.TryLock() {
+		s.staging.Unlock()
+		return nil
+	}
+	if !s.mu.TryLock() {
+		s.flushing.Unlock()
+		s.staging.Unlock()
+		return nil
+	}
+	started := time.Now()
+	timer := time.AfterFunc(recolorTimeout, cancel)
+	return func() {
+		timer.Stop()
+		s.mu.Unlock()
+		s.flushing.Unlock()
+		s.staging.Unlock()
+		if s.ObserveRecolorLock != nil {
+			s.ObserveRecolorLock(time.Since(started).Seconds())
+		}
+	}
+}
+
+// Comparing this selection twice permits unrelated play. A change to a moved
+// tile's shields, owner or holder, or a new tile to move, invalidates the batch.
+func (s *Storage) selectedLocked(account cpsession.AccountID, flag string) []clicks.Recolored {
+	id, ok := s.board.holders.idOf(account)
+	if !ok || s.stage.Map != clicks.World || !s.capitals.Stands(flag, s.out.has(flag)) {
+		return nil
+	}
+	to, _ := s.board.codeOf(flag)
 	var moved []clicks.Recolored
 	for tile := uint32(1); tile <= s.board.last(); tile++ {
 		state := s.board.tiles[tile]
@@ -62,17 +159,10 @@ func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag
 			moved = append(moved, clicks.Recolored{Tile: tile, Previous: s.board.nameOf(state.owner), Shields: int(state.shields)})
 		}
 	}
-	if len(moved) == 0 {
-		return 0, nil
-	}
-	// Save any outstanding placements before replacing their tiles.
-	if err := s.flushLocked(ctx); err != nil {
-		return 0, fmt.Errorf("before recoloring: %w", err)
-	}
-	changes := s.recoloredLocked(account, flag, to, moved)
-	if err := commit(s.stage, moved, func(ctx context.Context) error { return s.save(ctx, s.stage, changes) }); err != nil {
-		return 0, fmt.Errorf("could not commit recolor: %w", err)
-	}
+	return moved
+}
+
+func (s *Storage) publishRecolorLocked(flag string, to uint16, moved []clicks.Recolored, provinces []Province) {
 	updates := make([]clicks.TileUpdate, 0, len(moved))
 	for _, tile := range moved {
 		state := s.board.tiles[tile.Tile]
@@ -80,25 +170,24 @@ func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag
 		s.putLocked(tile.Tile, state)
 		updates = append(updates, clicks.TileUpdate{Tile: tile.Tile, Value: flag, Previous: tile.Previous, Shields: tile.Shields})
 	}
-	for _, province := range changes.provinces {
+	for _, province := range provinces {
 		s.provinces.lock(province.ID, to)
 	}
-	// The transaction already saved exactly these changes.
+	// These rows are durable. Avoid rebuilding the whole batch to discard it.
+	clear(s.board.dirty)
 	s.drainLocked()
 	s.version.Seq += uint64(len(updates))
 	s.feed.publish(clicks.Change{Version: s.version, Updates: updates})
-	return len(moved), nil
 }
 
 // Prepare the same changes putLocked will make, leaving live state alone until commit.
-func (s *Storage) recoloredLocked(account cpsession.AccountID, flag string, to uint16, moved []clicks.Recolored) unsaved {
+func (s *Storage) recoloredLocked(flag string, to uint16, moved []clicks.Recolored) unsaved {
 	var changes unsaved
 	viruses := virusBook{live: maps.Clone(s.viruses.live), infected: maps.Clone(s.viruses.infected)}
 	gained := map[clicks.ProvinceID]int{}
 	leftLock := cpcolls.NewSet[clicks.ProvinceID]()
 	for _, tile := range moved {
 		id := tile.Tile
-		changes.tiles = append(changes.tiles, Tile{ID: id, Owner: flag, Shields: tile.Shields, Holder: account})
 		if s.mines.has(id) {
 			changes.mines.Gone = append(changes.mines.Gone, id)
 		}

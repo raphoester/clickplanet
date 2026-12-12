@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 
 	mapdata "github.com/raphoester/clickplanet.lol-backend/generated/map"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
@@ -343,6 +345,11 @@ func NewModule(config Config) cpbootstrap.Module {
 			capitalPlay := clicks.NewCapitalPlay(played.Capitals, cprules.Reader(inForce, clicks.CapitalsPart))
 			tilesStorage := inmemory_tile_storage.New(grounds, played, capitalPlay, config.TilesStorage, postgres_tile_store.New(db),
 				db, escrow, clock, props.Logger)
+			tilesStorage.ObserveRecolorLock = promauto.With(props.Metrics).NewHistogram(prometheus.HistogramOpts{
+				Name:    "planet_move_world_lock_seconds",
+				Help:    "Time a seasonal move holds the world exclusively, including failed attempts.",
+				Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2},
+			}).Observe
 			if err := tilesStorage.Load(ctx, stage); err != nil {
 				closeStores()
 				return fmt.Errorf("failed to load the tile map: %w", err)
@@ -357,7 +364,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			ruleParts := parts.All()
 			ruleSets := cprules.NewPostgresStore(db, ruleParts)
-			play := cprules.NewPlayUseCase(ruleSets, cprules.NewPostgresChoices(db), inForce, nil)
+			play := cprules.NewPlayUseCase(ruleSets, cprules.NewPostgresChoices(db), stagedRules{tilesStorage, inForce}, nil)
 			playRules := cprules.NewLoggedPlay(play, props.Logger,
 				cprules.PlayLog{Taken: "rules in force", Failed: "failed to play the rules"})
 			if _, _, err := playRules.Execute(ctx); err != nil {
@@ -682,4 +689,15 @@ func NewModule(config Config) cpbootstrap.Module {
 			}, interceptors...)
 		},
 	}
+}
+
+// A move takes the stage exclusively before checking standing, freeze and
+// allegiance lock. A rule change cannot split those reads across two sets.
+type stagedRules struct {
+	tiles *inmemory_tile_storage.Storage
+	rules *cprules.InForce[*planetv1.Rules]
+}
+
+func (r stagedRules) Enforce(set cprules.Set[*planetv1.Rules]) {
+	r.tiles.During(func(clicks.Stage) { r.rules.Enforce(set) })
 }

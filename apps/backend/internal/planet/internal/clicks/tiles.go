@@ -2,6 +2,7 @@ package clicks
 
 import (
 	"context"
+	"errors"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
@@ -118,5 +119,8 @@ type Recolored struct {
 	Shields  int
 }
 
-// CommitRecolor keeps the new tiles alongside the move, or leaves the map untouched.
-type CommitRecolor func(on Stage, tiles []Recolored, save func(context.Context) error) error
+var ErrWorldBusy = errors.New("the world is busy")
+
+// CommitRecolor opens one transaction. Calling save stages the tile rows, then
+// locks and validates the live map until the transaction's outcome is known.
+type CommitRecolor func(ctx context.Context, on Stage, tiles []Recolored, save func(context.Context) error) error

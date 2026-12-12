@@ -3,6 +3,7 @@ package move_tiles_usecase_test
 import (
 	"context"
 	"errors"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -13,7 +14,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/postgres_allegiance_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/catalog"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/catalog/postgres_catalog_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/embedded_board"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/postgres_tile_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
@@ -59,13 +62,13 @@ type fixture struct {
 	store  *postgres_move_store.Store
 }
 
-func newFixture(t *testing.T) *fixture {
+func newFixture(t testing.TB) *fixture {
 	t.Helper()
 	f := &fixture{
 		db:    cppgtest.StartServer(t).OpenNewSchema(t, "planet", migrations.FS),
 		clock: cptime.NewFixedClock(now),
-		flags: catalog.NewCatalog(catalog.NewMemoryStore(), catalog.Unlocked),
 	}
+	f.flags = catalog.NewCatalog(postgres_catalog_store.New(f.db), catalog.Unlocked)
 	require.NoError(t, postgres_tile_store.New(f.db).Save(t.Context(), clicks.WorldStage, []inmemory_tile_storage.Tile{
 		{ID: 1, Owner: "de", Holder: ada, Shields: 3}, {ID: 2, Owner: "fr", Holder: ada}, {ID: 3, Owner: "fr", Holder: bob, Shields: 2},
 	}, nil, nil))
@@ -73,10 +76,15 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-func (f *fixture) boot(t *testing.T) {
+func (f *fixture) boot(t testing.TB) {
+	t.Helper()
+	f.bootOn(t, clicks.GroundOf(clicks.BordersOf(10_002)))
+}
+
+func (f *fixture) bootOn(t testing.TB, ground *clicks.Ground) {
 	t.Helper()
 	f.tiles = inmemory_tile_storage.New(
-		clicks.OneGround{Ground: clicks.GroundOf(clicks.BordersOf(10_002))}, clicks.NewPlayed(), clicks.NoCapitals(),
+		clicks.OneGround{Ground: ground}, clicks.NewPlayed(), clicks.NoCapitals(),
 		inmemory_tile_storage.Config{}, postgres_tile_store.New(f.db), f.db, &inmemory_tile_storage.RecordedPlacements{}, f.clock, nil,
 	)
 	require.NoError(t, f.tiles.Load(t.Context(), clicks.WorldStage))
@@ -305,19 +313,20 @@ func TestFailureInSecondTileBatchLeavesNoFirstBatchAfterRestart(t *testing.T) {
 	require.Equal(t, moves.Used, f.status(t, window).State)
 }
 
-type expireDuringCommit struct {
+// A second request lands after selecting the batch and before validating it.
+type duringPreparation struct {
 	cpatomic.Transactioner
-	clock *cptime.FixedClock
+	play func()
 }
 
-func (tx expireDuringCommit) InTx(ctx context.Context, do func(context.Context) error) error {
-	tx.clock.Advance(3 * time.Hour)
+func (tx duringPreparation) InTx(ctx context.Context, do func(context.Context) error) error {
+	tx.play()
 	return tx.Transactioner.InTx(ctx, do)
 }
 
 func TestWindowExpiresAfterPreflight(t *testing.T) {
 	f := newFixture(t)
-	f.move.Tx = expireDuringCommit{f.db, f.clock}
+	f.move.Tx = duringPreparation{f.store, func() { f.clock.Advance(3 * time.Hour) }}
 	_, err := f.request(t.Context(), "it")
 	require.ErrorIs(t, err, moves.ErrUnavailable)
 	f.boot(t)
@@ -332,7 +341,7 @@ func TestWindowExpiresAfterPreflight(t *testing.T) {
 // the transaction or discarded it. In both cases the caller sees the same error.
 type lostReply struct {
 	cppg.Conn
-	rollback bool
+	rollback func()
 	lost     bool
 }
 
@@ -347,11 +356,14 @@ func (db *lostReply) InTx(ctx context.Context, do func(context.Context) error) e
 		if err := do(ctx); err != nil {
 			return err
 		}
-		if db.rollback {
+		if db.rollback != nil {
 			return errLostReply
 		}
 		return nil
 	})
+	if errors.Is(err, errLostReply) {
+		db.rollback()
+	}
 	if err != nil {
 		return err
 	}
@@ -391,11 +403,145 @@ func TestLostCommitReplySurvivesAnotherWriteFlushAndRestart(t *testing.T) {
 
 func TestLostReplyForAnAbortedTransactionNeverPublishesIt(t *testing.T) {
 	f := newFixture(t)
-	f.move.Tx = postgres_move_store.New(&lostReply{Conn: f.db, rollback: true})
+	// Another writer wins the same account, season, timestamp and destination.
+	// Finding that row cannot turn the aborted transaction into a success.
+	f.move.Tx = postgres_move_store.New(&lostReply{Conn: f.db, rollback: func() {
+		require.NoError(t, f.store.Spend(t.Context(), ada, window, "it", now))
+	}})
 	_, err := f.request(t.Context(), "it")
 	require.ErrorIs(t, err, errLostReply)
+	require.Equal(t, moves.Used, f.status(t, window).State)
+	require.Zero(t, f.events.Replay(func(clicks.Stage, ledger.Event) {}))
+	owner, _ := f.tiles.Owner(1)
+	require.Equal(t, "de", owner)
+}
+
+func BenchmarkSeasonMove(b *testing.B) {
+	ground, err := embedded_board.Shipped("earth-1")
+	require.NoError(b, err)
+	for _, size := range []int{10_000, 100_000} {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			f := newFixture(b)
+			var locked float64
+			for b.Loop() {
+				b.StopTimer()
+				_, err := f.db.On(b.Context()).ExecContext(b.Context(), `
+					TRUNCATE season_moves, allegiances, ledger_events, tiles, provinces;
+				`)
+				require.NoError(b, err)
+				_, err = f.db.On(b.Context()).ExecContext(b.Context(), `
+					INSERT INTO tiles (map,board,id,country,shields,holder)
+					SELECT 'world', 1, id, 'de', id % 4, $1 FROM generate_series(1, $2::integer) id
+				`, ada.String(), size)
+				require.NoError(b, err)
+				f.bootOn(b, ground)
+				f.tiles.ObserveRecolorLock = func(seconds float64) { locked += seconds }
+				b.StartTimer()
+				n, err := f.request(b.Context(), "it")
+				require.NoError(b, err)
+				require.Equal(b, size, n)
+			}
+			b.ReportMetric(locked*1000/float64(b.N), "ms/world-lock")
+		})
+	}
+}
+
+func TestChangedHoldingsCancelTheWholeBatchButUnrelatedPlayCanProceed(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.move.Tx = duringPreparation{f.store, func() {
+		_, err := f.tiles.Shield(ctx, 1, "de", 10, clicks.PlacementID{15: 1})
+		require.NoError(t, err)
+	}}
+	_, err := f.request(ctx, "it")
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	require.Equal(t, moves.Available, f.status(t, window).State)
+	require.Equal(t, 4, f.tiles.Shields(1))
+	f.move.Tx = duringPreparation{f.store, func() {
+		f.clock.Advance(time.Second)
+		require.NoError(t, f.tiles.Set(ctx, 4, "br"))
+		f.events.Append(clicks.WorldStage, ledger.Taking{Tile: 4, Country: "br", Scope: "127.0.0.1", At: now})
+	}}
+	n, err := f.request(ctx, "it")
+	require.NoError(t, err)
+	require.Equal(t, 2, n)
+	f.boot(t)
+	status := f.status(t, window)
+	require.Equal(t, "it", status.AllHeldFor)
+	require.Equal(t, f.clock.Now().Add(time.Hour), status.ChangeableAt)
+	require.Equal(t, 4, f.tiles.Shields(1))
+	owner, _ := f.tiles.Owner(4)
+	require.Equal(t, "br", owner)
+	var events []ledger.Event
+	f.events.Replay(func(_ clicks.Stage, event ledger.Event) { events = append(events, event) })
+	require.Len(t, events, 2)
+	require.IsType(t, ledger.Taking{}, events[0])
+	move, ok := events[1].(ledger.Moving)
+	require.True(t, ok)
+	require.Equal(t, f.clock.Now(), move.At)
+}
+
+func TestBusyStageMapAndPledgeRefuseWithoutWaitingOrLosingDirtyTiles(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	reject := func() {
+		_, err := f.request(ctx, "it")
+		require.ErrorIs(t, err, moves.ErrUnavailable)
+	}
+	f.tiles.During(func(clicks.Stage) { reject() })
+	require.NoError(t, f.tiles.Claim(ctx, func(clicks.Claimable) error {
+		reject()
+		return nil
+	}))
+	_, err := f.tiles.Shield(ctx, 1, "de", 10, clicks.PlacementID{15: 1})
+	require.NoError(t, err)
+	require.NoError(t, postgres_allegiance_store.New(f.db).Change(ctx, allegiances.Account(ada.String()),
+		func(a allegiances.Allegiance) (allegiances.Allegiance, error) {
+			reject()
+			return a, nil
+		}))
+	require.NoError(t, f.tiles.Flush(ctx))
+	f.boot(t)
+	require.Equal(t, 4, f.tiles.Shields(1))
+	require.Equal(t, moves.Available, f.status(t, window).State)
+	require.Zero(t, f.events.Replay(func(clicks.Stage, ledger.Event) {}))
+}
+
+func TestMoveRefusesChangedRulesOrAClosingFlagEvenAfterPreflight(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	require.NoError(t, f.flags.Open(ctx, sold, now))
+	var frozen bool
+	f.move.Policy.Locked = func() bool { return frozen }
+	f.move.Tx = duringPreparation{f.store, func() { frozen = true }}
+	_, err := f.request(ctx, sold)
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	frozen = false
+	f.move.Tx = f.store
+	// Preflight still sees the open flag. The decision must respect the same
+	// lock as the uncommitted close and give up within the database lock budget.
+	require.NoError(t, f.db.InTx(ctx, func(ctx context.Context) error {
+		if err := f.flags.Close(ctx, sold, now.Add(time.Second)); err != nil {
+			return err
+		}
+		_, err := f.request(t.Context(), sold)
+		require.ErrorIs(t, err, moves.ErrUnavailable)
+		return nil
+	}))
+	f.boot(t)
 	require.Equal(t, moves.Available, f.status(t, window).State)
 	require.Zero(t, f.events.Replay(func(clicks.Stage, ledger.Event) {}))
 	owner, _ := f.tiles.Owner(1)
 	require.Equal(t, "de", owner)
+}
+
+func TestScoringCutoffReachedDuringPreparationCancelsTheMove(t *testing.T) {
+	f := newFixture(t)
+	w := window
+	w.DayEndsAt = now.Add(time.Hour + time.Second)
+	f.move.Tx = duringPreparation{f.store, func() { f.clock.Advance(time.Second) }}
+	_, err := f.move.Execute(t.Context(), move_tiles_usecase.In{Account: ada, Flag: "it", Window: w, ExpectedSeason: w.Season})
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	f.boot(t)
+	require.Equal(t, moves.Available, f.status(t, window).State)
 }

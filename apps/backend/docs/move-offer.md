@@ -32,16 +32,30 @@ An account's streams hear `MoveOfferChanged` to refresh. Map writes never consul
 
 ## Commit and recovery
 
-Planet takes the stage, flush and map locks, selects only the account's current tiles that would change, and saves
-outstanding placements. It prepares the changed rows without repainting the live board. With the ledger also locked,
-one PostgreSQL transaction takes the account's existing allegiance lock, rechecks eligibility and reserves the
-account, season and destination in `season_moves`. The unique pair prevents a second winner. A busy allegiance
-lock refuses the move immediately so a concurrent pledge checking the board can finish.
+Planet selects the held tiles that would change, then writes those rows in one uncommitted transaction
+while play continues. Only one move can prepare at a time. Planet then tries the stage, flush and map locks
+without queuing. It checks the deadline and map epoch and compares the entire selection again, including
+previous flags and shields. A changed selection aborts. Unrelated play can stand. Pending dirty rows and
+shield placements join the transaction, with their dirty markers restored on rollback.
 
-The transaction writes the new allegiance and its full one-hour wait, tile rows, affected province locks and hazards,
-the unsaved ledger tail and a single `move` event. A successful move starts the wait even when some land already
-belongs to the current flag. Publication follows commit. A stream receives one group, expanded to contiguous map
-versions. This synchronous path holds the world lock during the database write. Large moves can delay other plays.
+**A successful move takes effect at the final policy check inside the transaction.** That clock reading dates
+the event, spend and one-hour wait. [Gamemaster protects the plan](gamemaster.md) through the decision.
+The exclusive stage lock keeps rule changes and resets out while Planet checks standing, freeze and allegiance
+lock together. A custom destination must be open under the same advisory lock as a catalog close. This orders
+moves against closures already reaching Planet. Delivery from Flags can still lag. A busy allegiance lock
+refuses the move immediately so a concurrent pledge checking the board can finish.
+
+The unique account and season in `season_moves`, new allegiance, tile rows, province locks, hazards, unsaved
+ledger tail and single `move` event commit together. The ledger takes its locks without waiting, only after
+the map has been rechecked, so intervening plays keep their positions. Publication follows commit. A stream
+receives one group, expanded to contiguous map versions.
+
+The write has at most four seconds and ends sooner at the scoring cutoff or plan expiry. PostgreSQL gets
+25 ms per lock wait and 500 ms per statement. Once the world is locked, a 500 ms timer cancels the transaction.
+These budgets allow for cancellation, commit resolution and in-memory publication to finish after the timer.
+A busy or slow world can require another attempt, especially for a large holding. There is no tile limit or
+partial spend. `planet_move_world_lock_seconds` measures exclusive hold time through release, including aborts.
+`BenchmarkSeasonMove` measures it alongside end-to-end move time on earth-1 with PostgreSQL.
 
 A crash before commit rolls the transaction back. A crash after commit restores the exact rows and event at boot.
 A retry encounters the spent allowance and cannot rescan newly acquired tiles into the move. No worker resumes a

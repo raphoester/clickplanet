@@ -190,35 +190,52 @@ func storedOf(views []view) iter.Seq[Stored] {
 	}
 }
 
-// AppendWith commits one event and its effects together. Include the unsaved tail in position order,
-// but expose neither the new event nor a new relay position until the transaction commits.
-func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, event ledger.Event, tx cpatomic.Transactioner, keep func(context.Context) error) error {
-	entry, err := event.Entry()
-	if err != nil {
-		return fmt.Errorf("failed to encode event: %w", err)
-	}
-	entry.Stage = on
-	s.flushMu.Lock()
-	defer s.flushMu.Unlock()
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	head := s.headPositionLocked()
-	from := max(s.saved, head)
-	tail := storedOf(s.viewsLocked(from))
-	changes := Changes{From: from, Marks: s.marksLocked(head), Entries: func(yield func(Stored) bool) {
-		for stored := range tail {
-			if !yield(stored) {
-				return
-			}
+// AppendWith prepares the map first, while other plays can still append. Only
+// once it has locked the world do we take the ledger tail and assign a position.
+// The transaction must resolve a lost commit reply before returning.
+func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) (ledger.Event, error)) error {
+	var (
+		entry  ledger.Entry
+		head   ledger.Position
+		locked bool
+	)
+	defer func() {
+		if locked {
+			s.mu.Unlock()
+			s.flushMu.Unlock()
 		}
-		yield(Stored{Position: s.next, Entry: entry})
-	}}
-	if err := tx.InTx(ctx, func(ctx context.Context) error {
-		if err := keep(ctx); err != nil {
+	}()
+	err := tx.InTx(ctx, func(ctx context.Context) error {
+		event, err := keep(ctx)
+		if err != nil {
 			return err
 		}
-		return s.persistence.Save(ctx, changes)
-	}); err != nil {
+		entry, err = event.Entry()
+		if err != nil {
+			return fmt.Errorf("failed to encode event: %w", err)
+		}
+		entry.Stage = on
+		if !s.flushMu.TryLock() {
+			return clicks.ErrWorldBusy
+		}
+		if !s.mu.TryLock() {
+			s.flushMu.Unlock()
+			return clicks.ErrWorldBusy
+		}
+		locked = true
+		head = s.headPositionLocked()
+		from := max(s.saved, head)
+		tail := storedOf(s.viewsLocked(from))
+		return s.persistence.Save(ctx, Changes{From: from, Marks: s.marksLocked(head), Entries: func(yield func(Stored) bool) {
+			for stored := range tail {
+				if !yield(stored) {
+					return
+				}
+			}
+			yield(Stored{Position: s.next, Entry: entry})
+		}})
+	})
+	if err != nil {
 		return fmt.Errorf("failed to commit event and its effects: %w", err)
 	}
 	s.appendLocked(entry)

@@ -2,6 +2,7 @@ package inmemory_tile_storage_test
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -31,19 +32,22 @@ func (s *testSuite) TestARecolorMovesEveryTileTheAccountHoldsToTheFlagWithItsShi
 	listener, _, err := storage.Subscribe(ctx)
 	s.Require().NoError(err)
 
-	_, err = storage.Recolor(ctx, ana, "xb", func(clicks.Stage, []clicks.Recolored, func(context.Context) error) error { return context.Canceled })
+	until := time.Now().Add(5 * time.Second)
+	_, err = storage.Recolor(ctx, ana, "xb", until, func(context.Context, clicks.Stage, []clicks.Recolored, func(context.Context) error) error {
+		return context.Canceled
+	})
 	s.Require().ErrorIs(err, context.Canceled)
 	before, _ := storage.Owner(12)
 	s.Equal("de", before)
 	var moved []clicks.Recolored
-	commit := func(_ clicks.Stage, tiles []clicks.Recolored, save func(context.Context) error) error {
+	commit := func(ctx context.Context, _ clicks.Stage, tiles []clicks.Recolored, save func(context.Context) error) error {
 		moved = tiles
 		return save(ctx)
 	}
-	n, err := storage.Recolor(ctx, ana, "xb", commit)
+	n, err := storage.Recolor(ctx, ana, "xb", until, commit)
 	s.Require().NoError(err)
 	s.Equal(4, n)
-	none, err := storage.Recolor(ctx, ana, "xb", commit)
+	none, err := storage.Recolor(ctx, ana, "xb", until, commit)
 	s.Require().NoError(err)
 	s.Zero(none)
 	s.Contains(moved, clicks.Recolored{Tile: 12, Previous: "de", Shields: 2})

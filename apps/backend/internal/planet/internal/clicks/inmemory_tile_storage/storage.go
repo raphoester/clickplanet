@@ -57,6 +57,9 @@ func New(
 }
 
 type Storage struct {
+	// ObserveRecolorLock receives the exclusive hold time in seconds, after release.
+	ObserveRecolorLock func(float64)
+
 	clock         cptime.Clock
 	config        Config
 	logger        *slog.Logger
@@ -68,6 +71,9 @@ type Storage struct {
 
 	// Under mu: the shields placed since the last flush, confirmed by the flush that saves their tiles.
 	placed []clicks.PlacementID
+
+	// Only one speculative repaint may be writing tile rows. Ordinary play never takes it.
+	moving sync.Mutex
 
 	// Held across every epoch change and read-held by a write and its record (During).
 	// Taken before flushing and mu.

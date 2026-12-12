@@ -47,6 +47,25 @@ func (c Catalog) Playable(ctx context.Context, flag string) (bool, error) {
 	return heard.playable() || (heard.known() && c.lock()), nil
 }
 
+// HoldOpen runs in the move transaction. Reuse the lock taken by Open and
+// Close through commit, without the battle exception for already closed flags.
+func (c Catalog) HoldOpen(ctx context.Context, flag string) error {
+	if cpflags.IsBuiltIn(flag) {
+		return nil
+	}
+	var open bool
+	if err := c.change(ctx, flag, func(heard Heard) Heard {
+		open = heard.playable()
+		return heard
+	}); err != nil {
+		return err
+	}
+	if !open {
+		return clicks.ErrUnknownCountry
+	}
+	return nil
+}
+
 // A closed flag is known: history still names it.
 func (c Catalog) Known(ctx context.Context, flag string) (bool, error) {
 	if cpflags.IsBuiltIn(flag) {
