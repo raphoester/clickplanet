@@ -4,7 +4,7 @@ import type {Me} from "../../backends/account.ts"
 import {cosmeticFailure, CosmeticFailure, CosmeticPurchase, Cosmetics} from "../../backends/cosmetics.ts"
 import {
     canonicalFrameId, collectionItems, CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, currentWorn,
-    equipSlot, outstanding, sameCosmeticOffer, sameCosmeticQuote, wearing,
+    equipSlot, expectedGrants, outstanding, sameCosmeticOffer, sameCosmeticQuote, wearing,
 } from "../../domain/cosmetics.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
@@ -66,7 +66,7 @@ function selectionFor({offer}: CosmeticOrder, {productId, itemId}: CosmeticVisit
 }
 
 function delivered(order: CosmeticOrder, owned: CosmeticCollection["owned"]) {
-    return order.offer.items.every(piece => owned.some(item => item.itemId === canonicalFrameId(piece.itemId)))
+    return expectedGrants(order.offer).every(piece => owned.some(item => item.itemId === piece.itemId && item.slot === piece.slot))
 }
 
 export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {

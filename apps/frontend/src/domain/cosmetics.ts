@@ -1,5 +1,5 @@
 // Old checkout snapshots still distinguish the two slots. Keep them intact for resuming.
-export type CosmeticSlot = "nameplate" | "frame" | "emotes" | "badge"
+export type CosmeticSlot = "nameplate" | "frame" | "emotes" | "badge" | "effect"
 export type CosmeticItem = {itemId: string, slot: CosmeticSlot}
 export type WornCosmetics = Readonly<Partial<Record<CosmeticSlot, string>>>
 
@@ -71,6 +71,17 @@ export function collectionItems(items: readonly CosmeticItem[]): readonly Cosmet
         }
     }
     return changed || pieces.size !== items.length ? [...pieces.values()] : items
+}
+
+// Earlier Poland orders reserve and deliver the effect too. Keep this projection out of
+// checkout comparisons and never infer ownership from a receipt or a partial inventory.
+export function expectedGrants({productId, items}: CosmeticOffer): readonly CosmeticItem[] {
+    const pieces = collectionItems(items)
+    if (productId === "pack.pl" && items.some(item => item.slot === "frame" && item.itemId === "frame.pl")
+        && !pieces.some(item => item.itemId === "effect.pl")) {
+        return [...pieces, {itemId: "effect.pl", slot: "effect"}]
+    }
+    return pieces
 }
 
 export function currentWorn(worn: WornCosmetics): WornCosmetics {

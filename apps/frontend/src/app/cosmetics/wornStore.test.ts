@@ -28,6 +28,28 @@ afterEach(() => {
 })
 
 describe("public appearance", () => {
+    it("publishes effect-only changes from a batch and keeps an unchanged appearance stable", async () => {
+        const {finish, getWornCosmetics} = pendingRead()
+        const look = {frame: "frame.pl", emotes: "emotes.pw", badge: "badge.3"}
+        const worn = {...look, effect: "effect.pw"}
+        store().learn("a", look)
+        store().learn("b", {effect: "effect.pl"})
+        store().expire("a")
+        store().expire("b")
+        await frame()
+        expect(getWornCosmetics.mock.calls).toEqual([[["a", "b"]]])
+        finish(new Map([["a", worn]]))
+        await frame()
+        expect(store().byAccount.get("a")).toEqual(worn)
+        expect(store().byAccount.get("b")).toEqual({})
+        store().learn("a", {...worn})
+        expect(store().byAccount.get("a")).toBe(worn)
+        store().learn("a", {...look, effect: "effect.pl"})
+        expect(store().byAccount.get("a")?.effect).toBe("effect.pl")
+        store().learn("a", look)
+        expect(store().byAccount.get("a")).toEqual(look)
+    })
+
     it("prefers a worn frame and falls back to the old nameplate without exposing a second slot", async () => {
         const {finish} = pendingRead()
         store().ask("a")

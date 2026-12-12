@@ -66,7 +66,7 @@ describe("the collection feed", () => {
         serve()
         await settle()
         expect(store().collection).toBe("guest")
-        expect(store().offers).toHaveLength(7)
+        expect(store().offers).toHaveLength(8)
         expect(mine).not.toHaveBeenCalled()
         await store().purchase(buy)
         expect(visitFromCosmetics(new URL(origin))).toEqual({productId: buy.productId})
@@ -95,7 +95,7 @@ describe("the collection feed", () => {
         expect(store().owned).toEqual([])
         await vi.advanceTimersByTimeAsync(2_000)
         expect(store().order?.state).toBe("paid")
-        expect(store().owned).toHaveLength(2)
+        expect(store().owned).toEqual(fake.offers[3].items)
         expect(store().pendingOrders).toHaveLength(0)
         const equip = vi.spyOn(fake, "equipCosmetic")
         await store().equip("frame", "frame.pl")
@@ -106,6 +106,11 @@ describe("the collection feed", () => {
         expect(equip.mock.calls.map(([slot, itemId]) => [slot, itemId])).toEqual([
             ["frame", "frame.pl"], ["frame", undefined], ["frame", "frame.pl"],
         ])
+        await store().equip("effect", "effect.pl")
+        expect(useWorn.getState().byAccount.get("a")).toEqual({frame: "frame.pl", effect: "effect.pl"})
+        await store().equip("effect")
+        expect(useWorn.getState().byAccount.get("a")).toEqual({frame: "frame.pl"})
+        await store().equip("effect", "effect.pl")
         fake.settle("reversed")
         store().refresh()
         await settle()
@@ -116,11 +121,12 @@ describe("the collection feed", () => {
         expect(store().orderId).toBeUndefined()
     })
 
-    it("restores the Poland frame and finishes an old three-piece receipt only after both current items arrive", async () => {
+    it.each([499, 400])("keeps a %i-cent Poland receipt protected until the added effect arrives", async amount => {
         const {serve, fake} = setup("a")
         const pack = fake.offers[3]
         const plate = {itemId: "nameplate.pl", slot: "nameplate"} as const
-        const legacy = {...pack, amount: 499, items: [plate, ...pack.items]}
+        const items = pack.items.slice(0, 2)
+        const legacy = {...pack, amount, items: amount === 499 ? [plate, ...items] : items}
         const order: CosmeticOrder = {orderId: mail, state: "paid", offer: legacy}
         vi.spyOn(fake, "getMyCosmeticOrder").mockResolvedValue(order)
         const mine = vi.spyOn(fake, "getMyCosmetics").mockResolvedValue({...empty, owned: [plate], worn: {nameplate: plate.itemId}})
@@ -131,6 +137,12 @@ describe("the collection feed", () => {
         expect(store().owned).toEqual([pack.items[0]])
         expect(store().worn).toEqual({frame: "frame.pl"})
         expect(store().checks[0].order).toEqual(order)
+        mine.mockResolvedValue({...empty, owned: items})
+        store().retryInventory()
+        await settle()
+        expect(store().owned).toEqual(items)
+        expect(store().checks[0].order).toEqual(order)
+        expect(savedCosmeticChecks("a").map(check => check.orderId)).toEqual([mail])
         await store().purchase(buy)
         expect(checkout).not.toHaveBeenCalled()
         mine.mockResolvedValue({...empty, owned: pack.items})
@@ -138,14 +150,15 @@ describe("the collection feed", () => {
         await settle()
         expect(store().checks).toEqual([])
         expect(savedCosmeticChecks("a")).toEqual([])
-        expect(store().order?.offer).toMatchObject({amount: 499, items: [plate, ...pack.items]})
+        expect(store().order?.offer).toEqual(legacy)
         expect(visitFromCosmetics(new URL(origin))).toBeUndefined()
     })
 
     it("blocks both an obsolete quote and a new quote for an old reservation before requesting checkout", async () => {
         const {serve, fake, navigate} = setup("a")
         const pack = fake.offers[3]
-        const legacy = {...pack, amount: 499, items: [{itemId: "nameplate.pl", slot: "nameplate"} as const, ...pack.items]}
+        const plate = {itemId: "nameplate.pl", slot: "nameplate"} as const
+        const legacy = {...pack, amount: 499, items: [plate, ...pack.items.slice(0, 2)]}
         vi.spyOn(fake, "getMyCosmetics").mockResolvedValue({...empty, pendingOrders: [{orderId: mail, state: "pending", offer: legacy}]})
         const checkout = vi.spyOn(fake, "createCosmeticCheckout")
         serve()
@@ -178,7 +191,7 @@ describe("the collection feed", () => {
         store().check(store().orderId!)
         await settle()
         expect(store().order?.state).toBe("paid")
-        expect(store().owned).toHaveLength(2)
+        expect(store().owned).toEqual(fake.offers[3].items)
         expect(fake.sources).toHaveLength(1)
     })
 

@@ -16,7 +16,8 @@ const steps = [
 const products = {
     flag: "All flag time", "flag.week": "Flag week", "flag.month": "Flag month", "flag.year": "Flag year",
     "nameplate.aurora": "Polar ice frame", "nameplate.solar": "Sunwing frame", "nameplate.tidal": "Tidal frame",
-    "pack.pl": "Poland set", "emotes.rivals": "Rivals emotes", "frame.orbit": "Orbit frame", supporter: "Season supporter",
+    "pack.pl": "Poland set", "pack.pw": "Palau set", "emotes.rivals": "Rivals emotes", "frame.orbit": "Orbit frame",
+    supporter: "Season supporter",
 }
 
 const defaults = {days: "7", product: "", season: "", entry: "", accountType: "", tenure: "", device: "", source: "", experiment: "", promo: ""}
