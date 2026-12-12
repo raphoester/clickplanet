@@ -91,7 +91,7 @@ import {ClickService} from "../gen/grpc/planet/v1/planet_connect.ts";
 import {BonusService} from "../gen/grpc/bonuses/v1/bonuses_connect.ts";
 import {chargeKindOf, rewardOf} from "./bonusKind.ts";
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect";
-import {createConnectTransport} from "@connectrpc/connect-web";
+import {clientTransport} from "./clientTransport.ts";
 import {v4 as generateUUID} from 'uuid';
 import {Config, NO_TIMEOUT, openStream, retrying, retryingAtOnce} from "@clickplanet/net/transport.ts";
 import {NoSession, SESSION_HEADER, SessionProvider, SessionUnavailableError} from "./session.ts";
@@ -100,13 +100,7 @@ import type {BoardChanges} from "./boards.ts";
 export type {Config}
 
 export function newClickServiceClient(config: Config): PromiseClient<typeof ClickService> {
-    return createPromiseClient(ClickService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
+    return createPromiseClient(ClickService, clientTransport(config))
 }
 
 type GrantRules = Pick<BonusRules, "signInRefill" | "gatesOn" | "openKinds">
@@ -374,9 +368,11 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (signal?.aborted) stop()
         signal?.addEventListener("abort", stop, {once: true})
 
-        const batches = [...ranges]
+        // Each worker claims its next range synchronously before awaiting the network.
+        let next = 0
         const read = async () => {
-            for (let range = batches.shift(); range; range = batches.shift()) {
+            while (next < ranges.length) {
+                const range = ranges[next++]
                 const {start, end} = range
                 const res = await retrying(
                     () => this.client.getMap({startTileId: start, endTileId: end}, {signal: reading.signal}),
@@ -388,7 +384,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             }
         }
 
-        await Promise.all(Array.from({length: MAP_READS_IN_FLIGHT}, () => read().catch((e) => reading.abort(e))))
+        const workers = Math.min(ranges.length, MAP_READS_IN_FLIGHT)
+        await Promise.all(Array.from({length: workers}, () => read().catch((e) => reading.abort(e))))
         signal?.removeEventListener("abort", stop)
         reading.signal.throwIfAborted()
     }

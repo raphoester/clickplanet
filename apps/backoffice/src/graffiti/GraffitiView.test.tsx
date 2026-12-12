@@ -139,6 +139,7 @@ describe("the graffiti page", () => {
 
         const tools = within(await screen.findByRole("region", {name: "Tools"}))
         fireEvent.click(tools.getByRole("tab", {name: "Revert"}))
+        await tools.findByText("No revert yet.")
         expect((tools.getByRole("button", {name: "Revert"}) as HTMLButtonElement).disabled).toBe(true)
         fireEvent.click(tools.getByRole("button", {name: "Dry run"}))
         expect(await tools.findByText(/still holds 120/)).toBeTruthy()

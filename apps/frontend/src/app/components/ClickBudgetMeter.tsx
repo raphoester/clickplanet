@@ -181,7 +181,7 @@ function Popover({children, onClose}: {children: ReactNode, onClose: () => void}
     return <div className="click-budget-popover panel">{children}</div>
 }
 
-export function costText(cost: number): string {
+function costText(cost: number): string {
     return translator().number(cost, {maximumFractionDigits: 2})
 }
 

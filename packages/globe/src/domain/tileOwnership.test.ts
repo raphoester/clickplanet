@@ -100,6 +100,19 @@ describe("optimistic clicks", () => {
 })
 
 describe("a click in flight and what the server says", () => {
+    it("lists each pending tile once until its last refusal or the stream settles it", () => {
+        const store = new TileOwnership(10)
+        const first = store.applyOptimistic(1, "fr").claim
+        store.applyOptimistic(1, "jp")
+        const other = store.applyOptimistic(2, "fr").claim
+        expect([...store.pendingTiles()]).toEqual([1, 2])
+        store.rollback(first)
+        store.rollback(other)
+        expect([...store.pendingTiles()]).toEqual([1])
+        live(store, 1, "jp")
+        expect([...store.pendingTiles()]).toEqual([])
+    })
+
     it("stays painted under a read, and rolls back to what the read said", () => {
         const store = new TileOwnership(10)
         const {claim} = store.applyOptimistic(5, "fr")

@@ -13,6 +13,8 @@ Country Clicker shows a seat's name the same way: both games draw it with `creat
   slowed 4 times.
 - **No name covers another** (`shownPlates`): a tag that would cover an older one waits hidden until there is room. A
   tag behind the globe is hidden.
+- **A fade only changes opacity.** Both games reuse the projected boxes for hit testing and overlap until the camera,
+  canvas, tag positions or measured sizes change, or a tag expires. An expired tag frees its space immediately.
 - **Only clicks since the page loaded**: nothing is read back at load.
 - **Never the page's own click**, nor a tile update that names the page's own account (another tab).
 - **A bonus that changes many tiles is one click at its origin**: a spread or an enclosure tags the tile clicked, a

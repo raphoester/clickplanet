@@ -1,7 +1,7 @@
 import {Mission, MissionRates} from "../../backends/missions.ts"
 import {xpOf} from "../../domain/missions.ts"
 import {t} from "../../i18n/page.ts"
-import {usePassing} from "../bonus/BonusAward.tsx"
+import {usePassingAward} from "../bonus/usePassingAward.ts"
 import {useLevel} from "../level/levelStore.ts"
 import {MissionCoins} from "../coins/Coins.tsx"
 import {useMissions} from "./missionsStore.ts"
@@ -24,7 +24,7 @@ type CardProps = {
 }
 
 function Card({missions, rates, onDone}: CardProps) {
-    usePassing(onDone, missions)
+    usePassingAward(onDone, missions)
 
     return <div className="bonus-award" role="status" aria-live="polite">
         <div className="bonus-award-card panel">

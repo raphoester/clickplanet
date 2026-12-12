@@ -20,8 +20,10 @@ and every client reads the blank map again by the path it already takes after a 
 - **One postgres transaction keeps the reset (`ON CONFLICT DO NOTHING`) and deletes the map's rows**: tiles, province
   locks, flags out, seats, viruses, mines and traps. **A reset kept already wipes nothing**, and a failure rolls back
   both. Only then is memory emptied.
-- **The wipe holds the flush lock, then the tiles lock.** A flush holds the same flush lock from what it takes to what it
-  saves, so a save of the map from before the wipe can never land after it. Clicks wait for the transaction.
+- **The wipe takes the stage lock, then the flush lock, then the tiles lock.** A reset keeps the same map and board
+  but starts a new epoch. The stage lock prevents a reset between a write and its record, or between a revert's
+  epoch check and its batch. The flush lock keeps a save of the old map from landing after the wipe. Clicks wait for
+  the transaction.
 - **A new epoch, and every planet stream cut.** A client opens again, sees another epoch and reads the tiles, the
   holdings and the fortresses again (see [The map's version](map-version.md)). It is the path of a restart, so the
   client has no reset code of its own.

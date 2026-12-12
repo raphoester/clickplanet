@@ -70,16 +70,42 @@ export function addMessages<M extends ChatLogMessage>(
     incoming: readonly M[],
     limit: number = CHAT_LOG_LIMIT,
 ): M[] {
-    const known = new Set(log.map(message => message.id))
-    const added = incoming.filter(message => {
-        if (known.has(message.id)) return false
-        known.add(message.id)
+    return merge(log, incoming, limit, (a, b) => a.sentAt - b.sentAt || compareIds(a.id, b.id))
+}
+
+export function addAnnouncements<A extends ChatLogAnnouncement>(
+    log: readonly A[],
+    incoming: readonly A[],
+    limit: number = CHAT_LOG_LIMIT,
+): A[] {
+    return merge(log, incoming, limit, (a, b) => a.announcedAt - b.announcedAt || compareIds(a.id, b.id))
+}
+
+// Live lines arrive one at a time, usually in order. Only a history read needs a set of IDs and a sort.
+function merge<T extends {id: string}>(
+    log: readonly T[], incoming: readonly T[], limit: number, compare: (a: T, b: T) => number,
+): T[] {
+    if (incoming.length === 0) return log as T[]
+    if (incoming.length === 1 && log.length <= limit) {
+        const line = incoming[0]
+        if (log.some(held => held.id === line.id)) return log as T[]
+        let index = log.length
+        while (index > 0 && compare(line, log[index - 1]) < 0) index--
+        const full = log.length === limit
+        if (full && index === 0) return log as T[]
+        const next = log.slice(full ? 1 : 0)
+        next.splice(full ? index - 1 : index, 0, line)
+        return next
+    }
+
+    const known = new Set(log.map(line => line.id))
+    const added = incoming.filter(line => {
+        if (known.has(line.id)) return false
+        known.add(line.id)
         return true
     })
-
-    if (added.length === 0) return log as M[]
-
-    const merged = [...log, ...added].sort(byArrival)
+    if (added.length === 0) return log as T[]
+    const merged = [...log, ...added].sort(compare)
     return merged.length > limit ? merged.slice(merged.length - limit) : merged
 }
 
@@ -113,9 +139,11 @@ export function newestAt(
     messages: readonly ChatLogMessage[],
     announcements: readonly ChatLogAnnouncement[],
 ): number | undefined {
-    const times = [messages[messages.length - 1]?.sentAt, announcements[announcements.length - 1]?.announcedAt]
-        .filter((at): at is number => at !== undefined)
-    return times.length === 0 ? undefined : Math.max(...times)
+    const lastMessage = messages.at(-1)?.sentAt
+    const lastAnnouncement = announcements.at(-1)?.announcedAt
+    if (lastMessage === undefined) return lastAnnouncement
+    if (lastAnnouncement === undefined) return lastMessage
+    return Math.max(lastMessage, lastAnnouncement)
 }
 
 export function unseenAfter<M extends ChatLogMessage>(
@@ -124,8 +152,12 @@ export function unseenAfter<M extends ChatLogMessage>(
     seenUntil: number,
     own: (message: M) => boolean,
 ): number {
-    return messages.filter(message => message.sentAt > seenUntil && !own(message)).length
-        + announcements.filter(announcement => announcement.announcedAt > seenUntil).length
+    let count = 0
+    for (let i = messages.length - 1; i >= 0 && messages[i].sentAt > seenUntil; i--) {
+        if (!own(messages[i])) count++
+    }
+    for (let i = announcements.length - 1; i >= 0 && announcements[i].announcedAt > seenUntil; i--) count++
+    return count
 }
 
 export function quoteOf(message: ChatLogMessage): ChatQuote {
@@ -158,9 +190,4 @@ export function compareIds(a: string, b: string): number {
 export function fitted(gif: Gif, box: {width: number, height: number}): {width: number, height: number} {
     const scale = Math.min(1, box.width / gif.width, box.height / gif.height)
     return {width: Math.round(gif.width * scale), height: Math.round(gif.height * scale)}
-}
-
-function byArrival(a: ChatLogMessage, b: ChatLogMessage): number {
-    if (a.sentAt !== b.sentAt) return a.sentAt - b.sentAt
-    return compareIds(a.id, b.id)
 }

@@ -1,3 +1,4 @@
+import {pause} from "@clickplanet/net/pause.ts"
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {addDisplayObjects, setupScene} from "@clickplanet/globe/scene.ts";
@@ -2161,14 +2162,17 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                     stale.length > 0 ? ownershipsGetter.getOwnerships(stale, takeBatch, round.signal) : undefined,
                     locksToo && attempt === 0 ? readFortresses() : undefined,
                 ])
-                await Promise.race([opened, aborted(round.signal)])
+                if (firstOpened) await opened
+                if (round.signal.aborted) return
                 stale = tiles.stale(stale)
                 staleHoldings = !holdingsCurrent()
             }
         } catch (e) {
             if (round.signal.aborted) return
             console.error("could not read the map", e)
-            if (!loaded) void pause(READ_AGAIN_MS, lifetime.signal).then(() => catchUp(tiles.stale(tiles.ranges), false, false), () => {})
+            if (!loaded) void pause(READ_AGAIN_MS, round.signal).then(() => {
+                if (!round.signal.aborted) void catchUp(tiles.stale(tiles.ranges), false, false)
+            }, () => {})
         }
     }
 
@@ -2588,6 +2592,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             stopKnockOuts()
             stopCutOffs()
             reading?.abort()
+            firstOpened?.()
             stopBoxes?.()
             stopBonuses?.()
             stopBombs?.()
@@ -2851,18 +2856,4 @@ export function reportClickFailure(
         return false
     }
     return true
-}
-
-function aborted(signal: AbortSignal): Promise<never> {
-    return new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), {once: true}))
-}
-
-function pause(ms: number, signal: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(resolve, ms)
-        signal.addEventListener("abort", () => {
-            clearTimeout(timer)
-            reject(signal.reason)
-        }, {once: true})
-    })
 }

@@ -1,47 +1,31 @@
 import {PlanetAdmin} from "../clients.ts"
 import {Revert, RevertState} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {countOf} from "../support/labels.ts"
-import {dateOf, refusalOf} from "./actions.ts"
+import {dateOf} from "./actions.ts"
 import {Caller} from "./caller.ts"
 import {Actor, actorOf} from "./history.ts"
 
 export type Reverted = {touched: number, held: number, restored: number, shields: number}
 export type PastRevert = {id: string, askedAt: Date, dryRun: boolean, state: RevertState, by: Actor, counts: Reverted}
 
-// A revert reads the season's whole ledger in the background, a minute or more, so the page reads it again until it ends.
-export const REVERT_READ_MS = 2_000
-
-// A revert that ended without giving back what it held, in the operator's words.
-export class RevertEnded extends Error {}
-
-export function revertRefusal(err: unknown): string {
-    return err instanceof RevertEnded ? err.message : refusalOf("revert", err)
+export function pending({state}: PastRevert): boolean {
+    return state === RevertState.WAITING || state === RevertState.RUNNING
 }
 
-// Asks the revert, then reads it until it ends. `onState` hears where it stands at each read.
-export async function revert(
-    planet: PlanetAdmin, caller: Caller, dryRun: boolean, onState: (state: RevertState) => void, signal?: AbortSignal,
-): Promise<Reverted> {
-    const {revertId} = await planet.revertPlayer({...caller, dryRun}, {signal})
-    for (;;) {
-        const {reverts} = await planet.getReverts(caller, {signal})
-        const kept = reverts.find(each => each.revertId === revertId)
-        if (kept === undefined) throw new RevertEnded("The server lists this revert no more: read the past reverts again.")
-        onState(kept.state)
-        switch (kept.state) {
-        case RevertState.DONE:
-            return countsOf(kept)
-        case RevertState.FAILED:
-            throw new RevertEnded("The revert failed, and forgot no take: the server's log says why. Run it again.")
-        case RevertState.STOPPED:
-            throw new RevertEnded("The server stopped while the revert ran, and it forgot no take. Run it again.")
-        case RevertState.WAITING:
-        case RevertState.RUNNING:
-        case RevertState.UNSPECIFIED:
-            break
-        }
-        await new Promise(resolve => setTimeout(resolve, REVERT_READ_MS))
-        signal?.throwIfAborted()
+// The server can have given back some tiles even if it did not finish. Only a completed dry run can authorize a revert.
+export function problemOf(revert: PastRevert | undefined): string | undefined {
+    if (revert === undefined) return "This revert is no longer in the last 20. Check the history before trying again."
+    switch (revert.state) {
+    case RevertState.DONE:
+    case RevertState.WAITING:
+    case RevertState.RUNNING:
+        return undefined
+    case RevertState.FAILED:
+        return "The revert failed. Check the counts below for any tiles already restored."
+    case RevertState.STOPPED:
+        return "The server stopped while the revert ran. Check the map before trying again."
+    default:
+        return "The server returned an unknown revert state. Read the history again."
     }
 }
 
@@ -63,15 +47,15 @@ export function stateWords(state: RevertState): string {
     case RevertState.WAITING:
         return "Waits its turn"
     case RevertState.RUNNING:
-        return "Reads the season's ledger, a minute or more"
+        return "Reads the season's ledger"
     case RevertState.DONE:
         return "Done"
     case RevertState.FAILED:
         return "Failed"
     case RevertState.STOPPED:
         return "Stopped: the server stopped while it ran"
-    case RevertState.UNSPECIFIED:
-        return "In a state this page does not know"
+    default:
+        return "Unknown state"
     }
 }
 

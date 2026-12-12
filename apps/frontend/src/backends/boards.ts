@@ -4,6 +4,7 @@
 // restart does (restarts.ts), never a rebuild in place: the stream's opening at once, since a stream is never cached;
 // a GetMap read only once a read made past the browser's cache still names it, since GetMap is a GET kept 5 s.
 
+import {pause} from "@clickplanet/net/pause.ts"
 import {FIRST_BOARD} from "@clickplanet/globe/domain/board.ts"
 
 // GetMap's max-age: a read this long after another is not the browser's copy of it.
@@ -169,15 +170,4 @@ export class BoardChanges {
 // An answer from a server before boards were named names none: its map was on the first board.
 function named(board: string): string {
     return board === "" ? FIRST_BOARD : board
-}
-
-function pause(ms: number, signal?: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-        signal?.throwIfAborted()
-        const timer = setTimeout(resolve, ms)
-        signal?.addEventListener("abort", () => {
-            clearTimeout(timer)
-            reject(signal.reason)
-        }, {once: true})
-    })
 }

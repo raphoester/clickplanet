@@ -1,20 +1,9 @@
-import {createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {PromiseClient} from "@connectrpc/connect"
 import {GuideService} from "../gen/grpc/guides/v1/guides_connect.ts"
 import {Guide as GuidePb, Mark as MarkPb} from "../gen/grpc/guides/v1/guides_pb.ts"
 import {Guide, GuidesBackend, Mark, MARKS_PER_CALL} from "./guides.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, retrying} from "@clickplanet/net/transport.ts"
-
-export function newGuideServiceClient(config: Config): PromiseClient<typeof GuideService> {
-    return createPromiseClient(GuideService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {retrying} from "@clickplanet/net/transport.ts"
 
 const WIRE: Readonly<Record<Guide, GuidePb>> = {
     leaderboard: GuidePb.LEADERBOARD,

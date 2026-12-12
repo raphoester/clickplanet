@@ -1,5 +1,4 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {v4 as generateUUID} from "uuid"
 import {QuizService} from "../gen/grpc/quizzes/v1/quizzes_connect.ts"
 import {QuizEvent} from "../gen/grpc/quizzes/v1/quizzes_pb.ts"
@@ -9,17 +8,7 @@ import {GrantSource, QuizMaster, SessionSource} from "./backend.ts"
 import {now as budgetNow} from "./clickBudget.ts"
 import {asBonusError} from "./planetBackend.ts"
 import {NoSession, SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
-
-export function newQuizServiceClient(config: Config): PromiseClient<typeof QuizService> {
-    return createPromiseClient(QuizService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
 
 export function quizOf(event: QuizEvent, at = budgetNow(), wallClock = Date.now()): QuizOffer | undefined {
     if (event.event.case !== "quizOffered") return undefined

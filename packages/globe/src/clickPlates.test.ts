@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {describe, expect, it} from "vitest"
+import {describe, expect, it, vi} from "vitest"
 import * as THREE from "three"
 import {createClickPlates, type PlateBox, plateOpacity, shownPlates} from "./clickPlates.ts"
 
@@ -89,6 +89,71 @@ describe("a plate at a point", () => {
         plates.update(0, camera, SIZE, SIZE)
 
         expect(plates.at(100, 70)).toBeUndefined()
+    })
+
+    it("fades in place until the older plate expires and frees the spot", () => {
+        const plates = createClickPlates(document.createElement("div"), times)
+        const ana = written(plates.show("ana", facing, 0).element)
+        const bo = written(plates.show("bo", facing, 3).element)
+        plates.update(3, camera, SIZE, SIZE)
+        const project = vi.spyOn(THREE.Vector3.prototype, "project")
+        try {
+            expect(plates.update(9, camera, SIZE, SIZE)).toBe("fading")
+            expect(ana.style.opacity).toBe("0.5")
+            expect(plates.at(100, 70)).toBe(ana)
+            expect(project).not.toHaveBeenCalled()
+
+            expect(plates.update(10, camera, SIZE, SIZE)).toBe("shown")
+            expect(plates.at(100, 70)).toBe(bo)
+            expect(bo.style.opacity).toBe("1")
+        } finally {
+            project.mockRestore()
+        }
+    })
+
+    it("places a name that arrives after its first measurement, even when the camera is still", () => {
+        let resize!: (entries: {target: HTMLElement}[]) => void
+        vi.stubGlobal("ResizeObserver", class {
+            constructor(callback: typeof resize) { resize = callback }
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        })
+        try {
+            const plates = createClickPlates(document.createElement("div"), times)
+            const {element} = plates.show("ana", facing, 0)
+            plates.update(0, camera, SIZE, SIZE)
+            expect(plates.at(100, 70)).toBeUndefined()
+            written(element)
+            resize([{target: element}])
+            plates.update(1, camera, SIZE, SIZE)
+            expect(plates.at(100, 70)).toBe(element)
+            plates.dispose()
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    it("moves the hit area with a resize, zoom, and change of view", () => {
+        const plates = createClickPlates(document.createElement("div"), times)
+        const view = camera.clone()
+        const ana = written(plates.show("ana", {x: 0.3, y: 0, z: Math.sqrt(0.91)}, 0).element)
+        plates.update(0, view, SIZE, SIZE)
+        expect(plates.at(130, 70)).toBe(ana)
+
+        plates.update(1, view, 400, SIZE)
+        expect(plates.at(130, 70)).toBeUndefined()
+        expect(plates.at(260, 70)).toBe(ana)
+        view.zoom = 2
+        view.updateProjectionMatrix()
+        plates.update(2, view, 400, SIZE)
+        expect(plates.at(320, 70)).toBe(ana)
+
+        view.position.z = -5
+        view.lookAt(0, 0, 0)
+        plates.update(3, view, 400, SIZE)
+        expect(plates.at(320, 70)).toBeUndefined()
+        expect(ana.style.opacity).toBe("0")
     })
 
     it("is none once the plate is gone", () => {

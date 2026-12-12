@@ -116,6 +116,7 @@ type Match struct {
 	// a bot's turn.
 	aims   []int
 	joints ground.Joints
+	border frontier
 	// How many box drops the match has played.
 	drops  int
 	reason EndReason
@@ -134,8 +135,8 @@ type Match struct {
 	// Each nation's tiles, and whether it is out: a nation left with none is out for the rest of the match.
 	tiles []int
 	out   []bool
-	// Each tile's box: its content is drawn when a take loots it.
-	boxes []bool
+	// A box's content is drawn when a take loots it.
+	boxes boxField
 	// The live viruses, and the one each infected tile spreads for.
 	viruses   []*virus
 	infection map[ground.Tile]*virus
@@ -196,7 +197,6 @@ func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground
 		owners:        make([]Owner, g.Tiles()),
 		holders:       make([]uint8, g.Tiles()),
 		shields:       make([]uint8, g.Tiles()),
-		boxes:         make([]bool, g.Tiles()),
 		infection:     map[ground.Tile]*virus{},
 	}
 	if err := m.Join(host, flag); err != nil {
@@ -612,7 +612,7 @@ func (m *Match) move(g *ground.Ground) error {
 	m.owners = make([]Owner, g.Tiles())
 	m.holders = make([]uint8, g.Tiles())
 	m.shields = make([]uint8, g.Tiles())
-	m.boxes = make([]bool, g.Tiles())
+	m.boxes = boxField{}
 	return nil
 }
 
@@ -638,7 +638,7 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 	}
 	m.phase = Playing
 	m.endsAt = now.Add(m.rules.Length)
-	m.boxes = make([]bool, m.ground.Tiles())
+	m.boxes = boxField{}
 	m.bank(now, m.opening)
 }
 

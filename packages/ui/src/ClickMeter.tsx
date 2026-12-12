@@ -76,8 +76,7 @@ export const ClickMeter = forwardRef<HTMLDivElement, ClickMeterProps>(function C
         const flashed = () => box.classList.remove("click-budget-drained")
         box.addEventListener("animationend", flashed)
 
-        const draw = () => {
-            const at = now()
+        const draw = (at: number) => {
             const tokens = tokensAt(budget, at)
             const whole = Math.floor(tokens)
             held.current = tokens
@@ -109,8 +108,9 @@ export const ClickMeter = forwardRef<HTMLDivElement, ClickMeterProps>(function C
         const tick = () => {
             frame = undefined
             timer = undefined
-            draw()
+            // Decide whether to stop at the same instant we drew, so the final full tick cannot be skipped.
             const at = now()
+            draw(at)
             if (refilling(budget, at)) {
                 if (reduced) timer = setTimeout(tick, STEP_MS)
                 else frame = requestAnimationFrame(tick)

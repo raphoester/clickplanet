@@ -20,10 +20,10 @@ entries in position order:
 
 ## A revert gives back every take of the season
 
-- **A revert makes the live map what every history shows.** It reads the world's ledger from postgres, from the last
-  reset to now, on every board (`world_replay`). `ledger.Undoing` plays it twice: with the caller's events, and as if
-  the caller never made them. Each tile where the two differ, and where the live map still shows the first, goes back to
-  the second, by a compare-and-set.
+- **A revert reads the world's ledger once** from the last reset through every board (`world_replay`).
+  `ledger.Undoing` decodes each event once and keeps two owners per tile, with and without the caller's takes.
+  Each history needs its own erasure because a later take can cover different paint in each. The final pass counts
+  the differences on the stage in play. A compare-and-set restores the second owner only where the first still holds.
 - **An account reaches every take since the reset**, from every scope and on every board. **None before it: an ended
   season never changes.**
 - **A scope reaches the ledger's last 72 hours alone**: a take behind the head keeps no address. So revert a vandal by
@@ -85,18 +85,26 @@ entries in position order:
 - **A caller reverted in two seasons keeps one mark, the later**: for 72 hours after a reset, memory shows `FindPlayers`
   and `TopPlayers` its takes of the ended season. The rows keep `forgotten`, so every history still erases them.
 - **A revert inside a `GetReplay` window is no event**, so the replay rewinds across it wrong.
+- **A late season reset can leave pre-wipe takes in replay.** The stored reset time is the scheduled start. The
+  live map changes epoch at the actual wipe, which can be later if scoring is still reading the previous season.
 
 ## A revert runs in the background, and is kept
 
-**`RevertPlayer` keeps the ask in `reverts` and answers at once with its id; a runner (`planet-reverts`) runs it, and
-`GetReverts` says how it ended.** A revert reads the whole season, dry run or not: about 70 seconds at 1.2 million
-events, and more as the season grows. A call that waited for it outlived the connector's minute.
+**`RevertPlayer` saves the request in `reverts` and returns its id.** A single runner (`planet-reverts`) does the work.
+`GetReverts` reports its progress and result. Even a dry run reads the season's whole ledger and can outlast the
+connector's deadline.
 
-- **One revert runs at a time, the oldest asked first**: each holds a season in memory, and the season reads wait in one
-  line anyway.
-- **It waits while an arena plays**: the forget would hide the world's takes it did not undo. An arena that opens as it
-  runs, or a server that stops, puts it back to wait with nothing forgotten. The tiles it gave back stay given, and the
-  next run gives back the rest.
+- **One database statement claims the oldest waiting job.** If the reply is lost, the runner releases the uncertain
+  claim before taking another. This relies on a single runner. Before replay it flushes the ledger so a second
+  revert sees everything its predecessor forgot.
+- **A revert waits while an arena plays.** Each batch and the final `Forget` check the map epoch under the stage
+  lock. A reset, board switch or arena change before that final step sends the job back to the queue. Tiles already
+  restored stay restored. Replaying and waiting between batches hold no stage lock.
+- **The replay must end on the live board.** If the epoch stayed stable but the recorded board disagrees, the
+  job fails before restoring tiles or forgetting takes. An empty set of restorations on the correct board is valid.
+- **A real revert flushes the tiles and forgotten marks before reporting success.** On a transient failure the
+  runner retries the outstanding writes without replaying the season. Shutdown gives the runner up to ten seconds
+  to resolve an existing claim or result. These writes are separate transactions, so a crash can leave partial work.
 - **A revert still running at a boot was left by a server that died: it is `stopped` for good**, since it may be what
   killed the server. **A `failed` one never runs again on its own either**; journald names its error. Ask again by hand.
 - **The record says who asked**: the operator's account, the app it connected ("Claude"), or nobody on the console.

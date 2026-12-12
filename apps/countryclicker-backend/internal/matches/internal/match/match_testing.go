@@ -17,7 +17,7 @@ func (m *Match) Give(seat int, charges Charges) {
 
 // PutBox lays a box on tile.
 func (m *Match) PutBox(tile ground.Tile) {
-	m.boxes[tile-1] = true
+	m.boxes.set(tile, true)
 }
 
 // Hold gives the tiles to the seat's nation, as takes would, with no reach and no cut.

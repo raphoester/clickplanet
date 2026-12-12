@@ -45,7 +45,7 @@ import {bordersHashOf, landmassProvinces, NO_PROVINCES} from "@clickplanet/globe
 import type {OwnerChange, ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
 import type {MapView} from "@clickplanet/globe/domain/display.ts"
 import type {BoardAsset} from "../../domain/board.ts"
-import type {TileLook, Truth} from "../../domain/heldChanges.ts"
+import {type TileLook, type Truth, visibleTiles} from "../../domain/heldChanges.ts"
 import {ClickOrDrag} from "@clickplanet/globe/domain/clickOrDrag.ts"
 import {HoldToDrop} from "@clickplanet/globe/domain/holdToDrop.ts"
 import {LandmassLeaders} from "../../domain/landmassLeaders.ts"
@@ -292,13 +292,12 @@ export async function createGlobe(
     // `owners` is what shows, your clicks in flight included; `served` is the same without them, what the server said.
     // ClickPlanet's TileOwnership holds the clicks in flight, each owner under its number as a word.
     const owners = new Uint8Array(field.size)
-    let served = new Uint8Array(field.size)
+    let served: Uint8Array = new Uint8Array(field.size)
     const ownership = new TileOwnership(field.size)
-    const inFlight = new Set<OptimisticClaim>()
     const spoken = new Map<number, number>()
     let flags: string[] = []
-    let shown = new Map<number, number>()
-    let infected = new Set<number>()
+    let shown: ReadonlyMap<number, number> = new Map()
+    let infected: ReadonlySet<number> = new Set()
     let truth: Truth = {owners: new Uint8Array(field.size), shields: new Map(), version: 0}
     let infectedTruth: ReadonlySet<number> = new Set()
     const flagOf = (owner: number) => owner === 0 ? undefined : flags[owner - 1]
@@ -321,8 +320,10 @@ export async function createGlobe(
     // of the tile at a version the truth has reached (a hit on a shield leaves the owner as it was).
     const showOwners = (next: Uint8Array) => {
         const changes: OwnerChange[] = []
-        for (let i = 0; i < field.size && i < next.length; i++) {
-            if (next[i] !== served[i]) ownership.set(i + 1, wordOf(next[i]), changes)
+        if (next !== served) {
+            for (let i = 0; i < field.size && i < next.length; i++) {
+                if (next[i] !== served[i]) ownership.set(i + 1, wordOf(next[i]), changes)
+            }
         }
         for (const [tile, version] of spoken) {
             if (version > truth.version) continue
@@ -333,6 +334,7 @@ export async function createGlobe(
         applyChanges(changes)
     }
     const showShields = (next: ReadonlyMap<number, number>) => {
+        if (next === shown) return
         const changes: ShieldChange[] = []
         for (const [tile, was] of shown) {
             if (!next.has(tile)) changes.push({tile, shields: 0, was})
@@ -343,7 +345,7 @@ export async function createGlobe(
             const was = shown.get(tile) ?? 0
             if (shields !== was) changes.push({tile, shields, was})
         }
-        shown = new Map(next)
+        shown = next
         field.setShields(changes)
         const sheet = most <= SHIELD_MOST ? SHIELD_MOST : Math.ceil(most / 10) * 10
         if (sheet === uniforms.shieldMost.value) return
@@ -354,27 +356,19 @@ export async function createGlobe(
     }
     // ClickPlanet's: every cure bursts the tile's goo, whatever cured it.
     const showInfected = (next: ReadonlySet<number>) => {
+        if (next === infected) return
         const off = [...infected].filter((tile) => !next.has(tile))
         field.setInfectedMarks(off, false)
         claims.cured(off)
         field.setInfectedMarks([...next].filter((tile) => !infected.has(tile)), true)
-        infected = new Set(next)
+        infected = next
     }
     // The truth, with each tile a bomb or a claim holds as it showed before.
     const redraw = () => {
-        const nextOwners = truth.owners.slice(0, field.size)
-        const nextShields = new Map(truth.shields)
-        const nextInfected = new Set(infectedTruth)
-        for (const [tile, look] of [...bombs.looks(), ...claims.looks()]) {
-            if (tile >= 1 && tile <= nextOwners.length) nextOwners[tile - 1] = look.owner
-            if (look.shields > 0) nextShields.set(tile, look.shields)
-            else nextShields.delete(tile)
-            if (look.infected) nextInfected.add(tile)
-            else nextInfected.delete(tile)
-        }
-        showOwners(nextOwners)
-        showShields(nextShields)
-        showInfected(nextInfected)
+        const visible = visibleTiles(truth, infectedTruth, bombs.looks(), claims.looks())
+        showOwners(visible.owners)
+        showShields(visible.shields)
+        showInfected(visible.infected)
         invalidate()
     }
     const lookOf = (tile: number): TileLook => ({owner: owners[tile - 1] ?? 0, shields: shown.get(tile) ?? 0, infected: infected.has(tile)})
@@ -578,14 +572,11 @@ export async function createGlobe(
             pendingPointer = undefined
         }
         const blasting = bombs.update(seconds, camera)
-        if (blasting.struck !== undefined) {
-            redraw()
-            for (const tile of blasting.struck) glints.playHit(tile, camera)
-        }
         const claiming = claims.update(seconds, camera, renderer.domElement.height, ratio)
-        if (claiming.struck !== undefined) {
+        if (blasting.struck !== undefined || claiming.struck !== undefined) {
             redraw()
-            for (const tile of claiming.struck) glints.playHit(tile, camera)
+            for (const tile of blasting.struck ?? []) glints.playHit(tile, camera)
+            for (const tile of claiming.struck ?? []) glints.playHit(tile, camera)
         }
         const glinting = glints.update(seconds, camera, renderer.domElement.height, ratio)
 
@@ -668,6 +659,7 @@ export async function createGlobe(
             boxes.show(onBoxes)
             // A box taken bursts by the loop's clock.
             invalidate()
+            if (infectedTruth === onInfected) return
             infectedTruth = onInfected
             redraw()
         },
@@ -715,11 +707,8 @@ export async function createGlobe(
             if (tile < 1 || tile > field.size) return undefined
             const shields = shown.get(tile) ?? 0
             const outcome = outcomeOf(wordOf(owners[tile - 1]), String(owner), shields)
-            const {changes, claim} = outcome === "shielded"
-                ? {changes: [], claim: undefined}
-                : ownership.applyOptimistic(tile, String(owner))
-            if (claim !== undefined) inFlight.add(claim)
-            applyChanges(changes)
+            const paint = outcome === "taken" ? ownership.applyOptimistic(tile, String(owner)) : undefined
+            if (paint) applyChanges(paint.changes)
             const at = positionOf(tile)
             const last = outcome === "shielded" && shields === 1
             const streak = outcome === "unchanged" ? 1
@@ -732,11 +721,10 @@ export async function createGlobe(
             if (outcome === "shielded") glints.playHit(tile, camera)
             else glints.playOwnClick(tile, camera)
             invalidate()
-            return claim
+            return paint?.claim
         },
         rollback(claim) {
             if (claim === undefined) return
-            inFlight.delete(claim)
             applyChanges(ownership.rollback(claim))
         },
         refuse() {
@@ -748,8 +736,7 @@ export async function createGlobe(
         },
         toldAll() {
             spoken.clear()
-            for (const {tile} of inFlight) spoken.set(tile, 0)
-            inFlight.clear()
+            for (const tile of ownership.pendingTiles()) spoken.set(tile, 0)
         },
         played(tile, owner, by) {
             if (tile < 1 || tile > field.size) return

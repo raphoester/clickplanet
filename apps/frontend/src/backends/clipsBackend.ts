@@ -1,20 +1,9 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ClipsService} from "../gen/grpc/clips/v1/appearances_connect.ts"
 import {Appearance as AppearancePb, ClipLink as ClipLinkPb} from "../gen/grpc/clips/v1/appearances_pb.ts"
 import {Appearance, ClipLink, ClipsBackend, ClipsNameBackend, Platform, ShownNamesBackend} from "./clips.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, retrying} from "@clickplanet/net/transport.ts"
-
-export function newClipsServiceClient(config: Config): PromiseClient<typeof ClipsService> {
-    return createPromiseClient(ClipsService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {retrying} from "@clickplanet/net/transport.ts"
 
 // What GetShownNames takes at once.
 const MOST_NAMES_ASKED = 100

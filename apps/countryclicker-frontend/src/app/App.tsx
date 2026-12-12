@@ -236,11 +236,18 @@ export function App({backends}: {backends: Backends}) {
 
     const resulting = showsResult(result, match)
     const painted = resulting && final !== undefined ? final : match
+    const paintedNations = painted?.nations
+    const paintedOwners = painted?.owners
+    const paintedShields = painted?.shields
+    const paintedVersion = painted?.version
     useEffect(() => {
-        if (globe === undefined || painted === undefined) return
-        globe.nations(painted.nations)
-        globe.paint(painted.owners, painted.shields, painted.version)
-    }, [globe, painted])
+        if (paintedNations) globe?.nations(paintedNations)
+    }, [globe, paintedNations])
+    useEffect(() => {
+        if (paintedOwners && paintedShields && paintedVersion !== undefined) {
+            globe?.paint(paintedOwners, paintedShields, paintedVersion)
+        }
+    }, [globe, paintedOwners, paintedShields, paintedVersion])
 
     const marked = screen.kind === "match" && painted?.phase === "playing" ? painted : undefined
     useEffect(() => {
@@ -325,8 +332,8 @@ export function App({backends}: {backends: Backends}) {
         setKnockedOut(undefined)
         setChosen(undefined)
         setNote(undefined)
-        globe?.resumed()
-    }, [globe])
+        globeRef.current?.resumed()
+    }, [])
 
     // Each new reading opens the room's stream again: the server sends the match's state whole first.
     const [reading, setReading] = useState(0)

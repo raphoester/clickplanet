@@ -5,9 +5,6 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpcolls"
 )
 
-// A bot sees the boxes this many steps from a tile in its reach.
-const lootSight = 4
-
 // sight is what a nation's bots see of the map on a turn, read once for every rule that scores a move.
 type sight struct {
 	m      *Match
@@ -50,11 +47,9 @@ func (m *Match) sightOf(seat int, a aim) *sight {
 	n := m.nations[nation]
 	s := &sight{
 		m: m, seat: seat, nation: n, own: n.Owner(), home: m.ground.StepsFrom(n.Capital), target: -1,
-		boxes: make([]uint8, len(m.owners)),
+		boxes: m.boxes.distances(m.ground),
 	}
-	reach, enemy := m.frontier(s.own)
-	reach = append(reach, enemy...)
-	s.reach = reach
+	s.reach = m.frontier(s.own).reach
 	m.joints.Clear(m.ground.Tiles())
 	s.read = make([]bool, len(m.nations))
 	for _, other := range m.nations {
@@ -71,7 +66,6 @@ func (m *Match) sightOf(seat int, a aim) *sight {
 		}
 	}
 	s.threats = s.around(n.Capital, s.enemy)
-	s.seeBoxes()
 	return s
 }
 
@@ -91,29 +85,6 @@ func (s *sight) rivalOf(other Nation) rival {
 	}
 	r.pressure = pressing.Len()
 	return r
-}
-
-// seeBoxes walks lootSight steps out from every box.
-func (s *sight) seeBoxes() {
-	var ring []ground.Tile
-	for i, box := range s.m.boxes {
-		if box {
-			s.boxes[i] = 1
-			ring = append(ring, ground.Tile(i+1))
-		}
-	}
-	for step := 1; step <= lootSight && len(ring) > 0; step++ {
-		var next []ground.Tile
-		for _, tile := range ring {
-			for _, other := range s.m.ground.Touching(tile) {
-				if s.boxes[other-1] == 0 {
-					s.boxes[other-1] = uint8(step + 1)
-					next = append(next, other)
-				}
-			}
-		}
-		ring = next
-	}
 }
 
 // boxSteps is the steps from tile to the nearest box: false further than lootSight steps.
@@ -233,25 +204,72 @@ func (a aim) pick(m *Match, nation int, rivals []rival) int {
 	return best
 }
 
-// frontier is every tile the nation's land reaches that is not its own: the neutral ones, and the enemies'.
-func (m *Match) frontier(owner Owner) (neutral, enemy []ground.Tile) {
-	seen := make([]bool, len(m.owners))
+// The room plays one bot at a time. Its turn borrows these buffers until
+// the next turn. Keep board order for land and discovery order within
+// neutral and enemy tiles: the order of tied moves affects the draw.
+type frontier struct {
+	seen               []bool
+	land, reach, enemy []ground.Tile
+}
+
+func (m *Match) frontier(owner Owner) *frontier {
+	f := &m.border
+	if len(f.seen) != len(m.owners) {
+		f.seen = make([]bool, len(m.owners))
+	} else {
+		clear(f.seen)
+	}
+	f.land, f.reach, f.enemy = f.land[:0], f.reach[:0], f.enemy[:0]
 	for i, held := range m.owners {
 		if held != owner {
 			continue
 		}
-		for _, tile := range m.ground.Touching(ground.Tile(i + 1)) {
-			at := tile - 1
-			if seen[at] || m.owners[at] == owner {
+		tile := ground.Tile(i + 1)
+		f.land = append(f.land, tile)
+		for _, other := range m.ground.Touching(tile) {
+			at := other - 1
+			if f.seen[at] || m.owners[at] == owner {
 				continue
 			}
-			seen[at] = true
+			f.seen[at] = true
 			if m.owners[at] == 0 {
-				neutral = append(neutral, tile)
+				f.reach = append(f.reach, other)
 			} else {
-				enemy = append(enemy, tile)
+				f.enemy = append(f.enemy, other)
 			}
 		}
+		if len(f.land) == m.tiles[owner-1] {
+			break
+		}
 	}
-	return neutral, enemy
+	f.reach = append(f.reach, f.enemy...)
+	return f
+}
+
+// within walks out from the land in rings, using the space after the
+// starting tiles for its queue. The land itself stays in board order.
+func (f *frontier) within(g *ground.Ground, steps int, visit func(ground.Tile)) {
+	clear(f.seen)
+	for _, tile := range f.land {
+		f.seen[tile-1] = true
+	}
+	queue := f.land
+	start := 0
+	for range steps {
+		end := len(queue)
+		if start == end {
+			break
+		}
+		for _, tile := range queue[start:end] {
+			for _, other := range g.Touching(tile) {
+				if !f.seen[other-1] {
+					f.seen[other-1] = true
+					queue = append(queue, other)
+					visit(other)
+				}
+			}
+		}
+		start = end
+	}
+	f.land = queue[:len(f.land)]
 }

@@ -128,12 +128,14 @@ func (q *PostgresReplay) play(
 	}
 	defer func() { _ = rows.Close() }()
 
-	read := ledger.Span{}
+	// Scan's destinations escape to the heap. Reuse them for the whole
+	// stream. Each reader gets a value, and Scan copies the payload bytes.
+	var (
+		read     ledger.Span
+		position int64
+		entry    ledger.Entry
+	)
 	for rows.Next() {
-		var (
-			position int64
-			entry    ledger.Entry
-		)
 		if err := rows.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope,
 			&entry.Account, &entry.Country, &entry.Previous, &entry.At, &entry.Payload, &entry.Forgotten); err != nil {
 			return ledger.Span{}, nil, nil, fmt.Errorf("failed to scan an event: %w", err)

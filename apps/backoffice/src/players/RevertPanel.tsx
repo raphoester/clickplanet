@@ -1,4 +1,3 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {PlanetAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
@@ -6,36 +5,22 @@ import {When} from "../components/When.tsx"
 import {RevertState} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {countOf} from "../support/labels.ts"
 import {useAction} from "../useAction.ts"
-import {useCall} from "../useCall.ts"
-import {Caller, idOf, isAccount} from "./caller.ts"
+import {refusalOf} from "./actions.ts"
+import {Caller, isAccount} from "./caller.ts"
 import {actorWords} from "./history.ts"
-import {countWords, PastRevert, revert, Reverted, revertRefusal, revertsOf, stateWords} from "./reverts.ts"
+import {countWords, PastRevert, pending, stateWords} from "./reverts.ts"
+import {useReverts} from "./useReverts.ts"
 
 type Props = {planet: PlanetAdmin, caller: Caller, who: string}
 
+const refusal = (err: unknown) => refusalOf("revert", err)
+
 export function RevertPanel({planet, caller, who}: Props) {
     const account = isAccount(caller)
-    const id = idOf(caller)
-    const target = useMemo<Caller>(() => account ? {accountId: id} : {scope: id}, [account, id])
-    const [count, start] = useAction<Reverted>(revertRefusal)
-    const counted = count.step === "done" ? count.value : undefined
-    const [standing, setStanding] = useState<RevertState | undefined>()
-    const read = useCallback((signal: AbortSignal) => revertsOf(planet, target, signal), [planet, target])
-    const [past, readAgain] = useCall(read)
-
-    // A revert outlives the panel on the server: closed, the panel stops reading it.
-    const closed = useRef(new AbortController())
-    useEffect(() => {
-        const controller = new AbortController()
-        closed.current = controller
-        return () => controller.abort()
-    }, [])
-
-    const run = (dryRun: boolean) => revert(planet, target, dryRun, setStanding, closed.current.signal)
-        .finally(() => {
-            setStanding(undefined)
-            readAgain()
-        })
+    const {ask, busy, awaitingRead, current, problem, rows, call, readAgain} = useReverts(planet, caller)
+    const [preview, start] = useAction<void>(refusal)
+    const done = current?.state === RevertState.DONE ? current.counts : undefined
+    const counted = preview.step === "done" && current?.dryRun ? done : undefined
 
     return (
         <div className="tool-body">
@@ -49,12 +34,12 @@ export function RevertPanel({planet, caller, who}: Props) {
                 <button
                     type="button"
                     className="button"
-                    disabled={count.step === "running" || standing !== undefined}
-                    onClick={() => start(() => run(true))}
+                    disabled={busy}
+                    onClick={() => start(() => ask(true))}
                 >
                     {counted === undefined ? "Dry run" : "Dry run again"}
                 </button>
-                {count.step === "refused" && <p className="action-refused" role="alert">{count.words}</p>}
+                {preview.step === "refused" && <p className="action-refused" role="alert">{preview.words}</p>}
                 {counted !== undefined && (
                     <p className="action-said" role="status">
                         It took {countOf(counted.touched, "tile")} {account ? "this season" : "in the last 72 hours"} and
@@ -64,26 +49,31 @@ export function RevertPanel({planet, caller, who}: Props) {
                 )}
             </div>
             <ConfirmAction
+                key={preview.step}
                 label="Revert"
                 tone="danger"
-                disabled={counted === undefined || counted.held === 0}
+                disabled={busy || counted === undefined || counted.held === 0}
                 question={`Give back the ${countOf(counted?.held ?? 0, "tile")} ${who} holds?`}
-                run={() => run(false)}
-                said={done => `Restored ${done.restored} of ${countOf(done.held, "tile")} held.`
+                run={() => ask(false)}
+                said={() => done === undefined
+                    ? "The server accepted the revert."
+                    : `Restored ${done.restored} of ${countOf(done.held, "tile")} held.`
                     + (done.restored < done.held ? " The rest were retaken while it ran." : "")}
-                refusal={revertRefusal}
+                refusal={refusal}
             />
-            {standing !== undefined && <p className="muted" role="status">{stateWords(standing)}…</p>}
+            {awaitingRead && <p className="muted" role="status">Checking the request…</p>}
+            {current !== undefined && pending(current) && <p className="muted" role="status">{stateWords(current.state)}…</p>}
+            {problem && <p className="action-refused" role="alert">{problem}</p>}
             <div className="panel-head">
                 <h3>Past reverts</h3>
-                <button type="button" className="button-small" onClick={readAgain}>Read again</button>
+                <button type="button" className="button-small" disabled={call.state === "loading"} onClick={readAgain}>Read again</button>
             </div>
-            {past.state === "loading" && <p className="muted">Loading…</p>}
-            {past.state === "failed" && <FailureNotice failure={past} onRetry={readAgain}/>}
-            {past.state === "done" && past.value.length === 0 && <p className="muted">No revert yet.</p>}
-            {past.state === "done" && past.value.length > 0 && (
+            {call.state === "loading" && rows === undefined && <p className="muted">Loading…</p>}
+            {call.state === "failed" && <FailureNotice failure={call} onRetry={readAgain}/>}
+            {!awaitingRead && rows?.length === 0 && <p className="muted">No revert yet.</p>}
+            {rows !== undefined && rows.length > 0 && (
                 <ol className="history" aria-label="Past reverts">
-                    {past.value.map(each => <Line key={each.id} past={each}/>)}
+                    {rows.map(each => <Line key={each.id} past={each}/>)}
                 </ol>
             )}
         </div>

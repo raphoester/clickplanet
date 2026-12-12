@@ -1,5 +1,4 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect";
-import {createConnectTransport} from "@connectrpc/connect-web";
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect";
 import {SupportService} from "../gen/grpc/support/v1/support_connect.ts";
 import {NoteRefusal, NoteRefusalReason, ReportReason as ReportReasonPb} from "../gen/grpc/support/v1/support_pb.ts";
 import {putFile, PutFile} from "./putFile.ts";
@@ -19,16 +18,7 @@ import {
     SupportReportedAlreadyError,
     UploadOptions,
 } from "./support.ts";
-import {Config, retrying} from "@clickplanet/net/transport.ts";
-
-export function newSupportServiceClient(config: Config): PromiseClient<typeof SupportService> {
-    return createPromiseClient(SupportService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {retrying} from "@clickplanet/net/transport.ts";
 
 const REASONS: Record<ReportReason, ReportReasonPb> = {
     "cheating": ReportReasonPb.CHEATING,

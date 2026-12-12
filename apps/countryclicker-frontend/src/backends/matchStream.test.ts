@@ -301,6 +301,23 @@ describe("a match's stream after the page was away", () => {
         stop()
     })
 
+    it("discards the rest of a batch after a gap, even if the old iterator has it buffered", async () => {
+        const {server, shown, onResumed, stop} = playing()
+        server.latest().push(numbered(state(Phase.PLAYING, 4n, [1, 2], []), 7n))
+        await settle()
+        server.latest().push(numbered(taken(1, 2, 6n), 9n))
+        server.latest().push(numbered(taken(1, 2, 7n), 10n))
+        await settle()
+        expect(shown.match()?.version).toBe(4)
+
+        server.latest().push(numbered(state(Phase.PLAYING, 7n, [2, 2], []), 10n))
+        await settle()
+        expect(shown.match()?.version).toBe(7)
+        expect(server.opened).toHaveLength(2)
+        expect(onResumed).toHaveBeenCalledOnce()
+        stop()
+    })
+
     it("opens the stream again when a heartbeat is ahead of what it heard", async () => {
         const {server, stop} = playing()
         server.latest().push(numbered(state(Phase.PLAYING, 4n, [1, 2], []), 7n))

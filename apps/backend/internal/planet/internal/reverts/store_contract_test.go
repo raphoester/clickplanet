@@ -10,7 +10,7 @@ import (
 
 func TestTheMemoryStoreKeepsTheContract(t *testing.T) {
 	suite.Run(t, &reverts.StoreContractSuite{
-		NewStore: func() reverts.Store { return reverts.NewMemoryStore() },
+		NewStore: func() reverts.InspectableStore { return reverts.NewMemoryStore() },
 		Account:  func(n int) reverts.AccountID { return reverts.AccountID{0: 2, 15: byte(n)} },
 	})
 }

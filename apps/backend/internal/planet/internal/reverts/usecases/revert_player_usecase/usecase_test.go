@@ -2,6 +2,7 @@ package revert_player_usecase_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -18,11 +19,36 @@ import (
 
 type stubMap struct {
 	// The world's on earth-1 when unset.
-	playing clicks.Stage
-	owners  map[uint32]string
-	shields map[uint32]int
-	batches []int
-	err     error
+	playing    clicks.Stage
+	epoch      uint32
+	afterBatch func()
+	flush      func() error
+	owners     map[uint32]string
+	shields    map[uint32]int
+	batches    []int
+	err        error
+}
+
+func (m *stubMap) Flush(context.Context) error {
+	if m.flush != nil {
+		return m.flush()
+	}
+	return nil
+}
+
+func (m *stubMap) Version() clicks.MapVersion { return clicks.MapVersion{Epoch: m.epoch} }
+
+func (m *stubMap) During(write func(clicks.Stage)) {
+	before := len(m.batches)
+	write(m.Stage())
+	if len(m.batches) > before && m.afterBatch != nil {
+		m.afterBatch()
+	}
+}
+
+func (m *stubMap) openArena() {
+	m.playing = clicks.MapID("battle").On(clicks.TestBoard)
+	m.epoch++
 }
 
 func (m *stubMap) Stage() clicks.Stage {
@@ -73,6 +99,7 @@ type world struct {
 	switches map[int]func(ledger.Replayed)
 	// What happens on the map while the revert reads the ledger.
 	meanwhile func()
+	flush     func() error
 }
 
 func newWorld(t *testing.T) *world {
@@ -96,6 +123,13 @@ func (w *world) Replay(_ context.Context, start func(first clicks.Stage) ledger.
 		w.meanwhile()
 	}
 	return ledger.Span{From: ledger.Position(w.reset), Before: ledger.Position(len(w.entries))}, nil
+}
+
+func (w *world) Flush(context.Context) error {
+	if w.flush != nil {
+		return w.flush()
+	}
+	return nil
 }
 
 func (w *world) Forget(caller ledger.Caller, read ledger.Span) {
@@ -195,8 +229,11 @@ func TestARevertOfAPlayerWhoPaintedOverARevertedOneGivesBackWhatWasBeneathThePai
 	book.take(tiles, 1, "9.9.9.9", "ps")
 	book.take(tiles, 1, "1.1.1.1", "de")
 
-	_, err := revert(book, tiles, 2).Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
-	require.NoError(t, err)
+	// The first revert has finished but its mark is still in memory. PostgreSQL will see it only after Flush.
+	book.flush = func() error {
+		book.Forget(ledger.Caller{Scope: "9.9.9.9"}, ledger.Span{Before: ledger.Position(len(book.entries))})
+		return nil
+	}
 	out, err := revert(book, tiles, 2).Execute(t.Context(), revert_player_usecase.In{Scope: "1.1.1.1"})
 	require.NoError(t, err)
 
@@ -241,36 +278,89 @@ func TestItRefusesWhatIsNotAScope(t *testing.T) {
 	require.ErrorIs(t, err, ledger.ErrInvalidScope)
 }
 
+func TestARevertDoesNotReadStaleRowsWhenTheFlushFails(t *testing.T) {
+	book, tiles := setup(t)
+	down := errors.New("postgres is down")
+	book.flush = func() error { return down }
+	book.meanwhile = func() { t.Fatal("replayed with stale marks") }
+
+	_, err := revert(book, tiles, 2).Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
+
+	require.ErrorIs(t, err, down)
+	assert.Empty(t, tiles.batches)
+	assert.Equal(t, 5, book.kept("9.9.9.9"))
+}
+
 func TestItStopsWhenTheContextEndsAndSaysHowFarItGot(t *testing.T) {
 	book, tiles := setup(t)
 	useCase := revert_player_usecase.New(book, book, tiles, clicks.Pacing{Batch: 2, Pause: time.Hour})
-
 	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
+	defer cancel()
+	tiles.afterBatch = cancel
 
 	out, err := useCase.Execute(ctx, revert_player_usecase.In{Scope: "9.9.9.9"})
 	require.ErrorIs(t, err, context.Canceled)
 
-	assert.Equal(t, 2, out.Restored, "the first batch went before the pause noticed")
+	assert.Equal(t, 2, out.Restored)
 	assert.Equal(t, 5, book.kept("9.9.9.9"), "an interrupted revert can be run again")
 }
 
-func TestAStoppedRevertForgetsNothingOfWhatItGaveBack(t *testing.T) {
+func TestAStopDuringReplayRestoresNothing(t *testing.T) {
 	book, tiles := setup(t)
-
 	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
+	defer cancel()
+	book.meanwhile = cancel
 
-	out, err := revert(book, tiles, 10).Execute(ctx, revert_player_usecase.In{Scope: "9.9.9.9"})
+	_, err := revert(book, tiles, 10).Execute(ctx, revert_player_usecase.In{Scope: "9.9.9.9"})
+
 	require.ErrorIs(t, err, context.Canceled)
+	assert.Empty(t, tiles.batches)
+	assert.Equal(t, 5, book.kept("9.9.9.9"))
+}
 
-	assert.Equal(t, 3, out.Restored)
-	assert.Equal(t, 5, book.kept("9.9.9.9"), "the ledger's last flush may have passed: the next run forgets")
+func TestARevertStopsBeforeForgettingAfterTheLastBatch(t *testing.T) {
+	for _, stop := range []bool{false, true} {
+		book, tiles := setup(t)
+		ctx, cancel := context.WithCancel(t.Context())
+		tiles.afterBatch = tiles.openArena
+		want := revert_player_usecase.ErrMapChanged
+		if stop {
+			tiles.afterBatch = cancel
+			want = context.Canceled
+		}
+
+		out, err := revert(book, tiles, 10).Execute(ctx, revert_player_usecase.In{Scope: "9.9.9.9"})
+		cancel()
+
+		require.ErrorIs(t, err, want)
+		assert.Equal(t, 3, out.Restored)
+		assert.Equal(t, 5, book.kept("9.9.9.9"))
+	}
+}
+
+func TestAResetOnTheSameBoardDoesNotRestoreThePreviousSeasonsBombedTiles(t *testing.T) {
+	book := newWorld(t)
+	tiles := &stubMap{owners: map[uint32]string{1: "fr"}}
+	book.seed(tiles)
+	book.record(tiles.Stage(), ledger.Bombing{Scope: "9.9.9.9", Blast: clicks.Blast{
+		Tile: 1, CountryID: "de", Cleared: []uint32{1}, Owners: []string{"fr"},
+	}})
+	book.meanwhile = func() {
+		clear(tiles.owners)
+		tiles.epoch++
+	}
+
+	_, err := revert(book, tiles, 2).Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
+
+	require.ErrorIs(t, err, revert_player_usecase.ErrMapChanged)
+	assert.Empty(t, tiles.batches)
+	assert.Empty(t, tiles.owners)
+	assert.Equal(t, 1, book.kept("9.9.9.9"))
 }
 
 func TestARevertGivesBackNothingWhenAnArenaOpensAsItReads(t *testing.T) {
 	book, tiles := setup(t)
-	book.meanwhile = func() { tiles.playing = clicks.MapID("battle").On(clicks.TestBoard) }
+	book.meanwhile = tiles.openArena
 
 	_, err := revert(book, tiles, 10).Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
 
@@ -281,27 +371,14 @@ func TestARevertGivesBackNothingWhenAnArenaOpensAsItReads(t *testing.T) {
 
 func TestARevertStopsBetweenTwoBatchesWhenTheMapChanges(t *testing.T) {
 	book, tiles := setup(t)
-	useCase := revert_player_usecase.New(book, book, &switchingMap{stubMap: tiles, after: 1}, clicks.Pacing{Batch: 2})
+	tiles.afterBatch = tiles.openArena
+	useCase := revert(book, tiles, 2)
 
 	out, err := useCase.Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
 
 	require.ErrorIs(t, err, revert_player_usecase.ErrMapChanged)
 	assert.Equal(t, 2, out.Restored)
 	assert.Equal(t, 5, book.kept("9.9.9.9"), "nothing forgotten")
-}
-
-// switchingMap opens an arena once it restored this many batches.
-type switchingMap struct {
-	*stubMap
-	after int
-}
-
-func (m *switchingMap) Restore(ctx context.Context, restorations []clicks.Restoration) (int, error) {
-	restored, err := m.stubMap.Restore(ctx, restorations)
-	if len(m.batches) == m.after {
-		m.playing = clicks.MapID("battle").On(clicks.TestBoard)
-	}
-	return restored, err
 }
 
 func TestAnAccountIsRevertedWhateverScopeItTookFrom(t *testing.T) {
@@ -374,6 +451,17 @@ func TestARevertWaitsForTheWorldsMapWhileAnArenaPlays(t *testing.T) {
 
 	require.ErrorIs(t, err, revert_player_usecase.ErrArenaPlays)
 	assert.Equal(t, 5, book.kept("9.9.9.9"), "nothing forgotten")
+}
+
+func TestAReplayThatEndsOnAnotherBoardForgetsNothing(t *testing.T) {
+	book, tiles := setup(t)
+	tiles.playing = clicks.World.On(clicks.TestBoard + 1)
+
+	_, err := revert(book, tiles, 10).Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
+
+	require.ErrorContains(t, err, "ledger ended on")
+	assert.Empty(t, tiles.batches)
+	assert.Equal(t, 5, book.kept("9.9.9.9"))
 }
 
 func TestARevertAfterAnArenaUndoesNoneOfItsTakesNorAnotherBoards(t *testing.T) {
@@ -471,4 +559,34 @@ func TestItGivesBackTheShieldsTheScopeStruckOnce(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, revert_player_usecase.Out{Scope: "9.9.9.9", Touched: 2}, again, "the shields stand again")
 	assert.Equal(t, map[uint32]int{1: 3, 2: 2}, tiles.shields)
+}
+
+func TestACompletedRevertFlushesTheTilesAndLedgerBeforeItCanBeReported(t *testing.T) {
+	book, tiles := setup(t)
+	useCase := revert(book, tiles, 10)
+	_, err := useCase.Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
+	require.NoError(t, err)
+	tiles.openArena()
+
+	down := errors.New("temporarily unavailable")
+	var writes []string
+	tiles.flush = func() error {
+		writes = append(writes, "tiles")
+		return down
+	}
+	book.flush = func() error {
+		writes = append(writes, "ledger")
+		return down
+	}
+	require.ErrorIs(t, useCase.Flush(t.Context()), down)
+	assert.Equal(t, []string{"tiles"}, writes)
+	tiles.flush = func() error {
+		writes = append(writes, "tiles")
+		return nil
+	}
+	require.ErrorIs(t, useCase.Flush(t.Context()), down)
+	assert.Equal(t, []string{"tiles", "tiles", "ledger"}, writes)
+	book.flush = nil
+	require.NoError(t, useCase.Flush(t.Context()))
+	assert.Len(t, tiles.batches, 1)
 }

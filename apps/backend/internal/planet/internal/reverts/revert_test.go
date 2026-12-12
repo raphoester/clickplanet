@@ -18,13 +18,19 @@ func asked() reverts.Revert {
 		reverts.OperatorOf(reverts.AccountID{15: 9}, "Claude"), at)
 }
 
+func running(t *testing.T) reverts.Revert {
+	t.Helper()
+	row := asked().TakeSnapshot()
+	row.State = reverts.Running
+	revert, err := row.Restore()
+	require.NoError(t, err)
+	return revert
+}
+
 func TestARevertWaitsThenRunsThenEndsWithItsCounts(t *testing.T) {
 	counts := reverts.Counts{Touched: 40, Held: 31, Restored: 30, Shields: 12}
 
-	taken, err := asked().Taken(at.Add(time.Second))
-	require.NoError(t, err)
-	assert.True(t, taken.Running())
-	done, err := taken.Done(counts, at.Add(time.Minute))
+	done, err := running(t).Done(counts, at.Add(time.Minute))
 	require.NoError(t, err)
 
 	assert.Equal(t, reverts.Snapshot{
@@ -34,46 +40,27 @@ func TestARevertWaitsThenRunsThenEndsWithItsCounts(t *testing.T) {
 	}, done.TakeSnapshot())
 }
 
-func TestARevertTakenAgainWhileItRanIsStoppedForGood(t *testing.T) {
-	taken, err := asked().Taken(at)
-	require.NoError(t, err)
-
-	again, err := taken.Taken(at.Add(time.Hour))
-	require.NoError(t, err)
-
-	assert.False(t, again.Running(), "the server that ran it died: it may be what killed it")
-	assert.Equal(t, reverts.Stopped, again.TakeSnapshot().State)
-	_, err = again.Taken(at.Add(2 * time.Hour))
-	require.ErrorIs(t, err, reverts.ErrNotWaiting)
-}
-
 func TestARevertTheServerStoppedWaitsAgainWithNothingCounted(t *testing.T) {
-	taken, err := asked().Taken(at)
-	require.NoError(t, err)
+	taken := running(t)
 
 	interrupted, err := taken.Interrupted(at.Add(time.Minute))
 	require.NoError(t, err)
 
 	assert.Equal(t, reverts.Waiting, interrupted.TakeSnapshot().State)
 	assert.Equal(t, reverts.Counts{}, interrupted.TakeSnapshot().Counts)
-	_, err = interrupted.Taken(at.Add(time.Hour))
-	require.NoError(t, err, "the next boot runs it from the start")
 }
 
 func TestOnlyARevertThatRunsEnds(t *testing.T) {
 	_, err := asked().Done(reverts.Counts{}, at)
 	require.ErrorIs(t, err, reverts.ErrNotRunning)
 
-	taken, err := asked().Taken(at)
-	require.NoError(t, err)
+	taken := running(t)
 	failed, err := taken.Failed(reverts.Counts{Restored: 256}, at)
 	require.NoError(t, err)
 	assert.Equal(t, reverts.Counts{Restored: 256}, failed.TakeSnapshot().Counts, "what it gave back before the error")
 
 	_, err = failed.Interrupted(at)
 	require.ErrorIs(t, err, reverts.ErrNotRunning)
-	_, err = failed.Taken(at)
-	require.ErrorIs(t, err, reverts.ErrNotWaiting)
 }
 
 func TestASnapshotRestoresOnlyAKeptRevert(t *testing.T) {

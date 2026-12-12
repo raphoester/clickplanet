@@ -1,5 +1,4 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {CoinService} from "../gen/grpc/coins/v1/coins_connect.ts"
 import {MissionRate as MissionRatePb} from "../gen/grpc/coins/v1/coins_pb.ts"
 import {FlagTimeOffer as FlagTimeOfferPb, Offer as OfferPb} from "../gen/grpc/coins/v1/rules_pb.ts"
@@ -20,17 +19,7 @@ import {
 } from "./coins.ts"
 import {orderKindOf} from "./missionKind.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, retrying, retryingAtOnce} from "@clickplanet/net/transport.ts"
-
-export function newCoinServiceClient(config: Config): PromiseClient<typeof CoinService> {
-    return createPromiseClient(CoinService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
+import {retrying, retryingAtOnce} from "@clickplanet/net/transport.ts"
 
 export class ConnectCoinsBackend implements CoinsReader, CoinsShop {
     constructor(

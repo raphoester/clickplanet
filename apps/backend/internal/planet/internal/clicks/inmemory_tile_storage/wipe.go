@@ -9,10 +9,12 @@ import (
 
 // Wipe empties the map in play once keep says to, in keep's transaction: every tile blank, with no holder and no
 // shield, no fortify lock and no flag out. The map starts a new epoch and every stream is cut, so every client reads it
-// again. What changed is saved first, so every shield placed is confirmed. No flush runs meanwhile, so none writes the
-// map before it
-// back.
+// again. What changed is saved first, so every shield placed is confirmed. The stage lock keeps a write and its record in the same
+// epoch, even though a reset retains the board and map.
 func (s *Storage) Wipe(ctx context.Context, keep func(ctx context.Context) (bool, error)) (bool, error) {
+	s.staging.Lock()
+	defer s.staging.Unlock()
+
 	s.flushing.Lock()
 	defer s.flushing.Unlock()
 

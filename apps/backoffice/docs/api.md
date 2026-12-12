@@ -7,6 +7,9 @@
   times as long. An error still comes back as JSON.
 - **`useCall`'s `run` must keep its identity** (module scope or `useCallback`): it aborts the call and runs again when
   `run` changes.
+- **The home page and the revert tab share the same refresh rules.** `useLast` keeps the last successful answer on
+  screen during a read or a failure. `useRefresh` starts the delay when a read ends and pauses the timer while the
+  page is hidden. An overdue read starts when the page becomes visible.
 
 ## Signing in
 

@@ -16,7 +16,6 @@ import (
 
 var (
 	ErrNoRevert   = errors.New("no such revert")
-	ErrNotWaiting = errors.New("the revert waits no more")
 	ErrNotRunning = errors.New("the revert does not run")
 )
 
@@ -82,24 +81,6 @@ func Asked(id ID, caller ledger.Caller, dryRun bool, by Operator, at time.Time) 
 	return Revert{id: id, caller: caller, dryRun: dryRun, by: by, state: Waiting, askedAt: at, changedAt: at}
 }
 
-// Taken is the revert as the runner takes it: running, unless it ran already, when the server that ran it died.
-func (r Revert) Taken(at time.Time) (Revert, error) {
-	switch r.state {
-	case Waiting:
-		r.state, r.changedAt = Running, at
-		return r, nil
-	case Running:
-		r.state, r.changedAt = Stopped, at
-		return r, nil
-	case Done, Failed, Stopped:
-	}
-	return r, fmt.Errorf("%w: %s is %s", ErrNotWaiting, r.id, r.state)
-}
-
-func (r Revert) Running() bool {
-	return r.state == Running
-}
-
 func (r Revert) Done(counts Counts, at time.Time) (Revert, error) {
 	return r.ended(Done, counts, at)
 }
@@ -109,7 +90,7 @@ func (r Revert) Failed(counts Counts, at time.Time) (Revert, error) {
 	return r.ended(Failed, counts, at)
 }
 
-// Interrupted is a revert the server stopped as it ran: it waits again, to run from the start at the next boot.
+// Interrupted returns a job to the queue after shutdown or a map change.
 func (r Revert) Interrupted(at time.Time) (Revert, error) {
 	return r.ended(Waiting, Counts{}, at)
 }

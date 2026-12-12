@@ -1,3 +1,4 @@
+import {absent} from "./clientTransport.ts"
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ScoringService} from "../gen/grpc/scoring/v1/scoring_connect.ts"
 import {
@@ -109,10 +110,6 @@ export class ConnectStandingsBackend implements StandingsBackend {
             throw e
         }
     }
-}
-
-function absent(e: unknown): boolean {
-    return e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.NotFound)
 }
 
 function standingOf(standing: StandingPb): Standing {

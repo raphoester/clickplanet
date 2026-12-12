@@ -30,7 +30,8 @@ func (l legacy) move(m *Match, seat int, random *rand.Rand) (move, bool) {
 			return move{kind: bombMove, tile: tile}, true
 		}
 	}
-	neutral, enemy := m.frontier(m.nations[nation].Owner())
+	front := m.frontier(m.nations[nation].Owner())
+	neutral, enemy := front.reach[:len(front.reach)-len(front.enemy)], front.enemy
 	if held.Viruses > 0 {
 		if tile, ok := l.virus(m, nation, append(slices.Clone(neutral), enemy...), random); ok {
 			return move{kind: virusMove, tile: tile}, true
@@ -61,7 +62,7 @@ func (l legacy) loot(m *Match, neutral, enemy []ground.Tile, random *rand.Rand) 
 	}
 	var boxed []ground.Tile
 	for _, tile := range append(slices.Clone(neutral), enemy...) {
-		if m.boxes[tile-1] {
+		if m.boxes.at(tile) {
 			boxed = append(boxed, tile)
 		}
 	}

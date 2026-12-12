@@ -1,3 +1,4 @@
+import {pause} from "./pause.ts"
 import {Code, ConnectError, Interceptor} from "@connectrpc/connect";
 import {outcomeOf} from "./connection.ts";
 
@@ -71,20 +72,6 @@ function timedOut(e: unknown): boolean {
     return e instanceof ConnectError && e.code === Code.DeadlineExceeded
 }
 
-function pause(ms: number, signal?: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const stop = () => {
-            clearTimeout(timer)
-            reject(signal?.reason)
-        }
-        const timer = setTimeout(() => {
-            signal?.removeEventListener("abort", stop)
-            resolve()
-        }, ms)
-        signal?.addEventListener("abort", stop, {once: true})
-    })
-}
-
 const INITIAL_RECONNECT_DELAY_MS = 500
 const MAX_RECONNECT_DELAY_MS = 30_000
 
@@ -137,84 +124,74 @@ export function openStream<T>(
     what: string,
     {onResumed, wakeups = pageWakeups, stopsOn, onStopped, reopenOnWake = false, silenceLimitMs = SILENCE_LIMIT_MS}: StreamOptions = {},
 ): () => void {
-    let controller: AbortController | undefined
-    let retryTimer: ReturnType<typeof setTimeout> | undefined
-    let silenceTimer: ReturnType<typeof setTimeout> | undefined
+    // One timer belongs to the subscription. It watches a live attempt, or schedules the next one.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let active: AbortController | undefined
     let retryDelayMs = INITIAL_RECONNECT_DELAY_MS
     let heardAt = Date.now()
     let wasLive = false
     let stopped = false
-    let spoke = false
 
-    const scheduleReconnect = () => {
-        if (stopped || retryTimer !== undefined) return
-        retryTimer = setTimeout(() => {
-            retryTimer = undefined
-            void connect()
-        }, retryDelayMs)
-        retryDelayMs = Math.min(retryDelayMs * 2, MAX_RECONNECT_DELAY_MS)
-    }
-
-    const silentFor = () => Date.now() - heardAt
-    const silenceLimit = () => spoke ? silenceLimitMs : SILENCE_LIMIT_MS
-
-    const watchSilence = () => {
-        if (silenceTimer !== undefined) clearTimeout(silenceTimer)
-        silenceTimer = setTimeout(() => {
-            silenceTimer = undefined
-            if (controller === undefined) return
-            if (silentFor() >= silenceLimit()) {
-                reopen()
-            } else {
-                watchSilence()
-            }
-        }, silenceLimit() - silentFor())
-    }
-
-    const reopen = () => {
+    function stop() {
         if (stopped) return
+        stopped = true
+        stopWaking()
+        clearTimeout(timer)
+        active?.abort()
+        active = undefined
+    }
 
-        if (retryTimer !== undefined) clearTimeout(retryTimer)
-        retryTimer = undefined
+    function reopen() {
+        if (stopped) return
         retryDelayMs = INITIAL_RECONNECT_DELAY_MS
-
-        const stale = controller
-        controller = undefined
-        stale?.abort()
-
+        active?.abort()
         void connect()
     }
 
-    const connect = async () => {
+    async function connect() {
         if (stopped) return
-
+        clearTimeout(timer)
         const attempt = new AbortController()
-        controller = attempt
+        active = attempt
         heardAt = Date.now()
-        spoke = false
-        watchSilence()
-
         let first = true
+
+        // Busy streams update only a timestamp per message. Recheck the deadline when the timer fires.
+        function checkSilence() {
+            if (attempt.signal.aborted) return
+            const limit = first ? SILENCE_LIMIT_MS : silenceLimitMs
+            const remaining = limit - (Date.now() - heardAt)
+            if (remaining <= 0) reopen()
+            else timer = setTimeout(checkSilence, remaining)
+        }
+        timer = setTimeout(checkSilence, SILENCE_LIMIT_MS)
+
         try {
             for await (const message of open(attempt.signal)) {
+                // Aborting a fetch need not discard messages already buffered by its iterator.
+                if (attempt.signal.aborted) return
                 heardAt = Date.now()
-                retryDelayMs = INITIAL_RECONNECT_DELAY_MS
                 if (first) {
                     first = false
-                    spoke = true
-                    if (silenceLimitMs !== SILENCE_LIMIT_MS) watchSilence()
+                    retryDelayMs = INITIAL_RECONNECT_DELAY_MS
+                    if (silenceLimitMs !== SILENCE_LIMIT_MS) {
+                        clearTimeout(timer)
+                        timer = setTimeout(checkSilence, silenceLimitMs)
+                    }
                     if (wasLive) onResumed?.()
+                    if (attempt.signal.aborted) return
                     wasLive = true
                 }
-                // Every reconnect sends the same message again: a reconnect would loop on it.
+                // A reconnect sends the same message again and would loop on a handler error.
                 try {
                     onMessage(message)
                 } catch (e) {
                     console.error(`${what} message dropped`, e)
                 }
+                if (attempt.signal.aborted) return
             }
         } catch (e) {
-            if (stopped || attempt.signal.aborted) return
+            if (attempt.signal.aborted) return
             if (stopsOn?.(e)) {
                 stop()
                 onStopped?.()
@@ -222,30 +199,21 @@ export function openStream<T>(
             }
             console.error(`${what} stream failed`, e)
         } finally {
-            // connect-es drops return() from a stream's iterator: leaving the loop leaves the fetch open.
+            // connect-es drops return() from an iterator. Abort even on a clean end to release the fetch.
             attempt.abort()
         }
 
-        if (controller !== attempt) return
-        controller = undefined
-        scheduleReconnect()
+        if (active !== attempt) return
+        active = undefined
+        clearTimeout(timer)
+        timer = setTimeout(connect, retryDelayMs)
+        retryDelayMs = Math.min(retryDelayMs * 2, MAX_RECONNECT_DELAY_MS)
     }
 
     const stopWaking = wakeups(() => {
-        if (stopped) return
-        if (retryTimer !== undefined || silentFor() >= (reopenOnWake ? WAKE_QUIET_MS : SILENCE_LIMIT_MS)) reopen()
+        if (timer === undefined) return // A wake during registration precedes the initial connect.
+        if (!active || Date.now() - heardAt >= (reopenOnWake ? WAKE_QUIET_MS : SILENCE_LIMIT_MS)) reopen()
     })
-
-    const stop = () => {
-        stopped = true
-        stopWaking()
-        if (retryTimer !== undefined) clearTimeout(retryTimer)
-        if (silenceTimer !== undefined) clearTimeout(silenceTimer)
-        controller?.abort()
-        controller = undefined
-    }
-
     void connect()
-
     return stop
 }

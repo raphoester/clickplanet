@@ -388,7 +388,7 @@ type loot struct {
 func (l loot) worth(s *sight, mv *move) int {
 	worth := 0
 	for _, tile := range mv.takes {
-		if s.m.boxes[tile-1] {
+		if s.boxes[tile-1] == 1 {
 			worth += l.box
 		}
 	}

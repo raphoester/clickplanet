@@ -1,5 +1,4 @@
-import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
-import {createConnectTransport} from "@connectrpc/connect-web"
+import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {v4 as generateUUID} from "uuid"
 import {BoxService} from "../gen/grpc/boxes/v1/boxes_connect.ts"
 import {BoxEvent} from "../gen/grpc/boxes/v1/boxes_pb.ts"
@@ -8,20 +7,10 @@ import {BoxCatcher, BoxOffer, GrantSource, SessionSource} from "./backend.ts"
 import {now as budgetNow} from "./clickBudget.ts"
 import {asBonusError} from "./planetBackend.ts"
 import {NoSession, SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
+import {NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
 
 // A box's reward is a grant planet tells a moment after the catch; past this, none comes.
 export const BOX_REWARD_WAIT_MS = 2500
-
-export function newBoxServiceClient(config: Config): PromiseClient<typeof BoxService> {
-    return createPromiseClient(BoxService, createConnectTransport({
-        baseUrl: config.baseUrl,
-        interceptors: config.interceptors,
-        useBinaryFormat: true,
-        useHttpGet: true,
-        defaultTimeoutMs: config.timeoutMs ?? 5000,
-    }))
-}
 
 export function boxOf(event: BoxEvent, at = budgetNow(), wallClock = Date.now()): BoxOffer | undefined {
     if (event.event.case !== "boxOffered") return undefined

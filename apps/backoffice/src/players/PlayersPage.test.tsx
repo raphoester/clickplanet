@@ -2,9 +2,9 @@
 import {textBody} from "../chat/said.ts"
 import {Timestamp} from "@bufbuild/protobuf"
 import {Code} from "@connectrpc/connect"
-import {cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react"
 import {StrictMode, useState} from "react"
-import {afterEach, describe, expect, it} from "vitest"
+import {afterEach, describe, expect, it, onTestFinished, vi} from "vitest"
 import {AROUND} from "../chat/theirConversations.ts"
 import {timeOf} from "../components/time.ts"
 import {ACCOUNT, AT, FakeAdmin} from "../fakeAdmin.ts"
@@ -18,6 +18,7 @@ import {AdminGetProgressResponse} from "../gen/grpc/progression/v1/admin_pb.ts"
 import {CountryTiles, Stats} from "../gen/grpc/progression/v1/progression_pb.ts"
 import {Opened} from "../navigation.ts"
 import {ALERTS_OFF, ANTIBOT_OFF, NO_USERNAME, NOT_ENFORCED} from "./actions.ts"
+import {REVERT_READ_MS} from "./useReverts.ts"
 import {PlayersPage} from "./PlayersPage.tsx"
 import {NO_PROFILE} from "./ProfilePanel.tsx"
 
@@ -37,6 +38,12 @@ function said(n: number, accountId = ACCOUNT, authorName = "BraveFox42") {
 
 function tool(name: string) {
     fireEvent.click(screen.getByRole("tab", {name}))
+}
+
+function controlPolling() {
+    vi.useFakeTimers({toFake: ["Date", "setTimeout", "clearTimeout"]})
+    onTestFinished(() => { vi.useRealTimers() })
+    return (ms = REVERT_READ_MS) => act(() => vi.advanceTimersByTimeAsync(ms))
 }
 
 function confirm(label: string, yes: string) {
@@ -422,17 +429,23 @@ describe("one player", () => {
         render(<Page admin={admin} first={account}/>)
 
         tool("Revert")
+        await screen.findByText("No revert yet.")
         const revert = () => screen.getByRole("button", {name: "Revert"}) as HTMLButtonElement
         expect(revert().disabled).toBe(true)
 
         fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
         expect(await screen.findByText(/took 900 tiles this season and still holds 120\. Only those change, with the 40 shields it struck\./)).toBeTruthy()
 
+        const release = admin.hold("revertPlayer")
         fireEvent.click(revert())
         expect(screen.getByText("Give back the 120 tiles BraveFox42 holds?")).toBeTruthy()
         fireEvent.click(screen.getByRole("button", {name: "Yes, revert"}))
+        expect(screen.getByRole("button", {name: "Dry run again"})).toHaveProperty("disabled", true)
+        release()
 
         expect(await screen.findByText(/^Restored 118 of 120 tiles held\. The rest were retaken/)).toBeTruthy()
+        expect(revert().disabled).toBe(true)
+        expect(admin.askedFor("getReverts")).toHaveLength(3)
         expect(admin.askedFor("revertPlayer")).toEqual([
             {accountId: ACCOUNT, dryRun: true},
             {accountId: ACCOUNT, dryRun: false},
@@ -444,33 +457,93 @@ describe("one player", () => {
         ]))
     })
 
-    it("reads a running dry run again until it ends, under StrictMode as main.tsx renders", async () => {
-        const admin = new FakeAdmin()
-        admin.revertEnd = RevertState.RUNNING
-        render(<StrictMode><Page admin={admin} first={account}/></StrictMode>)
-
-        tool("Revert")
-        fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
-        expect(await screen.findByText("Reads the season's ledger, a minute or more…")).toBeTruthy()
-
-        admin.reverts[0].state = RevertState.DONE
-        expect(await screen.findByText(/took 900 tiles this season and still holds 120\./, {}, {timeout: 3_000})).toBeTruthy()
-    })
-
-    it("says a revert waits its turn, and an address's dry run counts its last 72 hours", async () => {
+    it("shares one live history between progress and counts, even under StrictMode", async () => {
+        const tick = controlPolling()
         const admin = new FakeAdmin()
         admin.revertEnd = RevertState.WAITING
-        render(<Page admin={admin} first={address}/>)
+        render(<StrictMode><Page admin={admin} first={address}/></StrictMode>)
 
         tool("Revert")
-        expect(await screen.findByText("No revert yet.")).toBeTruthy()
+        await tick(0)
+        const before = admin.askedFor("getReverts").length
         fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
+        await tick(0)
+        expect(screen.getByText("Waits its turn…")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Dry run"})).toHaveProperty("disabled", true)
+        expect(screen.getByText("Dry run · Waits its turn")).toBeTruthy()
 
-        expect(await screen.findByText("Waits its turn…")).toBeTruthy()
-        expect((screen.getByRole("button", {name: "Dry run"}) as HTMLButtonElement).disabled).toBe(true)
+        admin.reverts[0].state = RevertState.RUNNING
+        await tick()
+        expect(screen.getByText("Reads the season's ledger…")).toBeTruthy()
         admin.reverts[0].state = RevertState.DONE
-        expect(await screen.findByText(/took 900 tiles in the last 72 hours and still holds 120/, {}, {timeout: 3000})).toBeTruthy()
-        expect(screen.queryByText("Waits its turn…")).toBeNull()
+        await tick()
+        expect(screen.getByText(/took 900 tiles in the last 72 hours and still holds 120/)).toBeTruthy()
+        expect(screen.getByText("Dry run · Done")).toBeTruthy()
+        await tick(5 * REVERT_READ_MS)
+        expect(admin.askedFor("getReverts")).toHaveLength(before + 3)
+    })
+
+    it("retries a failed status read without submitting another request", async () => {
+        const tick = controlPolling()
+        const admin = new FakeAdmin()
+        render(<Page admin={admin} first={account}/>)
+        tool("Revert")
+        await tick(0)
+
+        vi.spyOn(admin, "getReverts").mockRejectedValueOnce(new Error("network down"))
+        fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
+        await tick(0)
+        expect(screen.getByText("network down")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Dry run"})).toHaveProperty("disabled", true)
+
+        await tick()
+        expect(screen.getByText(/still holds 120/)).toBeTruthy()
+        expect(admin.askedFor("revertPlayer")).toHaveLength(1)
+    })
+
+    it("checks history after losing a submission reply and retires the dry run", async () => {
+        const admin = new FakeAdmin()
+        render(<Page admin={admin} first={account}/>)
+        tool("Revert")
+        await screen.findByText("No revert yet.")
+        fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
+        await screen.findByText(/still holds 120/)
+
+        admin.refuse("revertPlayer", Code.DeadlineExceeded)
+        confirm("Revert", "Yes, revert")
+
+        expect(await screen.findByText(/it may have done part/i)).toBeTruthy()
+        expect(await screen.findByText("Revert · Done")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Revert"})).toHaveProperty("disabled", true)
+        expect(admin.askedFor("revertPlayer")).toHaveLength(2)
+    })
+
+    it("resumes a pending history on reopen without reusing its dry run or overlapping slow reads", async () => {
+        const tick = controlPolling()
+        const admin = new FakeAdmin()
+        admin.revertEnd = RevertState.RUNNING
+        render(<Page admin={admin} first={account}/>)
+        tool("Revert")
+        await tick(0)
+        fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
+        await tick(0)
+        tool("Ban")
+        await tick(3 * REVERT_READ_MS)
+        expect(admin.askedFor("getReverts")).toHaveLength(2)
+
+        tool("Revert")
+        await tick(0)
+        expect(screen.getByRole("button", {name: "Dry run"})).toHaveProperty("disabled", true)
+        const release = admin.hold("getReverts")
+        admin.reverts[0].state = RevertState.DONE
+        await tick()
+        await tick(3 * REVERT_READ_MS)
+        expect(admin.askedFor("getReverts")).toHaveLength(4)
+        expect(screen.getByText(/Dry run · Reads the season/)).toBeTruthy()
+        release()
+        await tick(0)
+        expect(screen.getByText("Dry run · Done")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Revert"})).toHaveProperty("disabled", true)
     })
 
     it("shows an account's coins, its purchases and what each kept", async () => {

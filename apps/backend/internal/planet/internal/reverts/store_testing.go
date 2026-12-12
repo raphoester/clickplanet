@@ -32,36 +32,26 @@ func (m *MemoryStore) Add(_ context.Context, revert Revert) error {
 	return nil
 }
 
-func (m *MemoryStore) Change(_ context.Context, id ID, change func(Revert) (Revert, error)) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	before, ok := m.rows[id]
-	if !ok {
-		return ErrNoRevert
-	}
-	revert, err := before.Restore()
-	if err != nil {
-		return err
-	}
-	revert, err = change(revert)
-	if err != nil {
-		return err
-	}
-	after := revert.TakeSnapshot()
-	before.State, before.ChangedAt, before.Counts = after.State, after.ChangedAt, after.Counts
-	m.rows[id] = before
-	return nil
+func (m *MemoryStore) StopRunning(_ context.Context, at time.Time) (Revert, bool, error) {
+	return m.transition(Running, Stopped, at)
 }
 
-func (m *MemoryStore) Next(context.Context) (ID, bool, error) {
+func (m *MemoryStore) ReleaseClaim(_ context.Context, at time.Time) (Revert, bool, error) {
+	return m.transition(Running, Waiting, at)
+}
+
+func (m *MemoryStore) Claim(_ context.Context, at time.Time) (Revert, bool, error) {
+	return m.transition(Waiting, Running, at)
+}
+
+func (m *MemoryStore) transition(from, to State, at time.Time) (Revert, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	var next Snapshot
 	found := false
 	for _, row := range m.rows {
-		if row.State != Waiting && row.State != Running {
+		if row.State != from {
 			continue
 		}
 		if !found || row.AskedAt.Before(next.AskedAt) ||
@@ -69,7 +59,38 @@ func (m *MemoryStore) Next(context.Context) (ID, bool, error) {
 			next, found = row, true
 		}
 	}
-	return next.ID, found, nil
+	if !found {
+		return Revert{}, false, nil
+	}
+	next.State, next.ChangedAt = to, at
+	m.rows[next.ID] = next
+	revert, err := next.Restore()
+	return revert, true, err
+}
+
+func (m *MemoryStore) Finish(_ context.Context, result Revert) (Revert, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	after := result.TakeSnapshot()
+	row, ok := m.rows[after.ID]
+	if !ok {
+		return Revert{}, ErrNoRevert
+	}
+	if row.State != Running && (row.State != after.State || row.Counts != after.Counts || !row.ChangedAt.Equal(after.ChangedAt)) {
+		return Revert{}, ErrNotRunning
+	}
+	row.State, row.ChangedAt, row.Counts = after.State, after.ChangedAt, after.Counts
+	m.rows[row.ID] = row
+	return row.Restore()
+}
+
+func (m *MemoryStore) Get(_ context.Context, id ID) (Revert, error) {
+	row := m.Kept(id)
+	if row.State == "" {
+		return Revert{}, ErrNoRevert
+	}
+	return row.Restore()
 }
 
 func (m *MemoryStore) Forget(_ context.Context, account AccountID) error {

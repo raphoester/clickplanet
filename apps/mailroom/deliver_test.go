@@ -1,11 +1,12 @@
 package main
 
 import (
-	"bytes"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +21,9 @@ type mail struct {
 
 func (m *mail) To() string { return "support+1@clickplanet.lol" }
 
-func (m *mail) Raw() io.ReadCloser { return io.NopCloser(bytes.NewBufferString(m.raw)) }
+func (m *mail) Raw() io.ReadCloser { return io.NopCloser(strings.NewReader(m.raw)) }
+
+func (m *mail) RawSize() int { return len(m.raw) }
 
 func (m *mail) SetReject(reason string) error {
 	m.rejected = append(m.rejected, reason)
@@ -66,6 +69,7 @@ func TestTheRawMailAndItsRecipientArePostedWithTheSecret(t *testing.T) {
 	assert.Equal(t, "Bearer the-secret", seen.Header.Get("Authorization"))
 	assert.Equal(t, "message/rfc822", seen.Header.Get("Content-Type"))
 	assert.Equal(t, "support+1@clickplanet.lol", seen.Header.Get("X-Envelope-To"))
+	assert.Equal(t, int64(len(sent.raw)), seen.ContentLength)
 	assert.Equal(t, "Message-ID: <1@x>\r\n\r\nHi", string(body))
 	assert.Empty(t, sent.rejected)
 	assert.Empty(t, sent.forwarded)
@@ -121,4 +125,34 @@ func TestAMailTheBackendFindsTooLargeIsRejectedForGood(t *testing.T) {
 
 	assert.Equal(t, []string{"This mail is too large."}, sent.rejected)
 	assert.Empty(t, sent.forwarded)
+}
+
+type streamingMail struct {
+	mail
+	body io.ReadCloser
+}
+
+func (m *streamingMail) Raw() io.ReadCloser { return m.body }
+
+type transport func(*http.Request) (*http.Response, error)
+
+func (f transport) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
+func TestTheTransportReadsTheOriginalStreamAndAReadFailureIsTemporary(t *testing.T) {
+	sent := &streamingMail{mail: mail{raw: "Hi"}, body: io.NopCloser(iotest.ErrReader(assert.AnError))}
+	called := false
+	client := &http.Client{Transport: transport(func(req *http.Request) (*http.Response, error) {
+		called = true
+		defer req.Body.Close()
+		assert.Equal(t, sent.body, req.Body)
+		_, err := io.Copy(io.Discard, req.Body)
+		return nil, err
+	})}
+
+	err := (Backend{URL: "https://api.test", HTTP: client}).Deliver(t.Context(), sent)
+
+	require.ErrorIs(t, err, assert.AnError)
+	assert.True(t, called)
+	assert.Empty(t, sent.forwarded)
+	assert.Empty(t, sent.rejected)
 }

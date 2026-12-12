@@ -21,8 +21,16 @@ type Audited struct {
 var _ run_revert_usecase.Executor = (*Audited)(nil)
 
 func (a *Audited) Execute(ctx context.Context) (reverts.Revert, bool, error) {
+	return a.audit(ctx, a.inner.Execute)
+}
+
+func (a *Audited) Drain(ctx context.Context) (reverts.Revert, bool, error) {
+	return a.audit(ctx, a.inner.Drain)
+}
+
+func (a *Audited) audit(ctx context.Context, run func(context.Context) (reverts.Revert, bool, error)) (reverts.Revert, bool, error) {
 	started := time.Now()
-	revert, ran, err := a.inner.Execute(ctx)
+	revert, ran, err := run(ctx)
 	if !ran {
 		if err != nil {
 			a.logger.Error("failed to take the next admin player revert", slog.Any("error", err))

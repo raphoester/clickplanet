@@ -97,9 +97,9 @@ one, never both.
 - **`Tally` counts acts**: a click with a spread that took a neighbour is two takes, a strike or a shield is none, and a
   bomb is one take that holds nothing.
 - **Memory is bounded twice; postgres is not**: 72 hours (`ledger.retention`) and 4M takes (`ledgerStorage.maxTakes`),
-  the oldest dropped first, with one "the ledger is full" log. The tools here read memory alone. A record never changes
-  once written, so a replay reads without the lock: a `TopPlayers` over 4M takes takes about a second and never blocks a
-  click.
+  the oldest dropped first, with one "the ledger is full" log. `FindPlayers` and `TopPlayers` read memory alone. A record
+  never changes once written, so a replay reads without the lock. A `TopPlayers` over 4M takes takes about a second and
+  never blocks a click.
 
 ### The tools
 
@@ -128,8 +128,16 @@ one, never both.
     current one.
   - **It runs in the background, one at a time, and waits while an arena plays**: the call answers with an id at once,
     and `GetReverts` says how it ended (see [A revert runs in the background](revert-erasure.md#a-revert-runs-in-the-background-and-is-kept)).
-  - **An interrupted revert forgets nothing and runs again**; a finished one forgets the caller's takes, so a second run
-    gives back nothing more.
+  - **A reset, arena or board switch interrupts a revert**. Each batch and the final act of forgetting check the epoch
+    under the same lock that protects map changes. The worker retries from the new map, keeping tiles already returned.
+  - **The worker flushes the ledger before reading it** to include the latest takes. A real revert becomes `done`
+    only after both the restored tiles and the ledger's forgotten marks have been flushed. This also keeps a second
+    revert from bringing back paint the first erased. Once the final epoch check passes, a map switch saves the
+    outgoing map itself. The worker can finish persistence without blocking the switch.
+  - **A failed flush or result write retries only persistence** before another job starts. Shutdown allows ten seconds
+    to finish pending writes or release a claim whose reply was lost. The map, ledger and result use separate
+    transactions. A crash can leave partial effects, so at startup the single worker marks any job left running
+    as `stopped`, even when an arena is open.
 - **`UnbanPlayer` lifts the latest ban and forgets its offence**, so the next ban takes the step the lifted one took. **A
   ban that already ended is lifted too**: otherwise a false positive's ended ban kept its offence, one flag away from a
   week. **One call forgets one offence**: an older one still counts, since a scope may be shared. It lifts only the key

@@ -12,6 +12,8 @@ type Hold = {look: TileLook, at: number, owner?: number, shields: number}
 
 type Change = {version: number, tiles: Map<number, Hold>}
 
+const NO_LOOKS: ReadonlyMap<number, TileLook> = new Map()
+
 // ClickPlanet's change that waits for its animation: a tile shows what it showed until then, or until a later change.
 export class HeldChanges {
     private changes: Change[] = []
@@ -45,7 +47,8 @@ export class HeldChanges {
         this.changes = []
     }
 
-    looks(): Map<number, TileLook> {
+    looks(): ReadonlyMap<number, TileLook> {
+        if (this.changes.length === 0) return NO_LOOKS
         const looks = new Map<number, TileLook>()
         for (const change of this.changes) {
             for (const [tile, {look}] of change.tiles) looks.set(tile, look)
@@ -56,6 +59,7 @@ export class HeldChanges {
     // The tiles whose time came by seconds are let go: undefined when none was, else the ones among them that a
     // shield kept.
     land(seconds: number): number[] | undefined {
+        if (this.changes.length === 0) return undefined
         const struck: number[] = []
         let landed = false
         for (const change of this.changes) {
@@ -66,7 +70,34 @@ export class HeldChanges {
                 if (hold.owner === undefined) struck.push(tile)
             }
         }
-        this.changes = this.changes.filter((change) => change.tiles.size > 0)
+        if (this.changes.some(change => change.tiles.size === 0)) {
+            this.changes = this.changes.filter(change => change.tiles.size > 0)
+        }
         return landed ? struck : undefined
     }
+}
+
+// A normal update can display the server's immutable layers directly. While an effect holds tiles,
+// only the display gets copies. Claims take precedence over a blast on the same tile.
+export function visibleTiles(
+    truth: Truth,
+    infected: ReadonlySet<number>,
+    blasts: ReadonlyMap<number, TileLook>,
+    claims: ReadonlyMap<number, TileLook>,
+) {
+    if (!blasts.size && !claims.size) return {owners: truth.owners, shields: truth.shields, infected}
+
+    const owners = truth.owners.slice()
+    const shields = new Map(truth.shields)
+    const marked = new Set(infected)
+    for (const held of [blasts, claims]) {
+        for (const [tile, look] of held) {
+            if (tile >= 1 && tile <= owners.length) owners[tile - 1] = look.owner
+            if (look.shields > 0) shields.set(tile, look.shields)
+            else shields.delete(tile)
+            if (look.infected) marked.add(tile)
+            else marked.delete(tile)
+        }
+    }
+    return {owners, shields, infected: marked}
 }
