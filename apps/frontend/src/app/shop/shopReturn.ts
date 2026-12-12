@@ -9,6 +9,7 @@ import {useFlags} from "../flags/flagsStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useNews} from "../news/newsStore.ts"
 import {trackShop} from "./journey.ts"
+import {hasFlagIntent} from "./shopPanelStore.ts"
 import {useShop} from "./shopStore.ts"
 
 export const PAID_READ_EVERY_MS = 3_000
@@ -16,7 +17,7 @@ export const PAID_READ_FOR_MS = 120_000
 const MANUAL_READ_MS = 10_000
 const RETURN_KEY = "clickplanet-flag-checkout"
 type Tab = Pick<Storage, "getItem" | "setItem" | "removeItem"> | null
-export type ShopVisit = ShopReturn & {until: number, explicitCancel?: boolean}
+export type ShopVisit = ShopReturn & {until: number, fromAddress?: true}
 
 function tab(): Tab {
     try {
@@ -61,7 +62,7 @@ export function visitFromShop(page: URL, storage: Tab = tab()): ShopVisit | unde
         // The current trip still works when the browser refuses storage.
     }
     // A cached checkout or an in-page review also uses the cancelled recovery path. Neither is a cancellation.
-    return back && {...back, until, explicitCancel: back.route === "cancelled"}
+    return back && {...back, until, fromAddress: true}
 }
 
 // A paid flag can still be waiting for approval or delivery. On a legacy return we don't know which flag to refresh.
@@ -119,8 +120,12 @@ type Buyer = Pick<AccountStore, "state" | "subscribe">
 
 // A URL can never confirm a payment. Read only the buyer's checkout, never create another, and ignore late answers
 // after a change of account. A pending session can still be paid, even after the buyer used Stripe's Back button.
-export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, account: Buyer, storage: Tab = tab()): () => void {
+export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, account: Buyer, storage: Tab = tab(),
+                               afterSignIn = false): () => void {
     const {checkout, route, until} = back
+    // A previous checkout can still be unresolved when the player starts another flag. Reconcile it and keep
+    // its duplicate guard, but don't push the old target in front of the new draft while the map is loading.
+    const preferDraft = afterSignIn && !back.fromAddress && hasFlagIntent()
     let stopped = false
     let buyer: Me | undefined
     let restored = false
@@ -200,7 +205,7 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
         }
         if (result !== "offline") {
             const {state, target} = result
-            if (back.explicitCancel && notice === "checking" && state === "pending") {
+            if (back.fromAddress && route === "cancelled" && notice === "checking" && state === "pending") {
                 trackShop("cancel", {product: `flag.${result.plan}`})
             }
             tell(state)
@@ -209,7 +214,7 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
             // awaiting its webhook never offers a payment action.
             const resume = state === "pending" && route === "cancelled" ? {id: checkout, plan: result.plan} : undefined
             useShop.setState({awaiting: pending ? {target, state, resume} : undefined})
-            if (!manual && !restored && route === "cancelled" && (state === "pending" || state === "expired" || state === "failed")) {
+            if (!manual && !preferDraft && !restored && route === "cancelled" && (state === "pending" || state === "expired" || state === "failed")) {
                 restored = true
                 stopRestore = restore(result)
             }
@@ -255,9 +260,9 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
     return stop
 }
 
-export function useShopReturn(back: ShopVisit | undefined, shop: Shop, account: AccountStore): void {
+export function useShopReturn(back: ShopVisit | undefined, shop: Shop, account: AccountStore, afterSignIn = false): void {
     useEffect(() => {
-        let stop = back && returnFromShop(back, shop, account)
+        let stop = back && returnFromShop(back, shop, account, tab(), afterSignIn)
         const review = (checkout: string, target: CheckoutTarget) => {
             stop?.()
             useShop.setState({awaiting: {target, state: "checking"}})
@@ -279,5 +284,5 @@ export function useShopReturn(back: ShopVisit | undefined, shop: Shop, account: 
             useShop.setState({review: undefined})
             window.removeEventListener("pageshow", returned)
         }
-    }, [back, shop, account])
+    }, [back, shop, account, afterSignIn])
 }

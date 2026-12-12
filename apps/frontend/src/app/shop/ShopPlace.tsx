@@ -19,13 +19,18 @@ export default function ShopPlace({backend, afterSignIn, collection}: ShopPlaceP
     const visited = useRef(false)
 
     useEffect(() => {
-        if (visited.current || (afterSignIn && who === "nobody")) return
+        if (visited.current) {
+            if (who === "player") forgetFlagIntent()
+            return
+        }
+        if (afterSignIn && who === "nobody") return
         visited.current = true
         resumeFlagIntent(!!afterSignIn)
     }, [afterSignIn, who])
 
-    useEffect(() => useFlagForm.subscribe(({shown, step}) => {
-        if (!shown || step.kind !== "door") forgetFlagIntent()
+    useEffect(() => useFlagForm.subscribe(({shown, step, entry}) => {
+        const claiming = step.kind === "flag" && entry === "country" && useFlagSubmissions.getState().who === "guest"
+        if (!shown || (step.kind !== "door" && !claiming)) forgetFlagIntent()
         if (shown) close()
     }), [close])
 

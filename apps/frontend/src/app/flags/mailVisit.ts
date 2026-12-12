@@ -1,11 +1,15 @@
-import {useEffect} from "react"
+import {useEffect, useRef} from "react"
 import {MailLink, MailOpens, mailOpensOf, mailSourceOf} from "../../domain/mailLink.ts"
+import {trackShop} from "../shop/journey.ts"
 import {useFlagForm} from "./flagFormStore.ts"
+import {useFlagSubmissions} from "./submissionsStore.ts"
 
 // The mail this tab's visit came from: the shop counts the checkouts opened after it, by its source.
 export const MAIL_KEY = "clickplanet-mail"
 // What the link opens, kept through a sign-in that leaves the page for Google's or Discord's.
 export const MAIL_OPENS_KEY = "clickplanet-mail-opens"
+const MAIL_SIGN_IN = "clickplanet-mail-sign-in"
+const LIFETIME = 15 * 60_000
 
 export type MailClicks = {
     clicked(mail: string): Promise<void>
@@ -21,6 +25,7 @@ export function visitFromMail(
         write(storage, MAIL_KEY, link.mail)
     }
     if (link?.opens) {
+        remove(storage, MAIL_SIGN_IN)
         write(storage, MAIL_OPENS_KEY, JSON.stringify(link.opens))
         return link.opens
     }
@@ -28,13 +33,36 @@ export function visitFromMail(
 }
 
 // Opens the flow on what the link opens. Once it lands on a page, or the player closes it, the link has done its work.
-export function useMailVisit(opens: MailOpens | undefined, storage: Storage | null = tabStorage()): void {
+export function useMailVisit(opens: MailOpens | undefined, storage: Storage | null = tabStorage(), afterSignIn = false): void {
+    const who = useFlagSubmissions((store) => store.who)
+    const visited = useRef(false)
+
+    // The link already carries the destination across a provider redirect. Only keep a short-lived sign-in
+    // marker for a guest. An email sign-in in this same page is counted by FlagSubmissionPlace instead.
+    useEffect(() => {
+        if (!opens || who === "nobody" || visited.current) return
+        visited.current = true
+        if (who === "guest") {
+            write(storage, MAIL_SIGN_IN, String(Date.now() + LIFETIME))
+            return
+        }
+        const until = Number(read(storage, MAIL_SIGN_IN))
+        remove(storage, MAIL_SIGN_IN)
+        const now = Date.now()
+        if (afterSignIn && until > now && until <= now + LIFETIME) trackShop("auth_return", {entry: "mail", product: "flag"})
+    }, [opens, who, storage, afterSignIn])
+
     useEffect(() => {
         if (!opens) return
         useFlagForm.getState().openMail(opens)
-        const stop = useFlagForm.subscribe(({shown, step}) => {
-            if (shown && step.kind === "door") return
+        const clear = () => {
             remove(storage, MAIL_OPENS_KEY)
+            remove(storage, MAIL_SIGN_IN)
+        }
+        if (useFlagForm.getState().step.kind !== "door") return clear()
+        const stop = useFlagForm.subscribe(({shown, step, entry}) => {
+            if (shown && step.kind === "door" && entry === "mail") return
+            clear()
             stop()
         })
         return stop

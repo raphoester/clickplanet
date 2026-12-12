@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
 import {StrictMode} from "react"
-import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, renderHook, screen} from "@testing-library/react"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {ShopReport} from "../../backends/journeyBackend.ts"
 import type {Shop} from "../../backends/shop.ts"
+import {FlagCatalog} from "../../domain/flags.ts"
 import type {Checkout} from "../../domain/shopReturn.ts"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
+import {useFlags} from "../flags/flagsStore.ts"
 import FlagSubmissionEntry from "../flags/FlagSubmissionEntry.tsx"
+import {useMailVisit, visitFromMail} from "../flags/mailVisit.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {reportShopTo} from "./journey.ts"
 import PlanOffer from "./PlanOffer.tsx"
 import ShopPlace from "./ShopPlace.tsx"
-import {openShopDoor, useShopPanel} from "./shopPanelStore.ts"
+import {makeFlag, openShopDoor, useShopPanel} from "./shopPanelStore.ts"
 import {rememberDeparture, returnFromShop, visitFromShop} from "./shopReturn.ts"
 import {useShop} from "./shopStore.ts"
 
@@ -43,12 +46,14 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     reportShopTo(undefined)
     reports.length = 0
     sightings.clear()
     sessionStorage.clear()
     useFlagForm.setState(useFlagForm.getInitialState(), true)
+    useFlags.setState(useFlags.getInitialState(), true)
     useCoins.setState(useCoins.getInitialState(), true)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
     useShop.setState(useShop.getInitialState(), true)
@@ -115,6 +120,107 @@ describe("flag journeys", () => {
         fireEvent.click(button)
         expect(reports).toMatchObject([{entry: "country", product: "flag", event: "exposure"}])
         expect(useFlagForm.getState().entry).toBe("country")
+    })
+
+    it.each(["draft", "claim"])("restores a picker %s once after provider sign-in without inventing a plan", (kind) => {
+        const code = "r-k3p9x2ma0b"
+        const picture = {url: "https://test.invalid/private.png", width: 768, height: 512, stretch: false, focusX: 0.5, focusY: 0.5}
+        if (kind === "claim") useFlags.setState({catalog: FlagCatalog.BUILT_IN.withFlags([
+            {code, name: "Bavaria", closed: true, sold: {picture, endsAt: 1, closedAt: 1}},
+        ])})
+        useFlagSubmissions.setState({who: "guest"})
+        const view = render(<><ShopPlace backend={coins}/><FlagSubmissionEntry search=" Bavaria " unmatched/></>)
+        fireEvent.click(screen.getByRole("button"))
+        view.unmount()
+        useFlagForm.setState(useFlagForm.getInitialState(), true)
+        useFlagSubmissions.setState({who: "nobody"})
+        const arrived = render(<StrictMode><ShopPlace backend={coins} afterSignIn/></StrictMode>)
+        expect(useFlagForm.getState().shown).toBe(false)
+        act(() => useFlagSubmissions.setState({who: "player", read: true}))
+        expect(useFlagForm.getState()).toMatchObject(kind === "claim"
+            ? {entry: "country", step: {kind: "flag", flag: code}}
+            : {entry: "country", step: {kind: "make"}, draft: {name: "Bavaria"}})
+        expect(useShop.getState().chosen).toBeUndefined()
+        arrived.unmount()
+        useFlagForm.getState().close()
+        render(<ShopPlace backend={coins} afterSignIn/>)
+        expect(useFlagForm.getState().shown).toBe(false)
+        expect(reports).toMatchObject([{entry: "country", product: "flag", event: "auth_return"}])
+        expect(JSON.stringify(reports)).not.toMatch(/Bavaria|k3p9x2ma0b/)
+    })
+
+    it("lets a fresh draft take precedence only over a cached checkout, while still protecting the payment", async () => {
+        const id = "04c5a650-d54f-4f84-9640-5d4fb63f91b2"
+        rememberDeparture(id)
+        useFlagSubmissions.setState({who: "guest"})
+        makeFlag("Kraków", "week", "menu")
+        useFlagForm.getState().close()
+        const old = {id: "private", name: "Other", flag: "", state: "approved" as const, submittedAt: 1, decidedAt: 2, paid: false}
+        useFlagSubmissions.setState({who: "player", read: true, submissions: [old]})
+        const buyer = {state: () => ({kind: "ready" as const, offered: [], me: {linked: ["google" as const]}}),
+            subscribe: () => () => {}}
+        const pending: Checkout = {state: "pending", target: {kind: "submission", id: old.id}, plan: "month"}
+        const back = visitFromShop(new URL("https://test.invalid/play"))!
+        expect(back.fromAddress).toBeUndefined()
+        const stop = returnFromShop(back, {myCheckout: async () => pending}, buyer, sessionStorage, true)
+        await act(async () => {})
+        expect(useFlagForm.getState().shown).toBe(false)
+        expect(useShop.getState().awaiting).toMatchObject({target: pending.target, state: "pending"})
+        render(<ShopPlace backend={coins} afterSignIn/>)
+        expect(useFlagForm.getState()).toMatchObject({entry: "menu", draft: {name: "Kraków"}})
+        expect(useShop.getState().chosen).toBe("week")
+        expect(reports).toMatchObject([{entry: "menu", event: "auth_return"}])
+        stop()
+
+        cleanup()
+        useFlagForm.getState().close()
+        useFlagSubmissions.setState({who: "guest"})
+        makeFlag("Madrid", "week", "menu")
+        useFlagForm.getState().close()
+        useFlagSubmissions.setState({who: "player"})
+        const fresh = visitFromShop(new URL(`https://test.invalid/play?shop=cancelled&checkout=${id}`))!
+        expect(fresh.fromAddress).toBe(true)
+        const finish = returnFromShop(fresh, {myCheckout: async () => pending}, buyer, sessionStorage, true)
+        await act(async () => {})
+        render(<ShopPlace backend={coins} afterSignIn={false}/>)
+        expect(useFlagForm.getState().step).toMatchObject({kind: "pay", submission: old})
+        expect(reports.map(report => report.event)).toEqual(["auth_return", "cancel"])
+        finish()
+    })
+
+    it("ignores expired pickup and mail intents even after a successful login", () => {
+        vi.useFakeTimers()
+        useFlagSubmissions.setState({who: "guest"})
+        makeFlag("Expired", undefined, "country")
+        const opens = visitFromMail({opens: {kind: "flags"}}, {clicked: vi.fn()})
+        const first = renderHook(() => useMailVisit(opens))
+        first.unmount()
+        useFlagForm.getState().close()
+        vi.advanceTimersByTime(15 * 60_000)
+        useFlagSubmissions.setState({who: "player"})
+        render(<ShopPlace backend={coins} afterSignIn/>)
+        expect(useFlagForm.getState().shown).toBe(false)
+        renderHook(() => useMailVisit(opens, sessionStorage, true))
+        expect(useFlagForm.getState().entry).toBe("mail")
+        expect(reports).toEqual([])
+    })
+
+    it("counts a mail guest's provider return once, never a second boot", () => {
+        const clicks = {clicked: vi.fn()}
+        const landing = visitFromMail({opens: {kind: "flags"}}, clicks)
+        useFlagSubmissions.setState({who: "guest"})
+        const away = renderHook(() => useMailVisit(landing))
+        away.unmount()
+        useFlagForm.getState().close()
+        useFlagSubmissions.setState({who: "nobody"})
+        const resumed = visitFromMail(undefined, clicks)
+        const view = renderHook(() => useMailVisit(resumed, sessionStorage, true), {wrapper: StrictMode})
+        expect(reports).toEqual([])
+        act(() => useFlagSubmissions.setState({who: "player"}))
+        expect(useFlagForm.getState().entry).toBe("mail")
+        view.unmount()
+        renderHook(() => useMailVisit(resumed, sessionStorage, true))
+        expect(reports).toMatchObject([{entry: "mail", product: "flag", event: "auth_return"}])
     })
 
     it("counts Pay once and a real handoff only after the request succeeds", async () => {

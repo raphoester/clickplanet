@@ -1,5 +1,6 @@
 import {create} from "zustand"
 import {isValidFlagName} from "../../domain/flagSubmissions.ts"
+import {isOpenedCode} from "../../domain/flags.ts"
 import type {Plan} from "../../domain/shop.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
@@ -33,17 +34,25 @@ const LIFETIME = 15 * 60_000
 
 // The account's normal flag form handles both an email sign-in and the new flag. Only the trip to a provider
 // needs a copy in this tab. The picture, consent and anything that could place an order stay out of it.
-export function makeFlag(name: string, plan: Plan, entry?: ShopEntry): void {
-    useShop.getState().choose(plan)
-    const typed = name.trim()
-    if (useFlagSubmissions.getState().who === "guest") {
-        try {
-            sessionStorage.setItem(INTENT, JSON.stringify({name: typed, plan, entry, until: Date.now() + LIFETIME}))
-        } catch {
-            // The form still survives signing in here by email.
-        }
+function rememberFlagIntent(intent: {name: string, plan?: Plan, entry?: ShopEntry} | {flag: string, entry: "country"}): void {
+    if (useFlagSubmissions.getState().who !== "guest") return
+    try {
+        sessionStorage.setItem(INTENT, JSON.stringify({...intent, until: Date.now() + LIFETIME}))
+    } catch {
+        // The form still survives signing in here by email.
     }
+}
+
+export function makeFlag(name: string, plan: Plan | undefined, entry?: ShopEntry): void {
+    if (plan) useShop.getState().choose(plan)
+    const typed = name.trim()
+    rememberFlagIntent({name: typed, plan, entry})
     useFlagForm.getState().open(typed, entry)
+}
+
+export function claimPickerFlag(flag: string): void {
+    rememberFlagIntent({flag, entry: "country"})
+    useFlagForm.getState().payFor(flag, false, "country")
 }
 
 export function forgetFlagIntent(): void {
@@ -54,24 +63,34 @@ export function forgetFlagIntent(): void {
     }
 }
 
-// Read once, only after a provider returned a signed-in account. Mail and payment returns have their own destinations.
-export function resumeFlagIntent(afterSignIn: boolean): void {
+function savedFlagIntent() {
     let saved: unknown
     try {
         saved = JSON.parse(sessionStorage.getItem(INTENT) ?? "null")
     } catch {
         return
-    } finally {
-        forgetFlagIntent()
     }
-    if (!afterSignIn || useFlagForm.getState().shown || !saved || typeof saved !== "object") return
-    const {name, plan, entry, until} = saved as {name?: unknown, plan?: unknown, entry?: unknown, until?: unknown}
+    if (!saved || typeof saved !== "object") return
+    const {name, plan, entry, flag, until} = saved as Record<string, unknown>
     const now = Date.now()
     if (typeof until !== "number" || until <= now || until > now + LIFETIME) return
+    if (entry === "country" && typeof flag === "string" && isOpenedCode(flag)) return {flag, entry} as const
     if (typeof name !== "string" || (name !== "" && !isValidFlagName(name))) return
+    if (entry === "country" && plan === undefined) return {name, entry} as const
     if (plan !== "week" && plan !== "month" && plan !== "year") return
-    if (useFlagSubmissions.getState().who !== "player") return
-    const origin = entry === "menu" || entry === "flag" ? entry : undefined
-    makeFlag(name, plan, origin)
-    trackShop("auth_return", {product: "flag", entry: origin})
+    return {name, plan, entry: entry === "menu" || entry === "flag" ? entry : undefined} as const
+}
+
+export function hasFlagIntent(): boolean {
+    return savedFlagIntent() !== undefined
+}
+
+// Read once, only after a provider returned a signed-in account. Mail and payment returns have their own destinations.
+export function resumeFlagIntent(afterSignIn: boolean): void {
+    const saved = savedFlagIntent()
+    forgetFlagIntent()
+    if (!afterSignIn || !saved || useFlagForm.getState().shown || useFlagSubmissions.getState().who !== "player") return
+    if (saved.flag !== undefined) claimPickerFlag(saved.flag)
+    else makeFlag(saved.name, saved.plan, saved.entry)
+    trackShop("auth_return", {product: "flag", entry: saved.entry})
 }

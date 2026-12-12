@@ -26,11 +26,13 @@ still requires a balance. The panel store remembers visibility, category and the
 
 ## Leaving for sign-in
 
-The flag form handles sign-in by email in place. If a guest leaves for a provider, the trimmed name, plan and known entry point
-are kept in this tab for at most 15 minutes. On the way back, wait for the account and open that draft once for a
-signed-in player. A mail link, payment return or already-open form takes precedence. Closing the sign-in form or
-visiting normally clears the intent. The form still works without browser storage, but a full redirect can lose the
-draft. Pictures, payment details and consents never travel through this mechanism.
+The flag form handles sign-in by email in place. For a provider redirect the tab keeps the trimmed name, chosen plan
+and known entry point for at most 15 minutes. The picker can also keep a claimable flag code instead of a name.
+On the way back, wait for the account and open the draft or claim once for a signed-in player. A mail link, explicit
+payment return or already-open form takes precedence. A checkout remembered from a previous visit is still verified
+and protected against duplicate payment while the new draft is restored. Closing sign-in or visiting normally clears
+the intent. Without browser storage a full redirect can lose the draft. Pictures, payment details and consents never
+travel through this mechanism.
 
 ## Measuring the flag flow
 
@@ -42,8 +44,9 @@ draft. Pictures, payment details and consents never travel through this mechanis
   entry in this vocabulary, so its entry is unset. A promotion is recorded where it is actually displayed.
 - A personalized preview is the first nonempty hometown edit or a visible map image while making a flag. The
   report includes no typed text, image, coordinates, target, URL, payment reference or identity-provider details.
-  A completed sign-in is recorded on an in-place transition or restoration of a valid provider draft. A return
-  that cannot be linked to such a draft stays unknown.
+  Count a completed sign-in on an in-place transition or when a provider restores a valid draft, claim or mail visit.
+  A mail link keeps its own destination and a separate 15-minute guest marker. A new link clears the marker.
+  A return that cannot be linked to one of these actions stays unknown.
 - Intent means pressing Pay with consent. Checkout means a successful handoff to Stripe, including an explicit
   resume. Use the server ledger for newly created checkouts and payments. A cancellation is a direct cancel
   return with a matching pending checkout confirmed by the server. A reload, Back, a guard review, a closed tab
