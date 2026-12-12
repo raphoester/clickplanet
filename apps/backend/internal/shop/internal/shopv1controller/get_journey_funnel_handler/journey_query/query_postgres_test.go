@@ -231,7 +231,9 @@ func TestCheckoutOutcomesAreIndependentOfChargeDateAndBrowserReports(t *testing.
 	o.Session = "cs_cosmetic"
 	require.NoError(t, collection.Bind(ctx, o.ID, o.Session, at))
 	assert.Equal(t, uint32(1), read("nameplate.aurora").GetOutcomes().GetPending())
-	require.NoError(t, collection.Apply(ctx, o, cosmetics.Result{State: cosmetics.Paid, Intent: "pi_cosmetic"}, at))
+	require.NoError(t, collection.Apply(ctx, o, cosmetics.Result{
+		State: cosmetics.Paid, Intent: "pi_cosmetic", PaidAt: at,
+	}))
 	require.NoError(t, collection.Reverse(ctx, "pi_cosmetic", now))
 	plates := read("nameplate.aurora")
 	assert.Equal(t, uint32(1), plates.GetCosmeticPayments())
