@@ -68,8 +68,10 @@ entries in position order:
 
 ## Told to the other modules
 
-- **Each event a revert forgets is told as `planet.v1.TakesForgotten`**, one fact per event, never split. Progression
-  takes them off its takes by country.
+- **The relay sends one `planet.v1.TakesForgotten` per event with credited takes.** Progression subtracts those takes
+  from the account's totals by country. Events without credited takes leave the queue without a fact.
+- **An event can lose its scope before the account revert or while it waits for delivery.** The relay reads a cleared
+  scope as empty. It still uses the original account, position and tile changes to report credited takes.
 - **The ledger is its outbox, as for `TilesTaken`**: the flush that sets `forgotten` records each newly forgotten event
   in `planet.ledger_forgotten_untold`, in the same transaction, and a relay tells and deletes them. A crash between the
   send and the delete tells them again: each fact names its event.

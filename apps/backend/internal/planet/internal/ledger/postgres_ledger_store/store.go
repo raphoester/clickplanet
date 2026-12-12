@@ -115,9 +115,11 @@ func (s *Store) SaveRelayed(ctx context.Context, position ledger.Position) error
 }
 
 func (s *Store) Untold(ctx context.Context, most int, see func(ledger.Position, ledger.Entry)) error {
+	// An account revert can reach behind the head, and the head can pass a queued event.
+	// These events still need delivery after retention clears their scopes.
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
-		SELECT events.position, events.map, events.board, events.kind, events.tile, events.scope, events.account::text,
-			events.country, events.previous, events.taken_at, events.payload
+		SELECT events.position, events.map, events.board, events.kind, events.tile, COALESCE(events.scope, ''),
+			events.account::text, events.country, events.previous, events.taken_at, events.payload
 		FROM ledger_forgotten_untold untold JOIN ledger_events events ON events.position = untold.position
 		ORDER BY untold.position
 		LIMIT $1

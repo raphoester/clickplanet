@@ -361,6 +361,34 @@ func (s *testSuite) TestEachEventAMarkForgetsWaitsToBeToldOnceInOrder() {
 	s.Equal([]inmemory_ledger_storage.Stored{takes[2]}, s.untold(), "an event forgotten already is not told again")
 }
 
+func (s *testSuite) TestForgottenEventsOutliveTheirScopes() {
+	ctx := s.T().Context()
+	old := stored(1, 1, "1.2.3.4", "fr", "de", start)
+	waiting := stored(2, 2, "5.6.7.8", "es", "it", start.Add(time.Hour))
+	recent := stored(3, 3, "9.9.9.9", "fr", "es", start.Add(4*24*time.Hour))
+	old.Entry.Account, recent.Entry.Account = guest, guest
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, nil, old, waiting, recent)))
+
+	// One scope expires before the account revert, another while its event waits for delivery.
+	s.Require().NoError(s.store.Save(ctx, changes(4, 2, map[ledger.Caller]ledger.Span{{Scope: waiting.Entry.Scope}: {Before: 3}})))
+	s.Require().NoError(s.store.Save(ctx, changes(4, 3, map[ledger.Caller]ledger.Span{{Account: guest}: {Before: 4}})))
+
+	old.Entry.Scope, waiting.Entry.Scope = "", ""
+	s.Equal([]inmemory_ledger_storage.Stored{old, waiting, recent}, s.untold())
+	s.Require().NoError(s.store.Told(ctx, []ledger.Position{old.Position, waiting.Position}))
+	s.Equal([]inmemory_ledger_storage.Stored{recent}, s.untold())
+}
+
+func (s *testSuite) TestLoadingALiveEventStillRequiresItsScope() {
+	ctx := s.T().Context()
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, nil, stored(1, 1, "1.2.3.4", "fr", "de", start))))
+	_, err := s.db.On(ctx).ExecContext(ctx, `UPDATE ledger_events SET scope = NULL WHERE position = 1`)
+	s.Require().NoError(err)
+
+	_, err = s.store.Load(ctx, func(inmemory_ledger_storage.Stored) { s.Fail("loaded a live event without its scope") })
+	s.Require().ErrorContains(err, "scope")
+}
+
 func (s *testSuite) TestEachEventComesBackWithItsMapAndItsBoard() {
 	ctx := context.Background()
 	inArena := stored(1, 4, "1.2.3.4", "de", "", start)
