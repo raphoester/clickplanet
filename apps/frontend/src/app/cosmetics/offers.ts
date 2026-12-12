@@ -9,8 +9,10 @@ export function offerOf({productId, liveMode, amount, currency, season, endsAt, 
 
 export function available(offer: CosmeticOffer): boolean {
     const now = Date.now()
+    // An older server may still sell three Poland pieces. Only receipts can collapse two into one.
+    const projected = offerOf(offer)
     return (offer.startsAt === undefined || offer.startsAt <= now) && (offer.endsAt === undefined || now < offer.endsAt)
-        && supported(offerOf(offer))
+        && projected.itemIds.length === offer.items.length && supported(projected)
 }
 
 // Pending is the only order which may still have its original Stripe page. Processing is never resumable.

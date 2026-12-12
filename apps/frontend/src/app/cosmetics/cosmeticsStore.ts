@@ -14,6 +14,7 @@ import {
     watchCosmeticOrder,
 } from "./cosmeticReturn.ts"
 import {canonicalFrameId} from "./frameItems.ts"
+import {available} from "./offers.ts"
 import {useWorn} from "./wornStore.ts"
 
 type Account = Pick<AccountStore, "state" | "subscribe" | "load">
@@ -348,7 +349,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             const offer = offers.find(value => value.productId === productId)
             const previous = order?.offer.productId === productId ? order : pendingOrders.find(o => o.offer.productId === productId)
             if (checks.some(check => check.order?.offer.productId === productId || check.orderId === previous?.orderId)) return
-            if (!offer || !sameCosmeticQuote(offer, quote)
+            if (!offer || !available(offer) || !sameCosmeticQuote(offer, quote)
                 || previous && outstanding(previous) && !sameCosmeticOffer(offer, previous.offer)) {
                 return set({error: "unavailable"})
             }
