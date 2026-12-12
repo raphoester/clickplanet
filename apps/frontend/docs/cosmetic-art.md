@@ -32,6 +32,41 @@ Unknown designs leave the identity intact. A missing pin or unsupported reaction
 - The supporter stamp has no ribbons, laurels, scroll or crown. Keep earned titles and official roles separate.
   Resolve ownership, the worn design and any season date before rendering the art.
 
+## Adding a country set
+
+Use the existing collection, checkout, inventory and player surfaces. The Poland set is a working example.
+
+1. Pick a stable two-letter lowercase country code. Keep product and item ids distinct and never reassign a
+   published item or its slot. The [server catalog](../../backend/docs/cosmetics.md) uses `emote_pack` for the
+   client’s `emotes` slot. Use a unique test price reference. For a local sample follow
+   [fakeCosmetics.ts](../src/backends/fakeCosmetics.ts), where amounts are in minor units.
+
+   ```ts
+   {
+       productId: "pack.pl", country: "pl", amount: 499, currency: "eur",
+       items: [
+           {itemId: "nameplate.pl", slot: "nameplate"},
+           {itemId: "frame.pl", slot: "frame"},
+           {itemId: "emotes.pl", slot: "emotes"},
+       ],
+   }
+   ```
+
+2. In [art](../src/app/cosmetics/art), add a finish to `Enamel.css` using game colour tokens. Give the set
+   an original silhouette in `Plumage.tsx`, a crest and compact tip in `NameplateArt.tsx`, a matching frame end
+   in `ProfileArt.tsx` and a character in `EmoteArt.tsx`. Reuse the material, pose and motion helpers.
+3. Register localized set and piece names in [catalog.ts](../src/app/cosmetics/collection/catalog.ts).
+   Check that `knownItem` accepts only pieces, `useWornIdentity` accepts the frame and the display case pairs
+   pieces from the same offer. Verify country discovery, each individual preview and the owned view after sale.
+4. In [emotes.ts](../src/app/chat/emotes.ts) register four unique, stable plain-text messages in reaction order.
+   Include them in `emoteByText`, the chat picker and the display case. Keep message text readable in moderation,
+   quotes and older clients. Localize the accessible labels separately.
+5. Add the product to `ShopProduct`, `journeyProduct`, the server’s
+   [product allowlist](../../backend/internal/shop/internal/journeys/journeys.go) and the
+   [backoffice filter](../../backoffice/src/shop/ShopFunnel.tsx). Report the set id for a purchase.
+6. Extend the art fixture and run the art, collection, worn identity, chat, journey and server catalog tests.
+   Verify all four emotes with and without the pack equipped, and test refund removal of every piece.
+
 ## Local review
 
 From `apps/frontend`, run the following to write an offline sheet with the actual components and styles.
