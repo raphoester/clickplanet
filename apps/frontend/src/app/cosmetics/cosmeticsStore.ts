@@ -17,6 +17,7 @@ export type CosmeticsStore = CosmeticCollection & {
     catalog: Read
     collection: Read | "guest"
     selectedProductId?: string
+    selectedItemId?: string
     // A one-shot request to open the collection after sign-in or a return. The UI acknowledges it with consumeEntry.
     entry?: CosmeticVisit
     orderId?: string
@@ -26,12 +27,12 @@ export type CosmeticsStore = CosmeticCollection & {
     busy?: "purchase" | "equip"
     error?: CosmeticFailure
 
-    select: (productId?: string) => void
+    select: (productId?: string, itemId?: string) => void
     rememberForSignIn: (productId?: string) => void
     forgetIntent: () => void
     consumeEntry: () => void
     refresh: () => void
-    purchase: (request: CosmeticPurchase) => Promise<void>
+    purchase: (request: CosmeticPurchase, beforeRedirect?: () => boolean) => Promise<void>
     equip: (slot: CosmeticSlot, itemId?: string) => Promise<void>
     check: (orderId: string) => void
     dismissOrder: () => void
@@ -109,7 +110,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
     function enter(visit: CosmeticVisit) {
         const order = get().order
         const selectedProductId = order && visit.back?.orderId === order.orderId ? order.offer.productId : visit.productId
-        set({entry: visit, selectedProductId, error: undefined})
+        set({entry: visit, selectedProductId, selectedItemId: visit.itemId, error: undefined})
         if (visit.back) get().check(visit.back.orderId)
     }
 
@@ -128,7 +129,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         if (buyer) {
             resetBuyer()
             get().forgetIntent()
-            set({...EMPTY, selectedProductId: undefined, entry: undefined})
+            set({...EMPTY, selectedProductId: undefined, selectedItemId: undefined, entry: undefined})
         }
         if (!next) {
             set({collection: state.kind === "loading" ? "loading" : "guest"})
@@ -148,9 +149,9 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
 
     return {
         ...EMPTY, offers: [], catalog: "loading", collection: "loading",
-        select: (selectedProductId) => set({selectedProductId, error: undefined}),
+        select: (selectedProductId, selectedItemId) => set({selectedProductId, selectedItemId, error: undefined}),
         rememberForSignIn: (productId) => {
-            intent = intent?.back ? intent : {productId}
+            intent = intent?.back ? intent : {productId, itemId: get().selectedItemId}
             rememberCosmeticVisit(intent)
             set({selectedProductId: productId})
         },
@@ -165,7 +166,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             const {orderId, checking, check} = get()
             if (orderId && !checking) check(orderId)
         },
-        purchase: async ({productId, startsNow}) => {
+        purchase: async ({productId, startsNow}, beforeRedirect) => {
             if (get().busy) return
             if (!session) {
                 get().rememberForSignIn(productId)
@@ -180,8 +181,9 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
                 const request = {productId, startsNow, ...(source ? {source} : {})}
                 const {orderId, url} = await backend.createCosmeticCheckout(request, signal)
                 if (signal.aborted) return
-                if (url) navigate(url)
-                else get().check(orderId)
+                if (!url) get().check(orderId)
+                else if (!beforeRedirect || beforeRedirect()) navigate(url)
+                else void readMine() // The page closed. Retain the reservation without dragging the buyer away.
             } catch (e) {
                 if (signal.aborted) return
                 set({error: cosmeticFailure(e)})
@@ -234,7 +236,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
                 first = false
                 set({
                     order, checking: outstanding(order), orderError: undefined,
-                    ...(select ? {selectedProductId: order.offer.productId} : {}),
+                    ...(select ? {selectedProductId: order.offer.productId, selectedItemId: undefined} : {}),
                 })
                 if (changed) void readMine()
             }, (orderError) => set({orderError, checking: orderError === "failed"}))

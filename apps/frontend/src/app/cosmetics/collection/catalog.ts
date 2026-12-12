@@ -48,11 +48,11 @@ export function kindOf(itemId: string): string {
 }
 
 export function knownItem(id: string): boolean {
-    return (id !== "pack.pl" && Object.hasOwn(names, id)) || id.startsWith("badge.") || id.startsWith("frame.")
+    return (id !== "pack.pl" && Object.hasOwn(names, id)) || /^(badge|frame)\.(?:demo|(?:season[._-]?|s)?\d+)$/.test(id)
 }
 
 // Only offer products this build can name. Which pieces are in a set is the server's decision.
-function supported({productId, itemIds}: CollectionOffer): boolean {
+export function supported({productId, itemIds}: CollectionOffer): boolean {
     if (!Object.hasOwn(names, productId) && !productId.startsWith("supporter.")) return false
     return itemIds.length > 0 && itemIds.every(knownItem)
 }
@@ -61,6 +61,7 @@ export type Product = {
     offer: CollectionOffer
     order?: CollectionOrder["state"]
     reserved: boolean
+    resumable?: boolean
 }
 
 // Returning to an order must work after the sale closes. New purchases only ever use a current offer.
@@ -70,8 +71,8 @@ export function productsOf(catalog: readonly CollectionOffer[], orders: readonly
     for (const offer of catalog) {
         products.set(offer.productId, {offer, reserved: offer.itemIds.some(id => reserved.has(id))})
     }
-    for (const {offer, state} of orders) {
-        products.set(offer.productId, {offer, order: state, reserved: false})
+    for (const {offer, state, resumable} of orders) {
+        products.set(offer.productId, {offer, order: state, reserved: false, resumable})
     }
     return [...products.values()].filter(product => supported(product.offer))
 }

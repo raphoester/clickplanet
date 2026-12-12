@@ -47,6 +47,25 @@ afterEach(() => {
 })
 
 describe("Collection", () => {
+    it("opens on the specific frame a visitor saw in a country set", () => {
+        const onPreview = vi.fn()
+        const onIntent = vi.fn()
+        setup({selectedProductId: pack.productId, initialItemId: "frame.pl", onPreview, onIntent})
+        expect(preview().getAttribute("data-item")).toBe("frame.pl")
+        click("Chat emotes")
+        expect(onPreview).toHaveBeenCalledWith("emotes.pl")
+        click("Buy for €8.90")
+        expect(onIntent).toHaveBeenCalledWith(pack.productId)
+        expect(consent().checked).toBe(false)
+    })
+
+    it("opens an owned item directly even after its offer has ended", () => {
+        setup({catalog: [solar], initialItemId: "frame.26", initialInventory: true, ownedItemIds: supporter.itemIds})
+        expect(preview().getAttribute("data-item")).toBe("frame.26")
+        expect(button("Equip")).toBeTruthy()
+        expect(screen.queryByText(/Buy for/)).toBeNull()
+    })
+
     it("keeps product selection controlled and tries on the real map tag with the same identity", async () => {
         const {props, update} = setup()
         const user = userEvent.setup()
@@ -147,11 +166,11 @@ describe("Collection", () => {
         expect(screen.queryByText("Equip")).toBeNull()
         update({ownedItemIds: pack.itemIds})
         expect(screen.getByText("Added to your collection!")).toBeTruthy()
-        click("Equip")
+        click("Equip Profile frame")
         expect(props.onEquip).toHaveBeenCalledWith("frame.pl")
         expect(screen.queryByText("Unequip")).toBeNull()
         update({equippedItemIds: ["frame.pl"]})
-        click("Unequip")
+        click("Unequip Profile frame")
         expect(props.onUnequip).toHaveBeenCalledWith("frame.pl")
         expect(props.onBuy).not.toHaveBeenCalled()
     })

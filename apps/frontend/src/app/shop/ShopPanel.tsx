@@ -74,7 +74,10 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
                 aria-selected={tab === value}
                 aria-controls={`${tabsId}-panel`}
                 className="shop-panel-tab"
-                onClick={() => setTab(value)}>
+                onClick={event => {
+                    event.currentTarget.focus({preventScroll: true})
+                    setTab(value)
+                }}>
             {icon}
             <span className="shop-panel-tab-name">{label}</span>
             {badge > 0 && <span className="shop-panel-tab-badge" aria-hidden="true">{badge}</span>}

@@ -1,0 +1,110 @@
+.click-plate.collection-tag {
+    position: relative;
+    isolation: isolate;
+}
+
+.collection-wearer,
+.collection-insignia {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .2em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+}
+
+.collection-wearer {
+    flex-wrap: wrap;
+    line-height: 1.24;
+}
+
+.collection-wearer bdi {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+.collection-insignia {
+    line-height: 0;
+}
+
+.collection-insignia:empty {
+    display: none;
+}
+
+.collection-insignia .country-flag,
+.collection-sample .country-flag {
+    margin: 0;
+}
+
+.collection-insignia .title-badge svg {
+    block-size: .92em;
+    inline-size: .92em;
+}
+
+.collection-wearer[data-length="medium"] {
+    font-size: .84em;
+}
+
+.cosmetic-plate:has(.collection-wearer:not([data-length="short"])) {
+    inline-size: 70cqi;
+    max-inline-size: 70cqi;
+    padding: 5.8cqi 11cqi;
+}
+
+.cosmetic-plate .collection-wearer:not([data-length="short"]) {
+    /* Fit most names on one line. The longest names can still wrap on narrow phones. */
+    font-size: clamp(var(--text-xs), calc(72cqi / var(--wearer-length)), 6.4cqi);
+    gap: .12em;
+}
+
+.cosmetic-plate .collection-wearer:not([data-length="short"]) .collection-insignia {
+    flex-basis: 100%;
+}
+
+.collection-wearer[data-length="long"] {
+    font-size: max(var(--text-xs), .68em);
+}
+
+.collection-art > .cosmetic-pin {
+    inline-size: min(45%, 160px);
+    block-size: auto;
+}
+
+.collection-emotes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    inline-size: 100%;
+    gap: var(--space-2);
+}
+
+.collection-emotes svg {
+    inline-size: 100%;
+    block-size: auto;
+}
+
+@container collection (width < 420px) {
+    .collection-emotes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-inline-size: 220px;
+    }
+}
+
+.collection-sample > .cosmetic-profile {
+    font-size: min(10px, 2.2cqi);
+}
+
+.collection-sample > .cosmetic-pin {
+    inline-size: 2.8em;
+    block-size: auto;
+}
+
+.collection-sample .cosmetic-plate {
+    font-size: 8cqi;
+}
+
+.collection-sample .cosmetic-glint,
+.collection-sample .cosmetic-reflection::before {
+    animation: none;
+}

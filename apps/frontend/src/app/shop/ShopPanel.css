@@ -641,7 +641,7 @@
             display: none;
         }
 
-        .shop-panel-head:not(:has(.shop-panel-balance)) .shop-panel-tabs {
+        .shop-panel-head:not(:has(.shop-panel-balance, .shop-panel-tab:nth-child(3))) .shop-panel-tabs {
             order: 0;
             width: auto;
         }

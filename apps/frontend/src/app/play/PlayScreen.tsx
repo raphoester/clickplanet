@@ -84,7 +84,7 @@ import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
 import CoinBalance from "../coins/CoinBalance.tsx";
-import ShopPlace from "../shop/ShopPlace.tsx";
+import CollectionShop from "../cosmetics/CollectionShop.tsx";
 import {CoinsBackend, useCoinsFeed} from "../coins/coinsStore.ts";
 import {WarningAcknowledger, WarningsListener} from "../../backends/antibot.ts";
 import {useWarningFeed} from "../warning/useWarningFeed.ts";
@@ -349,8 +349,9 @@ export default function PlayScreen(props: PlayScreenProps) {
     useFlagSubmissionsFeed(backends.flagSubmissions,
         account.kind !== 'ready' ? "nobody" : linked ? "player" : account.offered.length > 0 ? "guest" : "nobody")
     useShopFeed(backends.shop, linked)
-    useShopReturn(props.shopReturn, backends.shop, backends.account)
-    useMailVisit(props.mailOpens)
+    const flagSignIn = props.afterSignIn && !props.shopReturn?.fromAddress && !props.cosmeticVisit
+    useShopReturn(props.shopReturn, backends.shop, backends.account, flagSignIn)
+    useMailVisit(props.mailOpens, undefined, flagSignIn)
     useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
     const turn = useSchedule((schedule) => schedule.turn)
     const battle = useSchedule((schedule) => schedule.battle)
@@ -694,8 +695,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <OutModal flag={countryState} allegiance={allegiance} onPick={pickCountry}/>
         <ClosedFlagModal allegiance={allegiance} onPick={pickCountry}/>
-        {ready && <ShopPlace backend={backends.coins}
-                             afterSignIn={props.afterSignIn && !props.shopReturn && !props.mailOpens}/>}
+        {ready && <CollectionShop backend={backends.coins} account={backends.account} country={countryState.code}
+                                  afterSignIn={flagSignIn && !props.mailOpens}/>}
         {ready && <FlagSubmissionPlace account={backends.account}
                                         submitter={backends.flagSubmissions}
                                         shooter={flagShots}

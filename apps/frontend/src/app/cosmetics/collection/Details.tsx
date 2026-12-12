@@ -2,12 +2,15 @@ import {CheckIcon} from "@clickplanet/ui/icons.tsx"
 import {t, translator} from "../../../i18n/page.ts"
 import {rich} from "../../../i18n/rich.tsx"
 import type {Key} from "../../../i18n/translator.ts"
+import {useShopPanel} from "../../shop/shopPanelStore.ts"
+import {useShopDisplay} from "../../shop/useShopDisplay.ts"
+import {journeyProduct} from "../offers.ts"
 import {kindOf, nameOf, priceOf, type Product} from "./catalog.ts"
 import type {CollectionProps} from "./collectionTypes.ts"
 import {Purchase} from "./Purchase.tsx"
 
 type DetailsProps = Pick<CollectionProps, "state" | "busy" | "ownedItemIds" | "onSignIn" | "onBuy" |
-    "onEquip" | "onUnequip" | "onRetry"> & {
+    "onEquip" | "onUnequip" | "onRetry" | "onIntent" | "signInUnavailable"> & {
     product?: Product
     itemId: string
     owned: boolean
@@ -21,8 +24,11 @@ export function Details(props: DetailsProps) {
     const name = offer ? nameOf(offer.productId, offer.season) : nameOf(itemId)
     const set = offer && offer.itemIds.length > 1
     const limited = offer?.endsAt !== undefined || !!offer?.season
+    const entry = useShopPanel(panel => panel.entry) ?? "collection"
+    const id = journeyProduct(offer?.productId)
+    const detail = useShopDisplay<HTMLDivElement>("detail", {entry, product: id}, !!id)
 
-    return <div className="collection-details">
+    return <div ref={detail} className="collection-details">
         <div className="collection-caption" aria-live="polite" aria-atomic="true">
             <h3>{name}</h3>
             {set ? <p>{t("collection.includes", {pieces: translator().list(offer.itemIds.map(kindOf))})}</p>
@@ -50,10 +56,15 @@ function Action(props: DetailsProps) {
     if (product?.order && !collected) return <>
         <p role="status">{t(orderMessage[product.order])}</p>
         <Retry onRetry={onRetry} busy={busy} order/>
+        {product.resumable && product.order === "awaiting-payment" && priceOf(product.offer) &&
+            <Purchase key={product.offer.productId} price={priceOf(product.offer)!} productId={product.offer.productId}
+                      busy={busy} onBuy={props.onBuy} onIntent={props.onIntent} resume/>}
     </>
     if (owned) return <button type="button" className={equipped ? "button button-secondary" : "button button-gold"}
                               disabled={busy} onClick={() => equipped ? props.onUnequip(itemId) : props.onEquip(itemId)}>
-        {equipped ? t("collection.unequip") : t("collection.equip")}
+        {product && product.offer.itemIds.length > 1
+            ? t(equipped ? "collection.unequipItem" : "collection.equipItem", {item: kindOf(itemId)})
+            : t(equipped ? "collection.unequip" : "collection.equip")}
     </button>
     if (!product) return null
     if (product.reserved) return <>
@@ -74,12 +85,13 @@ function Action(props: DetailsProps) {
             {t("collection.ends", {date: translator().dateTime(offer.endsAt, {dateStyle: "medium", timeStyle: "short"})})}
         </p> : offer.season && <p className="collection-limited">{t("collection.seasonOnly")}</p>}
         {props.state === "guest" ? <>
-            <button type="button" className="button button-action" disabled={busy}
-                    onClick={() => props.onSignIn(offer.productId)}>{t("collection.signInToBuy")}</button>
+            {props.signInUnavailable ? <p>{t("auth.notOffered")}</p> :
+                <button type="button" className="button button-action" disabled={busy}
+                        onClick={() => props.onSignIn(offer.productId)}>{t("collection.signInToBuy")}</button>}
             <p>{rich("collection.priceOnce", {price: <bdi>{price}</bdi>})}</p>
         </> : <>
             <Purchase key={[offer.productId, offer.amount, offer.currency, offer.endsAt, ...offer.itemIds].join("/")}
-                      price={price} productId={offer.productId} busy={busy} onBuy={props.onBuy}/>
+                      price={price} productId={offer.productId} busy={busy} onBuy={props.onBuy} onIntent={props.onIntent}/>
             <p>{t("collection.once")}</p>
         </>}
     </>

@@ -9,7 +9,7 @@ const PRODUCT = /^[a-z0-9][a-z0-9._-]{0,63}$/
 export const CHECK_FOR_MS = 120_000
 
 export type CosmeticReturn = {route: "paid" | "cancelled", orderId: string}
-export type CosmeticVisit = {productId?: string, back?: CosmeticReturn}
+export type CosmeticVisit = {productId?: string, itemId?: string, back?: CosmeticReturn}
 
 export function cosmeticReturnOf(page: URL): CosmeticReturn | undefined {
     const routes = page.searchParams.getAll("shop")
@@ -53,14 +53,16 @@ export function visitFromCosmetics(page: URL): CosmeticVisit | undefined {
         const visit = JSON.parse(window.sessionStorage.getItem(TAB_KEY) ?? "null") as (CosmeticVisit & {until: number}) | null
         const now = Date.now()
         if (!visit || typeof visit.until !== "number" || visit.until <= now || visit.until > now + INTENT_MS) return
-        const {back, productId} = visit
+        const {back, productId, itemId} = visit
         if (back && (back.route === "paid" || back.route === "cancelled")
             && typeof back.orderId === "string" && UUID.test(back.orderId)) {
             return {back: {route: back.route, orderId: back.orderId}}
         }
         if (back !== undefined) return
         if (productId === undefined) return {}
-        if (typeof productId === "string" && PRODUCT.test(productId)) return {productId}
+        if (typeof productId === "string" && PRODUCT.test(productId)) {
+            return typeof itemId === "string" && PRODUCT.test(itemId) ? {productId, itemId} : {productId}
+        }
     } catch {
         // A missing or unreadable visit opens nothing.
     }

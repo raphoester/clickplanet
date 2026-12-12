@@ -27,8 +27,8 @@ type GalleryProps = CollectionProps & {products: readonly Product[]}
 
 function Gallery(props: GalleryProps) {
     const {products, selectedProductId, onSelect, player, renderArt, ownedItemIds, equippedItemIds} = props
-    const [inventory, setInventory] = useState<{from?: string}>()
-    const [piece, setPiece] = useState<string>()
+    const [inventory, setInventory] = useState(props.initialInventory ? {from: selectedProductId} : undefined)
+    const [piece, setPiece] = useState(props.initialItemId)
     const product = selectedProductId ? products.find(p => p.offer.productId === selectedProductId) : products[0]
     const mine = (inventory && inventory.from === selectedProductId) || (!products.length && !!ownedItemIds.length)
     const selected = mine ? undefined : product
@@ -68,7 +68,7 @@ function Gallery(props: GalleryProps) {
         </div>
 
         {itemId ? <>
-            <DisplayCase {...art} mapBackdrop={props.mapBackdrop}
+            <DisplayCase {...art} mapBackdrop={props.mapBackdrop} productId={offer?.productId}
                          itemId={itemId} label={nameOf(itemId, offer?.season)} celebrate={collected || equipped}>
                 {offer && category && <Tray {...art} label={t(categories[category])}
                                             selected={offer.productId} onChoose={select}
@@ -78,7 +78,10 @@ function Gallery(props: GalleryProps) {
                                                 name: nameOf(p.offer.productId, p.offer.season),
                                                 detail: shelfDetail(p, ownedItemIds, equippedItemIds),
                                             }))}/>}
-                {!mine && <Tray {...art} selected={itemId} onChoose={setPiece} label={t("collection.contents")}
+                {!mine && <Tray {...art} selected={itemId} onChoose={id => {
+                    setPiece(id)
+                    props.onPreview?.(id)
+                }} label={t("collection.contents")}
                                 choices={pieces.map(id => ({
                                     id, itemId: id, name: kindOf(id),
                                     detail: ownedItemIds.includes(id)
@@ -86,7 +89,7 @@ function Gallery(props: GalleryProps) {
                                         : undefined,
                                 }))}/>}
             </DisplayCase>
-            <Details {...props} product={selected} itemId={itemId} owned={owned} equipped={equipped}
+            <Details key={offer?.productId} {...props} product={selected} itemId={itemId} owned={owned} equipped={equipped}
                      collected={collected}/>
             {mine && <Tray {...art} selected={itemId} onChoose={setPiece}
                            label={t("collection.mine")} choices={pieces.map(id => ({
@@ -96,7 +99,7 @@ function Gallery(props: GalleryProps) {
         </> : <div className="collection-empty">
             <p role="status">{mine ? t(props.state === "guest" ? "collection.signInToSee" : "collection.empty")
                 : t(products.length ? "collection.unavailable" : "collection.noOffers")}</p>
-            {mine && props.state === "guest" &&
+            {mine && props.state === "guest" && !props.signInUnavailable &&
                 <button type="button" className="button button-action" onClick={() => props.onSignIn(product?.offer.productId)}>
                     {t("common.signIn")}
                 </button>}

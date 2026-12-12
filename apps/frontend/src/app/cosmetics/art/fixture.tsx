@@ -1,6 +1,8 @@
 // Standalone, offline review sheet. Run with vite-node as documented in docs/cosmetic-art.md.
 import {renderToStaticMarkup} from "react-dom/server"
 import {NameplateArt, ProfileArt, EmoteArt, SupporterPin} from "./index.ts"
+import {renderArt} from "../renderArt.tsx"
+import renderer from "../renderArt.css?raw"
 import tokens from "@clickplanet/ui/tokens.css?raw"
 import pills from "@clickplanet/globe/clickPlates.css?raw"
 import tags from "../../tags/PlayerTag.css?raw"
@@ -81,10 +83,10 @@ export function Fixture() {
         <h2>Long names</h2>
         <section>
             <figure dir="rtl">
-                <NameplateArt design="nameplate.aurora" size="showcase"><bdi>أميرةالعالمالواسعالواسع</bdi></NameplateArt>
+                {renderArt({itemId: "nameplate.aurora", size: "showcase", player: {displayName: "أميرةالعالمالواسعالواسع", flag: <Flag/>}})}
             </figure>
             <figure>
-                <NameplateArt design="nameplate.pl" size="showcase"><bdi>AleksandraZnadBałtyku</bdi></NameplateArt>
+                {renderArt({itemId: "nameplate.pl", size: "showcase", player: {displayName: "AleksandraZnadBałtyku", flag: <Flag/>}})}
             </figure>
         </section>
     </main>
@@ -92,5 +94,5 @@ export function Fixture() {
 
 process.stdout.write(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Planet collection</title><style>${[tokens, pills, tags, enamel, frames, plates, fixture].join("\n")}</style>
+<title>Planet collection</title><style>${[tokens, pills, tags, enamel, frames, plates, renderer, fixture].join("\n")}</style>
 <body>${renderToStaticMarkup(<Fixture/>)}</body></html>\n`)

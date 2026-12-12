@@ -72,13 +72,25 @@
     max-inline-size: 66.67cqi;
     min-block-size: 18.34cqi;
     margin-block: 9.2cqi;
-    padding: 4.4cqi 10.8cqi;
+    padding: 5.4cqi 10.8cqi;
     text-align: center;
     font: 800 clamp(var(--text-xs), 7.6cqi, var(--display-xxl))/1.06 var(--font-text);
     color: var(--text);
     text-shadow: var(--text-drop);
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+/* Multi-line names need breathing room inside the bed's sloped metal rim. */
+.cosmetic-plate:has(> bdi) {
+    padding: 7.7cqi 12cqi;
+}
+
+.cosmetic-plate > bdi {
+    min-inline-size: 0;
+    font-size: max(var(--text-xs), .7em);
+    line-height: 1.25;
+    text-wrap: balance;
 }
 
 .cosmetic-illustration {
