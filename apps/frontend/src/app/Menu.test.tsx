@@ -13,7 +13,7 @@ import {useDisplaySettings} from "./settings/displaySettingsStore.ts"
 import {useSoundSettings} from "./sound/soundSettingsStore.ts"
 import {useBoardGuide} from "./boardGuideStore.ts"
 import {useScreen} from "./hud/screenStore.ts"
-import {useFlagForm} from "./flags/flagFormStore.ts"
+import {useShopPanel} from "./shop/shopPanelStore.ts"
 import {useShop} from "./shop/shopStore.ts"
 import {SMALL_FRAME} from "./compact.ts"
 import {useRace} from "./standings/raceStore.ts"
@@ -65,6 +65,7 @@ afterEach(() => {
     useSoundSettings.setState({settings: DEFAULT_SOUND_SETTINGS})
     useScreen.setState(useScreen.getInitialState(), true)
     useShop.setState(useShop.getInitialState(), true)
+    useShopPanel.setState(useShopPanel.getInitialState(), true)
     useRace.setState({race: undefined, heard: undefined})
     vi.useRealTimers()
 })
@@ -809,7 +810,7 @@ describe("Menu", () => {
             return {...view, backend, player, progression, navigate, user, openSettings}
         }
 
-        it("puts the shop with You under the places while it sells, and opens the region's flag", async () => {
+        it("puts the shop with You under the places while it sells, and opens the flag preview", async () => {
             const {user} = withAccount(["google"], {linked: ["google"]}, "ana")
             const you = await screen.findByRole("button", {name: "You"})
             expect(screen.queryByRole("button", {name: "Shop"})).toBeNull()
@@ -821,7 +822,7 @@ describe("Menu", () => {
             expect(shop.compareDocumentPosition(you) & Node.DOCUMENT_POSITION_FOLLOWING, "the shop sits above You").toBeTruthy()
 
             await user.click(shop)
-            expect(useFlagForm.getState().shown).toBe(true)
+            expect(useShopPanel.getState()).toMatchObject({shown: true, tab: "flagTime", entry: "menu"})
         })
 
         it("tags the shop with the sale's cut while one runs", async () => {

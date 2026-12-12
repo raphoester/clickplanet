@@ -108,6 +108,8 @@ import {paintFakeFlag, pictureOfUpload} from "./backends/fakeFlagPictures.ts"
 import type {RejectionReason} from "./domain/flagSubmissions.ts"
 import {afterFirstRead} from "./app/flags/flagsStore.ts"
 import {isOpenedCode} from "./domain/flags.ts"
+import {shopReporter} from "./backends/journeyBackend.ts"
+import {reportShopTo} from "./app/shop/journey.ts"
 import {ConnectShop} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
@@ -710,6 +712,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         },
     }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))
 } else {
+    reportShopTo(shopReporter(API_BASE_URL, session))
     const backend = new PlanetBackend(clients.clicks, 100, session, clients.bonuses, boards, clients.gamemaster)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
     nameLandmasses(board)

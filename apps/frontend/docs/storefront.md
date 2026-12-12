@@ -2,7 +2,7 @@
 
 The game menu and the phone shop button open **Your flag**. The coin chip opens **Bonuses**. Both use the same
 `ShopPlace` in the play screen, so the shop works before the dock or a coin balance is available. The coin chip
-still requires a balance. The store for the panel owns just visibility and category.
+still requires a balance. The panel store remembers visibility, category and the entry point when known.
 
 ## The flag on the globe
 
@@ -22,11 +22,28 @@ still requires a balance. The store for the panel owns just visibility and categ
 
 ## Leaving for sign-in
 
-The flag form handles sign-in by email in place. If a guest leaves for a provider, only the trimmed name and plan
+The flag form handles sign-in by email in place. If a guest leaves for a provider, the trimmed name, plan and known entry point
 are kept in this tab for at most 15 minutes. On the way back, wait for the account and open that draft once for a
 signed-in player. A mail link, payment return or already-open form takes precedence. Closing the sign-in form or
 visiting normally clears the intent. The form still works without browser storage, but a full redirect can lose the
 draft. Pictures, payment details and consents never travel through this mechanism.
+
+## Measuring the flag flow
+
+- Count a door exposure, shop visit, offer impression, detail or sign-in prompt only when the page is visible and
+  at least 10% of the relevant element intersects the viewport. A browser without an intersection observer leaves
+  these sightings unknown. A hidden price list contributes nothing until the player sees it.
+- Both menu layouts use the menu entry. The device dimension distinguishes phones. A sale nudge is a flag entry
+  with a promotion. The country picker and mail link name their own entries. The coin chip has no dedicated
+  entry in this vocabulary, so its entry is unset. A promotion is recorded where it is actually displayed.
+- A personalized preview is the first nonempty hometown edit or a visible map image while making a flag. The
+  report includes no typed text, image, coordinates, target, URL, payment reference or identity-provider details.
+  A completed sign-in is recorded on an in-place transition or restoration of a valid provider draft. A return
+  that cannot be linked to such a draft stays unknown.
+- Intent means pressing Pay with consent. Checkout means a successful handoff to Stripe, including an explicit
+  resume. Use the server ledger for newly created checkouts and payments. A cancellation is a direct cancel
+  return with a matching pending checkout confirmed by the server. A reload, Back, a guard review, a closed tab
+  or a later payment must never be treated as evidence of abandonment.
 
 ## Adding a collection
 

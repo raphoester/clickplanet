@@ -91,3 +91,22 @@ sale. To claim a flag: `endFlag("xb")`, then search "brit" in the flag picker.
 
 `/sale` and `/refunds` are plain pages. With the privacy policy's Payments section they still carry a
 `<!-- DRAFT: the owner reviews this text before the merge. -->` marker: the owner has to review the text.
+
+## Measuring the shop
+
+`trackShop` in `app/shop/journey.ts` takes one step and only the applicable dimensions. Report an impression when a
+product is shown, a redirect when departing, and an auth return after sign-in succeeds. A return from checkout
+cannot say that a payment succeeded. The accepted-click listener reports eligibility on the first successful tile
+take with plans available each UTC day. The server deduplicates across tabs and reloads.
+
+- **A random id for 30 minutes per tab** survives a trip for sign-in even when the account changes. Session storage
+  holds that id and expiry only. With storage blocked, only an in-page journey survives. Each report has a fresh
+  random id. Repeated display effects in one turn count once. Distinct actions still count separately.
+- **Only the channel leaves the page.** A valid mail source becomes `mail`, anything else `unknown`. Use a promotion
+  flag only if known and an experiment arm only when assigned. Device is a coarse class. The server derives linked
+  status and account age from the token.
+- **Telemetry never mints, retries or updates connection health.** Only the real game installs the reporter. It uses
+  a token the page already holds. A sign-in or cancel return can wait up to five seconds for the game's own resume.
+  A missing token, storage or transport failure and a full set of 16 pending calls can all lose reports silently.
+
+See [Shop journeys](../../backend/docs/shop.md#shop-journeys) for the limits and the meaning of the counts.

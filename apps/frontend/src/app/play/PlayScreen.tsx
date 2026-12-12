@@ -137,6 +137,7 @@ import {useFlagSubmissionsFeed} from "../flags/submissionsStore.ts";
 import FlagSubmissionPlace from "../flags/FlagSubmissionPlace.tsx";
 import {flagShooter} from "../flags/mapShot.ts";
 import {Shop} from "../../backends/shop.ts";
+import {useShopEligibility} from "../shop/useShopEligibility.ts";
 import {useShopFeed} from "../shop/shopStore.ts";
 import {ShopVisit, useShopReturn} from "../shop/shopReturn.ts";
 import {useMailVisit} from "../flags/mailVisit.ts";
@@ -360,6 +361,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     useRaceFeed(backends.standings, bookId, seasons.today?.roundId, battle?.roundId)
     const race = useRace((standings) => standings.race)
     const [accepted] = useState(acceptedClicks)
+    useShopEligibility(accepted.listenForClicks, ownAccountId)
     useGuidesFeed(backends.guides)
     const front = useFrontGuide(props.front, backends.takes, ownAccountId)
     useGuidedTakes(front?.guided ?? false, accepted.listenForClicks)

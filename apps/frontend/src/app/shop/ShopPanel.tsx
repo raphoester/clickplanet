@@ -1,4 +1,4 @@
-import {KeyboardEvent, ReactNode, useEffect, useId, useRef, useState} from "react"
+import {KeyboardEvent, ReactNode, useEffect, useId, useState} from "react"
 import {createPortal} from "react-dom"
 import BonusIcon from "@clickplanet/ui/BonusIcon.tsx"
 import {CloseIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
@@ -13,6 +13,7 @@ import FlagWorld from "./FlagWorld.tsx"
 import OfferShelf from "./OfferShelf.tsx"
 import {ShopTab, useShopPanel} from "./shopPanelStore.ts"
 import {useShop} from "./shopStore.ts"
+import {useShopDisplay} from "./useShopDisplay.ts"
 import "../level/Level.css"
 import "./ShopPanel.css"
 
@@ -47,7 +48,8 @@ function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
 // Keep the category switcher beside the title, outside the scrolling stage. The balance belongs to a player,
 // never to the shop's loading state. A collection opens only when the game actually has one to show.
 export default function ShopPanel({backend, onClose, collection}: ShopPanelProps) {
-    const panel = useRef<HTMLDivElement>(null)
+    const entry = useShopPanel((state) => state.entry)
+    const panel = useShopDisplay<HTMLDivElement>("visit", {entry})
     const selected = useShopPanel((state) => state.tab)
     const setTab = useShopPanel((state) => state.show)
     const [name, setName] = useState("")
@@ -62,7 +64,7 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
         panel.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
         useShop.getState().refresh()
         useFlagSubmissions.getState().refresh()
-    }, [])
+    }, [panel])
 
     const tabButton = (value: ShopTab, label: string, icon?: ReactNode, badge = 0) =>
         <button type="button"

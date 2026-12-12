@@ -1,4 +1,4 @@
-import {useId, useState} from "react"
+import {useId, useRef, useState} from "react"
 import {ChevronIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
 import {MAX_FLAG_NAME_LENGTH} from "../../domain/flagSubmissions.ts"
 import {salePriceOf} from "../../domain/shop.ts"
@@ -11,7 +11,9 @@ import FlagEmblem from "./FlagEmblem.tsx"
 import FlagTimeTab from "./FlagTimeTab.tsx"
 import Money from "./Money.tsx"
 import {cadenceOf, planName, saleCadenceOf} from "./prices.ts"
-import {makeFlag} from "./shopPanelStore.ts"
+import {trackShop} from "./journey.ts"
+import {makeFlag, useShopPanel} from "./shopPanelStore.ts"
+import {useShopDisplay} from "./useShopDisplay.ts"
 import {useShop} from "./shopStore.ts"
 import "./FlagWorld.css"
 
@@ -30,6 +32,9 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
     const plans = useShop((shop) => shop.plans)
     const sale = useShop((shop) => shop.sale)
     const introductory = plans.find(({plan}) => plan === "week") ?? plans[0]
+    const entry = useShopPanel((panel) => panel.entry)
+    const scene = useShopDisplay<HTMLFormElement>("impression", {product: "flag", entry}, !!introductory)
+    const previewed = useRef(!!name.trim())
     const balance = useCoins((store) => store.balance)
     const who = useFlagSubmissions((store) => store.who)
     const owns = useFlagSubmissions(({submissions, held, credits}) => submissions.length + held.length + credits.length > 0)
@@ -38,11 +43,11 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
     const showPlans = !introductory || expanded || credits > 0
 
     return <>
-        {introductory && <form className="world-stage" onSubmit={(event) => {
+        {introductory && <form ref={scene} className="world-stage" onSubmit={(event) => {
             event.preventDefault()
             if (!canStart) return
             onClose()
-            makeFlag(name, introductory.plan)
+            makeFlag(name, introductory.plan, entry)
         }}>
             <div className="world-photo" aria-hidden="true">
                 <img src="/static/home/globe-close.jpg" alt=""/>
@@ -53,7 +58,12 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
                     <FlagIcon size={18}/>
                     <input type="text" autoComplete="off" dir="auto" maxLength={MAX_FLAG_NAME_LENGTH}
                            placeholder={t("shop.world.name")} aria-label={t("shop.world.name")}
-                           value={name} onChange={(event) => onName(event.target.value)}/>
+                           value={name} onChange={(event) => {
+                               onName(event.target.value)
+                               if (previewed.current || !event.target.value.trim()) return
+                               previewed.current = true
+                               trackShop("preview", {entry, product: "flag"})
+                           }}/>
                 </label>
             </div>
             <div className="world-copy">
@@ -90,7 +100,7 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
             <button type="button" className="button button-mini button-secondary" aria-haspopup="dialog"
                     onClick={() => {
                         onClose()
-                        useFlagForm.getState().openShop()
+                        useFlagForm.getState().openShop(entry)
                     }}>
                 <FlagIcon size={16}/>
                 {t("flagSubmission.founded")}

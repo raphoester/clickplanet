@@ -14,7 +14,8 @@ import Money from "./Money.tsx"
 import {cadenceOf, pricePartsOf, saleCadenceOf} from "./prices.ts"
 import {REFUSALS} from "./refusals.ts"
 import {useShop} from "./shopStore.ts"
-import {makeFlag} from "./shopPanelStore.ts"
+import {makeFlag, useShopPanel} from "./shopPanelStore.ts"
+import {useShopDisplay} from "./useShopDisplay.ts"
 
 const DAYS: Record<Plan, number> = {week: 7, month: 30, year: 365}
 const PERIODS: readonly Plan[] = ["week", "month", "year"]
@@ -37,6 +38,8 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
     const openShop = useFlagForm((form) => form.openShop)
     const plans = useShop((shop) => shop.plans)
     const euroSale = useShop((shop) => shop.sale)
+    const entry = useShopPanel((panel) => panel.entry)
+    const list = useShopDisplay<HTMLUListElement>("detail", {entry, product: "flag"}, plans.length > 0)
     const [sale, setSale] = useState<FlagTimeSale>()
     const [failed, setFailed] = useState(false)
     const [attempt, retry] = useState(0)
@@ -93,23 +96,23 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
 
     const use = () => {
         onUse()
-        openShop()
+        openShop(entry)
     }
 
     // A payment in euros needs a flag: the account's only one to pay for, with the plan picked, else its flags to pick.
     const payInEuros = (plan: Plan) => {
         onUse()
         if (who === "guest" || name.trim()) {
-            makeFlag(name, plan)
+            makeFlag(name, plan, entry)
             return
         }
         useShop.getState().choose(plan)
         const {submissions, held: flags} = useFlagSubmissions.getState()
         const only = onlyPayTarget(submissions, flags)
         const form = useFlagForm.getState()
-        if (only?.kind === "submission") form.showPaywall(only.submission)
-        else if (only?.kind === "flag") form.payFor(only.flag)
-        else openShop()
+        if (only?.kind === "submission") form.showPaywall(only.submission, undefined, entry)
+        else if (only?.kind === "flag") form.payFor(only.flag, false, entry)
+        else openShop(entry)
     }
 
     return <div className="shop-panel-flag-time">
@@ -140,7 +143,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                 {`${translator().number(daysPlayed)} / ${translator().number(sale.daysPlayed)}`}
             </span>
         </div>}
-        <ul className="shop-panel-tickets">
+        <ul ref={list} className="shop-panel-tickets">
             {lengths.map((period) => {
                 const time = t(`shop.plan.${period}`)
                 const offer = offers.find((on) => on.period === period)

@@ -8,6 +8,7 @@ import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlags} from "../flags/flagsStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useNews} from "../news/newsStore.ts"
+import {trackShop} from "./journey.ts"
 import {useShop} from "./shopStore.ts"
 
 export const PAID_READ_EVERY_MS = 3_000
@@ -15,7 +16,7 @@ export const PAID_READ_FOR_MS = 120_000
 const MANUAL_READ_MS = 10_000
 const RETURN_KEY = "clickplanet-flag-checkout"
 type Tab = Pick<Storage, "getItem" | "setItem" | "removeItem"> | null
-export type ShopVisit = ShopReturn & {until: number}
+export type ShopVisit = ShopReturn & {until: number, explicitCancel?: boolean}
 
 function tab(): Tab {
     try {
@@ -59,7 +60,8 @@ export function visitFromShop(page: URL, storage: Tab = tab()): ShopVisit | unde
     } catch {
         // The current trip still works when the browser refuses storage.
     }
-    return back && {...back, until}
+    // A cached checkout or an in-page review also uses the cancelled recovery path. Neither is a cancellation.
+    return back && {...back, until, explicitCancel: back.route === "cancelled"}
 }
 
 // A paid flag can still be waiting for approval or delivery. On a legacy return we don't know which flag to refresh.
@@ -198,6 +200,9 @@ export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, 
         }
         if (result !== "offline") {
             const {state, target} = result
+            if (back.explicitCancel && notice === "checking" && state === "pending") {
+                trackShop("cancel", {product: `flag.${result.plan}`})
+            }
             tell(state)
             const pending = state === "pending" || state === "refundPending"
             // Only a buyer who left checkout can explicitly reopen that same session. A successful return

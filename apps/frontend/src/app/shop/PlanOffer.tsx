@@ -4,6 +4,7 @@ import {CheckoutTarget, pickedOf, Plan, PlanPrice, salePriceOf} from "../../doma
 import {sameTarget} from "../../domain/shopReturn.ts"
 import {t} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
+import {useFlagForm} from "../flags/flagFormStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
 import {rich} from "../../i18n/rich.tsx"
 import "../support/Support.css"
@@ -11,6 +12,8 @@ import Money from "./Money.tsx"
 import {Consent, FinePrint, Start} from "./PayTerms.tsx"
 import PlanCards from "./PlanCards.tsx"
 import SaleClock from "./SaleClock.tsx"
+import {ShopContext, trackShop} from "./journey.ts"
+import {useShopDisplay} from "./useShopDisplay.ts"
 import {rememberDeparture} from "./shopReturn.ts"
 import {useShop} from "./shopStore.ts"
 import "./Shop.css"
@@ -67,6 +70,9 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
     const [failure, setFailure] = useState<PayFailure>()
     const picked = pickedOf(plans, chosen)
     const sending = useRef<CheckoutTarget>()
+    const entry = useFlagForm((form) => form.entry)
+    const context: ShopContext = {entry, product: picked && `flag.${picked.plan}`, promo: !!sale}
+    const detail = useShopDisplay<HTMLDivElement>("detail", context, !!picked)
 
     useLayoutEffect(() => () => {
         if (sending.current && useShop.getState().opening === sending.current) useShop.setState({opening: undefined})
@@ -80,6 +86,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
         const {generation} = useShop.getState()
         const current = () => sending.current === target && useShop.getState().generation === generation
         sending.current = target
+        trackShop("intent", context)
         useShop.setState({opening: target})
         setPaying(true)
         setFailure(undefined)
@@ -92,6 +99,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
             if (!current()) return
             // Browser Back can bypass both of Stripe's return addresses.
             if (page.checkoutId) rememberDeparture(page.checkoutId)
+            trackShop("checkout", context)
             toCheckout(page.url)
         } catch (e) {
             if (!current()) return
@@ -110,7 +118,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
         }
     }
 
-    return <div className="shop-offer" aria-busy={paying}>
+    return <div ref={detail} className="shop-offer" aria-busy={paying}>
         {sale && <SaleClock sale={sale}/>}
         <PlanCards plans={plans}
                    sale={sale}
