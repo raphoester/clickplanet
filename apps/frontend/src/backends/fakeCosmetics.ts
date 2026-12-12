@@ -11,7 +11,7 @@ function samples({number, startsAt, endsAt}: Season): CosmeticOffer[] {
         productId, items: [{itemId: productId, slot}], liveMode: false, amount, currency: "eur",
     })
     const pack = (country: string): CosmeticOffer => ({
-        productId: `pack.${country}`, country, liveMode: false, amount: 400, currency: "eur",
+        productId: `pack.${country}`, country, liveMode: false, amount: 500, currency: "eur",
         items: [
             {itemId: `frame.${country}`, slot: "frame"},
             {itemId: `emotes.${country}`, slot: "emotes"},

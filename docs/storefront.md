@@ -26,7 +26,7 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.
 - **Approved catalog**. A single payment buys a permanent item or set on the buyer's account. Sunwing, Polar ice,
   Tidal and Orbit each cost €2.99. One frame decorates the map tag, profile, chat name and Active Players entry.
-  Equipping or removing it changes all four together. The €4.00 Poland set includes a frame, four emotes and a
+  Equipping or removing it changes all four together. The Poland and Palau sets cost €5.00 each. Each contains a frame, four emotes and a
   capture effect. Rivals costs €1.99 for four emotes. Existing Poland orders receive the effect at no extra
   charge and keep their original receipts. A refund revokes the pieces granted by that order.
   The numbered supporter edition remains a local demo. Its pin and frame would remain after a season ends.
@@ -58,7 +58,7 @@ Experience owns the collection and purchase terms. Insights owns the reports. Te
 | Commercial reporting | Commerce and insights, reviewed | Operator demo, revisions, incomplete settlement and UTC rollover tested. Live-only receipts exclude test and unclassified amounts. Earlier real receipts can be missing. |
 | Free seasonal move | Territory owner, independently reviewed | Tested competing moves, rollback, restart, stalled commits, in-flight clicks, stale windows, edited schedules and cutoff boundaries. Single writer required. |
 | Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit share one check, including expiry and older orders. |
-| Permanent collection | Shop and client integrated | Six approved offers and one demo-only edition. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Require a matching Stripe mode throughout checkout. |
+| Permanent collection | Shop and client integrated | Seven approved offers and one demo-only edition. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Require a matching Stripe mode throughout checkout. |
 | Wear and discover | Experience, chat and profile owners | Verified player-card try-on, full worn profile, moderated chat fallback, active-tag glint and 50-tag desktop hit bounds. No physical phone performance measurement. |
 | Release review | Lead and independent engineering and design reviewers | Local candidate verified. Delayed identity, two outstanding orders, guest recovery and account changes covered. An older client cannot start live checkout. |
 
@@ -127,13 +127,13 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
    Monitor exclusive lock time and process restarts. An unresolved move commit or a two-second stall stops the
    writer before a flush can overwrite durable territory. Other recent unflushed play can be lost.
-3. **Permanent cosmetics, approved for six offers.** Stripe sandbox checks for the first catalog covered a
+3. **Permanent cosmetics, approved for seven offers.** Stripe sandbox checks for the first catalog covered a
    hosted card payment, delivery, public equipment, partial and full refunds, expired sessions, card decline
    and duplicate events.
    Tests with simulated provider responses also cover delayed payments and mismatched environments. No live
    purchase was used for these tests. The [checkout disclosures](../apps/frontend/docs/store-disclosures.md)
    cover single payments and immediate delivery. Verify the game and sign-in return use the same release,
-   the six prices match Stripe, the flag plans are unchanged and the server reports live mode.
+   the seven prices match Stripe, the flag plans are unchanged and the server reports live mode.
    Keep the checkout mode migration. To pause new orders, turn off only `shop.cosmetics.enabled`.
    Confirmations, recovery, refunds and equipping remain available. Never infer payment from a redirect.
 4. **Shared frames and effects.** Check delivery of all three items in a new country set.

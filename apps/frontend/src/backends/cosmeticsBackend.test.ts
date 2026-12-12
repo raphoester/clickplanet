@@ -71,7 +71,7 @@ describe("ConnectCosmetics", () => {
         const emotes = {slot: CosmeticSlot.EMOTE_PACK, itemId: "emotes.pw"}
         const effect = {slot: CosmeticSlot.EFFECT, itemId: "effect.pw"}
         const pack = new CosmeticOffer({
-            productId: "pack.pw", country: "pw", currency: "eur", amount: 400, items: [frame, emotes, effect],
+            productId: "pack.pw", country: "pw", currency: "eur", amount: 500, items: [frame, emotes, effect],
         })
         const equipCosmetic = vi.fn()
         const getWornCosmetics = vi.fn(async () => new GetWornCosmeticsResponse({worn: [

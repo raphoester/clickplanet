@@ -10,7 +10,7 @@ import {useCosmetics, useCosmeticsFeed} from "./cosmeticsStore.ts"
 import {useWorn, useWornCosmetics} from "./wornStore.ts"
 
 const store = useCosmetics.getState
-const buy = {productId: "pack.pl", startsNow: true, liveMode: false, amount: 400, currency: "eur"}
+const buy = {productId: "pack.pl", startsNow: true, liveMode: false, amount: 500, currency: "eur"}
 const mail = "e1856fcf-a624-4763-b17c-ee36620bafc7"
 const settle = () => vi.advanceTimersByTimeAsync(0)
 const origin = "https://game.test"

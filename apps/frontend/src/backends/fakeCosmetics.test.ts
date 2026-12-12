@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {FakeCosmetics} from "./fakeCosmetics.ts"
 
-const request = {productId: "pack.pl", liveMode: false, amount: 400, currency: "eur", startsNow: true, source: "mail:test"}
+const request = {productId: "pack.pl", liveMode: false, amount: 500, currency: "eur", startsNow: true, source: "mail:test"}
 const season = {bookId: "s7", number: 7, startsAt: 10_000, endsAt: 100_000}
 
 function setup() {
@@ -22,7 +22,7 @@ describe("FakeCosmetics", () => {
         account.id = undefined
         expect((await fake.listCosmetics()).map(({productId, amount}) => [productId, amount])).toEqual([
             ["nameplate.solar", 299], ["nameplate.aurora", 299], ["nameplate.tidal", 299],
-            ["pack.pl", 400], ["frame.orbit", 299], ["emotes.rivals", 199], ["supporter.7", 599], ["pack.pw", 400],
+            ["pack.pl", 500], ["frame.orbit", 299], ["emotes.rivals", 199], ["supporter.7", 599], ["pack.pw", 500],
         ])
         for (const offer of fake.offers.filter(o => o.amount === 299)) {
             expect(offer.items).toEqual([{itemId: offer.productId, slot: "frame"}])
@@ -30,7 +30,7 @@ describe("FakeCosmetics", () => {
         for (const country of ["pl", "pw"]) {
             const productId = `pack.${country}`
             expect(fake.offers.find(offer => offer.productId === productId)).toEqual({
-                productId, country, liveMode: false, amount: 400, currency: "eur",
+                productId, country, liveMode: false, amount: 500, currency: "eur",
                 items: [
                     {itemId: `frame.${country}`, slot: "frame"},
                     {itemId: `emotes.${country}`, slot: "emotes"},
@@ -76,7 +76,7 @@ describe("FakeCosmetics", () => {
         expect(first.url).toContain(`?shop=cancelled&cosmeticOrder=${first.orderId}`)
         fake.offers[3].amount++
         vi.advanceTimersByTime(10_000)
-        expect(await fake.getMyCosmeticOrder(first.orderId)).toMatchObject({state: "pending", offer: {amount: 400}})
+        expect(await fake.getMyCosmeticOrder(first.orderId)).toMatchObject({state: "pending", offer: {amount: 500}})
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})
         await expect(fake.createCosmeticCheckout({...request, amount: 401})).rejects.toMatchObject({refusal: "unavailable"})
         fake.offers[3].amount--

@@ -21,12 +21,12 @@ afterEach(() => {
 it.each([
     {code: "pl", country: "Poland", effectName: "Polish eagle"},
     {code: "pw", country: "Palau", effectName: "Moonlit lagoon"},
-] as const)("offers the $country frame, emotes and effect together for €4.00", ({code, country, effectName}) => {
+] as const)("offers the $country frame, emotes and effect together for €5.00", ({code, country, effectName}) => {
     const {pack, frame, emotes, effect} = countrySets[code]
     const fake = new FakeCosmetics(() => undefined, "", {number: 1, bookId: "season-1", startsAt: 0, endsAt: 1})
     const offer = fake.offers.find(offer => offer.productId === pack.id)!
     expect([pack.id, frame.id, emotes.id, effect.id]).toEqual([`pack.${code}`, `frame.${code}`, `emotes.${code}`, `effect.${code}`])
-    expect(offer).toMatchObject({country: code, amount: 400, currency: "eur"})
+    expect(offer).toMatchObject({country: code, amount: 500, currency: "eur"})
     expect(offer.items).toEqual([
         {slot: "frame", itemId: frame.id},
         {slot: "emotes", itemId: emotes.id},
