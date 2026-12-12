@@ -3,6 +3,7 @@ package move_tiles_usecase_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"sync"
 	"testing"
@@ -288,6 +289,39 @@ func TestPromptHeardBeforeCatalogOpens(t *testing.T) {
 	require.Equal(t, sold, f.status(t, window).Offer)
 }
 
+func TestMoveStatementTimeoutIsUnavailable(t *testing.T) {
+	f := newFixture(t)
+	err := f.store.InTx(t.Context(), func(ctx context.Context) error {
+		tx := f.db.On(ctx)
+		var timeout string
+		require.NoError(t, tx.QueryRowContext(ctx, "SHOW statement_timeout").Scan(&timeout))
+		require.Equal(t, "500ms", timeout)
+		_, err := tx.ExecContext(ctx, "SET LOCAL statement_timeout = '10ms'")
+		require.NoError(t, err)
+		if _, err := tx.ExecContext(ctx, "SELECT pg_sleep(1)"); err != nil {
+			return fmt.Errorf("waiting for statement timeout: %w", err)
+		}
+		return nil
+	})
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+}
+
+// The first 10,000-row upsert can exceed 500 ms on a busy runner. Let the
+// second batch reach its constraint while keeping the move and lock deadlines.
+type batchTestTx struct {
+	cpatomic.Transactioner
+	db cppg.Conn
+}
+
+func (tx batchTestTx) InTx(ctx context.Context, do func(context.Context) error) error {
+	return tx.Transactioner.InTx(ctx, func(ctx context.Context) error {
+		if _, err := tx.db.On(ctx).ExecContext(ctx, "SET LOCAL statement_timeout = 0"); err != nil {
+			return fmt.Errorf("could not disable statement timeout for the batch test: %w", err)
+		}
+		return do(ctx)
+	})
+}
+
 func TestFailureInSecondTileBatchLeavesNoFirstBatchAfterRestart(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
@@ -299,12 +333,18 @@ func TestFailureInSecondTileBatchLeavesNoFirstBatchAfterRestart(t *testing.T) {
 	f.boot(t)
 	_, err := f.db.On(ctx).ExecContext(ctx, `ALTER TABLE tiles ADD CONSTRAINT refuse_last CHECK (id <> 10002 OR country <> 'es')`)
 	require.NoError(t, err)
+	f.move.Tx = batchTestTx{f.store, f.db}
 	_, err = f.request(ctx, "es")
 	require.ErrorContains(t, err, "refuse_last")
 	f.boot(t)
 	require.Equal(t, moves.Available, f.status(t, window).State)
+	var repainted int
+	require.NoError(t, f.db.On(ctx).QueryRowContext(ctx,
+		`SELECT count(*) FROM tiles WHERE holder = $1 AND country = 'es'`, ada.String()).Scan(&repainted))
+	require.Zero(t, repainted)
 	owner, _ := f.tiles.Owner(1)
 	require.Equal(t, "de", owner)
+	f.move.Tx = batchTestTx{f.store, f.db}
 	n, err := f.request(ctx, "it")
 	require.NoError(t, err)
 	require.Equal(t, 10_001, n)
