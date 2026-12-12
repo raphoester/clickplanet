@@ -4,16 +4,21 @@ import {FailureNotice} from "../components/FailureNotice.tsx"
 import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
 import {ShopFunnel} from "../shop/ShopFunnel.tsx"
 import {useCall} from "../useCall.ts"
-import {breakEven, decimal, digitsOf, lastMonth, total} from "./figures.ts"
+import {breakEven, decimal, digitsOf, lastMonth, total, validCurrency} from "./figures.ts"
 import {InputsEditor} from "./InputsEditor.tsx"
 
 type Props = {shop: ShopAdmin, item: string, open: (month: string) => void}
 
-export function CommercePage({shop, item, open}: Props) {
-    const [funnel, setFunnel] = useState(false)
+export function CommercePage(props: Props) {
     const latest = lastMonth(new Date())
+    return <Period key={props.item || latest} {...props} latest={latest}/>
+}
+
+function Period({shop, item, open, latest}: Props & {latest: string}) {
+    const [funnel, setFunnel] = useState(false)
     const month = item || latest
     const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= "0001-01" && month <= latest
+    const [changing, setChanging] = useState(false)
     return (
         <div className="detail commerce">
             <form className="commerce-picker" onSubmit={event => {
@@ -22,7 +27,8 @@ export function CommercePage({shop, item, open}: Props) {
             }}>
                 <label className="field">
                     <span>Complete month (UTC)</span>
-                    <input key={month} type="month" name="month" required max={latest} defaultValue={valid ? month : latest}
+                    <input type="month" name="month" required max={latest} defaultValue={valid ? month : latest}
+                           onChange={event => setChanging(event.target.value !== month)}
                            placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])"/>
                 </label>
                 <button type="submit" className="button">Show month</button>
@@ -31,15 +37,17 @@ export function CommercePage({shop, item, open}: Props) {
                 </button>
             </form>
             {funnel && <ShopFunnel client={shop}/>}
-            {valid ? <Month key={month} shop={shop} month={month}/> :
+            {changing && valid && <p className="hint" role="status">Still showing {month}. Choose Show month to
+                load the selected month, or restore {month} to continue editing.</p>}
+            {valid ? <Month shop={shop} month={month} changing={changing}/> :
                 <p role="alert">Choose a complete month through {latest}.</p>}
         </div>
     )
 }
 
-type MonthProps = {shop: ShopAdmin, month: string}
+type MonthProps = {shop: ShopAdmin, month: string, changing: boolean}
 
-function Month({shop, month}: MonthProps) {
+function Month({shop, month, changing}: MonthProps) {
     const [saved, setSaved] = useState("")
     const [call, reload] = useCall(useCallback((signal: AbortSignal) =>
         shop.getCommerceReport({month}, {signal}), [shop, month]))
@@ -48,7 +56,7 @@ function Month({shop, month}: MonthProps) {
             {saved && <p className="action-said" role="status">Saved {saved.toUpperCase()} figures for {month}.</p>}
             {call.state === "loading" && <p className="muted">Loading {month}…</p>}
             {call.state === "failed" && <FailureNotice failure={call} onRetry={reload}/>}
-            {call.state === "done" && <Report shop={shop} month={month} report={call.value} onSaved={code => {
+            {call.state === "done" && <Report shop={shop} month={month} changing={changing} report={call.value} onSaved={code => {
                 setSaved(code)
                 reload()
             }}/>}
@@ -58,29 +66,36 @@ function Month({shop, month}: MonthProps) {
 
 type ReportProps = MonthProps & {report: GetCommerceReportResponse, onSaved: (currency: string) => void}
 
-function Report({shop, month, report, onSaved}: ReportProps) {
+function Report({shop, month, changing, report, onSaved}: ReportProps) {
     const [editing, setEditing] = useState("")
     const [currency, setCurrency] = useState("")
     const rows = report.currencies
     const extra = editing && !rows.some(row => row.currency === editing)
     const exists = rows.some(row => row.currency === currency)
+    const valid = validCurrency(currency)
     return (
         <>
             <section className="panel" aria-label="Payers">
                 <h2>{month} · UTC</h2>
-                <p><strong>This database includes any test payments.</strong> Cosmetic orders are currently test-only.
-                    Use the settlement statement to measure actual receipts.</p>
                 <dl className="stats">
                     <div><dt>Unique payers</dt><dd>{report.payers}</dd></div>
                     <div><dt>Repeat buyers</dt><dd>{report.repeatBuyers}</dd></div>
                 </dl>
-                <p className="hint">Each account counts once across flags, cosmetics and currencies. Repeat buyers
-                    made an earlier payment, including earlier this month.</p>
+                <p className="commerce-warning">{import.meta.env.MODE === "demo"
+                    ? "Demo data. Figures are simulated."
+                    : "Totals include any test payments."}</p>
                 {report.payers === 0 && <p className="hint">No successful charges this month.</p>}
-                <p className="hint">Gross includes tax and later reversals. Reversed charge value includes the full
-                    original charge for refunds in full and lost disputes. Refund-only totals and partial refunds are unknown.</p>
-                <p className="hint">A checkout reference or campaign tag identifies a first invoice. Renewals are
-                    inferred from earlier invoices for the same order. Other subscription invoices stay unclassified.</p>
+                <details className="commerce-notes">
+                    <summary>How counts work</summary>
+                    <p className="hint">Each account counts once across flags, cosmetics and currencies. Repeat buyers
+                        made an earlier payment, including earlier this month.</p>
+                    <p className="hint">Cosmetic checkout is currently test-only. This database combines any test and
+                        live charges. Only the settlement statement establishes actual receipts.</p>
+                    <p className="hint">Gross includes tax and later reversals. Reversed charge value includes the full
+                        original charge for refunds in full and lost disputes. Refund-only totals and partial refunds are unknown.</p>
+                    <p className="hint">A checkout reference or campaign tag identifies a first invoice. Renewals are
+                        inferred from earlier invoices for the same order. Other subscription invoices stay unclassified.</p>
+                </details>
             </section>
             {(extra ? [...rows, new CommerceCurrency({currency: editing})] : rows).map(row => {
                 const code = row.currency
@@ -88,12 +103,12 @@ function Report({shop, month, report, onSaved}: ReportProps) {
                     <section key={code} className="panel" aria-label={code.toUpperCase()}>
                         <div className="panel-head">
                             <h2>{code.toUpperCase()}</h2>
-                            {editing === "" && <button type="button" className="button" onClick={() => setEditing(code)}>
+                            {editing === "" && <button type="button" className="button" disabled={changing} onClick={() => setEditing(code)}>
                                 Edit costs and net
                             </button>}
                         </div>
                         <Figures row={row}/>
-                        {editing === code && <InputsEditor shop={shop} month={month} row={row}
+                        {editing === code && <InputsEditor shop={shop} month={month} changing={changing} row={row}
                             close={() => setEditing("")} onSaved={() => {
                                 setEditing("")
                                 setCurrency("")
@@ -105,17 +120,18 @@ function Report({shop, month, report, onSaved}: ReportProps) {
             {editing === "" && (
                 <form className="commerce-picker" onSubmit={event => {
                     event.preventDefault()
-                    if (/^[a-z]{3}$/.test(currency) && !exists) setEditing(currency)
+                    if (valid && !exists && !changing) setEditing(currency)
                 }}>
                     <label className="field">
                         <span>Another currency</span>
                         <input required placeholder="EUR" value={currency.toUpperCase()} maxLength={3}
                             onChange={event => setCurrency(event.target.value.toLowerCase())}/>
                     </label>
-                    <button className="button" type="submit" disabled={!/^[a-z]{3}$/.test(currency) || exists}>
+                    <button className="button" type="submit" disabled={!valid || exists || changing}>
                         Add costs or net
                     </button>
                     {exists && <span className="hint">Edit this currency above.</span>}
+                    {!valid && currency.length >= 3 && <span className="hint" role="alert">Enter a recognized currency code.</span>}
                 </form>
             )}
         </>
@@ -131,19 +147,19 @@ function Figures({row}: {row: CommerceCurrency}) {
     return (
         <>
             <dl className="commerce-figures">
-                <div><dt>Gross charged</dt><dd>{amount(row.gross)}</dd></div>
-                {row.cosmeticOrders > 0 && <div><dt>Cosmetics in gross (test)</dt><dd>{amount(row.cosmeticGross)}</dd></div>}
-                <div><dt>Reversed charge value</dt><dd>{amount(row.reversedAmount)}</dd></div>
                 <div><dt>Actual net settlement</dt><dd>{inputs.netSettlement === undefined ? "Unknown" : amount(inputs.netSettlement)}</dd></div>
                 <div><dt>Recurring costs</dt><dd>{recorded ? amount(total(inputs)) : "Unknown"}
                     {recorded && !inputs.costsComplete && " (incomplete)"}</dd></div>
                 {result && <>
-                    <div><dt>Cost coverage</dt><dd>{result.coverage ?? "No costs"}</dd></div>
                     <div><dt>{result.balance > 0n ? "Surplus" : "Break-even gap"}</dt>
                         <dd className={result.balance < 0n ? "commerce-gap" : "commerce-covered"}>
                             {amount(result.balance < 0n ? -result.balance : result.balance)}
                         </dd></div>
+                    <div><dt>Cost coverage</dt><dd>{result.coverage ?? "No costs"}</dd></div>
                 </>}
+                <div><dt>Gross charged</dt><dd>{amount(row.gross)}</dd></div>
+                <div><dt>Reversed charge value</dt><dd>{amount(row.reversedAmount)}</dd></div>
+                {row.cosmeticOrders > 0 && <div><dt>Cosmetics in gross (test)</dt><dd>{amount(row.cosmeticGross)}</dd></div>}
             </dl>
             {!result && <p className="hint">Break-even needs the actual net settlement and confirmed costs in this currency.</p>}
             <dl className="stats">

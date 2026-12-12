@@ -7,12 +7,14 @@ their limits](../../backend/docs/shop.md#monthly-commerce). Revenue is always se
 **The totals include all recorded payments in this database, including any test charges.** Cosmetic checkout
 currently accepts test payments only. Gross and one-offs show the cosmetic share separately. Keep test activity
 in a separate database. Use the actual statement for settlement and break-even.
+Open **How counts work** for the treatment of renewals, repeat buyers and reversals.
 
 ## Recent funnel
 
 **Show recent funnel** opens a separate view of today or the last 7 or 14 UTC days. The selected complete month
 stays open underneath. Apply filters to read another segment. Refresh keeps the applied filters. The first observed
-report helps identify partial coverage. Demo mode has no browser measurements.
+report helps identify partial coverage. Demo mode has no browser measurements. An experiment filter without
+observations cannot establish whether the arm was assigned or what its conversion rate was.
 
 Each browser step counts its own distinct accounts and received reports. Sign-in returns can cross accounts in a
 short-lived journey. The section on recorded checkouts shows current outcomes for pages opened in the window.
@@ -32,6 +34,10 @@ settlement currency. Settlement timing can differ from charge timing. A negative
 field means unknown and clears a previous entry on confirmation. The page never derives settlement from gross or
 reversals. Confirming replaces that month's figures for that currency only. After a conflict, reload to review the
 newer entry.
+
+Choosing a different month pauses editing and cancels any open confirmation. Restore the original month to
+continue editing or select **Show month** to open the new report. A save already submitted stays with its
+original month and currency.
 
 ## Break-even
 

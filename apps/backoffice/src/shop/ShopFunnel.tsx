@@ -127,6 +127,7 @@ function Report({data, filters}: {data: GetJourneyFunnelResponse, filters: Filte
     const peak = Math.max(1, ...data.steps.map(row => row.accounts))
     const ended = data.prompted - data.pending
     const missing = ended - data.returned
+    const unobservedArm = !!filters.experiment && data.steps.length === 0
     const eligible = !filters.product && !filters.entry && !filters.experiment && !filters.promo
     const stamp = (date: Date) => date.toISOString().slice(0, 16).replace("T", " ")
     const segment = Object.entries(filters).filter(([key, value]) => key !== "days" && key !== "season" && value)
@@ -154,7 +155,10 @@ function Report({data, filters}: {data: GetJourneyFunnelResponse, filters: Filte
                             <td className="num">{known ? row?.interactions ?? 0 : "N/A"}</td>
                         </tr>
                     })}</tbody>
-                </table> : <p className="hint">No matching browser reports in this window.</p>}
+                </table> : unobservedArm
+                    ? <p className="hint">No experiment observations for this segment. This arm may never have been assigned.
+                        Conversion is unavailable.</p>
+                    : <p className="hint">No matching browser reports in this window.</p>}
                 <p className="hint">Eligible means a first accepted tile take with offers available, once per account per UTC day.
                     Product, entry, experiment and promotion don’t apply to that step.</p>
                 <p className="hint">Each row counts distinct accounts and received reports independently. Reports can be missing or
@@ -163,12 +167,12 @@ function Report({data, filters}: {data: GetJourneyFunnelResponse, filters: Filte
             <div className="detail">
                 <section className="panel">
                     <h3 className="list-title">Sign-in attrition</h3>
-                    <dl className="stats">
+                    {data.prompted > 0 ? <dl className="stats">
                         <Fact label="Prompted">{data.prompted}</Fact>
                         <Fact label="Returned">{data.returned}</Fact>
                         <Fact label="Still open">{data.pending}</Fact>
                         <Fact label="No return">{missing} ({rate(missing, ended)})</Fact>
-                    </dl>
+                    </dl> : <p className="hint">No sign-in prompts observed. The return rate is unavailable.</p>}
                     <p className="hint">Filters apply to the prompt. A linked return within 30 minutes counts once per tab journey,
                         even after an account switch. The rate excludes still-open prompts. A closed tab or blocked storage can hide a return.</p>
                 </section>
@@ -189,6 +193,7 @@ export function ShopFunnel({client}: {client: Pick<ShopAdmin, "getJourneyFunnel"
             <h2 className="list-title">Shop funnel</h2>
             <button type="button" className="button" onClick={retry} disabled={call.state === "loading"}>Refresh</button>
         </div>
+        {import.meta.env.MODE === "demo" && <p className="commerce-warning">Demo mode has no journey measurements.</p>}
         <FiltersForm apply={setFilters}/>
         {call.state === "loading" && <p role="status">Reading shop reports…</p>}
         {call.state === "failed" && <FailureNotice failure={call} onRetry={retry}/>}

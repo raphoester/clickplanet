@@ -19,6 +19,17 @@ const report = new GetJourneyFunnelResponse({
 })
 
 describe("ShopFunnel", () => {
+    it("does not imply an experiment ran or converted at zero when no arm has observations", async () => {
+        render(<ShopFunnel client={{getJourneyFunnel: async () => new GetJourneyFunnelResponse()}}/>)
+        await screen.findByText(/No matching browser reports/)
+        fireEvent.change(screen.getByLabelText("Experiment"), {target: {value: "variant"}})
+        fireEvent.click(screen.getByRole("button", {name: "Apply filters"}))
+        expect(await screen.findByText(/No experiment observations/)).toBeTruthy()
+        expect(screen.getByText(/No sign-in prompts observed/)).toBeTruthy()
+        expect(screen.queryByText("No return")).toBeNull()
+        expect(screen.queryByText("Paying conversion")).toBeNull()
+    })
+
     it("keeps reports, closed prompts and matched account sales separate", async () => {
         render(<ShopFunnel client={{getJourneyFunnel: async () => report}}/>)
         const row = await screen.findByRole("row", {name: /Purchase intent/})

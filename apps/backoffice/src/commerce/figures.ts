@@ -8,6 +8,13 @@ export function digitsOf(currency: string): number {
     return new Intl.NumberFormat("en", {style: "currency", currency}).resolvedOptions().maximumFractionDigits ?? 2
 }
 
+// NumberFormat silently accepts invented three-letter codes. The server validates every write against ISO 4217.
+const currencies = new Set(Intl.supportedValuesOf?.("currency"))
+
+export function validCurrency(code: string): boolean {
+    return /^[a-z]{3}$/.test(code) && (currencies.size === 0 || currencies.has(code.toUpperCase()))
+}
+
 // Keep amounts in minor units through parsing, display and arithmetic.
 export function decimal(amount: bigint, places: number): string {
     if (places === 0) return amount.toString()

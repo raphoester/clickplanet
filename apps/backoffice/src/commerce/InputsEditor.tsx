@@ -1,13 +1,14 @@
 import {useState} from "react"
+import {Code, ConnectError} from "@connectrpc/connect"
 import {ShopAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {CommerceCurrency, CommerceInputs} from "../gen/grpc/shop/v1/admin_pb.ts"
 import {wordsOf} from "../refusal.ts"
 import {decimal, digitsOf, Draft, inputsOf, total} from "./figures.ts"
 
-type Props = {shop: ShopAdmin, month: string, row: CommerceCurrency, close: () => void, onSaved: () => void}
+type Props = {shop: ShopAdmin, month: string, changing: boolean, row: CommerceCurrency, close: () => void, onSaved: () => void}
 
-export function InputsEditor({shop, month, row, close, onSaved}: Props) {
+export function InputsEditor({shop, month, changing, row, close, onSaved}: Props) {
     const code = row.currency.toUpperCase()
     const places = digitsOf(code)
     const current = row.inputs ?? new CommerceInputs()
@@ -24,7 +25,7 @@ export function InputsEditor({shop, month, row, close, onSaved}: Props) {
     const inputs = inputsOf(draft, places, current.revision)
     const original = row.costsFrom ? new CommerceInputs() : current
     return (
-        <fieldset className="rule-group" disabled={saving}>
+        <fieldset className="rule-group" disabled={saving || changing}>
             <legend>{code} · {month} UTC</legend>
             <p className="hint">Recurring operating costs for this month. Use {places} decimal places or fewer.
                 Previous costs are suggestions until saved. Enter a zero cost if there were none.</p>
@@ -69,7 +70,7 @@ export function InputsEditor({shop, month, row, close, onSaved}: Props) {
                     <ConfirmAction
                         key={JSON.stringify(draft)}
                         label="Save figures"
-                        disabled={CommerceInputs.equals(original, inputs)}
+                        disabled={changing || CommerceInputs.equals(original, inputs)}
                         question={<>
                             Replace {month} UTC figures in {code}? Costs {inputs.costs.length ? decimal(total(inputs), places) : "unknown"}
                             {inputs.costsComplete ? " (complete)" : " (incomplete)"}. Net {inputs.netSettlement === undefined
@@ -84,7 +85,9 @@ export function InputsEditor({shop, month, row, close, onSaved}: Props) {
                                 setSaving(false)
                             }
                         }}
-                        said={() => "Saved."} onDone={onSaved} refusal={wordsOf}
+                        said={() => "Saved."} onDone={onSaved} refusal={err => ConnectError.from(err).code === Code.Aborted
+                            ? `Another edit changed ${code} for ${month}. Copy your changes, then reload before saving again.`
+                            : wordsOf(err)}
                     />
                 )}
                 <button type="button" className="button" onClick={close}>Close editor</button>

@@ -725,8 +725,24 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     }
 
     getCommerceReport(request: PartialMessage<GetCommerceReportRequest>): Promise<GetCommerceReportResponse> {
-        const report = this.commerce.get(request.month ?? "") ?? new GetCommerceReportResponse()
-        return this.answer("getCommerceReport", request, report.clone())
+        const month = request.month ?? ""
+        const report = this.commerce.get(month)?.clone() ?? new GetCommerceReportResponse()
+        const seen = new Set(report.currencies.filter(row => row.inputs?.revision || row.costsFrom).map(row => row.currency))
+        for (const prior of [...this.commerce.keys()].filter(m => m < month).sort().reverse()) {
+            for (const {currency, inputs} of this.commerce.get(prior)?.currencies ?? []) {
+                if (!inputs?.revision || seen.has(currency)) continue
+                seen.add(currency)
+                if (!inputs.costs.length) continue
+                let row = report.currencies.find(candidate => candidate.currency === currency)
+                if (!row) {
+                    row = new CommerceCurrency({currency})
+                    report.currencies.push(row)
+                }
+                row.costsFrom = prior
+                row.inputs = new CommerceInputs({costs: inputs.costs.map(cost => cost.clone())})
+            }
+        }
+        return this.answer("getCommerceReport", request, report)
     }
 
     async saveCommerceInputs(request: PartialMessage<SaveCommerceInputsRequest>): Promise<SaveCommerceInputsResponse> {
@@ -734,6 +750,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         const answer = await this.answer("saveCommerceInputs", request, new SaveCommerceInputsResponse())
         const report = this.commerce.get(month) ?? new GetCommerceReportResponse()
         let row = report.currencies.find(each => each.currency === currency)
+        if ((row?.inputs?.revision ?? 0) !== (inputs?.revision ?? 0)) throw new ConnectError("changed", Code.Aborted)
         if (!row) {
             row = new CommerceCurrency({currency})
             report.currencies.push(row)
