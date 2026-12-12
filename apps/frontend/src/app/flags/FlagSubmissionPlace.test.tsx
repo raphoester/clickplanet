@@ -133,11 +133,11 @@ describe("FlagSubmissionEntry", () => {
             {code: "r-0a1b2c3d4e", name: "Bavarian Forest", closed: true, sold: {picture: PICTURE, endsAt: 1, closedAt: 1, removed: true}},
         ])})
         render(<FlagSubmissionEntry search="bava" unmatched/>)
-        expect(screen.getByRole("button").textContent).toBe("Bavaria is free. Claim it.")
+        expect(screen.getByRole("button").textContent).toBe("Bavaria is available to claim.")
         cleanup()
         render(<FlagSubmissionEntry search="bava"/>)
 
-        expect(screen.getByRole("button").textContent).toBe("Bavaria is free. Claim it.")
+        expect(screen.getByRole("button").textContent).toBe("Bavaria is available to claim.")
         fireEvent.click(screen.getByRole("button"))
         expect(useFlagForm.getState()).toMatchObject({shown: true, step: {kind: "flag", flag: FLAG, fromHub: false}})
         useFlags.setState({catalog: FlagCatalog.BUILT_IN})
@@ -405,7 +405,7 @@ describe("the paywall", () => {
     it("offers nothing more and no change for a flag paid, while it is checked and as it opens", async () => {
         await paywall(submission({paid: true}))
 
-        expect(screen.getByRole("status").textContent).toBe("Paid! We check your flag, then it opens.")
+        expect(screen.getByRole("status").textContent).toBe("Payment received. Your flag will open if approved.")
         expect(screen.queryByRole("radio")).toBeNull()
         expect(screen.queryByRole("button", {name: "Back"})).toBeNull()
 

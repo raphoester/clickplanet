@@ -234,7 +234,7 @@ describe("FlagSubmissionForm", () => {
         useFlagForm.getState().compose({name: "bavaria ", file: png(), pinned: {pin: PIN}})
         render(<FlagSubmissionForm submitter={bucket().submitter} shooter={NEVER_SHOT}/>)
 
-        expect(screen.getByRole("status").textContent).toBe("Bavaria is free. Claim it.Claim it")
+        expect(screen.getByRole("status").textContent).toBe("Bavaria is available to claim.Claim it")
         expect(sendButton().disabled).toBe(true)
         await userEvent.setup().click(screen.getByRole("button", {name: "Claim it"}))
 
