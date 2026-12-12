@@ -58,6 +58,8 @@ export type ChatLogProps<M extends ChatLogMessage, A extends ChatLogAnnouncement
     lead?: (message: M) => ReactNode
     // After the name: a crown, a title.
     badges?: (message: M) => ReactNode
+    // Inside a text balloon only. Return undefined for the usual text and links.
+    renderText?: (message: M) => ReactNode
     // The game's own buttons beside a balloon, before Reply and Report.
     actions?: (message: M, picking: LinePicking) => ReactNode
     // Under a balloon: the reactions, a question.
@@ -94,6 +96,7 @@ export default function ChatLog<M extends ChatLogMessage, A extends ChatLogAnnou
     const nothing = useRef<A[]>([])
     const announcements = props.announcements ?? nothing.current
     const listed = !props.loading && (props.messages.length > 0 || announcements.length > 0)
+    const customText = props.renderText !== undefined
     const newest = newestAt(props.messages, announcements)
     const {words} = props
 
@@ -153,8 +156,10 @@ export default function ChatLog<M extends ChatLogMessage, A extends ChatLogAnnou
             look()
         })
         observer.observe(element)
+        // A game's illustration can arrive after the text it replaces.
+        if (customText && element.firstElementChild) observer.observe(element.firstElementChild)
         return () => observer.disconnect()
-    }, [listed, look])
+    }, [listed, look, customText])
 
     const onScroll = () => {
         const element = scroll.current
@@ -289,7 +294,7 @@ function MessageLine<M extends ChatLogMessage, A extends ChatLogAnnouncement>(
                        loading="lazy"
                        decoding="async"/>
                 : <p className="chat-message-text">
-                    {messageParts(message, !author.links).map((part, index) => part.kind === "link"
+                    {log.renderText?.(message) ?? messageParts(message, !author.links).map((part, index) => part.kind === "link"
                         ? <a key={index} href={part.href} target="_blank" rel="noopener noreferrer nofollow ugc">{part.text}</a>
                         : <Fragment key={index}>{part.text}</Fragment>)}
                 </p>}

@@ -38,15 +38,24 @@ export type ChatComposerProps = {
     onSend: (text: string) => Promise<boolean>
     // The game's GIFs, over the box: the button shows with it.
     gifPicker?: (close: () => void) => ReactNode
+    // A pick sends one ordinary text message, leaving the draft alone.
+    emotes?: {
+        label: string
+        icon: ReactNode
+        picker: (send: (text: string) => void, close: () => void) => ReactNode
+    }
 }
 
 const COUNTER_SHOWS_UNDER = 40
 
 export default function ChatComposer(props: ChatComposerProps) {
     const [text, setText] = useState("")
-    const [picking, setPicking] = useState(false)
+    const [picking, setPicking] = useState<"gif" | "emote">()
     const box = useRef<HTMLTextAreaElement>(null)
-    const {words, maxLength, replying, identity} = props
+    const emoteButton = useRef<HTMLButtonElement>(null)
+    const {words, maxLength, replying, identity, emotes} = props
+
+    if (picking === "emote" && !emotes) setPicking(undefined)
 
     useLayoutEffect(() => {
         const field = box.current
@@ -60,15 +69,24 @@ export default function ChatComposer(props: ChatComposerProps) {
         if (replyingTo !== undefined) box.current?.focus()
     }, [replyingTo])
 
-    const submitMessage = async (event: FormEvent) => {
-        event.preventDefault()
-        const outgoing = text.trim()
+    const send = async (choice?: string) => {
+        const outgoing = choice ?? text.trim()
         if (outgoing === "" || countRunes(outgoing) > maxLength) return
 
-        setText("")
+        if (choice === undefined) setText("")
         if (!await props.onSend(outgoing)) {
             setText(current => current === "" ? outgoing : current)
         }
+    }
+
+    const submitMessage = (event: FormEvent) => {
+        event.preventDefault()
+        void send()
+    }
+
+    const closeEmotes = () => {
+        setPicking(undefined)
+        emoteButton.current?.focus()
     }
 
     // The server drops line breaks, so Enter always sends.
@@ -83,7 +101,11 @@ export default function ChatComposer(props: ChatComposerProps) {
     return <form className="chat-composer" onSubmit={submitMessage}>
         {replying && <Replying replying={replying} cancel={words.cancelReply}/>}
 
-        {picking && props.gifPicker?.(() => setPicking(false))}
+        {picking === "gif" && props.gifPicker?.(() => setPicking(undefined))}
+        {picking === "emote" && emotes?.picker(outgoing => {
+            closeEmotes()
+            void send(outgoing)
+        }, closeEmotes)}
 
         <div className="chat-composer-row">
             <textarea className="field chat-input"
@@ -94,13 +116,21 @@ export default function ChatComposer(props: ChatComposerProps) {
                       aria-label={words.message}
                       placeholder={words.placeholder}
                       enterKeyHint="send"
+                      onFocus={() => { if (picking === "emote") setPicking(undefined) }}
                       onKeyDown={sendOnEnter}
                       onChange={e => setText(e.target.value.replace(/[\r\n]+/g, " "))}/>
+            {emotes && <button type="button" ref={emoteButton}
+                               className="icon-button chat-emotes"
+                               aria-label={emotes.label} title={emotes.label}
+                               aria-expanded={picking === "emote"}
+                               onClick={() => setPicking(picking === "emote" ? undefined : "emote")}>
+                {emotes.icon}
+            </button>}
             {props.gifPicker && <button type="button"
                                         className="button button-mini button-secondary chat-gif"
                                         aria-label={words.gifs}
-                                        aria-expanded={picking}
-                                        onClick={() => setPicking(open => !open)}>
+                                        aria-expanded={picking === "gif"}
+                                        onClick={() => setPicking(picking === "gif" ? undefined : "gif")}>
                 {words.gif}
             </button>}
             <button type="submit"

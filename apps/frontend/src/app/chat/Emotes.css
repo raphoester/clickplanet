@@ -1,0 +1,144 @@
+.chat-composer-row:has(.chat-emotes) {
+    gap: var(--space-1);
+}
+
+.chat-composer-row:has(.chat-emotes) .chat-input::placeholder {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.chat-emotes {
+    margin-bottom: var(--space-1);
+}
+
+.chat-emotes[aria-expanded="true"] {
+    background: var(--secondary);
+}
+
+.chat-emotes .cosmetic-emote {
+    width: var(--space-6);
+    height: var(--space-6);
+}
+
+.chat-emote {
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.chat-emote:hover,
+.chat-emote:focus-visible {
+    outline: var(--outline-thin) solid var(--ink);
+}
+
+/* Give a small screen to the choices and keep the draft, reply and refusal in view. */
+:is(.chat-body, .chat-sheet):has(.chat-emote-picker) .chat-discord {
+    display: none;
+}
+
+:is(.chat-log-shell, .chat-log-empty):has(+ .chat-composer .chat-emote-picker) {
+    flex-basis: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.chat-composer:has(.chat-emote-picker) {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.chat-composer:has(.chat-emote-picker) .chat-input {
+    max-height: 44px;
+}
+
+.chat-emote-picker {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.chat-emote-packs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    overscroll-behavior: contain;
+}
+
+.chat-emote-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+    color: var(--text-soft);
+    font: 600 var(--text-xs)/1.25 var(--font-text);
+    overflow-wrap: anywhere;
+}
+
+.chat-emote-head strong {
+    color: var(--gold);
+    font-size: var(--text-s);
+}
+
+.chat-emote-head span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    text-align: end;
+}
+
+.chat-emote-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-items: center;
+    gap: var(--space-1);
+}
+
+.chat-emote-choice,
+.chat-emote-preview {
+    width: 100%;
+    padding: 0;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-s);
+    background: var(--panel-sunk);
+    cursor: pointer;
+}
+
+.chat-emote-choice {
+    background: var(--secondary);
+    box-shadow: var(--drop-xs);
+}
+
+.chat-emote-preview {
+    padding: var(--space-1) var(--space-2);
+}
+
+.chat-emote-choice .cosmetic-emote {
+    width: 44px;
+    height: 44px;
+}
+
+.chat-emote-preview .cosmetic-emote {
+    width: 36px;
+    height: 36px;
+}
+
+.chat-emote-choice:is(:hover, :focus-visible),
+.chat-emote-preview:is(:hover, :focus-visible) {
+    outline: var(--outline-thin) solid var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .chat-emote-choice .cosmetic-emote {
+        transition: transform 0.12s ease-out;
+    }
+
+    .chat-emote-choice:is(:hover, :focus-visible) .cosmetic-emote {
+        transform: scale(1.12) rotate(-5deg);
+    }
+}

@@ -12,8 +12,8 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
   with the keyboard up, and in the shortest panel. With the GIFs open on a desktop the log keeps 120px and the grid
   shrinks; in the phone's sheet the log gives way, since a phone held sideways is 390px high. The picker never draws
   past its own box.
-- **While the field has the focus, or the GIFs are open, the Discord bar is hidden**, to leave the log some lines over
-  the keyboard. The bar over the keyboard is Safari's own: no page can hide it.
+- **The phone hides the Discord bar while typing or browsing GIFs** to leave some lines over the keyboard.
+  The emote picker hides it on both layouts and scrolls inside the space above the draft.
 - **The resized panel stays 16px clear of the dock**; under 1100px wide it sits above the dock.
 - **A resumed stream reads the history again**: it adds what it missed and the reactions that moved meanwhile. A
   removal missed while the stream was down shows until the next load: a catch-up only adds.
@@ -69,6 +69,20 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
 - **The search field says "Search KLIPY"**: KLIPY's attribution asks for it. A result that is an ad is never shown.
 - **A guest is asked to sign in, and nothing is searched**: the server refuses a guest's GIF.
 - **A GIF is drawn at its size fitted in 200×200**, so its line holds its place before it loads.
+
+## Collection emotes
+
+- **An emote is one ordinary text message.** The eight lines in [emotes.ts](../src/app/chat/emotes.ts) are stable
+  across languages. They describe the picture so quotes, folded previews, reports and older clients remain readable.
+  The picker sends through the same composer with the current reply, leaving a separate draft intact. Filtering,
+  mutes, rate limits, delivery, removal and reporting all apply to the original message.
+- **Art follows what the author wears now.** Only an exact whole line from a known player can ask the public
+  batched store about that author's account. Until the matching pack is confirmed the balloon shows the words.
+  Unequipping or switching packs restores the words even in history. Chat has no record of what was worn at send
+  time, so equipping can also illustrate a matching line typed earlier.
+- **Only the signed-in account's worn pack gets send buttons.** A guest can browse. An unworn pack appears only
+  when the collection can preview it. The same check makes a verified picture in the log open its pack, so missing
+  offers leave worn art usable without advertising a sale. The ordinary reaction chips below a message are separate.
 
 ## Reactions
 
