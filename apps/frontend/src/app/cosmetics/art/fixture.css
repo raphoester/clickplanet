@@ -90,3 +90,7 @@ small {
     inline-size: 100%;
     block-size: auto;
 }
+
+.fixture-row .click-plate:has(.cosmetic-trim) {
+    margin: 10px 26px;
+}

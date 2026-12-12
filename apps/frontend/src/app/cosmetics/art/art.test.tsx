@@ -39,16 +39,18 @@ describe("cosmetic art", () => {
         expect(rule.style.animation).toContain("var(--endless, running)")
         expect(rule.style.getPropertyValue("pointer-events")).toBe("none")
         const selector = rule.selectorText.replace(/::after$/, "")
-        const trim = container.querySelector(".cosmetic-trim")!
+        const rail = container.querySelector(".cosmetic-rails")!
+        const tag = container.querySelector(".player-tag")!
+        expect(getComputedStyle(rail).overflow).toBe("hidden")
         for (const active of ["player-tag--pointed", "dock-tag", "collection-tag"]) {
-            expect(trim.matches(selector)).toBe(false)
-            trim.parentElement!.classList.add(active)
-            expect(trim.matches(selector)).toBe(true)
-            trim.parentElement!.classList.remove(active)
+            expect(rail.matches(selector)).toBe(false)
+            tag.classList.add(active)
+            expect(rail.matches(selector)).toBe(true)
+            tag.classList.remove(active)
         }
     })
 
-    it.each(designs)("keeps %s in the map pill's padding, outside flex sizing and hit testing", design => {
+    it.each(designs)("keeps the full %s ornament behind the identity, outside flex sizing and hit testing", design => {
         const {container} = render(<>
             <style>{styles}</style>
             <span className="click-plate player-tag">
@@ -58,29 +60,33 @@ describe("cosmetic art", () => {
         const pill = container.querySelector(".player-tag")!
         const trim = pill.querySelector("[aria-hidden]")!
         expect(getComputedStyle(trim).position).toBe("absolute")
+        expect(getComputedStyle(trim).zIndex).toBe("-1")
         expect(getComputedStyle(trim).pointerEvents).toBe("none")
+        expect(getComputedStyle(trim).overflow).not.toBe("hidden")
         expect(trim.querySelector("defs, [id], animate, text, [tabindex]")).toBeNull()
-        const ends = trim.querySelectorAll("svg")
+        const ends = trim.querySelectorAll(".cosmetic-end")
         expect(ends).toHaveLength(2)
-        for (const end of ends) {
-            expect(getComputedStyle(end).inlineSize).toBe("var(--space-2)")
-            expect(end.getAttribute("focusable")).toBe("false")
-        }
+        for (const end of ends) expect(getComputedStyle(end).inlineSize).toBe("28px")
+        expect(getComputedStyle(ends[1]).transform).toBe("scaleX(-1)")
+        expect(getComputedStyle(trim.querySelector(".cosmetic-finial")!).inlineSize).toBe("44px")
+        for (const svg of trim.querySelectorAll("svg")) expect(svg.getAttribute("focusable")).toBe("false")
         expect(pill.children).toHaveLength(4)
         expect(screen.getByText(name).parentElement).toBe(pill)
         expect(screen.getByRole("img", {name: "Poland"}).parentElement).toBe(pill)
         expect(screen.getByRole("img", {name: "Defender"}).parentElement).toBe(pill)
     })
 
-    it("gives each compact plate its own silhouette and edge colors", () => {
+    it("gives each tag its own wings, crest, rails and fallback rim", () => {
         const {container} = render(<>
             <style>{styles}</style>
             {designs.map(design => <NameplateArt key={design} design={design} size="tag">{identity}</NameplateArt>)}
         </>)
         const trims = [...container.querySelectorAll(".cosmetic-trim")]
-        const shapes = trims.map(trim => [...trim.querySelectorAll("svg:first-child path")].map(path => path.getAttribute("d")).join(" "))
-        expect(new Set(shapes).size).toBe(designs.length)
-        for (const edge of ["--trim-top", "--trim-bottom"]) {
+        for (const part of [".cosmetic-end", ".cosmetic-finial"]) {
+            const shapes = trims.map(trim => trim.querySelector(`${part} path`)!.getAttribute("d"))
+            expect(new Set(shapes).size).toBe(designs.length)
+        }
+        for (const edge of ["--trim-top", "--trim-bottom", "--trim-rim"]) {
             const colors = trims.map(trim => getComputedStyle(trim).getPropertyValue(edge))
             expect(colors).not.toContain("")
             expect(new Set(colors).size).toBe(designs.length)

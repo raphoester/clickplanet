@@ -26,8 +26,12 @@ Country Clicker shows a seat's name the same way: both games draw it with `creat
   [badges](badges.md) stores, which batch and keep, so a player who clicks 100 times is read once. The pill stays hidden
   until the name is read.
 - **Each plate is a React root.** `PlayerTag` reads the [worn nameplate](cosmetic-art.md) by account from the
-  public cosmetics store. The trim sits inside the existing padding. The flag, earned title and name stay direct
-  children so an equip changes neither the measured size nor the tiles covered. The trim stays still.
+  public cosmetics store. The flag, earned title and name stay direct children. The wings and crest extend beyond
+  the measured pill and take no taps. Equipping preserves the name's available width and every player's hit box.
+- **Names take priority over decorations.** After choosing which names fit, the globe checks the room around
+  each visible pill for the full illustration. At the canvas edge or where two illustrations could overlap, the
+  pill keeps only its colored rim. Checking the same clearance for every name allows equipment to arrive later
+  without another layout. A fade alone never repeats the check.
 - **A whole tag needs no frame**: it is placed when the globe draws or on the idle tick. Only a fading tag asks for
   ticks, for its 2 s (see [Drawing only when something changed](render-on-demand.md)).
 - **"Player names on the map" in Settings**, on by default.
@@ -55,7 +59,8 @@ A tag still opens the card first. A separate press on the card previews the chos
 The card refreshes the public worn slots on opening. The earned title, official crown and streak keep their own sources.
 A season supporter pin keeps its original season even after that offer ends.
 
-The same look appears in You on desktop and phone. A matching country nameplate can be tried there, and a
+The same look appears in You on desktop and phone. The dock uses the rim on small laptops to leave space
+for XP and coins. A matching country nameplate can be tried in You, and a
 current season pin in the season details. The collection decides which pieces can be opened. If an offer disappears
 before the press, the current panel stays open.
 

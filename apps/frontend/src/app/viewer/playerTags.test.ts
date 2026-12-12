@@ -72,6 +72,41 @@ describe("the players' tags", () => {
         expect(container.querySelector<HTMLElement>(".player-tag")!.style.transform).not.toBe(at)
     })
 
+    it("keeps both names and their original hit areas when two decorations would touch", () => {
+        const tags = createPlayerTags(container, writing().writer)
+        const compact = () => [...container.querySelectorAll(".click-plate--compact")].map(tag => tag.textContent)
+        tags.show("ana", "fr", facing, 0)
+        tags.show("kiran", "fr", east, 0)
+        tags.update(0, camera, 400, 400)
+        expect(shown()).toEqual(["ana", "kiran"])
+        // The class is already right if either or both cosmetics arrive after projection.
+        expect(compact()).toEqual(["ana", "kiran"])
+        expect(tags.covers({x: 229, y: 170})).toBe(true)
+        expect(tags.covers({x: 250, y: 170})).toBe(false)
+        expect(tags.covers({x: 271, y: 170})).toBe(true)
+
+        tags.update(1, camera, 800, 400)
+        expect(compact()).toEqual([])
+        // A hidden tag contributes no paint and takes no room from the winner.
+        tags.show("kiran", "fr", facing, 2)
+        tags.update(2, camera, 800, 400)
+        expect(shown()).toEqual(["ana"])
+        expect(compact()).toEqual([])
+    })
+
+    it("restores trim when the neighboring tag expires and folds it at the canvas edge", () => {
+        const tags = createPlayerTags(container, writing().writer)
+        tags.show("ana", "fr", facing, 0)
+        tags.show("kiran", "fr", new THREE.Vector3(0, .15, Math.sqrt(1 - .15 ** 2)), 3)
+        tags.update(9, camera, 400, 400)
+        expect(shown()).toEqual(["ana", "kiran"])
+        expect(container.querySelectorAll(".click-plate--compact")).toHaveLength(2)
+        tags.update(10, camera, 400, 400)
+        expect(container.querySelector(".click-plate--compact")).toBeNull()
+        tags.update(11, camera, 400, 100)
+        expect(container.querySelector(".click-plate--compact")?.textContent).toBe("kiran")
+    })
+
     it("stay whole 8 seconds, fade for 2, and are taken out", () => {
         const {writer, erased} = writing()
         const tags = createPlayerTags(container, writer)

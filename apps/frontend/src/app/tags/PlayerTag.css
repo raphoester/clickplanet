@@ -10,6 +10,48 @@
     display: none;
 }
 
+/* The map still measures and hits the ordinary pill. Give the artwork its own larger box around the same
+   three flex items, including room for the sloped ends even on a one-letter name. See TRIM_OVERFLOW. */
+.player-tag:has(> .cosmetic-trim):not(.click-plate--compact) {
+    --tag-inline: calc(var(--space-5) + var(--space-3));
+    --tag-block: calc(var(--space-3) + var(--outline-thin));
+    overflow: visible;
+    isolation: isolate;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.player-tag > .cosmetic-trim {
+    inset-inline: min(var(--space-2) - var(--tag-inline), 50% - 54px);
+    inset-block: min(2px - var(--tag-block), 50% - 22px);
+}
+
+/* The two samples can reserve the full artwork as padding. Only the name yields on a narrow screen. */
+.player-tag:is(.collection-tag, .dock-tag):has(> .cosmetic-trim) {
+    justify-content: center;
+    min-inline-size: 108px;
+    max-inline-size: min(212px, var(--tag-room, 100%));
+    min-block-size: 44px;
+    padding: var(--tag-block) var(--tag-inline);
+    border: 0;
+}
+
+.player-tag:is(.collection-tag, .dock-tag) > .cosmetic-trim {
+    inset: 0;
+}
+
+/* In a crowd or at the edge, fall back to a colored rim inside the original pill. */
+.player-tag.click-plate--compact > .cosmetic-trim {
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--trim-rim);
+}
+
+.player-tag.click-plate--compact > .cosmetic-trim > * {
+    display: none;
+}
+
 .player-tag-name {
     min-width: 0;
     overflow: hidden;

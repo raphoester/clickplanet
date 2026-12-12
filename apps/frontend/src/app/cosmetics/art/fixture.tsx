@@ -2,6 +2,8 @@
 import {renderToStaticMarkup} from "react-dom/server"
 import {NameplateArt, ProfileArt, EmoteArt, SupporterPin} from "./index.ts"
 import {renderArt} from "../renderArt.tsx"
+import TitleBadge from "../../titles/TitleBadge.tsx"
+import titles from "../../titles/Titles.css?raw"
 import renderer from "../renderArt.css?raw"
 import tokens from "@clickplanet/ui/tokens.css?raw"
 import pills from "@clickplanet/globe/clickPlates.css?raw"
@@ -33,6 +35,10 @@ function Tag({design, name}: {design: string, name: string}) {
     return <span className="click-plate player-tag">
         <NameplateArt design={design} size="tag">
             <span className="player-tag-flag"><Flag/></span>
+            <TitleBadge size={14} title={{
+                id: "fish_terminator", name: "Fish Terminator",
+                rank: {trackId: "fish", trackName: "Fish", number: 3, count: 4},
+            }}/>
             <bdi className="player-tag-name">{name}</bdi>
         </NameplateArt>
     </span>
@@ -50,7 +56,7 @@ export function Fixture() {
         <h2>Map tags</h2>
         <section>
             {designs.map(([id, label], index) => {
-                const name = ["Mira", "Krzysztof", "أميرةالعالمالواسعالواسع", "AleksandraZnadBałtyku"][index]
+                const name = ["Raphaël", "Krzysztof", "أميرةالعالمالواسعالواسع", "AleksandraZnadBałtyku"][index]
                 return <article key={id}>
                     <h3>{label}</h3>
                     <div className="fixture-row" dir={index === 2 ? "rtl" : "ltr"}>
@@ -94,5 +100,5 @@ export function Fixture() {
 
 process.stdout.write(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Planet collection</title><style>${[tokens, pills, tags, enamel, frames, plates, renderer, fixture].join("\n")}</style>
+<title>Planet collection</title><style>${[tokens, pills, tags, titles, enamel, frames, plates, renderer, fixture].join("\n")}</style>
 <body>${renderToStaticMarkup(<Fixture/>)}</body></html>\n`)

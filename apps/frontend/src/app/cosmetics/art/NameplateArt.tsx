@@ -2,48 +2,21 @@ import {type ReactNode, useId} from "react"
 import {countrySets} from "../countrySets.ts"
 import {Enamel, Glint, Jewel, Mirror} from "./Enamel.tsx"
 import {Feathers, Ice, Sunwing, Wave} from "./Plumage.tsx"
+import TagTrim from "./TagTrim.tsx"
 import "./NameplateArt.css"
 
-type Plate = {finish: string, side: typeof Sunwing, crest: typeof Sunrise, tip: ReactNode}
+const sides = {sunwing: Sunwing, ice: Ice, wave: Wave, feathers: Feathers}
+const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell}
+type Plate = {finish: string, side: keyof typeof sides, crest: keyof typeof crests}
 
 const plates: Record<string, Plate> = {
-    "nameplate.solar": {
-        finish: "solar", side: Sunwing, crest: Sunrise,
-        tip: <>
-            <path fill="var(--gold)" d="M0 1 7 4V8Q2 6 0 1ZM0 6 7 9V12Q1 11 0 6ZM0 10 7 13 8 18Q1 16 0 10Z"/>
-            <path fill="var(--cream)" d="M0 1 7 4V6L2 4ZM0 6 7 9 2 9Z"/>
-            <path fill="var(--art-stone)" stroke="var(--ink)" d="M4 8 7 12 4 16 1 12Z"/>
-            <path fill="var(--art-flash)" d="M4 9V12H2Z"/>
-        </>,
-    },
-    "nameplate.aurora": {
-        finish: "aurora", side: Ice, crest: North,
-        tip: <>
-            <path fill="var(--freeze)" d="M0 9 5 1 7 9 4 17Z"/>
-            <path fill="var(--text)" d="M0 9 5 1 3 9ZM3 9H7L4 17Z"/>
-            <path fill="var(--secondary-light)" d="M0 9H3L4 17ZM3 9 7 6V9Z"/>
-        </>,
-    },
-    "nameplate.tidal": {
-        finish: "tidal", side: Wave, crest: Shell,
-        tip: <>
-            <path fill="var(--surf)" d="M0 13C0 1 7 2 7 7C5 4 2 7 3 10Q4 13 7 11Q7 16 2 16Z"/>
-            <path fill="var(--text)" d="M0 10C0 1 8 1 7 8Q6 10 5 8C7 6 3 5 2 9L2 7Z"/>
-            <path fill="var(--art-deep)" d="M0 11Q2 16 7 12Q6 16 8 17Q1 16 0 11Z"/>
-        </>,
-    },
+    "nameplate.solar": {finish: "solar", side: "sunwing", crest: "sunrise"},
+    "nameplate.aurora": {finish: "aurora", side: "ice", crest: "north"},
+    "nameplate.tidal": {finish: "tidal", side: "wave", crest: "shell"},
 }
 
-const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell}
 for (const {finish, nameplate} of Object.values(countrySets)) {
-    plates[nameplate.id] = {
-        finish, side: Feathers, crest: crests[nameplate.crest],
-        tip: <>
-            <path fill="var(--art-stone)" d="M0 4H7V15L4 12 1 15Z"/>
-            <path fill="var(--text)" d="M0 4H7V9H0Z"/>
-            <path fill="var(--gold)" d="M0 3H7V4H0Z"/>
-        </>,
-    }
+    plates[nameplate.id] = {finish, side: "feathers", crest: nameplate.crest}
 }
 
 type Props = {design: string, size: "showcase" | "tag", children: ReactNode}
@@ -51,17 +24,7 @@ type Props = {design: string, size: "showcase" | "tag", children: ReactNode}
 export function NameplateArt({design, size, children}: Props) {
     if (!Object.hasOwn(plates, design)) return <>{children}</>
     const plate = plates[design]
-    if (size === "tag") {
-        // The flag, title and name stay direct flex items of the map pill. Even its intrinsic width must not change.
-        return <>
-            <span className={`cosmetic-enamel cosmetic-trim cosmetic-${plate.finish}`} aria-hidden="true">
-                {[0, 1].map(side => <svg key={side} viewBox="0 0 8 18" preserveAspectRatio="none" focusable="false">
-                    {plate.tip}
-                </svg>)}
-            </span>
-            {children}
-        </>
-    }
+    if (size === "tag") return <><TagTrim {...plate}/>{children}</>
     return <span className="cosmetic-showcase">
         <span className="cosmetic-plate">
             <Illustration plate={plate}/>
@@ -72,7 +35,9 @@ export function NameplateArt({design, size, children}: Props) {
 
 function Illustration({plate}: {plate: Plate}) {
     const id = useId()
-    const {side: Side, crest: Crest, finish} = plate
+    const {side, crest, finish} = plate
+    const Side = sides[side]
+    const Crest = crests[crest]
     return <span className={`cosmetic-enamel cosmetic-illustration cosmetic-${finish}`} aria-hidden="true">
         <svg className="cosmetic-wings" viewBox="0 0 600 220" preserveAspectRatio="none" focusable="false">
             <Enamel id={id}/>

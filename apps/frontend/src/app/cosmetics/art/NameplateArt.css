@@ -1,57 +1,88 @@
-/* Match clickPlates.css padding. Only the two 2px rails extend past the 8px end caps. */
+/* PlayerTag.css anchors this layer to the measured identity. Only the enamel bed stretches.
+   The 28px clasps stop 8px before the flag and name, in either reading direction. */
 .cosmetic-trim {
+    --trim-rim: var(--art-rim);
     position: absolute;
-    inset: 0;
     z-index: -1;
-    display: flex;
-    justify-content: space-between;
     direction: ltr;
-    border-radius: inherit;
-    background:
-        var(--trim-top) top / 100% 2px no-repeat,
-        var(--trim-bottom) bottom / var(--trim-step, 100%) 2px repeat-x,
-        linear-gradient(var(--art-sky), var(--ground-glow) 42%, var(--ground) 85%);
 }
 
 .cosmetic-trim.cosmetic-solar {
-    --trim-top: linear-gradient(110deg, var(--gold) 20%, var(--art-lit) 20% 28%, var(--gold) 28% 72%,
-        var(--art-lit) 72% 80%, var(--gold) 80%);
-    --trim-bottom: linear-gradient(90deg, var(--gold) 30%, var(--art-stone) 30% 70%, var(--gold) 70%);
+    --trim-top: linear-gradient(110deg, var(--gold) 15%, var(--cream) 15% 23%, var(--gold-light) 23% 77%,
+        var(--cream) 77% 85%, var(--gold) 85%);
+    --trim-bottom: linear-gradient(90deg, var(--gold-shade), var(--trim-rim) 28% 72%, var(--gold-shade));
 }
 
 .cosmetic-trim.cosmetic-tidal {
-    --surf: color-mix(in srgb, var(--freeze) 48%, var(--online));
-    --art-sky: color-mix(in srgb, var(--surf) 26%, var(--ground));
-    --trim-top: linear-gradient(var(--surf) 50%, var(--art-sky) 50%);
-    --trim-bottom: radial-gradient(ellipse 7px 3px at center bottom, var(--surf) 65%, var(--art-stone) 75%);
+    --trim-rim: color-mix(in srgb, var(--freeze) 48%, var(--online));
+    --art-sky: color-mix(in srgb, var(--trim-rim) 26%, var(--ground));
+    --trim-top: linear-gradient(var(--art-flash) 50%, var(--trim-rim) 50%);
+    --trim-bottom: radial-gradient(ellipse 7px 3px at center bottom, var(--trim-rim) 65%, var(--art-stone) 75%);
     --trim-step: var(--space-3);
 }
 
 .cosmetic-trim.cosmetic-aurora {
+    --trim-rim: var(--freeze);
     --art-sky: color-mix(in srgb, var(--secondary-light) 50%, var(--ground));
-    --trim-top: repeating-linear-gradient(130deg, var(--art-lit) 0 6px, var(--freeze) 6px 11px, var(--secondary-light) 11px 16px);
-    --trim-bottom: linear-gradient(var(--art-deep) 50%, var(--freeze) 50%);
+    --trim-top: repeating-linear-gradient(130deg, var(--art-lit) 0 6px, var(--trim-rim) 6px 11px, var(--secondary-light) 11px 16px);
+    --trim-bottom: linear-gradient(var(--art-deep) 50%, var(--trim-rim) 50%);
 }
 
 .cosmetic-trim.cosmetic-pl {
+    --trim-rim: var(--art-stone);
     --trim-top: linear-gradient(var(--text) 50%, var(--text-muted) 50%);
-    --trim-bottom: linear-gradient(var(--art-stone), var(--art-stone));
+    --trim-bottom: linear-gradient(var(--trim-rim), var(--trim-rim));
 }
 
-.cosmetic-trim > svg {
+.cosmetic-rails {
+    position: absolute;
+    inset: 6px 22px;
+    overflow: hidden;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-s);
+    box-shadow: var(--drop-xs);
+    background:
+        var(--trim-top) top / 100% 2px no-repeat,
+        var(--trim-bottom) bottom / var(--trim-step, 100%) 2px repeat-x,
+        linear-gradient(var(--art-lit), var(--trim-rim) 25%, var(--art-edge) 80%, var(--trim-rim));
+}
+
+.cosmetic-rails::before {
+    content: "";
+    position: absolute;
+    inset: var(--outline-thin);
+    border-radius: var(--radius-xs);
+    background: linear-gradient(var(--art-sky), var(--ground-glow) 42%, var(--ground) 85%);
+}
+
+.cosmetic-end,
+.cosmetic-finial {
+    position: absolute;
     display: block;
-    inline-size: var(--space-2);
     block-size: 100%;
+    inset-block-start: 0;
 }
 
-.cosmetic-trim > svg:last-child {
+.cosmetic-end {
+    inline-size: 28px;
+    inset-inline-start: 0;
+}
+
+.cosmetic-end + .cosmetic-end {
+    inset-inline: auto 0;
     transform: scaleX(-1);
 }
 
-/* Only the pointed plate, the owner's dock and the try-on can create this moving layer. The click plate
-   clips the reflection to its rim. Its two 2px rails never cross the name, earned title or flag. */
+.cosmetic-finial {
+    inline-size: 44px;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+}
+
+/* Only the pointed plate, the owner's dock and the try-on can create this moving layer.
+   The rails clip the reflection without cutting the wings and crest. */
 @media (prefers-reduced-motion: no-preference) {
-    .player-tag:is(.player-tag--pointed, .dock-tag, .collection-tag) > .cosmetic-trim::after {
+    .player-tag:is(.player-tag--pointed, .dock-tag, .collection-tag) > .cosmetic-trim > .cosmetic-rails::after {
         content: "";
         position: absolute;
         inset: 0;
