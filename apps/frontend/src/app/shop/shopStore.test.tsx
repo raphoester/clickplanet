@@ -50,8 +50,8 @@ describe("useShopFeed", () => {
         await vi.waitFor(() => expect(player.myRenewals).toHaveBeenCalledTimes(1))
     })
 
-    it("releases both choices on a direct switch between linked buyers", () => {
-        let state: AccountState = {kind: "ready", offered: [], me: {linked: ["google"]}}
+    it("keeps a guest's choice through sign-in and clears it with pending purchases on a buyer switch", () => {
+        let state: AccountState = {kind: "ready", offered: [], me: {linked: []}}
         let notify!: () => void
         const account = {state: () => state, subscribe: (listener: () => void) => {
             notify = listener
@@ -59,6 +59,10 @@ describe("useShopFeed", () => {
         }}
         const from = shop()
         renderHook(() => useShopFeed(from, account))
+        useShop.getState().choose("year")
+        state = {kind: "ready", offered: [], me: {linked: ["google"]}}
+        notify()
+        expect(useShop.getState().chosen).toBe("year")
         const generation = useShop.getState().generation
         const opening = {kind: "flag", flag: "xb"} as const
         useShop.setState({opening, applyingCredit: {kind: "submission", id: "s-1"}})
@@ -67,6 +71,7 @@ describe("useShopFeed", () => {
         state = {kind: "ready", offered: [], me: {linked: ["google"]}}
         notify()
         expect(useShop.getState().generation).not.toBe(generation)
+        expect(useShop.getState().chosen).toBeUndefined()
         expect(useShop.getState().opening).toBeUndefined()
         expect(useShop.getState().applyingCredit).toBeUndefined()
     })

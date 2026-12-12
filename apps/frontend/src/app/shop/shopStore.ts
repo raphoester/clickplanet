@@ -12,7 +12,7 @@ type ShopStore = {
     plans: readonly PlanPrice[]
     // While a sale runs: dropped at its end with no read.
     sale?: Sale
-    // The plan the player picked last, in the shop or in the flag's place; none shows the best value.
+    // The last term the player chose in the shop or on a flag, or the one restored after checkout.
     chosen?: Plan
     choose: (plan: Plan) => void
     // A return with no final outcome yet. Do not offer to pay for that target again.
@@ -112,6 +112,8 @@ export function useShopFeed(shop: Shop, account: Pick<AccountStore, "state" | "s
         const stop = account.subscribe(() => {
             const next = buyer()
             if (current === next) return
+            // A guest carries their term through sign-in. A departing buyer leaves no choice for the next one.
+            if (current) useShop.setState({chosen: undefined})
             current = next
             serve(shop, !!current)
         })

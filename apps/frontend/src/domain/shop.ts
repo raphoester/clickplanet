@@ -22,32 +22,31 @@ export function salePriceOf(price: PlanPrice, sale: Sale): PlanPrice {
     return {...price, amount: price.amount - Math.round(price.amount * sale.percentOff / 100)}
 }
 
-const DAYS: Record<Plan, number> = {week: 7, month: 365 / 12, year: 365}
-
-const dailyOf = ({plan, amount}: PlanPrice): number => amount / DAYS[plan]
+// Compare a month and a year on the same 365-day basis before rounding either daily rate.
+function dailyOf({plan, amount}: PlanPrice): number {
+    if (plan === "week") return amount / 7
+    return (plan === "month" ? amount * 12 : amount) / 365
+}
 
 // A plan's price spread over a day, rounded up to the smallest unit: never told cheaper than it is.
 export function perDayOf(price: PlanPrice): number {
-    return Math.ceil(Number(dailyOf(price).toFixed(6)))
+    return Math.ceil(dailyOf(price))
 }
 
-// What a plan saves by the day against the dearest plan, in whole percent rounded down: 42 for a month at €10 against
-// a week at €4.
-export function savingOf(price: PlanPrice, plans: readonly PlanPrice[]): number {
-    const dearest = Math.max(...plans.map(dailyOf))
-    return Math.floor(Number(((1 - dailyOf(price) / dearest) * 100).toFixed(6)))
-}
-
-// The plan cheapest by the day, when there is a choice.
+// Only a unique lowest daily rate earns the ribbon.
 export function bestValueOf(plans: readonly PlanPrice[]): Plan | undefined {
-    if (plans.length < 2) return undefined
-    return plans.reduce((best, price) => dailyOf(price) < dailyOf(best) ? price : best).plan
+    const [best, next] = [...plans].sort((a, b) => dailyOf(a) - dailyOf(b))
+    return next && dailyOf(best) < dailyOf(next) ? best.plan : undefined
 }
 
-// The plan shown picked: the player's pick while it is on sale, else the best value.
-export function pickedOf(plans: readonly PlanPrice[], chosen: Plan | undefined): PlanPrice | undefined {
-    const best = bestValueOf(plans)
-    return plans.find(({plan}) => plan === chosen) ?? plans.find(({plan}) => plan === best) ?? plans[0]
+// Keep a choice or a checkout still offered. Otherwise prefer the one-time week, then the lowest first charge.
+// The same percentage applies to every term, so a sale can tie two charges but cannot reverse their order.
+export function pickedOf(plans: readonly PlanPrice[], chosen: Plan | undefined, resumed?: Plan): PlanPrice | undefined {
+    if (plans.length === 0) return undefined
+    return plans.find(({plan}) => plan === chosen)
+        ?? plans.find(({plan}) => plan === resumed)
+        ?? plans.find(({plan, renews}) => plan === "week" && !renews)
+        ?? plans.reduce((lowest, price) => price.amount < lowest.amount ? price : lowest)
 }
 
 // What a payment is for: an approved submission of a new flag, which its first payment opens, or a flag: one the account

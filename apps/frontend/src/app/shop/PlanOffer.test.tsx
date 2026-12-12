@@ -57,7 +57,7 @@ describe("PlanOffer", () => {
         const {unmount, rerender} = render(offer("s-1"))
         const user = userEvent.setup()
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60.50"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
         if (change === "dismiss") unmount()
         if (change === "account") act(() => useShop.getState().serve(undefined))
         if (change === "target") rerender(offer("s-2"))
@@ -77,7 +77,7 @@ describe("PlanOffer", () => {
         render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={target} starts="added" toCheckout={toCheckout}/>)
         const pay = () => {
             fireEvent.click(screen.getByRole("checkbox"))
-            fireEvent.click(screen.getByRole("button", {name: "Pay €60.50"}))
+            fireEvent.click(screen.getByRole("button", {name: "Pay €4"}))
         }
         pay()
         act(() => useShop.getState().serve(undefined))
@@ -97,18 +97,19 @@ describe("PlanOffer", () => {
         const checkout = vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1", checkoutId: id}))
         const target = {kind: "submission", id: "s-1"} as const
         const toCheckout = vi.fn()
-        useShop.setState({awaiting: {target, state: "pending", resume: {plan: "week", id}}, chosen: "week"})
+        useShop.setState({awaiting: {target, state: "pending", resume: {plan: "month", id}}})
         render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={target} starts="approved" toCheckout={toCheckout}/>)
         const user = userEvent.setup()
         const consent = screen.getByRole("checkbox") as HTMLInputElement
         expect(consent.checked).toBe(false)
-        if (chosen === "month") {
+        expect(plan(/1 month/).getAttribute("aria-checked")).toBe("true")
+        if (chosen === "week") {
             await user.click(consent)
-            await user.click(plan(/1 month/))
+            await user.click(plan(/1 week/))
             expect(consent.checked).toBe(false)
         }
         await user.click(consent)
-        await user.click(screen.getByRole("button", {name: chosen === "week" ? "Return to checkout" : "Switch to this plan"}))
+        await user.click(screen.getByRole("button", {name: chosen === "month" ? "Return to checkout" : "Switch to this plan"}))
         expect(checkout).toHaveBeenCalledWith({plan: chosen, startsNow: true, target, previousCheckoutId: id})
         expect(visitFromShop(new URL("http://localhost/play"))).toMatchObject({route: "cancelled", checkout: id})
         expect(toCheckout).toHaveBeenCalledOnce()
@@ -123,7 +124,7 @@ describe("PlanOffer", () => {
         render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={target} starts="approved" toCheckout={toCheckout}/>)
         const user = userEvent.setup()
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60.50"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
         expect(review).toHaveBeenCalledWith("check-1", target)
         expect(checkout).toHaveBeenCalledOnce()
         expect(toCheckout).not.toHaveBeenCalled()
@@ -137,17 +138,19 @@ describe("PlanOffer", () => {
         expect(screen.queryByRole("button")).toBeNull()
     })
 
-    it("puts the plans side by side, each priced by the day, the best value picked", () => {
+    it("compares ordinary daily rates without sale badges and selects the one-time week", () => {
         render(<PlanOffer shop={shopOf()} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
 
         expect(screen.getAllByRole("radio").map((card) => card.textContent)).toEqual([
             "1 week€4Paid once€0.58 / day",
-            "1 month€10Every month-42%€0.33 / day",
-            "Best value1 year€60.50Every year-70%€0.17 / day",
+            "1 month€10Every month€0.33 / day",
+            "Best value1 year€60.50Every year€0.17 / day",
         ])
-        expect(plan(/1 year/).getAttribute("aria-checked")).toBe("true")
-        expect(screen.getByRole("button", {name: "Pay €60.50"})).not.toBeNull()
-        expect(screen.getByText("Secure payment by Stripe · Stop anytime")).not.toBeNull()
+        expect(screen.queryByRole("timer")).toBeNull()
+        expect(document.querySelector(".shop-plan-saving, .shop-plan-was")).toBeNull()
+        expect(plan(/1 week/).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByRole("button", {name: "Pay €4"})).not.toBeNull()
+        expect(screen.getByText("Secure payment by Stripe")).not.toBeNull()
     })
 
     it("crosses out each price during a sale, shows the sale's under it with its cut and its clock, and Pays that", () => {
@@ -161,9 +164,28 @@ describe("PlanOffer", () => {
             "Best value1 year€60€30Then €60 a year-50%€0.09 / day",
         ])
         expect(screen.getByRole("timer").textContent).toMatch(/^Black Friday · ends in 2d 04h 1[12]m \d\ds$/)
+        expect(screen.getByRole("button", {name: "Pay €2"})).not.toBeNull()
+        fireEvent.click(plan(/1 year/))
         expect(screen.getByRole("button", {name: "Pay €30"})).not.toBeNull()
         const struck = [...document.querySelectorAll(".shop-plan-was s")].map((line) => line.textContent)
         expect(struck, "the line crosses the digits, never the euro's bars").toEqual(["4", "10", "60"])
+
+        act(() => useShop.setState({sale: undefined}))
+        expect(screen.queryByRole("timer")).toBeNull()
+        expect(screen.getByRole("radiogroup").textContent).not.toContain("%")
+        expect(plan(/1 year/).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByRole("button", {name: "Pay €60"})).not.toBeNull()
+    })
+
+    it("compares the actual first charges after rounding a sale, even without a weekly offer", () => {
+        const plans = [{...PLANS[2], amount: 12009}, {...PLANS[1], amount: 1001}]
+        useShop.setState({sale: {percentOff: 75, endsAt: Date.now() + 60_000}})
+        render(<PlanOffer shop={shopOf()} plans={plans} target={{kind: "flag", flag: "xb"}} starts="added" toCheckout={vi.fn()}/>)
+
+        // €2.50 for a month beats €30.02 for a year by the day, even though twelve full-price months cost more.
+        expect(plan(/1 month/).textContent).toBe("Best value1 month€10.01€2.50Then €10.01 a month-75%€0.09 / day")
+        expect(plan(/1 month/).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByRole("button", {name: "Pay €2.50"})).not.toBeNull()
     })
 
     it("asks for the consent before Pay, then sends the plan picked and the target and goes to Stripe's page", async () => {
@@ -196,19 +218,20 @@ describe("PlanOffer", () => {
         const user = userEvent.setup()
 
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60.50"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
 
-        expect(checkout).toHaveBeenCalledWith({plan: "year", target: {kind: "submission", id: "s-1"}, startsNow: true, source: `mail:${mail}`})
+        expect(checkout).toHaveBeenCalledWith({plan: "week", target: {kind: "submission", id: "s-1"}, startsNow: true, source: `mail:${mail}`})
     })
 
     it("keeps the plan picked for the next offer", async () => {
         const {unmount} = render(<PlanOffer shop={shopOf()} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
-        await userEvent.setup().click(plan(/1 week/))
+        await userEvent.setup().click(plan(/1 year/))
         unmount()
 
         render(<PlanOffer shop={shopOf()} plans={PLANS} target={{kind: "flag", flag: "r-k3p9x2ma0b"}} starts="added" toCheckout={vi.fn()}/>)
-        expect(plan(/1 week/).getAttribute("aria-checked")).toBe("true")
-        expect(screen.getByText("Secure payment by Stripe")).not.toBeNull()
+        expect(plan(/1 year/).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByRole("button", {name: "Pay €60.50"})).not.toBeNull()
+        expect(screen.getByText("Secure payment by Stripe · Stop anytime")).not.toBeNull()
     })
 
     it("says a refusal in one line, and keeps the plan and the consent", async () => {
@@ -238,7 +261,7 @@ describe("PlanOffer", () => {
         const user = userEvent.setup()
 
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60.50"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
 
         expect(screen.getByRole("alert").textContent).toBe("The payment page did not open. Try again.")
     })

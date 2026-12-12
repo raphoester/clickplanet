@@ -231,6 +231,24 @@ describe("the world stage", () => {
         expect(backend.buy).not.toHaveBeenCalled()
     })
 
+    it("previews and carries the lowest first charge when the one-time week is missing", () => {
+        visit("guest")
+        useShop.setState({plans: [plans[0], plans[2]], chosen: "week"})
+        render(<ShopPlace backend={shop()}/>)
+        expect(document.querySelector(".world-price")?.textContent).toBe("€9.50 for 1 month · Every month")
+        fireEvent.click(screen.getByRole("button", {name: "Make my flag"}))
+        expect(useShop.getState().chosen).toBe("month")
+    })
+
+    it("keeps a previous choice and shows its first charge and full renewal during a sale", () => {
+        visit("guest")
+        useShop.setState({chosen: "year", sale: {percentOff: 25, endsAt: Date.now() + 60_000}})
+        render(<ShopPlace backend={shop()}/>)
+        expect(document.querySelector(".world-price")?.textContent).toBe("€42 for 1 year · Then €56 a year")
+        fireEvent.click(screen.getByRole("button", {name: "Make my flag"}))
+        expect(useShop.getState().chosen).toBe("year")
+    })
+
     it("restores only the pending place and term when the provider succeeded, once", () => {
         visit("guest")
         const first = render(<ShopPlace backend={shop()}/>)

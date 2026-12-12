@@ -12,17 +12,24 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
 - **The menu and phone buttons open the [storefront](storefront.md) on Your flag.** Guests can browse the preview,
   type their hometown, see the price and compare plans before signing in. The [coin chip](coins.md#the-shop-page)
   opens Bonuses.
-- **The preview shows the server's price and whether that term renews.** The weekly plan comes first when sold.
-  Plans shows each term, its payment schedule and any available coin price. The server catalog is read at load.
+- **The preview shows the server's price and whether that term renews.** Plans shows each term, its payment
+  schedule and any available coin price. The server catalog is read at load.
   With no cash plans the coin chip still opens the earned-coin shop.
 - **Choose a term once.** The [flag form](flag-submissions.md#the-doors) carries the chosen plan to the payment page
   if still sold. A player can change it there before agreeing to the terms and paying. The preview never starts a
-  checkout.
+  checkout. A guest keeps the term through sign-in. Signing out or changing buyers clears it so the next buyer
+  starts with their own choice.
+- **The preview and payment pages share a default.** Keep the player's choice or the term of a resumable checkout
+  while offered. Otherwise prefer the week paid once, then the lowest first charge. This avoids preselecting a
+  subscription just because it costs less per day. The same sale percentage applies to every term, so a lower
+  regular price always gives an equal or lower first charge.
 
 ## The offer
 
 - **The plans, the consent and Pay are one piece** (`PlanOffer`), on a new flag's paywall and on a flag's pay page.
-- **The price by the day is rounded up, the saving rounded down**, so a plan is never told cheaper than it is.
+- **Compare durations by daily price.** Round each daily price up for display. Award Best value only for a unique
+  lowest rate before daily rounding, using first charges after any sale. Only an active sale earns a percentage
+  badge. A difference between the daily rates of two terms is easy to mistake for a discount on the bill.
 - **Colors keep their jobs**: blue for the plan picked, gold for value, red only for the one thing to press.
 - **One unchecked consent box: the EU's waiver of the right of withdrawal for digital content**, worded for when what
   is bought starts. The server refuses a checkout without `starts_now`, so Pay stays off until the box is checked. A

@@ -1,7 +1,7 @@
 import {useId, useRef, useState} from "react"
 import {ChevronIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
 import {MAX_FLAG_NAME_LENGTH} from "../../domain/flagSubmissions.ts"
-import {salePriceOf} from "../../domain/shop.ts"
+import {pickedOf, salePriceOf} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
@@ -32,7 +32,8 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
     const plansId = useId()
     const plans = useShop((shop) => shop.plans)
     const sale = useShop((shop) => shop.sale)
-    const introductory = plans.find(({plan}) => plan === "week") ?? plans[0]
+    const chosen = useShop((shop) => shop.chosen)
+    const introductory = pickedOf(plans, chosen)
     const entry = useShopPanel((panel) => panel.entry)
     const scene = useShopDisplay<HTMLFormElement>("impression", {product: "flag", entry}, !!introductory)
     const previewed = useRef(!!name.trim())

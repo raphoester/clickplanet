@@ -210,7 +210,7 @@ describe("a flag's pay page", () => {
         expect(screen.getByRole("dialog", {name: "Add time"})).not.toBeNull()
         expect(document.querySelector(".flag-card-name")?.textContent).toBe("Bavaria")
         expect(screen.getByRole("status").textContent).toBe(`Ends on ${dateOf(ENDS_AT)}`)
-        await user.click(screen.getByRole("radio", {name: /1 week/}))
+        expect(screen.getByRole("radio", {name: /1 week/}).getAttribute("aria-checked")).toBe("true")
         await user.click(screen.getByRole("checkbox", {name: "I want my time added as soon as I pay. I know I can't cancel once it's added."}))
         await user.click(screen.getByRole("button", {name: "Pay €4"}))
         expect(sells.checkout).toHaveBeenCalledWith({plan: "week", target: {kind: "flag", flag: FLAG}, startsNow: true})
@@ -303,6 +303,8 @@ describe("a flag's pay page", () => {
         expect(screen.getByRole("status").textContent).toBe(`Ends on ${dateOf(ENDS_AT)}`)
         expect(screen.getByRole("dialog", {name: "Add time"}), "a renewal stopping charges no more").not.toBeNull()
         expect(screen.queryByRole("button", {name: "Stop renewal"})).toBeNull()
+        expect(screen.getByRole("radio", {name: /1 week/}).getAttribute("aria-checked")).toBe("true")
+        expect(sells.checkout).not.toHaveBeenCalled()
     })
 
     it("says a renewal that did not stop in one line, and keeps it", async () => {

@@ -307,7 +307,6 @@ describe("the paywall", () => {
     it("keeps one price and Pay action in the compact footer while terms and consent scroll", async () => {
         vi.stubGlobal("matchMedia", (query: string) => ({matches: query === COMPACT}))
         const sells = shop()
-        useShop.getState().choose("week")
         await paywall(submission(), sells)
         const pay = screen.getByRole("button", {name: "Pay €4"}) as HTMLButtonElement
         const consent = screen.getByRole("checkbox")
@@ -333,11 +332,11 @@ describe("the paywall", () => {
         expect(document.querySelector(".flag-card img")?.getAttribute("src")).toBe("blob:preview")
         expect(screen.getByRole("status").textContent).toBe("Your flag goes live once approved and paid for.")
         expect(screen.getAllByRole("radiogroup")).toHaveLength(1)
-        expect(screen.getByRole("radio", {name: /1 year/}).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByRole("radio", {name: /1 week/}).getAttribute("aria-checked")).toBe("true")
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
 
-        expect(sells.checkout).toHaveBeenCalledWith({plan: "year", target: {kind: "submission", id: "s-1"}, startsNow: true})
+        expect(sells.checkout).toHaveBeenCalledWith({plan: "week", target: {kind: "submission", id: "s-1"}, startsNow: true})
         expect(toCheckout).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_1")
     })
 
@@ -352,6 +351,7 @@ describe("the paywall", () => {
 
     it("shows an approval as it comes, which no Back changes, and keeps the plan and the consent", async () => {
         const sells = shop()
+        useShop.getState().choose("year")
         await paywall(submission(), sells)
         const user = userEvent.setup()
         await user.click(screen.getByRole("checkbox"))
@@ -363,7 +363,7 @@ describe("the paywall", () => {
         expect(screen.getByRole("status").textContent).toBe("Approved! Pick a plan to open it.")
         expect(screen.queryByRole("button", {name: "Back"})).toBeNull()
         await user.click(screen.getByRole("button", {name: "Pay €60"}))
-        expect(sells.checkout).toHaveBeenCalledOnce()
+        expect(sells.checkout).toHaveBeenCalledWith({plan: "year", target: {kind: "submission", id: "s-1"}, startsNow: true})
     })
 
     it("shows a rejection before any payment, and fixes it from what was typed as a new flag", async () => {
@@ -514,7 +514,7 @@ describe("the paywall", () => {
         const user = userEvent.setup()
 
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
 
         expect(checkout).toHaveBeenCalledOnce()
         await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Another flag took this name."))

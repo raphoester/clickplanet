@@ -73,7 +73,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
     const opening = useShop((state) => state.opening)
     const paying = !!opening && sameTarget(opening, target)
     const [failure, setFailure] = useState<PayFailure>()
-    const picked = pickedOf(plans, chosen)
+    const picked = pickedOf(plans, chosen, resume?.plan)
     const sending = useRef<CheckoutTarget>()
     const entry = useFlagForm((form) => form.entry)
     const context: ShopContext = {entry, product: picked && `flag.${picked.plan}`, promo: !!sale}
