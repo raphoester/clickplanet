@@ -21,6 +21,33 @@ const identity = <>
 afterEach(cleanup)
 
 describe("cosmetic art", () => {
+    it("only creates a rim reflection on the pointed tag, dock or try-on when motion is allowed", () => {
+        const {container} = render(<>
+            <style>{styles}</style>
+            <span className="click-plate player-tag">
+                <NameplateArt design="nameplate.solar" size="tag">{identity}</NameplateArt>
+            </span>
+        </>)
+        const sheet = container.querySelector("style")!.sheet!
+        const media = Array.from(sheet.cssRules).filter((rule): rule is CSSMediaRule => rule.type === CSSRule.MEDIA_RULE)
+        const edges = media.flatMap(group => Array.from(group.cssRules)
+            .filter((rule): rule is CSSStyleRule => rule.type === CSSRule.STYLE_RULE && rule.cssText.includes("cosmetic-edge"))
+            .map(rule => ({condition: group.media.mediaText, rule})))
+        expect(edges).toHaveLength(1)
+        const {condition, rule} = edges[0]
+        expect(condition).toBe("(prefers-reduced-motion: no-preference)")
+        expect(rule.style.animation).toContain("var(--endless, running)")
+        expect(rule.style.getPropertyValue("pointer-events")).toBe("none")
+        const selector = rule.selectorText.replace(/::after$/, "")
+        const trim = container.querySelector(".cosmetic-trim")!
+        for (const active of ["player-tag--pointed", "dock-tag", "collection-tag"]) {
+            expect(trim.matches(selector)).toBe(false)
+            trim.parentElement!.classList.add(active)
+            expect(trim.matches(selector)).toBe(true)
+            trim.parentElement!.classList.remove(active)
+        }
+    })
+
     it.each(designs)("keeps %s in the map pill's padding, outside flex sizing and hit testing", design => {
         const {container} = render(<>
             <style>{styles}</style>

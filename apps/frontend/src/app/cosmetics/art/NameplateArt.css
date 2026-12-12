@@ -48,6 +48,27 @@
     transform: scaleX(-1);
 }
 
+/* Only the pointed plate, the owner's dock and the try-on can create this moving layer. The click plate
+   clips the reflection to its rim. Its two 2px rails never cross the name, earned title or flag. */
+@media (prefers-reduced-motion: no-preference) {
+    .player-tag:is(.player-tag--pointed, .dock-tag, .collection-tag) > .cosmetic-trim::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+            linear-gradient(110deg, transparent 37%, var(--art-lit) 47%, var(--text) 48% 52%, transparent 58%) top / 100% 2px no-repeat,
+            linear-gradient(110deg, transparent 41%, var(--text) 50% 53%, var(--art-lit) 54%, transparent 66%) bottom / 100% 2px no-repeat;
+        animation: cosmetic-edge 4.8s ease-in-out infinite var(--endless, running);
+    }
+}
+
+@keyframes cosmetic-edge {
+    0% { transform: translateX(-67%); opacity: 0; }
+    6%, 18% { opacity: 1; }
+    24%, 100% { transform: translateX(67%); opacity: 0; }
+}
+
 .cosmetic-showcase {
     display: inline-grid;
     inline-size: 100%;

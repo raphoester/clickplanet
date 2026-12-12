@@ -17,15 +17,17 @@ Unknown designs leave the identity intact. A missing pin or unsupported reaction
 
 ## Layout and cost
 
-- [Map tags](player-tags.md) get one absolute, static decoration behind the existing flex items. The positioned
+- [Map tags](player-tags.md) get one absolute decoration behind the existing flex items. The positioned
   `.click-plate` provides the stacking context and clips the ends. Their width is the pill's existing inline padding.
   Keeping the name a direct child preserves the same available width, ellipsis, overlap and tap bounds. Do not wrap
   the flag, worn title and name in a new flex item. A standalone tag preview needs the same positioned pill.
 - Give the showcase a definite available width. Its wings follow the width of the preview up to 600px. Its center
   grows vertically as the live name wraps. Leave height automatic and use `bdi` around a player name. Without
   container units the identity falls back to a plain enamel plate.
-- All pieces are legible at rest. Only the showcase adds a moving reflection and glints when motion is allowed.
-  They move by transform and opacity and honor the globe's idle pause. Each illustration owns its paint servers and
+- All pieces are legible at rest. The showcase adds a moving reflection and glints when motion is allowed.
+  The compact pill catches a glint on its two 2px rails when pointed at, in the owner's dock and in an actual-size
+  preview. Other players' idle tags create no animation layer. Both effects use transform and opacity, respect
+  reduced motion and honor the globe's idle pause. Each illustration owns its paint servers and
   mirrored shapes through React `useId`. Multiple copies can coexist and unmount independently.
 - The supporter stamp has no ribbons, laurels, scroll or crown. Keep earned titles and official roles separate.
   Resolve ownership, the worn design and any season date before rendering the art.
