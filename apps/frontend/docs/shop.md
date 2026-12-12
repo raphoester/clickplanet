@@ -27,7 +27,8 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
 - **One unchecked consent box: the EU's waiver of the right of withdrawal for digital content**, worded for when what
   is bought starts. The server refuses a checkout without `starts_now`, so Pay stays off until the box is checked. A
   flag that closes while its page shows changes the line and unticks the box.
-- **A checkout is never retried**: each call opens a new page on Stripe.
+- **The page never retries a checkout.** Only a buyer's press can start or resume payment. Closing the offer,
+  changing its target or changing accounts discards a late redirect.
 - **The paywall reads the submissions again when a checkout is refused `unavailable`**: the server refuses a flag whose
   name another flag took, and the read says so.
 
@@ -62,12 +63,19 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
   behind can still be paid. A legacy link, a guest, an inaccessible checkout or a read that never succeeds gets no
   success or failure claim. The sale of time and the approval of a flag are separate decisions.
 - **One status read at a time.** While the payment or its refund is pending, or the network is down, reads back off
-  from 2 seconds to 15 seconds, for 2 minutes at most. The tab keeps the checkout reference and deadline through
-  refresh. No read can create a checkout. An account change stops the old reader.
+  from 2 seconds to 15 seconds, for 2 minutes at most. In that window the reader waits for a guest to sign in.
+  Once it has a buyer, changing accounts stops it. No read can create a checkout.
+- **Browser Back can skip both return addresses.** Before leaving, the tab records the checkout reference and
+  deadline. A page restored from the browser cache checks the reference too. After automatic checks end, a refresh
+  makes one read without reopening an old form. For a known target, Check payment reads again. Both time out
+  after 10 seconds. An unresolved reference stays in the tab until replaced or cleared.
 - **The server names the plan and the target to restore on a cancellation.** Only a submission still payable by
-  this account, a flag still held or a claim still open can be restored. A pending payment or refund replaces the
-  target's Pay button with its status. Once automatic reads stop, Check payment reads the same checkout again.
-  A confirmed failure or expiry releases the offer with the consent box unchecked.
+  this account, a flag still held or a claim still open can be restored. A pending payment or refund blocks
+  another purchase for that target, including spending a credit. A confirmed failure or expiry releases the offer.
+- **Consent starts unchecked on return.** A cancelled but still pending session offers Return to checkout for
+  that exact session. Switching plans clears consent and requires a separate press. Both send the previous checkout
+  ID so the server can verify the old session before resuming it or replacing it. An in-progress refusal from the
+  server checks the named payment instead of retrying. A paid return awaiting confirmation offers no payment.
 - **After payment, refresh the flags and renewals.** A new flag still awaiting delivery or its verdict is read every
   3 seconds within the same window. The flag stream tells time added. A legacy paid return keeps the old submission
   refresh, without claiming that the player paid.

@@ -688,7 +688,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             const back = visitFromShop(new URL(url), null)
             if (back) {
                 useFlagForm.getState().close()
-                returnFromShop(back, fakeShop, account, null)
+                returnFromShop(back, fakeShop, account)
             } else window.location.assign(url)
         },
     }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))

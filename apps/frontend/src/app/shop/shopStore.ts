@@ -15,7 +15,18 @@ type ShopStore = {
     chosen?: Plan
     choose: (plan: Plan) => void
     // A return with no final outcome yet. Do not offer to pay for that target again.
-    awaiting?: {target: CheckoutTarget, state: "pending" | "refundPending", check?: () => void}
+    awaiting?: {
+        target: CheckoutTarget
+        state: "pending" | "refundPending" | "checking" | "unconfirmed"
+        check?: () => void
+        resume?: {id: string, plan: Plan}
+    }
+    // A previous checkout found by CreateCheckout needs the same buyer-only read as a return from Stripe.
+    review?: (checkout: string, target: CheckoutTarget) => void
+    // A credit may not be spent on a target while Stripe's page for it is opening.
+    opening?: CheckoutTarget
+    // Invalidate a slow checkout when the account changes, even before React unmounts the offer.
+    generation: number
     // The account's renewals; none for a guest.
     renewals: readonly Renewal[]
     // None forgets them. A signed-in account's renewals are read too.
@@ -52,6 +63,7 @@ export const useShop = create<ShopStore>()((set) => {
     )
 
     return {
+        generation: 0,
         plans: [],
         choose: (chosen) => set({chosen}),
         renewals: [],
@@ -59,7 +71,7 @@ export const useShop = create<ShopStore>()((set) => {
             shop = next
             signedIn = linked
             served += 1
-            set({plans: [], renewals: [], awaiting: undefined})
+            set({plans: [], renewals: [], awaiting: undefined, opening: undefined, generation: served})
             keepSale(undefined)
             if (next !== undefined) void readPlans(next, served)
         },

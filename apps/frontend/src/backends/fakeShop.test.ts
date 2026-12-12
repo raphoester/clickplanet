@@ -93,9 +93,10 @@ describe("FakeShop", () => {
         const {shop, submissions, flags} = await setup()
         const id = await approved(submissions)
 
-        const url = await shop.checkout({plan: "month", target: {kind: "submission", id}, startsNow: true, source: "mail:m-1"})
+        const {url, checkoutId} = await shop.checkout({plan: "month", target: {kind: "submission", id}, startsNow: true, source: "mail:m-1"})
         const back = shopReturnOf(new URL(url))
         expect(back?.route).toBe("paid")
+        expect(back?.checkout).toBe(checkoutId)
         const checkout = back?.checkout ?? ""
         expect(await shop.myCheckout(checkout)).toEqual({plan: "month", target: {kind: "submission", id}, state: "pending"})
         expect(await shop.myCheckout("absent")).toBeUndefined()

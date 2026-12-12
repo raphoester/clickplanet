@@ -2,6 +2,8 @@ import {useState} from "react"
 import {CreditRefusedError, FlagSubmitter} from "../../backends/flags.ts"
 import {creditsByPeriod} from "../../domain/flagSubmissions.ts"
 import {CheckoutTarget} from "../../domain/shop.ts"
+import {sameTarget} from "../../domain/shopReturn.ts"
+import {useShop} from "../shop/shopStore.ts"
 import {t} from "../../i18n/page.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
 import "./FlagSubmission.css"
@@ -16,9 +18,11 @@ const USING_LINES = {
 // The flag time the account holds, one button per length: its time goes to the flag at once.
 export default function CreditOffer({submitter, target}: {submitter: FlagSubmitter, target: CheckoutTarget}) {
     const credits = useFlagSubmissions((store) => store.credits)
+    const pending = useShop(({awaiting, opening}) =>
+        !!(awaiting && sameTarget(awaiting.target, target) || opening && sameTarget(opening, target)))
     const [using, setUsing] = useState<Using>("idle")
     const held = creditsByPeriod(credits)
-    if (held.length === 0) return null
+    if (pending || held.length === 0) return null
 
     const use = (credit: string) => {
         setUsing("sending")

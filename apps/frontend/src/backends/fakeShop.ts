@@ -1,8 +1,8 @@
 import {Catalog, CheckoutTarget, flagRenewal, payable, Plan, PlanPrice, Renewal, Sale, saleRuns} from "../domain/shop.ts"
-import type {Checkout} from "../domain/shopReturn.ts"
+import {Checkout, sameTarget} from "../domain/shopReturn.ts"
 import {FakeFlagsBackend} from "./fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./fakeFlagSubmissions.ts"
-import {CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
+import {CheckoutInProgressError, CheckoutPage, CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
 
 const ANSWER_DELAY_MS = 400
 // As Stripe's webhook, a moment after the buyer is back in the game.
@@ -83,13 +83,20 @@ export class FakeShop implements Shop {
         return saleRuns(this.sale, this.now()) ? {plans, sale: {...this.sale}} : {plans}
     }
 
-    public async checkout({plan, target, startsNow, source}: CheckoutRequest): Promise<string> {
+    public async checkout({plan, target, startsNow, source, previousCheckoutId}: CheckoutRequest): Promise<CheckoutPage> {
         await this.wait(this.delayMs)
         if (!await this.linked()) throw new ShopRefusedError("not-yours")
         if (!startsNow) throw new ShopRefusedError("invalid")
         if (source !== undefined && !SOURCE.test(source)) throw new ShopRefusedError("invalid")
         if (!this.on) throw new ShopRefusedError("unavailable")
         if (this.refusal) throw new ShopRefusedError(this.refusal)
+        if (previousCheckoutId) {
+            const previous = this.checkouts.get(previousCheckoutId)
+            if (!previous || !sameTarget(previous.target, target)) throw new ShopRefusedError("not-found")
+            // The fake settles every checkout. It never has an unpaid page to replace.
+            if (previous.state !== "pending" || previous.plan !== plan) throw new CheckoutInProgressError(previousCheckoutId)
+            return this.page(previousCheckoutId)
+        }
         if (this.landing.has(keyOf(target))) throw new ShopRefusedError("unavailable")
 
         const days = DAYS[plan]
@@ -106,7 +113,11 @@ export class FakeShop implements Shop {
             checkout.state = "paid"
             void land().finally(() => this.landing.delete(keyOf(target)))
         }, this.paidLandsMs)
-        return `${this.origin}/play?checkout=${id}&shop=paid`
+        return this.page(id)
+    }
+
+    private page(checkoutId: string): CheckoutPage {
+        return {url: `${this.origin}/play?checkout=${checkoutId}&shop=paid`, checkoutId}
     }
 
     public async myCheckout(checkoutId: string): Promise<Checkout | undefined> {

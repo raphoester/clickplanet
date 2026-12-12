@@ -2,9 +2,9 @@ import {describe, expect, it, vi} from "vitest"
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {Timestamp} from "@bufbuild/protobuf"
 import {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
-import {CheckoutState, GetMyCheckoutResponse, ListPlansResponse, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../gen/grpc/shop/v1/shop_pb.ts"
+import {CheckoutInProgress, CheckoutState, GetMyCheckoutResponse, ListPlansResponse, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../gen/grpc/shop/v1/shop_pb.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {ShopRefusedError} from "./shop.ts"
+import {CheckoutInProgressError, ShopRefusedError} from "./shop.ts"
 import {ConnectShop, planPriceOf, renewalOf, saleOf} from "./shopBackend.ts"
 
 const session = (): SessionProvider => ({
@@ -82,9 +82,24 @@ describe("ConnectShop", () => {
         const shop = new ConnectShop(clientOf({createCheckout}), session())
 
         expect(await shop.checkout({plan: "year", target: {kind: "flag", flag: "r-k3p9x2ma0b"}, startsNow: true}))
-            .toBe("https://checkout.stripe.com/c/pay/cs_1")
+            .toEqual({url: "https://checkout.stripe.com/c/pay/cs_1"})
         expect(createCheckout.mock.calls[0][0]).toEqual({plan: Plan.YEAR, target: {case: "flag", value: "r-k3p9x2ma0b"}, startsNow: true})
         expect(headersOf(createCheckout).get(SESSION_HEADER)).toBe("identity-1")
+    })
+
+    it("keeps the checkout reference for a return and names it only on an explicit continuation", async () => {
+        const page = {url: "https://checkout.stripe.com/c/pay/cs_1", checkoutId: "check-1"}
+        const createCheckout = vi.fn().mockResolvedValueOnce(page).mockRejectedValueOnce(
+            new ConnectError("pending", Code.AlreadyExists, undefined, [new CheckoutInProgress({checkoutId: "check-1"})]),
+        )
+        const shop = new ConnectShop(clientOf({createCheckout}), session())
+        const request = {plan: "month", target: {kind: "submission", id: "s"}, startsNow: true} as const
+        expect(await shop.checkout(request)).toEqual(page)
+        await expect(shop.checkout({...request, previousCheckoutId: page.checkoutId})).rejects.toEqual(
+            new CheckoutInProgressError(page.checkoutId),
+        )
+        expect(createCheckout.mock.calls[0][0]).not.toHaveProperty("previousCheckoutId")
+        expect(createCheckout.mock.calls[1][0].previousCheckoutId).toBe("check-1")
     })
 
     it("sends where the buyer came from, and nothing for none", async () => {

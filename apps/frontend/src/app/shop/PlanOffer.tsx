@@ -1,6 +1,6 @@
-import {useState} from "react"
-import {PayFailure, Shop, ShopRefusal, ShopRefusedError} from "../../backends/shop.ts"
-import {CheckoutTarget, pickedOf, PlanPrice, salePriceOf} from "../../domain/shop.ts"
+import {useLayoutEffect, useRef, useState} from "react"
+import {CheckoutInProgressError, PayFailure, Shop, ShopRefusal, ShopRefusedError} from "../../backends/shop.ts"
+import {CheckoutTarget, pickedOf, Plan, PlanPrice, salePriceOf} from "../../domain/shop.ts"
 import {sameTarget} from "../../domain/shopReturn.ts"
 import {t} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
@@ -11,6 +11,7 @@ import Money from "./Money.tsx"
 import {Consent, FinePrint, Start} from "./PayTerms.tsx"
 import PlanCards from "./PlanCards.tsx"
 import SaleClock from "./SaleClock.tsx"
+import {rememberDeparture} from "./shopReturn.ts"
 import {useShop} from "./shopStore.ts"
 import "./Shop.css"
 
@@ -38,8 +39,26 @@ const FAILURES: Record<PayFailure, Key> = {
 
 // The plans, the buyer's consent that the time starts once the flag is approved or at once, and Pay, to Stripe's page,
 // with the source of the visit a mail's link started.
-export default function PlanOffer({shop, plans, target, starts, toCheckout, onBack, onRefused}: PlanOfferProps) {
-    const awaiting = useShop((store) => store.awaiting)
+export default function PlanOffer(props: PlanOfferProps) {
+    const {target, starts} = props
+    const generation = useShop((store) => store.generation)
+    const awaiting = useShop(({awaiting}) => awaiting && sameTarget(awaiting.target, target) ? awaiting : undefined)
+    const key = target.kind === "submission" ? `submission:${target.id}` : `flag:${target.flag}`
+    // A changed target, account or previous checkout always gets fresh, unchecked consent.
+    return <>
+        {awaiting && <div className="shop-offer">
+            <p className="flag-status-line" role="status">{t(`news.shop.${awaiting.state}`)}</p>
+            {awaiting.check && <button type="button" className="button button-secondary" onClick={awaiting.check}>
+                {t("shop.checkPayment")}
+            </button>}
+        </div>}
+        {(!awaiting || awaiting.resume) && <Offer key={`${key}:${starts}:${generation}:${awaiting?.resume?.id ?? ""}`}
+                                                {...props} resume={awaiting?.resume}/>}
+    </>
+}
+
+function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resume}:
+    PlanOfferProps & {resume?: {id: string, plan: Plan}}) {
     const chosen = useShop((store) => store.chosen)
     const choose = useShop((store) => store.choose)
     const sale = useShop((store) => store.sale)
@@ -47,27 +66,46 @@ export default function PlanOffer({shop, plans, target, starts, toCheckout, onBa
     const [paying, setPaying] = useState(false)
     const [failure, setFailure] = useState<PayFailure>()
     const picked = pickedOf(plans, chosen)
+    const sending = useRef<CheckoutTarget>()
 
-    if (awaiting && sameTarget(awaiting.target, target)) return <div className="shop-offer">
-        <p className="flag-status-line" role="status">{t(`news.shop.${awaiting.state}`)}</p>
-        {awaiting.check && <button type="button" className="button button-secondary" onClick={awaiting.check}>
-            {t("shop.checkPayment")}
-        </button>}
-    </div>
+    useLayoutEffect(() => () => {
+        if (sending.current && useShop.getState().opening === sending.current) useShop.setState({opening: undefined})
+        sending.current = undefined
+    }, [shop])
 
     if (picked === undefined) return null
 
     const pay = async () => {
-        if (!agreed || paying) return
+        if (!agreed || sending.current) return
+        const {generation} = useShop.getState()
+        const current = () => sending.current === target && useShop.getState().generation === generation
+        sending.current = target
+        useShop.setState({opening: target})
         setPaying(true)
         setFailure(undefined)
         try {
             const source = visitSource()
-            toCheckout(await shop.checkout({plan: picked.plan, target, startsNow: true, ...(source ? {source} : {})}))
+            const page = await shop.checkout({
+                plan: picked.plan, target, startsNow: true, ...(source ? {source} : {}),
+                ...(resume ? {previousCheckoutId: resume.id} : {}),
+            })
+            if (!current()) return
+            // Browser Back can bypass both of Stripe's return addresses.
+            if (page.checkoutId) rememberDeparture(page.checkoutId)
+            toCheckout(page.url)
         } catch (e) {
+            if (!current()) return
+            sending.current = undefined
+            useShop.setState({opening: undefined})
+            setPaying(false)
+            const {review} = useShop.getState()
+            if (e instanceof CheckoutInProgressError && review) {
+                setAgreed(false)
+                review(e.checkoutId, target)
+                return
+            }
             if (!(e instanceof ShopRefusedError)) console.error("could not open the payment page", e)
             setFailure(e instanceof ShopRefusedError ? e.refusal : "failed")
-            setPaying(false)
             if (e instanceof ShopRefusedError) onRefused?.(e.refusal)
         }
     }
@@ -80,6 +118,7 @@ export default function PlanOffer({shop, plans, target, starts, toCheckout, onBa
                    disabled={paying}
                    onPick={(plan) => {
                        choose(plan)
+                       if (resume) setAgreed(false)
                        setFailure(undefined)
                    }}/>
         <Consent starts={starts} agreed={agreed} disabled={paying} onAgree={setAgreed}/>
@@ -91,7 +130,9 @@ export default function PlanOffer({shop, plans, target, starts, toCheckout, onBa
                     className="button button-action shop-pay"
                     disabled={!agreed || paying}
                     onClick={() => void pay()}>
-                {paying ? t("common.loading") : rich("shop.payPrice", {price: <Money price={sale ? salePriceOf(picked, sale) : picked}/>})}
+                {paying ? t("common.loading")
+                    : resume ? t(resume.plan === picked.plan ? "shop.resumeCheckout" : "shop.replaceCheckout")
+                        : rich("shop.payPrice", {price: <Money price={sale ? salePriceOf(picked, sale) : picked}/>})}
             </button>
         </div>
         {failure && <p className="support-notice" role="alert">{t(FAILURES[failure])}</p>}

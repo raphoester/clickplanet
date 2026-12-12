@@ -45,7 +45,7 @@ const submission = (changes: Partial<Submission> = {}): Submission => ({
 
 const shop = (changes: Partial<Shop> = {}): Shop => ({
     catalog: vi.fn(async () => ({plans: []})),
-    checkout: vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1"),
+    checkout: vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"})),
     myCheckout: vi.fn(),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
@@ -97,7 +97,7 @@ describe("the account's flags", () => {
         expect(screen.getByRole("button", {name: "Add a new flag"})).not.toBeNull()
         expect(rows()).toEqual([
             `BavariaEnds on ${dateOf(ENDS_AT)}`,
-            "SwabiaWe check it after you pay.",
+            "SwabiaYour flag goes live once approved and paid for.",
             "FranconiaIt does not look like a flag.",
         ])
         expect(document.querySelector(".chip"), "the line says the state").toBeNull()
@@ -383,6 +383,19 @@ describe("the flag time held", () => {
         render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
                               toCheckout={vi.fn()}/>)
 
+        expect(screen.getByRole("button", {name: "Use 1 month"})).not.toBeNull()
+    })
+
+    it("does not spend a credit while this flag has an unresolved cash payment", () => {
+        flagIs("closed")
+        useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}]})
+        useShop.setState({awaiting: {target: {kind: "flag", flag: FLAG}, state: "pending"}})
+        render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
+                              toCheckout={vi.fn()}/>)
+        expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
+        act(() => useShop.setState({awaiting: undefined, opening: {kind: "flag", flag: FLAG}}))
+        expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
+        act(() => useShop.setState({opening: undefined}))
         expect(screen.getByRole("button", {name: "Use 1 month"})).not.toBeNull()
     })
 

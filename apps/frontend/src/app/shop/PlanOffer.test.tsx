@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {cleanup, render, screen} from "@testing-library/react"
+import {act, cleanup, render, screen} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import {Shop, ShopRefusedError} from "../../backends/shop.ts"
+import {CheckoutInProgressError, CheckoutPage, Shop, ShopRefusedError} from "../../backends/shop.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
 import {MAIL_KEY} from "../flags/mailVisit.ts"
 import PlanOffer from "./PlanOffer.tsx"
+import {visitFromShop} from "./shopReturn.ts"
 import {useShop} from "./shopStore.ts"
 
 const PLANS: PlanPrice[] = [
@@ -14,7 +15,7 @@ const PLANS: PlanPrice[] = [
     {plan: "year", amount: 6050, currency: "eur", renews: true},
 ]
 
-const shopOf = (checkout: Shop["checkout"] = vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1")): Shop => ({
+const shopOf = (checkout: Shop["checkout"] = vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"}))): Shop => ({
     catalog: vi.fn(async () => ({plans: PLANS})),
     checkout,
     myCheckout: vi.fn(),
@@ -45,6 +46,62 @@ describe("PlanOffer", () => {
 
         rerender(<PlanOffer shop={shop} plans={PLANS} target={{kind: "flag", flag: "s-1"}} starts="paid" toCheckout={vi.fn()}/>)
         expect(screen.getByRole("checkbox")).toBeTruthy()
+    })
+
+    it.each(["dismiss", "account", "target"])("ignores a late checkout after a change of %s", async (change) => {
+        let finish!: (page: CheckoutPage) => void
+        const checkout = vi.fn(() => new Promise<CheckoutPage>((resolve) => { finish = resolve }))
+        const shop = shopOf(checkout)
+        const toCheckout = vi.fn()
+        const offer = (id: string) => <PlanOffer shop={shop} plans={PLANS} target={{kind: "submission", id}} starts="approved" toCheckout={toCheckout}/>
+        const {unmount, rerender} = render(offer("s-1"))
+        const user = userEvent.setup()
+        await user.click(screen.getByRole("checkbox"))
+        await user.click(screen.getByRole("button", {name: "Pay €60.50"}))
+        if (change === "dismiss") unmount()
+        if (change === "account") act(() => useShop.getState().serve(undefined))
+        if (change === "target") rerender(offer("s-2"))
+        await act(async () => finish({url: "https://checkout.stripe.com/c/pay/cs_1", checkoutId: "04c5a650-d54f-4f84-9640-5d4fb63f91b2"}))
+        expect(toCheckout).not.toHaveBeenCalled()
+        expect(visitFromShop(new URL("http://localhost/play"))).toBeUndefined()
+    })
+
+    it.each(["week", "month"] as const)("reopens or replaces only the named checkout, with fresh consent for %s", async (chosen) => {
+        const id = "04c5a650-d54f-4f84-9640-5d4fb63f91b2"
+        const checkout = vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1", checkoutId: id}))
+        const target = {kind: "submission", id: "s-1"} as const
+        const toCheckout = vi.fn()
+        useShop.setState({awaiting: {target, state: "pending", resume: {plan: "week", id}}, chosen: "week"})
+        render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={target} starts="approved" toCheckout={toCheckout}/>)
+        const user = userEvent.setup()
+        const consent = screen.getByRole("checkbox") as HTMLInputElement
+        expect(consent.checked).toBe(false)
+        if (chosen === "month") {
+            await user.click(consent)
+            await user.click(plan(/1 month/))
+            expect(consent.checked).toBe(false)
+        }
+        await user.click(consent)
+        await user.click(screen.getByRole("button", {name: chosen === "week" ? "Return to checkout" : "Switch to this plan"}))
+        expect(checkout).toHaveBeenCalledWith({plan: chosen, startsNow: true, target, previousCheckoutId: id})
+        expect(visitFromShop(new URL("http://localhost/play"))).toMatchObject({route: "cancelled", checkout: id})
+        expect(toCheckout).toHaveBeenCalledOnce()
+    })
+
+    it("reviews an earlier checkout reported by the server, without retrying", async () => {
+        const checkout = vi.fn().mockRejectedValue(new CheckoutInProgressError("check-1"))
+        const review = vi.fn()
+        const target = {kind: "submission", id: "s-1"} as const
+        const toCheckout = vi.fn()
+        useShop.setState({review})
+        render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={target} starts="approved" toCheckout={toCheckout}/>)
+        const user = userEvent.setup()
+        await user.click(screen.getByRole("checkbox"))
+        await user.click(screen.getByRole("button", {name: "Pay €60.50"}))
+        expect(review).toHaveBeenCalledWith("check-1", target)
+        expect(checkout).toHaveBeenCalledOnce()
+        expect(toCheckout).not.toHaveBeenCalled()
+        expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false)
     })
 
     it("shows nothing with no plans", () => {
@@ -84,7 +141,7 @@ describe("PlanOffer", () => {
     })
 
     it("asks for the consent before Pay, then sends the plan picked and the target and goes to Stripe's page", async () => {
-        const checkout = vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1")
+        const checkout = vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"}))
         const toCheckout = vi.fn()
         render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={toCheckout}/>)
         const user = userEvent.setup()
@@ -108,7 +165,7 @@ describe("PlanOffer", () => {
     it("tags the checkout with the mail the tab's visit came from", async () => {
         const mail = "e1856fcf-a624-4763-b17c-ee36620bafc7"
         sessionStorage.setItem(MAIL_KEY, mail)
-        const checkout = vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1")
+        const checkout = vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"}))
         render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
         const user = userEvent.setup()
 
@@ -129,7 +186,7 @@ describe("PlanOffer", () => {
     })
 
     it("says a refusal in one line, and keeps the plan and the consent", async () => {
-        const checkout = vi.fn(async (): Promise<string> => {
+        const checkout = vi.fn(async (): Promise<never> => {
             throw new ShopRefusedError("unavailable")
         })
         const toCheckout = vi.fn()
@@ -149,7 +206,7 @@ describe("PlanOffer", () => {
 
     it("says any other failure as the payment page that did not open", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {})
-        render(<PlanOffer shop={shopOf(vi.fn(async (): Promise<string> => {
+        render(<PlanOffer shop={shopOf(vi.fn(async (): Promise<never> => {
             throw new Error("offline")
         }))} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
         const user = userEvent.setup()

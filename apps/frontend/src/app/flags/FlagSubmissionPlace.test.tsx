@@ -64,7 +64,7 @@ const submitter = (changes: Partial<FlagSubmitter> = {}): FlagSubmitter => ({
 
 const shop = (changes: Partial<Shop> = {}): Shop => ({
     catalog: vi.fn(async () => ({plans: []})),
-    checkout: vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1"),
+    checkout: vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"})),
     myCheckout: vi.fn(),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
@@ -299,7 +299,7 @@ describe("the paywall", () => {
 
         expect(document.querySelector(".flag-card")?.textContent).toBe("BavariaUpper BavariaWaiting")
         expect(document.querySelector(".flag-card img")?.getAttribute("src")).toBe("blob:preview")
-        expect(screen.getByRole("status").textContent).toBe("We check it after you pay.")
+        expect(screen.getByRole("status").textContent).toBe("Your flag goes live once approved and paid for.")
         expect(screen.getAllByRole("radiogroup")).toHaveLength(1)
         expect(screen.getByRole("radio", {name: /1 year/}).getAttribute("aria-checked")).toBe("true")
         await user.click(screen.getByRole("checkbox"))

@@ -6,7 +6,7 @@ import type {AccountState} from "../account/accountStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {newestNews, useNews} from "../news/newsStore.ts"
-import {PAID_READ_EVERY_MS, PAID_READ_FOR_MS, returnFromShop, ShopVisit, visitFromShop} from "./shopReturn.ts"
+import {PAID_READ_EVERY_MS, PAID_READ_FOR_MS, rememberDeparture, returnFromShop, ShopVisit, visitFromShop} from "./shopReturn.ts"
 import {useShop} from "./shopStore.ts"
 
 const ID = "04c5a650-d54f-4f84-9640-5d4fb63f91b2"
@@ -199,6 +199,26 @@ describe("a buyer back from Stripe", () => {
         expect(refresh).not.toHaveBeenCalled()
     })
 
+    it("does not erase a newer departure when an earlier payment settles", async () => {
+        const {start, myCheckout, storage} = setup()
+        myCheckout.mockResolvedValue(paid)
+        start()
+        const newer = rememberDeparture("658236c7-c5f9-4eba-ad9f-6dddeed56612", storage)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(visitFromShop(PAGE, storage)).toEqual(newer)
+    })
+
+    it("withdraws a previous offer to resume when the checkout can no longer be read", async () => {
+        const {start, myCheckout, from} = setup()
+        myCheckout.mockResolvedValueOnce(pending).mockResolvedValueOnce(undefined)
+        start(from("cancelled"))
+        await vi.advanceTimersByTimeAsync(0)
+        expect(useShop.getState().awaiting?.resume).toBeDefined()
+        await vi.advanceTimersByTimeAsync(2_000)
+        expect(useShop.getState().awaiting?.resume).toBeUndefined()
+        expect(useShop.getState().awaiting?.state).toBe("unconfirmed")
+    })
+
     it("backs off after network failure and never resets the deadline on refresh", async () => {
         const {start, storage, myCheckout} = setup()
         myCheckout.mockRejectedValue(new Error("offline"))
@@ -216,7 +236,52 @@ describe("a buyer back from Stripe", () => {
         await vi.advanceTimersByTimeAsync(PAID_READ_FOR_MS)
         expect(myCheckout).toHaveBeenCalledTimes(4)
         expect(news()).toMatchObject({back: "unconfirmed"})
-        expect(visitFromShop(PAGE, storage)).toBeUndefined()
+        expect(visitFromShop(PAGE, storage)?.until).toBe(saved.until)
+    })
+
+    it("does not lose an unresolved checkout after two minutes or restart automatic checks on reload", async () => {
+        const {start, myCheckout, storage, from} = setup()
+        const stop = start(from("cancelled"))
+        await vi.advanceTimersByTimeAsync(PAID_READ_FOR_MS + 5_000)
+        stop()
+        const old = visitFromShop(PAGE, storage)!
+        expect(old.checkout).toBe(ID)
+        useFlagForm.getState().close()
+        const calls = myCheckout.mock.calls.length
+        start(old)
+        await vi.advanceTimersByTimeAsync(PAID_READ_FOR_MS)
+        expect(myCheckout).toHaveBeenCalledTimes(calls + 1)
+        expect(useFlagForm.getState().shown).toBe(false)
+        expect(useShop.getState().awaiting?.resume).toEqual({id: ID, plan: "month"})
+        expect(useShop.getState().awaiting?.check).toBeDefined()
+    })
+
+    it("resumes verification if sign-in completes by email in this tab, but never reads for the guest", async () => {
+        const {start, myCheckout, sign} = setup(guest)
+        myCheckout.mockResolvedValue(paid)
+        start()
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(myCheckout).not.toHaveBeenCalled()
+        sign(player)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(news()).toMatchObject({back: "paid"})
+        expect(myCheckout).toHaveBeenCalledTimes(1)
+    })
+
+    it("bounds a stalled manual check and allows another read, ignoring the late result", async () => {
+        const {start, myCheckout} = setup()
+        start()
+        await vi.advanceTimersByTimeAsync(PAID_READ_FOR_MS)
+        let answer!: (result: Checkout) => void
+        myCheckout.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+        useShop.getState().awaiting?.check?.()
+        expect(useShop.getState().awaiting?.check).toBeUndefined()
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(myCheckout.mock.calls.at(-1)?.[1]?.aborted).toBe(true)
+        expect(useShop.getState().awaiting?.check).toBeDefined()
+        answer(paid)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(news()).toMatchObject({back: "pending"})
     })
 
     it("stops automatic checks and lets the buyer request a fresh read without starting another checkout", async () => {

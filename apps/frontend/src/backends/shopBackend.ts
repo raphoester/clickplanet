@@ -1,6 +1,7 @@
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
 import {
+    CheckoutInProgress,
     CheckoutState as CheckoutStatePb,
     Plan as PlanPb,
     PlanPrice as PlanPricePb,
@@ -11,7 +12,7 @@ import {
 import type {Checkout, CheckoutState} from "../domain/shopReturn.ts"
 import type {Catalog, CheckoutTarget, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../domain/shop.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
+import {CheckoutInProgressError, CheckoutPage, CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
 import {retrying} from "@clickplanet/net/transport.ts"
 
 const PLANS: Record<PlanPb, Plan | undefined> = {
@@ -88,7 +89,7 @@ export class ConnectShop implements Shop {
     }
 
     // Not retried: each call is a new page on Stripe.
-    public async checkout({plan, target, startsNow, source}: CheckoutRequest): Promise<string> {
+    public async checkout({plan, target, startsNow, source, previousCheckoutId}: CheckoutRequest): Promise<CheckoutPage> {
         const headers = await this.headers()
         try {
             const res = await this.client.createCheckout({
@@ -96,10 +97,15 @@ export class ConnectShop implements Shop {
                 target: target.kind === "submission" ? {case: "submissionId", value: target.id} : {case: "flag", value: target.flag},
                 startsNow,
                 ...(source === undefined ? {} : {source}),
+                ...(previousCheckoutId ? {previousCheckoutId} : {}),
             }, {headers})
             if (res.url === "") throw new Error("the shop answered no page")
-            return res.url
+            return {url: res.url, checkoutId: res.checkoutId || undefined}
         } catch (e) {
+            if (e instanceof ConnectError && e.code === Code.AlreadyExists) {
+                const reference = e.findDetails(CheckoutInProgress)[0]?.checkoutId
+                if (reference) throw new CheckoutInProgressError(reference)
+            }
             throw refusalOf(e)
         }
     }
