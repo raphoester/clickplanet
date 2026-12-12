@@ -584,8 +584,16 @@
 }
 
 @media (max-width: 480px) and (max-height: 600px) {
+    .collection-categories button {
+        padding-inline: 0;
+    }
+
     .collection-countries + .collection-case .collection-stage {
-        block-size: 136px;
+        block-size: 156px;
+    }
+
+    .collection-stage .collection-art:has(.collection-wearer[data-length="long"]) {
+        max-inline-size: 200px;
     }
 }
 
@@ -676,6 +684,12 @@
     .collection-categories button[aria-pressed="false"]:hover {
         background: var(--panel-raised);
         color: var(--text);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collection-replay {
+        display: none;
     }
 }
 

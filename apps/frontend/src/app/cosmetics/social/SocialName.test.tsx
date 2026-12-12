@@ -44,10 +44,12 @@ it("shares one late appearance read across chat groups and the roster, skipping 
     </>)
     const buttons = screen.getAllByRole("button", {name: ana.name})
     expect(buttons).toHaveLength(3)
+    const names = buttons.map(button => button.querySelector("bdi")!.firstChild)
     expect(container.querySelector(".cosmetic-trim")).toBeNull()
     await act(async () => { await vi.advanceTimersByTimeAsync(WORN_BATCH_MS) })
     expect(getWornCosmetics.mock.calls).toEqual([[[ana.accountId]]])
     expect(container.querySelectorAll(".cosmetic-trim")).toHaveLength(3)
+    buttons.forEach((button, index) => expect(button.querySelector("bdi")?.firstChild).toBe(names[index]))
     for (const button of buttons) {
         expect(button.querySelector(".cosmetic-trim.cosmetic-pl")).not.toBeNull()
         expect(button.querySelector("bdi")?.textContent).toBe(ana.name)

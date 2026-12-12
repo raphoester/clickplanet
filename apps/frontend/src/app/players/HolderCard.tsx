@@ -46,34 +46,36 @@ export default function HolderCard({holder, missions, now = Date.now(), onHold, 
                         style={authorStyle(line)}
                         onHold={onHold}
                         onClose={onClose}>
-        <div className="holder-card-main">
-            <WornTitle accountId={line.accountId} size={48}/>
-            <div className="holder-card-who">
-                <span className="holder-card-name">
-                    {!line.guest && line.accountId
-                        ? <button type="button"
-                                  className="holder-card-name-text player-name-button"
-                                  title={name}
-                                  onClick={() => {
-                                      onClose()
-                                      openPlayer(line)
-                                  }}>
-                            {truncate(name, NAME_MAX_LENGTH)}
-                        </button>
-                        : <span className="holder-card-name-text" title={name}>{truncate(name, NAME_MAX_LENGTH)}</span>}
-                    {line.admin && <AdminCrown/>}
-                    <Streak accountId={line.accountId}/>
-                </span>
-                {playsFor.length > 0 && <span className="holder-card-flags" role="group" aria-label={t("player.foughtFor")}>
-                    {playsFor.slice(0, FLAGS_SHOWN).map(({countryCode}) => {
-                        const name = translator().country(countryCode)
-                        return <span key={countryCode} role="img" aria-label={name} title={name}><CountryFlag code={countryCode}/></span>
-                    })}
-                </span>}
+        <div className="holder-card-body">
+            <div className="holder-card-main">
+                <WornTitle accountId={line.accountId} size={48}/>
+                <div className="holder-card-who">
+                    <span className="holder-card-name">
+                        {!line.guest && line.accountId
+                            ? <button type="button"
+                                      className="holder-card-name-text player-name-button"
+                                      title={name}
+                                      onClick={() => {
+                                          onClose()
+                                          openPlayer(line)
+                                      }}>
+                                {truncate(name, NAME_MAX_LENGTH)}
+                            </button>
+                            : <span className="holder-card-name-text" title={name}>{truncate(name, NAME_MAX_LENGTH)}</span>}
+                        {line.admin && <AdminCrown/>}
+                        <Streak accountId={line.accountId}/>
+                    </span>
+                    {playsFor.length > 0 && <span className="holder-card-flags" role="group" aria-label={t("player.foughtFor")}>
+                        {playsFor.slice(0, FLAGS_SHOWN).map(({countryCode}) => {
+                            const name = translator().country(countryCode)
+                            return <span key={countryCode} role="img" aria-label={name} title={name}><CountryFlag code={countryCode}/></span>
+                        })}
+                    </span>}
+                </div>
             </div>
+            {effect && <HolderEffect key={effect} design={effect} discoverable={discoverable} mine={mine} onClose={onClose}/>}
+            {missions && <MissionsHere missions={missionsOnTile(missions, holder.tile)}/>}
         </div>
-        {effect && <HolderEffect key={effect} design={effect} discoverable={discoverable} mine={mine} onClose={onClose}/>}
-        {missions && <MissionsHere missions={missionsOnTile(missions, holder.tile)}/>}
         <p className="pointer-card-foot holder-card-take">
             <CountryFlag code={line.countryCode}/>
             {t(mine ? "holder.youTookIt" : "holder.tookIt", {country, ago: translator().ago(takenAt, now)})}

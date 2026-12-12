@@ -1,3 +1,19 @@
+.pointer-card.holder-card {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 24px);
+}
+
+/* Leave the capture time and the offset close button accessible on short screens. */
+.holder-card-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.holder-card .pointer-card-close {
+    z-index: 1;
+}
+
 .holder-card-main {
     display: flex;
     align-items: center;

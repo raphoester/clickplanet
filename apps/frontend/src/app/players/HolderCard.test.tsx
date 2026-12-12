@@ -99,8 +99,8 @@ describe("HolderCard", () => {
         const getWornCosmetics = vi.fn(async () => new Map([[FOX.accountId, {effect: "effect.pw"}]]))
         useWorn.getState().serve({getWornCosmetics})
         useCosmetics.setState({offers: [{
-            productId: "pack.pw", country: "pw", liveMode: false, currency: "eur", amount: 400,
-            items: [{slot: "effect", itemId: "effect.pw"}],
+            productId: "pack.pw", country: "pw", liveMode: false, currency: "eur", amount: 500,
+            items: [{slot: "frame", itemId: "frame.pw"}, {slot: "emotes", itemId: "emotes.pw"}, {slot: "effect", itemId: "effect.pw"}],
         }]})
         const onClose = vi.fn()
         show(FOX, {onClose})

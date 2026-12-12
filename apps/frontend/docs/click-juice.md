@@ -30,8 +30,8 @@ alone sets the cadence. Every third step that takes a tile shows the eagle or cu
 long burst leaves the larger figure on screen only briefly.
 
 The [effects](../src/app/cosmetics/effects/) clone four local SVG templates on demand. The puff owns
-position, visibility, the four-puff limit and the 500 ms lifetime. The shop plays a take and a crest at
-the chosen size and rests on the crest. Reduced motion and tray thumbnails show just that still.
+position, visibility, the four-puff limit and the 500 ms lifetime. The shop shows a take followed by
+the crest. Tray thumbnails use the still crest. Reduced motion shows the still and hides replay.
 The [holder card](tile-holder.md) offers the same replay on request, inside the card. This is the
 holder's **current** appearance from the batched public cache. The ledger records no cosmetic history,
 and individual clicks never trigger an appearance request.
