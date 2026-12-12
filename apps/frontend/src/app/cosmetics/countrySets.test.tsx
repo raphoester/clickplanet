@@ -72,13 +72,19 @@ it("round-trips each moderated line to exactly one pack and reaction, including 
     }
 })
 
-it("rejects unregistered IDs and pieces in the wrong slot", () => {
+it("rejects offers for unregistered products or items", () => {
     const offer = {productId: "pack.pl", itemIds: ["frame.pl"], amount: 100, liveMode: false, currency: "eur"}
     expect(supported({...offer, productId: "pack.unknown"})).toBe(false)
     for (const id of ["pack.pl", "nameplate.unknown", "frame.unknown", "emotes.unknown", "toString"]) {
         expect(supported({...offer, itemIds: [id]})).toBe(false)
     }
-    useWorn.getState().learn("ana", {frame: "emotes.pl", emotes: "frame.pl", badge: "frame.pl"})
+})
+
+it.each([
+    {frame: "frame.unknown", emotes: "emotes.unknown", badge: "badge.unknown"},
+    {frame: "emotes.pl", emotes: "frame.pl", badge: "frame.pl"},
+])("ignores unregistered or misplaced pieces in %o", worn => {
+    useWorn.getState().learn("ana", worn)
     const {result} = renderHook(() => ({...useWornIdentity("ana"), emotes: useEmotePack("ana")}))
     expect(result.current).toStrictEqual({frame: undefined, badge: undefined, emotes: undefined})
 })

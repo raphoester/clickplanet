@@ -1,5 +1,5 @@
+import {canonicalFrameId} from "../../domain/cosmetics.ts"
 import {knownItem} from "./collection/catalog.ts"
-import {canonicalFrameId} from "./frameItems.ts"
 import {useWorn, useWornCosmetics} from "./wornStore.ts"
 
 export function refreshWornIdentity(accountId: string) {

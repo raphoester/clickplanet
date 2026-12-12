@@ -1,6 +1,6 @@
 import {type ReactNode, useId} from "react"
+import {canonicalFrameId} from "../../../domain/cosmetics.ts"
 import {countrySets} from "../countrySets.ts"
-import {canonicalFrameId} from "../frameItems.ts"
 import {edition} from "./edition.ts"
 import {Enamel, Glint, Jewel, Mirror, Stamp} from "./Enamel.tsx"
 import {OrbitEnds, Star, Trails} from "./Orbit.tsx"

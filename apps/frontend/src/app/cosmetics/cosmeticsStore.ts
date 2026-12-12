@@ -3,8 +3,8 @@ import {create} from "zustand"
 import type {Me} from "../../backends/account.ts"
 import {cosmeticFailure, CosmeticFailure, CosmeticPurchase, Cosmetics} from "../../backends/cosmetics.ts"
 import {
-    collectionItems, CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, currentWorn, equipSlot, outstanding,
-    sameCosmeticOffer, sameCosmeticQuote, wearing,
+    canonicalFrameId, collectionItems, CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, currentWorn,
+    equipSlot, outstanding, sameCosmeticOffer, sameCosmeticQuote, wearing,
 } from "../../domain/cosmetics.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
@@ -13,7 +13,6 @@ import {
     newCosmeticCheck, OrderFailure, rememberCosmeticVisit, saveCosmeticChecks, savedCosmeticChecks, visitForReturn,
     watchCosmeticOrder,
 } from "./cosmeticReturn.ts"
-import {canonicalFrameId} from "./frameItems.ts"
 import {available} from "./offers.ts"
 import {useWorn} from "./wornStore.ts"
 

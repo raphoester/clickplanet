@@ -11,7 +11,7 @@ technology and ignores pointers. A pin or reaction needs a label on its host. No
 | `EmoteArt` | `emotes.rivals`, `emotes.pl` | The reaction indices in order are 0 celebration, 1 defeat, 2 diplomacy and 3 betrayal. |
 
 Pass the same frame ID to both sizes. Sunwing, Polar ice and Tidal keep their published `nameplate.*` IDs
-in the `frame` slot. [canonicalFrameId](../src/app/cosmetics/frameItems.ts) maps the historical
+in the `frame` slot. [canonicalFrameId](../src/domain/cosmetics.ts) maps the historical
 `nameplate.pl` alias to `frame.pl` so older appearances use the same eagle crest and feathered wings.
 
 A numbered season selects the same enamel on the frame and pin even after another season starts. The local demo

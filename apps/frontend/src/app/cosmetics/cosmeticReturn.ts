@@ -1,6 +1,5 @@
 import {cosmeticFailure, CosmeticFailure, Cosmetics} from "../../backends/cosmetics.ts"
-import {CosmeticOrder, outstanding} from "../../domain/cosmetics.ts"
-import {canonicalFrameId} from "./frameItems.ts"
+import {canonicalFrameId, CosmeticOrder, outstanding} from "../../domain/cosmetics.ts"
 
 const ORDER_PARAM = "cosmeticOrder"
 const TAB_KEY = "clickplanet-cosmetic-visit"

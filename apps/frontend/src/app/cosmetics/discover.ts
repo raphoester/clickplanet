@@ -1,9 +1,9 @@
 import {useShallow} from "zustand/react/shallow"
+import {canonicalFrameId} from "../../domain/cosmetics.ts"
 import type {ShopEntry} from "../shop/journey.ts"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
 import {knownItem} from "./collection/catalog.ts"
 import {type CosmeticsStore, useCosmetics} from "./cosmeticsStore.ts"
-import {canonicalFrameId} from "./frameItems.ts"
 import {available} from "./offers.ts"
 
 export type DiscoveryEntry = Extract<ShopEntry, "tag" | "profile" | "chat" | "country" | "season" | "collection">

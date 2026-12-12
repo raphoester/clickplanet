@@ -1758,7 +1758,7 @@ describe("another player's emotes", () => {
         expect(reads).toHaveBeenCalledTimes(2)
 
         await tick(EMOTE_RECHECK_MS)
-        await fake.createCosmeticCheckout({productId: "pack.pl", startsNow: true, liveMode: false, amount: 499, currency: "eur"})
+        await fake.createCosmeticCheckout({productId: "pack.pl", startsNow: true, liveMode: false, amount: 400, currency: "eur"})
         fake.settle("paid")
         await fake.equipCosmetic("emotes", "emotes.pl")
         reads.mockRejectedValueOnce(new Error("offline"))
