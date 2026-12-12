@@ -152,7 +152,7 @@
     <a class="back" href="/">← Back to the planet</a>
 
     <h1>Privacy policy</h1>
-    <p class="updated">Last updated: 11 December 2026</p>
+    <p class="updated">Last updated: 12 December 2026</p>
 
     <p>ClickPlanet is a game run by <span lang="bg">Рафаел Остер ЕООД</span> (Raphael Oester EOOD), a company
         registered in Bulgaria, EIK 206853249. Its registered address is
@@ -339,9 +339,11 @@
             </td>
         </tr>
         <tr>
-            <td>Only if you buy time for a regional flag: the payment's id, your account id (which we send to Stripe),
-                the plan, the amount and the currency, the dates (of the payment, and of your agreement that the flag starts once approved), whether it was refunded or disputed, and whether the
-                plan still renews. Stripe sends us these (see <a href="#payments">Payments</a>).
+            <!-- DRAFT: the owner reviews this text before the merge. -->
+            <td>Only if you buy time for a regional flag: the payment and account ids, the plan, amount and
+                currency, the dates of your payment and your agreement to the start time, whether the payment
+                was refunded or disputed, and whether the plan still renews. See <a href="#payments">Payments</a>
+                for what we record even if you leave checkout unpaid.
             </td>
             <td>Giving your flag its time, taking it back after a refund, and our accounts</td>
             <td>10 years, as accounting law asks. Deleting your account does not delete these records.</td>
@@ -361,8 +363,9 @@
                 account id, when you sent it, and our decision: approved, or rejected with the reason and a note.
                 Claude's ruling and why are kept beside it.
             </td>
-            <td>Reviewing the flag. Claude, an AI made by Anthropic, checks it first and approves or rejects the
-                clear cases; a person decides the others. You can ask a person to look at a rejection again.
+            <td>Review can start as soon as you send the flag, even before payment. Claude, an AI made by
+                Anthropic, checks it first and approves or rejects the clear cases. A person decides the others
+                once you pay. You can ask a person to review a rejection by Claude.
             </td>
             <td>With no end date, the picture of a rejected flag too, unless the law asks us to delete it. When your
                 account is deleted, the account id stays on it but names nobody.</td>
@@ -391,6 +394,32 @@
     <p>Your browser keeps some settings in local storage: the country you play for, your sound settings, and
         your chat name and id. They are not sent to us, except the chat name and id when you post a message. The
         id also goes to KLIPY when you look for a GIF (below). Clearing your site data removes them.</p>
+    <p>The shop uses this tab's session storage to restore a draft flag name and plan for up to 15 minutes
+        across sign-in. It can also keep a checkout reference and a deadline for checking payment on return.
+        If you follow a tagged link in one of our marketing emails, we record the first click and the tab keeps
+        the email's id for the visit.</p>
+
+    <!-- DRAFT: the owner reviews this text before the merge. -->
+    <h2>How we measure use of the shop</h2>
+    <p>ClickPlanet counts how many active players use the shop and buy flag time. Whether you play as a guest
+        or sign in, the game reports when you first take a tile while flag plans are available, even if you
+        never open the shop. We count this once per account per UTC day. The shop report leaves out which
+        tile you took.</p>
+    <p>The game can also report when you see a shop link, visit the shop, see an offer, view details, preview
+        an item, choose to buy, see a sign-in prompt, return signed in, go to checkout, return via its cancel
+        link or equip an item. These reports do not confirm a payment or a cancellation.</p>
+    <p>Each report has a random event id, the time we received it, a broad device type and a source marked
+        "mail" for a tagged email link or "unknown" otherwise. It may include the product, where you entered
+        the shop, whether a promotion was on and which version of a test you saw. The report excludes the
+        email id, web addresses, referring page, IP address and full browser user agent.</p>
+    <p>We use your existing game session to tell whether you are a guest or signed in and, when possible,
+        roughly how old your account is. We store a hash of your account id in the report. We can match that
+        hash to our flag payment records to count buyers among active players. Only our operators can read
+        the combined counts.</p>
+    <p>The tab keeps a random journey id and its expiry in session storage. We use that id for up to 30 minutes
+        to link steps across sign-in, even if you switch accounts. Our server keeps the reports and daily counts
+        for 14 days, covering the current UTC day and the previous 13. It checks hourly for older records to
+        delete. We keep <a href="#payments">checkout and payment records</a> separately.</p>
 
     <h2>Cookies</h2>
     <p>We set one cookie, <code>cp_sid</code>, which holds your account. It is strictly necessary to play:
@@ -428,7 +457,7 @@
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic's
                 privacy policy</a>.
         </li>
-        <li><strong>Stripe</strong>, through Link, only if you buy time for a regional flag: see
+        <li><strong>Stripe</strong>, through Link, when you start checkout for a regional flag. See
             <a href="#payments">Payments</a> below.
         </li>
         <li><strong>Google and Discord</strong>, only if you sign in with them. That service sees that you sign
@@ -458,13 +487,21 @@
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
     <h2 id="payments">Payments</h2>
-    <p>If you buy time for a regional flag, you pay on Stripe's own page. Stripe, through Link, receives what you type
+    <p>When you start checkout for a regional flag, we record your account id, a checkout reference, the flag
+        code or submission id, the plan, price and discount references, when you agreed to the start time
+        and any email tag. We send these details to Stripe to open its payment page. We also keep the tag,
+        including the email's id, with the first payment so we can count checkouts and purchases linked to
+        that email.</p>
+    <p>We keep the checkout record, including Stripe's reference and any failure or expiry it reports, even
+        if you do not pay. This lets us check the outcome and avoid duplicate orders. Checkout records have
+        no automatic expiry.</p>
+    <p>You pay on Stripe's own page. Stripe, through Link, receives what you type
         there: your name, email, billing address and payment details. Stripe decides what it keeps: see
         <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">Stripe's privacy policy</a> and
         <a href="https://link.com/privacy" target="_blank" rel="noopener noreferrer">Link's privacy policy</a>.</p>
-    <p>We receive from Stripe, and keep: the payment's id, your account id (which we send to Stripe), the plan, the
-        amount and the currency, the dates (of the payment, and of your agreement that the flag starts once approved), whether it was refunded or disputed, and whether the plan still renews. We
-        use them to give your flag its time, to take it back after a refund, and for our accounts. We keep them for 10
+    <p>Stripe tells us about payments, renewals, refunds and disputes. A new flag opens and its time starts
+        only once we have approved it and confirmed payment. We use the payment records in the table above
+        to give your flag its time, to take it back after a refund, and for our accounts. We keep them for 10
         years, as accounting law asks. Deleting your account does not delete these records. The legal basis for this is
         the sale itself, and the law's duty to keep accounts.</p>
     <p>The <a href="/sale">terms of sale</a> and the <a href="/refunds">refunds page</a> say what you buy and when we
