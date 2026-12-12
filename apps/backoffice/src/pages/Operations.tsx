@@ -1,7 +1,8 @@
 import {ReactElement} from "react"
 import {CLIENTS} from "../clients.ts"
+import {CommercePage} from "../commerce/CommercePage.tsx"
 import {FlagsPage} from "../flags/FlagsPage.tsx"
-import {OperationsPage} from "../navigation.ts"
+import {OperationsPage, Route} from "../navigation.ts"
 import {AntibotRulesPanel} from "../ops/AntibotRulesPanel.tsx"
 import {BonusRulesPanel} from "../ops/BonusRulesPanel.tsx"
 import {CoinRulesPanel} from "../ops/CoinRulesPanel.tsx"
@@ -14,11 +15,15 @@ import {TimelinePanel} from "../ops/TimelinePanel.tsx"
 import {TitlesPanel} from "../ops/TitlesPanel.tsx"
 import {PromoPage} from "../promo/PromoPage.tsx"
 
-export default function Operations({page}: {page: OperationsPage}): ReactElement {
+type Props = {page: OperationsPage, item: string, setRoute: (route: Route) => void}
+
+export default function Operations({page, item, setRoute}: Props): ReactElement {
     const {alerts, antibot, bonuses, boxes, coins, flags, flagMissions, gamemaster, missions, planet, progression, promo, quizzes} = CLIENTS
     const schedule = {gamemaster, planet, antibot, bonuses, boxes, quizzes, missions}
 
     switch (page) {
+    case "commerce":
+        return <CommercePage shop={CLIENTS.shop} item={item} open={month => setRoute({page, item: month})}/>
     case "promo":
         return <PromoPage promo={promo} planet={planet} bonuses={bonuses} boxes={boxes} quizzes={quizzes}/>
     case "flags":

@@ -27,4 +27,5 @@ it imports nothing from `apps/frontend`. This file is only an index (see the roo
 - [Clip stats and the Lab](docs/lab.md) — rows counted on the page, each experiment against its control.
 - [Videos](docs/videos.md) — upload with progress; a refused name not resent; CSP and CORS.
 - [Promo](docs/promo.md) — the teaser cards editor: the page's fill mirrors the server's; save blocked on problems.
+- [Commerce](docs/commerce.md) — monthly shop charges, recurring costs, actual settlement and break-even by currency.
 - [Ops](docs/ops.md) — the rule pages edit sets as the backend plays them; rules for the schedule and the seasons.

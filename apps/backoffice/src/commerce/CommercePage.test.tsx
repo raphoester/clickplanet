@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import {Code} from "@connectrpc/connect"
+import {cleanup, fireEvent, render, screen, within} from "@testing-library/react"
+import {afterEach, expect, it, vi} from "vitest"
+import {FakeAdmin} from "../fakeAdmin.ts"
+import {GetCommerceReportResponse, SaveCommerceInputsRequest} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {CommercePage} from "./CommercePage.tsx"
+
+afterEach(cleanup)
+
+const month = "2024-02"
+
+function setup() {
+    const shop = new FakeAdmin()
+    const open = vi.fn()
+    shop.commerce.set(month, new GetCommerceReportResponse({
+        payers: 3, repeatBuyers: 2,
+        currencies: [
+            {currency: "eur", charges: 5, oneOffs: 2, firstInvoices: 1, renewalsByOrder: 1, unclassifiedInvoices: 1,
+                reversals: 1, gross: 3700n, cosmeticOrders: 1, cosmeticGross: 299n, reversedAmount: 400n, costsFrom: "2024-01",
+                inputs: {costs: [{name: "Host", amount: 2000n}]}},
+            {currency: "usd", gross: 8700n, charges: 1, oneOffs: 1, inputs: {revision: 1, netSettlement: 1200n}},
+        ],
+    }))
+    render(<CommercePage shop={shop} item={month} open={open}/>)
+    return {shop, open}
+}
+
+const edit = async (currency: string) => {
+    const panel = within(await screen.findByRole("region", {name: currency}))
+    fireEvent.click(panel.getByRole("button", {name: "Edit costs and net"}))
+    return panel
+}
+
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), {target: {value}})
+const click = (name: string) => fireEvent.click(screen.getByRole("button", {name}))
+
+it("shows charges and limits by currency and never uses gross for coverage", async () => {
+    const {shop, open} = setup()
+    const eur = within(await screen.findByRole("region", {name: "EUR"}))
+    expect(eur.getByText("37.00")).toBeTruthy()
+    expect(screen.getByText(/includes any test payments/)).toBeTruthy()
+    expect(eur.getByText("Cosmetics in gross (test)").nextSibling?.textContent).toBe("2.99")
+    expect(eur.getByText("Of which cosmetic orders").nextSibling?.textContent).toBe("1")
+    expect(eur.getByText("4.00")).toBeTruthy()
+    expect(eur.queryByText("87.00")).toBeNull()
+    expect(eur.getByText("First invoices").nextSibling?.textContent).toBe("1")
+    expect(eur.getByText("Successful charges").nextSibling?.textContent).toBe("5")
+    expect(screen.getByText(/partial refunds are unknown/)).toBeTruthy()
+    expect(screen.getByText("Unique payers").nextSibling?.textContent).toBe("3")
+    expect(screen.getByText("Repeat buyers").nextSibling?.textContent).toBe("2")
+    expect(screen.queryByText("Cost coverage")).toBeNull()
+    expect(screen.queryByText("Break-even gap")).toBeNull()
+    expect(shop.askedFor("getCommerceReport")).toEqual([{month}])
+    type("Complete month (UTC)", "2024-01")
+    click("Show month")
+    expect(open).toHaveBeenCalledWith("2024-01")
+})
+
+it("requires confirmation for the current figures, reloads the month and compares actual net with complete costs", async () => {
+    const {shop} = setup()
+    await edit("EUR")
+    expect(screen.getByLabelText("Cost 1")).toHaveProperty("value", "Host")
+    type("Actual net settlement (EUR)", "18.25")
+    click("Save figures")
+    expect(shop.askedFor("saveCommerceInputs")).toEqual([])
+    click("Cancel")
+    fireEvent.click(screen.getByLabelText("All costs included for 2024-02"))
+    click("Save figures")
+    expect(screen.getByText(/20.00 \(complete\).*18.25/)).toBeTruthy()
+    type("Actual net settlement (EUR)", "18.26")
+    expect(screen.queryByRole("button", {name: "Yes, save figures"})).toBeNull()
+    click("Save figures")
+    click("Yes, save figures")
+    expect(await screen.findByText("91.3%")).toBeTruthy()
+    expect(screen.getByText("Break-even gap").nextSibling?.textContent).toBe("1.74")
+    expect(screen.getAllByText("Cost coverage")).toHaveLength(1)
+    expect(shop.askedFor("saveCommerceInputs")).toMatchObject([{month, currency: "eur",
+        inputs: {costs: [{name: "Host", amount: 2000n}], netSettlement: 1826n, costsComplete: true, revision: 0}}])
+    expect(shop.askedFor("getCommerceReport")).toHaveLength(2)
+})
+
+it("allows a cost-only currency and keeps unknown settlement distinct from zero", async () => {
+    const {shop} = setup()
+    await screen.findByText("Another currency")
+    type("Another currency", "jpy")
+    click("Add costs or net")
+    click("Add cost")
+    type("Cost 1", "Hosting")
+    type("Amount 1 (JPY)", "89")
+    fireEvent.click(screen.getByLabelText("All costs included for 2024-02"))
+    click("Save figures")
+    click("Yes, save figures")
+    await screen.findByText("Saved JPY figures for 2024-02.")
+    await screen.findByText("89")
+    const jpy = within(screen.getByRole("region", {name: "JPY"}))
+    expect(jpy.queryByText("Cost coverage")).toBeNull()
+    const [saved] = shop.askedFor("saveCommerceInputs") as SaveCommerceInputsRequest[]
+    expect(saved.inputs?.netSettlement).toBeUndefined()
+    await edit("JPY")
+    type("Actual net settlement (JPY)", "0")
+    click("Save figures")
+    click("Yes, save figures")
+    expect(await screen.findByText("0.0%")).toBeTruthy()
+})
+
+it("says when clearing an existing net and retains edits on a refused write", async () => {
+    const {shop} = setup()
+    shop.refuse("saveCommerceInputs", Code.PermissionDenied)
+    await edit("USD")
+    type("Actual net settlement (USD)", "")
+    click("Save figures")
+    expect(screen.getByText(/will be cleared/)).toBeTruthy()
+    click("Yes, save figures")
+    expect((await screen.findByRole("alert")).textContent).toMatch(/not an operator/)
+    expect(screen.getByLabelText("Actual net settlement (USD)")).toHaveProperty("value", "")
+    expect(shop.askedFor("getCommerceReport")).toHaveLength(1)
+})
+
+it("discards the previous month and refuses an incomplete one", async () => {
+    const shop = new FakeAdmin()
+    const open = vi.fn()
+    const view = render(<CommercePage shop={shop} item={month} open={open}/>)
+    await screen.findByText("No successful charges this month.")
+    view.rerender(<CommercePage shop={shop} item="9999-12" open={open}/>)
+    expect(screen.getByRole("alert").textContent).toContain("complete month")
+    expect(screen.queryByText("No successful charges this month.")).toBeNull()
+    expect(shop.askedFor("getCommerceReport")).toEqual([{month}])
+})

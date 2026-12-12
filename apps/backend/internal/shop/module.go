@@ -18,9 +18,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/postgres_checkout_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/postgres_inputs"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/usecases/save_inputs_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics/postgres_cosmetics"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/migrations"
@@ -47,6 +50,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_payables"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler/report_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler/checkout_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_sale_handler"
@@ -55,6 +60,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler/renewals_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_plans_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/save_commerce_inputs_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/stop_renewal_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripecontroller/receive_notice_handler"
@@ -202,6 +208,17 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.InternalService: %w", err)
+	}
+
+	commerceLimiter := cpratelimit.New("commerce-limiter", cpratelimit.Config{Burst: 8, PerSecond: 1}, clock)
+	props.Runners.Add(commerceLimiter)
+	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return shopv1connect.NewAdminServiceHandler(shopv1controller.AdminService{
+			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db), clock),
+			SaveCommerceInputsHandler: save_commerce_inputs_handler.New(save_inputs_usecase.New(postgres_inputs.New(db), clock)),
+		}, append(options, connect.WithReadMaxBytes(16<<10))...)
+	}, shopv1controller.NewOperatorInterceptor(), shopv1controller.NewAdminRateLimitInterceptor(commerceLimiter)); err != nil {
+		return fmt.Errorf("failed to mount shop.v1.AdminService: %w", err)
 	}
 
 	// No secret, no notice: a request nobody can sign is never served.

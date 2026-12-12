@@ -30,6 +30,9 @@ var Hidden = []protoreflect.FullName{
 	"auth.v1.AdminService.WhoAmI",
 	"auth.v1.AdminService.DescribeConnection",
 	"auth.v1.AdminService.ApproveConnection",
+	// Financial figures need the operator's backoffice session.
+	"shop.v1.AdminService.GetCommerceReport",
+	"shop.v1.AdminService.SaveCommerceInputs",
 	"planet.v1.AdminService.GetReplay",
 	"planet.v1.AdminService.GetLedger",
 	"planet.v1.AdminService.GetTerritories",

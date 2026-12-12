@@ -102,6 +102,8 @@ import {
     ReportDecision,
 } from "../gen/grpc/support/v1/admin_pb.ts"
 import {PageContext, ReportReason} from "../gen/grpc/support/v1/support_pb.ts"
+import {GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {lastMonth} from "../commerce/figures.ts"
 import {FakeAdmin, keptSubmission, soldFlag} from "../fakeAdmin.ts"
 import {
     CreateFlagUploadRequest,
@@ -182,6 +184,16 @@ export class DemoAdmin extends FakeAdmin {
 
     constructor() {
         super()
+        this.commerce.set(lastMonth(new Date()), new GetCommerceReportResponse({
+            payers: 8, repeatBuyers: 3,
+            currencies: [
+                {currency: "eur", charges: 9, oneOffs: 4, firstInvoices: 2, renewalsByOrder: 1, unclassifiedInvoices: 2,
+                    gross: 6600n, reversals: 1, reversedAmount: 400n, inputs: {
+                        revision: 1, costs: [{name: "Hosting", amount: 5500n}], costsComplete: true, netSettlement: 4950n,
+                    }},
+                {currency: "usd", charges: 1, oneOffs: 1, gross: 450n},
+            ],
+        }))
         const lab = labOf(NOW, random(1120))
         this.rowPages = [lab.rows]
         this.arrivals = lab.arrivals

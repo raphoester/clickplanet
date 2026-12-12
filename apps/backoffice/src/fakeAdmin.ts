@@ -316,10 +316,14 @@ import {
     DeleteRejectedPictureRequest,
     DeleteRejectedPictureResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
+import {
+    CommerceCurrency, CommerceInputs, GetCommerceReportRequest, GetCommerceReportResponse,
+    SaveCommerceInputsRequest, SaveCommerceInputsResponse,
+} from "./gen/grpc/shop/v1/admin_pb.ts"
 import {Credit, CreditSource} from "./gen/grpc/flags/v1/credits_pb.ts"
 import {
     AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, CoinsAdmin, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
-    PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, SupportAdmin, VandalsquadAdmin,
+    PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, ShopAdmin, SupportAdmin, VandalsquadAdmin,
 } from "./clients.ts"
 
 export const AT = new Date("2026-10-18T12:00:00Z")
@@ -336,7 +340,7 @@ function change(minutes: number, by: string, update: PartialMessage<TileUpdate>)
 }
 
 // What each fake was asked, and a refusal to answer with instead, by method.
-export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAdmin, ClipsAdmin, AuthAdmin {
+export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAdmin, ClipsAdmin, AuthAdmin, ShopAdmin {
     readonly kind = "fake admin"
     readonly antibot: FakeAntibot = new FakeAntibot(this)
     readonly bonuses: FakeBonuses = new FakeBonuses(this)
@@ -681,7 +685,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     clients(): Clients {
         return {
             alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
-            gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, clips: this, promo: this.promo,
+            gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, shop: this, clips: this, promo: this.promo,
             publishing: this, quizzes: this.quizzes, missions: this.missions, coins: this.coins, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
         }
     }
@@ -710,6 +714,28 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         const settle = () => code === undefined ? Promise.resolve(value) : Promise.reject(new ConnectError("refused", code))
         const held = this.holds.get(method)
         return held === undefined ? settle() : held.then(settle)
+    }
+
+    readonly commerce = new Map<string, GetCommerceReportResponse>()
+
+    getCommerceReport(request: PartialMessage<GetCommerceReportRequest>): Promise<GetCommerceReportResponse> {
+        const report = this.commerce.get(request.month ?? "") ?? new GetCommerceReportResponse()
+        return this.answer("getCommerceReport", request, report.clone())
+    }
+
+    async saveCommerceInputs(request: PartialMessage<SaveCommerceInputsRequest>): Promise<SaveCommerceInputsResponse> {
+        const {month, currency, inputs} = new SaveCommerceInputsRequest(request)
+        const answer = await this.answer("saveCommerceInputs", request, new SaveCommerceInputsResponse())
+        const report = this.commerce.get(month) ?? new GetCommerceReportResponse()
+        let row = report.currencies.find(each => each.currency === currency)
+        if (!row) {
+            row = new CommerceCurrency({currency})
+            report.currencies.push(row)
+        }
+        row.inputs = new CommerceInputs({...inputs, revision: (inputs?.revision ?? 0) + 1})
+        row.costsFrom = ""
+        this.commerce.set(month, report)
+        return answer
     }
 
     listSnapshots(request: PartialMessage<ListSnapshotsRequest>): Promise<ListSnapshotsResponse> {

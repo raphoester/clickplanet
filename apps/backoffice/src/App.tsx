@@ -149,7 +149,7 @@ function CurrentPage({route, setRoute, known, openPlayer}: CurrentPageProps) {
     case "videos":
         return <Clips page={page}/>
     default:
-        return <Operations page={page}/>
+        return <Operations page={page} item={item} setRoute={setRoute}/>
     }
 }
 

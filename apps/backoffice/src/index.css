@@ -2863,3 +2863,42 @@ a.button {
 .sold-close .field {
     justify-self: stretch;
 }
+
+.commerce-picker, .commerce-cost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+}
+
+.commerce-cost .field {
+    flex: 1 1 12em;
+    min-width: 0;
+}
+
+.commerce-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+    gap: 10px;
+    margin: 0;
+}
+
+.commerce-figures dt {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.commerce-figures dd {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.commerce-gap { color: var(--bug); }
+.commerce-covered { color: var(--idea); }
+
+.commerce .stats > div {
+    flex-wrap: wrap;
+}

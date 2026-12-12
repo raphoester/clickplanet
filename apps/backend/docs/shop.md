@@ -165,3 +165,30 @@ It is mounted only while the shop is on.
 - **A renewal is Stripe's latest word on its subscription, by the event's time.**
 - **Not tried in test mode: a dispute, and a refund Stripe makes on its own.** If Managed Payments sends nothing for
   one, the operator closes the flag by hand (`flags_close_flag`).
+
+## Monthly commerce
+
+The [backoffice report](../../backoffice/docs/commerce.md) reads one finished UTC month in this database, even
+when Stripe is off. It counts positive flag charges and confirmed cosmetic payments, including charges reversed
+later. No account or payment identifier leaves the query.
+
+- **Test activity counts.** Cosmetic checkout currently accepts test charges only. The report calls these out
+  separately within gross and one-offs. Never run test checkouts in a production database. **Before live cosmetic
+  activation**, record the payment mode, separate test receipts from live reporting and update the test labels.
+  Keep ambiguous historic charges out of verified live totals.
+- **Buyers count once across products and currencies.** A repeat buyer paid again after a strictly earlier positive
+  charge in either ledger, including earlier that month. Tied timestamps alone prove no order.
+- **A checkout id or a source identifies a subscription's first invoice.** For older untagged invoices, an earlier
+  invoice matching the buyer, plan, target and agreement timestamp suggests a renewal. Two orders agreed in the
+  same second could match. Everything else stays unclassified. Weekly flags and cosmetics are one-offs.
+- **Reversals follow the charge month.** A later reversal can change an old report. The current counts and face
+  value combine full refunds and lost disputes. A refusal alone proves no reversal. These rows cannot establish
+  partial refunds, actual dispute losses, fees or settlement.
+- **One snapshot covers charges and inputs.** Indexed lookups check prior payments. The query stops at the 50,001st
+  charge across both ledgers and refuses an oversized report in full. Both calls require an operator from the admin
+  page, with a five-second deadline, 16 KiB request limit and a shared rate limit of eight calls in a burst,
+  replenished at one a second. Neither call is offered to the connector.
+- **Operator entries live separately.** A single write records the latest operator, save time, up to 20 named costs,
+  their completeness and an optional signed net for one month and currency. A revision check prevents concurrent
+  edits from silently overwriting one another. Only costs from the latest earlier entry can recur as suggestions.
+  The admin gate logs the request. The write leaves payments, subscriptions, cosmetics and flag time intact.

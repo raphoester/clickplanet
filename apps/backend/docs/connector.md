@@ -19,6 +19,7 @@ listener, outside the gate's middlewares** (`props.AdminHTTP`): Caddy sends `/mc
   a method with none, and on an embedded set that does not match the generated code.
 - **Some methods are hidden** (`tools.Hidden`):
   - the admin page's own sign-in and connection calls, which the gate refuses a token anyway;
+  - the shop’s commerce report and manual financial entries, which require the operator’s backoffice session,
   - reads too big for a tool's answer: `GetReplay`, `GetLedger` (a 24-hour poll of it once pushed the box into swap) and
     `GetTerritories`; and bytes a text answer cannot show: arbitration's `GetCallPicture`;
   - what only a job calls over ssh: the clips job's writes, a video's upload, a public post (`SchedulePost`) and a
