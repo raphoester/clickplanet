@@ -1,0 +1,119 @@
+import {useState} from "react"
+import {UserIcon} from "@clickplanet/ui/icons.tsx"
+import {t} from "../../../i18n/page.ts"
+import {categories, categoryOf, kindOf, knownItem, nameOf, priceOf, type Product, productsOf} from "./catalog.ts"
+import type {CollectionProps} from "./collectionTypes.ts"
+import {DisplayCase, Tray} from "./DisplayCase.tsx"
+import {Details, Retry} from "./Details.tsx"
+import "./Collection.css"
+
+export function Collection(props: CollectionProps) {
+    if (props.state === "loading") return <p role="status">{t("common.loading")}</p>
+    if (props.state === "error") return <div className="collection-empty">
+        <p role="alert">{t("collection.readError")}</p>
+        <Retry onRetry={props.onRetry} busy={props.busy}/>
+    </div>
+
+    // A guest can try on everything, even while the parent is dropping a previous player's inventory.
+    const guest = props.state === "guest"
+    const orders = guest ? [] : props.orders ?? []
+    const products = productsOf(props.catalog, orders)
+    const reversed = new Set(orders.filter(o => o.state === "refunded").flatMap(o => o.offer.itemIds))
+    const owned = guest ? [] : props.ownedItemIds.filter(id => knownItem(id) && !reversed.has(id))
+    return <Gallery key={props.state} {...props} products={products} ownedItemIds={owned}/>
+}
+
+type GalleryProps = CollectionProps & {products: readonly Product[]}
+
+function Gallery(props: GalleryProps) {
+    const {products, selectedProductId, onSelect, player, renderArt, ownedItemIds, equippedItemIds} = props
+    const [inventory, setInventory] = useState<{from?: string}>()
+    const [piece, setPiece] = useState<string>()
+    const product = selectedProductId ? products.find(p => p.offer.productId === selectedProductId) : products[0]
+    const mine = (inventory && inventory.from === selectedProductId) || (!products.length && !!ownedItemIds.length)
+    const selected = mine ? undefined : product
+    const offer = selected?.offer
+    const category = offer && categoryOf(offer.productId)
+    const shelf = products.filter(p => categoryOf(p.offer.productId) === category)
+    const pieces = mine ? ownedItemIds : offer?.itemIds ?? []
+    const itemId = piece && pieces.includes(piece) ? piece : pieces[0]
+    const owned = ownedItemIds.includes(itemId)
+    const equipped = owned && equippedItemIds.includes(itemId)
+    const collected = selected?.order === "confirmed" && pieces.every(id => ownedItemIds.includes(id))
+    const art = {player, renderArt}
+
+    function select(id: string) {
+        setInventory(undefined)
+        setPiece(undefined)
+        onSelect(id)
+    }
+
+    return <div className="collection">
+        <div className="collection-categories" role="group" aria-label={t("collection.categories")}>
+            {Object.entries(categories).map(([key, label]) => {
+                const first = products.find(p => categoryOf(p.offer.productId) === key)
+                if (!first) return null
+                return <button key={key} type="button" aria-pressed={category === key}
+                               onClick={() => select(product && categoryOf(product.offer.productId) === key
+                                   ? product.offer.productId : first.offer.productId)}>
+                    {t(label)}
+                </button>
+            })}
+            <button type="button" aria-pressed={mine} onClick={() => {
+                setPiece(owned ? itemId : ownedItemIds.find(id => equippedItemIds.includes(id)))
+                setInventory({from: selectedProductId})
+            }}>
+                <UserIcon size={16}/>{t("collection.mine")}
+            </button>
+        </div>
+
+        {itemId ? <>
+            <DisplayCase {...art} mapBackdrop={props.mapBackdrop}
+                         itemId={itemId} label={nameOf(itemId, offer?.season)} celebrate={collected || equipped}>
+                {offer && category && <Tray {...art} label={t(categories[category])}
+                                            selected={offer.productId} onChoose={select}
+                                            choices={shelf.map(p => ({
+                                                id: p.offer.productId,
+                                                itemId: p.offer.itemIds[0],
+                                                name: nameOf(p.offer.productId, p.offer.season),
+                                                detail: shelfDetail(p, ownedItemIds, equippedItemIds),
+                                            }))}/>}
+                {!mine && <Tray {...art} selected={itemId} onChoose={setPiece} label={t("collection.contents")}
+                                choices={pieces.map(id => ({
+                                    id, itemId: id, name: kindOf(id),
+                                    detail: ownedItemIds.includes(id)
+                                        ? t(equippedItemIds.includes(id) ? "collection.equipped" : "collection.owned")
+                                        : undefined,
+                                }))}/>}
+            </DisplayCase>
+            <Details {...props} product={selected} itemId={itemId} owned={owned} equipped={equipped}
+                     collected={collected}/>
+            {mine && <Tray {...art} selected={itemId} onChoose={setPiece}
+                           label={t("collection.mine")} choices={pieces.map(id => ({
+                               id, itemId: id, name: nameOf(id),
+                               detail: equippedItemIds.includes(id) ? t("collection.equipped") : undefined,
+                           }))}/>}
+        </> : <div className="collection-empty">
+            <p role="status">{mine ? t(props.state === "guest" ? "collection.signInToSee" : "collection.empty")
+                : t(products.length ? "collection.unavailable" : "collection.noOffers")}</p>
+            {mine && props.state === "guest" &&
+                <button type="button" className="button button-action" onClick={() => props.onSignIn(product?.offer.productId)}>
+                    {t("common.signIn")}
+                </button>}
+            {products.length > 0 && <button type="button" className="button button-secondary"
+                                            onClick={() => select(product?.offer.productId ?? products[0].offer.productId)}>
+                {t("collection.browse")}
+            </button>}
+        </div>}
+    </div>
+}
+
+function shelfDetail(product: Product, owned: readonly string[], equipped: readonly string[]) {
+    const {order, offer} = product
+    if (order === "awaiting-payment" || product.reserved) return t("collection.pending")
+    if (order === "refunded") return t("collection.refunded")
+    if (offer.itemIds.every(id => owned.includes(id))) {
+        return t(offer.itemIds.every(id => equipped.includes(id)) ? "collection.equipped" : "collection.owned")
+    }
+    return order ? undefined : priceOf(offer)
+}

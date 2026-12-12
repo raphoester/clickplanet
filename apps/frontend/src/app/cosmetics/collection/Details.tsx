@@ -1,0 +1,92 @@
+import {CheckIcon} from "@clickplanet/ui/icons.tsx"
+import {t, translator} from "../../../i18n/page.ts"
+import {rich} from "../../../i18n/rich.tsx"
+import type {Key} from "../../../i18n/translator.ts"
+import {kindOf, nameOf, priceOf, type Product} from "./catalog.ts"
+import type {CollectionProps} from "./collectionTypes.ts"
+import {Purchase} from "./Purchase.tsx"
+
+type DetailsProps = Pick<CollectionProps, "state" | "busy" | "ownedItemIds" | "onSignIn" | "onBuy" |
+    "onEquip" | "onUnequip" | "onRetry"> & {
+    product?: Product
+    itemId: string
+    owned: boolean
+    equipped: boolean
+    collected: boolean
+}
+
+export function Details(props: DetailsProps) {
+    const {itemId, product, collected, equipped} = props
+    const offer = product?.offer
+    const name = offer ? nameOf(offer.productId, offer.season) : nameOf(itemId)
+    const set = offer && offer.itemIds.length > 1
+    const limited = offer?.endsAt !== undefined || !!offer?.season
+
+    return <div className="collection-details">
+        <div className="collection-caption" aria-live="polite" aria-atomic="true">
+            <h3>{name}</h3>
+            {set ? <p>{t("collection.includes", {pieces: translator().list(offer.itemIds.map(kindOf))})}</p>
+                : <p>{kindOf(itemId)}</p>}
+            {equipped || collected ? <p className="collection-reward" key={equipped ? "equipped" : "collected"}>
+                <CheckIcon/>{equipped ? t("collection.nowWearing", {item: nameOf(itemId)}) : t("collection.collected")}
+            </p> : !product?.order && (!limited || props.owned) && <p>{t("collection.keep")}</p>}
+        </div>
+        <div className="collection-action" aria-busy={props.busy}>
+            <Action {...props}/>
+        </div>
+    </div>
+}
+
+const orderMessage = {
+    "awaiting-payment": "collection.awaiting",
+    confirmed: "collection.syncing",
+    refunded: "collection.reversed",
+    failed: "collection.failed",
+    expired: "collection.expired",
+} as const satisfies Record<string, Key>
+
+function Action(props: DetailsProps) {
+    const {itemId, product, collected, owned, equipped, busy, onRetry} = props
+    if (product?.order && !collected) return <>
+        <p role="status">{t(orderMessage[product.order])}</p>
+        <Retry onRetry={onRetry} busy={busy} order/>
+    </>
+    if (owned) return <button type="button" className={equipped ? "button button-secondary" : "button button-gold"}
+                              disabled={busy} onClick={() => equipped ? props.onUnequip(itemId) : props.onEquip(itemId)}>
+        {equipped ? t("collection.unequip") : t("collection.equip")}
+    </button>
+    if (!product) return null
+    if (product.reserved) return <>
+        <p role="status">{t("collection.reserved")}</p>
+        <Retry onRetry={onRetry} busy={busy} order/>
+    </>
+    const {offer} = product
+    if (offer.itemIds.some(id => props.ownedItemIds.includes(id))) {
+        return <p role="status">{t("collection.partial")}</p>
+    }
+    const price = priceOf(offer)
+    if (!price) return <>
+        <p role="status">{t("collection.unavailable")}</p>
+        <Retry onRetry={onRetry} busy={busy}/>
+    </>
+    return <>
+        {offer.endsAt !== undefined ? <p className="collection-limited">
+            {t("collection.ends", {date: translator().dateTime(offer.endsAt, {dateStyle: "medium", timeStyle: "short"})})}
+        </p> : offer.season && <p className="collection-limited">{t("collection.seasonOnly")}</p>}
+        {props.state === "guest" ? <>
+            <button type="button" className="button button-action" disabled={busy}
+                    onClick={() => props.onSignIn(offer.productId)}>{t("collection.signInToBuy")}</button>
+            <p>{rich("collection.priceOnce", {price: <bdi>{price}</bdi>})}</p>
+        </> : <>
+            <Purchase key={[offer.productId, offer.amount, offer.currency, offer.endsAt, ...offer.itemIds].join("/")}
+                      price={price} productId={offer.productId} busy={busy} onBuy={props.onBuy}/>
+            <p>{t("collection.once")}</p>
+        </>}
+    </>
+}
+
+export function Retry({onRetry, busy, order}: Pick<CollectionProps, "onRetry" | "busy"> & {order?: boolean}) {
+    return <button type="button" className="button button-secondary" disabled={busy} onClick={onRetry}>
+        {t(order ? "collection.checkStatus" : "common.retry")}
+    </button>
+}
