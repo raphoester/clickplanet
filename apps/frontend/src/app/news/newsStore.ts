@@ -3,7 +3,7 @@ import {newest, tell as told, without} from "@clickplanet/ui/told.ts"
 import {BombDrop} from "../../backends/backend.ts"
 import {Fortified} from "../../domain/fortify.ts"
 import {Decided} from "../../domain/flagSubmissions.ts"
-import type {ShopReturn} from "../../domain/shopReturn.ts"
+import type {ShopNotice} from "../../domain/shopReturn.ts"
 import type {LossRecap} from "../../backends/lossRecaps.ts"
 
 export type News =
@@ -16,7 +16,7 @@ export type News =
     // A decision on a flag the player submitted.
     | {kind: "submission", submission: Decided, id: number}
     // Back from Stripe's page.
-    | {kind: "shop", back: ShopReturn, id: number}
+    | {kind: "shop", back: ShopNotice, id: number}
     // What the player's flag lost while it was away.
     | {kind: "recap", recap: LossRecap, id: number}
 
@@ -32,7 +32,7 @@ type NewsStore = {
     tellPush: () => void
     tellWelcome: (recruiter: string, flagName: string) => void
     tellSubmission: (submission: Decided) => void
-    tellShop: (back: ShopReturn) => void
+    tellShop: (back: ShopNotice) => void
     tellRecap: (recap: LossRecap) => void
     dismiss: (news: News) => void
 }

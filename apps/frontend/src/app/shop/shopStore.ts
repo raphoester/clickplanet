@@ -1,7 +1,7 @@
 import {useEffect} from "react"
 import {create} from "zustand"
 import {Shop} from "../../backends/shop.ts"
-import {Plan, PlanPrice, Renewal, Sale, saleRuns} from "../../domain/shop.ts"
+import {CheckoutTarget, Plan, PlanPrice, Renewal, Sale, saleRuns} from "../../domain/shop.ts"
 
 // setTimeout's longest wait: a sale that ends later is checked again then.
 const LONGEST_WAIT_MS = 2 ** 31 - 1
@@ -14,6 +14,8 @@ type ShopStore = {
     // The plan the player picked last, in the shop or in the flag's place; none shows the best value.
     chosen?: Plan
     choose: (plan: Plan) => void
+    // A return with no final outcome yet. Do not offer to pay for that target again.
+    awaiting?: {target: CheckoutTarget, state: "pending" | "refundPending", check?: () => void}
     // The account's renewals; none for a guest.
     renewals: readonly Renewal[]
     // None forgets them. A signed-in account's renewals are read too.
@@ -57,7 +59,7 @@ export const useShop = create<ShopStore>()((set) => {
             shop = next
             signedIn = linked
             served += 1
-            set({plans: [], renewals: []})
+            set({plans: [], renewals: [], awaiting: undefined})
             keepSale(undefined)
             if (next !== undefined) void readPlans(next, served)
         },

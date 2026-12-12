@@ -108,10 +108,11 @@ import {ConnectShop} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
 import type {Plan} from "./domain/shop.ts"
-import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
+import {shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
 import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
 import {visitFromMail} from "./app/flags/mailVisit.ts"
-import {returnFromShop} from "./app/shop/shopReturn.ts"
+import {useFlagForm} from "./app/flags/flagFormStore.ts"
+import {returnFromShop, visitFromShop} from "./app/shop/shopReturn.ts"
 import {pushOpenedOf, withoutPushOpened} from "./domain/pushAlert.ts"
 import {WebPush} from "./app/alerts/webPush.ts"
 import {browserPushOf, WORKER_PATH} from "./app/alerts/browserPush.ts"
@@ -137,11 +138,11 @@ const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
-const shopReturn = shopReturnOf(page)
+const shopReturn = visitFromShop(page)
 const mailLink = mailLinkOf(page)
 const pushOpened = pushOpenedOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
-    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)
+    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || shopReturnOf(page)
     || hasMailLink(page) || pushOpened !== undefined) {
     window.history.replaceState(null, "", withoutPushOpened(
         withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page))))))))
@@ -683,9 +684,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: fakeShop,
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
-            const back = shopReturnOf(new URL(url))
-            if (back) returnFromShop(back)
-            else window.location.assign(url)
+            const back = visitFromShop(new URL(url), null)
+            if (back) {
+                useFlagForm.getState().close()
+                returnFromShop(back, fakeShop, account, null)
+            } else window.location.assign(url)
         },
     }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))
 } else {

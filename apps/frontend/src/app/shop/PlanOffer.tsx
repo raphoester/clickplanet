@@ -1,6 +1,7 @@
 import {useState} from "react"
 import {PayFailure, Shop, ShopRefusal, ShopRefusedError} from "../../backends/shop.ts"
 import {CheckoutTarget, pickedOf, PlanPrice, salePriceOf} from "../../domain/shop.ts"
+import {sameTarget} from "../../domain/shopReturn.ts"
 import {t} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
 import {visitSource} from "../flags/mailVisit.ts"
@@ -38,6 +39,7 @@ const FAILURES: Record<PayFailure, Key> = {
 // The plans, the buyer's consent that the time starts once the flag is approved or at once, and Pay, to Stripe's page,
 // with the source of the visit a mail's link started.
 export default function PlanOffer({shop, plans, target, starts, toCheckout, onBack, onRefused}: PlanOfferProps) {
+    const awaiting = useShop((store) => store.awaiting)
     const chosen = useShop((store) => store.chosen)
     const choose = useShop((store) => store.choose)
     const sale = useShop((store) => store.sale)
@@ -45,6 +47,13 @@ export default function PlanOffer({shop, plans, target, starts, toCheckout, onBa
     const [paying, setPaying] = useState(false)
     const [failure, setFailure] = useState<PayFailure>()
     const picked = pickedOf(plans, chosen)
+
+    if (awaiting && sameTarget(awaiting.target, target)) return <div className="shop-offer">
+        <p className="flag-status-line" role="status">{t(`news.shop.${awaiting.state}`)}</p>
+        {awaiting.check && <button type="button" className="button button-secondary" onClick={awaiting.check}>
+            {t("shop.checkPayment")}
+        </button>}
+    </div>
 
     if (picked === undefined) return null
 

@@ -1,3 +1,4 @@
+import type {Checkout} from "../domain/shopReturn.ts"
 import type {Catalog, CheckoutTarget, Plan, Renewal} from "../domain/shop.ts"
 
 // startsNow: the buyer asked for the flag to start at once, and knows the right to cancel ends when it starts.
@@ -11,6 +12,8 @@ export interface Shop {
     catalog(): Promise<Catalog>
     // Stripe's page, which sends the buyer back to the game.
     checkout(request: CheckoutRequest): Promise<string>
+    // The initial payment, never a flag verdict. None for a guest, an inaccessible checkout or an unknown state.
+    myCheckout(checkoutId: string, signal?: AbortSignal): Promise<Checkout | undefined>
     // None for a guest.
     myRenewals(): Promise<Renewal[]>
     // The renewal as it is now: stopping, its time paid kept.

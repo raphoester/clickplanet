@@ -65,6 +65,7 @@ const submitter = (changes: Partial<FlagSubmitter> = {}): FlagSubmitter => ({
 const shop = (changes: Partial<Shop> = {}): Shop => ({
     catalog: vi.fn(async () => ({plans: []})),
     checkout: vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1"),
+    myCheckout: vi.fn(),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
     ...changes,

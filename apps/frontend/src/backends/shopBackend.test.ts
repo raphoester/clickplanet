@@ -2,7 +2,7 @@ import {describe, expect, it, vi} from "vitest"
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {Timestamp} from "@bufbuild/protobuf"
 import {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
-import {ListPlansResponse, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../gen/grpc/shop/v1/shop_pb.ts"
+import {CheckoutState, GetMyCheckoutResponse, ListPlansResponse, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../gen/grpc/shop/v1/shop_pb.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {ShopRefusedError} from "./shop.ts"
 import {ConnectShop, planPriceOf, renewalOf, saleOf} from "./shopBackend.ts"
@@ -110,6 +110,38 @@ describe("ConnectShop", () => {
 
         expect(await refusalOf(sent)).toBe(refusal)
         expect(createCheckout).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+        [CheckoutState.PENDING, "pending"], [CheckoutState.PAID, "paid"], [CheckoutState.REVERSED, "reversed"],
+        [CheckoutState.FAILED, "failed"], [CheckoutState.EXPIRED, "expired"], [CheckoutState.REFUND_PENDING, "refundPending"],
+    ] as const)("reads the caller's checkout with the identity token and maps %s", async (state, expected) => {
+        const response = new GetMyCheckoutResponse({state, plan: Plan.MONTH, target: {case: "submissionId", value: "s-1"}})
+        const getMyCheckout = vi.fn().mockResolvedValue(response)
+        const shop = new ConnectShop(clientOf({getMyCheckout}), session())
+        const abort = new AbortController()
+
+        expect(await shop.myCheckout("checkout-1", abort.signal)).toEqual({
+            state: expected, plan: "month", target: {kind: "submission", id: "s-1"},
+        })
+        expect(getMyCheckout.mock.calls[0][0]).toEqual({checkoutId: "checkout-1"})
+        expect(getMyCheckout.mock.calls[0][1].signal).toBe(abort.signal)
+        expect(headersOf(getMyCheckout).get(SESSION_HEADER)).toBe("identity-1")
+    })
+
+    it("never confirms an unknown state, plan, target or inaccessible checkout and never requests a guest's", async () => {
+        const receipt = {state: CheckoutState.PAID, plan: Plan.WEEK, target: {case: "flag", value: "xb"} as const}
+        const getMyCheckout = vi.fn()
+            .mockResolvedValueOnce(new GetMyCheckoutResponse({...receipt, state: 999 as CheckoutState}))
+            .mockResolvedValueOnce(new GetMyCheckoutResponse({...receipt, plan: Plan.UNSPECIFIED}))
+            .mockResolvedValueOnce(new GetMyCheckoutResponse({...receipt, target: {case: undefined}}))
+            .mockRejectedValueOnce(new ConnectError("no", Code.NotFound))
+            .mockResolvedValueOnce(new GetMyCheckoutResponse(receipt))
+        const shop = new ConnectShop(clientOf({getMyCheckout}), session())
+        expect(await new ConnectShop(clientOf({getMyCheckout}), guestPage()).myCheckout("id")).toBeUndefined()
+        expect(getMyCheckout).not.toHaveBeenCalled()
+        for (let i = 0; i < 4; i++) expect(await shop.myCheckout("id")).toBeUndefined()
+        expect(await shop.myCheckout("id")).toEqual({state: "paid", plan: "week", target: {kind: "flag", flag: "xb"}})
     })
 
     it("reads the renewals with the token, and none for a guest", async () => {

@@ -1,4 +1,5 @@
 import {Catalog, CheckoutTarget, flagRenewal, payable, Plan, PlanPrice, Renewal, Sale, saleRuns} from "../domain/shop.ts"
+import type {Checkout} from "../domain/shopReturn.ts"
 import {FakeFlagsBackend} from "./fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./fakeFlagSubmissions.ts"
 import {CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
@@ -29,6 +30,7 @@ export class FakeShop implements Shop {
     private refusal?: ShopRefusal
     private sale?: Sale
     private readonly renewals: Renewal[] = []
+    private readonly checkouts = new Map<string, Checkout>()
     // Flags another player's renewal still pays for, as while Stripe tries a card again: nobody else may claim them.
     private readonly renewedElsewhere = new Set<string>()
     // Paid, not landed yet: a second checkout of the same target is refused until then.
@@ -97,8 +99,21 @@ export class FakeShop implements Shop {
         }
         this.landing.add(keyOf(target))
         this.sources.push(source)
-        setTimeout(() => void land().finally(() => this.landing.delete(keyOf(target))), this.paidLandsMs)
-        return `${this.origin}/play?shop=paid`
+        const id = crypto.randomUUID()
+        const checkout: Checkout = {plan, target, state: "pending"}
+        this.checkouts.set(id, checkout)
+        setTimeout(() => {
+            checkout.state = "paid"
+            void land().finally(() => this.landing.delete(keyOf(target)))
+        }, this.paidLandsMs)
+        return `${this.origin}/play?checkout=${id}&shop=paid`
+    }
+
+    public async myCheckout(checkoutId: string): Promise<Checkout | undefined> {
+        await this.wait(this.delayMs / 4)
+        if (!await this.linked()) return undefined
+        const kept = this.checkouts.get(checkoutId)
+        return kept && {...kept, target: {...kept.target}}
     }
 
     public async myRenewals(): Promise<Renewal[]> {

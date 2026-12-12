@@ -1,12 +1,14 @@
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
 import {
+    CheckoutState as CheckoutStatePb,
     Plan as PlanPb,
     PlanPrice as PlanPricePb,
     Renewal as RenewalPb,
     RenewalState as RenewalStatePb,
     Sale as SalePb,
 } from "../gen/grpc/shop/v1/shop_pb.ts"
+import type {Checkout, CheckoutState} from "../domain/shopReturn.ts"
 import type {Catalog, CheckoutTarget, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../domain/shop.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
@@ -23,6 +25,16 @@ const PLANS_PB: Record<Plan, PlanPb> = {
     week: PlanPb.WEEK,
     month: PlanPb.MONTH,
     year: PlanPb.YEAR,
+}
+
+const CHECKOUT_STATES: Record<CheckoutStatePb, CheckoutState | undefined> = {
+    [CheckoutStatePb.UNSPECIFIED]: undefined,
+    [CheckoutStatePb.PENDING]: "pending",
+    [CheckoutStatePb.PAID]: "paid",
+    [CheckoutStatePb.REVERSED]: "reversed",
+    [CheckoutStatePb.FAILED]: "failed",
+    [CheckoutStatePb.EXPIRED]: "expired",
+    [CheckoutStatePb.REFUND_PENDING]: "refundPending",
 }
 
 const STATES: Record<RenewalStatePb, RenewalState | undefined> = {
@@ -89,6 +101,27 @@ export class ConnectShop implements Shop {
             return res.url
         } catch (e) {
             throw refusalOf(e)
+        }
+    }
+
+    // The return reader owns the retry budget, including the time spent on a slow call.
+    public async myCheckout(checkoutId: string, signal?: AbortSignal): Promise<Checkout | undefined> {
+        const token = await this.session.identity()
+        if (!token || signal?.aborted) return undefined
+        const headers = new Headers({[SESSION_HEADER]: token})
+        try {
+            const res = await this.client.getMyCheckout({checkoutId}, {headers, signal})
+            const state = CHECKOUT_STATES[res.state]
+            const plan = PLANS[res.plan]
+            if (!state || !plan || !res.target.value) return undefined
+            if (res.target.case === "submissionId") return {state, plan, target: {kind: "submission", id: res.target.value}}
+            if (res.target.case === "flag") return {state, plan, target: {kind: "flag", flag: res.target.value}}
+            return undefined
+        } catch (e) {
+            if (shopUnavailable(e) || e instanceof ConnectError && [Code.PermissionDenied, Code.NotFound, Code.InvalidArgument].includes(e.code)) {
+                return undefined
+            }
+            throw e
         }
     }
 

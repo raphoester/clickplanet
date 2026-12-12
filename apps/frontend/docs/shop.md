@@ -52,11 +52,22 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
 
 ## Back from Stripe
 
-- **`?shop=paid` or `?shop=cancelled` is read once and dropped with `history.replaceState`**, keeping the rest of the
-  query and the hash.
-- **After a payment, the submissions are read every 3 s for 2 minutes at most**, until none waits for a payment: the
-  webhook marks the flag a moment after the buyer is back. Time added to a flag needs no read: the flags stream tells
-  its new end.
+- **A return address is never a receipt.** On a flag return the page removes `shop=paid` or `shop=cancelled` and the
+  `checkout` reference together, keeping other parameters and the hash. A return carrying `cosmeticOrder` belongs to
+  the cosmetics flow. Neither the route nor the tab's storage can confirm a payment.
+- **Only the buyer's `GetMyCheckout` answers what happened.** The same check runs on both routes. A checkout left
+  behind can still be paid. A legacy link, a guest, an inaccessible checkout or a read that never succeeds gets no
+  success or failure claim. The sale of time and the approval of a flag are separate decisions.
+- **One status read at a time.** While the payment or its refund is pending, or the network is down, reads back off
+  from 2 seconds to 15 seconds, for 2 minutes at most. The tab keeps the checkout reference and deadline through
+  refresh. No read can create a checkout. An account change stops the old reader.
+- **The server names the plan and the target to restore on a cancellation.** Only a submission still payable by
+  this account, a flag still held or a claim still open can be restored. A pending payment or refund replaces the
+  target's Pay button with its status. Once automatic reads stop, Check payment reads the same checkout again.
+  A confirmed failure or expiry releases the offer with the consent box unchecked.
+- **After payment, refresh the flags and renewals.** A new flag still awaiting delivery or its verdict is read every
+  3 seconds within the same window. The flag stream tells time added. A legacy paid return keeps the old submission
+  refresh, without claiming that the player paid.
 
 ## In fake mode
 

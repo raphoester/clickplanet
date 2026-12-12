@@ -17,6 +17,7 @@ const PLANS: PlanPrice[] = [
 const shopOf = (checkout: Shop["checkout"] = vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1")): Shop => ({
     catalog: vi.fn(async () => ({plans: PLANS})),
     checkout,
+    myCheckout: vi.fn(),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
 })
@@ -31,6 +32,21 @@ afterEach(() => {
 const plan = (name: RegExp) => screen.getByRole("radio", {name})
 
 describe("PlanOffer", () => {
+    it("offers a status check instead of a second payment for a pending target only", async () => {
+        const check = vi.fn()
+        const shop = shopOf()
+        useShop.setState({awaiting: {target: {kind: "submission", id: "s-1"}, state: "pending", check}})
+        const {rerender} = render(<PlanOffer shop={shop} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
+        expect(screen.getByRole("status").textContent).toContain("Payment pending")
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        await userEvent.setup().click(screen.getByRole("button", {name: "Check payment"}))
+        expect(check).toHaveBeenCalledTimes(1)
+        expect(shop.checkout).not.toHaveBeenCalled()
+
+        rerender(<PlanOffer shop={shop} plans={PLANS} target={{kind: "flag", flag: "s-1"}} starts="paid" toCheckout={vi.fn()}/>)
+        expect(screen.getByRole("checkbox")).toBeTruthy()
+    })
+
     it("shows nothing with no plans", () => {
         const {container} = render(<PlanOffer shop={shopOf()} plans={[]} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
 

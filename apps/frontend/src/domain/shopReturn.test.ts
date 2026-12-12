@@ -1,22 +1,26 @@
 import {describe, expect, it} from "vitest"
 import {shopReturnOf, withoutShopReturn} from "./shopReturn.ts"
 
-const ORIGIN = "https://clickplanet.lol"
+const ID = "04c5a650-d54f-4f84-9640-5d4fb63f91b2"
+const page = (query: string) => new URL(`https://clickplanet.lol/play?${query}`)
 
 describe("the way back from Stripe's page", () => {
-    it("reads a payment, or a page left", () => {
-        expect(shopReturnOf(new URL("/play?shop=paid", ORIGIN))).toBe("paid")
-        expect(shopReturnOf(new URL("/play?shop=cancelled", ORIGIN))).toBe("cancelled")
+    it.each(["paid", "cancelled"])("reads %s only as a route with a lookup reference", (route) => {
+        expect(shopReturnOf(page(`shop=${route}&checkout=${ID}`))).toEqual({route, checkout: ID})
     })
 
-    it("reads nothing of a plain page, or of another value", () => {
-        expect(shopReturnOf(new URL("/play", ORIGIN))).toBeUndefined()
-        expect(shopReturnOf(new URL("/play?shop=free", ORIGIN))).toBeUndefined()
+    it.each(["", "&checkout=fake", `&checkout=${ID}&checkout=${ID}`])("treats a missing or ambiguous reference as unverified", (query) => {
+        expect(shopReturnOf(page("shop=paid" + query))).toEqual({route: "paid"})
     })
 
-    it("leaves the address bar, and keeps the rest of the query and the hash", () => {
-        const stripped = withoutShopReturn(new URL("/play?f=de&shop=paid&s=t#home", ORIGIN))
+    it.each(["", "shop=free", `checkout=${ID}`, `shop=paid&checkout=${ID}&cosmeticOrder=abc`])("leaves other routes alone", (query) => {
+        const url = page(query)
+        expect(shopReturnOf(url)).toBeUndefined()
+        expect(withoutShopReturn(url).href).toBe(url.href)
+    })
 
+    it("removes both return parameters and keeps the remaining query and hash", () => {
+        const stripped = withoutShopReturn(page(`f=de&shop=paid&s=t&checkout=${ID}#home`))
         expect(stripped.search).toBe("?f=de&s=t")
         expect(stripped.hash).toBe("#home")
         expect(shopReturnOf(stripped)).toBeUndefined()

@@ -134,8 +134,7 @@ import FlagSubmissionPlace from "../flags/FlagSubmissionPlace.tsx";
 import {flagShooter} from "../flags/mapShot.ts";
 import {Shop} from "../../backends/shop.ts";
 import {useShopFeed} from "../shop/shopStore.ts";
-import {useShopReturn} from "../shop/shopReturn.ts";
-import type {ShopReturn} from "../../domain/shopReturn.ts";
+import {ShopVisit, useShopReturn} from "../shop/shopReturn.ts";
 import {useMailVisit} from "../flags/mailVisit.ts";
 import type {MailOpens} from "../../domain/mailLink.ts";
 import ScheduleChip, {BattleSheet, SeasonSheet} from "../battle/ScheduleChip.tsx";
@@ -265,7 +264,7 @@ export type PlayScreenProps = {
     // Whether a first visit is guided to its front: known once the account's takes are read. Must keep its identity.
     front: Promise<FrontGuide>
     // Back from Stripe's page.
-    shopReturn?: ShopReturn
+    shopReturn?: ShopVisit
     // What a marketing mail's link opens: a flag's pay page, or the account's flags.
     mailOpens?: MailOpens
     backends: Backends
@@ -341,7 +340,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     useFlagSubmissionsFeed(backends.flagSubmissions,
         account.kind !== 'ready' ? "nobody" : linked ? "player" : account.offered.length > 0 ? "guest" : "nobody")
     useShopFeed(backends.shop, linked)
-    useShopReturn(props.shopReturn)
+    useShopReturn(props.shopReturn, backends.shop, backends.account)
     useMailVisit(props.mailOpens)
     useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
     const turn = useSchedule((schedule) => schedule.turn)

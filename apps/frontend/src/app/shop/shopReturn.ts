@@ -1,33 +1,220 @@
 import {useEffect} from "react"
-import {awaitsPayment} from "../../domain/shop.ts"
-import type {ShopReturn} from "../../domain/shopReturn.ts"
+import type {Me} from "../../backends/account.ts"
+import type {Shop} from "../../backends/shop.ts"
+import {awaitsPayment, payable} from "../../domain/shop.ts"
+import {Checkout, ShopNotice, ShopReturn, shopReturnOf} from "../../domain/shopReturn.ts"
+import type {AccountStore} from "../account/accountStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
+import {useFlags} from "../flags/flagsStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useNews} from "../news/newsStore.ts"
+import {useShop} from "./shopStore.ts"
 
 export const PAID_READ_EVERY_MS = 3_000
 export const PAID_READ_FOR_MS = 120_000
+const RETURN_KEY = "clickplanet-flag-checkout"
+type Tab = Pick<Storage, "getItem" | "setItem" | "removeItem"> | null
+export type ShopVisit = ShopReturn & {until: number}
 
-// Back from Stripe's page: the news line says so. After a payment, the server opens the flag from Stripe's webhook a
-// moment later, so the submissions are read again until none waits for its payment, and the news line tells the
-// opening as any other.
-export function returnFromShop(back: ShopReturn, now: () => number = Date.now): () => void {
-    useFlagForm.getState().close()
-    useNews.getState().tellShop(back)
-    if (back !== "paid") return () => {}
+function tab(): Tab {
+    try {
+        return window.sessionStorage
+    } catch {
+        return null
+    }
+}
 
-    const until = now() + PAID_READ_FOR_MS
+// Save only the lookup reference and its original deadline, before replacing the address. No receipt in storage.
+export function visitFromShop(page: URL, storage: Tab = tab()): ShopVisit | undefined {
+    if (page.searchParams.has("cosmeticOrder")) return undefined
+    const back = shopReturnOf(page)
+    const until = Date.now() + PAID_READ_FOR_MS
+    try {
+        if (back) {
+            if (back.checkout) storage?.setItem(RETURN_KEY, JSON.stringify({...back, until}))
+            else storage?.removeItem(RETURN_KEY)
+        } else {
+            const saved = JSON.parse(storage?.getItem(RETURN_KEY) ?? "null") as Partial<ShopVisit> | null
+            if (saved && typeof saved.until === "number" && saved.until > Date.now() && saved.until <= until) {
+                const url = new URL(page.origin)
+                url.searchParams.set("shop", saved.route ?? "")
+                url.searchParams.set("checkout", saved.checkout ?? "")
+                const read = shopReturnOf(url)
+                if (read?.checkout) return {...read, until: saved.until}
+            }
+            if (saved) storage?.removeItem(RETURN_KEY)
+        }
+    } catch {
+        // The current trip still works when the browser refuses storage.
+    }
+    return back && {...back, until}
+}
+
+// A paid flag can still be waiting for approval or delivery. On a legacy return we don't know which flag to refresh.
+function refreshFlags(until: number, checkout?: Checkout): () => void {
+    useFlagSubmissions.getState().refresh()
+    useShop.getState().refresh()
+    const target = checkout?.target
+    if (target?.kind === "flag") return () => {} // Time added comes on the flags stream.
     const timer = setInterval(() => {
         const {read, submissions, refresh} = useFlagSubmissions.getState()
-        if ((read && !awaitsPayment(submissions)) || now() >= until) {
-            clearInterval(timer)
-            return
-        }
-        refresh()
+        const submission = submissions.find((item) => item.id === target?.id)
+        const waiting = submission ? submission.state === "waiting" || payable(submission) : !target && awaitsPayment(submissions)
+        if ((read && !waiting) || Date.now() >= until) clearInterval(timer)
+        else refresh()
     }, PAID_READ_EVERY_MS)
     return () => clearInterval(timer)
 }
 
-export function useShopReturn(back: ShopReturn | undefined): void {
-    useEffect(() => back === undefined ? undefined : returnFromShop(back), [back])
+// Restore only the buyer's still-eligible target. Never interrupt a form they opened while the read was in flight.
+function restore({target, plan}: Checkout): (close?: boolean) => void {
+    const form = useFlagForm.getState()
+    let opened: typeof form | undefined
+    const open = () => {
+        const {read, submissions, held} = useFlagSubmissions.getState()
+        const flags = useFlags.getState()
+        if (!read || (target.kind === "flag" && !flags.read)) return
+        stop()
+        if (form.shown || useFlagForm.getState() !== form) return
+        if (target.kind === "submission") {
+            const own = submissions.find((submission) => submission.id === target.id)
+            if (!own || !payable(own)) return
+            useShop.getState().choose(plan)
+            form.showPaywall(own)
+        } else {
+            const sold = flags.catalog.soldOf(target.flag)
+            const holds = held.some(({code}) => code === target.flag)
+            if (!sold || sold.removed || (!holds && !flags.catalog.closedFlag(target.flag))) return
+            useShop.getState().choose(plan)
+            form.payFor(target.flag)
+        }
+        opened = useFlagForm.getState()
+    }
+    const stopFlags = useFlags.subscribe(open)
+    const stopSubmissions = useFlagSubmissions.subscribe(open)
+    function stop(close = false) {
+        stopFlags()
+        stopSubmissions()
+        if (close && opened === useFlagForm.getState()) form.close()
+    }
+    open()
+    return stop
+}
+
+type Buyer = Pick<AccountStore, "state" | "subscribe">
+
+// A URL can never confirm a payment. Read only the buyer's checkout, never create another, and ignore late answers
+// after a change of account. A pending session can still be paid, even after the buyer used Stripe's Back button.
+export function returnFromShop(back: ShopVisit, shop: Pick<Shop, "myCheckout">, account: Buyer, storage: Tab = tab()): () => void {
+    const {checkout, route, until} = back
+    let stopped = false
+    let buyer: Me | undefined
+    let restored = false
+    let notice: ShopNotice | undefined
+    let delay = 2_000
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let request: AbortController | undefined
+    let stopRestore: (close?: boolean) => void = () => {}
+    let stopFlags = () => {}
+    const tell = (next: ShopNotice) => {
+        if (next !== notice) useNews.getState().tellShop(next)
+        notice = next
+    }
+    const forget = () => {
+        try {
+            storage?.removeItem(RETURN_KEY)
+        } catch {
+            // The kept reference expires even when it cannot be removed.
+        }
+    }
+    const stop = () => {
+        stopped = true
+        stopAccount()
+        stopRestore()
+        stopFlags()
+        clearTimeout(retry)
+        clearTimeout(expiry)
+        request?.abort()
+    }
+    const offerCheck = () => {
+        const {awaiting} = useShop.getState()
+        if (awaiting) useShop.setState({awaiting: {...awaiting, check: () => void read(true)}})
+        else tell("unconfirmed")
+    }
+    const expiry = setTimeout(() => {
+        clearTimeout(retry)
+        stopRestore()
+        request?.abort()
+        forget()
+        offerCheck()
+    }, Math.max(0, until - Date.now()))
+
+    const read = async (manual = false) => {
+        if (!checkout || stopped || (!manual && Date.now() >= until)) return
+        if (manual) {
+            const {awaiting} = useShop.getState()
+            if (awaiting) useShop.setState({awaiting: {...awaiting, check: undefined}})
+        }
+        const attempt = new AbortController()
+        request = attempt
+        const result = await shop.myCheckout(checkout, attempt.signal).catch(() => "offline" as const)
+        if (stopped || attempt.signal.aborted) return
+        if (result === undefined) {
+            clearTimeout(expiry)
+            forget()
+            tell("unconfirmed")
+            if (useShop.getState().awaiting) offerCheck()
+            return
+        }
+        if (result !== "offline") {
+            const {state, target} = result
+            tell(state)
+            const pending = state === "pending" || state === "refundPending"
+            useShop.setState({awaiting: pending ? {target, state} : undefined})
+            if (!restored && route === "cancelled" && (state === "pending" || state === "expired" || state === "failed")) {
+                restored = true
+                stopRestore = restore(result)
+            }
+            if (!pending) {
+                forget()
+                clearTimeout(expiry)
+                if (state === "paid" || state === "reversed") {
+                    stopRestore(true)
+                    stopFlags = refreshFlags(until, result)
+                }
+                return
+            }
+        }
+        if (manual) return offerCheck()
+        retry = setTimeout(() => void read(), delay)
+        delay = Math.min(delay * 2, 15_000)
+    }
+
+    const start = () => {
+        const state = account.state()
+        if (state.kind === "loading" && !buyer) return
+        if (state.kind !== "ready" || !state.me.linked.length || (buyer && state.me !== buyer)) {
+            if (!buyer || notice === "checking") tell("unconfirmed")
+            stopRestore(true)
+            stop()
+            return
+        }
+        if (buyer) return
+        buyer = state.me
+        if (!checkout || Date.now() >= until) {
+            tell("unconfirmed")
+            clearTimeout(expiry)
+            if (route === "paid") stopFlags = refreshFlags(until)
+            return
+        }
+        tell("checking")
+        void read()
+    }
+    const stopAccount = account.subscribe(start)
+    start()
+    return stop
+}
+
+export function useShopReturn(back: ShopVisit | undefined, shop: Shop, account: AccountStore): void {
+    useEffect(() => back === undefined ? undefined : returnFromShop(back, shop, account), [back, shop, account])
 }
