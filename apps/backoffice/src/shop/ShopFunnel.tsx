@@ -3,6 +3,7 @@ import {ShopAdmin} from "../clients.ts"
 import {Fact} from "../components/Fact.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {GetJourneyFunnelRequest, GetJourneyFunnelResponse, JourneySales} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {ReceiptScope} from "../commerce/ReceiptScope.tsx"
 import {useCall} from "../useCall.ts"
 
 const steps = [
@@ -69,9 +70,11 @@ function rate(n: number, total: number) {
 }
 
 function Sales({sales}: {sales?: JourneySales}) {
+    if (sales && !sales.excluded) return <ReceiptScope/>
     const active = sales?.active
     const outcomes = sales?.outcomes
     const eur = active?.grossEurCents
+    const incomplete = !!sales?.excluded?.unknown
     return <section className="panel">
         <h3 className="list-title">Recorded checkouts</h3>
         {sales ? <>
@@ -79,7 +82,7 @@ function Sales({sales}: {sales?: JourneySales}) {
                 <Fact label="Checkouts created">{sales.created ?? "Unknown"}</Fact>
                 {outcomes && <>
                     <Fact label="Known checkout accounts">{outcomes.knownBuyers}</Fact>
-                    <Fact label="Paid">{outcomes.paid}</Fact>
+                    <Fact label="Paid live">{outcomes.paid}</Fact>
                     <Fact label="Pending">{outcomes.pending}</Fact>
                     <Fact label="Failed">{outcomes.failed}</Fact>
                     <Fact label="Expired">{outcomes.expired}</Fact>
@@ -88,11 +91,12 @@ function Sales({sales}: {sales?: JourneySales}) {
                     <Fact label="Unknown outcome">{outcomes.unknown}</Fact>
                 </>}
             </dl>
-            <p className="hint">Each hosted page counts when opened, with its current outcome. A pending page can
+            <p className="hint">All hosted pages count when opened, including tests. Payments without verified
+                live mode appear under unknown outcome. A pending page can
                 still be paid. Expiry can include a deliberate plan change. Neither proves abandonment.
                 Older pages without a plan appear only in the all-flags and all-products totals.</p>
             <h3 className="list-title">Recorded payments</h3>
-            <p><strong>Totals include test activity in this database.</strong> Cosmetics are currently test-only.</p>
+            <ReceiptScope excluded={sales.excluded}/>
             <dl className="stats">
                 <Fact label="Payments">{sales.payments}</Fact>
                 <Fact label="Including cosmetics">{sales.cosmeticPayments}</Fact>
@@ -111,12 +115,14 @@ function Sales({sales}: {sales?: JourneySales}) {
         {active ? <>
             <dl className="stats">
                 <Fact label="Paying accounts">{active.payers} of {active.accounts}</Fact>
-                <Fact label="Paying conversion">{rate(active.payers, active.accounts)}</Fact>
-                <Fact label="Gross per active">{active.accounts > 0 && eur !== undefined
+                <Fact label="Paying conversion">{incomplete ? "Unavailable" : rate(active.payers, active.accounts)}</Fact>
+                <Fact label="Gross per active">{!incomplete && active.accounts > 0 && eur !== undefined
                     ? (Number(eur) / 100 / active.accounts).toLocaleString("en", {style: "currency", currency: "EUR", maximumFractionDigits: 4})
                     : "Unavailable"}</Fact>
             </dl>
-            <p className="hint">Only payments by these same accounts in this period count, including renewals and later reversals.
+            {incomplete && <p className="hint">Unknown payment modes prevent reliable rates for this window.</p>}
+            <p className="hint">Eligible accounts can include testers. Only verified live payments by these same
+                accounts in this period count, including renewals and later reversals.
                 An account switch can break the match. Gross is unavailable for mixed or non-euro payments.</p>
         </> : <p className="hint">Clear all segment filters to compare the same active accounts and payments.</p>}
     </section>

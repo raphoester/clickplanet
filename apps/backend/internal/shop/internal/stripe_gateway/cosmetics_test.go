@@ -100,7 +100,7 @@ func TestCosmeticFulfillmentRequiresOneMatchingPaidStripeLineAndSucceededIntent(
 	g, fake, payments := cosmeticGateway(t, paid, cosmeticPayment)
 	result, err := g.CosmeticResult(t.Context(), o)
 	require.NoError(t, err)
-	assert.Equal(t, cosmetics.Result{State: cosmetics.Paid, Intent: "pi_test", PaidAt: time.Unix(1796083199, 0).UTC()}, result)
+	assert.Equal(t, cosmetics.Result{State: cosmetics.Paid, Intent: "pi_test", PaidAt: time.Unix(1796083199, 0).UTC(), LiveMode: stripe.Bool(false)}, result)
 	req := fake.last()
 	assert.Equal(t, http.MethodGet, req.method)
 	assert.Equal(t, "/v1/checkout/sessions/cs_test", req.path)

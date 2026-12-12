@@ -168,7 +168,9 @@ func (g Gateway) paidCosmetic(ctx context.Context, s *stripe.CheckoutSession, in
 		p.StatusTransitions == nil || p.StatusTransitions.PaidAt <= 0 {
 		return cosmetics.Result{}, cosmetics.ErrMismatch
 	}
-	return cosmetics.Result{State: cosmetics.Paid, Intent: intent, PaidAt: time.Unix(p.StatusTransitions.PaidAt, 0).UTC()}, nil
+	return cosmetics.Result{
+		State: cosmetics.Paid, Intent: intent, PaidAt: time.Unix(p.StatusTransitions.PaidAt, 0).UTC(), LiveMode: &p.Livemode,
+	}, nil
 }
 
 func cosmeticNotice(n *notices.Notice, e stripe.Event) (bool, error) {

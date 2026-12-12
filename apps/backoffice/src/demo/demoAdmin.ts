@@ -185,7 +185,7 @@ export class DemoAdmin extends FakeAdmin {
     constructor() {
         super()
         this.commerce.set(lastMonth(new Date()), new GetCommerceReportResponse({
-            payers: 8, repeatBuyers: 3,
+            payers: 8, repeatBuyers: 3, excluded: {},
             currencies: [
                 {currency: "eur", charges: 9, oneOffs: 4, firstInvoices: 2, renewalsByOrder: 1, unclassifiedInvoices: 2,
                     gross: 6600n, reversals: 1, reversedAmount: 400n, inputs: {

@@ -41,7 +41,7 @@ func TestAWeekPaidIsReadAsAPaymentOfItsOrder(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, notices.Notice{
 		Event: "evt_1", Kind: notices.Paid, At: now, Payment: payments.Charged{
-			ID: "cs_1", Intent: "pi_1", Amount: 400, Currency: "eur", At: now, Order: orders.Snapshot{
+			ID: "cs_1", Intent: "pi_1", Amount: 400, Currency: "eur", At: now, LiveMode: stripe.Bool(false), Order: orders.Snapshot{
 				Buyer: buyer, Plan: plans.Week, Target: target,
 				AgreedAt: time.Date(2026, 11, 24, 8, 59, 0, 0, time.UTC),
 			},

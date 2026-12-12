@@ -73,6 +73,10 @@ reversal and recovery can all happen in different months and never determine the
 confirmation can change a past month's gross and the repeat-buyer count in a later month. Payouts and net
 settlement remain separate. Verify this lookup for immediate and delayed payments before enabling sales.
 
+The matching InvoicePayment supplies the receipt mode alongside the payment time. A test payment can grant
+the test collection and still contributes nothing to live gross or paying accounts. A reversal alone proves
+neither mode nor payment date. See [monthly commerce](shop.md#monthly-commerce) for coverage and rollout.
+
 The paid state grants the complete collection in one commit. A full refund or lost dispute removes only
 the affected order's items, including worn ones, in the same commit as the reversal. A partial refund leaves
 the collection alone. A reversal can arrive before the first event naming the PaymentIntent, so the shop keeps

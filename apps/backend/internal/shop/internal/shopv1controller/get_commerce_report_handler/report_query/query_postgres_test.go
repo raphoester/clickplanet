@@ -40,7 +40,7 @@ func TestPaidMonthCountsAccountsAcrossCurrenciesAndKeepsReversalsWithTheirCharge
 	pay := func(id payments.PaymentID, order orders.Snapshot, at time.Time, source orders.Source, amount int64, currency string) payments.Payment {
 		p, _, err := payments.Pay(payments.Charged{
 			ID: id, Order: order, Intent: payments.IntentID("pi_" + id.String()), At: at,
-			Source: source, Amount: amount, Currency: currency,
+			Source: source, Amount: amount, Currency: currency, LiveMode: proto.Bool(true),
 		})
 		require.NoError(t, err)
 		require.NoError(t, store.Save(t.Context(), p))
@@ -61,7 +61,7 @@ func TestPaidMonthCountsAccountsAcrossCurrenciesAndKeepsReversalsWithTheirCharge
 	pay("cs_later", week, end, "", 300, "eur")
 	got, err := report_query.NewPostgresQuery(db).Report(t.Context(), start)
 	require.NoError(t, err)
-	want := &shopv1.GetCommerceReportResponse{Payers: 3, RepeatBuyers: 2, Currencies: []*shopv1.CommerceCurrency{
+	want := &shopv1.GetCommerceReportResponse{Excluded: &shopv1.ExcludedReceipts{}, Payers: 3, RepeatBuyers: 2, Currencies: []*shopv1.CommerceCurrency{
 		{
 			Currency: "eur", Charges: 4, Gross: 10400, OneOffs: 1, FirstInvoices: 1, RenewalsByOrder: 1, UnclassifiedInvoices: 1,
 			Reversals: 1, ReversedAmount: 400, Refused: 1, Inputs: &shopv1.CommerceInputs{},
@@ -82,12 +82,12 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 		suffix := order.Buyer.String()[34:]
 		p, _, err := payments.Pay(payments.Charged{
 			ID: payments.PaymentID("in_" + suffix), Order: order, Intent: payments.IntentID("pi_invoice_" + suffix),
-			At: at, Amount: 1000, Currency: "eur", Checkout: orders.CheckoutID(uuid.NewString()),
+			At: at, Amount: 1000, Currency: "eur", LiveMode: proto.Bool(true), Checkout: orders.CheckoutID(uuid.NewString()),
 		})
 		require.NoError(t, err)
 		require.NoError(t, cards.Save(ctx, p))
 	}
-	cosmetic := func(account byte, at time.Time, state cosmetics.State) payments.IntentID {
+	cosmetic := func(account byte, at time.Time, state cosmetics.State, live *bool) payments.IntentID {
 		t.Helper()
 		o, err := collection.Reserve(ctx, cosmetics.Order{
 			ID: cosmetics.OrderID(uuid.NewString()), Buyer: orders.AccountID{15: account}, AgreedAt: at,
@@ -102,23 +102,26 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 		require.NoError(t, collection.Bind(ctx, o.ID, o.Session, at))
 		result := cosmetics.Result{State: state, Intent: payments.IntentID("pi_cosmetic_" + suffix)}
 		if state == cosmetics.Paid {
-			result.PaidAt = at
+			result.PaidAt, result.LiveMode = at, live
 		}
 		require.NoError(t, collection.Apply(ctx, o, result))
 		return result.Intent
 	}
 	flag(1, start.Add(-time.Hour))
-	cosmetic(1, start, cosmetics.Paid)
-	cosmetic(2, start.Add(-time.Minute), cosmetics.Paid)
+	cosmetic(1, start, cosmetics.Paid, proto.Bool(true))
+	cosmetic(2, start.Add(-time.Minute), cosmetics.Paid, proto.Bool(true))
 	flag(2, start)
-	refunded := cosmetic(3, start.Add(time.Hour), cosmetics.Paid)
+	refunded := cosmetic(3, start.Add(time.Hour), cosmetics.Paid, proto.Bool(true))
 	require.NoError(t, collection.Reverse(ctx, refunded, start.AddDate(0, 1, 0)))
-	cosmetic(4, start, cosmetics.Failed)
-	cosmetic(5, start, cosmetics.Processing)
-	cosmetic(6, start.AddDate(0, 1, 0), cosmetics.Paid)
+	cosmetic(4, start, cosmetics.Failed, proto.Bool(true))
+	cosmetic(5, start, cosmetics.Processing, proto.Bool(true))
+	cosmetic(6, start.AddDate(0, 1, 0), cosmetics.Paid, proto.Bool(true))
+	test := cosmetic(7, start, cosmetics.Paid, proto.Bool(false))
+	require.NoError(t, collection.Reverse(ctx, test, start.Add(time.Hour)))
+	cosmetic(8, start, cosmetics.Paid, nil)
 	got, err := report_query.NewPostgresQuery(db).Report(ctx, start)
 	require.NoError(t, err)
-	want := &shopv1.GetCommerceReportResponse{Payers: 3, RepeatBuyers: 2, Currencies: []*shopv1.CommerceCurrency{{
+	want := &shopv1.GetCommerceReportResponse{Excluded: &shopv1.ExcludedReceipts{Test: 1, Unknown: 1}, Payers: 3, RepeatBuyers: 2, Currencies: []*shopv1.CommerceCurrency{{
 		Currency: "eur", Charges: 3, Gross: 1598, OneOffs: 2, FirstInvoices: 1, CosmeticOrders: 2,
 		CosmeticGross: 598, Reversals: 1, ReversedAmount: 299, Inputs: &shopv1.CommerceInputs{},
 	}}}

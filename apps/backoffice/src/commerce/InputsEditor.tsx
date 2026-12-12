@@ -62,7 +62,7 @@ export function InputsEditor({shop, month, changing, row, close, onSaved}: Props
                 <input maxLength={21} value={draft.net} placeholder="Unknown"
                     onChange={event => setDraft({...draft, net: event.target.value})}/>
             </label>
-            <p className="hint">Use the monthly statement after deductions. Negative amounts are allowed.
+            <p className="hint">Use only the live monthly settlement statement after deductions. Negative amounts are allowed.
                 Leave blank if unknown or to clear the saved net.</p>
             {typeof inputs === "string" && <p className="hint">{inputs}</p>}
             <div className="actions">

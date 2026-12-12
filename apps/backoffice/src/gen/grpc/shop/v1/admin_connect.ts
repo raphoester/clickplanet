@@ -27,7 +27,7 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
+     * Read verified live charges for one finished UTC month. Keep amounts separate by currency.
      *
      * @generated from rpc shop.v1.AdminService.GetCommerceReport
      */

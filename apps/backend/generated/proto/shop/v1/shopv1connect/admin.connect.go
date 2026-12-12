@@ -48,7 +48,7 @@ const (
 type AdminServiceClient interface {
 	// Count browser reports and distinct accounts by step, sign-in returns by journey and recorded shop outcomes.
 	GetJourneyFunnel(context.Context, *connect.Request[v1.GetJourneyFunnelRequest]) (*connect.Response[v1.GetJourneyFunnelResponse], error)
-	// Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
+	// Read verified live charges for one finished UTC month. Keep amounts separate by currency.
 	GetCommerceReport(context.Context, *connect.Request[v1.GetCommerceReportRequest]) (*connect.Response[v1.GetCommerceReportResponse], error)
 	// Replace one month's recurring costs and optional actual net settlement for one currency. Aborted on a stale revision.
 	SaveCommerceInputs(context.Context, *connect.Request[v1.SaveCommerceInputsRequest]) (*connect.Response[v1.SaveCommerceInputsResponse], error)
@@ -114,7 +114,7 @@ func (c *adminServiceClient) SaveCommerceInputs(ctx context.Context, req *connec
 type AdminServiceHandler interface {
 	// Count browser reports and distinct accounts by step, sign-in returns by journey and recorded shop outcomes.
 	GetJourneyFunnel(context.Context, *connect.Request[v1.GetJourneyFunnelRequest]) (*connect.Response[v1.GetJourneyFunnelResponse], error)
-	// Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
+	// Read verified live charges for one finished UTC month. Keep amounts separate by currency.
 	GetCommerceReport(context.Context, *connect.Request[v1.GetCommerceReportRequest]) (*connect.Response[v1.GetCommerceReportResponse], error)
 	// Replace one month's recurring costs and optional actual net settlement for one currency. Aborted on a stale revision.
 	SaveCommerceInputs(context.Context, *connect.Request[v1.SaveCommerceInputsRequest]) (*connect.Response[v1.SaveCommerceInputsResponse], error)

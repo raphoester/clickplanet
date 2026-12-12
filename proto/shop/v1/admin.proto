@@ -11,7 +11,7 @@ service AdminService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
+  // Read verified live charges for one finished UTC month. Keep amounts separate by currency.
   rpc GetCommerceReport(GetCommerceReportRequest) returns (GetCommerceReportResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -30,6 +30,15 @@ message GetCommerceReportResponse {
   uint32 payers = 1;
   uint32 repeat_buyers = 2;
   repeated CommerceCurrency currencies = 3;
+  // Absent on older servers that mixed modes. Do not present their totals as live.
+  ExcludedReceipts excluded = 4;
+}
+
+// Positive payments excluded from live totals, including any later reversed.
+message ExcludedReceipts {
+  uint32 test = 1;
+  // Historical receipts or missing Stripe mode evidence. May include real purchases.
+  uint32 unknown = 2;
 }
 
 // Money is always in the currency's smallest unit. Nothing here estimates fees or settlement.
@@ -103,7 +112,7 @@ message JourneyStep {
 message JourneySales {
   // A checkout on its opening date. Older records lack a plan, buyer and final status.
   optional uint32 created = 1;
-  // Payments by paid date, including subsequent renewals and reversals.
+  // Verified live payments by paid date, including subsequent renewals and reversals.
   uint32 payments = 2;
   uint32 payers = 3;
   // Accounts with multiple payments in this window.
@@ -115,8 +124,10 @@ message JourneySales {
   JourneyActiveSales active = 7;
   // Current outcomes of hosted pages opened in the window. An unbound reservation is never a checkout.
   JourneyCheckouts outcomes = 8;
-  // Cosmetic payments are a subset of payments. Currently test-only.
+  // Live cosmetic payments are a subset of payments.
   uint32 cosmetic_payments = 9;
+  // Absent on older servers that mixed modes. Do not present their totals as live.
+  ExcludedReceipts excluded = 10;
 }
 
 message JourneyCheckouts {
@@ -128,6 +139,7 @@ message JourneyCheckouts {
   uint32 expired = 5;
   uint32 reversed = 6;
   uint32 refused = 7;
+  // Includes outcomes without verified live payment evidence.
   uint32 unknown = 8;
 }
 

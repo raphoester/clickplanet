@@ -14,7 +14,7 @@ function setup() {
     const shop = new FakeAdmin()
     const open = vi.fn()
     shop.commerce.set(month, new GetCommerceReportResponse({
-        payers: 3, repeatBuyers: 2,
+        payers: 3, repeatBuyers: 2, excluded: {test: 4, unknown: 2},
         currencies: [
             {currency: "eur", charges: 5, oneOffs: 2, firstInvoices: 1, renewalsByOrder: 1, unclassifiedInvoices: 1,
                 reversals: 1, gross: 3700n, cosmeticOrders: 1, cosmeticGross: 299n, reversedAmount: 400n, costsFrom: "2024-01",
@@ -51,9 +51,9 @@ it("shows charges and limits by currency and never uses gross for coverage", asy
     const {shop, open} = setup()
     const eur = within(await screen.findByRole("region", {name: "EUR"}))
     expect(eur.getByText("37.00")).toBeTruthy()
-    expect(screen.getByText(/include any test payments/)).toBeTruthy()
+    expect(screen.getByText(/Excluded 4 test and 2 unclassified/)).toBeTruthy()
     expect(screen.getByText("How counts work").closest("details")?.open).toBe(false)
-    expect(eur.getByText("Cosmetics in gross (test)").nextSibling?.textContent).toBe("2.99")
+    expect(eur.getByText("Cosmetics in gross").nextSibling?.textContent).toBe("2.99")
     expect(eur.getByText("Of which cosmetic orders").nextSibling?.textContent).toBe("1")
     expect(eur.getByText("4.00")).toBeTruthy()
     expect(eur.queryByText("87.00")).toBeNull()
@@ -134,10 +134,10 @@ it("discards the previous month and refuses an incomplete one", async () => {
     const shop = new FakeAdmin()
     const open = vi.fn()
     const view = render(<CommercePage shop={shop} item={month} open={open}/>)
-    await screen.findByText("No successful charges this month.")
+    await screen.findByText("No verified live charges this month.")
     view.rerender(<CommercePage shop={shop} item="9999-12" open={open}/>)
     expect(screen.getByRole("alert").textContent).toContain("complete month")
-    expect(screen.queryByText("No successful charges this month.")).toBeNull()
+    expect(screen.queryByText("No verified live charges this month.")).toBeNull()
     expect(shop.askedFor("getCommerceReport")).toEqual([{month}])
 })
 
@@ -186,7 +186,7 @@ it("offers only saved costs for review in a later month and reports revision con
 
 it("ignores an old month's late write error after navigation", async () => {
     const shop = new FakeAdmin()
-    shop.commerce.set(month, new GetCommerceReportResponse({currencies: [{currency: "eur"}]}))
+    shop.commerce.set(month, new GetCommerceReportResponse({excluded: {}, currencies: [{currency: "eur"}]}))
     shop.refuse("saveCommerceInputs", Code.PermissionDenied)
     const finish = shop.hold("saveCommerceInputs")
     const view = render(<CommercePage shop={shop} item={month} open={vi.fn()}/>)
@@ -196,8 +196,27 @@ it("ignores an old month's late write error after navigation", async () => {
     click("Yes, save figures")
     view.rerender(<CommercePage shop={shop} item="2024-01" open={vi.fn()}/>)
     finish()
-    await screen.findByText("No successful charges this month.")
+    await screen.findByText("No verified live charges this month.")
     expect(screen.queryByRole("alert")).toBeNull()
     expect(screen.queryByText("EUR")).toBeNull()
     expect(shop.askedFor("saveCommerceInputs")).toMatchObject([{month, currency: "eur"}])
+})
+
+it("withholds unsegmented totals from older servers", async () => {
+    const shop = new FakeAdmin()
+    shop.commerce.set(month, new GetCommerceReportResponse({payers: 9, currencies: [{currency: "eur", gross: 900n}]}))
+    render(<CommercePage shop={shop} item={month} open={vi.fn()}/>)
+    expect((await screen.findByRole("alert")).textContent).toContain("cannot separate live")
+    expect(screen.queryByText("Unique payers")).toBeNull()
+    expect(screen.queryByRole("region", {name: "EUR"})).toBeNull()
+})
+
+it("keeps historical receipt counts visible without claiming no one paid", async () => {
+    const shop = new FakeAdmin()
+    shop.commerce.set(month, new GetCommerceReportResponse({excluded: {test: 2, unknown: 5}}))
+    render(<CommercePage shop={shop} item={month} open={vi.fn()}/>)
+    expect(await screen.findByText(/Excluded 2 test and 5 unclassified/)).toBeTruthy()
+    expect(screen.getByText(/may omit real purchases/)).toBeTruthy()
+    expect(screen.getByText("No verified live charges this month.")).toBeTruthy()
+    expect(screen.getByText("Another currency")).toBeTruthy()
 })

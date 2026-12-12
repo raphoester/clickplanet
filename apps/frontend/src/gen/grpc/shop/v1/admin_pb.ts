@@ -66,6 +66,13 @@ export class GetCommerceReportResponse extends Message<GetCommerceReportResponse
    */
   currencies: CommerceCurrency[] = [];
 
+  /**
+   * Absent on older servers that mixed modes. Do not present their totals as live.
+   *
+   * @generated from field: shop.v1.ExcludedReceipts excluded = 4;
+   */
+  excluded?: ExcludedReceipts;
+
   constructor(data?: PartialMessage<GetCommerceReportResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -77,6 +84,7 @@ export class GetCommerceReportResponse extends Message<GetCommerceReportResponse
     { no: 1, name: "payers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "repeat_buyers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "currencies", kind: "message", T: CommerceCurrency, repeated: true },
+    { no: 4, name: "excluded", kind: "message", T: ExcludedReceipts },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCommerceReportResponse {
@@ -93,6 +101,53 @@ export class GetCommerceReportResponse extends Message<GetCommerceReportResponse
 
   static equals(a: GetCommerceReportResponse | PlainMessage<GetCommerceReportResponse> | undefined, b: GetCommerceReportResponse | PlainMessage<GetCommerceReportResponse> | undefined): boolean {
     return proto3.util.equals(GetCommerceReportResponse, a, b);
+  }
+}
+
+/**
+ * Positive payments excluded from live totals, including any later reversed.
+ *
+ * @generated from message shop.v1.ExcludedReceipts
+ */
+export class ExcludedReceipts extends Message<ExcludedReceipts> {
+  /**
+   * @generated from field: uint32 test = 1;
+   */
+  test = 0;
+
+  /**
+   * Historical receipts or missing Stripe mode evidence. May include real purchases.
+   *
+   * @generated from field: uint32 unknown = 2;
+   */
+  unknown = 0;
+
+  constructor(data?: PartialMessage<ExcludedReceipts>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.ExcludedReceipts";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "test", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "unknown", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExcludedReceipts {
+    return new ExcludedReceipts().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExcludedReceipts {
+    return new ExcludedReceipts().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExcludedReceipts {
+    return new ExcludedReceipts().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ExcludedReceipts | PlainMessage<ExcludedReceipts> | undefined, b: ExcludedReceipts | PlainMessage<ExcludedReceipts> | undefined): boolean {
+    return proto3.util.equals(ExcludedReceipts, a, b);
   }
 }
 
@@ -561,7 +616,7 @@ export class JourneySales extends Message<JourneySales> {
   created?: number;
 
   /**
-   * Payments by paid date, including subsequent renewals and reversals.
+   * Verified live payments by paid date, including subsequent renewals and reversals.
    *
    * @generated from field: uint32 payments = 2;
    */
@@ -606,11 +661,18 @@ export class JourneySales extends Message<JourneySales> {
   outcomes?: JourneyCheckouts;
 
   /**
-   * Cosmetic payments are a subset of payments. Currently test-only.
+   * Live cosmetic payments are a subset of payments.
    *
    * @generated from field: uint32 cosmetic_payments = 9;
    */
   cosmeticPayments = 0;
+
+  /**
+   * Absent on older servers that mixed modes. Do not present their totals as live.
+   *
+   * @generated from field: shop.v1.ExcludedReceipts excluded = 10;
+   */
+  excluded?: ExcludedReceipts;
 
   constructor(data?: PartialMessage<JourneySales>) {
     super();
@@ -629,6 +691,7 @@ export class JourneySales extends Message<JourneySales> {
     { no: 7, name: "active", kind: "message", T: JourneyActiveSales },
     { no: 8, name: "outcomes", kind: "message", T: JourneyCheckouts },
     { no: 9, name: "cosmetic_payments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "excluded", kind: "message", T: ExcludedReceipts },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JourneySales {
@@ -690,6 +753,8 @@ export class JourneyCheckouts extends Message<JourneyCheckouts> {
   refused = 0;
 
   /**
+   * Includes outcomes without verified live payment evidence.
+   *
    * @generated from field: uint32 unknown = 8;
    */
   unknown = 0;

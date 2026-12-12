@@ -451,13 +451,13 @@ func TestCosmeticRefundWaitsForProofOfPaymentAndRecoveryKeepsItsMonth(t *testing
 	// payment only after that grant, without taking it away or granting twice.
 	replacement := c.open(t)
 	require.NotEqual(t, o.ID, replacement.ID)
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_again", PaidAt: dec}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: "pi_again", PaidAt: dec, LiveMode: stripe.Bool(true)}
 	require.NoError(t, c.sales.Confirm(ctx, cosmetics.Notice{Order: replacement.ID, Session: replacement.Session}))
 	require.NoError(t, c.store.Equip(ctx, o.Buyer, cosmetics.Frame, "frame.pl"))
 	assert.Zero(t, c.report(t, dec).GetRepeatBuyers())
 	c.clock.Advance(5 * time.Minute)
 	paid := dec.Add(-time.Second)
-	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: intent, PaidAt: paid}
+	c.pages.result = cosmetics.Result{State: cosmetics.Paid, Intent: intent, PaidAt: paid, LiveMode: stripe.Bool(true)}
 	require.NoError(t, c.off().Recover(ctx))
 	require.NoError(t, c.off().Reverse(ctx, intent, c.clock.Now()))
 	require.NoError(t, c.off().Confirm(ctx, notice))

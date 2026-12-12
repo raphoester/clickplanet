@@ -60,6 +60,17 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 		}
 		return notices.Notice{}, fmt.Errorf("%w: %s %s: %w", notices.ErrInvalidNote, event.Type, event.ID, err)
 	}
+	if notice.Kind == notices.Paid {
+		// The SDK's bool also reads missing fields as false. Only classify an explicit
+		// mode from the signed event, never an id prefix or a current configuration.
+		var envelope struct {
+			LiveMode *bool `json:"livemode"`
+		}
+		if err := json.Unmarshal(payload, &envelope); err != nil {
+			return notices.Notice{}, fmt.Errorf("%w: payment mode: %w", notices.ErrInvalidNote, err)
+		}
+		notice.Payment.LiveMode = envelope.LiveMode
+	}
 	return notice, nil
 }
 
@@ -179,6 +190,9 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	}
 	notice.Kind, notice.Invoice, notice.Payment = notices.Paid, true, payments.Charged{
 		ID: id, Order: order, Amount: invoice.AmountPaid, Currency: string(invoice.Currency), At: notice.At,
+	}
+	if t := invoice.StatusTransitions; t != nil && t.PaidAt > 0 {
+		notice.Payment.InvoicePaidAt = time.Unix(t.PaidAt, 0).UTC()
 	}
 	// The first invoice pays the page the buyer opened; a renewal pays for none, so the funnel counts a page once.
 	if invoice.BillingReason == stripe.InvoiceBillingReasonSubscriptionCreate {

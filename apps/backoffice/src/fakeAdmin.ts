@@ -726,7 +726,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
 
     getCommerceReport(request: PartialMessage<GetCommerceReportRequest>): Promise<GetCommerceReportResponse> {
         const month = request.month ?? ""
-        const report = this.commerce.get(month)?.clone() ?? new GetCommerceReportResponse()
+        const report = this.commerce.get(month)?.clone() ?? new GetCommerceReportResponse({excluded: {}})
         const seen = new Set(report.currencies.filter(row => row.inputs?.revision || row.costsFrom).map(row => row.currency))
         for (const prior of [...this.commerce.keys()].filter(m => m < month).sort().reverse()) {
             for (const {currency, inputs} of this.commerce.get(prior)?.currencies ?? []) {
@@ -748,7 +748,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     async saveCommerceInputs(request: PartialMessage<SaveCommerceInputsRequest>): Promise<SaveCommerceInputsResponse> {
         const {month, currency, inputs} = new SaveCommerceInputsRequest(request)
         const answer = await this.answer("saveCommerceInputs", request, new SaveCommerceInputsResponse())
-        const report = this.commerce.get(month) ?? new GetCommerceReportResponse()
+        const report = this.commerce.get(month) ?? new GetCommerceReportResponse({excluded: {}})
         let row = report.currencies.find(each => each.currency === currency)
         if ((row?.inputs?.revision ?? 0) !== (inputs?.revision ?? 0)) throw new ConnectError("changed", Code.Aborted)
         if (!row) {

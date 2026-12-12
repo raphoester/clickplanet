@@ -192,13 +192,22 @@ It is mounted only while the shop is on.
 ## Monthly commerce
 
 The [backoffice report](../../backoffice/docs/commerce.md) reads one finished UTC month in this database, even
-when Stripe is off. It counts positive flag charges and confirmed cosmetic payments, including charges reversed
-later. No account or payment identifier leaves the query.
+when Stripe is off. It counts positive, verified live charges, including charges reversed later. No account or
+payment identifier leaves the query.
 
-- **Test activity counts.** Cosmetic checkout currently accepts test charges only. The report calls these out
-  separately within gross and one-offs. Never run test checkouts in a production database. **Before live cosmetic
-  activation**, record the payment mode, separate test receipts from live reporting and update the test labels.
-  Keep ambiguous historic charges out of verified live totals.
+- **The signed Stripe event supplies the mode for flags.** For cosmetics the matching paid InvoicePayment
+  supplies it. Cosmetic checkout still accepts test charges only. Reversals preserve the original receipt mode.
+  An earlier transaction without mode evidence stays unclassified, even if its ID looks like a live payment.
+  Both reports show separate counts for test and unclassified receipts. Neither can establish gross, payers,
+  repeat purchases, reversals or renewals in a live report. An older real purchase can therefore be missing.
+- **Invoice accounting follows the provider's payment date in UTC.** New flag invoices use a positive
+  `status_transitions.paid_at`. Missing or zero values and weekly Checkout payments use Stripe's signed event
+  creation time. The existing grant date, inbox event time and subscription lifecycle still follow the
+  event. A delayed notice cannot shorten the buyer's access. Historical dates stay unchanged.
+- **Apply the additive receipt-mode migration before deploying the writer.** Older writers leave mode unknown.
+  Deploy the report service before the operator UI. During rollback retain the nullable columns and avoid
+  relying on older reports that combine modes. The older per-mail source counter tracks page outcomes across
+  modes, independently of these financial reports. Keep test activity in an isolated database.
 - **Buyers count once across products and currencies.** A repeat buyer paid again after a strictly earlier positive
   charge in either ledger, including earlier that month. Tied timestamps alone prove no order.
 - **A checkout id or a source identifies a subscription's first invoice.** For older untagged invoices, an earlier
@@ -240,14 +249,17 @@ in a report.
   A linked return within 30 minutes and within the window counts once, even on another account. A prompt still
   within its return window stays open.
 - **Hosted checkouts count by open time.** Their current state uses the buyer's checkout matching rules for flags
-  and the recorded order state for cosmetics. Unbound reservations never count. Legacy pages without a reference
-  have unknown outcomes and no plan. Expiry can include a deliberate offer change. A missing payment can arrive
+  and the recorded order state for cosmetics. Page openings, failures and expirations can include tests. Only
+  verified live payments show as paid, reversed or refused. Others appear under unknown outcome. Unbound
+  reservations never count. Legacy pages without a reference have unknown outcomes and no plan.
+  Expiry can include a deliberate offer change. A missing payment can arrive
   later. Neither a cancellation return nor an expired page proves abandonment.
 - **Charges count by payment time.** Positive flag and cosmetic payments include renewals and later reversals.
   A reversal can be a full refund or a lost dispute. Repeat payers made at least two matching payments in the
-  window. The separate monthly report looks back through earlier months too. Both include any test activity in
-  the database. Keep tests isolated as described [above](#monthly-commerce).
+  window. The separate monthly report looks back through earlier months too. Both use the same
+  [receipt modes](#monthly-commerce). Unknown mode counts refer to the filtered period, by payment date.
 - **Attribution has limits.** Only product and mail-tag filters apply to shop records. With no segment filters the
   panel divides paying accounts and gross payments by distinct observed active accounts, matching both numerators
   on that same account set and period. An account change can break this match. A non-euro charge in the matched
-  set suppresses the euro amount.
+  set suppresses the euro amount. Browser eligibility can include testers. The operator UI also withholds
+  conversion and gross per active account when any payment in this window has an unknown mode.

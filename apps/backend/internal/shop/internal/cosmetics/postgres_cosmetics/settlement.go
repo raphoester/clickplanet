@@ -49,9 +49,9 @@ func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Re
 		}
 		err := db.QueryRowContext(ctx, `UPDATE cosmetic_orders SET
    state=CASE WHEN state='reversed' THEN state ELSE $3 END, intent=NULLIF($4,''),
-   paid_at=$5, reversed_at=COALESCE(reversed_at,$6)
+   paid_at=$5, reversed_at=COALESCE(reversed_at,$6), livemode=CASE WHEN $5::timestamptz IS NOT NULL THEN $7::boolean END
    WHERE id=$1 AND COALESCE(session_id,'')=$2 AND `+needsConfirmation+`
-   AND (intent IS NULL OR intent=$4) RETURNING state`, o.ID, o.Session, state, result.Intent, paid, reversed).Scan(&state)
+   AND (intent IS NULL OR intent=$4) RETURNING state`, o.ID, o.Session, state, result.Intent, paid, reversed, result.LiveMode).Scan(&state)
 		if errors.Is(err, sql.ErrNoRows) {
 			var terminal bool
 			if err := db.QueryRowContext(ctx, `SELECT NOT `+needsConfirmation+` FROM cosmetic_orders WHERE id=$1`,

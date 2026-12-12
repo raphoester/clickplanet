@@ -132,7 +132,7 @@ const checkoutsSQL = `
     WITH pages AS (
         SELECT c.account_id, COALESCE('flag.' || c.plan::text, 'flag') AS product, c.source,
             COALESCE(
-                (SELECT p.state::text FROM payments p
+                (SELECT CASE WHEN p.livemode THEN p.state::text ELSE 'unknown' END FROM payments p
                  WHERE p.checkout_id = c.checkout_id AND p.account_id = c.account_id
                    AND p.plan = c.plan AND p.target_kind = c.target_kind AND p.target = c.target
                    AND ((c.plan = 'week' AND p.id = c.session_id)
@@ -146,7 +146,8 @@ const checkoutsSQL = `
         WHERE c.session_id IS NOT NULL AND c.opened_at >= $1 AND c.opened_at < $2
         UNION ALL
         SELECT account_id, product_id, source,
-            CASE state WHEN 'processing' THEN 'pending' WHEN 'reversed' THEN 'taken_back' ELSE state END
+            CASE WHEN state IN ('paid','reversed') AND livemode IS NOT TRUE THEN 'unknown'
+                 WHEN state = 'processing' THEN 'pending' WHEN state = 'reversed' THEN 'taken_back' ELSE state END
         FROM cosmetic_orders WHERE session_id IS NOT NULL AND opened_at >= $1 AND opened_at < $2
     ), matching AS MATERIALIZED (SELECT account_id, state FROM pages` + segment + `)
     SELECT count(*), count(DISTINCT account_id),
@@ -160,19 +161,21 @@ const checkoutsSQL = `
 // Charges count by payment date, independent of when the page opened. This includes renewals with no page.
 const salesSQL = `
     WITH charges AS (
-        SELECT account_id, 'flag.' || plan::text AS product, source, amount, currency, state::text, false AS cosmetic
+        SELECT account_id, 'flag.' || plan::text AS product, source, amount, currency, state::text, false AS cosmetic, livemode
         FROM payments WHERE paid_at >= $1 AND paid_at < $2 AND amount > 0
         UNION ALL
         SELECT account_id, product_id, source, amount, currency,
-            CASE WHEN state = 'reversed' THEN 'taken_back' ELSE 'paid' END, true
+            CASE WHEN state = 'reversed' THEN 'taken_back' ELSE 'paid' END, true, livemode
         FROM cosmetic_orders WHERE paid_at >= $1 AND paid_at < $2 AND state IN ('paid', 'reversed')
+    ), matching AS (
+        SELECT * FROM charges` + segment + `
     ), buyers AS (
         SELECT sha256(uuid_send(account_id)) AS account_hash, count(*) AS charges, sum(amount) AS gross,
             bool_and(currency = 'eur') AS eur,
             count(*) FILTER (WHERE state = 'taken_back') AS taken_back,
             count(*) FILTER (WHERE state = 'refused') AS refused,
             count(*) FILTER (WHERE cosmetic) AS cosmetics
-        FROM charges` + segment + `
+        FROM matching WHERE livemode
         GROUP BY account_id
     ), active AS (
         SELECT DISTINCT account_hash FROM journey_events
@@ -183,7 +186,8 @@ const salesSQL = `
         COALESCE(sum(taken_back), 0), COALESCE(sum(refused), 0), COALESCE(sum(cosmetics), 0),
         count(a.account_hash), count(*) FILTER (WHERE a.account_hash IS NOT NULL AND b.account_hash IS NOT NULL),
         CASE WHEN bool_and(eur) FILTER (WHERE a.account_hash IS NOT NULL) IS NOT FALSE
-             THEN COALESCE(sum(gross) FILTER (WHERE a.account_hash IS NOT NULL), 0) END
+             THEN COALESCE(sum(gross) FILTER (WHERE a.account_hash IS NOT NULL), 0) END,
+        (SELECT count(*) FROM matching WHERE NOT livemode), (SELECT count(*) FROM matching WHERE livemode IS NULL)
     FROM buyers b FULL JOIN active a USING (account_hash)
 `
 
@@ -191,7 +195,7 @@ func sales(ctx context.Context, db cppg.Querier, since, until time.Time, f *shop
 	answer *shopv1.GetJourneyFunnelResponse,
 ) error {
 	checkouts := &shopv1.JourneyCheckouts{}
-	totals := &shopv1.JourneySales{Outcomes: checkouts}
+	totals := &shopv1.JourneySales{Outcomes: checkouts, Excluded: &shopv1.ExcludedReceipts{}}
 	active := &shopv1.JourneyActiveSales{}
 	args := []any{since, until, f.GetProduct(), f.GetSource()}
 	if err := db.QueryRowContext(ctx, checkoutsSQL, args...).Scan(&totals.Created, &checkouts.KnownBuyers,
@@ -201,7 +205,7 @@ func sales(ctx context.Context, db cppg.Querier, since, until time.Time, f *shop
 	}
 	if err := db.QueryRowContext(ctx, salesSQL, args...).Scan(&totals.Payments, &totals.Payers, &totals.RepeatPayers,
 		&totals.TakenBack, &totals.Refused, &totals.CosmeticPayments, &active.Accounts, &active.Payers,
-		&active.GrossEurCents); err != nil {
+		&active.GrossEurCents, &totals.Excluded.Test, &totals.Excluded.Unknown); err != nil {
 		return fmt.Errorf("read shop sales: %w", err)
 	}
 	if f.GetProduct() == "" && f.GetSource() == "" {

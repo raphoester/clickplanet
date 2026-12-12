@@ -70,9 +70,11 @@ func (x *GetCommerceReportRequest) GetMonth() string {
 type GetCommerceReportResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Distinct accounts, even across currencies. A repeat buyer paid again after a strictly earlier charge.
-	Payers        uint32              `protobuf:"varint,1,opt,name=payers,proto3" json:"payers,omitempty"`
-	RepeatBuyers  uint32              `protobuf:"varint,2,opt,name=repeat_buyers,json=repeatBuyers,proto3" json:"repeat_buyers,omitempty"`
-	Currencies    []*CommerceCurrency `protobuf:"bytes,3,rep,name=currencies,proto3" json:"currencies,omitempty"`
+	Payers       uint32              `protobuf:"varint,1,opt,name=payers,proto3" json:"payers,omitempty"`
+	RepeatBuyers uint32              `protobuf:"varint,2,opt,name=repeat_buyers,json=repeatBuyers,proto3" json:"repeat_buyers,omitempty"`
+	Currencies   []*CommerceCurrency `protobuf:"bytes,3,rep,name=currencies,proto3" json:"currencies,omitempty"`
+	// Absent on older servers that mixed modes. Do not present their totals as live.
+	Excluded      *ExcludedReceipts `protobuf:"bytes,4,opt,name=excluded,proto3" json:"excluded,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -128,6 +130,67 @@ func (x *GetCommerceReportResponse) GetCurrencies() []*CommerceCurrency {
 	return nil
 }
 
+func (x *GetCommerceReportResponse) GetExcluded() *ExcludedReceipts {
+	if x != nil {
+		return x.Excluded
+	}
+	return nil
+}
+
+// Positive payments excluded from live totals, including any later reversed.
+type ExcludedReceipts struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Test  uint32                 `protobuf:"varint,1,opt,name=test,proto3" json:"test,omitempty"`
+	// Historical receipts or missing Stripe mode evidence. May include real purchases.
+	Unknown       uint32 `protobuf:"varint,2,opt,name=unknown,proto3" json:"unknown,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExcludedReceipts) Reset() {
+	*x = ExcludedReceipts{}
+	mi := &file_shop_v1_admin_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExcludedReceipts) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExcludedReceipts) ProtoMessage() {}
+
+func (x *ExcludedReceipts) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExcludedReceipts.ProtoReflect.Descriptor instead.
+func (*ExcludedReceipts) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ExcludedReceipts) GetTest() uint32 {
+	if x != nil {
+		return x.Test
+	}
+	return 0
+}
+
+func (x *ExcludedReceipts) GetUnknown() uint32 {
+	if x != nil {
+		return x.Unknown
+	}
+	return 0
+}
+
 // Money is always in the currency's smallest unit. Nothing here estimates fees or settlement.
 type CommerceCurrency struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -157,7 +220,7 @@ type CommerceCurrency struct {
 
 func (x *CommerceCurrency) Reset() {
 	*x = CommerceCurrency{}
-	mi := &file_shop_v1_admin_proto_msgTypes[2]
+	mi := &file_shop_v1_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -169,7 +232,7 @@ func (x *CommerceCurrency) String() string {
 func (*CommerceCurrency) ProtoMessage() {}
 
 func (x *CommerceCurrency) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[2]
+	mi := &file_shop_v1_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -182,7 +245,7 @@ func (x *CommerceCurrency) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommerceCurrency.ProtoReflect.Descriptor instead.
 func (*CommerceCurrency) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{2}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CommerceCurrency) GetCurrency() string {
@@ -298,7 +361,7 @@ type CommerceInputs struct {
 
 func (x *CommerceInputs) Reset() {
 	*x = CommerceInputs{}
-	mi := &file_shop_v1_admin_proto_msgTypes[3]
+	mi := &file_shop_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -310,7 +373,7 @@ func (x *CommerceInputs) String() string {
 func (*CommerceInputs) ProtoMessage() {}
 
 func (x *CommerceInputs) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[3]
+	mi := &file_shop_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -323,7 +386,7 @@ func (x *CommerceInputs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommerceInputs.ProtoReflect.Descriptor instead.
 func (*CommerceInputs) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{3}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CommerceInputs) GetCosts() []*RecurringCost {
@@ -364,7 +427,7 @@ type RecurringCost struct {
 
 func (x *RecurringCost) Reset() {
 	*x = RecurringCost{}
-	mi := &file_shop_v1_admin_proto_msgTypes[4]
+	mi := &file_shop_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -376,7 +439,7 @@ func (x *RecurringCost) String() string {
 func (*RecurringCost) ProtoMessage() {}
 
 func (x *RecurringCost) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[4]
+	mi := &file_shop_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -389,7 +452,7 @@ func (x *RecurringCost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecurringCost.ProtoReflect.Descriptor instead.
 func (*RecurringCost) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{4}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RecurringCost) GetName() string {
@@ -419,7 +482,7 @@ type SaveCommerceInputsRequest struct {
 
 func (x *SaveCommerceInputsRequest) Reset() {
 	*x = SaveCommerceInputsRequest{}
-	mi := &file_shop_v1_admin_proto_msgTypes[5]
+	mi := &file_shop_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -431,7 +494,7 @@ func (x *SaveCommerceInputsRequest) String() string {
 func (*SaveCommerceInputsRequest) ProtoMessage() {}
 
 func (x *SaveCommerceInputsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[5]
+	mi := &file_shop_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -444,7 +507,7 @@ func (x *SaveCommerceInputsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCommerceInputsRequest.ProtoReflect.Descriptor instead.
 func (*SaveCommerceInputsRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{5}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SaveCommerceInputsRequest) GetMonth() string {
@@ -476,7 +539,7 @@ type SaveCommerceInputsResponse struct {
 
 func (x *SaveCommerceInputsResponse) Reset() {
 	*x = SaveCommerceInputsResponse{}
-	mi := &file_shop_v1_admin_proto_msgTypes[6]
+	mi := &file_shop_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -488,7 +551,7 @@ func (x *SaveCommerceInputsResponse) String() string {
 func (*SaveCommerceInputsResponse) ProtoMessage() {}
 
 func (x *SaveCommerceInputsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[6]
+	mi := &file_shop_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -501,7 +564,7 @@ func (x *SaveCommerceInputsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCommerceInputsResponse.ProtoReflect.Descriptor instead.
 func (*SaveCommerceInputsResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 type GetJourneyFunnelRequest struct {
@@ -522,7 +585,7 @@ type GetJourneyFunnelRequest struct {
 
 func (x *GetJourneyFunnelRequest) Reset() {
 	*x = GetJourneyFunnelRequest{}
-	mi := &file_shop_v1_admin_proto_msgTypes[7]
+	mi := &file_shop_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -534,7 +597,7 @@ func (x *GetJourneyFunnelRequest) String() string {
 func (*GetJourneyFunnelRequest) ProtoMessage() {}
 
 func (x *GetJourneyFunnelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[7]
+	mi := &file_shop_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -547,7 +610,7 @@ func (x *GetJourneyFunnelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetJourneyFunnelRequest.ProtoReflect.Descriptor instead.
 func (*GetJourneyFunnelRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetJourneyFunnelRequest) GetDays() uint32 {
@@ -624,7 +687,7 @@ type JourneyStep struct {
 
 func (x *JourneyStep) Reset() {
 	*x = JourneyStep{}
-	mi := &file_shop_v1_admin_proto_msgTypes[8]
+	mi := &file_shop_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -636,7 +699,7 @@ func (x *JourneyStep) String() string {
 func (*JourneyStep) ProtoMessage() {}
 
 func (x *JourneyStep) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[8]
+	mi := &file_shop_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -649,7 +712,7 @@ func (x *JourneyStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JourneyStep.ProtoReflect.Descriptor instead.
 func (*JourneyStep) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *JourneyStep) GetEvent() string {
@@ -677,7 +740,7 @@ type JourneySales struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A checkout on its opening date. Older records lack a plan, buyer and final status.
 	Created *uint32 `protobuf:"varint,1,opt,name=created,proto3,oneof" json:"created,omitempty"`
-	// Payments by paid date, including subsequent renewals and reversals.
+	// Verified live payments by paid date, including subsequent renewals and reversals.
 	Payments uint32 `protobuf:"varint,2,opt,name=payments,proto3" json:"payments,omitempty"`
 	Payers   uint32 `protobuf:"varint,3,opt,name=payers,proto3" json:"payers,omitempty"`
 	// Accounts with multiple payments in this window.
@@ -689,15 +752,17 @@ type JourneySales struct {
 	Active *JourneyActiveSales `protobuf:"bytes,7,opt,name=active,proto3" json:"active,omitempty"`
 	// Current outcomes of hosted pages opened in the window. An unbound reservation is never a checkout.
 	Outcomes *JourneyCheckouts `protobuf:"bytes,8,opt,name=outcomes,proto3" json:"outcomes,omitempty"`
-	// Cosmetic payments are a subset of payments. Currently test-only.
+	// Live cosmetic payments are a subset of payments.
 	CosmeticPayments uint32 `protobuf:"varint,9,opt,name=cosmetic_payments,json=cosmeticPayments,proto3" json:"cosmetic_payments,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Absent on older servers that mixed modes. Do not present their totals as live.
+	Excluded      *ExcludedReceipts `protobuf:"bytes,10,opt,name=excluded,proto3" json:"excluded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *JourneySales) Reset() {
 	*x = JourneySales{}
-	mi := &file_shop_v1_admin_proto_msgTypes[9]
+	mi := &file_shop_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -709,7 +774,7 @@ func (x *JourneySales) String() string {
 func (*JourneySales) ProtoMessage() {}
 
 func (x *JourneySales) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[9]
+	mi := &file_shop_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -722,7 +787,7 @@ func (x *JourneySales) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JourneySales.ProtoReflect.Descriptor instead.
 func (*JourneySales) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *JourneySales) GetCreated() uint32 {
@@ -788,16 +853,24 @@ func (x *JourneySales) GetCosmeticPayments() uint32 {
 	return 0
 }
 
+func (x *JourneySales) GetExcluded() *ExcludedReceipts {
+	if x != nil {
+		return x.Excluded
+	}
+	return nil
+}
+
 type JourneyCheckouts struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Distinct recorded accounts. Some historical pages have no account.
-	KnownBuyers   uint32 `protobuf:"varint,1,opt,name=known_buyers,json=knownBuyers,proto3" json:"known_buyers,omitempty"`
-	Paid          uint32 `protobuf:"varint,2,opt,name=paid,proto3" json:"paid,omitempty"`
-	Pending       uint32 `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
-	Failed        uint32 `protobuf:"varint,4,opt,name=failed,proto3" json:"failed,omitempty"`
-	Expired       uint32 `protobuf:"varint,5,opt,name=expired,proto3" json:"expired,omitempty"`
-	Reversed      uint32 `protobuf:"varint,6,opt,name=reversed,proto3" json:"reversed,omitempty"`
-	Refused       uint32 `protobuf:"varint,7,opt,name=refused,proto3" json:"refused,omitempty"`
+	KnownBuyers uint32 `protobuf:"varint,1,opt,name=known_buyers,json=knownBuyers,proto3" json:"known_buyers,omitempty"`
+	Paid        uint32 `protobuf:"varint,2,opt,name=paid,proto3" json:"paid,omitempty"`
+	Pending     uint32 `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	Failed      uint32 `protobuf:"varint,4,opt,name=failed,proto3" json:"failed,omitempty"`
+	Expired     uint32 `protobuf:"varint,5,opt,name=expired,proto3" json:"expired,omitempty"`
+	Reversed    uint32 `protobuf:"varint,6,opt,name=reversed,proto3" json:"reversed,omitempty"`
+	Refused     uint32 `protobuf:"varint,7,opt,name=refused,proto3" json:"refused,omitempty"`
+	// Includes outcomes without verified live payment evidence.
 	Unknown       uint32 `protobuf:"varint,8,opt,name=unknown,proto3" json:"unknown,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -805,7 +878,7 @@ type JourneyCheckouts struct {
 
 func (x *JourneyCheckouts) Reset() {
 	*x = JourneyCheckouts{}
-	mi := &file_shop_v1_admin_proto_msgTypes[10]
+	mi := &file_shop_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -817,7 +890,7 @@ func (x *JourneyCheckouts) String() string {
 func (*JourneyCheckouts) ProtoMessage() {}
 
 func (x *JourneyCheckouts) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[10]
+	mi := &file_shop_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -830,7 +903,7 @@ func (x *JourneyCheckouts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JourneyCheckouts.ProtoReflect.Descriptor instead.
 func (*JourneyCheckouts) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *JourneyCheckouts) GetKnownBuyers() uint32 {
@@ -901,7 +974,7 @@ type JourneyActiveSales struct {
 
 func (x *JourneyActiveSales) Reset() {
 	*x = JourneyActiveSales{}
-	mi := &file_shop_v1_admin_proto_msgTypes[11]
+	mi := &file_shop_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -913,7 +986,7 @@ func (x *JourneyActiveSales) String() string {
 func (*JourneyActiveSales) ProtoMessage() {}
 
 func (x *JourneyActiveSales) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[11]
+	mi := &file_shop_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -926,7 +999,7 @@ func (x *JourneyActiveSales) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JourneyActiveSales.ProtoReflect.Descriptor instead.
 func (*JourneyActiveSales) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *JourneyActiveSales) GetAccounts() uint32 {
@@ -971,7 +1044,7 @@ type GetJourneyFunnelResponse struct {
 
 func (x *GetJourneyFunnelResponse) Reset() {
 	*x = GetJourneyFunnelResponse{}
-	mi := &file_shop_v1_admin_proto_msgTypes[12]
+	mi := &file_shop_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -983,7 +1056,7 @@ func (x *GetJourneyFunnelResponse) String() string {
 func (*GetJourneyFunnelResponse) ProtoMessage() {}
 
 func (x *GetJourneyFunnelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[12]
+	mi := &file_shop_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -996,7 +1069,7 @@ func (x *GetJourneyFunnelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetJourneyFunnelResponse.ProtoReflect.Descriptor instead.
 func (*GetJourneyFunnelResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{12}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetJourneyFunnelResponse) GetSince() *timestamppb.Timestamp {
@@ -1068,13 +1141,17 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"\x13shop/v1/admin.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"0\n" +
 	"\x18GetCommerceReportRequest\x12\x14\n" +
-	"\x05month\x18\x01 \x01(\tR\x05month\"\x93\x01\n" +
+	"\x05month\x18\x01 \x01(\tR\x05month\"\xca\x01\n" +
 	"\x19GetCommerceReportResponse\x12\x16\n" +
 	"\x06payers\x18\x01 \x01(\rR\x06payers\x12#\n" +
 	"\rrepeat_buyers\x18\x02 \x01(\rR\frepeatBuyers\x129\n" +
 	"\n" +
 	"currencies\x18\x03 \x03(\v2\x19.shop.v1.CommerceCurrencyR\n" +
-	"currencies\"\x82\x04\n" +
+	"currencies\x125\n" +
+	"\bexcluded\x18\x04 \x01(\v2\x19.shop.v1.ExcludedReceiptsR\bexcluded\"@\n" +
+	"\x10ExcludedReceipts\x12\x12\n" +
+	"\x04test\x18\x01 \x01(\rR\x04test\x12\x18\n" +
+	"\aunknown\x18\x02 \x01(\rR\aunknown\"\x82\x04\n" +
 	"\x10CommerceCurrency\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12\x18\n" +
 	"\acharges\x18\x02 \x01(\rR\acharges\x12\x19\n" +
@@ -1122,7 +1199,7 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\vJourneyStep\x12\x14\n" +
 	"\x05event\x18\x01 \x01(\tR\x05event\x12\x1a\n" +
 	"\baccounts\x18\x02 \x01(\rR\baccounts\x12\"\n" +
-	"\finteractions\x18\x03 \x01(\rR\finteractions\"\xe4\x02\n" +
+	"\finteractions\x18\x03 \x01(\rR\finteractions\"\x9b\x03\n" +
 	"\fJourneySales\x12\x1d\n" +
 	"\acreated\x18\x01 \x01(\rH\x00R\acreated\x88\x01\x01\x12\x1a\n" +
 	"\bpayments\x18\x02 \x01(\rR\bpayments\x12\x16\n" +
@@ -1133,7 +1210,9 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\arefused\x18\x06 \x01(\rR\arefused\x123\n" +
 	"\x06active\x18\a \x01(\v2\x1b.shop.v1.JourneyActiveSalesR\x06active\x125\n" +
 	"\boutcomes\x18\b \x01(\v2\x19.shop.v1.JourneyCheckoutsR\boutcomes\x12+\n" +
-	"\x11cosmetic_payments\x18\t \x01(\rR\x10cosmeticPaymentsB\n" +
+	"\x11cosmetic_payments\x18\t \x01(\rR\x10cosmeticPayments\x125\n" +
+	"\bexcluded\x18\n" +
+	" \x01(\v2\x19.shop.v1.ExcludedReceiptsR\bexcludedB\n" +
 	"\n" +
 	"\b_created\"\xe5\x01\n" +
 	"\x10JourneyCheckouts\x12!\n" +
@@ -1179,46 +1258,49 @@ func file_shop_v1_admin_proto_rawDescGZIP() []byte {
 	return file_shop_v1_admin_proto_rawDescData
 }
 
-var file_shop_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_shop_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_shop_v1_admin_proto_goTypes = []any{
 	(*GetCommerceReportRequest)(nil),   // 0: shop.v1.GetCommerceReportRequest
 	(*GetCommerceReportResponse)(nil),  // 1: shop.v1.GetCommerceReportResponse
-	(*CommerceCurrency)(nil),           // 2: shop.v1.CommerceCurrency
-	(*CommerceInputs)(nil),             // 3: shop.v1.CommerceInputs
-	(*RecurringCost)(nil),              // 4: shop.v1.RecurringCost
-	(*SaveCommerceInputsRequest)(nil),  // 5: shop.v1.SaveCommerceInputsRequest
-	(*SaveCommerceInputsResponse)(nil), // 6: shop.v1.SaveCommerceInputsResponse
-	(*GetJourneyFunnelRequest)(nil),    // 7: shop.v1.GetJourneyFunnelRequest
-	(*JourneyStep)(nil),                // 8: shop.v1.JourneyStep
-	(*JourneySales)(nil),               // 9: shop.v1.JourneySales
-	(*JourneyCheckouts)(nil),           // 10: shop.v1.JourneyCheckouts
-	(*JourneyActiveSales)(nil),         // 11: shop.v1.JourneyActiveSales
-	(*GetJourneyFunnelResponse)(nil),   // 12: shop.v1.GetJourneyFunnelResponse
-	(*timestamppb.Timestamp)(nil),      // 13: google.protobuf.Timestamp
+	(*ExcludedReceipts)(nil),           // 2: shop.v1.ExcludedReceipts
+	(*CommerceCurrency)(nil),           // 3: shop.v1.CommerceCurrency
+	(*CommerceInputs)(nil),             // 4: shop.v1.CommerceInputs
+	(*RecurringCost)(nil),              // 5: shop.v1.RecurringCost
+	(*SaveCommerceInputsRequest)(nil),  // 6: shop.v1.SaveCommerceInputsRequest
+	(*SaveCommerceInputsResponse)(nil), // 7: shop.v1.SaveCommerceInputsResponse
+	(*GetJourneyFunnelRequest)(nil),    // 8: shop.v1.GetJourneyFunnelRequest
+	(*JourneyStep)(nil),                // 9: shop.v1.JourneyStep
+	(*JourneySales)(nil),               // 10: shop.v1.JourneySales
+	(*JourneyCheckouts)(nil),           // 11: shop.v1.JourneyCheckouts
+	(*JourneyActiveSales)(nil),         // 12: shop.v1.JourneyActiveSales
+	(*GetJourneyFunnelResponse)(nil),   // 13: shop.v1.GetJourneyFunnelResponse
+	(*timestamppb.Timestamp)(nil),      // 14: google.protobuf.Timestamp
 }
 var file_shop_v1_admin_proto_depIdxs = []int32{
-	2,  // 0: shop.v1.GetCommerceReportResponse.currencies:type_name -> shop.v1.CommerceCurrency
-	3,  // 1: shop.v1.CommerceCurrency.inputs:type_name -> shop.v1.CommerceInputs
-	4,  // 2: shop.v1.CommerceInputs.costs:type_name -> shop.v1.RecurringCost
-	3,  // 3: shop.v1.SaveCommerceInputsRequest.inputs:type_name -> shop.v1.CommerceInputs
-	11, // 4: shop.v1.JourneySales.active:type_name -> shop.v1.JourneyActiveSales
-	10, // 5: shop.v1.JourneySales.outcomes:type_name -> shop.v1.JourneyCheckouts
-	13, // 6: shop.v1.GetJourneyFunnelResponse.since:type_name -> google.protobuf.Timestamp
-	13, // 7: shop.v1.GetJourneyFunnelResponse.until:type_name -> google.protobuf.Timestamp
-	8,  // 8: shop.v1.GetJourneyFunnelResponse.steps:type_name -> shop.v1.JourneyStep
-	9,  // 9: shop.v1.GetJourneyFunnelResponse.sales:type_name -> shop.v1.JourneySales
-	13, // 10: shop.v1.GetJourneyFunnelResponse.first_report:type_name -> google.protobuf.Timestamp
-	7,  // 11: shop.v1.AdminService.GetJourneyFunnel:input_type -> shop.v1.GetJourneyFunnelRequest
-	0,  // 12: shop.v1.AdminService.GetCommerceReport:input_type -> shop.v1.GetCommerceReportRequest
-	5,  // 13: shop.v1.AdminService.SaveCommerceInputs:input_type -> shop.v1.SaveCommerceInputsRequest
-	12, // 14: shop.v1.AdminService.GetJourneyFunnel:output_type -> shop.v1.GetJourneyFunnelResponse
-	1,  // 15: shop.v1.AdminService.GetCommerceReport:output_type -> shop.v1.GetCommerceReportResponse
-	6,  // 16: shop.v1.AdminService.SaveCommerceInputs:output_type -> shop.v1.SaveCommerceInputsResponse
-	14, // [14:17] is the sub-list for method output_type
-	11, // [11:14] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	3,  // 0: shop.v1.GetCommerceReportResponse.currencies:type_name -> shop.v1.CommerceCurrency
+	2,  // 1: shop.v1.GetCommerceReportResponse.excluded:type_name -> shop.v1.ExcludedReceipts
+	4,  // 2: shop.v1.CommerceCurrency.inputs:type_name -> shop.v1.CommerceInputs
+	5,  // 3: shop.v1.CommerceInputs.costs:type_name -> shop.v1.RecurringCost
+	4,  // 4: shop.v1.SaveCommerceInputsRequest.inputs:type_name -> shop.v1.CommerceInputs
+	12, // 5: shop.v1.JourneySales.active:type_name -> shop.v1.JourneyActiveSales
+	11, // 6: shop.v1.JourneySales.outcomes:type_name -> shop.v1.JourneyCheckouts
+	2,  // 7: shop.v1.JourneySales.excluded:type_name -> shop.v1.ExcludedReceipts
+	14, // 8: shop.v1.GetJourneyFunnelResponse.since:type_name -> google.protobuf.Timestamp
+	14, // 9: shop.v1.GetJourneyFunnelResponse.until:type_name -> google.protobuf.Timestamp
+	9,  // 10: shop.v1.GetJourneyFunnelResponse.steps:type_name -> shop.v1.JourneyStep
+	10, // 11: shop.v1.GetJourneyFunnelResponse.sales:type_name -> shop.v1.JourneySales
+	14, // 12: shop.v1.GetJourneyFunnelResponse.first_report:type_name -> google.protobuf.Timestamp
+	8,  // 13: shop.v1.AdminService.GetJourneyFunnel:input_type -> shop.v1.GetJourneyFunnelRequest
+	0,  // 14: shop.v1.AdminService.GetCommerceReport:input_type -> shop.v1.GetCommerceReportRequest
+	6,  // 15: shop.v1.AdminService.SaveCommerceInputs:input_type -> shop.v1.SaveCommerceInputsRequest
+	13, // 16: shop.v1.AdminService.GetJourneyFunnel:output_type -> shop.v1.GetJourneyFunnelResponse
+	1,  // 17: shop.v1.AdminService.GetCommerceReport:output_type -> shop.v1.GetCommerceReportResponse
+	7,  // 18: shop.v1.AdminService.SaveCommerceInputs:output_type -> shop.v1.SaveCommerceInputsResponse
+	16, // [16:19] is the sub-list for method output_type
+	13, // [13:16] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_shop_v1_admin_proto_init() }
@@ -1226,17 +1308,17 @@ func file_shop_v1_admin_proto_init() {
 	if File_shop_v1_admin_proto != nil {
 		return
 	}
-	file_shop_v1_admin_proto_msgTypes[3].OneofWrappers = []any{}
-	file_shop_v1_admin_proto_msgTypes[7].OneofWrappers = []any{}
-	file_shop_v1_admin_proto_msgTypes[9].OneofWrappers = []any{}
-	file_shop_v1_admin_proto_msgTypes[11].OneofWrappers = []any{}
+	file_shop_v1_admin_proto_msgTypes[4].OneofWrappers = []any{}
+	file_shop_v1_admin_proto_msgTypes[8].OneofWrappers = []any{}
+	file_shop_v1_admin_proto_msgTypes[10].OneofWrappers = []any{}
+	file_shop_v1_admin_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_admin_proto_rawDesc), len(file_shop_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

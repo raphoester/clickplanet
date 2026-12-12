@@ -95,11 +95,11 @@ func TestJourneys(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, opened.Save(ctx, checkouts.Opened(checkouts.Page{Session: "cs_1"}, order)))
 	paid := postgres_payment_store.New(db)
-	pay := func(id string, account uuid.UUID, at time.Time, currency string, source orders.Source) payments.Payment {
+	pay := func(id string, account uuid.UUID, at time.Time, currency string, source orders.Source, mode *bool) payments.Payment {
 		t.Helper()
 		charge := payments.Charged{
 			ID: payments.PaymentID("cs_" + id), Intent: payments.IntentID("pi_" + id),
-			Order: payments.TestOrder(orders.AccountID(account), plans.Week, at), Amount: 400, Currency: currency, At: at, Source: source,
+			Order: payments.TestOrder(orders.AccountID(account), plans.Week, at), Amount: 400, Currency: currency, At: at, Source: source, LiveMode: mode,
 		}
 		if id == "1" {
 			charge.Checkout, charge.Order = order.Checkout(), order.TakeSnapshot()
@@ -109,11 +109,13 @@ func TestJourneys(t *testing.T) {
 		require.NoError(t, paid.Save(ctx, payment))
 		return payment
 	}
-	refunded, _, _ := pay("1", buyer, start, "eur", mail).TakenBack(clock.Now())
+	refunded, _, _ := pay("1", buyer, start, "eur", mail, proto.Bool(true)).TakenBack(clock.Now())
 	require.NoError(t, paid.Save(ctx, refunded))
-	pay("2", buyer, start, "eur", "")
-	pay("3", other, start, "usd", "")
-	pay("4", buyer, start.AddDate(0, 0, -7), "eur", "")
+	pay("2", buyer, start, "eur", "", proto.Bool(true))
+	pay("3", other, start, "usd", "", proto.Bool(true))
+	pay("4", buyer, start.AddDate(0, 0, -7), "eur", "", proto.Bool(true))
+	pay("test", guest, start, "usd", mail, proto.Bool(false))
+	pay("legacy", buyer, start, "usd", "", nil)
 	got := read(all)
 	require.Len(t, got.GetSteps(), 4)
 	eligible := got.GetSteps()[3]
@@ -124,6 +126,8 @@ func TestJourneys(t *testing.T) {
 	sales := got.GetSales()
 	assert.Equal(t, uint32(1), sales.GetCreated())
 	assert.Equal(t, uint32(3), sales.GetPayments())
+	assert.EqualValues(t, 1, sales.GetExcluded().GetTest())
+	assert.EqualValues(t, 1, sales.GetExcluded().GetUnknown())
 	assert.Equal(t, uint32(2), sales.GetPayers())
 	assert.Equal(t, uint32(1), sales.GetRepeatPayers())
 	assert.Equal(t, uint32(1), sales.GetTakenBack())
@@ -135,9 +139,11 @@ func TestJourneys(t *testing.T) {
 	assert.Equal(t, uint32(1), tagged.GetSales().GetOutcomes().GetReversed())
 	assert.Nil(t, tagged.GetSales().GetActive())
 	assert.Equal(t, uint32(1), tagged.GetSales().GetPayments())
+	assert.EqualValues(t, 1, tagged.GetSales().GetExcluded().GetTest())
+	assert.Zero(t, tagged.GetSales().GetExcluded().GetUnknown())
 	assert.Zero(t, read(&shopv1.GetJourneyFunnelRequest{Days: 7, Product: "nameplate.aurora"}).GetSales().GetPayments())
 	assert.Zero(t, read(&shopv1.GetJourneyFunnelRequest{Days: 1}).GetSales().GetPayments())
-	pay("5", buyer, start, "usd", "")
+	pay("5", buyer, start, "usd", "", proto.Bool(true))
 	assert.Nil(t, read(all).GetSales().GetActive().GrossEurCents)
 
 	// The full account cannot spend the shared quota. A new account still can.
@@ -201,7 +207,7 @@ func TestCheckoutOutcomesAreIndependentOfChargeDateAndBrowserReports(t *testing.
 		if outcome == "paid" {
 			charge, _, err := payments.Pay(payments.Charged{
 				ID: "in_month", Checkout: order.Checkout(), Order: order.TakeSnapshot(), Intent: "pi_month", At: at,
-				Amount: 1000, Currency: "eur",
+				Amount: 1000, Currency: "eur", LiveMode: proto.Bool(true),
 			})
 			require.NoError(t, err)
 			require.NoError(t, postgres_payment_store.New(db).Save(ctx, charge))
@@ -232,7 +238,7 @@ func TestCheckoutOutcomesAreIndependentOfChargeDateAndBrowserReports(t *testing.
 	require.NoError(t, collection.Bind(ctx, o.ID, o.Session, at))
 	assert.Equal(t, uint32(1), read("nameplate.aurora").GetOutcomes().GetPending())
 	require.NoError(t, collection.Apply(ctx, o, cosmetics.Result{
-		State: cosmetics.Paid, Intent: "pi_cosmetic", PaidAt: at,
+		State: cosmetics.Paid, Intent: "pi_cosmetic", PaidAt: at, LiveMode: proto.Bool(true),
 	}))
 	require.NoError(t, collection.Reverse(ctx, "pi_cosmetic", now))
 	plates := read("nameplate.aurora")
@@ -245,4 +251,22 @@ func TestCheckoutOutcomesAreIndependentOfChargeDateAndBrowserReports(t *testing.
 	assert.Equal(t, uint32(2), all.GetPayments())
 	assert.Equal(t, uint32(6), all.GetCreated())
 	assert.Zero(t, all.GetActive().GetAccounts(), "a purchase cannot create a browser event")
+
+	// Historical and simulated page outcomes must never look like live reversals or payers.
+	_, err = db.On(ctx).ExecContext(ctx, "UPDATE cosmetic_orders SET livemode = false")
+	require.NoError(t, err)
+	_, err = db.On(ctx).ExecContext(ctx, "UPDATE payments SET livemode = NULL")
+	require.NoError(t, err)
+	all = read("")
+	assert.EqualValues(t, 1, all.GetExcluded().GetTest())
+	assert.EqualValues(t, 1, all.GetExcluded().GetUnknown())
+	assert.Zero(t, all.GetPayments())
+	assert.Zero(t, all.GetPayers())
+	assert.Zero(t, all.GetRepeatPayers())
+	assert.Zero(t, all.GetTakenBack())
+	assert.Zero(t, all.GetOutcomes().GetPaid())
+	assert.Zero(t, all.GetOutcomes().GetReversed())
+	assert.EqualValues(t, 3, all.GetOutcomes().GetUnknown())
+	assert.EqualValues(t, 1, read("nameplate.aurora").GetExcluded().GetTest())
+	assert.Zero(t, read("flag").GetExcluded().GetTest())
 }

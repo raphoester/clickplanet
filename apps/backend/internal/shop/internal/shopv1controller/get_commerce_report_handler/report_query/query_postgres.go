@@ -2,6 +2,7 @@ package report_query
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -21,32 +22,37 @@ const maxCharges = 50_000
 // Count buyers once across currencies. Keep money grouped by currency, even for a cost-only month.
 // The first invoice carries the checkout reference or source. Older untagged renewals can only be inferred.
 const report = `
-	WITH charges AS (
-		SELECT p.account_id, p.paid_at, p.currency, p.amount, p.state::text,
+	WITH receipts AS (
+		SELECT p.account_id, p.paid_at, p.currency, p.amount, p.state::text, p.livemode,
 			CASE WHEN p.plan = 'week' THEN 'once'
 				WHEN p.checkout_id IS NOT NULL OR p.source IS NOT NULL THEN 'first'
 				WHEN EXISTS (SELECT 1 FROM payments i
 					WHERE i.account_id = p.account_id AND i.agreed_at = p.agreed_at AND i.plan = p.plan
 					AND i.target_kind = p.target_kind AND i.target = p.target
-					AND i.plan <> 'week' AND i.amount > 0 AND i.paid_at < p.paid_at) THEN 'renewal'
+					AND i.plan <> 'week' AND i.amount > 0 AND i.livemode AND i.paid_at < p.paid_at) THEN 'renewal'
 				ELSE 'unknown' END AS kind
 		FROM payments p
 		WHERE p.paid_at >= $1 AND p.paid_at < $2 AND p.amount > 0
 		UNION ALL
 		SELECT account_id, paid_at, currency, amount,
-			CASE WHEN state = 'reversed' THEN 'taken_back' ELSE 'paid' END, 'cosmetic'
+			CASE WHEN state = 'reversed' THEN 'taken_back' ELSE 'paid' END, livemode, 'cosmetic'
 		FROM cosmetic_orders
 		WHERE paid_at >= $1 AND paid_at < $2 AND state IN ('paid', 'reversed')
 		LIMIT $4
+	), charges AS (
+		SELECT * FROM receipts WHERE livemode
 	), last_charge AS (
 		SELECT account_id, max(paid_at) AS paid_at FROM charges GROUP BY account_id
 	), buyers AS (
-		SELECT (SELECT count(*) FROM charges) AS charge_count, count(*) AS payers,
+		SELECT count(*) AS payers,
 			count(*) FILTER (WHERE EXISTS (SELECT 1 FROM payments b
-				WHERE b.account_id = c.account_id AND b.amount > 0 AND b.paid_at < c.paid_at)
+				WHERE b.account_id = c.account_id AND b.amount > 0 AND b.livemode AND b.paid_at < c.paid_at)
 				OR EXISTS (SELECT 1 FROM cosmetic_orders o WHERE o.account_id = c.account_id
-					AND o.state IN ('paid', 'reversed') AND o.paid_at < c.paid_at)) AS repeats
+					AND o.livemode AND o.state IN ('paid', 'reversed') AND o.paid_at < c.paid_at)) AS repeats
 		FROM last_charge c
+	), coverage AS (
+		SELECT count(*) AS receipt_count, count(*) FILTER (WHERE NOT livemode) AS test,
+			count(*) FILTER (WHERE livemode IS NULL) AS unknown FROM receipts
 	), sales AS (
 		SELECT currency, count(*) AS charges, sum(amount) AS gross,
 			count(*) FILTER (WHERE kind IN ('once', 'cosmetic')) AS one_offs,
@@ -63,8 +69,10 @@ const report = `
 		SELECT DISTINCT ON (currency) currency, month_start, cost_names, cost_amounts,
 			costs_complete, net_settlement, revision
 		FROM commerce_inputs WHERE month_start <= $3::date ORDER BY currency, month_start DESC
+	), visible_inputs AS (
+		SELECT * FROM inputs WHERE month_start = $3 OR cardinality(cost_names) > 0
 	)
-	SELECT buyers.charge_count, buyers.payers, buyers.repeats, currency,
+	SELECT coverage.receipt_count, coverage.test, coverage.unknown, buyers.payers, buyers.repeats, currency,
 		COALESCE(charges,0), COALESCE(gross,0), COALESCE(one_offs,0), COALESCE(first_invoices,0),
 		COALESCE(renewals,0), COALESCE(unclassified,0), COALESCE(reversals,0), COALESCE(reversed_amount,0),
 		COALESCE(refused,0), COALESCE(cosmetic_orders,0), COALESCE(cosmetic_gross,0), cost_names, cost_amounts,
@@ -72,8 +80,8 @@ const report = `
 		CASE WHEN month_start = $3 THEN costs_complete ELSE false END,
 		CASE WHEN month_start = $3 THEN net_settlement END,
 		CASE WHEN month_start = $3 THEN revision ELSE 0 END
-	FROM sales FULL JOIN inputs USING (currency) CROSS JOIN buyers
-	WHERE sales.currency IS NOT NULL OR month_start = $3 OR cardinality(cost_names) > 0
+	FROM coverage CROSS JOIN buyers
+	LEFT JOIN (sales FULL JOIN visible_inputs USING (currency)) ON true
 	ORDER BY currency`
 
 func (q PostgresQuery) Report(ctx context.Context, start time.Time) (*shopv1.GetCommerceReportResponse, error) {
@@ -82,14 +90,15 @@ func (q PostgresQuery) Report(ctx context.Context, start time.Time) (*shopv1.Get
 		return nil, fmt.Errorf("failed to read monthly charges: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	answer := &shopv1.GetCommerceReportResponse{}
+	answer := &shopv1.GetCommerceReportResponse{Excluded: &shopv1.ExcludedReceipts{}}
 	for rows.Next() {
 		var n int
+		var currency sql.NullString
 		var names pq.StringArray
 		var amounts pq.Int64Array
 		inputs := &shopv1.CommerceInputs{}
 		row := &shopv1.CommerceCurrency{Inputs: inputs}
-		err := rows.Scan(&n, &answer.Payers, &answer.RepeatBuyers, &row.Currency,
+		err := rows.Scan(&n, &answer.Excluded.Test, &answer.Excluded.Unknown, &answer.Payers, &answer.RepeatBuyers, &currency,
 			&row.Charges, &row.Gross, &row.OneOffs, &row.FirstInvoices, &row.RenewalsByOrder, &row.UnclassifiedInvoices,
 			&row.Reversals, &row.ReversedAmount, &row.Refused, &row.CosmeticOrders, &row.CosmeticGross,
 			&names, &amounts, &row.CostsFrom,
@@ -100,6 +109,11 @@ func (q PostgresQuery) Report(ctx context.Context, start time.Time) (*shopv1.Get
 		if n > maxCharges {
 			return nil, get_commerce_report_handler.ErrTooLarge
 		}
+		// Coverage still has a row when no live currency or operator inputs exist.
+		if !currency.Valid {
+			continue
+		}
+		row.Currency = currency.String
 		inputs.Costs = make([]*shopv1.RecurringCost, len(names))
 		for i, name := range names {
 			inputs.Costs[i] = &shopv1.RecurringCost{Name: name, Amount: amounts[i]}

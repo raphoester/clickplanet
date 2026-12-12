@@ -77,6 +77,7 @@ type Payment struct {
 	currency     string
 	state        State
 	paidAt       time.Time
+	liveMode     *bool
 	// When it took its state.
 	decidedAt time.Time
 	source    orders.Source
@@ -91,7 +92,12 @@ type Charged struct {
 	Intent       IntentID
 	Amount       int64
 	Currency     string
-	At           time.Time
+	// Signed event time anchors the existing grant contract, including for a delayed invoice event.
+	At time.Time
+	// When Stripe recorded the invoice payment, if available.
+	InvoicePaidAt time.Time
+	// Nil for a receipt without verified Stripe mode.
+	LiveMode *bool
 	// The source of the checkout this payment paid: a week's page, or a month's or a year's first invoice. None for a
 	// renewal, which pays for no page opened, and for a page opened with none.
 	Source orders.Source
@@ -106,9 +112,13 @@ type Taken struct {
 
 // Pay keeps a payment, and tells it was taken: the shop then asks the flags module for the time it bought.
 func Pay(charged Charged) (Payment, *shopv1.PaymentTaken, error) {
+	paidAt := charged.InvoicePaidAt
+	if paidAt.IsZero() {
+		paidAt = charged.At
+	}
 	payment, err := Snapshot{
 		ID: charged.ID, Order: charged.Order, Intent: charged.Intent, Amount: charged.Amount, Currency: charged.Currency,
-		State: Paid, PaidAt: charged.At, DecidedAt: charged.At, Source: charged.Source, Checkout: charged.Checkout,
+		State: Paid, PaidAt: paidAt, LiveMode: charged.LiveMode, DecidedAt: charged.At, Source: charged.Source, Checkout: charged.Checkout,
 		Subscription: charged.Subscription,
 	}.Restore()
 	if err != nil {
@@ -167,7 +177,7 @@ func (p Payment) TakeSnapshot() Snapshot {
 	return Snapshot{
 		ID: p.id, Order: p.order, Intent: p.intent, Amount: p.amount, Currency: p.currency, State: p.state,
 		PaidAt: p.paidAt, DecidedAt: p.decidedAt, Source: p.source, Checkout: p.checkout,
-		Subscription: p.subscription,
+		Subscription: p.subscription, LiveMode: p.liveMode,
 	}
 }
 
@@ -183,6 +193,7 @@ type Snapshot struct {
 	State     State
 	PaidAt    time.Time
 	DecidedAt time.Time
+	LiveMode  *bool
 	// The source of the checkout it paid: none for a renewal.
 	Source orders.Source
 }
@@ -211,6 +222,6 @@ func (s Snapshot) Restore() (Payment, error) {
 	return Payment{
 		id: s.ID, order: s.Order, intent: s.Intent, amount: s.Amount, currency: s.Currency, state: s.State,
 		paidAt: s.PaidAt, decidedAt: s.DecidedAt, source: s.Source, checkout: s.Checkout,
-		subscription: s.Subscription,
+		subscription: s.Subscription, liveMode: s.LiveMode,
 	}, nil
 }

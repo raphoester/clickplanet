@@ -6,6 +6,7 @@ import {ShopFunnel} from "../shop/ShopFunnel.tsx"
 import {useCall} from "../useCall.ts"
 import {breakEven, decimal, digitsOf, lastMonth, total, validCurrency} from "./figures.ts"
 import {InputsEditor} from "./InputsEditor.tsx"
+import {ReceiptScope} from "./ReceiptScope.tsx"
 
 type Props = {shop: ShopAdmin, item: string, open: (month: string) => void}
 
@@ -69,6 +70,7 @@ type ReportProps = MonthProps & {report: GetCommerceReportResponse, onSaved: (cu
 function Report({shop, month, changing, report, onSaved}: ReportProps) {
     const [editing, setEditing] = useState("")
     const [currency, setCurrency] = useState("")
+    if (!report.excluded) return <ReceiptScope/>
     const rows = report.currencies
     const extra = editing && !rows.some(row => row.currency === editing)
     const exists = rows.some(row => row.currency === currency)
@@ -81,16 +83,14 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
                     <div><dt>Unique payers</dt><dd>{report.payers}</dd></div>
                     <div><dt>Repeat buyers</dt><dd>{report.repeatBuyers}</dd></div>
                 </dl>
-                <p className="commerce-warning">{import.meta.env.MODE === "demo"
-                    ? "Demo data. Figures are simulated."
-                    : "Totals include any test payments."}</p>
-                {report.payers === 0 && <p className="hint">No successful charges this month.</p>}
+                <ReceiptScope excluded={report.excluded}/>
+                {report.payers === 0 && <p className="hint">No verified live charges this month.</p>}
                 <details className="commerce-notes">
                     <summary>How counts work</summary>
                     <p className="hint">Each account counts once across flags, cosmetics and currencies. Repeat buyers
                         made an earlier payment, including earlier this month.</p>
-                    <p className="hint">Cosmetic checkout is currently test-only. This database combines any test and
-                        live charges. Only the settlement statement establishes actual receipts.</p>
+                    <p className="hint">Older charges without a recorded Stripe mode also cannot establish repeat
+                        purchases or renewals. Break-even uses the net amount entered from the live statement.</p>
                     <p className="hint">Gross includes tax and later reversals. Reversed charge value includes the full
                         original charge for refunds in full and lost disputes. Refund-only totals and partial refunds are unknown.</p>
                     <p className="hint">A checkout reference or campaign tag identifies a first invoice. Renewals are
@@ -159,7 +159,7 @@ function Figures({row}: {row: CommerceCurrency}) {
                 </>}
                 <div><dt>Gross charged</dt><dd>{amount(row.gross)}</dd></div>
                 <div><dt>Reversed charge value</dt><dd>{amount(row.reversedAmount)}</dd></div>
-                {row.cosmeticOrders > 0 && <div><dt>Cosmetics in gross (test)</dt><dd>{amount(row.cosmeticGross)}</dd></div>}
+                {row.cosmeticOrders > 0 && <div><dt>Cosmetics in gross</dt><dd>{amount(row.cosmeticGross)}</dd></div>}
             </dl>
             {!result && <p className="hint">Break-even needs the actual net settlement and confirmed costs in this currency.</p>}
             <dl className="stats">

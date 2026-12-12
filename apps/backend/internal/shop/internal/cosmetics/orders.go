@@ -61,10 +61,11 @@ func (o Order) ExpiresAt() time.Time { return o.AgreedAt.Add(2 * time.Hour) }
 func (o Order) OpenUntil() time.Time { return o.ExpiresAt().Add(-31 * time.Minute) }
 
 type Result struct {
-	State  State
-	Intent payments.IntentID
-	PaidAt time.Time
-	URL    string
+	State    State
+	Intent   payments.IntentID
+	PaidAt   time.Time
+	LiveMode *bool
+	URL      string
 }
 
 type Gateway interface {
