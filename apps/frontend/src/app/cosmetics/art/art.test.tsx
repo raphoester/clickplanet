@@ -33,10 +33,31 @@ describe("cosmetic art", () => {
         expect(getComputedStyle(trim).position).toBe("absolute")
         expect(getComputedStyle(trim).pointerEvents).toBe("none")
         expect(trim.querySelector("defs, [id], animate, text, [tabindex]")).toBeNull()
+        const ends = trim.querySelectorAll("svg")
+        expect(ends).toHaveLength(2)
+        for (const end of ends) {
+            expect(getComputedStyle(end).inlineSize).toBe("var(--space-2)")
+            expect(end.getAttribute("focusable")).toBe("false")
+        }
         expect(pill.children).toHaveLength(4)
         expect(screen.getByText(name).parentElement).toBe(pill)
         expect(screen.getByRole("img", {name: "Poland"}).parentElement).toBe(pill)
         expect(screen.getByRole("img", {name: "Defender"}).parentElement).toBe(pill)
+    })
+
+    it("gives each compact plate its own silhouette and edge colors", () => {
+        const {container} = render(<>
+            <style>{styles}</style>
+            {designs.map(design => <NameplateArt key={design} design={design} size="tag">{identity}</NameplateArt>)}
+        </>)
+        const trims = [...container.querySelectorAll(".cosmetic-trim")]
+        const shapes = trims.map(trim => [...trim.querySelectorAll("svg:first-child path")].map(path => path.getAttribute("d")).join(" "))
+        expect(new Set(shapes).size).toBe(designs.length)
+        for (const edge of ["--trim-top", "--trim-bottom"]) {
+            const colors = trims.map(trim => getComputedStyle(trim).getPropertyValue(edge))
+            expect(colors).not.toContain("")
+            expect(new Set(colors).size).toBe(designs.length)
+        }
     })
 
     it.each([...designs, ...frames])("keeps the name and earned title accessible inside %s", design => {

@@ -1,4 +1,4 @@
-/* The host is the positioned, isolated click plate. It already clips the two ends to the pill. */
+/* Match clickPlates.css padding. Only the two 2px rails extend past the 8px end caps. */
 .cosmetic-trim {
     position: absolute;
     inset: 0;
@@ -7,8 +7,35 @@
     justify-content: space-between;
     direction: ltr;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--art-rim);
-    background: linear-gradient(var(--art-sky), var(--ground-glow) 42%, var(--ground) 85%, var(--art-edge));
+    background:
+        var(--trim-top) top / 100% 2px no-repeat,
+        var(--trim-bottom) bottom / var(--trim-step, 100%) 2px repeat-x,
+        linear-gradient(var(--art-sky), var(--ground-glow) 42%, var(--ground) 85%);
+}
+
+.cosmetic-trim.cosmetic-solar {
+    --trim-top: linear-gradient(110deg, var(--gold) 20%, var(--art-lit) 20% 28%, var(--gold) 28% 72%,
+        var(--art-lit) 72% 80%, var(--gold) 80%);
+    --trim-bottom: linear-gradient(90deg, var(--gold) 30%, var(--art-stone) 30% 70%, var(--gold) 70%);
+}
+
+.cosmetic-trim.cosmetic-tidal {
+    --surf: color-mix(in srgb, var(--freeze) 48%, var(--online));
+    --art-sky: color-mix(in srgb, var(--surf) 26%, var(--ground));
+    --trim-top: linear-gradient(var(--surf) 50%, var(--art-sky) 50%);
+    --trim-bottom: radial-gradient(ellipse 7px 3px at center bottom, var(--surf) 65%, var(--art-stone) 75%);
+    --trim-step: var(--space-3);
+}
+
+.cosmetic-trim.cosmetic-aurora {
+    --art-sky: color-mix(in srgb, var(--secondary-light) 50%, var(--ground));
+    --trim-top: repeating-linear-gradient(130deg, var(--art-lit) 0 6px, var(--freeze) 6px 11px, var(--secondary-light) 11px 16px);
+    --trim-bottom: linear-gradient(var(--art-deep) 50%, var(--freeze) 50%);
+}
+
+.cosmetic-trim.cosmetic-pl {
+    --trim-top: linear-gradient(var(--text) 50%, var(--text-muted) 50%);
+    --trim-bottom: linear-gradient(var(--art-stone), var(--art-stone));
 }
 
 .cosmetic-trim > svg {
