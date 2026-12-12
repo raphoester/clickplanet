@@ -31,6 +31,7 @@ enum CosmeticSlot {
   COSMETIC_SLOT_FRAME = 2;
   COSMETIC_SLOT_EMOTE_PACK = 3;
   COSMETIC_SLOT_BADGE = 4;
+  COSMETIC_SLOT_EFFECT = 5;
 }
 
 message CosmeticItem {
