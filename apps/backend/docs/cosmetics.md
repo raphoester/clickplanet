@@ -43,7 +43,7 @@ The standalone frames keep their product and item IDs
 Rivals (`emotes.rivals`, €1.99) stays independent.
 Older clients can set and clear the frame through the `nameplate` slot. Their `nameplate.pl` selects `frame.pl`.
 
-The collection reads paid grants from `cosmetic_items`. Order status and pending orders always show the
+The collection reads granted pieces from `cosmetic_items`. Order status and pending orders always show the
 original checkout snapshot, including the former slots and price. The migration converts unpaid reservations
 so a delayed payment grants the current items. It keeps a worn frame in a conflict. A worn plate alone
 becomes the frame. Only a Poland plate paired with `frame.pl` on the same order is folded into that item.
@@ -72,6 +72,22 @@ receipt and existing worn choices stay intact. An earlier €4.00 or €4.99 ord
 blocks a new checkout. Keep the migration and a compatible server when pausing sales.
 The down migration refuses to run once any checkout snapshot includes an effect, even after a reversal,
 because an older server cannot read that order.
+
+## Complimentary sets
+
+The shop records a gift in `cosmetic_gifts` with its account, product, time and reason. Each piece in
+`cosmetic_items` belongs to exactly one order or one gift on the same account. A gift grants its pieces
+immediately. A paid checkout grants them on confirmation. Both share the same inventory, slot rules and
+duplicate protection. Only orders enter checkout recovery, refunds and sales reports.
+
+Gifts are a database operation for an authorized operator. Verify the account ID and the exact item and
+slot pairs in the deployed catalog. In one transaction take the same buyer lock as checkout
+(`pg_advisory_xact_lock(hashtextextended(account_id::text, 0))`), insert the gift, and insert all its
+pieces with `gift_product_id` and no order ID. Leave them unworn. Abort on any overlap with an owned
+or reserved item. After a lost reply, check the gift and its full set of pieces before retrying.
+Never replace an existing reservation or write a payment to issue a gift.
+
+Deploy the compatible server before issuing gifts. The down migration refuses to remove existing gifts.
 
 ## What makes a purchase unique
 

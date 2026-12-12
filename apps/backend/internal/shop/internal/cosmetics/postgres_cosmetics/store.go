@@ -111,8 +111,8 @@ func (s Store) Reserve(ctx context.Context, proposed cosmetics.Order) (cosmetics
 			ids = append(ids, string(i.ItemID))
 		}
 		var owned sql.NullBool
-		if err := db.QueryRowContext(ctx, `SELECT bool_or(o.state='paid') FROM cosmetic_items i
-   JOIN cosmetic_orders o ON o.id=i.order_id WHERE i.account_id=$1 AND i.item_id=ANY($2)`,
+		if err := db.QueryRowContext(ctx, `SELECT bool_or(i.order_id IS NULL OR o.state='paid') FROM cosmetic_items i
+   LEFT JOIN cosmetic_orders o ON o.id=i.order_id WHERE i.account_id=$1 AND i.item_id=ANY($2)`,
 			buyer, pq.Array(ids)).Scan(&owned); err != nil {
 			return fmt.Errorf("check cosmetic ownership: %w", err)
 		}
@@ -171,8 +171,9 @@ func (s Store) Equip(ctx context.Context, buyer orders.AccountID, slot cosmetics
 			return nil
 		}
 		var equipped string
-		err := db.QueryRowContext(ctx, `UPDATE cosmetic_items i SET worn=true FROM cosmetic_orders o
-   WHERE i.order_id=o.id AND o.state='paid' AND i.account_id=$1 AND i.slot=$2 AND i.item_id=$3
+		err := db.QueryRowContext(ctx, `UPDATE cosmetic_items i SET worn=true
+   WHERE i.account_id=$1 AND i.slot=$2 AND i.item_id=$3
+   AND (i.order_id IS NULL OR EXISTS (SELECT FROM cosmetic_orders o WHERE o.id=i.order_id AND o.state='paid'))
    RETURNING i.item_id`, buyer.String(), slot, item).Scan(&equipped)
 		if errors.Is(err, sql.ErrNoRows) {
 			return cosmetics.ErrNotOwned
