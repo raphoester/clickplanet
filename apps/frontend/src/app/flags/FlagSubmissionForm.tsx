@@ -128,6 +128,9 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
         aim()
     }
 
+    // A linked buyer switch discards the draft synchronously, before React runs the abort cleanup.
+    const cancelled = (signal?: AbortSignal) => signal?.aborted || useFlagForm.getState().draft !== draft
+
     const submit = async (event: FormEvent) => {
         event.preventDefault()
         const pinned = draft.pinned
@@ -137,7 +140,7 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
         try {
             await send(pinned.pin, signal, draft.replaces)
         } catch (e) {
-            if (signal?.aborted) return
+            if (cancelled(signal)) return
             if (!(e instanceof SubmissionRefusedError)) console.error("could not send the flag", e)
             const refusal = e instanceof SubmissionRefusedError ? e.refusal : "failed"
             // Reviewed while it was changed: its verdict, on its paywall.
@@ -162,19 +165,19 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                     onProgress: (fraction) => setState({kind: "uploading", fraction}),
                 })
             } catch (e) {
-                if (signal?.aborted) return
+                if (cancelled(signal)) return
                 if (e instanceof SubmissionRefusedError) throw e
                 console.error("could not upload the flag's picture", e)
                 setState({kind: "writing", failure: "upload-failed"})
                 return
             }
         }
-        if (signal?.aborted) return
+        if (cancelled(signal)) return
         setState({kind: "sending"})
         const submission = await submitter.submitFlag({
             name: flagNameOf(draft.name), uploadId, pin, replaces, anthem: draft.anthem,
         })
-        if (signal?.aborted) return
+        if (cancelled(signal)) return
         useFlagSubmissions.getState().submitted(submission, replaces)
         showPaywall(submission, draft)
     }

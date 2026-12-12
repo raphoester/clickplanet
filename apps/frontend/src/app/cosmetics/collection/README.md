@@ -1,0 +1,21 @@
+# Collection tab
+
+Import `Collection` and `CollectionProps` from [index.ts](index.ts). Mount in the shop's scrolling tab body, keyed
+by account. The shell owns the dialog, focus trap, scroll area, reads and writes.
+
+- Pass current server offers in order. Map each product to its `itemIds`, integer `amount` in minor units, ISO
+  `currency`, optional `season` and `endsAt` in epoch milliseconds. Refresh when sales change. The server decides
+  availability. Keep supplying owned and equipped IDs even with no offers.
+- Feed `onSelect` back into `selectedProductId`. Omit the selection for the first supported offer. Save the ID
+  on sign-in or checkout and restore it on return. Preview size, the piece within a set, My items and the
+  unchecked consent step are local. Only `onBuy({productId, startsNow: true})` requests checkout.
+- Use `state="guest"` for browsing or `"ready"` after an account read. Supply pending orders and the latest
+  relevant return per product in `orders`, each with the server's offer snapshot. Map pending or processing to
+  `awaiting-payment`, verified paid to `confirmed`, and reversed to `refunded`. Clear terminal notices after
+  reconciliation. A return URL cannot establish payment. `onRetry` only refreshes reads.
+- Set `busy` during writes. Equip and unequip receive one item ID. Resolve its slot in the parent and clear
+  that slot on unequip. Supply the resulting inventory for feedback. Orders never grant ownership here.
+- `renderArt({itemId, size, player})` returns noninteractive art. Wrap the real flag, optional earned title and
+  display name in the shared art, with a `bdi` around the name. For `tag`, return the actual positioned map pill
+  with its original sizing. `mapBackdrop` can supply the map behind it. For `thumbnail`, use compact art such
+  as a flag inside the showcase or one emote. For `showcase`, render the full identity or all reactions.

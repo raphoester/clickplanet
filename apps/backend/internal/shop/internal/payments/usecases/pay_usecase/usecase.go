@@ -54,12 +54,23 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		if err != nil || !fresh {
 			return err //nolint:wrapcheck // the inbox named it.
 		}
+		reversed, err := u.inbox.LockIntent(ctx, charged.Intent)
+		if err != nil {
+			return fmt.Errorf("failed to check for a reversal: %w", err)
+		}
 		// A session paid by a bank debit is told twice: completed, then async_payment_succeeded.
 		if _, err := u.store.Payment(ctx, charged.ID); !errors.Is(err, payments.ErrUnknownPayment) {
 			return err //nolint:wrapcheck // the store named it.
 		}
+		// Nothing was granted yet. A reversal already heard means nothing ever should be.
+		if !reversed.IsZero() {
+			payment, _, _ = payment.TakenBack(reversed)
+		}
 		if err := u.store.Save(ctx, payment); err != nil {
 			return fmt.Errorf("failed to keep the payment: %w", err)
+		}
+		if !reversed.IsZero() {
+			return nil
 		}
 		if err := u.outbox.Record(ctx, taken); err != nil {
 			return fmt.Errorf("failed to tell the payment was taken: %w", err)

@@ -11,6 +11,8 @@ import {Submission} from "../../domain/flagSubmissions.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
+import {COMPACT} from "../compact.ts"
 import {AccountStore} from "../account/accountStore.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 import {useFlags} from "./flagsStore.ts"
@@ -64,7 +66,8 @@ const submitter = (changes: Partial<FlagSubmitter> = {}): FlagSubmitter => ({
 
 const shop = (changes: Partial<Shop> = {}): Shop => ({
     catalog: vi.fn(async () => ({plans: []})),
-    checkout: vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1"),
+    checkout: vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"})),
+    myCheckout: vi.fn(),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
     ...changes,
@@ -93,10 +96,12 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
     useFlagForm.setState(useFlagForm.getInitialState(), true)
     useFlagSubmissions.getState().serve(undefined)
     useFlagSubmissions.setState({who: "nobody"})
     useShop.setState(useShop.getInitialState(), true)
+    useMoveOffer.getState().serve(undefined)
     useFlags.setState(useFlags.getInitialState(), true)
     useFlags.setState({catalog: FlagCatalog.BUILT_IN})
     vi.restoreAllMocks()
@@ -130,11 +135,11 @@ describe("FlagSubmissionEntry", () => {
             {code: "r-0a1b2c3d4e", name: "Bavarian Forest", closed: true, sold: {picture: PICTURE, endsAt: 1, closedAt: 1, removed: true}},
         ])})
         render(<FlagSubmissionEntry search="bava" unmatched/>)
-        expect(screen.getByRole("button").textContent).toBe("Bavaria is free. Claim it.")
+        expect(screen.getByRole("button").textContent).toBe("Bavaria is available to claim.")
         cleanup()
         render(<FlagSubmissionEntry search="bava"/>)
 
-        expect(screen.getByRole("button").textContent).toBe("Bavaria is free. Claim it.")
+        expect(screen.getByRole("button").textContent).toBe("Bavaria is available to claim.")
         fireEvent.click(screen.getByRole("button"))
         expect(useFlagForm.getState()).toMatchObject({shown: true, step: {kind: "flag", flag: FLAG, fromHub: false}})
         useFlags.setState({catalog: FlagCatalog.BUILT_IN})
@@ -290,6 +295,33 @@ describe("the paywall", () => {
         return render(<FlagSubmissionPlace account={account} submitter={sends} shooter={NEVER_SHOT} shop={sells} toCheckout={toCheckout}/>)
     }
 
+    it("shows the current move allowance before payment and removes it when the offer ends", async () => {
+        useMoveOffer.getState().receive({state: "used", seasonId: "active", tiles: 8})
+        await paywall(submission())
+        expect(screen.getByText("You’ve used your territory move this season.")).toBeTruthy()
+        expect(screen.getByText(/Buying a flag never adds a move/)).toBeTruthy()
+        act(() => read([submission({paid: true})]))
+        expect(screen.queryByText(/Buying a flag never adds a move/)).toBeNull()
+    })
+
+    it("keeps one price and Pay action in the compact footer while terms and consent scroll", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({matches: query === COMPACT}))
+        const sells = shop()
+        await paywall(submission(), sells)
+        const pay = screen.getByRole("button", {name: "Pay €4"}) as HTMLButtonElement
+        const consent = screen.getByRole("checkbox")
+        expect(pay.closest(".modal-footer")).toBeTruthy()
+        expect(consent.closest(".modal-body")).toBeTruthy()
+        expect(pay.disabled).toBe(true)
+        fireEvent.click(screen.getByRole("radio", {name: /1 month/}))
+        expect(screen.getByRole("button", {name: "Pay €10"})).toBe(pay)
+        expect(pay.disabled).toBe(true)
+        fireEvent.click(consent)
+        expect(pay.disabled).toBe(false)
+        fireEvent.click(pay)
+        expect(sells.checkout).toHaveBeenCalledOnce()
+    })
+
     it("shows the flag made, the plans once, and pays before the verdict", async () => {
         const sells = shop()
         const toCheckout = vi.fn()
@@ -298,13 +330,13 @@ describe("the paywall", () => {
 
         expect(document.querySelector(".flag-card")?.textContent).toBe("BavariaUpper BavariaWaiting")
         expect(document.querySelector(".flag-card img")?.getAttribute("src")).toBe("blob:preview")
-        expect(screen.getByRole("status").textContent).toBe("We check it after you pay.")
+        expect(screen.getByRole("status").textContent).toBe("Your flag goes live once approved and paid for.")
         expect(screen.getAllByRole("radiogroup")).toHaveLength(1)
-        expect(screen.getByRole("radio", {name: /1 year/}).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByRole("radio", {name: /1 week/}).getAttribute("aria-checked")).toBe("true")
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
 
-        expect(sells.checkout).toHaveBeenCalledWith({plan: "year", target: {kind: "submission", id: "s-1"}, startsNow: true})
+        expect(sells.checkout).toHaveBeenCalledWith({plan: "week", target: {kind: "submission", id: "s-1"}, startsNow: true})
         expect(toCheckout).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_1")
     })
 
@@ -319,6 +351,7 @@ describe("the paywall", () => {
 
     it("shows an approval as it comes, which no Back changes, and keeps the plan and the consent", async () => {
         const sells = shop()
+        useShop.getState().choose("year")
         await paywall(submission(), sells)
         const user = userEvent.setup()
         await user.click(screen.getByRole("checkbox"))
@@ -330,7 +363,7 @@ describe("the paywall", () => {
         expect(screen.getByRole("status").textContent).toBe("Approved! Pick a plan to open it.")
         expect(screen.queryByRole("button", {name: "Back"})).toBeNull()
         await user.click(screen.getByRole("button", {name: "Pay €60"}))
-        expect(sells.checkout).toHaveBeenCalledOnce()
+        expect(sells.checkout).toHaveBeenCalledWith({plan: "year", target: {kind: "submission", id: "s-1"}, startsNow: true})
     })
 
     it("shows a rejection before any payment, and fixes it from what was typed as a new flag", async () => {
@@ -393,7 +426,7 @@ describe("the paywall", () => {
     it("offers nothing more and no change for a flag paid, while it is checked and as it opens", async () => {
         await paywall(submission({paid: true}))
 
-        expect(screen.getByRole("status").textContent).toBe("Paid! We check your flag, then it opens.")
+        expect(screen.getByRole("status").textContent).toBe("Payment received. Your flag will open if approved.")
         expect(screen.queryByRole("radio")).toBeNull()
         expect(screen.queryByRole("button", {name: "Back"})).toBeNull()
 
@@ -481,7 +514,7 @@ describe("the paywall", () => {
         const user = userEvent.setup()
 
         await user.click(screen.getByRole("checkbox"))
-        await user.click(screen.getByRole("button", {name: "Pay €60"}))
+        await user.click(screen.getByRole("button", {name: "Pay €4"}))
 
         expect(checkout).toHaveBeenCalledOnce()
         await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Another flag took this name."))

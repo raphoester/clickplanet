@@ -21,6 +21,8 @@ import {t, translator} from "../../i18n/page.ts";
 import {rich} from "../../i18n/rich.tsx";
 import {Key} from "../../i18n/translator.ts";
 import {groundsNamed} from "../news/groundsNamed.ts";
+import {emoteOf} from "./emotes.ts";
+import {ChatEmote} from "./Emotes.tsx";
 
 export type ChatLogProps = {
     messages: ChatMessage[]
@@ -76,6 +78,10 @@ export default function ChatLog({onReact, ...props}: ChatLogProps) {
                           words={wordsOfLog()}
                           reported={reported}
                           author={(accountId) => authorOf(plateOf(accountId))}
+                          renderText={message => {
+                              const emote = emoteOf(message, plateOf(message.authorAccountId))
+                              if (emote) return <ChatEmote accountId={message.authorAccountId} emote={emote}/>
+                          }}
                           onOpenAuthor={(message) => {
                               const author = lineOf(message.authorAccountId, message.countryCode, plateOf(message.authorAccountId))
                               if (author) openPlayer(author)

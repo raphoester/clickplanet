@@ -12,6 +12,8 @@ type FlagsStore = {
     openings: number
     // None stops reading and forgets the list.
     serve: (lister: FlagLister | undefined) => void
+    // A credit may have changed an expiry without a stream notice. Wait for a new, uncached read.
+    refresh: () => Promise<FlagCatalog | undefined>
     // The list may have changed unheard: the stream opened.
     changed: () => void
     // A flag opened, closed or renamed, as the stream tells it: no read.
@@ -23,6 +25,7 @@ export const useFlags = create<FlagsStore>()((set, get) => {
     let lister: FlagLister | undefined
     let served = 0
     let reads = new FlagReads()
+    let checks: ((catalog?: FlagCatalog) => void)[] = []
     // What the stream told during the read in flight, which its answer may predate.
     let heard: ListedFlag[] = []
 
@@ -32,11 +35,18 @@ export const useFlags = create<FlagsStore>()((set, get) => {
         const generation = served
         const current = () => generation === served
         heard = []
+        const waiting = checks
+        checks = []
         from.listFlags(fresh).then(
             (listed) => {
-                if (current()) set({catalog: FlagCatalog.BUILT_IN.withFlags(listed).withFlags(heard)})
+                const catalog = current() ? FlagCatalog.BUILT_IN.withFlags(listed).withFlags(heard) : undefined
+                if (catalog) set({catalog})
+                for (const resolve of waiting) resolve(catalog)
             },
-            (e: unknown) => console.error("could not read the list of flags: the page keeps the flags it knows", e),
+            (e: unknown) => {
+                console.error("could not read the list of flags: the page keeps the flags it knows", e)
+                for (const resolve of waiting) resolve()
+            },
         ).finally(() => {
             if (!current()) return
             if (!get().read) set({read: true})
@@ -52,10 +62,17 @@ export const useFlags = create<FlagsStore>()((set, get) => {
             lister = next
             served += 1
             reads = new FlagReads()
+            for (const resolve of checks) resolve()
+            checks = []
             heard = []
             set({catalog: FlagCatalog.BUILT_IN, read: false})
             if (next !== undefined && reads.changed()) read(false)
         },
+        refresh: () => new Promise((resolve) => {
+            if (!lister) return resolve(undefined)
+            checks.push(resolve)
+            if (reads.changed()) read(true)
+        }),
         changed: () => {
             if (lister === undefined) return
             set(({openings}) => ({openings: openings + 1}))

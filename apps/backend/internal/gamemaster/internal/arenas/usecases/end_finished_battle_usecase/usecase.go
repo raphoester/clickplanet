@@ -3,6 +3,7 @@ package end_finished_battle_usecase
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments"
@@ -15,6 +16,7 @@ type Plans interface {
 }
 
 type Entries interface {
+	sync.Locker
 	Entry(ctx context.Context, id schedule.EntryID) (schedule.Entry, error)
 	Save(ctx context.Context, entry schedule.Entry) error
 }
@@ -46,12 +48,14 @@ type UseCase struct {
 var _ Executor = (*UseCase)(nil)
 
 func (u *UseCase) Execute(ctx context.Context, arena moments.RoundID, finishedAt time.Time) (Ended, error) {
-	now := u.clock.Now()
+	u.entries.Lock()
+	defer u.entries.Unlock()
+
 	plan, err := u.plans.Plan(ctx)
 	if err != nil {
 		return Ended{}, fmt.Errorf("could not plan the seasons: %w", err)
 	}
-	battle, ok := plan.BattleAt(now)
+	battle, ok := plan.BattleAt(u.clock.Now())
 	if !ok || battle.EndsSeason || battle.Round() != arena {
 		return Ended{}, nil
 	}
@@ -59,7 +63,7 @@ func (u *UseCase) Execute(ctx context.Context, arena moments.RoundID, finishedAt
 	if err != nil {
 		return Ended{}, err //nolint:wrapcheck // the store names the entry.
 	}
-	ended, moved, err := entry.Finished(finishedAt.Add(u.grace), now)
+	ended, moved, err := entry.Finished(finishedAt.Add(u.grace), u.clock.Now())
 	if err != nil || !moved {
 		return Ended{}, err //nolint:wrapcheck // the entry says every reason.
 	}

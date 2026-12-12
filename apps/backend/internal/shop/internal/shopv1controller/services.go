@@ -11,16 +11,20 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_sale_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_source_funnel_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_plans_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/stop_renewal_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/use_credit_handler"
 )
 
 type ShopService struct {
 	list_plans_handler.ListPlansHandler
 	create_checkout_handler.CreateCheckoutHandler
+	use_credit_handler.UseCreditHandler
+	get_my_checkout_handler.GetMyCheckoutHandler
 	list_my_renewals_handler.ListMyRenewalsHandler
 	stop_renewal_handler.StopRenewalHandler
 }
@@ -52,6 +56,8 @@ func NewSessionInterceptor(
 		ErrNoSession,
 		func(verdict cpconnect.SessionVerdict) { checks.WithLabelValues(string(verdict)).Inc() },
 		cpconnect.Identified(shopv1connect.ShopServiceCreateCheckoutProcedure),
+		cpconnect.Attested(shopv1connect.ShopServiceUseCreditProcedure),
+		cpconnect.Identified(shopv1connect.ShopServiceGetMyCheckoutProcedure),
 		cpconnect.Identified(shopv1connect.ShopServiceListMyRenewalsProcedure),
 		cpconnect.Identified(shopv1connect.ShopServiceStopRenewalProcedure),
 	)

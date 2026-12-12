@@ -186,12 +186,10 @@ func TestAMoveOfferReachesEveryStreamOfTheAccountOfferedAndNoOther(t *testing.T)
 	mine, elsewhere := attend(t, board, ada), attend(t, board, ada)
 	other, nobody := attend(t, board, grace), attend(t, board, charges.NoHolder)
 
-	board.PublishMoveOffer(ada, notices.MoveOffer{})
+	board.PublishMoveOfferChanged(ada)
 
 	for _, events := range []<-chan notices.Event{mine, elsewhere} {
-		offer := (<-events).MoveOffer
-		require.NotNil(t, offer)
-		assert.Equal(t, notices.MoveOffer{}, *offer, "answered: every page closes it")
+		assert.True(t, (<-events).MoveOfferChanged)
 	}
 	assert.Empty(t, other)
 	assert.Empty(t, nobody)

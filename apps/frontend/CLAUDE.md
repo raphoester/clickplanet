@@ -54,8 +54,12 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Flag](docs/flag.md) — the lock is planet's; a pledge before the first click; no confirm step.
 - [Flag catalog](docs/flag-catalog.md) — server flags merged with built-in ones; no read loop on unknown codes.
 - [Flag submissions](docs/flag-submissions.md) — one flow from every door, the paywall, a taken name, Your flags.
-- [Move offer](docs/move-offer.md) — a hard window with a confirm; read at stream open and on a rules change.
+- [Seasonal move](docs/move-offer.md) — free flag picker option and dismissible acquisition prompt.
+- [Storefront](docs/storefront.md) — the flag preview, categories, coin shelves and guest sign-in intent.
+- [Store disclosures](docs/store-disclosures.md) — facts to check before enabling cosmetic sales.
+- [Collectible art](docs/cosmetic-art.md) — nameplates, profile frames, season pins, emotes and map sizing.
 - [Shop](docs/shop.md) — plans on one page, the withdrawal waiver, no checkout retry, a mail's source.
+- [Cosmetics](docs/cosmetics.md) — permanent items, buyer-only order checks, public appearance and the fake checkout.
 - [Coins](docs/coins.md) — the page computes no balance; no euro door; red coins, blue euros.
 - [Missions](docs/missions.md) — the page never decides done; one red per target.
 - [Quizzes](docs/quizzes.md) — a state machine, the countdown on the compositor, leaving forfeits.

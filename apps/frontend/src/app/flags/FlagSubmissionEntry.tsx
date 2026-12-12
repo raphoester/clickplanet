@@ -1,7 +1,8 @@
 import {FlagIcon} from "@clickplanet/ui/icons.tsx"
 import {matchesSearch} from "../components/visibleOptions.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {useFlagForm} from "./flagFormStore.ts"
+import {useShopDisplay} from "../shop/useShopDisplay.ts"
+import {claimPickerFlag, makeFlag} from "../shop/shopPanelStore.ts"
 import {useFlags} from "./flagsStore.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
 import "../shop/Shop.css"
@@ -19,8 +20,8 @@ export type FlagSubmissionEntryProps = {
 export default function FlagSubmissionEntry({search = "", unmatched = false}: FlagSubmissionEntryProps) {
     const who = useFlagSubmissions((store) => store.who)
     const catalog = useFlags((store) => store.catalog)
-    const open = useFlagForm((form) => form.open)
-    const payFor = useFlagForm((form) => form.payFor)
+
+    const door = useShopDisplay<HTMLButtonElement>("exposure", {entry: "country", product: "flag"}, who !== "nobody")
 
     if (who === "nobody") return null
 
@@ -33,19 +34,19 @@ export default function FlagSubmissionEntry({search = "", unmatched = false}: Fl
             .sort((a, b) => translator().compare(a.name, b.name))[0]
 
     if (free) {
-        return <button type="button"
+        return <button ref={door} type="button"
                        className="panel-box menu-tile flag-entry flag-entry--typed shop-shine"
                        aria-haspopup="dialog"
-                       onClick={() => payFor(free.code)}>
+                       onClick={() => claimPickerFlag(free.code)}>
             <FlagIcon size={20}/>
             <span className="flag-entry-name">{t("flagSubmission.claimable", {flag: free.name})}</span>
         </button>
     }
 
-    return <button type="button"
+    return <button ref={door} type="button"
                    className={typed === undefined ? "panel-box menu-tile flag-entry shop-shine" : "panel-box menu-tile flag-entry flag-entry--typed shop-shine"}
                    aria-haspopup="dialog"
-                   onClick={() => open(typed)}>
+                   onClick={() => makeFlag(typed ?? "", undefined, "country")}>
         <FlagIcon size={20}/>
         <span className="flag-entry-name">
             {typed === undefined ? t("flagSubmission.add") : t("flagSubmission.addTyped", {name: typed.trim()})}

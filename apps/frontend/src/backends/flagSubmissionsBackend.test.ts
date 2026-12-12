@@ -1,7 +1,8 @@
 import {describe, expect, it, vi} from "vitest"
-import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
+import {Code, ConnectError} from "@connectrpc/connect"
 import {Timestamp} from "@bufbuild/protobuf"
-import {FlagService} from "../gen/grpc/flags/v1/flags_connect.ts"
+import {CheckoutInProgress} from "../gen/grpc/shop/v1/shop_pb.ts"
+import {CheckoutInProgressError} from "./shop.ts"
 import {
     Appeal,
     AppealSubmissionResponse,
@@ -18,7 +19,7 @@ import {
 import {Credit} from "../gen/grpc/flags/v1/credits_pb.ts"
 import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
 import {AppealRefusedError, CreditRefusedError, SubmissionRefusedError} from "./flags.ts"
-import {ConnectFlagSubmissions, submissionOf} from "./flagSubmissionsBackend.ts"
+import {ConnectFlagSubmissions, SubmissionClient, submissionOf} from "./flagSubmissionsBackend.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
 const session = (...tokens: string[]): SessionProvider => {
@@ -30,7 +31,7 @@ const guestPage = (): SessionProvider => ({
     token: vi.fn(), held: vi.fn(), identity: vi.fn(async () => undefined), heldIdentity: vi.fn(), invalidate: vi.fn(),
 })
 
-const clientOf = (calls: Record<string, unknown>) => calls as unknown as PromiseClient<typeof FlagService>
+const clientOf = (calls: Record<string, unknown>) => calls as unknown as SubmissionClient
 
 const headersOf = (call: ReturnType<typeof vi.fn>, n = 0) => (call.mock.calls[n][1] as {headers: Headers}).headers
 
@@ -216,10 +217,13 @@ describe("ConnectFlagSubmissions", () => {
         await flags.useCredit("coins:1", {kind: "flag", flag: "r-k3p9x2ma0b"})
         await flags.useCredit("coins:2", {kind: "submission", id: "s-1"})
 
-        expect(useCredit.mock.calls[0][0]).toEqual({creditId: "coins:1", target: {target: {case: "flag", value: "r-k3p9x2ma0b"}}})
-        expect(useCredit.mock.calls[1][0]).toEqual({creditId: "coins:2", target: {target: {case: "submissionId", value: "s-1"}}})
+        expect(useCredit.mock.calls[0][0]).toEqual({creditId: "coins:1", target: {case: "flag", value: "r-k3p9x2ma0b"}})
+        expect(useCredit.mock.calls[1][0]).toEqual({creditId: "coins:2", target: {case: "submissionId", value: "s-1"}})
         expect(headersOf(useCredit).get(SESSION_HEADER)).toBe("token-1")
 
+        useCredit.mockRejectedValueOnce(new ConnectError("pending", Code.AlreadyExists, undefined,
+            [new CheckoutInProgress({checkoutId: "check-1"})]))
+        await expect(flags.useCredit("coins:1", {kind: "submission", id: "s-1"})).rejects.toEqual(new CheckoutInProgressError("check-1"))
         useCredit.mockRejectedValueOnce(new ConnectError("used", Code.FailedPrecondition))
         await expect(flags.useCredit("coins:1", {kind: "flag", flag: "r-k3p9x2ma0b"})).rejects.toBeInstanceOf(CreditRefusedError)
     })

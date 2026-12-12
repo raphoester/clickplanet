@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdmitCallerRequest, AdmitCallerResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFreezeRequest, GetFreezeResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, MoveArenaEndRequest, MoveArenaEndResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, RefuseCallerRequest, RefuseCallerResponse, ResetMapRequest, ResetMapResponse } from "./internal_pb.js";
+import { AdmitCallerRequest, AdmitCallerResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFreezeRequest, GetFreezeResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, MoveArenaEndRequest, MoveArenaEndResponse, MoveTilesRequest, MoveTilesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, RefuseCallerRequest, RefuseCallerResponse, ResetMapRequest, ResetMapResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 
@@ -13,6 +13,24 @@ import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 export const InternalService = {
   typeName: "planet.v1.InternalService",
   methods: {
+    /**
+     * @generated from rpc planet.v1.InternalService.GetMoveOffer
+     */
+    getMoveOffer: {
+      name: "GetMoveOffer",
+      I: GetMoveOfferRequest,
+      O: GetMoveOfferResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc planet.v1.InternalService.MoveTiles
+     */
+    moveTiles: {
+      name: "MoveTiles",
+      I: MoveTilesRequest,
+      O: MoveTilesResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
      * newer one, changes nothing. A name it keeps no set of plays default,

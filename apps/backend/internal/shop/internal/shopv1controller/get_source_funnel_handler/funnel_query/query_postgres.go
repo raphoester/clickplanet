@@ -25,7 +25,7 @@ type PostgresQuery struct {
 // payment.
 const funnel = `
 	SELECT asked.source,
-		(SELECT count(*) FROM checkouts WHERE checkouts.source = asked.source),
+		(SELECT count(*) FROM checkouts WHERE checkouts.source = asked.source AND session_id IS NOT NULL),
 		(SELECT count(*) FROM payments WHERE payments.source = asked.source)
 	FROM unnest($1::text[]) WITH ORDINALITY AS asked(source, position)
 	ORDER BY asked.position

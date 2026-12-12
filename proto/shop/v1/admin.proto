@@ -1,0 +1,167 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Only a signed-in backoffice operator may read or record these figures.
+service AdminService {
+  // Count browser reports and distinct accounts by step, sign-in returns by journey and recorded shop outcomes.
+  rpc GetJourneyFunnel(GetJourneyFunnelRequest) returns (GetJourneyFunnelResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Read verified live charges for one finished UTC month. Keep amounts separate by currency.
+  rpc GetCommerceReport(GetCommerceReportRequest) returns (GetCommerceReportResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Replace one month's recurring costs and optional actual net settlement for one currency. Aborted on a stale revision.
+  rpc SaveCommerceInputs(SaveCommerceInputsRequest) returns (SaveCommerceInputsResponse);
+}
+
+message GetCommerceReportRequest {
+  // YYYY-MM, strictly before the current UTC month.
+  string month = 1;
+}
+
+message GetCommerceReportResponse {
+  // Distinct accounts, even across currencies. A repeat buyer paid again after a strictly earlier charge.
+  uint32 payers = 1;
+  uint32 repeat_buyers = 2;
+  repeated CommerceCurrency currencies = 3;
+  // Absent on older servers that mixed modes. Do not present their totals as live.
+  ExcludedReceipts excluded = 4;
+}
+
+// Positive payments excluded from live totals, including any later reversed.
+message ExcludedReceipts {
+  uint32 test = 1;
+  // Historical receipts or missing Stripe mode evidence. May include real purchases.
+  uint32 unknown = 2;
+}
+
+// Money is always in the currency's smallest unit. Nothing here estimates fees or settlement.
+message CommerceCurrency {
+  string currency = 1;
+  uint32 charges = 2;
+  uint32 one_offs = 3;
+  // A checkout id or a source identifies a first invoice.
+  uint32 first_invoices = 4;
+  // Inferred from an earlier invoice for the same buyer, plan, target and agreement time.
+  uint32 renewals_by_order = 5;
+  uint32 unclassified_invoices = 6;
+  int64 gross = 7;
+  // Full refunds and lost disputes together. Partial refunds and the refund-only amount are unavailable.
+  uint32 reversals = 8;
+  int64 reversed_amount = 9;
+  // A grant refusal still awaiting a reversal.
+  uint32 refused = 10;
+  CommerceInputs inputs = 11;
+  // If set, these costs are suggestions from this earlier month. No completeness or net carries over.
+  string costs_from = 12;
+  // Cosmetic orders are a subset of one-offs. Their face value is included in gross, even after reversal.
+  uint32 cosmetic_orders = 13;
+  int64 cosmetic_gross = 14;
+}
+
+message CommerceInputs {
+  repeated RecurringCost costs = 1;
+  // The operator confirmed that every cost for this currency and month is included.
+  bool costs_complete = 2;
+  // From the settlement statement, signed. Omit to leave unknown or clear a previous entry.
+  optional int64 net_settlement = 3;
+  // Zero for a new month and currency, otherwise the revision read.
+  uint32 revision = 4;
+}
+
+message RecurringCost {
+  string name = 1;
+  int64 amount = 2;
+}
+
+message SaveCommerceInputsRequest {
+  // YYYY-MM, strictly before the current UTC month.
+  string month = 1;
+  // Lowercase ISO 4217.
+  string currency = 2;
+  CommerceInputs inputs = 3;
+}
+
+message SaveCommerceInputsResponse {}
+
+message GetJourneyFunnelRequest {
+  // UTC days including today, from 1 through 14. All other filters are optional and intersect.
+  uint32 days = 1;
+  string product = 2;
+  string entry = 3;
+  string device = 4;
+  string source = 5;
+  string experiment = 6;
+  string tenure = 7;
+  string account_type = 8;
+  optional bool promo = 9;
+}
+
+message JourneyStep {
+  string event = 1;
+  uint32 accounts = 2;
+  uint32 interactions = 3;
+}
+
+message JourneySales {
+  // A checkout on its opening date. Older records lack a plan, buyer and final status.
+  optional uint32 created = 1;
+  // Verified live payments by paid date, including subsequent renewals and reversals.
+  uint32 payments = 2;
+  uint32 payers = 3;
+  // Accounts with multiple payments in this window.
+  uint32 repeat_payers = 4;
+  // Payments since refunded in full or lost in a dispute.
+  uint32 taken_back = 5;
+  uint32 refused = 6;
+  // Available only for the unfiltered population. Same account and period, no causal attribution.
+  JourneyActiveSales active = 7;
+  // Current outcomes of hosted pages opened in the window. An unbound reservation is never a checkout.
+  JourneyCheckouts outcomes = 8;
+  // Live cosmetic payments are a subset of payments.
+  uint32 cosmetic_payments = 9;
+  // Absent on older servers that mixed modes. Do not present their totals as live.
+  ExcludedReceipts excluded = 10;
+}
+
+message JourneyCheckouts {
+  // Distinct recorded accounts. Some historical pages have no account.
+  uint32 known_buyers = 1;
+  uint32 paid = 2;
+  uint32 pending = 3;
+  uint32 failed = 4;
+  uint32 expired = 5;
+  uint32 reversed = 6;
+  uint32 refused = 7;
+  // Includes outcomes without verified live payment evidence.
+  uint32 unknown = 8;
+}
+
+message JourneyActiveSales {
+  uint32 accounts = 1;
+  uint32 payers = 2;
+  // Omitted if a payment used another currency.
+  optional int64 gross_eur_cents = 3;
+}
+
+message GetJourneyFunnelResponse {
+  google.protobuf.Timestamp since = 1;
+  google.protobuf.Timestamp until = 2;
+  repeated JourneyStep steps = 3;
+  // Distinct journeys with a matching prompt. A later linked return can be on another account.
+  uint32 prompted = 4;
+  uint32 returned = 5;
+  // Prompts with no return yet and less than 30 minutes observed.
+  uint32 pending = 6;
+  // Absent when a browser filter cannot be applied to shop records.
+  JourneySales sales = 7;
+  bool capped = 8;
+  // Earliest report received in this window before any filters. Absent for no observations.
+  google.protobuf.Timestamp first_report = 9;
+}

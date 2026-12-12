@@ -208,8 +208,31 @@
 .flag-card-picture {
     display: block;
     height: 50%;
+    max-width: 90%;
+    object-fit: contain;
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-xs);
+}
+
+/* A sea pin has no playable tile under it. Present the actual flag beside the globe instead of a blue crop. */
+.flag-card-map--sea {
+    justify-content: flex-end;
+}
+
+.flag-card-map--sea .flag-card-shot {
+    position: static;
+    transform: none;
+    height: 100%;
+    width: auto;
+}
+
+.flag-card-map--sea .flag-card-picture {
+    position: absolute;
+    inset-inline-start: 7%;
+    max-width: 50%;
+    max-height: 65%;
+    height: auto;
+    box-shadow: var(--drop-s);
 }
 
 .flag-card-text {
@@ -265,6 +288,93 @@
     font-size: var(--text-m);
     color: var(--text-soft);
     text-align: start;
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    .shop-modal .modal-header {
+        margin-bottom: var(--space-2);
+    }
+
+    .shop-modal .flag-card:has(.flag-card-map) {
+        display: grid;
+        grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .shop-modal .flag-card-map {
+        aspect-ratio: 1.25;
+        max-height: 110px;
+        width: 100%;
+    }
+
+    .shop-modal .flag-card-map--sea .flag-card-picture {
+        inset-inline-start: 4%;
+        bottom: 8%;
+    }
+
+    .shop-modal .flag-card-text {
+        padding: 0;
+    }
+
+    .shop-modal .flag-card-capital {
+        font-size: var(--text-xs);
+    }
+
+    .shop-modal .flag-status .shop-move {
+        padding: var(--space-2);
+        gap: var(--space-2);
+        margin-block: 0;
+    }
+
+    .shop-modal .flag-status .shop-move-tiles {
+        width: 28px;
+    }
+
+    .shop-modal .modal-footer:has(.flag-review-actions:empty) {
+        display: none;
+    }
+
+    .flag-review-actions .button {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+}
+
+@media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
+    .modal:has(.shop-modal) {
+        padding-block: var(--space-1);
+    }
+
+    .modal-content.shop-modal {
+        padding: var(--space-2) var(--space-4);
+    }
+
+    .shop-modal .modal-header {
+        margin-bottom: var(--space-1);
+    }
+
+    .shop-modal .scroll-area::after {
+        height: var(--space-4);
+    }
+
+    .shop-modal .modal-footer {
+        margin-top: var(--space-2);
+    }
+
+    .shop-modal .flag-card:has(.flag-card-map) {
+        grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+        padding-block: var(--space-1);
+    }
+
+    .shop-modal .flag-card-map {
+        max-height: 70px;
+    }
+
+    .shop-modal .flag-status {
+        gap: var(--space-1);
+    }
 }
 
 .flag-status-line strong {

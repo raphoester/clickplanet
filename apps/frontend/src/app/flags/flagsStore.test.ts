@@ -109,6 +109,16 @@ describe("the flags store", () => {
         expect(flagCatalog().playable(BAVARIA.code)).toBe(true)
     })
 
+    it("checks a credit against the fresh expiry, never the older read already in flight", async () => {
+        const lister = listOnHold()
+        useFlags.getState().serve(lister)
+        const fresh = useFlags.getState().refresh()
+        await lister.answer([SAVOY])
+        expect(lister.listFlags.mock.calls).toEqual([[false], [true]])
+        await lister.answer([{...SAVOY, closed: false, sold: {picture: PICTURE, endsAt: 10}}])
+        expect((await fresh)?.soldOf(SAVOY.code)?.endsAt).toBe(10)
+    })
+
     it("keeps the flags it knows when a read fails, and reads on the next change", async () => {
         const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
         const lister = listOnHold()

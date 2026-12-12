@@ -58,7 +58,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → missions` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
-| `gamemaster → planet` | call (sync Connect) | `InternalService/CloseArena`, `InternalService/GetLedgerTotals`, `InternalService/GetMapHistory`, `InternalService/GetRuleSet`, `InternalService/GetRuleSetNames`, `InternalService/MoveArenaEnd`, `InternalService/OpenArena`, `InternalService/PlayRuleSet`, `InternalService/ResetMap` |
+| `gamemaster → planet` | call (sync Connect) | `InternalService/CloseArena`, `InternalService/GetLedgerTotals`, `InternalService/GetMapHistory`, `InternalService/GetMoveOffer`, `InternalService/GetRuleSet`, `InternalService/GetRuleSetNames`, `InternalService/MoveArenaEnd`, `InternalService/MoveTiles`, `InternalService/OpenArena`, `InternalService/PlayRuleSet`, `InternalService/ResetMap` |
 | `gamemaster → planet` | event (Redis Streams) | `ArenaFinished` |
 | `gamemaster → quizzes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → scoring` | call (sync Connect) | `InternalService/CloseBook`, `InternalService/CloseRound`, `InternalService/OpenBook`, `InternalService/OpenRound` |
@@ -102,7 +102,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `scoring → planet` | call (sync Connect) | `InternalService/GetTerritories` |
 | `scoring → planet` | event (Redis Streams) | `TilesTaken` |
 | `scoring → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten`, `PlayerLeaving`, `PlayerReturned` |
-| `shop → flags` | call (sync Connect) | `InternalService/GetPayable`, `InternalService/GrantTime`, `InternalService/TakeBackTime` |
+| `shop → flags` | call (sync Connect) | `InternalService/GetPayable`, `InternalService/GrantTime`, `InternalService/TakeBackTime`, `InternalService/UseCredit` |
 | `shop → flags` | event (Redis Streams) | `SubmissionRejected` |
 | `support → player` | call (sync Connect) | `InternalService/GetEmail`, `InternalService/GetPlayers` |
 | `support → player` | event (Redis Streams) | `PlayerForgotten` |

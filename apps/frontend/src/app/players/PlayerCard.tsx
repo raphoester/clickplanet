@@ -4,6 +4,8 @@ import {PlayerTitle} from "../../backends/progression.ts"
 import {PlayerReporter} from "../../backends/support.ts"
 import {useBadge, useBadges} from "../badges/badgesStore.ts"
 import {authorStyle} from "../chat/authorStyle.ts"
+import {refreshWornIdentity} from "../cosmetics/useWornIdentity.ts"
+import WornLook from "../cosmetics/WornLook.tsx"
 import AdminCrown from "../components/AdminCrown.tsx"
 import Bubble, {BUBBLE_MS} from "@clickplanet/ui/Bubble.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
@@ -29,13 +31,14 @@ const NAME_MAX_LENGTH = 24
 
 export type PlayerCardProps = {
     player: PlayerLine
+    entry?: "tag" | "profile"
     backend: PlayerInfoBackend
     // With it the card offers to report the player.
     reporter?: PlayerReporter
     onClose: () => void
 }
 
-export default function PlayerCard({player, backend, reporter, onClose}: PlayerCardProps) {
+export default function PlayerCard({player, entry, backend, reporter, onClose}: PlayerCardProps) {
     const [reporting, setReporting] = useState(false)
     const state = usePlayerInfo(backend, player)
     const badge = useBadge(player.accountId)
@@ -47,12 +50,15 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
     const info = state.kind === "ready" ? state.info : undefined
     const title = <span className="player-card-title" style={authorStyle({...player, color})}>
         {info?.level && <LevelChip level={info.level.level}/>}
-        {truncate(player.name, NAME_MAX_LENGTH)}
+        <bdi>{truncate(player.name, NAME_MAX_LENGTH)}</bdi>
         {admin && <AdminCrown size={20}/>}
         {info?.titles.some((held) => held.id === OG) && <OgStamp/>}
     </span>
     // The card reads the player afresh, and its badge with it, so the title worn agrees with the titles held.
-    useEffect(() => useBadges.getState().expire(player.accountId), [player.accountId])
+    useEffect(() => {
+        useBadges.getState().expire(player.accountId)
+        if (player.accountId && !player.guest) refreshWornIdentity(player.accountId)
+    }, [player.accountId, player.guest])
     const worn = info && badge?.wornTitle
     const frame = worn ? ` title-frame-${metalOf(worn)}` : ""
 
@@ -78,6 +84,9 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
             {online ? <Online/> : info && <LastActive info={info}/>}
         </div>
         {info && <PastNames names={info.pastNames}/>}
+        {player.accountId && !player.guest && !info?.guest && state.kind !== "missing" &&
+            <WornLook accountId={player.accountId} countryId={player.countryCode}
+                      name={player.name} color={color} entry={entry} onClose={onClose}/>}
 
         {state.kind === "loading" && <p className="player-card-note" role="status">{t("common.loading")}</p>}
         {state.kind === "missing" && <p className="player-card-note">{t("player.gone")}</p>}

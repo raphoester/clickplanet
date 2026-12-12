@@ -2,6 +2,7 @@ import {create} from "zustand"
 import type {Pin} from "../../domain/flags.ts"
 import type {MailOpens} from "../../domain/mailLink.ts"
 import {flagRowsOf, renamable, Submission} from "../../domain/flagSubmissions.ts"
+import type {ShopEntry} from "../shop/journey.ts"
 import {useDismissedFlagRows} from "./dismissedFlagRows.ts"
 import {useFlags} from "./flagsStore.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
@@ -42,20 +43,21 @@ type Door = "hub" | "make" | {submission: string}
 const EMPTY: Draft = {name: ""}
 
 type FlagFormStore = {
+    entry?: ShopEntry
     shown: boolean
     step: Step
     aiming: boolean
     draft: Draft
     // A new flag: the picker's row, and the picker's search that found no country, as typed.
-    open: (typed?: string) => void
+    open: (typed?: string, entry?: ShopEntry) => void
     // The shop's door: the account's flags, or a new one when it has none.
-    openShop: () => void
+    openShop: (entry?: ShopEntry) => void
     // A mail's link: that flag's pay page, or the account's flags. A flag the account did not send opens its own.
     openMail: (opens: MailOpens) => void
     // From the account's flags: a new flag, beside the ones that wait.
     addNew: () => void
     // The pay page of a flag: its holder's Add time, or a claim.
-    payFor: (flag: string, fromHub?: boolean) => void
+    payFor: (flag: string, fromHub?: boolean, entry?: ShopEntry) => void
     // Back to the account's flags.
     toHub: () => void
     // The door's step, once the submissions are read.
@@ -66,7 +68,7 @@ type FlagFormStore = {
     pinned: (pinned: PinnedPlace) => void
     putAway: () => void
     // Step 2 for a flag: the one Next sent, reviewed while it is paid for, or the one a change found reviewed already.
-    showPaywall: (submission: Submission, typed?: Draft) => void
+    showPaywall: (submission: Submission, typed?: Draft, entry?: ShopEntry) => void
     // Back to the flag sent: a change of the one that waits, or after a rejection or once another flag took its name a
     // new one, with what was typed.
     back: (submission: Submission) => void
@@ -98,13 +100,15 @@ export const useFlagForm = create<FlagFormStore>()((set) => ({
     step: {kind: "door", to: "make"},
     aiming: false,
     draft: EMPTY,
-    open: (typed = "") => set({shown: true, aiming: false, ...landed("make", typed.trim())}),
-    openShop: () => set({shown: true, aiming: false, ...landed("hub", "")}),
+    open: (typed = "", entry) => set({shown: true, entry, aiming: false, ...landed("make", typed.trim())}),
+    openShop: (entry) => set({shown: true, entry, aiming: false, ...landed("hub", "")}),
     openMail: (opens) => set({
-        shown: true, aiming: false, ...landed(opens.kind === "flags" ? "hub" : {submission: opens.id}, ""),
+        shown: true, entry: "mail", aiming: false, ...landed(opens.kind === "flags" ? "hub" : {submission: opens.id}, ""),
     }),
     addNew: () => set({shown: true, aiming: false, step: {kind: "make"}, draft: EMPTY}),
-    payFor: (flag, fromHub = false) => set({shown: true, aiming: false, step: {kind: "flag", flag, fromHub}, draft: EMPTY}),
+    payFor: (flag, fromHub = false, entry) => set((state) => ({
+        shown: true, entry: entry ?? state.entry, aiming: false, step: {kind: "flag", flag, fromHub}, draft: EMPTY,
+    })),
     toHub: () => set({shown: true, aiming: false, step: {kind: "hub"}, draft: EMPTY}),
     land: () => set(({step, draft}) => step.kind === "door" ? landed(step.to, draft.name) : {}),
     compose: (draft = EMPTY) => set({shown: true, step: {kind: "make"}, aiming: false, draft}),
@@ -112,8 +116,8 @@ export const useFlagForm = create<FlagFormStore>()((set) => ({
     aim: () => set(({shown}) => shown ? {aiming: true} : {}),
     pinned: (pinned) => set(({draft, aiming}) => aiming ? {aiming: false, draft: {...draft, pinned}} : {}),
     putAway: () => set({aiming: false}),
-    showPaywall: (submission, typed) => set(({draft}) => ({
-        shown: true,
+    showPaywall: (submission, typed, entry) => set(({draft, entry: prior}) => ({
+        shown: true, entry: entry ?? prior,
         step: {kind: "pay", submission, typed},
         aiming: false,
         draft: {...draft, replaces: undefined},
@@ -122,5 +126,5 @@ export const useFlagForm = create<FlagFormStore>()((set) => ({
         const again = {...againOf(submission, draft), taken: renamable(submission) ? submission.name : undefined}
         return {step: {kind: "make"}, draft: submission.state === "waiting" ? {...again, replaces: submission.id} : again}
     }),
-    close: () => set({shown: false, step: {kind: "door", to: "make"}, aiming: false, draft: EMPTY}),
+    close: () => set({shown: false, entry: undefined, step: {kind: "door", to: "make"}, aiming: false, draft: EMPTY}),
 }))

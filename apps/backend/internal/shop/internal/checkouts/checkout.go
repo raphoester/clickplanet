@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 )
 
 var ErrInvalidCheckout = errors.New("not a Checkout Session of Stripe's")
@@ -37,14 +38,13 @@ type Page struct {
 
 // Checkout is a page opened for a target, tagged with where its buyer came from.
 type Checkout struct {
+	id       orders.CheckoutID
+	buyer    orders.AccountID
+	plan     plans.Plan
 	session  SessionID
 	target   orders.Target
 	source   orders.Source
 	openedAt time.Time
-}
-
-func Opened(page Page, target orders.Target, source orders.Source, at time.Time) Checkout {
-	return Checkout{session: page.Session, target: target, source: source, openedAt: at}
 }
 
 // Stripe closes a Checkout Session's page after a day.
@@ -56,10 +56,13 @@ func (c Checkout) Expirable(now time.Time) (SessionID, bool) {
 }
 
 func (c Checkout) TakeSnapshot() Snapshot {
-	return Snapshot{Session: c.session, Target: c.target, Source: c.source, OpenedAt: c.openedAt}
+	return Snapshot{ID: c.id, Buyer: c.buyer, Plan: c.plan, Session: c.session, Target: c.target, Source: c.source, OpenedAt: c.openedAt}
 }
 
 type Snapshot struct {
+	ID      orders.CheckoutID
+	Buyer   orders.AccountID
+	Plan    plans.Plan
 	Session SessionID
 	Target  orders.Target
 	// None for a page the buyer opened with no source.
@@ -74,5 +77,37 @@ func (s Snapshot) Restore() (Checkout, error) {
 	if _, err := orders.ParseSource(s.Source.String()); err != nil {
 		return Checkout{}, fmt.Errorf("the checkout %s: %w", s.Session, err)
 	}
-	return Checkout{session: s.Session, target: s.Target, source: s.Source, openedAt: s.OpenedAt}, nil
+	return Checkout{id: s.ID, buyer: s.Buyer, plan: s.Plan, session: s.Session, target: s.Target, source: s.Source, openedAt: s.OpenedAt}, nil
+}
+
+// Attempt precedes Stripe's answer. The original price and coupon must be replayed with the same checkout id.
+type Attempt struct {
+	Order   orders.Order
+	Price   plans.PriceID
+	Coupon  plans.CouponID
+	Session SessionID
+	// A payment is already recorded but delivery, a refund, or the subscription's state is outstanding.
+	Processing bool
+}
+
+func Reserved(order orders.Order, offer plans.Offer) Attempt {
+	a := Attempt{Order: order, Price: offer.Price.ID}
+	if len(offer.Coupons) > 0 {
+		a.Coupon = offer.Coupons[0]
+	}
+	return a
+}
+
+func (a Attempt) Offer() plans.Offer {
+	offer := plans.Offer{Price: plans.Price{Plan: a.Order.TakeSnapshot().Plan, ID: a.Price}, Coupons: []plans.CouponID{}}
+	if a.Coupon != "" {
+		offer.Coupons = append(offer.Coupons, a.Coupon)
+	}
+	return offer
+}
+
+// Live is what Stripe just confirmed. A completed page, including a delayed payment, is neither open nor expired.
+type Live struct {
+	URL     string
+	Expired bool
 }

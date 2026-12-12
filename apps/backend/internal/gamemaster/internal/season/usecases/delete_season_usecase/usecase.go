@@ -3,12 +3,14 @@ package delete_season_usecase
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/season"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Seasons interface {
+	sync.Locker
 	Calendar(ctx context.Context) (season.Calendar, error)
 	Delete(ctx context.Context, number season.Number) error
 }
@@ -24,6 +26,9 @@ type UseCase struct {
 }
 
 func (u *UseCase) Execute(ctx context.Context, number season.Number) error {
+	u.seasons.Lock()
+	defer u.seasons.Unlock()
+
 	calendar, err := u.seasons.Calendar(ctx)
 	if err != nil {
 		return fmt.Errorf("could not read the seasons: %w", err)

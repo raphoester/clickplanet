@@ -2863,3 +2863,83 @@ a.button {
 .sold-close .field {
     justify-self: stretch;
 }
+
+.commerce-picker, .commerce-cost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+}
+
+.commerce-cost .field {
+    flex: 1 1 12em;
+    min-width: 0;
+}
+
+.commerce-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr));
+    gap: 10px;
+    margin: 0;
+}
+
+.commerce-figures dt {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.commerce-figures dd {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.commerce-gap { color: var(--bug); }
+.commerce-covered { color: var(--idea); }
+
+.commerce .stats > div {
+    flex-wrap: wrap;
+}
+
+.commerce-warning {
+    color: var(--warn);
+    margin: 0;
+    font-size: 14px;
+}
+
+.commerce-notes summary {
+    color: var(--accent);
+    cursor: pointer;
+    width: fit-content;
+}
+
+.commerce-notes p {
+    margin-top: 8px;
+}
+
+.commerce .field select {
+    min-width: 0;
+    width: 100%;
+}
+
+@media (max-width: 480px) {
+    .commerce .panel {
+        padding: 12px;
+    }
+
+    .commerce-figures {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .commerce-figures > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .commerce .field select {
+        padding-inline: 4px;
+    }
+}

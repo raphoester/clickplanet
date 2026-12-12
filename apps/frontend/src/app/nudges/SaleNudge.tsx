@@ -1,4 +1,4 @@
-import {CSSProperties, useEffect, useId, useRef} from "react"
+import {CSSProperties, useEffect, useId} from "react"
 import {createPortal} from "react-dom"
 import {Sale, salePriceOf, saleRuns} from "../../domain/shop.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
@@ -10,6 +10,7 @@ import {useNow} from "../season/useNow.ts"
 import Money from "../shop/Money.tsx"
 import {planName, saleLeftOf, savingLine} from "../shop/prices.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import "../shop/Shop.css"
 import "../titles/TitleUnlocked.css"
 import "./SaleNudge.css"
@@ -23,11 +24,11 @@ export type SaleNudgeProps = {
 
 // The shop's sale, full screen: its cut on a gold tag, the three plans at their sale price, and the time it has left.
 export default function SaleNudge({sale, onOpen, onClose}: SaleNudgeProps) {
-    const dialog = useRef<HTMLDivElement>(null)
     const headId = useId()
     const plans = useShop((store) => store.plans)
     const now = useNow()
     const runs = saleRuns(sale, now)
+    const dialog = useShopDisplay<HTMLDivElement>("exposure", {entry: "flag", product: "flag", promo: true}, runs)
 
     useModalDialog(dialog, onClose)
 

@@ -10,9 +10,10 @@ import (
 )
 
 type Store struct {
-	mu       sync.Mutex
-	seasons  map[season.Number]season.Snapshot
-	failWith error
+	sync.Mutex // Serializes edits separately from individual store operations.
+	mu         sync.Mutex
+	seasons    map[season.Number]season.Snapshot
+	failWith   error
 }
 
 var _ season.Store = (*Store)(nil)

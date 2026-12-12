@@ -455,3 +455,19 @@ func TestAStreamHearsTheMinesOfTheFlagItsCallerPlaysFor(t *testing.T) {
 	assert.Equal(t, "fr", <-attended.flags)
 	assert.Equal(t, []listen_for_events_usecase.Event{{Heartbeat: true, Version: opening, Board: "earth-1"}, {MineLaid: laid}}, sink.seen())
 }
+
+func TestOneMoveSendsContiguousTileVersions(t *testing.T) {
+	updates := make(chan clicks.Change, 1)
+	moved := []clicks.TileUpdate{{Tile: 10, Value: "fr", Previous: "de", Shields: 1}, {Tile: 11, Value: "fr", Previous: "it"}}
+	updates <- clicks.Change{Version: clicks.MapVersion{Epoch: opening.Epoch, Seq: 43}, Updates: moved}
+	close(updates)
+	sink := &recorder{fed: make(chan struct{}, 3), stopped: t.Context().Done()}
+	usecase := listen_for_events_usecase.New(stubSubscriber{updates: updates}, earth1{}, time.Hour, silentNotices{}, playsFor(""), quietRules{}, facts.NewLog(cptime.NewFixedClock(at)))
+	err := usecase.Execute(t.Context(), sink)
+	require.NoError(t, err)
+	require.Equal(t, []listen_for_events_usecase.Event{
+		{Heartbeat: true, Version: opening, Board: "earth-1"},
+		{Version: clicks.MapVersion{Epoch: opening.Epoch, Seq: 42}, Update: &moved[0]},
+		{Version: clicks.MapVersion{Epoch: opening.Epoch, Seq: 43}, Update: &moved[1]},
+	}, sink.seen())
+}

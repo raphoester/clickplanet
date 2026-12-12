@@ -42,6 +42,7 @@ func New(
 		capitals:      capitals,
 		transactioner: transactioner,
 		placements:    placements,
+		playing:       make(map[string]int),
 		stage:         clicks.Stage{Map: clicks.World},
 		fuse:          make(chan struct{}, 1),
 		knocked:       make(chan struct{}, 1),
@@ -57,6 +58,9 @@ func New(
 }
 
 type Storage struct {
+	// ObserveRecolorLock receives the exclusive hold time in seconds, after release.
+	ObserveRecolorLock func(float64)
+
 	clock         cptime.Clock
 	config        Config
 	logger        *slog.Logger
@@ -68,6 +72,9 @@ type Storage struct {
 
 	// Under mu: the shields placed since the last flush, confirmed by the flush that saves their tiles.
 	placed []clicks.PlacementID
+
+	// Only one speculative repaint may be writing tile rows. Ordinary play never takes it.
+	moving sync.Mutex
 
 	// Held across every epoch change and read-held by a write and its record (During).
 	// Taken before flushing and mu.
@@ -82,6 +89,7 @@ type Storage struct {
 	// Guards the stage in play, the board, the landmasses, the provinces and the version, which change together, and the
 	// feed's order. The stage changes under staging too.
 	mu         sync.RWMutex
+	playing    map[string]int
 	stage      clicks.Stage
 	board      *board
 	landmasses *landmasses

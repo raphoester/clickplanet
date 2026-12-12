@@ -1,4 +1,4 @@
-import {useEffect} from "react"
+import {useEffect, useRef} from "react"
 import {FlagSubmitter} from "../../backends/flags.ts"
 import {Shop} from "../../backends/shop.ts"
 import {t} from "../../i18n/page.ts"
@@ -8,7 +8,9 @@ import {useAccount} from "../account/useAccount.ts"
 import Modal from "../components/Modal.tsx"
 import {CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
+import {trackShop} from "../shop/journey.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 import FlagHub from "./FlagHub.tsx"
 import FlagPaywall from "./FlagPaywall.tsx"
@@ -41,6 +43,21 @@ export default function FlagSubmissionPlace({account: store, submitter, shooter,
     const close = useFlagForm((form) => form.close)
     const read = useFlagSubmissions((store) => store.read)
     const account = useAccount(store)
+    const entry = useFlagForm((form) => form.entry)
+    const linked = account.kind === "ready" && account.me.linked.length > 0
+    const gate = shown && !aiming && account.kind === "ready" && !linked
+    const prompt = useShopDisplay<HTMLDivElement>("auth_required", {entry, product: "flag"}, gate)
+    const prompted = useRef(false)
+
+    // Email sign-in completes in place. A full provider round trip resumes through the shop intent instead.
+    useEffect(() => {
+        if (!shown) prompted.current = false
+        else if (gate) prompted.current = true
+        else if (linked && prompted.current) {
+            prompted.current = false
+            trackShop("auth_return", {entry, product: "flag"})
+        }
+    }, [shown, gate, linked, entry])
 
     useEffect(() => {
         if (!shown) return
@@ -58,7 +75,7 @@ export default function FlagSubmissionPlace({account: store, submitter, shooter,
 
     if (account.me.linked.length === 0) {
         return <Modal title={t("flagSubmission.add")} onClose={close}>
-            <div className="account-panel flag-sign-in" aria-busy={account.busy !== undefined}>
+            <div ref={prompt} className="account-panel flag-sign-in" aria-busy={account.busy !== undefined}>
                 <FlagPitch/>
                 <p className="account-text">{t("flagSubmission.signIn")}</p>
                 <SignInButtons state={account} store={store}/>

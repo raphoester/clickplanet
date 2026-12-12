@@ -1,6 +1,11 @@
 package clicks
 
-import "github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+import (
+	"context"
+	"errors"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+)
 
 type TileUpdate struct {
 	Tile     uint32
@@ -55,6 +60,7 @@ type Enclosure struct {
 }
 
 type Change struct {
+	Updates       []TileUpdate
 	Version       MapVersion
 	Update        *TileUpdate
 	Blast         *Blast
@@ -112,3 +118,9 @@ type Recolored struct {
 	Previous string
 	Shields  int
 }
+
+var ErrWorldBusy = errors.New("the world is busy")
+
+// CommitRecolor opens one transaction. Calling save stages the tile rows, then
+// locks and validates the live map until the transaction's outcome is known.
+type CommitRecolor func(ctx context.Context, on Stage, tiles []Recolored, save func(context.Context) error) error

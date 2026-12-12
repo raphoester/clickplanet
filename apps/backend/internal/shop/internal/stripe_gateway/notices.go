@@ -9,6 +9,7 @@ import (
 	"github.com/stripe/stripe-go/v87"
 	"github.com/stripe/stripe-go/v87/webhook"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
@@ -46,6 +47,9 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 		return notices.Notice{}, err //nolint:wrapcheck // the parse names it.
 	}
 	notice := notices.Notice{Event: id, At: time.Unix(event.Created, 0).UTC()}
+	if matched, err := cosmeticNotice(&notice, event); matched || err != nil {
+		return notice, err
+	}
 	read, ok := readOf(event.Type)
 	if !ok {
 		return ignored(notice, "not an event the shop acts on: "+string(event.Type)), nil
@@ -55,6 +59,17 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 			return ignored(notice, "not the shop's: "+string(event.Type)), nil
 		}
 		return notices.Notice{}, fmt.Errorf("%w: %s %s: %w", notices.ErrInvalidNote, event.Type, event.ID, err)
+	}
+	if notice.Kind == notices.Paid {
+		// The SDK's bool also reads missing fields as false. Only classify an explicit
+		// mode from the signed event, never an id prefix or a current configuration.
+		var envelope struct {
+			LiveMode *bool `json:"livemode"`
+		}
+		if err := json.Unmarshal(payload, &envelope); err != nil {
+			return notices.Notice{}, fmt.Errorf("%w: payment mode: %w", notices.ErrInvalidNote, err)
+		}
+		notice.Payment.LiveMode = envelope.LiveMode
 	}
 	return notice, nil
 }
@@ -71,6 +86,10 @@ func readOf(kind stripe.EventType) (read, bool) {
 	switch kind {
 	case stripe.EventTypeCheckoutSessionCompleted, stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded:
 		return session, true
+	case stripe.EventTypeCheckoutSessionAsyncPaymentFailed:
+		return ended(notices.Failed), true
+	case stripe.EventTypeCheckoutSessionExpired:
+		return ended(notices.Expired), true
 	case stripe.EventTypeInvoicePaid:
 		return invoice, true
 	case stripe.EventTypeChargeRefunded:
@@ -118,9 +137,61 @@ func session(notice *notices.Notice, raw json.RawMessage) error {
 	}
 	notice.Kind, notice.Payment = notices.Paid, payments.Charged{
 		ID: id, Order: order, Intent: intent, Amount: session.AmountTotal, Currency: string(session.Currency),
-		At: notice.At, Source: orders.SourceOf(session.Metadata),
+		At: notice.At, Source: orders.SourceOf(session.Metadata), Checkout: orders.CheckoutOf(session.Metadata),
 	}
 	return nil
+}
+
+func ended(kind notices.Kind) read {
+	return func(notice *notices.Notice, raw json.RawMessage) error {
+		var session stripe.CheckoutSession
+		if err := json.Unmarshal(raw, &session); err != nil {
+			return fmt.Errorf("failed to read the session: %w", err)
+		}
+		id := orders.CheckoutOf(session.Metadata)
+		if id == "" {
+			return orders.ErrNotOurs
+		}
+		order, err := orders.FromMetadata(session.Metadata)
+		if err != nil {
+			return err //nolint:wrapcheck // the order names it.
+		}
+		sessionID, err := checkouts.ParseSessionID(session.ID)
+		if err != nil {
+			return err //nolint:wrapcheck // the parse names it.
+		}
+		if (session.ClientReferenceID != "" && session.ClientReferenceID != order.Buyer.String()) || !confirmsOutcome(kind, &session, raw) {
+			*notice = ignored(*notice, "the session does not confirm the checkout outcome")
+			return nil
+		}
+		notice.Kind, notice.Session, notice.Checkout = kind, sessionID, id
+		return nil
+	}
+}
+
+func confirmsOutcome(kind notices.Kind, s *stripe.CheckoutSession, raw json.RawMessage) bool {
+	if !unpaid(s) {
+		return false
+	}
+	if kind == notices.Expired {
+		return s.Status == stripe.CheckoutSessionStatusExpired && noPaymentInFlight(s.PaymentIntent)
+	}
+	if s.Status != stripe.CheckoutSessionStatusComplete {
+		return false
+	}
+	if noPaymentInFlight(s.PaymentIntent) {
+		return true
+	}
+	// A signed async_payment_failed normally carries just the intent id. The event confirms failure
+	// in that case. If the intent is expanded its state must agree.
+	var ref struct {
+		Intent string `json:"payment_intent"`
+	}
+	if err := json.Unmarshal(raw, &ref); err != nil {
+		return false
+	}
+	_, err := payments.ParseIntentID(ref.Intent)
+	return err == nil
 }
 
 // A month or a year paid: its first invoice, and each renewal.
@@ -150,9 +221,16 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	notice.Kind, notice.Invoice, notice.Payment = notices.Paid, true, payments.Charged{
 		ID: id, Order: order, Amount: invoice.AmountPaid, Currency: string(invoice.Currency), At: notice.At,
 	}
+	if t := invoice.StatusTransitions; t != nil && t.PaidAt > 0 {
+		notice.Payment.InvoicePaidAt = time.Unix(t.PaidAt, 0).UTC()
+	}
 	// The first invoice pays the page the buyer opened; a renewal pays for none, so the funnel counts a page once.
 	if invoice.BillingReason == stripe.InvoiceBillingReasonSubscriptionCreate {
 		notice.Payment.Source = orders.SourceOf(invoice.Parent.SubscriptionDetails.Metadata)
+		notice.Payment.Checkout = orders.CheckoutOf(invoice.Parent.SubscriptionDetails.Metadata)
+		if sub := invoice.Parent.SubscriptionDetails.Subscription; sub != nil && notice.Payment.Checkout != "" {
+			notice.Payment.Subscription = renewals.SubscriptionID(sub.ID)
+		}
 	}
 	return nil
 }
@@ -210,6 +288,12 @@ func subscription(deleted bool) read {
 		id, err := renewals.ParseSubscriptionID(subscription.ID)
 		if err != nil {
 			return err //nolint:wrapcheck // the parse names it.
+		}
+		// Its first invoice can arrive before the subscription turns active. An incomplete subscription cannot
+		// release that checkout, even if this notice arrives after the active one.
+		if !deleted && subscription.Status == stripe.SubscriptionStatusIncomplete && orders.CheckoutOf(subscription.Metadata) != "" {
+			*notice = ignored(*notice, "the first payment is still pending")
+			return nil
 		}
 		var periodEnd int64
 		if subscription.Items != nil {

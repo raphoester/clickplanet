@@ -18,9 +18,16 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/postgres_checkout_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/usecases/check_expiry_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/postgres_inputs"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/usecases/save_inputs_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics/postgres_cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/journeys/postgres_journey_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/postgres_inbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/usecases/receive_notice_usecase"
@@ -45,13 +52,21 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_payables"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler/report_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_journey_funnel_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_journey_funnel_handler/journey_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler/checkout_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_sale_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_source_funnel_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_source_funnel_handler/funnel_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler/renewals_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_plans_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/save_commerce_inputs_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/stop_renewal_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/use_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripecontroller/receive_notice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/refused_subscriber"
@@ -80,6 +95,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 // Stripe's API, in the shop's words.
 type gateway interface {
+	cosmetics.Gateway
 	create_checkout_usecase.Pages
 	stop_renewal_usecase.Subscriptions
 	pay_usecase.Intents
@@ -91,6 +107,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	catalog, err := config.Stripe.catalog()
 	if err != nil {
 		return fmt.Errorf("shop.stripe: %w", err)
+	}
+	decorationCatalog, err := config.cosmeticCatalog()
+	if err != nil {
+		return fmt.Errorf("shop.cosmetics: %w", err)
 	}
 	var stripeAPI gateway = stripe_gateway.Off{}
 	if config.Stripe.on() {
@@ -156,19 +176,38 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe to shop.v1.PaymentRefused: %w", err)
 	}
+	sales := cosmetics.New(clock, decorationCatalog, postgres_cosmetics.New(db), stripeAPI)
+	reports := postgres_journey_store.New(db, clock, props.Logger)
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, rejected, granted,
-		takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger))))
+	runners := []cpbootstrap.Runner{reports, cpredis.CloseAfter(streams, props.Logger, rejected, granted,
+		takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger))}
+	if config.Stripe.acceptsCosmetics() {
+		runners = append(runners, cosmetics.Recovery{Sales: sales, Logger: props.Logger})
+	}
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
 
+	if err := mountCosmetics(props, clock, db, decorationCatalog, sales); err != nil {
+		return fmt.Errorf("failed to mount shop.v1.CosmeticService: %w", err)
+	}
+	if err := mountJourneys(props, clock, config.Sells(), reports); err != nil {
+		return err
+	}
 	plansListed := list_plans_handler.New(catalog, clock)
+	checkout := create_checkout_usecase.New(clock, catalog, rpc_payables.New(flags),
+		create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI)
+	receipts := checkout_query.NewPostgresQuery(db)
+	if config.Stripe.on() {
+		probes := cpratelimit.New("shop-checkout-expiry", cpratelimit.Config{Burst: 1, PerSecond: 1.0 / 15}, clock)
+		props.Runners.Add(probes)
+		receipts = receipts.WithExpiryCheck(check_expiry_usecase.New(clock, stripeAPI, opened), probes)
+	}
 	if err := props.RPC.Mount(
 		func(options ...connect.HandlerOption) (string, http.Handler) {
 			return shopv1connect.NewShopServiceHandler(shopv1controller.ShopService{
-				ListPlansHandler: plansListed,
-				CreateCheckoutHandler: create_checkout_handler.New(create_checkout_usecase.New(
-					clock, catalog, rpc_payables.New(flags),
-					create_checkout_usecase.Stores{Renewals: renewed, Checkouts: opened}, stripeAPI,
-				)),
+				ListPlansHandler:      plansListed,
+				CreateCheckoutHandler: create_checkout_handler.New(checkout),
+				UseCreditHandler:      use_credit_handler.New(checkout),
+				GetMyCheckoutHandler:  get_my_checkout_handler.New(receipts),
 				ListMyRenewalsHandler: list_my_renewals_handler.New(renewals_query.NewPostgresQuery(db)),
 				StopRenewalHandler:    stop_renewal_handler.New(stop_renewal_usecase.New(clock, renewed, stripeAPI)),
 			}, options...)
@@ -186,14 +225,32 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to mount shop.v1.InternalService: %w", err)
 	}
 
+	commerceLimiter := cpratelimit.New("commerce-limiter", cpratelimit.Config{Burst: 8, PerSecond: 1}, clock)
+	props.Runners.Add(commerceLimiter)
+	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return shopv1connect.NewAdminServiceHandler(shopv1controller.AdminService{
+			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db), clock),
+			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock)),
+			SaveCommerceInputsHandler: save_commerce_inputs_handler.New(save_inputs_usecase.New(postgres_inputs.New(db), clock)),
+		}, append(options, connect.WithReadMaxBytes(16<<10))...)
+	}, shopv1controller.NewOperatorInterceptor(), shopv1controller.NewAdminRateLimitInterceptor(commerceLimiter)); err != nil {
+		return fmt.Errorf("failed to mount shop.v1.AdminService: %w", err)
+	}
+
 	// No secret, no notice: a request nobody can sign is never served.
 	if config.Stripe.on() {
 		inbox := postgres_inbox.New(db)
-		receive := log_receive_notice.New(receive_notice_usecase.New(
+		planNotices := receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, stripeAPI, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
 			hear_renewal_usecase.New(db, inbox, renewed),
-		), props.Logger)
+			inbox,
+		)
+		var receiver log_receive_notice.Executor = planNotices
+		if config.Stripe.acceptsCosmetics() {
+			receiver = receive_notice_usecase.WithCosmetics{Sales: sales, Plans: planNotices}
+		}
+		receive := log_receive_notice.New(receiver, props.Logger)
 		if err := props.AdminHTTP.Handle("POST "+receive_notice_handler.Path, receive_notice_handler.New(
 			stripe_gateway.NewReader(config.Stripe.WebhookSecret), receive, maxNoticeBytes,
 		)); err != nil {
@@ -209,8 +266,9 @@ type Config struct {
 	// What the shop sold, and the outbox of what it tells of its payments.
 	Database cppg.Config
 	// Where it tells of its payments and hears them, and hears the flags rejected.
-	Redis  cpredis.Config
-	Stripe StripeConfig
+	Redis     cpredis.Config
+	Stripe    StripeConfig
+	Cosmetics CosmeticsConfig
 }
 
 // The shop is off with no key or no webhook secret: no plan is on sale and no Stripe event is read.
@@ -220,7 +278,7 @@ type StripeConfig struct {
 	SecretKey string
 	// The webhook endpoint's signing secret (whsec_).
 	WebhookSecret string
-	// The game's page Stripe sends the buyer back to, with ?shop=paid or ?shop=cancelled.
+	// The game's page Stripe sends the buyer back to, with a navigation hint and the checkout reference.
 	ReturnURL string
 	Plans     PlansConfig
 	// None: no sale.
@@ -306,6 +364,9 @@ func (c Config) Validate() error {
 	}
 	if err := c.Redis.Validate(); err != nil {
 		errs = append(errs, fmt.Errorf("shop.redis: %w", err))
+	}
+	if _, err := c.cosmeticCatalog(); err != nil {
+		errs = append(errs, fmt.Errorf("shop.cosmetics: %w", err))
 	}
 	stripeConfig := c.Stripe
 	if (stripeConfig.SecretKey == "") != (stripeConfig.WebhookSecret == "") {

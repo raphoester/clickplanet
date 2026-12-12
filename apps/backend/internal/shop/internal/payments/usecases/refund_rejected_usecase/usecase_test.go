@@ -79,11 +79,12 @@ func TestARejectedFlagIsRefundedInFullAndItsRenewalCancelled(t *testing.T) {
 	opened := checkouts.NewMemoryStore()
 	target, err := orders.ParseTarget(rejected, "")
 	require.NoError(t, err)
-	require.NoError(t, opened.Save(t.Context(), checkouts.Opened(checkouts.Page{Session: "cs_old"}, target, "", at.Add(-25*time.Hour))))
-	require.NoError(t, opened.Save(t.Context(), checkouts.Opened(checkouts.Page{Session: "cs_open"}, target, "", at.Add(-time.Minute))))
+	require.NoError(t, opened.Save(t.Context(), checkouts.Legacy(checkouts.Page{Session: "cs_old"}, target, "", at.Add(-25*time.Hour))))
+	require.NoError(t, opened.Save(t.Context(), checkouts.Legacy(checkouts.Page{Session: "cs_open"}, target, "", at.Add(-time.Minute))))
 
 	require.NoError(t, refund_rejected_usecase.New(cptime.NewFixedClock(at), opened, paid, renewed, gate).Execute(
-		t.Context(), rejected))
+		t.Context(), rejected,
+	))
 
 	assert.Equal(t, []checkouts.SessionID{"cs_open"}, gate.expired, "a page a day old closed on its own")
 	assert.Equal(t, []payments.IntentID{"pi_1"}, gate.refunded, "not another flag's, nor one refunded already")

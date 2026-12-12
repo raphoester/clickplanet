@@ -11,8 +11,16 @@ import SharedChatComposer from "@clickplanet/ui/chat/ChatComposer.tsx";
 import {ChatSendFailure} from "./useRoomLog.ts";
 import {t, translator} from "../../i18n/page.ts";
 import {Key} from "../../i18n/translator.ts";
+import {EmoteArt} from "../cosmetics/art/index.ts";
+import {useDiscoverableItems} from "../cosmetics/discover.ts";
+import {useEmotePack} from "./emotePack.ts";
+import {emotePacks} from "./emotes.ts";
+import {EmotePicker} from "./Emotes.tsx";
+
+const packIds = emotePacks.map(pack => pack.id)
 
 export type ChatComposerProps = {
+    accountId?: string
     username?: string
     guestName?: string
     failure?: ChatSendFailure
@@ -39,12 +47,16 @@ const FAILURES: Record<ChatSendFailure, Key> = {
 export default function ChatComposer(props: ChatComposerProps) {
     const {replyingTo, gifs} = props
     const painted = paintOf(useNameplate(replyingTo?.authorAccountId ?? ""))
+    const worn = useEmotePack(props.accountId)
+    const previews = useDiscoverableItems(packIds)
+    const packs = emotePacks.filter(pack => pack.id === worn || previews.includes(pack.id))
+        .sort((a, b) => Number(b.id === worn) - Number(a.id === worn))
 
     return <SharedChatComposer
         maxLength={MAX_TEXT_LENGTH}
         words={{
             message: t("chat.composer.message"),
-            placeholder: t("chat.composer.placeholder"),
+            placeholder: t(packs.length && gifs ? "chat.composer.message" : "chat.composer.placeholder"),
             send: t("common.send"),
             cancelReply: t("chat.composer.cancelReply"),
             gif: t("chat.gif"),
@@ -65,6 +77,11 @@ export default function ChatComposer(props: ChatComposerProps) {
             onCancel: () => props.onCancelReply?.(),
         }}
         onSend={props.onSend}
+        emotes={packs.length ? {
+            label: t("collection.emotes"),
+            icon: <EmoteArt design={packs[0].id} reaction={0}/>,
+            picker: (send, close) => <EmotePicker packs={packs} worn={worn} onSend={send} onClose={close}/>,
+        } : undefined}
         gifPicker={gifs && ((close) =>
             <GifPicker offer={gifs}
                        onPick={(choice, query) => {

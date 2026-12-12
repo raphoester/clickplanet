@@ -152,7 +152,7 @@
     <a class="back" href="/">← Back to the planet</a>
 
     <h1>Privacy policy</h1>
-    <p class="updated">Last updated: 11 December 2026</p>
+    <p class="updated">Last updated: 12 December 2026</p>
 
     <p>ClickPlanet is a game run by <span lang="bg">Рафаел Остер ЕООД</span> (Raphael Oester EOOD), a company
         registered in Bulgaria, EIK 206853249. Its registered address is
@@ -339,9 +339,11 @@
             </td>
         </tr>
         <tr>
-            <td>Only if you buy time for a regional flag: the payment's id, your account id (which we send to Stripe),
-                the plan, the amount and the currency, the dates (of the payment, and of your agreement that the flag starts once approved), whether it was refunded or disputed, and whether the
-                plan still renews. Stripe sends us these (see <a href="#payments">Payments</a>).
+            <!-- DRAFT: the owner reviews this text before the merge. -->
+            <td>Only if you buy time for a regional flag: the payment and account ids, the plan, amount and
+                currency, the dates of your payment and your agreement to the start time, whether the payment
+                was refunded or disputed, and whether the plan still renews. See <a href="#payments">Payments</a>
+                for what we record even if you leave checkout unpaid.
             </td>
             <td>Giving your flag its time, taking it back after a refund, and our accounts</td>
             <td>10 years, as accounting law asks. Deleting your account does not delete these records.</td>
@@ -361,8 +363,9 @@
                 account id, when you sent it, and our decision: approved, or rejected with the reason and a note.
                 Claude's ruling and why are kept beside it.
             </td>
-            <td>Reviewing the flag. Claude, an AI made by Anthropic, checks it first and approves or rejects the
-                clear cases; a person decides the others. You can ask a person to look at a rejection again.
+            <td>Review can start as soon as you send the flag, even before payment. Claude, an AI made by
+                Anthropic, checks it first and approves or rejects the clear cases. A person decides the others
+                once you pay. You can ask a person to review a rejection by Claude.
             </td>
             <td>With no end date, the picture of a rejected flag too, unless the law asks us to delete it. When your
                 account is deleted, the account id stays on it but names nobody.</td>
@@ -391,6 +394,39 @@
     <p>Your browser keeps some settings in local storage: the country you play for, your sound settings, and
         your chat name and id. They are not sent to us, except the chat name and id when you post a message. The
         id also goes to KLIPY when you look for a GIF (below). Clearing your site data removes them.</p>
+    <p>For up to 15 minutes, the shop can use this tab's session storage to restore a draft flag name, a plan,
+        a flag you want to claim or a cosmetic selection after sign-in. It can also remember where you entered
+        the shop. For a regional flag it can keep a checkout reference and a deadline for checking payment on
+        return.</p>
+    <p>For test cosmetics the tab can keep your account id, the item you chose and up to 16 order references
+        so it can check delivery after a reload. Each return has its own 15-minute limit. Reloading the page
+        does not extend it. We check the order with the server before adding anything to your collection.</p>
+    <p>If you follow a tagged link in one of our marketing emails, we record the first click and the tab keeps
+        the email's id for the visit. It can remember which flag page to open and keep a sign-in marker for up
+        to 15 minutes to count a return from a sign-in provider.</p>
+
+    <!-- DRAFT: the owner reviews this text before the merge. -->
+    <h2>How we measure use of the shop</h2>
+    <p>ClickPlanet counts how many active players use the shop and complete purchases. Whether you play as a guest
+        or sign in, the game reports when you first take a tile while flag plans are available, even if you
+        never open the shop. We count this once per account per UTC day. The shop report leaves out which
+        tile you took.</p>
+    <p>The game can also report when you see a shop link, visit the shop, see an offer, view details, preview
+        an item, choose to buy, see a sign-in prompt, return signed in, go to checkout, return via its cancel
+        link or equip an item. These reports do not confirm a payment or a cancellation.</p>
+    <p>Each report has a random event id, the time we received it, a broad device type and a source marked
+        "mail" for a tagged email link or "unknown" otherwise. It may include the product, where you entered
+        the shop, whether an offer showed a promotion and which version of a test you saw. The report excludes the
+        email id, web addresses, referring page, IP address and full browser user agent.</p>
+    <p>We use your existing game session to tell whether you are a guest or signed in and, when possible,
+        roughly how old your account is. We store a hash of your account id in the report. We can match that
+        hash to our payment records to count buyers among active players. We also count repeat buyers,
+        failed and expired checkouts, refunds and lost disputes. Testing can appear in shop activity.
+        Test payments do not count as real purchases or revenue. Only our operators can read the combined counts.</p>
+    <p>The tab keeps a random journey id and its expiry in session storage. We use that id for up to 30 minutes
+        to link steps across sign-in, even if you switch accounts. Our server keeps the reports and daily counts
+        for 14 days, covering the current UTC day and the previous 13. It checks hourly for older records to
+        delete. We keep <a href="#payments">checkout and payment records</a> separately.</p>
 
     <h2>Cookies</h2>
     <p>We set one cookie, <code>cp_sid</code>, which holds your account. It is strictly necessary to play:
@@ -428,8 +464,9 @@
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic's
                 privacy policy</a>.
         </li>
-        <li><strong>Stripe</strong>, through Link, only if you buy time for a regional flag: see
-            <a href="#payments">Payments</a> below.
+        <li><strong>Stripe</strong>, through Link, when you start checkout for a regional flag. We also use
+            Stripe for cosmetic test orders. See <a href="#payments">Payments</a> and
+            <a href="#cosmetics">Cosmetic collection</a> below.
         </li>
         <li><strong>Google and Discord</strong>, only if you sign in with them. That service sees that you sign
             in to ClickPlanet, and sends us the data in the table above. See
@@ -458,17 +495,42 @@
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
     <h2 id="payments">Payments</h2>
-    <p>If you buy time for a regional flag, you pay on Stripe's own page. Stripe, through Link, receives what you type
+    <p>When you start checkout for a regional flag, we record your account id, a checkout reference, the flag
+        code or submission id, the plan, price and discount references, when you agreed to the start time
+        and any email tag. We send these details to Stripe to open its payment page. We also keep the tag,
+        including the email's id, with the first payment so we can count checkouts and purchases linked to
+        that email.</p>
+    <p>We keep the checkout record, including Stripe's reference and any failure or expiry it reports, even
+        if you do not pay. This lets us check the outcome and avoid duplicate orders. Checkout records have
+        no automatic expiry.</p>
+    <p>You pay on Stripe's own page. Stripe, through Link, receives what you type
         there: your name, email, billing address and payment details. Stripe decides what it keeps: see
         <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">Stripe's privacy policy</a> and
         <a href="https://link.com/privacy" target="_blank" rel="noopener noreferrer">Link's privacy policy</a>.</p>
-    <p>We receive from Stripe, and keep: the payment's id, your account id (which we send to Stripe), the plan, the
-        amount and the currency, the dates (of the payment, and of your agreement that the flag starts once approved), whether it was refunded or disputed, and whether the plan still renews. We
-        use them to give your flag its time, to take it back after a refund, and for our accounts. We keep them for 10
+    <p>Stripe tells us about payments, renewals, refunds and disputes. A new flag opens and its time starts
+        only once we have approved it and confirmed payment. We use the payment records in the table above
+        to give your flag its time, to take it back after a refund, and for our accounts. We keep them for 10
         years, as accounting law asks. Deleting your account does not delete these records. The legal basis for this is
         the sale itself, and the law's duty to keep accounts.</p>
     <p>The <a href="/sale">terms of sale</a> and the <a href="/refunds">refunds page</a> say what you buy and when we
         refund it.</p>
+
+    <!-- DRAFT: the owner reviews this text before the merge. -->
+    <h2 id="cosmetics">Cosmetic collection</h2>
+    <p><strong>Cosmetic checkout is a test. No real money is charged.</strong> Use test payment details only.</p>
+    <p>To check a test payment, prevent duplicate orders and add items to the right account, we record your
+        account and order ids, the offer and its items, price, currency, sale dates, when you agreed to delivery
+        and any email source tag. We also keep payment references and the order's status, including when you
+        leave checkout unfinished.</p>
+    <p>When we open a test checkout with Stripe we send it your account, order, product and price references,
+        the time you agreed to delivery and any email source tag. A tagged email's id can travel with the order.
+        The separate shop activity reports above omit that id.</p>
+    <p>We keep your collection and what you equip so you can use them across visits. Only you can browse your
+        inventory and orders in the game. Your account id and the items you equip are public. Other players can
+        see your chosen nameplate, profile frame, badge and emote pack. Taking an item off keeps it in your
+        collection.</p>
+    <p>See <a href="/sale#cosmetics">how the test collection works</a> and
+        <a href="/refunds#cosmetics">what happens to reversed orders</a>.</p>
 
     <h2>Google user data</h2>
     <p>If you sign in with Google, we ask Google for two things only: the id Google gives your account, and your

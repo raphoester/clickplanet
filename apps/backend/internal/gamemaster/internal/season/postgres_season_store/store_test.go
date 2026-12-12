@@ -1,6 +1,7 @@
 package postgres_season_store_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -24,7 +25,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 	suite.Run(t, &season.StoreContractSuite{
 		NewStore: func() season.Store {
 			require.NoError(t, db.Purge(t.Context()))
-			return postgres_season_store.New(db)
+			return postgres_season_store.New(db, &sync.Mutex{})
 		},
 	})
 }
@@ -32,7 +33,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 func TestSeasonZeroIsSeededWithItsFinalBattleOn31OctoberFrom21To23(t *testing.T) {
 	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
 
-	calendar, err := postgres_season_store.New(db).Calendar(t.Context())
+	calendar, err := postgres_season_store.New(db, &sync.Mutex{}).Calendar(t.Context())
 
 	require.NoError(t, err)
 	windows := calendar.Windows()

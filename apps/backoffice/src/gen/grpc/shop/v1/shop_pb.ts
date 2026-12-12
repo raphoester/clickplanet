@@ -45,6 +45,68 @@ proto3.util.setEnumType(Plan, "shop.v1.Plan", [
 ]);
 
 /**
+ * @generated from enum shop.v1.CheckoutState
+ */
+export enum CheckoutState {
+  /**
+   * @generated from enum value: CHECKOUT_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * No confirmed outcome yet. Leaving Stripe's page does not end a checkout.
+   *
+   * @generated from enum value: CHECKOUT_STATE_PENDING = 1;
+   */
+  PENDING = 1,
+
+  /**
+   * The one-time payment or the subscription's first invoice was paid. Approval and delivery can still be pending.
+   *
+   * @generated from enum value: CHECKOUT_STATE_PAID = 2;
+   */
+  PAID = 2,
+
+  /**
+   * A full refund or a lost dispute.
+   *
+   * @generated from enum value: CHECKOUT_STATE_REVERSED = 3;
+   */
+  REVERSED = 3,
+
+  /**
+   * Stripe reported a failed delayed payment.
+   *
+   * @generated from enum value: CHECKOUT_STATE_FAILED = 4;
+   */
+  FAILED = 4,
+
+  /**
+   * Stripe confirmed the session expired.
+   *
+   * @generated from enum value: CHECKOUT_STATE_EXPIRED = 5;
+   */
+  EXPIRED = 5,
+
+  /**
+   * The flags module refused the payment. No full refund confirmed yet.
+   *
+   * @generated from enum value: CHECKOUT_STATE_REFUND_PENDING = 6;
+   */
+  REFUND_PENDING = 6,
+}
+// Retrieve enum metadata with: proto3.getEnumType(CheckoutState)
+proto3.util.setEnumType(CheckoutState, "shop.v1.CheckoutState", [
+  { no: 0, name: "CHECKOUT_STATE_UNSPECIFIED" },
+  { no: 1, name: "CHECKOUT_STATE_PENDING" },
+  { no: 2, name: "CHECKOUT_STATE_PAID" },
+  { no: 3, name: "CHECKOUT_STATE_REVERSED" },
+  { no: 4, name: "CHECKOUT_STATE_FAILED" },
+  { no: 5, name: "CHECKOUT_STATE_EXPIRED" },
+  { no: 6, name: "CHECKOUT_STATE_REFUND_PENDING" },
+]);
+
+/**
  * @generated from enum shop.v1.RenewalState
  */
 export enum RenewalState {
@@ -305,6 +367,14 @@ export class CreateCheckoutRequest extends Message<CreateCheckoutRequest> {
    */
   source = "";
 
+  /**
+   * Optional. Reopen this exact checkout for the same plan, or explicitly authorize replacing it for a different
+   * plan. A replacement needs Stripe's confirmation that the old session can no longer be paid.
+   *
+   * @generated from field: string previous_checkout_id = 6;
+   */
+  previousCheckoutId = "";
+
   constructor(data?: PartialMessage<CreateCheckoutRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -318,6 +388,7 @@ export class CreateCheckoutRequest extends Message<CreateCheckoutRequest> {
     { no: 3, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 4, name: "starts_now", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "previous_checkout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateCheckoutRequest {
@@ -348,6 +419,13 @@ export class CreateCheckoutResponse extends Message<CreateCheckoutResponse> {
    */
   url = "";
 
+  /**
+   * Save this reference in the tab before leaving for Stripe. A browser Back may skip both return URLs.
+   *
+   * @generated from field: string checkout_id = 2;
+   */
+  checkoutId = "";
+
   constructor(data?: PartialMessage<CreateCheckoutResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -357,6 +435,7 @@ export class CreateCheckoutResponse extends Message<CreateCheckoutResponse> {
   static readonly typeName = "shop.v1.CreateCheckoutResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "checkout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateCheckoutResponse {
@@ -373,6 +452,146 @@ export class CreateCheckoutResponse extends Message<CreateCheckoutResponse> {
 
   static equals(a: CreateCheckoutResponse | PlainMessage<CreateCheckoutResponse> | undefined, b: CreateCheckoutResponse | PlainMessage<CreateCheckoutResponse> | undefined): boolean {
     return proto3.util.equals(CreateCheckoutResponse, a, b);
+  }
+}
+
+/**
+ * An AlreadyExists detail. Read this checkout's state before offering to continue.
+ *
+ * @generated from message shop.v1.CheckoutInProgress
+ */
+export class CheckoutInProgress extends Message<CheckoutInProgress> {
+  /**
+   * @generated from field: string checkout_id = 1;
+   */
+  checkoutId = "";
+
+  constructor(data?: PartialMessage<CheckoutInProgress>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.CheckoutInProgress";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "checkout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CheckoutInProgress {
+    return new CheckoutInProgress().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CheckoutInProgress {
+    return new CheckoutInProgress().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CheckoutInProgress {
+    return new CheckoutInProgress().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CheckoutInProgress | PlainMessage<CheckoutInProgress> | undefined, b: CheckoutInProgress | PlainMessage<CheckoutInProgress> | undefined): boolean {
+    return proto3.util.equals(CheckoutInProgress, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.GetMyCheckoutRequest
+ */
+export class GetMyCheckoutRequest extends Message<GetMyCheckoutRequest> {
+  /**
+   * The opaque checkout reference on the return to the game. Neither a receipt nor permission to read one.
+   *
+   * @generated from field: string checkout_id = 1;
+   */
+  checkoutId = "";
+
+  constructor(data?: PartialMessage<GetMyCheckoutRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetMyCheckoutRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "checkout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyCheckoutRequest {
+    return new GetMyCheckoutRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyCheckoutRequest {
+    return new GetMyCheckoutRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyCheckoutRequest {
+    return new GetMyCheckoutRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMyCheckoutRequest | PlainMessage<GetMyCheckoutRequest> | undefined, b: GetMyCheckoutRequest | PlainMessage<GetMyCheckoutRequest> | undefined): boolean {
+    return proto3.util.equals(GetMyCheckoutRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.GetMyCheckoutResponse
+ */
+export class GetMyCheckoutResponse extends Message<GetMyCheckoutResponse> {
+  /**
+   * @generated from field: shop.v1.CheckoutState state = 1;
+   */
+  state = CheckoutState.UNSPECIFIED;
+
+  /**
+   * @generated from field: shop.v1.Plan plan = 2;
+   */
+  plan = Plan.UNSPECIFIED;
+
+  /**
+   * @generated from oneof shop.v1.GetMyCheckoutResponse.target
+   */
+  target: {
+    /**
+     * @generated from field: string submission_id = 3;
+     */
+    value: string;
+    case: "submissionId";
+  } | {
+    /**
+     * @generated from field: string flag = 4;
+     */
+    value: string;
+    case: "flag";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  constructor(data?: PartialMessage<GetMyCheckoutResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetMyCheckoutResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(CheckoutState) },
+    { no: 2, name: "plan", kind: "enum", T: proto3.getEnumType(Plan) },
+    { no: 3, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+    { no: 4, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyCheckoutResponse {
+    return new GetMyCheckoutResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyCheckoutResponse {
+    return new GetMyCheckoutResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyCheckoutResponse {
+    return new GetMyCheckoutResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMyCheckoutResponse | PlainMessage<GetMyCheckoutResponse> | undefined, b: GetMyCheckoutResponse | PlainMessage<GetMyCheckoutResponse> | undefined): boolean {
+    return proto3.util.equals(GetMyCheckoutResponse, a, b);
   }
 }
 
@@ -591,6 +810,93 @@ export class StopRenewalResponse extends Message<StopRenewalResponse> {
 
   static equals(a: StopRenewalResponse | PlainMessage<StopRenewalResponse> | undefined, b: StopRenewalResponse | PlainMessage<StopRenewalResponse> | undefined): boolean {
     return proto3.util.equals(StopRenewalResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.UseCreditRequest
+ */
+export class UseCreditRequest extends Message<UseCreditRequest> {
+  /**
+   * @generated from field: string credit_id = 1;
+   */
+  creditId = "";
+
+  /**
+   * @generated from oneof shop.v1.UseCreditRequest.target
+   */
+  target: {
+    /**
+     * @generated from field: string submission_id = 2;
+     */
+    value: string;
+    case: "submissionId";
+  } | {
+    /**
+     * @generated from field: string flag = 3;
+     */
+    value: string;
+    case: "flag";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  constructor(data?: PartialMessage<UseCreditRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.UseCreditRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "credit_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+    { no: 3, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined, b: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined): boolean {
+    return proto3.util.equals(UseCreditRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.UseCreditResponse
+ */
+export class UseCreditResponse extends Message<UseCreditResponse> {
+  constructor(data?: PartialMessage<UseCreditResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.UseCreditResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined, b: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined): boolean {
+    return proto3.util.equals(UseCreditResponse, a, b);
   }
 }
 

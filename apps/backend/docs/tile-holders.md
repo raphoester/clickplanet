@@ -8,7 +8,8 @@ payloads: thousands of index probes, or a scan of the whole ledger, for one card
 
 - **A player's take sets it**: `clicks.Tile.Claimed` holds a taken tile for the account in the context, so each tile a
   click, a spread or an enclose takes is held by the player who made it. A claim that changes no owner keeps the holder.
-- **Any other write leaves nobody**: a bomb's clear, `Restore` (a revert), and a take with no account in its context.
+- **A [seasonal move](move-offer.md) preserves the holder and shields** while changing the flag.
+- **The following writes clear the holder**: a bomb's clear, `Restore` (a revert), and a take with no account in its context.
   `GetTileHolder` has the same rule: an operator's write keeps no take.
 - **A switch of the world's board carries it**: each new tile is held by the account that held its parent, so the
   holder card names the same players on the new board.

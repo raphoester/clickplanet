@@ -42,6 +42,9 @@ const (
 	// InternalServiceGrantCreditProcedure is the fully-qualified name of the InternalService's
 	// GrantCredit RPC.
 	InternalServiceGrantCreditProcedure = "/flags.v1.InternalService/GrantCredit"
+	// InternalServiceUseCreditProcedure is the fully-qualified name of the InternalService's UseCredit
+	// RPC.
+	InternalServiceUseCreditProcedure = "/flags.v1.InternalService/UseCredit"
 	// InternalServiceGrantTimeProcedure is the fully-qualified name of the InternalService's GrantTime
 	// RPC.
 	InternalServiceGrantTimeProcedure = "/flags.v1.InternalService/GrantTime"
@@ -63,10 +66,12 @@ type InternalServiceClient interface {
 	// holds now: each one its founder could pay for today. The newest approval first. A submission that waits on a
 	// person, or was rejected, is never one.
 	ListUnpaidSubmissions(context.Context, *connect.Request[v1.ListUnpaidSubmissionsRequest]) (*connect.Response[v1.ListUnpaidSubmissionsResponse], error)
-	// Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+	// Gives an account a credit of flag time it holds until it uses it on a flag. credit_id
 	// names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
 	// or source; InvalidArgument for an id, an account, a period or a source that does not read.
 	GrantCredit(context.Context, *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error)
+	// Spends one credit belonging to this linked account, atomically with the time granted. A second use is refused.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 	// Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a
 	// period later, a flag whose time ended opens again and its payer holds it when the order came after that end.
 	// grant_id names the payment: called again, it answers what the first call did, a refusal too, and a payment taken
@@ -111,6 +116,12 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		useCredit: connect.NewClient[v1.UseCreditRequest, v1.UseCreditResponse](
+			httpClient,
+			baseURL+InternalServiceUseCreditProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("UseCredit")),
+			connect.WithClientOptions(opts...),
+		),
 		grantTime: connect.NewClient[v1.GrantTimeRequest, v1.GrantTimeResponse](
 			httpClient,
 			baseURL+InternalServiceGrantTimeProcedure,
@@ -133,6 +144,7 @@ type internalServiceClient struct {
 	getPayable            *connect.Client[v1.GetPayableRequest, v1.GetPayableResponse]
 	listUnpaidSubmissions *connect.Client[v1.ListUnpaidSubmissionsRequest, v1.ListUnpaidSubmissionsResponse]
 	grantCredit           *connect.Client[v1.GrantCreditRequest, v1.GrantCreditResponse]
+	useCredit             *connect.Client[v1.UseCreditRequest, v1.UseCreditResponse]
 	grantTime             *connect.Client[v1.GrantTimeRequest, v1.GrantTimeResponse]
 	takeBackTime          *connect.Client[v1.TakeBackTimeRequest, v1.TakeBackTimeResponse]
 }
@@ -150,6 +162,11 @@ func (c *internalServiceClient) ListUnpaidSubmissions(ctx context.Context, req *
 // GrantCredit calls flags.v1.InternalService.GrantCredit.
 func (c *internalServiceClient) GrantCredit(ctx context.Context, req *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error) {
 	return c.grantCredit.CallUnary(ctx, req)
+}
+
+// UseCredit calls flags.v1.InternalService.UseCredit.
+func (c *internalServiceClient) UseCredit(ctx context.Context, req *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return c.useCredit.CallUnary(ctx, req)
 }
 
 // GrantTime calls flags.v1.InternalService.GrantTime.
@@ -175,10 +192,12 @@ type InternalServiceHandler interface {
 	// holds now: each one its founder could pay for today. The newest approval first. A submission that waits on a
 	// person, or was rejected, is never one.
 	ListUnpaidSubmissions(context.Context, *connect.Request[v1.ListUnpaidSubmissionsRequest]) (*connect.Response[v1.ListUnpaidSubmissionsResponse], error)
-	// Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+	// Gives an account a credit of flag time it holds until it uses it on a flag. credit_id
 	// names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
 	// or source; InvalidArgument for an id, an account, a period or a source that does not read.
 	GrantCredit(context.Context, *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error)
+	// Spends one credit belonging to this linked account, atomically with the time granted. A second use is refused.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 	// Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a
 	// period later, a flag whose time ended opens again and its payer holds it when the order came after that end.
 	// grant_id names the payment: called again, it answers what the first call did, a refusal too, and a payment taken
@@ -219,6 +238,12 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceUseCreditHandler := connect.NewUnaryHandler(
+		InternalServiceUseCreditProcedure,
+		svc.UseCredit,
+		connect.WithSchema(internalServiceMethods.ByName("UseCredit")),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServiceGrantTimeHandler := connect.NewUnaryHandler(
 		InternalServiceGrantTimeProcedure,
 		svc.GrantTime,
@@ -241,6 +266,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceListUnpaidSubmissionsHandler.ServeHTTP(w, r)
 		case InternalServiceGrantCreditProcedure:
 			internalServiceGrantCreditHandler.ServeHTTP(w, r)
+		case InternalServiceUseCreditProcedure:
+			internalServiceUseCreditHandler.ServeHTTP(w, r)
 		case InternalServiceGrantTimeProcedure:
 			internalServiceGrantTimeHandler.ServeHTTP(w, r)
 		case InternalServiceTakeBackTimeProcedure:
@@ -264,6 +291,10 @@ func (UnimplementedInternalServiceHandler) ListUnpaidSubmissions(context.Context
 
 func (UnimplementedInternalServiceHandler) GrantCredit(context.Context, *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.InternalService.GrantCredit is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.InternalService.UseCredit is not implemented"))
 }
 
 func (UnimplementedInternalServiceHandler) GrantTime(context.Context, *connect.Request[v1.GrantTimeRequest]) (*connect.Response[v1.GrantTimeResponse], error) {

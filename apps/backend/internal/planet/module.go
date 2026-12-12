@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 
 	mapdata "github.com/raphoester/clickplanet.lol-backend/generated/map"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
@@ -300,6 +302,11 @@ func NewModule(config Config) cpbootstrap.Module {
 				_ = db.Close()
 			}
 
+			moveStore := postgres_move_store.New(db)
+			if err := moveStore.Settle(ctx); err != nil {
+				closeStores()
+				return fmt.Errorf("failed to settle moves before loading the world: %w", err)
+			}
 			arenaStore := postgres_arena_store.New(db)
 			playing, err := arenaStore.Playing(ctx)
 			if err != nil {
@@ -338,6 +345,11 @@ func NewModule(config Config) cpbootstrap.Module {
 			capitalPlay := clicks.NewCapitalPlay(played.Capitals, cprules.Reader(inForce, clicks.CapitalsPart))
 			tilesStorage := inmemory_tile_storage.New(grounds, played, capitalPlay, config.TilesStorage, postgres_tile_store.New(db),
 				db, escrow, clock, props.Logger)
+			tilesStorage.ObserveRecolorLock = promauto.With(props.Metrics).NewHistogram(prometheus.HistogramOpts{
+				Name:    "planet_move_world_lock_seconds",
+				Help:    "Time a seasonal move holds the world exclusively, including failed attempts.",
+				Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2},
+			}).Observe
 			if err := tilesStorage.Load(ctx, stage); err != nil {
 				closeStores()
 				return fmt.Errorf("failed to load the tile map: %w", err)
@@ -352,7 +364,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			ruleParts := parts.All()
 			ruleSets := cprules.NewPostgresStore(db, ruleParts)
-			play := cprules.NewPlayUseCase(ruleSets, cprules.NewPostgresChoices(db), inForce, nil)
+			play := cprules.NewPlayUseCase(ruleSets, cprules.NewPostgresChoices(db), stagedRules{tilesStorage, inForce}, nil)
 			playRules := cprules.NewLoggedPlay(play, props.Logger,
 				cprules.PlayLog{Taken: "rules in force", Failed: "failed to play the rules"})
 			if _, _, err := playRules.Execute(ctx); err != nil {
@@ -390,8 +402,10 @@ func NewModule(config Config) cpbootstrap.Module {
 			refusalBook := refusals.NewBook(postgres_refusal_store.New(db), clock)
 			refusing := log_refusals.New(refusalBook, props.Logger)
 
+			moveTeller := move_streams.New(board)
+			prompts := offer_move_usecase.New(moveStore, moveTeller)
 			flagsOpened, err := cpredis.Subscribe(ctx, streams, "planet-flags-opened",
-				log_subscriber.New(flag_opened_subscriber.New(flagCatalog), props.Logger))
+				log_subscriber.New(flag_opened_subscriber.New(flagCatalog, prompts.Opened), props.Logger))
 			if err != nil {
 				closeStores()
 				return fmt.Errorf("failed to subscribe the catalog to flags.v1.FlagOpened: %w", err)
@@ -404,11 +418,9 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to subscribe the catalog to flags.v1.FlagClosed: %w", err)
 			}
 
-			moveStore := postgres_move_store.New(db)
-			offers := moves.NewOffers(moveStore, flagCatalog, func() bool { return bool(lock()) }, tilesStorage, tilesStorage, clock)
-			moveTeller := move_streams.New(board)
 			flagsHeld, err := cpredis.Subscribe(ctx, streams, "planet-flags-held", log_subscriber.New(
-				flag_held_subscriber.New(offer_move_usecase.New(moveStore, offers, moveTeller)), props.Logger))
+				flag_held_subscriber.New(prompts), props.Logger,
+			))
 			if err != nil {
 				closeStores()
 				return fmt.Errorf("failed to subscribe the moves to flags.v1.FlagHeld: %w", err)
@@ -461,10 +473,10 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			pricer := clicks.NewToll(cprules.Reader(inForce, clicks.TollPart), tilesStorage)
 
-			book := allegiances.NewBook(postgres_allegiance_store.New(db), flagCatalog, lock, tilesStorage, clock,
-				allegiances.Tellers{allegiance_facts.New(told), allegiance_streams.New(board)})
+			allegianceStore := postgres_allegiance_store.New(db)
+			pledges := allegiances.Tellers{allegiance_facts.New(told), allegiance_streams.New(board)}
+			book := allegiances.NewBook(allegianceStore, flagCatalog, lock, tilesStorage, clock, pledges)
 			flags := log_allegiances.New(book, props.Logger)
-			block := moves.NewBlock(offers, flags)
 
 			writer := ledger.NewRecording(tilesStorage,
 				clicks.NewClaiming(tilesStorage, func() int { return chargeRules().Shield.PerTile }, snare), takings, clock)
@@ -491,7 +503,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			clickUseCase = reach_click.New(clickUseCase, reach)
 
 			// Outside the throttle, so a click refused for its flag spends nothing.
-			clickUseCase = allegiance_click.New(clickUseCase, block)
+			clickUseCase = allegiance_click.New(clickUseCase, flags)
 
 			// Outside the throttle: a refused click must not spend a token, or the client shows a 429.
 			clickUseCase = refusal_click.New(clickUseCase, refusing, props.Metrics)
@@ -546,8 +558,18 @@ func NewModule(config Config) cpbootstrap.Module {
 				detonate_mines_usecase.New(minefield, mines.NewBlasting(chargeRules)), props.Logger)))
 			props.Runners.Add(finish_arena_usecase.NewRunner(tilesStorage.KnockedOut(), arenaFinishInterval, log_finish_arena.New(
 				finish_arena_usecase.New(db, arenaStore, cpoutbox.New(db), tilesStorage, cprules.Reader(inForce, arenas.Part), inPlay,
-					arena_streams.New(board), clock), props.Logger)))
+					arena_streams.New(board), clock), props.Logger,
+			)))
+			movePolicy := moves.Policy{
+				Store: moveStore, Flags: flagCatalog, Allegiances: allegianceStore, Map: tilesStorage, Clock: clock,
+				Locked: func() bool { return bool(lock()) || bool(freezing()) },
+			}
 			internalService := planetv1controller.InternalService{
+				GetMoveOfferHandler: get_move_offer_handler.New(movePolicy),
+				MoveTilesHandler: move_tiles_handler.New(move_tiles_usecase.UseCase{
+					Policy: movePolicy, Tiles: tilesStorage, Events: takings, Tx: moveStore,
+					Allegiances: allegianceStore, Pledges: pledges, Teller: moveTeller,
+				}),
 				PlayRuleSetHandler: play_rule_set_handler.New(playRules),
 				ResetMapHandler: reset_map_handler.New(
 					log_reset_map.New(reset_map_usecase.New(tilesStorage, resetStore), props.Logger)),
@@ -604,12 +626,14 @@ func NewModule(config Config) cpbootstrap.Module {
 			if config.Auth.Enabled {
 				interceptors = append(interceptors,
 					planetv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
-					planetv1controller.NewSessionReaderInterceptor(props.Sessions, clock))
+					planetv1controller.NewSessionReaderInterceptor(props.Sessions, clock),
+					planetv1controller.NewPlayInterceptor(tilesStorage.BeginPlay))
 			}
 
 			dropBomb := prom_drop_bomb.New(
-				refusal_drop_bomb.New(drop_bomb_usecase.New(hands, played, writer, flagCatalog, bombing, block), refusing),
-				props.Metrics)
+				refusal_drop_bomb.New(drop_bomb_usecase.New(hands, played, writer, flagCatalog, bombing, flags), refusing),
+				props.Metrics,
+			)
 
 			service := planetv1controller.ClickService{
 				ClickHandler:       click_handler.New(clickUseCase),
@@ -625,20 +649,25 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetChargeRulesHandler: get_charge_rules_handler.New(chargeRules, bombing, muster, pricer,
 					cprules.Reader(inForce, clicks.ReachPart), cprules.Reader(inForce, clicks.CapitalsPart)),
 				PlaceShieldHandler: place_shield_handler.New(refusal_place_shield.New(
-					place_shield_usecase.New(placements.NewGate(tilesStorage, flagCatalog, block, chargeRules), escrow, writer),
-					refusing)),
+					place_shield_usecase.New(placements.NewGate(tilesStorage, flagCatalog, flags, chargeRules), escrow, writer),
+					refusing,
+				)),
 				UseVirusHandler: use_virus_handler.New(use_virus_usecase.New(
-					viruses.NewGate(tilesStorage, flagCatalog, block, reach, refusing), uuid_virus_ids.Provider{}, hands, infections,
-					outbreak)),
+					viruses.NewGate(tilesStorage, flagCatalog, flags, reach, refusing), uuid_virus_ids.Provider{}, hands, infections,
+					outbreak,
+				)),
 				LayMineHandler: lay_mine_handler.New(lay_mine_usecase.New(
-					mines.NewGate(tilesStorage, capitalPlay, flagCatalog, block, refusing), hands, minefield, board)),
+					mines.NewGate(tilesStorage, capitalPlay, flagCatalog, flags, refusing), hands, minefield, board,
+				)),
 				GetMinesHandler: get_mines_handler.New(mines_query.NewMemoryQuery(tilesStorage, book)),
 				LayTrapHandler: lay_trap_handler.New(lay_trap_usecase.New(
-					traps.NewGate(tilesStorage, flagCatalog, block, refusing), hands, clicks.NewTrapline(tilesStorage), board)),
+					traps.NewGate(tilesStorage, flagCatalog, flags, refusing), hands, clicks.NewTrapline(tilesStorage), board,
+				)),
 				GetTrapsHandler: get_traps_handler.New(traps_query.NewMemoryQuery(tilesStorage, book)),
 				CallRallyHandler: call_rally_handler.New(call_rally_usecase.New(
-					rallies.NewGate(flagCatalog, block, refusing, rallyStore, clock), hands, muster, rallyStore,
-					rallies.Tellers{rally_streams.New(board), rally_facts.New(told, played, played)})),
+					rallies.NewGate(flagCatalog, flags, refusing, rallyStore, clock), hands, muster, rallyStore,
+					rallies.Tellers{rally_streams.New(board), rally_facts.New(told, played, played)},
+				)),
 				GetRalliesHandler:    get_rallies_handler.New(rallies_query.NewPostgresQuery(db, clock)),
 				GetFortressesHandler: get_fortresses_handler.New(fortresses_query.NewMemoryQuery(tilesStorage)),
 				GetTileHolderHandler: get_tile_holder_handler.New(played, holder_query.NewPostgresQuery(db, tilesStorage)),
@@ -653,10 +682,7 @@ func NewModule(config Config) cpbootstrap.Module {
 					loss_recap_query.NewPostgresQuery(db, tilesStorage, played, eraStore, resetStore, clock)),
 				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
-				GetMoveOfferHandler:     get_move_offer_handler.New(offers),
-				MoveTilesHandler: move_tiles_handler.New(move_tiles_usecase.New(offers,
-					ledger.NewMoveRecording(tilesStorage, tilesStorage, takings, pace, clock), book, moveTeller)),
-				KeepTilesHandler: keep_tiles_handler.New(keep_tiles_usecase.New(offers, book, moveTeller)),
+				KeepTilesHandler:        keep_tiles_handler.New(keep_tiles_usecase.New(moveStore, clock, moveTeller)),
 			}
 
 			return props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
@@ -664,4 +690,15 @@ func NewModule(config Config) cpbootstrap.Module {
 			}, interceptors...)
 		},
 	}
+}
+
+// A move takes the stage exclusively before checking standing, freeze and
+// allegiance lock. A rule change cannot split those reads across two sets.
+type stagedRules struct {
+	tiles *inmemory_tile_storage.Storage
+	rules *cprules.InForce[*planetv1.Rules]
+}
+
+func (r stagedRules) Enforce(set cprules.Set[*planetv1.Rules]) {
+	r.tiles.During(func(clicks.Stage) { r.rules.Enforce(set) })
 }

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {act, cleanup, render} from "@testing-library/react"
+import {act, cleanup, render, renderHook} from "@testing-library/react"
+import {useFlagForm} from "../flags/flagFormStore.ts"
+import type {AccountState} from "../account/accountStore.ts"
 import {Shop} from "../../backends/shop.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
 import {useShop, useShopFeed} from "./shopStore.ts"
@@ -13,7 +15,8 @@ const PLANS: PlanPrice[] = [
 
 const shop = (changes: Partial<Shop> = {}): Shop => ({
     catalog: vi.fn(async () => ({plans: PLANS})),
-    checkout: vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1"),
+    checkout: vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"})),
+    myCheckout: vi.fn(),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
     ...changes,
@@ -21,12 +24,14 @@ const shop = (changes: Partial<Shop> = {}): Shop => ({
 
 afterEach(() => {
     cleanup()
+    useFlagForm.getState().close()
     useShop.setState(useShop.getInitialState(), true)
 })
 
 describe("useShopFeed", () => {
     function Feed({from, signedIn}: {from: Shop, signedIn: boolean}) {
-        useShopFeed(from, signedIn)
+        const state: AccountState = {kind: "ready", offered: [], me: {linked: signedIn ? ["google"] : []}}
+        useShopFeed(from, {state: () => state, subscribe: () => () => {}})
         return null
     }
 
@@ -45,6 +50,38 @@ describe("useShopFeed", () => {
 
         act(() => useShop.getState().refresh())
         await vi.waitFor(() => expect(player.myRenewals).toHaveBeenCalledTimes(1))
+    })
+
+    it("keeps a guest's choice through sign-in and clears it with pending purchases on a buyer switch", () => {
+        let state: AccountState = {kind: "ready", offered: [], me: {linked: []}}
+        let notify!: () => void
+        const account = {state: () => state, subscribe: (listener: () => void) => {
+            notify = listener
+            return () => {}
+        }}
+        const from = shop()
+        renderHook(() => useShopFeed(from, account))
+        useShop.getState().choose("year")
+        state = {kind: "ready", offered: [], me: {linked: ["google"]}}
+        notify()
+        expect(useShop.getState().chosen).toBe("year")
+        const generation = useShop.getState().generation
+        const opening = {kind: "flag", flag: "xb"} as const
+        useFlagForm.getState().payFor("xb")
+        useShop.setState({opening, applyingCredit: {creditId: "coins:1", kind: "submission", id: "s-1"},
+            chosen: "week", awaiting: {id: "old", target: opening, state: "checking"}})
+        state = {...state, accountId: "a"}
+        notify()
+        expect(useShop.getState().opening).toBe(opening)
+        expect(useFlagForm.getState().shown).toBe(true)
+        state = {kind: "ready", offered: [], me: {linked: ["google"]}}
+        notify()
+        expect(useShop.getState().generation).not.toBe(generation)
+        expect(useShop.getState().chosen).toBeUndefined()
+        expect(useShop.getState().opening).toBeUndefined()
+        expect(useShop.getState().applyingCredit).toBeUndefined()
+        expect(useShop.getState().awaiting).toBeUndefined()
+        expect(useFlagForm.getState()).toMatchObject({shown: false, step: {kind: "door"}})
     })
 
     it("shows no plan while the shop is off", async () => {

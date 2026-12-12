@@ -1,20 +1,28 @@
-import {authorStyle} from "../chat/authorStyle.ts"
+import {authorStyle, type Painted} from "../chat/authorStyle.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import WornTitle from "../badges/WornTitle.tsx"
-import {nameOf, paintOf} from "../nameplates/nameplate.ts"
+import {NameplateArt} from "../cosmetics/art"
+import {useWornIdentity} from "../cosmetics/useWornIdentity.ts"
 import {useNameplate} from "../nameplates/nameplatesStore.ts"
 import "./PlayerTag.css"
 
-// A player in small, for the map: the flag it clicked for, the title it wears and its name in its color, as the chat
-// draws them, read by its account id from the nameplates and the badges. Nothing until its name is read, and nothing for an account nobody can
-// name. What a player may wear on its tag later (a frame, a cosmetic) goes here.
-export default function PlayerTag({accountId, countryId}: {accountId: string, countryId: string}) {
-    const nameplate = useNameplate(accountId)
-    if (!nameplate) return null
+type TagProps = {accountId: string, countryId: string}
 
-    return <>
+export default function PlayerTag({accountId, countryId}: TagProps) {
+    const player = useNameplate(accountId)
+    const {nameplate} = useWornIdentity(player && !player.guest ? accountId : undefined)
+    if (!player) return null
+
+    return <TagContents accountId={accountId} countryId={countryId} player={player} design={nameplate}/>
+}
+
+type Contents = TagProps & {player: Painted & {name: string}, design?: string}
+
+// Keep all three direct children of the measured pill. Only the absolute trim changes when a plate arrives.
+export function TagContents({accountId, countryId, player, design}: Contents) {
+    return <NameplateArt design={design ?? ""} size="tag">
         <span className="player-tag-flag"><CountryFlag code={countryId}/></span>
         <WornTitle accountId={accountId} size={14}/>
-        <bdi className="player-tag-name" style={authorStyle(paintOf(nameplate))}>{nameOf(nameplate)}</bdi>
-    </>
+        <bdi className="player-tag-name" style={authorStyle(player)}>{player.name}</bdi>
+    </NameplateArt>
 }

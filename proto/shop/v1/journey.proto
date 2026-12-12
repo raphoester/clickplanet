@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package shop.v1;
+
+// Best-effort browser observations. No event can establish a purchase or grant anything.
+service JourneyService {
+  // The account comes from the session. Replaying a report keeps at most one observation.
+  rpc RecordJourney(RecordJourneyRequest) returns (RecordJourneyResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message RecordJourneyRequest {
+  // Random UUIDv4 per observation and per short-lived tab journey.
+  string event_id = 1;
+  string journey_id = 2;
+  string event = 3;
+  string product = 4;
+  string entry = 5;
+  string device = 6;
+  // Only the channel, never a mail id or a URL.
+  string source = 7;
+  string experiment = 8;
+  optional bool promo = 9;
+}
+
+message RecordJourneyResponse {}

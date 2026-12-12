@@ -45,7 +45,8 @@ const submission = (changes: Partial<Submission> = {}): Submission => ({
 
 const shop = (changes: Partial<Shop> = {}): Shop => ({
     catalog: vi.fn(async () => ({plans: []})),
-    checkout: vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1"),
+    checkout: vi.fn(async () => ({url: "https://checkout.stripe.com/c/pay/cs_1"})),
+    myCheckout: vi.fn(),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
     ...changes,
@@ -96,7 +97,7 @@ describe("the account's flags", () => {
         expect(screen.getByRole("button", {name: "Add a new flag"})).not.toBeNull()
         expect(rows()).toEqual([
             `BavariaEnds on ${dateOf(ENDS_AT)}`,
-            "SwabiaWe check it after you pay.",
+            "SwabiaYour flag goes live once approved and paid for.",
             "FranconiaIt does not look like a flag.",
         ])
         expect(document.querySelector(".chip"), "the line says the state").toBeNull()
@@ -209,7 +210,7 @@ describe("a flag's pay page", () => {
         expect(screen.getByRole("dialog", {name: "Add time"})).not.toBeNull()
         expect(document.querySelector(".flag-card-name")?.textContent).toBe("Bavaria")
         expect(screen.getByRole("status").textContent).toBe(`Ends on ${dateOf(ENDS_AT)}`)
-        await user.click(screen.getByRole("radio", {name: /1 week/}))
+        expect(screen.getByRole("radio", {name: /1 week/}).getAttribute("aria-checked")).toBe("true")
         await user.click(screen.getByRole("checkbox", {name: "I want my time added as soon as I pay. I know I can't cancel once it's added."}))
         await user.click(screen.getByRole("button", {name: "Pay €4"}))
         expect(sells.checkout).toHaveBeenCalledWith({plan: "week", target: {kind: "flag", flag: FLAG}, startsNow: true})
@@ -302,6 +303,8 @@ describe("a flag's pay page", () => {
         expect(screen.getByRole("status").textContent).toBe(`Ends on ${dateOf(ENDS_AT)}`)
         expect(screen.getByRole("dialog", {name: "Add time"}), "a renewal stopping charges no more").not.toBeNull()
         expect(screen.queryByRole("button", {name: "Stop renewal"})).toBeNull()
+        expect(screen.getByRole("radio", {name: /1 week/}).getAttribute("aria-checked")).toBe("true")
+        expect(sells.checkout).not.toHaveBeenCalled()
     })
 
     it("says a renewal that did not stop in one line, and keeps it", async () => {
@@ -383,6 +386,32 @@ describe("the flag time held", () => {
                               toCheckout={vi.fn()}/>)
 
         expect(screen.getByRole("button", {name: "Use 1 month"})).not.toBeNull()
+    })
+
+    it("does not spend a credit while this flag has an unresolved cash payment", () => {
+        flagIs("closed")
+        useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}]})
+        useShop.setState({awaiting: {id: "check-1", target: {kind: "flag", flag: FLAG}, state: "pending"}})
+        render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
+                              toCheckout={vi.fn()}/>)
+        expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
+        act(() => useShop.setState({awaiting: undefined, opening: {kind: "flag", flag: FLAG}}))
+        expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
+        act(() => useShop.setState({opening: undefined}))
+        expect(screen.getByRole("button", {name: "Use 1 month"})).not.toBeNull()
+    })
+
+    it("keeps Check payment available for a credit blocked by an old checkout with no plans on sale", async () => {
+        flagIs("closed")
+        const check = vi.fn()
+        useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}]})
+        useShop.setState({awaiting: {id: "old", target: {kind: "flag", flag: FLAG}, state: "pending", check}})
+        render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
+                              toCheckout={vi.fn()}/>)
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
+        await userEvent.setup().click(screen.getByRole("button", {name: "Check payment"}))
+        expect(check).toHaveBeenCalledOnce()
     })
 
     it("is not offered on a removed flag", () => {

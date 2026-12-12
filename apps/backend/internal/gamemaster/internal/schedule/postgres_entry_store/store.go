@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,12 +16,13 @@ import (
 
 var _ schedule.Store = (*Store)(nil)
 
-func New(db cppg.Conn) *Store {
-	return &Store{db: db}
+func New(db cppg.Conn, edits sync.Locker) *Store {
+	return &Store{db: db, Locker: edits}
 }
 
 type Store struct {
-	db cppg.Conn
+	sync.Locker // Shared by entry and season edits, from validation through persistence.
+	db          cppg.Conn
 }
 
 const columns = `id, rule_set, kind, description, starts_at, ends_at, priority, times, made_at`

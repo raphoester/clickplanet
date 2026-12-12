@@ -1,0 +1,66 @@
+# Storefront
+
+The game menu and the phone shop button open **Your flag**. The coin chip opens **Bonuses**. Both use the same
+`ShopPlace` in the play screen, so the shop works before the dock or a coin balance is available. The coin chip
+still requires a balance. The panel store remembers visibility, category and the entry point when known.
+
+## The flag on the globe
+
+- `FlagWorld` layers an original animated flag, capital and optional name over the board image from the home page.
+  This is a preview. The player supplies their actual artwork and places their capital in the [flag form](flag-submissions.md).
+- Show the weekly offer first if the server sells it. Use the same price, active sale and renewal rules as the
+  [checkout page](shop.md). A sale on a subscription applies to its first period. With no cash plans the coin shop
+  can still offer flag time.
+- **Make my flag** carries the place and displayed plan into a fresh draft. **Plans** reveals all terms. A chosen
+  term stays selected on the payment page if still sold. A returning player choosing a term without entering a place
+  can go straight to their only payable flag. **Your flags** opens their existing flags and credits.
+- The hero never sends a submission, spends coins or starts checkout. The payment page still requires the player's
+  consent. Charges and streak freezes are only available for [earned coins](coins.md). There is no cash purchase
+  of coins or gameplay bonuses.
+- A guest can browse cash offers without a coin read. A signed-in player's coin prices and day gate load separately
+  from cash plans. The coin list can be retried if the read fails.
+- `ShopMove` shows the current territory move allowance next to the flag preview and before paying for a new flag.
+  The country picker and shop share the same server status. A move to any playable flag is free once per season.
+  A purchase neither grants a move nor reserves one through approval. Show the tile count only while eligible,
+  include any upcoming change and closing times, and hide the disclosure for an unknown or expired round.
+
+## Leaving for sign-in
+
+The flag form handles sign-in by email in place. For a provider redirect the tab keeps the trimmed name, chosen plan
+and known entry point for at most 15 minutes. The picker can also keep a claimable flag code instead of a name.
+On the way back, wait for the account and open the draft or claim once for a signed-in player. A mail link, explicit
+payment return or already-open form takes precedence. A checkout remembered from a previous visit is still verified
+and protected against duplicate payment while the new draft is restored. Closing sign-in or visiting normally clears
+the intent. Without browser storage a full redirect can lose the draft. Pictures, payment details and consents never
+travel through this mechanism.
+
+## Measuring the flag flow
+
+- Count a door exposure, shop visit, offer impression, detail or sign-in prompt only when the page is visible and
+  at least 10% of the relevant element intersects the viewport. A browser without an intersection observer leaves
+  these sightings unknown. A hidden price list contributes nothing until the player sees it.
+- Both menu layouts use the menu entry. The device dimension distinguishes phones. A sale nudge is a flag entry
+  with a promotion. The country picker and mail link name their own entries. The coin chip has no dedicated
+  entry in this vocabulary, so its entry is unset. A promotion is recorded where it is actually displayed.
+- A personalized preview is the first nonempty hometown edit or a visible map image while making a flag. The
+  report includes no typed text, image, coordinates, target, URL, payment reference or identity-provider details.
+  Count a completed sign-in on an in-place transition or when a provider restores a valid draft, claim or mail visit.
+  A mail link keeps its own destination and a separate 15-minute guest marker. A new link clears the marker.
+  A return that cannot be linked to one of these actions stays unknown.
+- Intent means pressing Pay with consent. Checkout means a successful handoff to Stripe, including an explicit
+  resume. Use the server ledger for newly created checkouts and payments. A cancellation is a direct cancel
+  return with a matching pending checkout confirmed by the server. A reload, Back, a guard review, a closed tab
+  or a later payment must never be treated as evidence of abandonment.
+
+## Adding a collection
+
+Pass a localized label and real rendered content as `collection` to `ShopPlace`. Only then does the category appear
+and respond to `useShopPanel.getState().show("collection")`. Keep ownership, checkout and equipping in the feature
+that supplies it. Do not list placeholders or a payment button for unavailable items.
+
+## Checks
+
+Run the shop panel, shop panel store and flag time tab tests. With the fake backend, check the guest and signed-in
+paths on desktop, 320 px portrait and a short landscape phone. Verify that price and cadence stay readable, the name
+survives a tab change, arrows move focus between tabs in both reading directions and Escape closes the shop. Check
+that reduced motion stops the silk, stars and capital ring, and that a slow coin read leaves the cash options usable.

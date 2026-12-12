@@ -16,8 +16,22 @@ service ShopService {
   // alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
   // NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
   // flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
-  // for a source of another shape.
+  // for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
   rpc CreateCheckout(CreateCheckoutRequest) returns (CreateCheckoutResponse);
+
+  // Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+  // submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+  // flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+  // never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+  // account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+  // was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+  // account's too), submission or flag. A conflicting checkout keeps the credit held. AlreadyExists with
+  // CheckoutInProgress names a previous page the buyer can check.
+  rpc UseCredit(UseCreditRequest) returns (UseCreditResponse);
+
+  // The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
+  // reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
+  rpc GetMyCheckout(GetMyCheckoutRequest) returns (GetMyCheckoutResponse);
 
   // The caller's plans that renew, each until the end of its period paid. None for a guest.
   rpc ListMyRenewals(ListMyRenewalsRequest) returns (ListMyRenewalsResponse);
@@ -78,11 +92,51 @@ message CreateCheckoutRequest {
   // digits, ':' and '-', empty for none. The shop keeps it on the checkout and in Stripe's metadata, counts the pages
   // opened and paid per source for the module that asks (InternalService/GetSourceFunnel), and never reads one.
   string source = 5;
+  // Optional. Reopen this exact checkout for the same plan, or explicitly authorize replacing it for a different
+  // plan. A replacement needs Stripe's confirmation that the old session can no longer be paid.
+  string previous_checkout_id = 6;
 }
 
 message CreateCheckoutResponse {
   // Stripe's page.
   string url = 1;
+  // Save this reference in the tab before leaving for Stripe. A browser Back may skip both return URLs.
+  string checkout_id = 2;
+}
+
+// An AlreadyExists detail. Read this checkout's state before offering to continue.
+message CheckoutInProgress {
+  string checkout_id = 1;
+}
+
+message GetMyCheckoutRequest {
+  // The opaque checkout reference on the return to the game. Neither a receipt nor permission to read one.
+  string checkout_id = 1;
+}
+
+message GetMyCheckoutResponse {
+  CheckoutState state = 1;
+  Plan plan = 2;
+  oneof target {
+    string submission_id = 3;
+    string flag = 4;
+  }
+}
+
+enum CheckoutState {
+  CHECKOUT_STATE_UNSPECIFIED = 0;
+  // No confirmed outcome yet. Leaving Stripe's page does not end a checkout.
+  CHECKOUT_STATE_PENDING = 1;
+  // The one-time payment or the subscription's first invoice was paid. Approval and delivery can still be pending.
+  CHECKOUT_STATE_PAID = 2;
+  // A full refund or a lost dispute.
+  CHECKOUT_STATE_REVERSED = 3;
+  // Stripe reported a failed delayed payment.
+  CHECKOUT_STATE_FAILED = 4;
+  // Stripe confirmed the session expired.
+  CHECKOUT_STATE_EXPIRED = 5;
+  // The flags module refused the payment. No full refund confirmed yet.
+  CHECKOUT_STATE_REFUND_PENDING = 6;
 }
 
 message ListMyRenewalsRequest {}
@@ -117,3 +171,13 @@ message StopRenewalRequest {
 message StopRenewalResponse {
   Renewal renewal = 1;
 }
+
+message UseCreditRequest {
+  string credit_id = 1;
+  oneof target {
+    string submission_id = 2;
+    string flag = 3;
+  }
+}
+
+message UseCreditResponse {}

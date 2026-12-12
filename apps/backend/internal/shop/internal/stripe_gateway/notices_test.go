@@ -41,7 +41,7 @@ func TestAWeekPaidIsReadAsAPaymentOfItsOrder(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, notices.Notice{
 		Event: "evt_1", Kind: notices.Paid, At: now, Payment: payments.Charged{
-			ID: "cs_1", Intent: "pi_1", Amount: 400, Currency: "eur", At: now, Order: orders.Snapshot{
+			ID: "cs_1", Intent: "pi_1", Amount: 400, Currency: "eur", At: now, LiveMode: stripe.Bool(false), Order: orders.Snapshot{
 				Buyer: buyer, Plan: plans.Week, Target: target,
 				AgreedAt: time.Date(2026, 11, 24, 8, 59, 0, 0, time.UTC),
 			},
@@ -129,6 +129,65 @@ func TestASessionNotPaidYetIsLeftToItsLaterEvent(t *testing.T) {
 	payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeCheckoutSessionCompleted, session, time.Now())
 
 	assert.Equal(t, notices.Ignored, read(t, payload, signature).Kind)
+}
+
+func TestOnlyAnUnambiguousTerminalEventCanReleaseTheCheckout(t *testing.T) {
+	meta := stripe_gateway.Metadata(account, submission, "week")
+	meta["checkout_id"] = "00000000-0000-0000-0000-000000000002"
+	for _, event := range []struct {
+		kind   stripe.EventType
+		status string
+		want   notices.Kind
+	}{
+		{stripe.EventTypeCheckoutSessionExpired, "expired", notices.Expired},
+		{stripe.EventTypeCheckoutSessionAsyncPaymentFailed, "complete", notices.Failed},
+	} {
+		t.Run(string(event.kind), func(t *testing.T) {
+			check := func(status, payment string, intent any, want notices.Kind) {
+				t.Helper()
+				s := stripe_gateway.Session("cs_test", "", meta)
+				s["status"], s["payment_status"], s["payment_intent"] = status, payment, intent
+				payload, sig := stripe_gateway.Signed("evt_test", event.kind, s, time.Now())
+				assert.Equal(t, want, read(t, payload, sig).Kind, "%s, %s, %v", status, payment, intent)
+			}
+			for _, status := range []string{"", "open", "expired", "complete"} {
+				if status != event.status {
+					check(status, "unpaid", nil, notices.Ignored)
+				}
+			}
+			for _, payment := range []string{"", "paid", "no_payment_required", "unknown"} {
+				check(event.status, payment, "pi_test", notices.Ignored)
+			}
+			for _, status := range []string{"", "processing", "succeeded", "requires_capture", "requires_action", "requires_confirmation", "unknown"} {
+				check(event.status, "unpaid", map[string]any{"id": "pi_test", "status": status}, notices.Ignored)
+			}
+			check(event.status, "unpaid", map[string]any{"id": "pi_test", "status": "canceled", "amount_received": 1}, notices.Ignored)
+			check(event.status, "unpaid", map[string]any{"id": "pi_test", "status": "canceled", "amount_capturable": 1}, notices.Ignored)
+			check(event.status, "unpaid", map[string]any{"id": "pi_test", "status": "canceled"}, event.want)
+			if event.want == notices.Expired {
+				check(event.status, "unpaid", "pi_test", notices.Ignored)
+				check(event.status, "unpaid", nil, event.want)
+			} else {
+				check(event.status, "unpaid", "pi_test", event.want)
+			}
+		})
+	}
+}
+
+func TestADelayedFailureCannotReleaseAnUnsettledSubscriptionOrAPaidInvoice(t *testing.T) {
+	meta := stripe_gateway.Metadata(account, submission, "month")
+	meta["checkout_id"] = "00000000-0000-0000-0000-000000000002"
+	s := stripe_gateway.Session("cs_test", "", meta)
+	s["mode"], s["payment_status"], s["payment_intent"] = "subscription", "unpaid", nil
+	for _, status := range []string{"incomplete", "active", "past_due"} {
+		s["subscription"] = map[string]any{"id": "sub_test", "status": status}
+		payload, sig := stripe_gateway.Signed("evt_test", stripe.EventTypeCheckoutSessionAsyncPaymentFailed, s, time.Now())
+		assert.Equal(t, notices.Ignored, read(t, payload, sig).Kind, status)
+	}
+	s["subscription"] = "sub_test"
+	s["invoice"] = map[string]any{"id": "in_test", "status": "paid"}
+	payload, sig := stripe_gateway.Signed("evt_test", stripe.EventTypeCheckoutSessionAsyncPaymentFailed, s, time.Now())
+	assert.Equal(t, notices.Ignored, read(t, payload, sig).Kind)
 }
 
 func TestWhatTheShopNeverSoldIsIgnored(t *testing.T) {

@@ -19,10 +19,10 @@ describe("the Shop door", () => {
         expect(useFlagForm.getState().shown).toBe(false)
     })
 
-    it("opens a guest's flags, which ask it to sign in", () => {
+    it("lets a guest browse before signing in", () => {
         openShopDoor()
 
-        expect(useShopPanel.getState().shown).toBe(false)
-        expect(useFlagForm.getState().shown).toBe(true)
+        expect(useShopPanel.getState()).toMatchObject({shown: true, tab: "flagTime"})
+        expect(useFlagForm.getState().shown).toBe(false)
     })
 })

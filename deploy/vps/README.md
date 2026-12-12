@@ -5,6 +5,16 @@ pages are Cloudflare Workers. Cloudflare is in front of everything. The deploy f
 (`docker-compose.yaml`, `bootstrap.sh`, `render-env.sh`, `caddy/`, `backend.yaml`, `env.public`) and
 `.github/workflows/deploy-backend.yml` say what runs and how. This page holds what they do not say.
 
+## Holding backend deployments
+
+For a coordinated release, run `touch "$HOME/.clickplanet-deploy-hold"` as the VPS deploy user before pushing.
+Both backend workflows check it once when reading the running revision. A held run warns, checks migrations and
+publishes images, including `latest`, but skips the entire VPS deploy job, including env uploads. It does not stop a
+run that already passed the check or pause Cloudflare Workers. A failed check blocks deployment.
+
+To resume, remove your hold with `rm "$HOME/.clickplanet-deploy-hold"`. Only new runs see that change. To ship a
+skipped update, use **Run workflow** on `main` for each affected backend, one at a time.
+
 ## Why this setup
 
 - **One droplet, no managed services.** The old stack cost ~$50 a month, and the managed Redis, load balancer and
@@ -379,6 +389,15 @@ What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Strip
    `charge.refunded`, `charge.dispute.closed` and `customer.subscription.created`, `.updated` and `.deleted`. Its
    signing secret is `STRIPE_WEBHOOK_SECRET`.
 6. **Check**: Stripe's "Send test event" answers 200, and journald shows `Stripe event heard`.
+
+**Optional expiry reporting** requires `checkout.session.expired` on the webhook above. The checkout return feature
+does not change live webhook settings. Without that event an abandoned checkout can stay pending until the buyer
+checks it. The shop can verify expiry directly against the original session. A redirect or elapsed time alone
+cannot establish that it expired.
+
+**Storefront rollout.** Follow the [release gates](../../docs/storefront.md#decisions-and-release) before the
+first upgrade. Reconcile and drain flag grants before migrating existing receipts. The API and game page switch
+together. All shipped configurations keep permanent cosmetic purchases disabled.
 
 **A sale** is a Stripe coupon (percent off, duration once, redeemable until the sale's end, limited to the three
 products, in test and live mode), then `shop.stripe.sale` in `backend.yaml` with the same percent. The server's clock

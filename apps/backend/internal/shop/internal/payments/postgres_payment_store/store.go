@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
 )
 
 func New(db cppg.Conn) *Store {
@@ -25,7 +27,7 @@ type Store struct {
 var _ payments.Store = (*Store)(nil)
 
 const columns = `id, account_id, plan::text, target_kind::text, target, agreed_at, intent, amount, currency,
-	state::text, paid_at, decided_at, COALESCE(source, '')`
+	state::text, paid_at, decided_at, COALESCE(source, ''), COALESCE(checkout_id::text, ''), COALESCE(subscription_id, ''), livemode`
 
 func (s *Store) Payment(ctx context.Context, id payments.PaymentID) (payments.Payment, error) {
 	return s.one(ctx, `SELECT `+columns+` FROM payments WHERE id = $1 FOR UPDATE`, id.String())
@@ -67,13 +69,16 @@ func (s *Store) one(ctx context.Context, query string, arg string) (payments.Pay
 
 func paymentOf(scan func(dest ...any) error) (payments.Payment, error) {
 	var kept payments.Snapshot
-	var id, plan, kind, target, intent, state, source string
+	var id, plan, kind, target, intent, state, source, checkout, subscription string
 	var account uuid.UUID
 	err := scan(&id, &account, &plan, &kind, &target,
-		&kept.Order.AgreedAt, &intent, &kept.Amount, &kept.Currency, &state, &kept.PaidAt, &kept.DecidedAt, &source)
+		&kept.Order.AgreedAt, &intent, &kept.Amount, &kept.Currency, &state, &kept.PaidAt, &kept.DecidedAt,
+		&source, &checkout, &subscription, &kept.LiveMode)
 	if err != nil {
 		return payments.Payment{}, fmt.Errorf("failed to read a payment: %w", err)
 	}
+	kept.Checkout = orders.CheckoutID(checkout)
+	kept.Subscription = renewals.SubscriptionID(subscription)
 	kept.Order.Target, err = orders.TargetOf(orders.TargetKind(kind), target)
 	if err != nil {
 		return payments.Payment{}, fmt.Errorf("the payment %s: %w", id, err)
@@ -93,13 +98,24 @@ func (s *Store) Save(ctx context.Context, payment payments.Payment) error {
 	kind, target := kept.Order.Target.Kept()
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
 		INSERT INTO payments (id, account_id, plan, target_kind, target, agreed_at, intent, amount, currency, state,
-			paid_at, decided_at, source)
-		VALUES ($1, $2, $3::plan, $4::target_kind, $5, $6, $7, $8, $9, $10::payment_state, $11, $12, NULLIF($13, ''))
+			paid_at, decided_at, source, checkout_id, subscription_id, livemode)
+		VALUES ($1, $2, $3::plan, $4::target_kind, $5, $6, $7, $8, $9, $10::payment_state, $11, $12, NULLIF($13, ''),
+			NULLIF($14, '')::uuid, NULLIF($15, ''), $16)
 		ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, decided_at = EXCLUDED.decided_at
 	`, kept.ID.String(), uuid.UUID(kept.Order.Buyer), string(kept.Order.Plan), string(kind), target,
 		kept.Order.AgreedAt.UTC(), kept.Intent.String(), kept.Amount, kept.Currency, string(kept.State),
-		kept.PaidAt.UTC(), kept.DecidedAt.UTC(), kept.Source.String()); err != nil {
+		kept.PaidAt.UTC(), kept.DecidedAt.UTC(), kept.Source.String(), string(kept.Checkout), kept.Subscription.String(), kept.LiveMode); err != nil {
 		return fmt.Errorf("failed to keep the payment %s: %w", kept.ID, err)
+	}
+	return nil
+}
+
+// A repeated grant is acknowledged once. A reversal remains authoritative.
+func (s *Store) MarkGranted(ctx context.Context, id payments.PaymentID, at time.Time) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx, `
+        UPDATE payments SET granted_at = $2 WHERE id = $1 AND state = 'paid' AND granted_at IS NULL
+    `, id.String(), at.UTC()); err != nil {
+		return fmt.Errorf("mark the payment granted: %w", err)
 	}
 	return nil
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
@@ -25,6 +26,7 @@ var (
 
 // payables answers the target asked, and the other targets of its flag.
 type payables struct {
+	spend   func(context.Context, orders.AccountID, orders.Target, string) error
 	refusal error
 	others  []orders.Target
 }
@@ -36,21 +38,34 @@ func (p payables) Payable(_ context.Context, _ orders.AccountID, target orders.T
 	return append([]orders.Target{target}, p.others...), nil
 }
 
+func (p payables) UseCredit(ctx context.Context, buyer orders.AccountID, target orders.Target, credit string) error {
+	return p.spend(ctx, buyer, target, credit)
+}
+
 type pages struct {
-	orders  []orders.Snapshot
-	offers  []plans.Offer
-	sources []orders.Source
+	current      *checkouts.Live
+	closed       bool
+	closureCount int
+	fail         error
+	refs         []orders.CheckoutID
+	orders       []orders.Snapshot
+	offers       []plans.Offer
+	sources      []orders.Source
 }
 
 func (p *pages) Checkout(_ context.Context, order orders.Order, offer plans.Offer) (checkouts.Page, error) {
 	p.orders = append(p.orders, order.TakeSnapshot())
+	p.refs = append(p.refs, order.Checkout())
 	p.offers = append(p.offers, offer)
 	p.sources = append(p.sources, order.Source())
+	if p.fail != nil {
+		return checkouts.Page{}, p.fail
+	}
 	return checkouts.Page{Session: "cs_1", URL: "https://checkout.stripe.com/c/pay/cs_1"}, nil
 }
 
 func stores(kept *renewals.MemoryStore) create_checkout_usecase.Stores {
-	return create_checkout_usecase.Stores{Renewals: kept, Checkouts: checkouts.NewMemoryStore()}
+	return create_checkout_usecase.Stores{DB: cpatomic.FakeTransactioner{}, Renewals: kept, Checkouts: checkouts.NewMemoryStore()}
 }
 
 var (
@@ -99,12 +114,12 @@ func in(t *testing.T, plan string) create_checkout_usecase.In {
 func TestTheFounderGetsStripesPageForItsOrder(t *testing.T) {
 	sold, opened := &pages{}, checkouts.NewMemoryStore()
 	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
-		create_checkout_usecase.Stores{Renewals: renewals.NewMemoryStore(), Checkouts: opened}, sold)
+		create_checkout_usecase.Stores{DB: cpatomic.FakeTransactioner{}, Renewals: renewals.NewMemoryStore(), Checkouts: opened}, sold)
 
 	page, err := useCase.Execute(t.Context(), in(t, "month"))
 	require.NoError(t, err)
 
-	assert.Equal(t, "https://checkout.stripe.com/c/pay/cs_1", page)
+	assert.Equal(t, "https://checkout.stripe.com/c/pay/cs_1", page.URL)
 	assert.Equal(t, []orders.Snapshot{{Buyer: buyer, Plan: plans.Month, Target: target(t), AgreedAt: now}}, sold.orders)
 	assert.Equal(t, []plans.Offer{{
 		Price: plans.Price{Plan: plans.Month, ID: "price_month", Amount: 1000, Currency: "eur"}, Coupons: []plans.CouponID{},
@@ -112,7 +127,13 @@ func TestTheFounderGetsStripesPageForItsOrder(t *testing.T) {
 	kept, err := opened.OfTarget(t.Context(), target(t))
 	require.NoError(t, err)
 	require.Len(t, kept, 1, "kept, so a rejection closes the page")
-	assert.Equal(t, checkouts.Snapshot{Session: "cs_1", Target: target(t), OpenedAt: now}, kept[0].TakeSnapshot())
+	saved := kept[0].TakeSnapshot()
+	require.NotEmpty(t, saved.ID)
+	require.Equal(t, page.ID, saved.ID)
+	assert.Equal(t, checkouts.Snapshot{
+		ID: saved.ID, Buyer: buyer, Plan: plans.Month, Session: "cs_1",
+		Target: target(t), OpenedAt: now,
+	}, saved)
 }
 
 const mail = "mail:e1856fcf-a624-4763-b17c-ee36620bafc7"
@@ -120,7 +141,7 @@ const mail = "mail:e1856fcf-a624-4763-b17c-ee36620bafc7"
 func TestThePageKeepsTheSourceItsBuyerCameFromAndTellsStripe(t *testing.T) {
 	sold, opened := &pages{}, checkouts.NewMemoryStore()
 	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
-		create_checkout_usecase.Stores{Renewals: renewals.NewMemoryStore(), Checkouts: opened}, sold)
+		create_checkout_usecase.Stores{DB: cpatomic.FakeTransactioner{}, Renewals: renewals.NewMemoryStore(), Checkouts: opened}, sold)
 	tagged := in(t, "week")
 	tagged.Source = mail
 
@@ -129,12 +150,11 @@ func TestThePageKeepsTheSourceItsBuyerCameFromAndTellsStripe(t *testing.T) {
 	_, err = useCase.Execute(t.Context(), in(t, "week"))
 	require.NoError(t, err)
 
-	assert.Equal(t, []orders.Source{mail, ""}, sold.sources, "Stripe keeps it beside the order, and none for none")
+	assert.Equal(t, []orders.Source{mail}, sold.sources, "resuming the same page preserves its original source")
 	kept, err := opened.OfTarget(t.Context(), target(t))
 	require.NoError(t, err)
-	require.Len(t, kept, 2)
+	require.Len(t, kept, 1)
 	assert.Equal(t, orders.Source(mail), kept[0].TakeSnapshot().Source, "the funnel counts the page opened")
-	assert.Empty(t, kept[1].TakeSnapshot().Source)
 }
 
 func TestASourceOfAnotherShapeOpensNoPage(t *testing.T) {
@@ -289,4 +309,146 @@ func TestNoCouponGoesToStripeOutsideTheSale(t *testing.T) {
 			assert.Empty(t, sold.offers[0].Coupons)
 		})
 	}
+}
+
+func (p *pages) Inspect(_ context.Context, _ checkouts.Attempt) (checkouts.Live, error) {
+	if p.fail != nil {
+		return checkouts.Live{}, p.fail
+	}
+	if p.current != nil {
+		return *p.current, nil
+	}
+	return checkouts.Live{URL: "https://checkout.stripe.com/c/pay/cs_1"}, nil
+}
+
+func (p *pages) CloseUnpaid(_ context.Context, _ checkouts.Attempt) (bool, error) {
+	p.closureCount++
+	return p.closed, nil
+}
+
+func TestOnlyAnExplicitPlanSwitchCanCloseAnOpenSession(t *testing.T) {
+	sold := &pages{}
+	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
+		stores(renewals.NewMemoryStore()), sold)
+	first, err := useCase.Execute(t.Context(), in(t, "week"))
+	require.NoError(t, err)
+	same := in(t, "week")
+	same.Previous = string(first.ID)
+	resumed, err := useCase.Execute(t.Context(), same)
+	require.NoError(t, err)
+	assert.Equal(t, first, resumed)
+
+	change := in(t, "month")
+	_, err = useCase.Execute(t.Context(), change)
+	var pending *create_checkout_usecase.InProgress
+	require.ErrorAs(t, err, &pending)
+	assert.Equal(t, first.ID, pending.ID)
+	assert.Zero(t, sold.closureCount)
+	change.Previous = string(first.ID)
+	change.StartsNow = false
+	_, err = useCase.Execute(t.Context(), change)
+	require.ErrorIs(t, err, orders.ErrNoAgreement)
+	assert.Zero(t, sold.closureCount)
+	change.StartsNow = true
+	_, err = useCase.Execute(t.Context(), change)
+	require.ErrorAs(t, err, &pending, "an unconfirmed close may still charge")
+	require.Len(t, sold.refs, 1)
+
+	sold.closed = true
+	replaced, err := useCase.Execute(t.Context(), change)
+	require.NoError(t, err)
+	assert.NotEqual(t, first.ID, replaced.ID)
+	assert.Len(t, sold.refs, 2)
+	_, err = useCase.Execute(t.Context(), change)
+	require.ErrorAs(t, err, &pending, "an old reference cannot cancel the replacement")
+	assert.Len(t, sold.refs, 2)
+}
+
+func TestACompletedOrExpiredResumeNeverStartsAnotherPage(t *testing.T) {
+	for _, live := range []checkouts.Live{{}, {Expired: true}} {
+		sold := &pages{current: &live}
+		useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
+			stores(renewals.NewMemoryStore()), sold)
+		first, err := useCase.Execute(t.Context(), in(t, "week"))
+		require.NoError(t, err)
+		resume := in(t, "week")
+		resume.Previous = string(first.ID)
+		_, err = useCase.Execute(t.Context(), resume)
+		var pending *create_checkout_usecase.InProgress
+		require.ErrorAs(t, err, &pending)
+		assert.Equal(t, first.ID, pending.ID)
+		assert.Len(t, sold.refs, 1)
+		assert.Zero(t, sold.closureCount)
+	}
+}
+
+func TestAResumeRequiresTheOriginalBuyerAndTarget(t *testing.T) {
+	sold := &pages{}
+	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
+		stores(renewals.NewMemoryStore()), sold)
+	first, err := useCase.Execute(t.Context(), in(t, "week"))
+	require.NoError(t, err)
+	wrong := in(t, "month")
+	wrong.Previous = string(first.ID)
+	wrong.Account = orders.AccountID{15: 2}.String()
+	_, err = useCase.Execute(t.Context(), wrong)
+	require.ErrorIs(t, err, create_checkout_usecase.ErrPrevious)
+	wrong.Account = buyer.String()
+	wrong.Target, err = orders.ParseTarget("", "xb")
+	require.NoError(t, err)
+	_, err = useCase.Execute(t.Context(), wrong)
+	require.ErrorIs(t, err, create_checkout_usecase.ErrPrevious)
+	assert.Len(t, sold.refs, 1)
+	assert.Zero(t, sold.closureCount)
+}
+
+func TestAResponseLostAtStripeReusesTheOriginalOrder(t *testing.T) {
+	sold := &pages{fail: context.DeadlineExceeded}
+	kept := stores(renewals.NewMemoryStore())
+	sale := catalogOnSale(t, blackFriday(t))
+	source := in(t, "week")
+	source.Source = mail
+	useCase := create_checkout_usecase.New(cptime.NewFixedClock(saleStarts), sale, payables{}, kept, sold)
+	_, err := useCase.Execute(t.Context(), source)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	sold.fail = nil
+	again := create_checkout_usecase.New(cptime.NewFixedClock(saleStarts.Add(time.Minute)), sale, payables{}, kept, sold)
+	retry, err := again.Execute(t.Context(), in(t, "week"))
+	require.NoError(t, err)
+	require.Len(t, sold.refs, 2)
+	assert.Equal(t, sold.refs[0], retry.ID)
+	assert.Equal(t, sold.orders[0], sold.orders[1])
+	assert.Equal(t, sold.sources[0], sold.sources[1])
+	assert.Equal(t, sold.offers[0].Price.ID, sold.offers[1].Price.ID)
+	assert.Equal(t, sold.offers[0].Coupons, sold.offers[1].Coupons)
+}
+
+func TestAStaleUnpublishedReservationIsReplacedInsteadOfReplayed(t *testing.T) {
+	sold := &pages{fail: context.DeadlineExceeded}
+	kept := stores(renewals.NewMemoryStore())
+	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{}, kept, sold)
+	_, err := useCase.Execute(t.Context(), in(t, "week"))
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	sold.fail = nil
+	later := create_checkout_usecase.New(cptime.NewFixedClock(now.Add(48*time.Hour)), catalog(t), payables{}, kept, sold)
+	result, err := later.Execute(t.Context(), in(t, "week"))
+	require.NoError(t, err)
+	assert.NotEqual(t, sold.refs[0], result.ID)
+}
+
+func TestARepeatedProviderRefusalReleasesOnlyAnUnpublishedReservation(t *testing.T) {
+	sold := &pages{fail: context.DeadlineExceeded}
+	kept := stores(renewals.NewMemoryStore())
+	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{}, kept, sold)
+	for range 2 {
+		_, err := useCase.Execute(t.Context(), in(t, "week"))
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+	}
+	require.Len(t, sold.refs, 2)
+	assert.Equal(t, sold.refs[0], sold.refs[1])
+	sold.fail = nil
+	result, err := useCase.Execute(t.Context(), in(t, "month"))
+	require.NoError(t, err)
+	assert.NotEqual(t, sold.refs[0], result.ID)
+	require.Error(t, kept.Checkouts.Bind(t.Context(), sold.refs[0], "cs_late"), "the original response cannot be published later")
 }

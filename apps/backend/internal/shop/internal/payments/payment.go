@@ -12,6 +12,7 @@ import (
 	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
 )
 
 var (
@@ -67,13 +68,16 @@ const (
 
 // Payment is money Stripe took for an order, from its payment to a refund or a dispute lost.
 type Payment struct {
-	id       PaymentID
-	order    orders.Snapshot
-	intent   IntentID
-	amount   int64
-	currency string
-	state    State
-	paidAt   time.Time
+	subscription renewals.SubscriptionID
+	checkout     orders.CheckoutID
+	id           PaymentID
+	order        orders.Snapshot
+	intent       IntentID
+	amount       int64
+	currency     string
+	state        State
+	paidAt       time.Time
+	liveMode     *bool
 	// When it took its state.
 	decidedAt time.Time
 	source    orders.Source
@@ -81,12 +85,19 @@ type Payment struct {
 
 // Charged is what Stripe tells of a payment: its order, its intent, and how much it took.
 type Charged struct {
-	ID       PaymentID
-	Order    orders.Snapshot
-	Intent   IntentID
-	Amount   int64
-	Currency string
-	At       time.Time
+	Subscription renewals.SubscriptionID
+	Checkout     orders.CheckoutID
+	ID           PaymentID
+	Order        orders.Snapshot
+	Intent       IntentID
+	Amount       int64
+	Currency     string
+	// Signed event time anchors the existing grant contract, including for a delayed invoice event.
+	At time.Time
+	// When Stripe recorded the invoice payment, if available.
+	InvoicePaidAt time.Time
+	// Nil for a receipt without verified Stripe mode.
+	LiveMode *bool
 	// The source of the checkout this payment paid: a week's page, or a month's or a year's first invoice. None for a
 	// renewal, which pays for no page opened, and for a page opened with none.
 	Source orders.Source
@@ -101,9 +112,14 @@ type Taken struct {
 
 // Pay keeps a payment, and tells it was taken: the shop then asks the flags module for the time it bought.
 func Pay(charged Charged) (Payment, *shopv1.PaymentTaken, error) {
+	paidAt := charged.InvoicePaidAt
+	if paidAt.IsZero() {
+		paidAt = charged.At
+	}
 	payment, err := Snapshot{
 		ID: charged.ID, Order: charged.Order, Intent: charged.Intent, Amount: charged.Amount, Currency: charged.Currency,
-		State: Paid, PaidAt: charged.At, DecidedAt: charged.At, Source: charged.Source,
+		State: Paid, PaidAt: paidAt, LiveMode: charged.LiveMode, DecidedAt: charged.At, Source: charged.Source, Checkout: charged.Checkout,
+		Subscription: charged.Subscription,
 	}.Restore()
 	if err != nil {
 		return Payment{}, nil, err
@@ -160,20 +176,24 @@ func (p Payment) Refundable() (IntentID, bool) {
 func (p Payment) TakeSnapshot() Snapshot {
 	return Snapshot{
 		ID: p.id, Order: p.order, Intent: p.intent, Amount: p.amount, Currency: p.currency, State: p.state,
-		PaidAt: p.paidAt, DecidedAt: p.decidedAt, Source: p.source,
+		PaidAt: p.paidAt, DecidedAt: p.decidedAt, Source: p.source, Checkout: p.checkout,
+		Subscription: p.subscription, LiveMode: p.liveMode,
 	}
 }
 
 type Snapshot struct {
-	ID     PaymentID
-	Order  orders.Snapshot
-	Intent IntentID
+	Subscription renewals.SubscriptionID
+	Checkout     orders.CheckoutID
+	ID           PaymentID
+	Order        orders.Snapshot
+	Intent       IntentID
 	// In the currency's smallest unit, taxes included.
 	Amount    int64
 	Currency  string
 	State     State
 	PaidAt    time.Time
 	DecidedAt time.Time
+	LiveMode  *bool
 	// The source of the checkout it paid: none for a renewal.
 	Source orders.Source
 }
@@ -201,6 +221,7 @@ func (s Snapshot) Restore() (Payment, error) {
 	}
 	return Payment{
 		id: s.ID, order: s.Order, intent: s.Intent, amount: s.Amount, currency: s.Currency, state: s.State,
-		paidAt: s.PaidAt, decidedAt: s.DecidedAt, source: s.Source,
+		paidAt: s.PaidAt, decidedAt: s.DecidedAt, source: s.Source, checkout: s.Checkout,
+		subscription: s.Subscription, liveMode: s.LiveMode,
 	}, nil
 }

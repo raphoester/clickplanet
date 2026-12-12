@@ -13,7 +13,7 @@ import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
 import {NO_SCHEDULE, useSchedule} from "../battle/scheduleStore.ts"
 import {useTeaserCards} from "../battle/teaserCardsStore.ts"
 import {acceptedClicks} from "../clicks/acceptedClicks.ts"
-import {useFlagForm} from "../flags/flagFormStore.ts"
+import {useShopPanel} from "../shop/shopPanelStore.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
 import Moments from "./Moments.tsx"
@@ -57,7 +57,7 @@ afterEach(() => {
     useSchedule.setState(NO_SCHEDULE)
     useTeaserCards.getState().serve(undefined)
     useShop.setState(useShop.getInitialState(), true)
-    useFlagForm.getState().close()
+    useShopPanel.setState(useShopPanel.getInitialState(), true)
     useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     vi.useRealTimers()
 })
@@ -168,7 +168,7 @@ describe("Moments", () => {
         expect(JSON.parse(window.localStorage.getItem(NUDGES_STORAGE_KEY) ?? "")).toMatchObject({opened: {tiktok: expect.any(Number)}})
     })
 
-    it("shows the sale in place of any ask, its plans at half price, and its button opens the region's flag", async () => {
+    it("shows the sale in place of any ask, its plans at half price, and its button opens the flag preview", async () => {
         const endsAt = onSale()
         render(moments(true))
         await act(async () => vi.advanceTimersByTime(NUDGE_SETTLE_MS))
@@ -179,7 +179,7 @@ describe("Moments", () => {
         await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("button", {name: "Put your region on the map"}))
 
         expect(screen.queryByRole("dialog")).toBeNull()
-        expect(useFlagForm.getState().shown).toBe(true)
+        expect(useShopPanel.getState()).toMatchObject({shown: true, tab: "flagTime", entry: "flag"})
         expect(JSON.parse(window.localStorage.getItem(SALE_SEEN_STORAGE_KEY) ?? "")).toMatchObject({key: String(endsAt)})
         expect(window.localStorage.getItem(NUDGES_STORAGE_KEY), "no ask while the sale runs").toBeNull()
     })

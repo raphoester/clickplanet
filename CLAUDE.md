@@ -37,6 +37,7 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 
 ## Shared docs
 
+- [Storefront and monetization](docs/storefront.md) — product decisions, delivery ownership and release gates.
 - [Protobuf contract](docs/proto.md) — `proto/` is the one source of the API: one package per context, the contract
   rules, how to regenerate each app's bindings.
 - [Boards](docs/boards.md) — why boards exist, the warped lattice to the bit, the size rule, the switch and its runbook.

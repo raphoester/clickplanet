@@ -40,6 +40,7 @@ const MESSAGES_PER_SECOND = 0.33
 const MESSAGE_BURST = 5
 
 export type FakeChatBackendOptions = {
+    linkedAccount?: () => string | undefined
     blocked?: boolean
     chatterIntervalMs?: number
     seenUntil?: number
@@ -67,8 +68,6 @@ const FLAG_ROOM_SLOWER = 3
 const REPLIES_EVERY = 3
 
 export const OWN_GUEST_NAME = "guest_c0ffee"
-
-const ME = "me"
 
 const BOT_REACTIONS = [Reaction.LAUGH, Reaction.CLOWN, Reaction.SKULL, Reaction.FIRE, Reaction.EARTH]
 
@@ -173,6 +172,10 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         if (Date.now() < shared.mutedUntil) throw new ChatMutedError(shared.mutedUntil)
     }
 
+    private viewer(): string {
+        return this.options.linkedAccount?.() ?? fakeAccountId(OWN_GUEST_NAME)
+    }
+
     public async sendMessage(message: OutgoingMessage): Promise<ChatMessage> {
         this.refuse()
         const gifsMutedUntil = (this.world ?? this).gifsMutedUntil
@@ -189,7 +192,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         const sent: ChatMessage = {
             id: UUIDv4(),
             sentAt: Date.now(),
-            authorAccountId: fakeAccountId(OWN_GUEST_NAME),
+            authorAccountId: this.viewer(),
             countryCode: message.countryCode,
             text,
             reactions: [],
@@ -206,17 +209,19 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         this.refuse()
         if (!this.messages.some(message => message.id === reaction.messageId)) throw new ChatMessageGoneError()
 
-        this.give(reaction.messageId, reaction.reaction, ME, reaction.on)
-        return this.changeOf(reaction.messageId, ME)
+        const viewer = this.viewer()
+        this.give(reaction.messageId, reaction.reaction, viewer, reaction.on)
+        return this.changeOf(reaction.messageId, viewer)
     }
 
     public async getHistory(signal?: AbortSignal): Promise<ChatHistory> {
         signal?.throwIfAborted()
         if (this.left) throw new ChatNotInRoomError()
+        const viewer = this.viewer()
         return {
             messages: this.messages.map(message => ({
                 ...message,
-                reactions: this.tally(message.id, ME),
+                reactions: this.tally(message.id, viewer),
                 reactionsVersion: this.versions.get(message.id) ?? 0,
             })),
             announcements: [...this.announcements],
@@ -380,7 +385,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
                 reaction,
                 count: reactors.size,
                 mine: viewer !== undefined && reactors.has(viewer),
-                reactorAccountIds: [...reactors].map(accountOf),
+                reactorAccountIds: [...reactors],
             }))
     }
 
@@ -396,10 +401,6 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         this.tokens -= 1
         return true
     }
-}
-
-function accountOf(reactor: string): string {
-    return reactor === ME ? fakeAccountId(OWN_GUEST_NAME) : reactor
 }
 
 // What GetPlayerByName answers: the account of a chatter's username, in any case; a guest code is no username.

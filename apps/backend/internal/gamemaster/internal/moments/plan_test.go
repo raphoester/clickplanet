@@ -225,3 +225,42 @@ func TestASeasonIsSealedOnceTheMapOfTheSeasonAfterItIsReset(t *testing.T) {
 	assert.Equal(t, season.Number(0), sealed.Sealed()[0].Number)
 	assert.Equal(t, seasonEnds, sealed.Sealed()[0].EndsAt)
 }
+
+func TestScoringWindowFollowsTheRoundEvenWhenTheBattleChanges(t *testing.T) {
+	now := at(30, 12)
+	dayEnd := at(30, 17).Add(13 * time.Minute)
+	daily := season.Cutoff(17*time.Hour + 13*time.Minute)
+	plan := moments.NewPlan(calendar(rush), daily, now, nil)
+	assert.Equal(t, dayEnd, plan.ScoringAt(now).DayEndsAt)
+	shift := at(30, 15)
+	plan = moments.NewPlan(calendar(rush), daily, now, nil, battle(early, shift, dayEnd))
+	assert.Equal(t, shift, plan.ScoringAt(now).DayEndsAt)
+	assert.Zero(t, plan.ScoringAt(shift).DayEndsAt)
+	assert.Equal(t, dayEnd, plan.ScoringAt(shift).RoundEndsAt)
+	assert.Equal(t, dayEnd.Add(24*time.Hour), plan.ScoringAt(dayEnd).DayEndsAt)
+	earlier := at(30, 16)
+	plan = moments.NewPlan(calendar(rush), daily, earlier, nil, battle(early, shift, earlier))
+	assert.Equal(t, dayEnd.Add(24*time.Hour), plan.ScoringAt(earlier).DayEndsAt)
+	assert.Zero(t, plan.ScoringAt(finaleAt).DayEndsAt)
+	assert.Equal(t, seasonEnds, plan.ScoringAt(finaleAt).RoundEndsAt)
+	assert.Zero(t, plan.ScoringAt(seasonEnds))
+}
+
+func TestScoringDayWaitsForPreviousCloseAndTheReset(t *testing.T) {
+	seasons := season.NewCalendar(
+		season.Snapshot{Number: 0, Length: seasonEnds.Sub(season.Origin)}.Restore(),
+		season.Snapshot{Number: 1, Break: time.Hour, Length: 28 * 24 * time.Hour}.Restore(),
+	)
+	now := seasonEnds.Add(2 * time.Hour)
+	plan := moments.NewPlan(seasons, cutoff, now, nil)
+	known := moments.Kept{}
+	read := func() moments.ScoringWindow {
+		return plan.With(moments.NewKnown(known, moments.ArenasKept{})).ScoringAt(now)
+	}
+	require.Equal(t, "season-1", read().ResetID)
+	require.Zero(t, read().DayEndsAt)
+	known.Reset = []moments.BookID{"season-1"}
+	require.Zero(t, read().DayEndsAt)
+	known.Closed = []moments.BookID{"season-0"}
+	require.NotZero(t, read().DayEndsAt)
+}

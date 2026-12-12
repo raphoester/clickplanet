@@ -2,6 +2,7 @@ package add_entry_usecase_test
 
 import (
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -46,6 +47,42 @@ func planned(seasons *inmemory_season_store.Store, entries *inmemory_entry_store
 var rush = schedule.Draft{
 	Set: "rush", Kind: schedule.Battle, Description: "Triple points.", StartsAt: finale, EndsAt: finale.Add(2 * time.Hour), Priority: 1,
 	Times: 3,
+}
+
+type waitingEntries struct {
+	*inmemory_entry_store.Store
+	edits   sync.RWMutex
+	waiting chan struct{}
+}
+
+func (s *waitingEntries) Lock() {
+	close(s.waiting)
+	s.edits.Lock()
+}
+
+func (s *waitingEntries) Unlock() { s.edits.Unlock() }
+
+func TestABattleCannotStartWhileItsAdditionWaitsForAMove(t *testing.T) {
+	clock := cptime.NewFixedClock(finale.Add(-time.Second))
+	store := &waitingEntries{Store: inmemory_entry_store.New(), waiting: make(chan struct{})}
+	add := add_entry_usecase.New(store, planned(inmemory_season_store.New(), store.Store, finale),
+		keepers([]schedule.SetName{"rush"}, nil), &schedule.FakeIDs{IDs: []schedule.EntryID{first}}, clock)
+	store.edits.RLock()
+	done := make(chan error, 1)
+	go func() {
+		_, err := add.Execute(t.Context(), rush)
+		done <- err
+	}()
+	select {
+	case <-store.waiting:
+		clock.Advance(time.Second)
+		store.edits.RUnlock()
+	case err := <-done:
+		t.Fatalf("edit bypassed the move: %v", err)
+	}
+	require.ErrorIs(t, <-done, schedule.ErrInvalidEntry)
+	_, err := store.Entry(t.Context(), first)
+	require.ErrorIs(t, err, schedule.ErrUnknownEntry)
 }
 
 func TestAnEntryToComeOfASetEveryModuleKeepsIsKept(t *testing.T) {

@@ -1,6 +1,7 @@
 package stripe_gateway_test
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -60,14 +61,19 @@ func (f *fakeStripe) last() request {
 func gateway(t *testing.T, answer string) (stripe_gateway.Gateway, *fakeStripe) {
 	t.Helper()
 	fake := &fakeStripe{answer: answer}
-	server := httptest.NewServer(fake)
+	return gatewayFor(t, fake), fake
+}
+
+func gatewayFor(t *testing.T, handler http.Handler) stripe_gateway.Gateway {
+	t.Helper()
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	client := stripe.NewClient("sk_test_fake", stripe.WithBackends(stripe.NewBackendsWithConfig(&stripe.BackendConfig{
 		URL: stripe.String(server.URL), HTTPClient: server.Client(), MaxNetworkRetries: stripe.Int64(0),
 	})))
 	back, err := url.Parse("https://clickplanet.lol/play")
 	require.NoError(t, err)
-	return stripe_gateway.New(client, back), fake
+	return stripe_gateway.New(client, back)
 }
 
 func order(t *testing.T, plan plans.Plan) orders.Order {
@@ -98,14 +104,20 @@ func fullPrice(price plans.Price) plans.Offer {
 func TestAWeekIsSoldOnStripesPageUnderManagedPayments(t *testing.T) {
 	gate, fake := gateway(t, `{"id":"cs_1","object":"checkout.session","url":"https://checkout.stripe.com/c/pay/cs_1"}`)
 
-	page, err := gate.Checkout(t.Context(), order(t, plans.Week), fullPrice(week))
+	placed := order(t, plans.Week)
+	page, err := gate.Checkout(t.Context(), placed, fullPrice(week))
 	require.NoError(t, err)
 
 	assert.Equal(t, checkouts.Page{Session: "cs_1", URL: "https://checkout.stripe.com/c/pay/cs_1"}, page)
 	sent := fake.last()
 	assert.Equal(t, http.MethodPost, sent.method)
 	assert.Equal(t, "/v1/checkout/sessions", sent.path)
+	ref := string(placed.Checkout())
+	require.NotEmpty(t, orders.ParseCheckoutID(ref))
+	assert.Equal(t, "flag-"+ref, sent.header.Get("Idempotency-Key"))
 	for key, value := range map[string]string{
+		"metadata[checkout_id]":                      ref,
+		"payment_intent_data[metadata][checkout_id]": ref,
 		"mode":                                      "payment",
 		"managed_payments[enabled]":                 "true",
 		"line_items[0][price]":                      "price_week",
@@ -116,8 +128,8 @@ func TestAWeekIsSoldOnStripesPageUnderManagedPayments(t *testing.T) {
 		"metadata[plan]":                            "week",
 		"metadata[starts_now_agreed_at]":            "2026-11-24T09:00:00Z",
 		"payment_intent_data[metadata][account_id]": account,
-		"success_url":                               "https://clickplanet.lol/play?shop=paid",
-		"cancel_url":                                "https://clickplanet.lol/play?shop=cancelled",
+		"success_url":                               "https://clickplanet.lol/play?checkout=" + ref + "&shop=paid",
+		"cancel_url":                                "https://clickplanet.lol/play?checkout=" + ref + "&shop=cancelled",
 	} {
 		assert.Equal(t, value, sent.form.Get(key), key)
 	}
@@ -151,6 +163,10 @@ func TestAMonthIsSoldAsASubscriptionThatCarriesItsOrder(t *testing.T) {
 
 	sent := fake.last()
 	assert.Equal(t, "subscription", sent.form.Get("mode"))
+	ref := sent.form.Get("subscription_data[metadata][checkout_id]")
+	require.NotEmpty(t, orders.ParseCheckoutID(ref))
+	assert.Equal(t, ref, sent.form.Get("metadata[checkout_id]"))
+	assert.Contains(t, sent.form.Get("success_url"), "checkout="+ref)
 	assert.Equal(t, "true", sent.form.Get("managed_payments[enabled]"))
 	assert.Equal(t, "month", sent.form.Get("subscription_data[metadata][plan]"))
 	assert.Equal(t, submission, sent.form.Get("subscription_data[metadata][submission_id]"))
@@ -181,6 +197,10 @@ func TestASalesCouponIsTakenOffAMonthsFirstInvoice(t *testing.T) {
 
 	sent := fake.last()
 	assert.Equal(t, "subscription", sent.form.Get("mode"))
+	ref := sent.form.Get("subscription_data[metadata][checkout_id]")
+	require.NotEmpty(t, orders.ParseCheckoutID(ref))
+	assert.Equal(t, ref, sent.form.Get("metadata[checkout_id]"))
+	assert.Contains(t, sent.form.Get("success_url"), "checkout="+ref)
 	assert.Equal(t, "BLACKFRIDAY2026", sent.form.Get("discounts[0][coupon]"))
 	assert.False(t, sent.form.Has("subscription_data[coupon]"), "the coupon's duration says which invoices it takes")
 }
@@ -280,4 +300,95 @@ func TestAPageNoLongerOpenIsNoError(t *testing.T) {
 	fake.status = http.StatusBadRequest
 
 	require.NoError(t, gate.Expire(t.Context(), "cs_1"), "paid or expired: nothing left to close")
+}
+
+func TestOnlyAnOpenUnpaidMatchingSessionCanBeResumed(t *testing.T) {
+	attempt := checkouts.Reserved(order(t, plans.Week), fullPrice(week))
+	attempt.Session = "cs_this"
+	const page = "https://checkout.stripe.com/c/pay/cs_this"
+	for _, tc := range []struct {
+		state   string
+		payment string
+		want    checkouts.Live
+	}{
+		{"open", "unpaid", checkouts.Live{URL: page}},
+		{"complete", "unpaid", checkouts.Live{}},
+		{"complete", "paid", checkouts.Live{}},
+		{"expired", "unpaid", checkouts.Live{Expired: true}},
+		{"expired", "paid", checkouts.Live{}},
+		{"expired", "no_payment_required", checkouts.Live{}},
+		{"expired", "", checkouts.Live{}},
+		{"", "unpaid", checkouts.Live{}},
+	} {
+		answer, err := json.Marshal(map[string]any{
+			"id": attempt.Session.String(), "metadata": attempt.Order.Metadata(), "status": tc.state, "payment_status": tc.payment, "url": page,
+		})
+		require.NoError(t, err)
+		gate, fake := gateway(t, string(answer))
+		live, err := gate.Inspect(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, live)
+		assert.Equal(t, "/v1/checkout/sessions/cs_this", fake.last().path)
+		assert.Equal(t, http.MethodGet, fake.last().method)
+		closed, err := gate.CloseUnpaid(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, tc.want.Expired, closed)
+		assert.Equal(t, "/v1/checkout/sessions/cs_this/expire", fake.last().path)
+	}
+	gate, _ := gateway(t, `{"id":"cs_this","status":"open","payment_status":"unpaid","url":"https://checkout.stripe.com/c/pay/cs_this"}`)
+	_, err := gate.Inspect(t.Context(), attempt)
+	require.Error(t, err, "no matching metadata")
+}
+
+func TestExpiryRequiresTheSameBuyerAndNoSubscriptionInProgress(t *testing.T) {
+	a := checkouts.Reserved(order(t, plans.Month), fullPrice(month))
+	a.Session = "cs_this"
+	for _, field := range []string{"client_reference_id", "subscription"} {
+		session := map[string]any{
+			"id": a.Session.String(), "metadata": a.Order.Metadata(), "mode": "subscription",
+			"status": "expired", "payment_status": "unpaid", field: "another",
+		}
+		answer, err := json.Marshal(session)
+		require.NoError(t, err)
+		gate, _ := gateway(t, string(answer))
+		live, err := gate.Inspect(t.Context(), a)
+		if field == "client_reference_id" {
+			require.Error(t, err)
+		} else {
+			require.NoError(t, err)
+		}
+		assert.Empty(t, live)
+	}
+}
+
+func TestAnExpiredPageCannotReleaseMoneyStillInFlight(t *testing.T) {
+	attempt := checkouts.Reserved(order(t, plans.Week), fullPrice(week))
+	attempt.Session = "cs_this"
+	for _, tc := range []struct {
+		intent  any
+		expired bool
+	}{
+		{"pi_this", false},
+		{map[string]any{"id": "pi_this", "status": "processing"}, false},
+		{map[string]any{"id": "pi_this", "status": "succeeded"}, false},
+		{map[string]any{"id": "pi_this", "status": "requires_capture"}, false},
+		{map[string]any{"id": "pi_this", "status": "canceled", "amount_received": 1}, false},
+		{map[string]any{"id": "pi_this", "status": "canceled"}, true},
+		{map[string]any{"id": "pi_this", "status": "requires_payment_method"}, true},
+	} {
+		answer, err := json.Marshal(map[string]any{
+			"id": attempt.Session.String(), "metadata": attempt.Order.Metadata(), "status": "expired",
+			"payment_status": "unpaid", "payment_intent": tc.intent,
+		})
+		require.NoError(t, err)
+		gate, fake := gateway(t, string(answer))
+		live, err := gate.Inspect(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, checkouts.Live{Expired: tc.expired}, live, "%v", tc.intent)
+		assert.Contains(t, fake.last().query.Encode(), "payment_intent")
+		closed, err := gate.CloseUnpaid(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, tc.expired, closed, "%v", tc.intent)
+		assert.Contains(t, fake.last().form.Encode(), "payment_intent")
+	}
 }

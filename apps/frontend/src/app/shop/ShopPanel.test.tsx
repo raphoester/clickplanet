@@ -5,9 +5,14 @@ import {CoinsRead, Offer, Purchase, PurchaseRefusedError} from "../../backends/c
 import {ChargeKind} from "../../domain/bonus.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useLevel} from "../level/levelStore.ts"
+import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
 import CoinBalance from "../coins/CoinBalance.tsx"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import ShopPanel from "./ShopPanel.tsx"
+import ShopPlace from "./ShopPlace.tsx"
+import {openShopDoor, useShopPanel} from "./shopPanelStore.ts"
+import {useShop} from "./shopStore.ts"
+import {useFlagForm} from "../flags/flagFormStore.ts"
 
 const charges = (charge: ChargeKind, quantity: number, coins: number): Offer =>
     ({item: {kind: "charges", charge, quantity}, price: {coins}})
@@ -42,9 +47,15 @@ const buyIn = (name: RegExp) => within(card(name)).getByRole("button") as HTMLBu
 
 afterEach(() => {
     cleanup()
+    vi.useRealTimers()
+    sessionStorage.clear()
+    useShopPanel.setState(useShopPanel.getInitialState(), true)
+    useShop.setState(useShop.getInitialState(), true)
+    useFlagForm.setState(useFlagForm.getInitialState(), true)
     useCoins.getState().forget()
     useCoins.setState({offers: undefined})
     useLevel.setState(useLevel.getInitialState(), true)
+    useMoveOffer.getState().serve(undefined)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
 })
 
@@ -88,6 +99,8 @@ describe("ShopPanel", () => {
         render(<ShopPanel backend={backend} onClose={() => {}}/>)
         await screen.findAllByRole("listitem")
 
+        // Keep the delayed balance refresh in this test, even on a busy runner.
+        vi.useFakeTimers()
         await act(async () => fireEvent.click(buyIn(/Bomb/)))
 
         expect(backend.buy).toHaveBeenCalledWith(expect.objectContaining({offer: charges("bomb", 1, 50)}))
@@ -119,6 +132,7 @@ describe("ShopPanel", () => {
         const button = within(freeze).getByRole("button") as HTMLButtonElement
         expect(button.getAttribute("aria-label")).toBe("Buy Streak freeze ×1 for 100 coins")
 
+        vi.useFakeTimers()
         await act(async () => fireEvent.click(button))
 
         expect(backend.buy).toHaveBeenCalledWith(expect.objectContaining({offer: FREEZE}))
@@ -147,7 +161,7 @@ describe("ShopPanel", () => {
         render(<ShopPanel backend={shop()} onClose={() => {}}/>)
 
         const bonuses = screen.getByRole("tab", {name: "Bonuses"})
-        const flagTime = screen.getByRole("tab", {name: "Flag time"})
+        const flagTime = screen.getByRole("tab", {name: "Your flag"})
         expect(bonuses.getAttribute("aria-selected")).toBe("true")
         expect(flagTime.querySelector(".shop-panel-tab-badge")?.textContent).toBe("2")
         await screen.findAllByRole("listitem")
@@ -163,7 +177,7 @@ describe("ShopPanel", () => {
 describe("CoinBalance", () => {
     it("opens the shop from the dock's chip", async () => {
         signedIn(75)
-        render(<CoinBalance backend={shop()}/>)
+        render(<><CoinBalance/><ShopPlace backend={shop()}/></>)
 
         fireEvent.click(screen.getByRole("button", {name: "75 coins"}))
 
@@ -171,8 +185,141 @@ describe("CoinBalance", () => {
     })
 
     it("shows nothing for a guest", () => {
-        render(<CoinBalance backend={shop()}/>)
+        render(<><CoinBalance/><ShopPlace backend={shop()}/></>)
 
         expect(screen.queryByRole("button")).toBeNull()
+    })
+})
+
+describe("the world stage", () => {
+    const plans = [
+        {plan: "year", amount: 5600, currency: "eur", renews: true},
+        {plan: "week", amount: 550, currency: "eur", renews: false},
+        {plan: "month", amount: 950, currency: "eur", renews: true},
+    ] as const
+
+    function visit(who: "guest" | "player") {
+        useFlagSubmissions.setState({who})
+        useShop.setState({plans})
+        openShopDoor()
+    }
+
+    it("discloses a live move separately from the weekly flag offer", () => {
+        visit("player")
+        useMoveOffer.getState().receive({state: "available", seasonId: "active", tiles: 27})
+        render(<ShopPlace backend={shop()}/>)
+        expect(screen.getByText("Bring your 27 tiles")).toBeTruthy()
+        expect(screen.getByText(/Buying a flag never adds a move/)).toBeTruthy()
+        act(() => useMoveOffer.getState().receive(undefined))
+        expect(screen.queryByText(/Bring your/)).toBeNull()
+        expect(screen.getByRole("button", {name: "Make my flag"})).toBeTruthy()
+    })
+
+    it("lets a guest name a place and choose the actual weekly offer before sign-in or a coin read", () => {
+        visit("guest")
+        const backend = shop()
+        render(<ShopPlace backend={backend}/>)
+        expect(screen.getByRole("heading", {name: "Put your hometown on the map"})).toBeTruthy()
+        expect(document.querySelector(".world-price")?.textContent).toBe("€5.50 for 1 week · Paid once")
+        expect(screen.queryByRole("tab", {name: "Collection"})).toBeNull()
+        expect(backend.readFlagTime).not.toHaveBeenCalled()
+        fireEvent.change(screen.getByRole("textbox", {name: "Your hometown"}), {target: {value: "  Kraków "}})
+        fireEvent.click(screen.getByRole("button", {name: "Make my flag"}))
+        expect(useShop.getState().chosen).toBe("week")
+        expect(useFlagForm.getState()).toMatchObject({shown: true, draft: {name: "Kraków"}, step: {kind: "door", to: "make"}})
+        expect(screen.queryByRole("dialog")).toBeNull()
+        expect(backend.buy).not.toHaveBeenCalled()
+    })
+
+    it("previews and carries the lowest first charge when the one-time week is missing", () => {
+        visit("guest")
+        useShop.setState({plans: [plans[0], plans[2]], chosen: "week"})
+        render(<ShopPlace backend={shop()}/>)
+        expect(document.querySelector(".world-price")?.textContent).toBe("€9.50 for 1 month · Every month")
+        fireEvent.click(screen.getByRole("button", {name: "Make my flag"}))
+        expect(useShop.getState().chosen).toBe("month")
+    })
+
+    it("keeps a previous choice and shows its first charge and full renewal during a sale", () => {
+        visit("guest")
+        useShop.setState({chosen: "year", sale: {percentOff: 25, endsAt: Date.now() + 60_000}})
+        render(<ShopPlace backend={shop()}/>)
+        expect(document.querySelector(".world-price")?.textContent).toBe("€42 for 1 year · Then €56 a year")
+        fireEvent.click(screen.getByRole("button", {name: "Make my flag"}))
+        expect(useShop.getState().chosen).toBe("year")
+    })
+
+    it("restores only the pending place and term when the provider succeeded, once", () => {
+        visit("guest")
+        const first = render(<ShopPlace backend={shop()}/>)
+        fireEvent.change(screen.getByRole("textbox"), {target: {value: "Brasov"}})
+        fireEvent.click(screen.getByRole("button", {name: "Plans"}))
+        fireEvent.click(screen.getByRole("button", {name: "Buy 1 month of flag time for €9.50"}))
+        first.unmount()
+        useFlagForm.setState(useFlagForm.getInitialState(), true)
+        useShop.setState({chosen: undefined})
+        useFlagSubmissions.setState({read: true, who: "player"})
+        const landed = render(<ShopPlace backend={shop()} afterSignIn/>)
+        expect(useFlagForm.getState()).toMatchObject({shown: true, step: {kind: "make"}, draft: {name: "Brasov"}})
+        expect(useShop.getState().chosen).toBe("month")
+        landed.unmount()
+        useFlagForm.getState().close()
+        render(<ShopPlace backend={shop()} afterSignIn/>)
+        expect(useFlagForm.getState().shown).toBe(false)
+    })
+
+    it("does not restore a guest draft over a mail, checkout or ordinary visit", () => {
+        visit("guest")
+        const first = render(<ShopPlace backend={shop()}/>)
+        fireEvent.click(screen.getByRole("button", {name: "Make my flag"}))
+        first.unmount()
+        useFlagForm.getState().close()
+        useFlagSubmissions.setState({who: "player", read: true})
+        const entered = render(<ShopPlace backend={shop()} afterSignIn={false}/>)
+        expect(useFlagForm.getState().shown).toBe(false)
+        entered.unmount()
+        render(<ShopPlace backend={shop()} afterSignIn/>)
+        expect(useFlagForm.getState().shown).toBe(false)
+    })
+
+    it("retains the place across keyboard category changes and closes with Escape", async () => {
+        visit("guest")
+        render(<ShopPlace backend={shop()}/>)
+        fireEvent.change(screen.getByRole("textbox"), {target: {value: "Bavaria"}})
+        fireEvent.keyDown(screen.getByRole("tab", {name: "Your flag"}), {key: "ArrowRight"})
+        await screen.findByRole("region", {name: "Bonuses"})
+        expect(document.activeElement).toBe(screen.getByRole("tab", {name: "Bonuses"}))
+        fireEvent.keyDown(screen.getByRole("tab", {name: "Bonuses"}), {key: "ArrowLeft"})
+        expect(screen.getByRole("textbox")).toHaveProperty("value", "Bavaria")
+        fireEvent.keyDown(document, {key: "Escape"})
+        expect(screen.queryByRole("dialog")).toBeNull()
+    })
+
+    it("shows cash plans while coins are loading, and distinguishes renewal prices during a real sale", async () => {
+        visit("player")
+        useShop.setState({sale: {percentOff: 50, endsAt: Date.now() + 60_000}})
+        render(<ShopPlace backend={{...shop(), readFlagTime: () => new Promise(() => {})}}/>)
+        expect(document.querySelector(".world-price")?.textContent).toBe("€2.75 for 1 week · Paid once")
+        fireEvent.click(screen.getByRole("button", {name: "Plans"}))
+        expect(screen.getByRole("status").textContent).toBe("Loading…")
+        expect(screen.getByText("Then €9.50 a month")).toBeTruthy()
+        expect(screen.getByText("Then €56 a year")).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", {name: "Buy 1 year of flag time for €28"}))
+        expect(useShop.getState().chosen).toBe("year")
+    })
+
+    it("lets a player retry unavailable coin offers without hiding euro plans", async () => {
+        visit("player")
+        signedIn(100)
+        const backend = shop()
+        vi.mocked(backend.readFlagTime).mockRejectedValueOnce(new Error("offline"))
+            .mockResolvedValueOnce({daysPlayed: 7, offers: [{price: 55, period: "week"}]})
+        render(<ShopPlace backend={backend}/>)
+        fireEvent.click(screen.getByRole("button", {name: "Plans"}))
+        const alert = await screen.findByRole("alert")
+        expect(screen.getByRole("button", {name: "Buy 1 week of flag time for €5.50"})).toBeTruthy()
+        fireEvent.click(within(alert).getByRole("button", {name: "Try again"}))
+        await screen.findByRole("button", {name: "Buy 1 week of flag time for 55 coins"})
+        expect(screen.queryByRole("alert")).toBeNull()
     })
 })

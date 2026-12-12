@@ -21,14 +21,19 @@ type HearRenewal interface {
 	Execute(ctx context.Context, in hear_renewal_usecase.In) error
 }
 
-func New(pay Pay, takeBack TakeBack, hearRenewal HearRenewal) *UseCase {
-	return &UseCase{pay: pay, takeBack: takeBack, hearRenewal: hearRenewal}
+type Outcomes interface {
+	KeepOutcome(ctx context.Context, notice notices.Notice) error
+}
+
+func New(pay Pay, takeBack TakeBack, hearRenewal HearRenewal, outcomes Outcomes) *UseCase {
+	return &UseCase{pay: pay, takeBack: takeBack, hearRenewal: hearRenewal, outcomes: outcomes}
 }
 
 type UseCase struct {
 	pay         Pay
 	takeBack    TakeBack
 	hearRenewal HearRenewal
+	outcomes    Outcomes
 }
 
 // Execute acts on what a Stripe event told, once per event.
@@ -46,6 +51,8 @@ func (u *UseCase) Execute(ctx context.Context, notice notices.Notice) error {
 		return u.hearRenewal.Execute(ctx, hear_renewal_usecase.In{ //nolint:wrapcheck // the use case named it.
 			Event: notice.Event, Told: notice.Renewal,
 		})
+	case notices.Failed, notices.Expired:
+		return u.outcomes.KeepOutcome(ctx, notice) //nolint:wrapcheck // the inbox names it.
 	case notices.Ignored:
 		return nil
 	}

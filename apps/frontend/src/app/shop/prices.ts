@@ -70,7 +70,7 @@ export function perDayLine(price: PlanPrice): string {
     return t("shop.price.day", {price: moneyOf(perDayOf(price), price.currency)})
 }
 
-// "-42%".
-export function savingLine(percent: number): string {
-    return translator().number(-percent / 100, {style: "percent"})
+// The sale's percentage off the first payment.
+export function savingLine(percentOff: number): string {
+    return translator().number(-percentOff / 100, {style: "percent"})
 }

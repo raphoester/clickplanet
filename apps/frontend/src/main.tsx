@@ -25,6 +25,10 @@ import {KlipyGifs} from "./backends/klipyGifs.ts"
 import {FakePresenceBackend} from "./backends/fakePresenceBackend.ts"
 import {FakeBadges} from "./backends/fakeBadges.ts"
 import {FakeNameplates} from "./backends/fakeNameplates.ts"
+import {FakeCosmetics} from "./backends/fakeCosmetics.ts"
+import {ConnectCosmetics} from "./backends/cosmeticsBackend.ts"
+import {useCosmetics} from "./app/cosmetics/cosmeticsStore.ts"
+import {cosmeticReturnOf, visitFromCosmetics, withoutCosmeticReturn} from "./app/cosmetics/cosmeticReturn.ts"
 import {FakeCrowd} from "./backends/fakeCrowd.ts"
 import {FakeMissionsBackend} from "./backends/fakeMissionsBackend.ts"
 import {FakeCoinsBackend} from "./backends/fakeCoinsBackend.ts"
@@ -104,14 +108,17 @@ import {paintFakeFlag, pictureOfUpload} from "./backends/fakeFlagPictures.ts"
 import type {RejectionReason} from "./domain/flagSubmissions.ts"
 import {afterFirstRead} from "./app/flags/flagsStore.ts"
 import {isOpenedCode} from "./domain/flags.ts"
+import {shopReporter} from "./backends/journeyBackend.ts"
+import {reportShopTo} from "./app/shop/journey.ts"
 import {ConnectShop} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
 import type {Plan} from "./domain/shop.ts"
-import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
+import {shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
 import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
 import {visitFromMail} from "./app/flags/mailVisit.ts"
-import {returnFromShop} from "./app/shop/shopReturn.ts"
+import {useFlagForm} from "./app/flags/flagFormStore.ts"
+import {returnFromShop, visitFromShop} from "./app/shop/shopReturn.ts"
 import {pushOpenedOf, withoutPushOpened} from "./domain/pushAlert.ts"
 import {WebPush} from "./app/alerts/webPush.ts"
 import {browserPushOf, WORKER_PATH} from "./app/alerts/browserPush.ts"
@@ -127,6 +134,7 @@ const callback = callbackOf(new URL(window.location.href))
 if (callback) window.history.replaceState(null, "", CALLBACK_PATH)
 
 const page = new URL(window.location.href)
+const cosmeticVisit = visitFromCosmetics(page)
 const shared = sharedCountry(page)
 if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
@@ -137,14 +145,15 @@ const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
-const shopReturn = shopReturnOf(page)
+const shopReturn = cosmeticVisit ? undefined : visitFromShop(page)
 const mailLink = mailLinkOf(page)
 const pushOpened = pushOpenedOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
-    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)
-    || hasMailLink(page) || pushOpened !== undefined) {
+    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || shopReturnOf(page)
+    || page.searchParams.has("cosmeticOrder") || hasMailLink(page) || pushOpened !== undefined) {
+    const clean = withoutCosmeticReturn(withoutShopReturn(page))
     window.history.replaceState(null, "", withoutPushOpened(
-        withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page))))))))
+        withoutMailLink(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(clean)))))))
 }
 
 // The page was opened by a tap on an attack alert (?push=<send>): told once.
@@ -247,8 +256,10 @@ function start(backends: Backends, mailOpens: MailOpens | undefined, front: Prom
             <SignInGate callback={callback} account={backends.account}>
                 <PlayScreen linkedShot={shot}
                             front={front}
+                            cosmeticVisit={cosmeticVisit}
                             shopReturn={shopReturn}
                             mailOpens={mailOpens}
+                            afterSignIn={callback?.kind === "code"}
                             backends={backends}/>
             </SignInGate>
         </StrictMode>,
@@ -440,7 +451,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         },
         offerMove: (country = "gb-wls", tiles?: number) => {
             const offer = fake.offerMove(country, tiles)
-            return `${offer.countryId} offers to take your ${offer.tiles} tiles: answer it, and every play waits until then`
+            return `${offer.countryId} offers to take your ${offer.tiles} tiles`
         },
         announceMove: (name = "Raph", country = "gb-wls", tiles = 1240) => {
             fakeChat.announceMove({name, country, tiles})
@@ -600,11 +611,18 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         giveFreezes: (freezes = 1) => `${fakePresence.giveFreezes(freezes)} freezes held: missDays() uses them`,
     })
 
-    const fakeChat = new FakeChatBackend()
+    const linkedAccount = () => {
+        const state = account.state()
+        return state.kind === "ready" && state.me.linked.length ? FAKE_YOU : undefined
+    }
+    const fakeChat = new FakeChatBackend({linkedAccount})
     const fakeSupport = new FakeSupportBackend()
     const fakeAntibot = new FakeAntibotBackend()
     Object.assign(window, {fakeChat, fakeSupport, fakePromo, fakeAntibot})
-    const fakeTurn = new FakeTurnBackend(seasonRunningAt(Date.now()))
+    const season = seasonRunningAt(Date.now())
+    const fakeTurn = new FakeTurnBackend(season)
+    const fakeCosmetics = new FakeCosmetics(linkedAccount, window.location.origin, season)
+    Object.assign(window, {fakeCosmetics, cosmetics: useCosmetics.getState})
     Object.assign(window, battleCommands(fakeTurn))
     const fakeStandings = new FakeStandingsBackend(undefined, undefined, undefined, played.tiles)
     const fakeBadges = new FakeBadges([fakePresence, fakeStandings, fakeCrowd])
@@ -650,6 +668,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         streaks: fakePresence,
         badges: fakeBadges,
         nameplates: fakeNameplates,
+        cosmetics: fakeCosmetics,
         titles: fakePresence,
         warnings: fakeAntibot,
         tileHolders: fake,
@@ -683,13 +702,19 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: fakeShop,
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
-            const back = shopReturnOf(new URL(url))
-            if (back) returnFromShop(back)
-            else window.location.assign(url)
+            const page = new URL(url)
+            const cosmetic = cosmeticReturnOf(page)
+            if (cosmetic) return useCosmetics.getState().returnFromCheckout(cosmetic)
+            const back = visitFromShop(page, null)
+            if (back) {
+                useFlagForm.getState().close()
+                returnFromShop(back, fakeShop, account)
+            } else window.location.assign(url)
         },
     }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))
 } else {
-    const backend = new PlanetBackend(clients.clicks, 100, session, clients.bonuses, boards)
+    reportShopTo(shopReporter(API_BASE_URL, session))
+    const backend = new PlanetBackend(clients.clicks, 100, session, clients.bonuses, boards, clients.gamemaster)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
     nameLandmasses(board)
     const quizzes = new QuizzesBackend(clients.quizzes, backend, backend, session)
@@ -743,6 +768,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         streaks: progression,
         badges: progression,
         nameplates: player,
+        cosmetics: new ConnectCosmetics(clients.cosmetics, session),
         titles: progression,
         warnings: antibot,
         tileHolders: backend,
@@ -769,7 +795,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shownNames: clips,
         landings: localLandingStore(),
         flags: new ConnectFlagsBackend(clients.flags, clients.freshFlags),
-        flagSubmissions: new ConnectFlagSubmissions(clients.flags, session),
+        flagSubmissions: new ConnectFlagSubmissions({...clients.flags, useCredit: clients.shop.useCredit}, session),
         guides: new ConnectGuidesBackend(clients.guides, session),
         takes: progression,
         shop: new ConnectShop(clients.shop, session),

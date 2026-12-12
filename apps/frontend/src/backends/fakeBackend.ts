@@ -51,7 +51,7 @@ import {
     MoveOffer,
     MoveOfferSource,
     ArenaFinishSource,
-    MoveOfferWaitsError,
+    MoveStatus,
 } from "./backend.ts";
 import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
 import type {Board} from "@clickplanet/globe/domain/board.ts";
@@ -260,7 +260,8 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     private allegiance: Allegiance | undefined
     private readonly allegianceCallbacks = new Map<string, (allegiance: Allegiance | undefined) => void>()
     private moveOffer: MoveOffer | undefined
-    private readonly moveOfferCallbacks = new Map<string, (offer: MoveOffer | undefined) => void>()
+    private moved = false
+    private readonly moveOfferCallbacks = new Map<string, (status: MoveStatus | undefined) => void>()
     private readonly finishCallbacks = new Map<string, (arenaId: string) => void>()
     private readonly moveCallbacks = new Map<string, (moved: {countryId: string, tiles: number}) => void>()
     private positions: Promise<Float32Array> | undefined
@@ -396,7 +397,6 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public async clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF) {
         if (switches.spread && switches.enclose) throw new Error("spread and enclose switched on together")
         this.refuseBanned()
-        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         countryId = this.play(countryId)
 
@@ -656,7 +656,6 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async layMine(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
-        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         countryId = this.play(countryId)
         if (this.charges.mines === 0) throw new BonusLostError()
@@ -670,7 +669,6 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async layTrap(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
-        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         countryId = this.play(countryId)
         if (this.charges.traps === 0) throw new BonusLostError()
@@ -703,7 +701,6 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     // One on at a time: the fake's player is the only caller it knows.
     public async callRally(point: GlobePoint, countryId: string): Promise<Rally> {
         this.refuseBanned()
-        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         countryId = this.play(countryId)
         if (this.rules.ralliesOff) throw new Error("rallies are off: the rally stays held")
@@ -818,14 +815,10 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         if (this.bannedUntil !== undefined && Date.now() < this.bannedUntil) throw new BannedError(this.bannedUntil)
     }
 
-    // As a payment that opened a flag: every play of the page's account is refused until it answers.
     public offerMove(countryId: string, tiles = this.tilesHeld().length): MoveOffer {
-        this.tellMoveOffer({countryId, tiles})
-        return {countryId, tiles}
-    }
-
-    private refuseWhileOffered(): void {
-        if (this.moveOffer) throw new MoveOfferWaitsError(this.moveOffer.countryId)
+        this.moveOffer = {countryId, tiles}
+        void this.getMoveStatus()
+        return this.moveOffer
     }
 
     private tilesHeld(): number[] {
@@ -834,15 +827,29 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             .map(([tile]) => tile)
     }
 
-    private tellMoveOffer(offer: MoveOffer | undefined): void {
-        this.moveOffer = offer
-        this.moveOfferCallbacks.forEach(callback => callback(offer))
+    private status(): MoveStatus {
+        const tiles = this.tilesHeld()
+        const owners = new Set(tiles.map(tile => this.tileBindings.get(tile)))
+        const allHeldFor = owners.size === 1 ? this.tileBindings.get(tiles[0]) : undefined
+        const state = this.moved ? "used" : this.flagsLocked || lockOf(this.allegiance, Date.now()) ? "paused"
+            : tiles.length === 0 ? "empty" : "available"
+        const offer = this.moveOffer
+        return {
+            state, seasonId: "fake", tiles: tiles.length, allHeldFor, changeableAt: this.allegiance?.changeableAt,
+            offer: state === "available" && offer && offer.countryId !== allHeldFor && !this.closedFlags.has(offer.countryId) ? offer : undefined,
+        }
     }
 
-    public listenForMoveOffer(callback: (offer: MoveOffer | undefined) => void): () => void {
+    public async getMoveStatus(): Promise<MoveStatus> {
+        const status = this.status()
+        this.moveOfferCallbacks.forEach(callback => callback(status))
+        return status
+    }
+
+    public listenForMoveStatus(callback: (status: MoveStatus | undefined) => void): () => void {
         const id = UUIDv4()
         this.moveOfferCallbacks.set(id, callback)
-        callback(this.moveOffer)
+        callback(this.status())
         return () => this.moveOfferCallbacks.delete(id)
     }
 
@@ -854,12 +861,12 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     }
 
     // Each tile goes to the flag with its shields, as plain updates with no take.
-    public async moveTiles(countryId: string): Promise<void> {
-        if (this.moveOffer?.countryId !== countryId) {
-            this.tellMoveOffer(undefined)
-            return
-        }
-        const moved = this.tilesHeld()
+    public async moveTiles(countryId: string, seasonId: string): Promise<void> {
+        const status = this.status()
+        if (seasonId !== status.seasonId || status.state !== "available" || status.allHeldFor === countryId) throw new Error("move unavailable")
+        this.refuseClosed(countryId)
+        const moved = this.tilesHeld().filter(tile => this.tileBindings.get(tile) !== countryId)
+        this.moved = true
         for (const tile of moved) {
             const prev = this.tileBindings.get(tile)
             this.tileBindings.set(tile, countryId)
@@ -870,16 +877,15 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
                 tile, previousCountry: prev, newCountry: countryId, clicked: false, shields: this.shields.get(tile) ?? 0, version,
             }))
         }
-        this.holdAllegiance(this.heldAs(countryId))
-        this.tellMoveOffer(undefined)
+        this.holdAllegiance(this.heldAs(countryId, Date.now() + FLAG_CHANGE_EVERY_MS))
+        this.moveOffer = undefined
+        void this.getMoveStatus()
         this.moveCallbacks.forEach(callback => callback({countryId, tiles: moved.length}))
     }
 
-    // The flag stays, and its next change has no wait.
     public async keepTiles(countryId: string): Promise<void> {
-        const answered = this.moveOffer?.countryId === countryId
-        this.tellMoveOffer(undefined)
-        if (answered && this.allegiance) this.holdAllegiance(this.heldAs(this.allegiance.countryId))
+        if (this.moveOffer?.countryId === countryId) this.moveOffer = undefined
+        void this.getMoveStatus()
     }
 
     public closeShapes(close: boolean): void {
@@ -1093,7 +1099,6 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async useVirus(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
-        this.refuseWhileOffered()
         countryId = this.play(countryId)
         if (this.charges.viruses === 0) throw new BonusLostError()
         const owner = this.tileBindings.get(tileId)
@@ -1162,7 +1167,6 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async placeShield(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
-        this.refuseWhileOffered()
         countryId = this.play(countryId)
         if (this.charges.shields === 0) throw new BonusLostError()
         if (!this.botShield(tileId, countryId)) throw new ShieldRefusedError()
@@ -1317,7 +1321,6 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async dropBomb(target: GlobePoint, countryId: string): Promise<void> {
         this.refuseBanned()
-        this.refuseWhileOffered()
         countryId = this.play(countryId)
         if (this.charges.bombs === 0) throw new BonusLostError()
 

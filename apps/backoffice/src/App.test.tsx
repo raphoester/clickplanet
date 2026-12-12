@@ -59,3 +59,16 @@ it("offers a reload after a failed download and lets the operator open another p
     expect(screen.getByRole("region", {name: "Download a replay"})).toBeTruthy()
     expect(screen.queryByRole("alert")).toBeNull()
 })
+
+it("opens a linked commerce month after the operator check and puts the next choice in the address", async () => {
+    window.history.replaceState(null, "", "#/commerce/2024-02")
+    const report = vi.spyOn(CLIENTS.shop, "getCommerceReport")
+    render(<App callback={undefined}/>)
+
+    await screen.findByRole("heading", {name: "2024-02 · UTC"})
+    expect(report).toHaveBeenCalledWith({month: "2024-02"}, expect.anything())
+    fireEvent.change(screen.getByLabelText("Complete month (UTC)"), {target: {value: "2024-01"}})
+    fireEvent.click(screen.getByRole("button", {name: "Show month"}))
+    await screen.findByRole("heading", {name: "2024-01 · UTC"})
+    expect(window.location.hash).toBe("#/commerce/2024-01")
+})

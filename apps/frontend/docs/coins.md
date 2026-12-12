@@ -9,8 +9,8 @@ coins. The rules are the backend's [Coins](../../backend/docs/coins.md).
   is set, or anything of euros or days of play.
 - **"Coins" is a name the owner may change**: the word is one line, `coin.count`, and the picture one component,
   `CoinIcon`.
-- **Nothing for a guest**: the server keeps a guest's coins, but the page reads no balance and no rates for it, as it
-  shows no XP.
+- **A guest can browse offers** without a balance. The server keeps their coins. The page reads no balance or rates
+  and disables spending until a signed-in account has a balance.
 - **The chip is a sibling of `LevelLine`, not inside it**: `XpHelp`'s button covers the whole level line.
 - **No stream of its own**: a page holds many, and HTTP/1.1 allows six. The feed adds a mission's coins when the
   missions store hears it paid, and reads `GetBalance` 3 s later for the server's number.
@@ -19,13 +19,10 @@ coins. The rules are the backend's [Coins](../../backend/docs/coins.md).
 
 ## The shop page
 
-**One shop, a tab for each kind of thing it sells: Bonuses and Flag time.** The owner wants one shop, where the money
-will come from, so this panel and the euro shop are to merge: an offer is an item and a price, and a price names its
-currency.
+The [storefront](storefront.md) has two categories. The coin chip opens Bonuses. Your flag shows flag time for
+coins and cash together. Players can buy the same lengths for either currency when the server offers both.
 
-- **A red button always means coins, and a blue one euros.** A length that only euros sell shows only its blue button.
-  The euro button needs no days played and no coins.
-- **The window keeps one size on every tab**: a window that followed its tab jumped at each switch.
+- **Red price buttons spend coins and blue price buttons show cash offers.** A cash offer needs no days played or coins.
 - **A kind shows locked by the ladder alone, not by the bonus gates**: the server's shop refuses what the account has
   not unlocked, gates on or off.
 - **A streak freeze at the cap is not turned off**: the page does not know the cap (`streak.freezesHeld` is in

@@ -2,6 +2,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render, screen} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import {useMoveOffer} from "./moveOffer/moveOfferStore.ts"
 import CountryPicker from "./CountryPicker.tsx"
 import {useFlagForm} from "./flags/flagFormStore.ts"
 import {useFlags} from "./flags/flagsStore.ts"
@@ -75,5 +76,53 @@ describe("CountryPicker", () => {
 
         expect(screen.queryByPlaceholderText("Search a country")).toBeNull()
         expect(screen.getByRole("button", {name: "Add your region's flag"})).not.toBeNull()
+    })
+})
+
+describe("the free seasonal move", () => {
+    afterEach(() => useMoveOffer.getState().serve(undefined))
+
+    it("keeps a normal switch one tap and offers an explicit move without pledging first", async () => {
+        const setCountry = vi.fn()
+        useMoveOffer.getState().receive({state: "available", seasonId: "s1", tiles: 8, allHeldFor: "fr", closesAt: Date.now() + 60_000})
+        const {container} = render(<CountryPicker country={{code: "fr"}} setCountry={setCountry}/>)
+        await userEvent.click(optionOf(container, "de")!)
+        expect(setCountry).toHaveBeenCalledTimes(1)
+        expect(setCountry).toHaveBeenCalledWith({code: "de"})
+        await userEvent.click(screen.getByRole("checkbox", {name: /Move my 8 tiles too/}))
+        expect(optionOf(container, "fr")).toBeNull()
+        await userEvent.click(optionOf(container, "es")!)
+        expect(setCountry).toHaveBeenCalledOnce()
+        expect(useMoveOffer.getState().offer).toEqual({countryId: "es", tiles: 8, seasonId: "s1", acquired: false})
+        act(() => useMoveOffer.getState().receive({state: "used", seasonId: "s1", tiles: 8}))
+        expect(useMoveOffer.getState().offer).toBeUndefined()
+        expect(screen.queryByRole("checkbox")).toBeNull()
+    })
+
+    it.each(["used", "paused", "empty"] as const)("never blocks a regular switch when the move is %s", async state => {
+        useMoveOffer.getState().receive({state, tiles: 0, seasonId: "s1"})
+        const setCountry = vi.fn()
+        const {container} = render(<CountryPicker country={{code: "fr"}} setCountry={setCountry}/>)
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        await userEvent.click(optionOf(container, "de")!)
+        expect(setCountry).toHaveBeenCalledWith({code: "de"})
+    })
+
+    it("offers a move without a count for mixed holdings, including to the current flag", async () => {
+        const setCountry = vi.fn()
+        useMoveOffer.getState().receive({state: "available", seasonId: "s1", tiles: 8})
+        const {container} = render(<CountryPicker country={{code: "fr"}} setCountry={setCountry}/>)
+        await userEvent.click(screen.getByRole("checkbox", {name: "Move my tiles from other flags"}))
+        await userEvent.click(optionOf(container, "fr")!)
+        expect(setCountry).not.toHaveBeenCalled()
+        expect(useMoveOffer.getState().offer).toEqual({countryId: "fr", seasonId: "s1", acquired: false})
+    })
+
+    it("does not advertise a deadline that expired before the decision arrived", () => {
+        useMoveOffer.getState().receive({state: "available", seasonId: "s1", tiles: 8, closesAt: Date.now() - 1})
+        render(<CountryPicker country={{code: "fr"}} setCountry={vi.fn()}/>)
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        expect(screen.queryByText(/Available until/)).toBeNull()
+        expect(screen.getByPlaceholderText("Search a country")).not.toBeNull()
     })
 })

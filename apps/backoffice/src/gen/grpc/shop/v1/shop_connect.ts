@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateCheckoutRequest, CreateCheckoutResponse, ListMyRenewalsRequest, ListMyRenewalsResponse, ListPlansRequest, ListPlansResponse, StopRenewalRequest, StopRenewalResponse } from "./shop_pb.js";
+import { CreateCheckoutRequest, CreateCheckoutResponse, GetMyCheckoutRequest, GetMyCheckoutResponse, ListMyRenewalsRequest, ListMyRenewalsResponse, ListPlansRequest, ListPlansResponse, StopRenewalRequest, StopRenewalResponse, UseCreditRequest, UseCreditResponse } from "./shop_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -32,7 +32,7 @@ export const ShopService = {
      * alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
      * NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
      * flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
-     * for a source of another shape.
+     * for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
      *
      * @generated from rpc shop.v1.ShopService.CreateCheckout
      */
@@ -40,6 +40,36 @@ export const ShopService = {
       name: "CreateCheckout",
       I: CreateCheckoutRequest,
       O: CreateCheckoutResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+     * submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+     * flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+     * never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+     * account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+     * was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+     * account's too), submission or flag. A conflicting checkout keeps the credit held. AlreadyExists with
+     * CheckoutInProgress names a previous page the buyer can check.
+     *
+     * @generated from rpc shop.v1.ShopService.UseCredit
+     */
+    useCredit: {
+      name: "UseCredit",
+      I: UseCreditRequest,
+      O: UseCreditResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
+     * reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
+     *
+     * @generated from rpc shop.v1.ShopService.GetMyCheckout
+     */
+    getMyCheckout: {
+      name: "GetMyCheckout",
+      I: GetMyCheckoutRequest,
+      O: GetMyCheckoutResponse,
       kind: MethodKind.Unary,
     },
     /**

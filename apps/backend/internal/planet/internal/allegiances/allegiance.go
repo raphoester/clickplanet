@@ -62,10 +62,11 @@ func (a Allegiance) Pledged(flag string, at time.Time, lock Lock, standing Stand
 	return Allegiance{flag: flag, change: ChangedAt(at)}, nil
 }
 
-// Moved is the account playing for the flag it moved its tiles to: at once, past the lock and the wait, and starting
-// no wait.
-func (a Allegiance) Moved(flag string) Allegiance {
-	return Allegiance{flag: flag}
+func (a Allegiance) ChangeableAt() time.Time { return a.change.ChangeableAt() }
+
+// A territory move starts the wait even if some of the player's land already wears the pledged flag.
+func (a Allegiance) Moved(flag string, at time.Time) Allegiance {
+	return Allegiance{flag: flag, change: ChangedAt(at)}
 }
 
 func (a Allegiance) Released() Allegiance {

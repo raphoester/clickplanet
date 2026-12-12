@@ -1,6 +1,7 @@
 package postgres_entry_store_test
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -18,7 +19,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 	suite.Run(t, &schedule.StoreContractSuite{
 		NewStore: func() schedule.Store {
 			require.NoError(t, db.Purge(t.Context()))
-			return postgres_entry_store.New(db)
+			return postgres_entry_store.New(db, &sync.Mutex{})
 		},
 	})
 }

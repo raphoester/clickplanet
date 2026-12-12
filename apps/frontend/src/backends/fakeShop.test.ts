@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
+import {shopReturnOf} from "../domain/shopReturn.ts"
 import type {CheckoutTarget} from "../domain/shop.ts"
 import {FakeFlagsBackend} from "./fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./fakeFlagSubmissions.ts"
@@ -92,7 +93,13 @@ describe("FakeShop", () => {
         const {shop, submissions, flags} = await setup()
         const id = await approved(submissions)
 
-        expect(await shop.checkout({plan: "month", target: {kind: "submission", id}, startsNow: true, source: "mail:m-1"})).toBe(`${ORIGIN}/play?shop=paid`)
+        const {url, checkoutId} = await shop.checkout({plan: "month", target: {kind: "submission", id}, startsNow: true, source: "mail:m-1"})
+        const back = shopReturnOf(new URL(url))
+        expect(back?.route).toBe("paid")
+        expect(back?.checkout).toBe(checkoutId)
+        const checkout = back?.checkout ?? ""
+        expect(await shop.myCheckout(checkout)).toEqual({plan: "month", target: {kind: "submission", id}, state: "pending"})
+        expect(await shop.myCheckout("absent")).toBeUndefined()
         expect(shop.sources, "the source the server's funnel would count").toEqual(["mail:m-1"])
         expect((await submissions.myFlags()).submissions[0].state).toBe("approved")
         expect(await refusalOf(shop.checkout({plan: "week", target: {kind: "submission", id}, startsNow: true}))).toBe("unavailable")
@@ -101,6 +108,7 @@ describe("FakeShop", () => {
 
         const {submissions: [opened]} = await submissions.myFlags()
         expect(opened.state).toBe("opened")
+        expect((await shop.myCheckout(checkout))?.state).toBe("paid")
         const sold = (await flags.listFlags()).find(({code}) => code === opened.flag)?.sold
         expect(sold?.endsAt).toBeGreaterThanOrEqual(Date.now() + 29 * DAY_MS)
         expect(await shop.myRenewals()).toMatchObject([{plan: "month", target: {kind: "submission", id}, state: "renewing"}])

@@ -1,6 +1,7 @@
 package turn_query_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -55,7 +56,7 @@ func battle(t *testing.T, db cppg.Conn) {
 
 func save(t *testing.T, db cppg.Conn, entry schedule.EntrySnapshot) {
 	t.Helper()
-	require.NoError(t, postgres_entry_store.New(db).Save(t.Context(), entry.Restore()))
+	require.NoError(t, postgres_entry_store.New(db, &sync.Mutex{}).Save(t.Context(), entry.Restore()))
 }
 
 func nowAt(t *testing.T, db cppg.Conn, at time.Time) *gamemasterv1.GetTurnResponse {
@@ -165,7 +166,7 @@ func TestABattleThatStartedLeavesTheTimeline(t *testing.T) {
 
 func TestTheTimelineCarriesTheRunningSeasonAndTheNextOne(t *testing.T) {
 	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
-	require.NoError(t, postgres_season_store.New(db).Save(t.Context(), season.Snapshot{
+	require.NoError(t, postgres_season_store.New(db, &sync.Mutex{}).Save(t.Context(), season.Snapshot{
 		Number: 1, Break: time.Hour, Length: 30 * 24 * time.Hour,
 	}.Restore()))
 

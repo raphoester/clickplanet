@@ -3,7 +3,7 @@
 - **An account plays for one flag, and may change it once an hour** (`allegiances.Allegiance`). Before this, a player
   could paint for one country and defend another, click to click. The first flag and the next change are free; the
   change starts the wait.
-- **Only `PledgeAllegiance` sets or changes the flag. Every play is for the flag held, whatever flag the page names**: a
+- **`PledgeAllegiance` and a successful territory move set the flag. Every play is for the flag held, whatever flag the page names**: a
   click, a shield, a bomb, a virus, a mine, a trap and a rally. The server reads the play's `country_id` only for an
   account that holds no flag yet. A tab left open on the old flag plays for the new one, and its stream tells it to
   follow (`allegiance_changed`). Before, such a tab was refused at every click, and a bomb, which checked nothing, was
@@ -18,8 +18,12 @@
   a Capital Siege the operator released each player by hand.
 - **A closed flag does not stand either**, so its accounts change at once. Under a battle's lock, a closed flag stays
   playable until the lock lifts.
-- **A player who moves its tiles to the flag it paid for plays for it at once, starting no wait** (see [The move
-  offer](move-offer.md)).
+- **A [seasonal move](move-offer.md) requires the full wait to have elapsed and starts a fresh hour.** Dismissing an
+  acquisition prompt leaves the wait unchanged.
+- **A move cannot split a play from its flag read.** After session verification, Planet counts active plays by
+  account through the last ledger write, including a spread or enclosure. A move checks its own account's count
+  under the map lock. A play arriving during commit reads the new flag after release. Holding the stage read lock
+  across a play would deadlock when recording takes it again behind a waiting map swap.
 - **A pledge is one transaction under an advisory lock on the account**, so two tabs pledging two flags at once cannot
   both change it.
 - **A flag that cannot be read refuses nothing.** Postgres down lets an account play the flag its page names, rather

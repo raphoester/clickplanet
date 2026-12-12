@@ -4,6 +4,7 @@ import {Allegiance, Lock, lockOf} from "../domain/allegiance.ts";
 import {describeEnd} from "./endTime.ts";
 import {AllegianceLockedError} from "../backends/backend.ts";
 import SelectWithSearch from "./components/SelectWithSearch.tsx";
+import {useMoveOffer} from "./moveOffer/moveOfferStore.ts";
 import {useStanding} from "./knockout/standingStore.ts";
 import {useFlags} from "./flags/flagsStore.ts";
 import FlagSubmissionEntry from "./flags/FlagSubmissionEntry.tsx";
@@ -35,12 +36,22 @@ export default function CountryPicker(props: CountryPickerProps) {
     const standing = useStanding((store) => store.standing)
     const catalog = useFlags((store) => store.catalog)
     const locked = lockOf(props.allegiance, now, standing)
+    const status = useMoveOffer(store => store.status)
+    const refresh = useMoveOffer(store => store.refresh)
+    const choose = useMoveOffer(store => store.choose)
+    const [moving, setMoving] = useState(false)
+    const canMove = status?.state === "available" && !locked
+
+    useEffect(() => { void refresh() }, [refresh, props.allegiance?.countryId, props.allegiance?.changeableAt])
+    useEffect(() => { if (!canMove) setMoving(false) }, [canMove])
+
+    const excluded = moving && canMove ? status.allHeldFor : undefined
     const values = useMemo(
         () => catalog.playableCodes()
-            .filter((code) => stands(standing, code))
+            .filter((code) => code !== excluded && stands(standing, code))
             .map((code) => ({code, name: translator().country(code)}))
             .sort((a, b) => translator().compare(a.name, b.name)),
-        [standing, catalog],
+        [standing, catalog, excluded],
     )
     const [sending, setSending] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -50,6 +61,10 @@ export default function CountryPicker(props: CountryPickerProps) {
         setSending(true)
         setFailed(false)
         try {
+            if (moving) {
+                if (canMove) choose(country.code)
+                return
+            }
             await props.setCountry(country)
         } catch (e) {
             if (!(e instanceof AllegianceLockedError)) {
@@ -63,6 +78,15 @@ export default function CountryPicker(props: CountryPickerProps) {
 
     return <>
         <p className="country-picker-rule" role="status">{ruleLineOf(locked, now)}</p>
+        {canMove && <label className="country-picker-move panel-box">
+            <input type="checkbox" checked={moving} onChange={event => setMoving(event.target.checked)}/>
+            <span>{status.allHeldFor ? t("moveOffer.choose", {tiles: status.tiles}) : t("moveOffer.chooseMixed")}
+                {status.closesAt && <small>{t("moveOffer.until", {time: describeEnd(status.closesAt, now)})}</small>}
+            </span>
+        </label>}
+        {status?.state === "used" && <p className="country-picker-rule">{t("moveOffer.used")}</p>}
+        {status?.state === "paused" && <p className="country-picker-rule">{t("moveOffer.paused")}</p>}
+        {status?.state === "empty" && <p className="country-picker-rule">{t("moveOffer.empty")}</p>}
         {failed && <p className="country-picker-failed" role="alert">{t("picker.failed")}</p>}
         {locked
             ? <FlagSubmissionEntry/>

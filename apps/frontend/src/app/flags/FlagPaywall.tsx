@@ -6,6 +6,7 @@ import {payable} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
 import PlanOffer from "../shop/PlanOffer.tsx"
+import ShopMove from "../shop/ShopMove.tsx"
 import {useShop} from "../shop/shopStore.ts"
 import {capitalOf, coordinatesOf} from "./coordinates.ts"
 import CreditOffer from "./CreditOffer.tsx"
@@ -18,6 +19,7 @@ import SubmissionLine from "./SubmissionLine.tsx"
 import {useFlagSubmissions, useVerdictReads} from "./submissionsStore.ts"
 import {FlagShooter, useMapShot} from "./mapShot.ts"
 import {usePreview} from "./usePreview.ts"
+import {useReviewActions} from "./useReviewActions.tsx"
 import "./FlagSubmission.css"
 
 export type FlagPaywallProps = {
@@ -53,7 +55,9 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
 
     const shown = shownOf(submission, catalog)
     const selling = plans.length > 0
-    const offered = selling && payable(submission)
+    const canPay = payable(submission)
+    const offered = selling && canPay
+    const actions = useReviewActions(offered)
     const toChange = changeable(submission) ? () => back(submission) : undefined
     const capital = typed?.pinned ? capitalOf(typed.pinned) : submission.pin && coordinatesOf(submission.pin)
 
@@ -66,7 +70,7 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
             ? <button type="button" className="button button-secondary support-wide" onClick={toChange}>{t("common.back")}</button>
             : undefined
 
-    return <Modal title={t("flagSubmission.yours")} footer={footer} onClose={close} className={offered ? "shop-modal" : undefined}>
+    return <Modal title={t("flagSubmission.yours")} footer={actions.footer ?? footer} onClose={close} className={offered ? "shop-modal" : undefined}>
         <div className="flag-status">
             <FlagCard name={submission.name}
                       shot={shot}
@@ -76,15 +80,17 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
             <p className="flag-status-line" role="status"><SubmissionLine shown={shown} selling={selling}/></p>
             {submission.state === "rejected" && submission.rejection?.note && <FlagNote text={submission.rejection.note}/>}
             {appealable(submission) && <AskAPerson submission={submission} submitter={submitter}/>}
+            {offered && <ShopMove/>}
             {creditable(submission) && <CreditOffer submitter={submitter} target={{kind: "submission", id: submission.id}}/>}
-            {offered && <PlanOffer key={submission.id}
-                                   shop={shop}
-                                   plans={plans}
-                                   target={{kind: "submission", id: submission.id}}
-                                   starts="approved"
-                                   toCheckout={toCheckout}
-                                   onBack={toChange}
-                                   onRefused={readAgain}/>}
+            {canPay && <PlanOffer key={submission.id}
+                                  actionsIn={actions.slot}
+                                  shop={shop}
+                                  plans={plans}
+                                  target={{kind: "submission", id: submission.id}}
+                                  starts="approved"
+                                  toCheckout={toCheckout}
+                                  onBack={toChange}
+                                  onRefused={readAgain}/>}
         </div>
     </Modal>
 }

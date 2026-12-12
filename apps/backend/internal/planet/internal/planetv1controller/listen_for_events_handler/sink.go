@@ -72,12 +72,8 @@ func (s Sink) Send(event listen_for_events_usecase.Event) error {
 				Gained:  chargesheld.Gained(*event.Granted),
 			}},
 		})
-	case event.Offer != nil:
-		changed := &planetv1.MoveOfferChanged{}
-		if event.Offer.Flag != "" {
-			changed.Offer = &planetv1.MoveOffer{CountryId: event.Offer.Flag, Tiles: uint32(event.Offer.Tiles)} //nolint:gosec // bounded by the map.
-		}
-		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_MoveOfferChanged{MoveOfferChanged: changed}})
+	case event.MoveOfferChanged:
+		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_MoveOfferChanged{MoveOfferChanged: &planetv1.MoveOfferChanged{}}})
 	case event.Pledged != nil:
 		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_AllegianceChanged{
 			AllegianceChanged: &planetv1.AllegianceChanged{CountryId: event.Pledged.Flag},

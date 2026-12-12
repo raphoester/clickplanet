@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it} from "vitest"
 import {FakeBackend} from "./fakeBackend.ts"
 import {FIXTURE_1} from "../testdata/boards.ts"
 import type {Allegiance} from "../domain/allegiance.ts"
-import {MoveOfferWaitsError, type MoveOffer, type Update} from "./backend.ts"
+import {type MoveOffer, type Update} from "./backend.ts"
 
 const backends: FakeBackend[] = []
 
@@ -57,7 +57,7 @@ describe("the fake planet's move offer", () => {
         const backend = new FakeBackend(1_000, {board: FIXTURE_1, landmasses: async () => ({landmasses: cut, provinces: cut})})
         backends.push(backend)
         const offers: (MoveOffer | undefined)[] = []
-        backend.listenForMoveOffer((offer) => offers.push(offer))
+        backend.listenForMoveStatus((status) => offers.push(status?.offer))
         let held: Allegiance | undefined
         backend.listenForAllegiance((allegiance) => held = allegiance)
         const updates: Update[] = []
@@ -65,7 +65,7 @@ describe("the fake planet's move offer", () => {
         return {backend, offers, held: () => held, updates}
     }
 
-    it("offers the tiles the page's player holds, and refuses every play while it waits", async () => {
+    it("offers a move without blocking play", async () => {
         const {backend, offers} = mapped()
         await new Promise(resolve => setTimeout(resolve, 0))
         await backend.clickTile(3, "de")
@@ -74,11 +74,11 @@ describe("the fake planet's move offer", () => {
         backend.offerMove("gb-wls")
 
         expect(offers.at(-1)).toEqual({countryId: "gb-wls", tiles: 2})
-        await expect(backend.clickTile(5, "de")).rejects.toBeInstanceOf(MoveOfferWaitsError)
-        await expect(backend.placeShield(3, "de")).rejects.toBeInstanceOf(MoveOfferWaitsError)
+        await backend.clickTile(5, "de")
+        expect((await backend.getMoveStatus()).tiles).toBe(3)
     })
 
-    it("moves the player's tiles to the flag, plays for it with no wait, and tells the move", async () => {
+    it("moves the player's tiles to any flag once and starts the wait", async () => {
         const {backend, offers, held, updates} = mapped()
         await new Promise(resolve => setTimeout(resolve, 0))
         await backend.clickTile(3, "de")
@@ -86,16 +86,18 @@ describe("the fake planet's move offer", () => {
         backend.listenForMoves((moved) => moves.push(moved))
         backend.offerMove("gb-wls")
 
-        await backend.moveTiles("gb-wls")
+        await backend.moveTiles("gb-wls", "fake")
 
         expect(offers.at(-1)).toBeUndefined()
-        expect(held()).toEqual({countryId: "gb-wls"})
+        expect(held()).toMatchObject({countryId: "gb-wls", changeableAt: expect.any(Number)})
+        backend.offerMove("es")
+        await expect(backend.moveTiles("es", "fake")).rejects.toThrow()
         expect(updates.at(-1)).toMatchObject({tile: 3, previousCountry: "de", newCountry: "gb-wls", clicked: false})
         expect(moves).toEqual([{countryId: "gb-wls", tiles: 1}])
         await backend.clickTile(5, "gb-wls")
     })
 
-    it("keeps the tiles and the flag, and lets the flag change at once", async () => {
+    it("keeps the tiles and the flag without releasing the wait", async () => {
         const {backend, offers, held} = mapped()
         await new Promise(resolve => setTimeout(resolve, 0))
         await backend.clickTile(3, "de")
@@ -106,7 +108,8 @@ describe("the fake planet's move offer", () => {
         await backend.keepTiles("gb-wls")
 
         expect(offers.at(-1)).toBeUndefined()
-        expect(held()).toEqual({countryId: "fr"})
+        expect(held()?.changeableAt).toBeDefined()
+        await expect(backend.pledgeAllegiance("es")).rejects.toThrow()
     })
 })
 

@@ -36,3 +36,9 @@ func (Off) Refund(context.Context, payments.IntentID) error {
 func (Off) Cancel(context.Context, renewals.SubscriptionID) error {
 	return plans.ErrOff
 }
+
+func (Off) Inspect(context.Context, checkouts.Attempt) (checkouts.Live, error) {
+	return checkouts.Live{}, plans.ErrOff
+}
+
+func (Off) CloseUnpaid(context.Context, checkouts.Attempt) (bool, error) { return false, plans.ErrOff }

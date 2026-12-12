@@ -2,6 +2,7 @@ package payments
 
 import (
 	"context"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 )
@@ -14,4 +15,5 @@ type Store interface {
 	// Every payment for the target, the ones taken back too, the first paid first.
 	OfTarget(ctx context.Context, target orders.Target) ([]Payment, error)
 	Save(ctx context.Context, payment Payment) error
+	MarkGranted(ctx context.Context, id PaymentID, at time.Time) error
 }

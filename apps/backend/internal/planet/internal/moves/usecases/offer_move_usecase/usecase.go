@@ -2,16 +2,11 @@ package offer_move_usecase
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
 )
-
-type Offers interface {
-	Pending(ctx context.Context, account moves.AccountID) (moves.Offer, int, error)
-}
 
 type In struct {
 	Account moves.AccountID
@@ -19,32 +14,35 @@ type In struct {
 	At      time.Time
 }
 
-func New(store moves.Store, offers Offers, teller moves.Teller) *UseCase {
-	return &UseCase{store: store, offers: offers, teller: teller}
+func New(store moves.Store, teller moves.Teller) *UseCase {
+	return &UseCase{store: store, teller: teller}
 }
 
 type UseCase struct {
 	store  moves.Store
-	offers Offers
 	teller moves.Teller
 }
 
-// Execute offers the account a move to the flag it now holds, once per flag, and tells its pages when the offer is the
-// one it must answer now.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
-	if err := u.store.Change(ctx, in.Account, in.Flag, func(offer moves.Offer) (moves.Offer, error) {
-		return offer.Offered(in.Account, in.Flag, in.At), nil
-	}); err != nil {
+	changed, err := u.store.Offer(ctx, in.Account, in.Flag, in.At)
+	if err != nil {
 		return fmt.Errorf("failed to offer %s a move to %s: %w", in.Account, in.Flag, err)
 	}
-	pending, tiles, err := u.offers.Pending(ctx, in.Account)
-	switch {
-	case errors.Is(err, moves.ErrNoOffer):
-		return nil
-	case err != nil:
-		return fmt.Errorf("failed to read the offer %s waits on: %w", in.Account, err)
-	case pending.Of(in.Flag):
-		u.teller.Offered(in.Account, in.Flag, tiles)
+	if changed {
+		u.teller.Changed(in.Account)
+	}
+	return nil
+}
+
+// FlagHeld and FlagOpened travel on separate streams. If Held arrived first, its
+// prompt was invisible until the catalog learned about this flag.
+func (u *UseCase) Opened(ctx context.Context, flag string) error {
+	accounts, err := u.store.Offered(ctx, flag)
+	if err != nil {
+		return fmt.Errorf("could not read prompts for %s: %w", flag, err)
+	}
+	for _, account := range accounts {
+		u.teller.Changed(account)
 	}
 	return nil
 }

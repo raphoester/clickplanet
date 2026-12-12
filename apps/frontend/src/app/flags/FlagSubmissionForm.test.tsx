@@ -119,6 +119,22 @@ describe("FlagSubmissionForm", () => {
         })
     })
 
+    it("cannot publish a late submission after the buyer's draft was discarded, even before unmount", async () => {
+        const {submitter, uploads, submitFlag} = bucket()
+        let finish!: (submission: Submission) => void
+        submitFlag.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+        useFlagForm.getState().compose({name: "Bavaria", file: png(), pinned: {pin: PIN}})
+        render(<FlagSubmissionForm submitter={submitter} shooter={NEVER_SHOT}/>)
+        await userEvent.setup().click(sendButton())
+        await act(async () => uploads[0].land("u-1"))
+        await act(async () => {
+            useFlagForm.getState().close()
+            finish(waiting(submitFlag.mock.calls[0][0]))
+        })
+        expect(useFlagSubmissions.getState().submissions).toEqual([])
+        expect(useFlagForm.getState().shown).toBe(false)
+    })
+
     it("shows no price, even while the shop sells", () => {
         useShop.setState({plans: PLANS})
         useFlagForm.getState().compose()
@@ -147,6 +163,19 @@ describe("FlagSubmissionForm", () => {
         expect(shooter).toHaveBeenCalledWith(PIN, file)
         expect(shot.getAttribute("src")).toBe("blob:map")
         expect(shot.style.width).toBe("560px")
+    })
+
+    it("keeps the actual picture beside a globe framed on a pin at sea", async () => {
+        const file = png()
+        const shooter = vi.fn(async () => ({url: "blob:sea", width: 320, height: 320, atSea: true}))
+        const pin = {latitude: -1.22, longitude: 156.49}
+        useFlagForm.getState().compose({name: "Pacific", file, pinned: {pin}})
+        render(<FlagSubmissionForm submitter={bucket().submitter} shooter={shooter}/>)
+        await vi.waitFor(() => expect(document.querySelector(".flag-card-map--sea")).toBeTruthy())
+        expect(document.querySelector(".flag-card-shot")?.getAttribute("src")).toBe("blob:sea")
+        expect(document.querySelector(".flag-card-picture")?.getAttribute("src")).toBe("blob:preview")
+        expect(shooter).toHaveBeenCalledWith(pin, file)
+        expect(useFlagForm.getState().draft.pinned?.pin).toEqual(pin)
     })
 
     it("shoots no map before the capital is put", () => {
@@ -234,7 +263,7 @@ describe("FlagSubmissionForm", () => {
         useFlagForm.getState().compose({name: "bavaria ", file: png(), pinned: {pin: PIN}})
         render(<FlagSubmissionForm submitter={bucket().submitter} shooter={NEVER_SHOT}/>)
 
-        expect(screen.getByRole("status").textContent).toBe("Bavaria is free. Claim it.Claim it")
+        expect(screen.getByRole("status").textContent).toBe("Bavaria is available to claim.Claim it")
         expect(sendButton().disabled).toBe(true)
         await userEvent.setup().click(screen.getByRole("button", {name: "Claim it"}))
 

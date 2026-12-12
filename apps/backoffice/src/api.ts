@@ -18,6 +18,7 @@ import {AdminService as FlagMissionsAdmin} from "./gen/grpc/flagmissions/v1/admi
 import {AdminService as PromoAdmin} from "./gen/grpc/promo/v1/admin_connect.ts"
 import {AdminService as QuizzesAdmin} from "./gen/grpc/quizzes/v1/admin_connect.ts"
 import {AdminService as MissionsAdmin} from "./gen/grpc/missions/v1/admin_connect.ts"
+import {AdminService as ShopAdmin} from "./gen/grpc/shop/v1/admin_connect.ts"
 import {AdminService as SupportAdmin} from "./gen/grpc/support/v1/admin_connect.ts"
 import {AdminService as VandalsquadAdmin} from "./gen/grpc/vandalsquad/v1/admin_connect.ts"
 
@@ -46,6 +47,7 @@ export const playerAdmin = createPromiseClient(PlayerAdmin, transport)
 export const progressionAdmin = createPromiseClient(ProgressionAdmin, transport)
 export const gamemasterAdmin = createPromiseClient(GamemasterAdmin, transport)
 export const flagMissionsAdmin = createPromiseClient(FlagMissionsAdmin, transport)
+export const shopAdmin = createPromiseClient(ShopAdmin, transport)
 export const supportAdmin = createPromiseClient(SupportAdmin, transport)
 export const promoAdmin = createPromiseClient(PromoAdmin, transport)
 export const publishingAdmin = createPromiseClient(PublishingAdmin, transport)

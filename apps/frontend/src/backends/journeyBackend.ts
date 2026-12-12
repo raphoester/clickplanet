@@ -1,0 +1,50 @@
+import {createPromiseClient} from "@connectrpc/connect"
+import {JourneyService} from "../gen/grpc/shop/v1/journey_connect.ts"
+import {clientTransport} from "./clientTransport.ts"
+import {SESSION_HEADER, SessionProvider} from "./session.ts"
+
+export type ShopReport = {
+    journeyId: string
+    eventId: string
+    event: string
+    device: string
+    source: "mail" | "unknown"
+    entry?: string
+    product?: string
+    promo?: boolean
+    experiment?: string
+}
+
+type Session = Pick<SessionProvider, "heldIdentity" | "listenForTokens">
+
+// A sign-in invalidates the old token. The returning page can render before its own resume finishes.
+function returningToken(session: Session): Promise<string | undefined> {
+    return new Promise(resolve => {
+        const finish = (token?: string) => {
+            clearTimeout(timer)
+            stop?.()
+            resolve(token)
+        }
+        const timer = setTimeout(finish, 5000)
+        const stop = session.listenForTokens?.(finish)
+    })
+}
+
+// No health/restart interceptors, retry queue, token refresh or mint. Even a failed redirect report is disposable.
+export function shopReporter(baseUrl: string, session: Session) {
+    const client = createPromiseClient(JourneyService, clientTransport({baseUrl}, "keepalive"))
+    let sending = 0
+    return async (report: ShopReport) => {
+        if (sending >= 16) return
+        sending++
+        try {
+            let token = session.heldIdentity()
+            if (!token && session.listenForTokens && (report.event === "auth_return" || report.event === "cancel")) {
+                token = await returningToken(session)
+            }
+            if (token) await client.recordJourney(report, {headers: {[SESSION_HEADER]: token}, timeoutMs: 2000})
+        } finally {
+            sending--
+        }
+    }
+}

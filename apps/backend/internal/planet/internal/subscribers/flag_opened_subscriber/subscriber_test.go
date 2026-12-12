@@ -1,6 +1,7 @@
 package flag_opened_subscriber_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -14,12 +15,14 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_opened_subscriber"
 )
 
+func noOffers(context.Context, string) error { return nil }
+
 const rennes = "r-k3p9x2ma0b"
 
 func TestAFlagOpenedIsPlayableOnceHeard(t *testing.T) {
 	flags := catalog.NewCatalog(catalog.NewMemoryStore(), catalog.Unlocked)
 
-	require.NoError(t, flag_opened_subscriber.New(flags).Handle(t.Context(), &flagsv1.FlagOpened{
+	require.NoError(t, flag_opened_subscriber.New(flags, noOffers).Handle(t.Context(), &flagsv1.FlagOpened{
 		Flag: rennes, Name: "Rennes", OpenedAt: timestamppb.New(time.Date(2026, 11, 23, 9, 0, 0, 0, time.UTC)),
 	}))
 
@@ -31,7 +34,7 @@ func TestAFlagOpenedIsPlayableOnceHeard(t *testing.T) {
 func TestAFlagOpenedSitsOnItsPinAtTheNextArena(t *testing.T) {
 	flags := catalog.NewCatalog(catalog.NewMemoryStore(), catalog.Unlocked)
 
-	require.NoError(t, flag_opened_subscriber.New(flags).Handle(t.Context(), &flagsv1.FlagOpened{
+	require.NoError(t, flag_opened_subscriber.New(flags, noOffers).Handle(t.Context(), &flagsv1.FlagOpened{
 		Flag: rennes, Name: "Rennes", OpenedAt: timestamppb.New(time.Date(2026, 11, 23, 9, 0, 0, 0, time.UTC)),
 		Pin: &flagsv1.Pin{Latitude: 48.1173, Longitude: -1.6778},
 	}))
@@ -42,7 +45,7 @@ func TestAFlagOpenedSitsOnItsPinAtTheNextArena(t *testing.T) {
 }
 
 func TestAFactThatNamesNoFlagIsRefused(t *testing.T) {
-	err := flag_opened_subscriber.New(catalog.NewCatalog(catalog.NewMemoryStore(), catalog.Unlocked)).
+	err := flag_opened_subscriber.New(catalog.NewCatalog(catalog.NewMemoryStore(), catalog.Unlocked), noOffers).
 		Handle(t.Context(), &flagsv1.FlagOpened{})
 
 	require.ErrorIs(t, err, flag_opened_subscriber.ErrNoFlag)

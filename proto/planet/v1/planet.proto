@@ -92,48 +92,44 @@ service ClickService {
   // Not NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
   rpc GetAllegiance(GetAllegianceRequest) returns (GetAllegianceResponse);
 
-  // The only way to set or change the flag: a click or a shield never does.
+  // Pledges without moving any territory.
   // Refused within the hour after a change, and while the rules in force lock the flags, as a click for another flag
   // is.
   rpc PledgeAllegiance(PledgeAllegianceRequest) returns (PledgeAllegianceResponse);
 
-  // The offer the caller's account waits on: the flag it just paid for, and the tiles it holds now. Unset for none. Not
-  // NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
-  rpc GetMoveOffer(GetMoveOfferRequest) returns (GetMoveOfferResponse);
-
-  // Answers the offer: every tile the account holds now goes to the flag, which it plays for from now, with no wait.
-  rpc MoveTiles(MoveTilesRequest) returns (MoveTilesResponse);
-
-  // Answers the offer: the tiles and the flag stay, and the account may change its flag once, with no wait.
+  // Dismisses an acquisition prompt without changing the map, the move allowance or allegiance.
   rpc KeepTiles(KeepTilesRequest) returns (KeepTilesResponse);
 }
 
-message GetMoveOfferRequest {}
-
-message GetMoveOfferResponse {
-  MoveOffer offer = 1;
-}
-
-// A flag the account just paid for, which it may move every tile it holds to, once. While it waits, no click, shield or
-// charge of the account changes the map: the detail of that FailedPrecondition, with no tiles.
 message MoveOffer {
   string country_id = 1;
-
-  // The tiles the account holds now.
   uint32 tiles = 2;
 }
 
-message MoveTilesRequest {
-  // The flag of the offer answered: another is FailedPrecondition.
-  string country_id = 1;
+enum MoveState {
+  MOVE_STATE_UNSPECIFIED = 0;
+  MOVE_STATE_AVAILABLE = 1;
+  MOVE_STATE_USED = 2;
+  MOVE_STATE_PAUSED = 3;
+  MOVE_STATE_EMPTY = 4;
 }
 
-message MoveTilesResponse {
-  uint32 tiles = 1;
+message MoveStatus {
+  MoveState state = 1;
+  string season_id = 2;
+  // Zero when there is no scoring day.
+  int64 closes_at_unix_ms = 3;
+  int64 round_ends_at_unix_ms = 4;
+  int64 changeable_at_unix_ms = 5;
+  uint32 tiles = 6;
+  // No tile would change if this flag were picked.
+  string all_held_for = 7;
+  // Optional prompt for an acquired flag. Never required for a move.
+  MoveOffer offer = 8;
 }
 
 message KeepTilesRequest {
-  // The flag of the offer answered: another is FailedPrecondition.
+  // The flag of the acquisition prompt.
   string country_id = 1;
 }
 
@@ -421,7 +417,7 @@ message PlanetEvent {
 
     TrapSprung trap_sprung = 21;
 
-    // Only on the streams of the account offered: its offer, or none once it is answered.
+    // Only on the account’s streams. Read its seasonal move status again.
     MoveOfferChanged move_offer_changed = 22;
 
     // The arena that plays finished under its rules: no play is taken on it from now on.
@@ -447,7 +443,7 @@ message ArenaFinished {
   google.protobuf.Timestamp finished_at = 2;
 }
 
-// The account's offer, or unset for none: it was answered, on this page or another.
+// A notification only. Older servers included the acquisition prompt.
 message MoveOfferChanged {
   MoveOffer offer = 1;
 }

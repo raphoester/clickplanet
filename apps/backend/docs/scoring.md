@@ -8,6 +8,9 @@ scoring kept a calendar, rule sets and a clock of its own beside the gamemaster'
 **Planet never imports, calls or hears scoring.** Scoring asks planet what each country holds and which flags are out
 (`GetTerritories`): when a round opens, when it closes, and for a live round.
 
+A [seasonal move](move-offer.md) changes the map a round reads. It grants no take or extra points. Gamemaster
+supplies the actual round times to Planet, which closes moves an hour before the day ends.
+
 ## The calls
 
 - **The gamemaster's four calls (`OpenBook`, `OpenRound`, `CloseRound`, `CloseBook`) are idempotent by their ids**:

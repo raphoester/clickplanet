@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
@@ -13,12 +14,13 @@ import (
 
 var _ season.Store = (*Store)(nil)
 
-func New(db cppg.Conn) *Store {
-	return &Store{db: db}
+func New(db cppg.Conn, edits sync.Locker) *Store {
+	return &Store{db: db, Locker: edits}
 }
 
 type Store struct {
-	db cppg.Conn
+	sync.Locker // Shared by entry and season edits, from validation through persistence.
+	db          cppg.Conn
 }
 
 const read = `

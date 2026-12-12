@@ -1,0 +1,190 @@
+/* Match clickPlates.css padding. Only the two 2px rails extend past the 8px end caps. */
+.cosmetic-trim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: flex;
+    justify-content: space-between;
+    direction: ltr;
+    border-radius: inherit;
+    background:
+        var(--trim-top) top / 100% 2px no-repeat,
+        var(--trim-bottom) bottom / var(--trim-step, 100%) 2px repeat-x,
+        linear-gradient(var(--art-sky), var(--ground-glow) 42%, var(--ground) 85%);
+}
+
+.cosmetic-trim.cosmetic-solar {
+    --trim-top: linear-gradient(110deg, var(--gold) 20%, var(--art-lit) 20% 28%, var(--gold) 28% 72%,
+        var(--art-lit) 72% 80%, var(--gold) 80%);
+    --trim-bottom: linear-gradient(90deg, var(--gold) 30%, var(--art-stone) 30% 70%, var(--gold) 70%);
+}
+
+.cosmetic-trim.cosmetic-tidal {
+    --surf: color-mix(in srgb, var(--freeze) 48%, var(--online));
+    --art-sky: color-mix(in srgb, var(--surf) 26%, var(--ground));
+    --trim-top: linear-gradient(var(--surf) 50%, var(--art-sky) 50%);
+    --trim-bottom: radial-gradient(ellipse 7px 3px at center bottom, var(--surf) 65%, var(--art-stone) 75%);
+    --trim-step: var(--space-3);
+}
+
+.cosmetic-trim.cosmetic-aurora {
+    --art-sky: color-mix(in srgb, var(--secondary-light) 50%, var(--ground));
+    --trim-top: repeating-linear-gradient(130deg, var(--art-lit) 0 6px, var(--freeze) 6px 11px, var(--secondary-light) 11px 16px);
+    --trim-bottom: linear-gradient(var(--art-deep) 50%, var(--freeze) 50%);
+}
+
+.cosmetic-trim.cosmetic-pl {
+    --trim-top: linear-gradient(var(--text) 50%, var(--text-muted) 50%);
+    --trim-bottom: linear-gradient(var(--art-stone), var(--art-stone));
+}
+
+.cosmetic-trim > svg {
+    display: block;
+    inline-size: var(--space-2);
+    block-size: 100%;
+}
+
+.cosmetic-trim > svg:last-child {
+    transform: scaleX(-1);
+}
+
+/* Only the pointed plate, the owner's dock and the try-on can create this moving layer. The click plate
+   clips the reflection to its rim. Its two 2px rails never cross the name, earned title or flag. */
+@media (prefers-reduced-motion: no-preference) {
+    .player-tag:is(.player-tag--pointed, .dock-tag, .collection-tag) > .cosmetic-trim::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+            linear-gradient(110deg, transparent 37%, var(--art-lit) 47%, var(--text) 48% 52%, transparent 58%) top / 100% 2px no-repeat,
+            linear-gradient(110deg, transparent 41%, var(--text) 50% 53%, var(--art-lit) 54%, transparent 66%) bottom / 100% 2px no-repeat;
+        animation: cosmetic-edge 4.8s ease-in-out infinite var(--endless, running);
+    }
+}
+
+@keyframes cosmetic-edge {
+    0% { transform: translateX(-67%); opacity: 0; }
+    6%, 18% { opacity: 1; }
+    24%, 100% { transform: translateX(67%); opacity: 0; }
+}
+
+.cosmetic-showcase {
+    display: inline-grid;
+    inline-size: 100%;
+    max-inline-size: 600px;
+    min-inline-size: 0;
+    container-type: inline-size;
+    vertical-align: middle;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+}
+
+.cosmetic-plate {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .22em;
+    min-inline-size: 53.34cqi;
+    max-inline-size: 66.67cqi;
+    min-block-size: 18.34cqi;
+    margin-block: 9.2cqi;
+    padding: 5.4cqi 10.8cqi;
+    text-align: center;
+    font: 800 clamp(var(--text-xs), 7.6cqi, var(--display-xxl))/1.06 var(--font-text);
+    color: var(--text);
+    text-shadow: var(--text-drop);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Multi-line names need breathing room inside the bed's sloped metal rim. */
+.cosmetic-plate:has(> bdi) {
+    padding: 7.7cqi 12cqi;
+}
+
+.cosmetic-plate > bdi {
+    min-inline-size: 0;
+    font-size: max(var(--text-xs), .7em);
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.cosmetic-illustration {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    direction: ltr;
+}
+
+.cosmetic-illustration > svg {
+    position: absolute;
+    display: block;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+}
+
+.cosmetic-wings {
+    inline-size: 100cqi;
+    block-size: 36.67cqi;
+    inset-block-start: calc(50% - 18.335cqi);
+}
+
+.cosmetic-crest {
+    inline-size: 33.33cqi;
+    inset-block-end: calc(100% - 2.67cqi);
+}
+
+.cosmetic-keel {
+    inline-size: 46.67cqi;
+    inset-block-start: calc(100% - 3.33cqi);
+}
+
+.cosmetic-bed {
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cosmetic-reflection {
+        position: absolute;
+        inset: 3% 2% 8%;
+        overflow: hidden;
+        clip-path: polygon(10% 0, 90% 0, 100% 30%, 100% 70%, 90% 100%, 10% 100%, 0 70%, 0 30%);
+    }
+
+    .cosmetic-reflection::before {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background: linear-gradient(113deg, transparent 39%, var(--text) 48%, transparent 48% 50%, var(--text) 50% 52%, transparent 52%);
+        opacity: .21;
+        animation: cosmetic-sweep 5.2s ease-in-out infinite var(--endless, running);
+    }
+}
+
+@keyframes cosmetic-sweep {
+    0%, 19% { transform: translateX(-100%); }
+    57%, 100% { transform: translateX(100%); }
+}
+
+/* Without container units the SVG pieces have no common scale. Keep the identity on a static enamel slab. */
+@supports not (width: 1cqi) {
+    .cosmetic-plate {
+        max-inline-size: 100%;
+        padding: var(--space-3) var(--space-5);
+        background: var(--ground-glow);
+        border: var(--outline) solid var(--ink);
+        border-radius: var(--radius-m);
+        box-shadow: inset 0 0 0 var(--outline-thin) var(--gold), var(--drop-s);
+        font: 700 var(--text-l)/1.2 var(--font-text);
+    }
+
+    .cosmetic-illustration {
+        display: none;
+    }
+}

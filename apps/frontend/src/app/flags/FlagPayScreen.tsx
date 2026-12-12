@@ -6,6 +6,7 @@ import {t, translator} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
 import {flagTimeLine} from "../shop/flagTime.ts"
 import PlanOffer from "../shop/PlanOffer.tsx"
+import ShopMove from "../shop/ShopMove.tsx"
 import {useShop} from "../shop/shopStore.ts"
 import AnthemPicker from "./AnthemPicker.tsx"
 import {coordinatesOf} from "./coordinates.ts"
@@ -17,6 +18,7 @@ import {useFlags} from "./flagsStore.ts"
 import {FlagShooter, useMapShot} from "./mapShot.ts"
 import {SubmissionStateChip} from "./SubmissionStateChip.tsx"
 import {useFlagSubmissions} from "./submissionsStore.ts"
+import {useReviewActions} from "./useReviewActions.tsx"
 import "../support/Support.css"
 import "./FlagSubmission.css"
 
@@ -55,7 +57,9 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
     const line = holds ? flagTimeLine(time) : undefined
     const selling = plans.length > 0
     const renewing = holds && time.kind === "renews"
-    const offered = selling && sold !== undefined && !sold.removed && (holds || closed) && !renewing
+    const creditable = sold !== undefined && !sold.removed && (holds || closed)
+    const offered = selling && creditable && !renewing
+    const actions = useReviewActions(offered)
     const back = fromHub ? toHub : undefined
     // A box ticked under one line is no consent to another: the offer starts again when its line changes.
     const starts = closed ? "paid" : "added"
@@ -88,7 +92,7 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
             ? <button type="button" className="button button-secondary support-wide" onClick={back}>{t("common.back")}</button>
             : undefined
 
-    return <Modal title={title} onClose={close} className={offered ? "shop-modal" : undefined} footer={footer}>
+    return <Modal title={title} onClose={close} className={offered ? "shop-modal" : undefined} footer={actions.footer ?? footer}>
         <div className="flag-status">
             <FlagCard name={name}
                       shot={shot}
@@ -100,15 +104,17 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
             {holds && sold !== undefined && !sold.removed
                 && <HeldAnthem flag={flag} anthem={sold.anthem} submitter={submitter}/>}
             {stopFailed && <p className="support-notice" role="alert">{t("shop.stopFailed")}</p>}
-            {sold !== undefined && !sold.removed && (holds || closed)
-                && <CreditOffer submitter={submitter} target={{kind: "flag", flag}}/>}
-            {offered && <PlanOffer key={`${flag}-${starts}`}
-                                   shop={shop}
-                                   plans={plans}
-                                   target={{kind: "flag", flag}}
-                                   starts={starts}
-                                   toCheckout={toCheckout}
-                                   onBack={back}/>}
+            {offered && closed && <ShopMove/>}
+            {creditable && <CreditOffer submitter={submitter} target={{kind: "flag", flag}}/>}
+            {/* A credit can encounter an outstanding payment even when no cash plans are on sale. */}
+            {creditable && <PlanOffer key={`${flag}-${starts}`}
+                                      actionsIn={actions.slot}
+                                      shop={shop}
+                                      plans={offered ? plans : []}
+                                      target={{kind: "flag", flag}}
+                                      starts={starts}
+                                      toCheckout={toCheckout}
+                                      onBack={back}/>}
         </div>
     </Modal>
 }

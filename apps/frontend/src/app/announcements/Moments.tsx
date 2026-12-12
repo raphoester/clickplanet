@@ -32,7 +32,7 @@ import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {wonTheDay} from "../../domain/roundReveal.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useCountry} from "../countryStore.ts"
-import {openShopDoor} from "../shop/shopPanelStore.ts"
+import {useShopPanel} from "../shop/shopPanelStore.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
 import {useMomentsAcrossTabs} from "./useMomentsAcrossTabs.ts"
@@ -218,7 +218,7 @@ export default function Moments(props: MomentsProps) {
                               onOpen={() => {
                                   sale.seen(current.sale)
                                   dismiss()
-                                  openShopDoor()
+                                  useShopPanel.getState().show("flagTime", "flag")
                               }}
                               onClose={() => {
                                   sale.seen(current.sale)

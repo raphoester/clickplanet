@@ -145,6 +145,8 @@ would.
 - **Flag time lives in the flags module, never in coins.** The coins buy a credit by calling `GrantCredit` in the flags'
   words.
 - **A credit is granted once by its id**; its id given with another account, period or source is refused.
+- **Only the [shop](shop.md#choosing-credit-or-cash) asks to spend a credit**, over the internal listener after
+  checking its outstanding orders. Flags verifies ownership, approval and the target again in the spend transaction.
 - **A credit is never spent on a submission that waits.** A rejection refunds payments, not credits.
 - **A refused use keeps nothing.** The transaction rolls back and the credit stays held: nothing is refunded, so
   nothing is kept refused.
@@ -168,8 +170,8 @@ would.
   players, with no new review.
 - **A payment ordered before the flag's time ended claims nothing.** So an old holder's late renewal, charged after
   another account claimed the flag, is refused and refunded. The holder's own late renewal still opens its flag.
-- **A new holder is told (`FlagHeld`)**, never the same holder again and never at a boot. Planet then offers it a move of
-  its tiles ([The move offer](move-offer.md)).
+- **A new holder is told (`FlagHeld`)**, never the same holder again and never at a boot. Planet may prompt the holder
+  to use its [seasonal move](move-offer.md). Flag time and the move allowance are independent.
 
 ## The judge
 

@@ -39,7 +39,7 @@ func TestEachSourceAskedReadsItsPagesOpenedAndPaidInTheOrderAsked(t *testing.T) 
 		session checkouts.SessionID
 		source  orders.Source
 	}{{"cs_1", first}, {"cs_2", first}, {"cs_3", second}, {"cs_4", ""}} {
-		require.NoError(t, opened.Save(t.Context(), checkouts.Opened(checkouts.Page{Session: page.session}, target,
+		require.NoError(t, opened.Save(t.Context(), checkouts.Legacy(checkouts.Page{Session: page.session}, target,
 			page.source, at.Add(time.Duration(i)*time.Minute))))
 	}
 	pay := func(id payments.PaymentID, intent payments.IntentID, plan plans.Plan, source orders.Source) payments.Payment {

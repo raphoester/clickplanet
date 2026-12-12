@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest"
-import {FakeChatBackend} from "./fakeChatBackend.ts"
-import {ChatRejectedError} from "./chat.ts"
+import {FakeChatBackend, OWN_GUEST_NAME} from "./fakeChatBackend.ts"
+import {FAKE_YOU, fakeAccountId} from "./fakeAccounts.ts"
+import {ChatRejectedError, Reaction} from "./chat.ts"
 import {ClosedRound} from "./standings.ts"
 
 const FINALE: ClosedRound = {
@@ -22,6 +23,30 @@ const FINALE: ClosedRound = {
 
 const championsIn = async (chat: FakeChatBackend) =>
     (await chat.getHistory()).announcements.filter((announcement) => announcement.kind === "champion")
+
+it("keeps the original senders and reactors when a guest links or signs out, including in an open flag room", async () => {
+    let linked: string | undefined
+    const world = new FakeChatBackend({linkedAccount: () => linked})
+    try {
+        const room = world.flagRoom("fr")
+        const guest = fakeAccountId(OWN_GUEST_NAME)
+        const posted = await world.sendMessage({text: "Hello", countryCode: "fr"})
+        expect(posted.authorAccountId).toBe(guest)
+        const reaction = {reaction: Reaction.FIRE, messageId: posted.id, on: true}
+        expect((await world.react(reaction)).reactions[0].reactorAccountIds).toEqual([guest])
+        linked = FAKE_YOU
+        expect((await room.sendMessage({text: "Joined", countryCode: "fr"})).authorAccountId).toBe(FAKE_YOU)
+        const current = (await world.getHistory()).messages.find(message => message.id === posted.id)!
+        expect(current.authorAccountId).toBe(guest)
+        expect(current.reactions[0].mine).toBe(false)
+        expect((await world.react(reaction)).reactions[0].reactorAccountIds).toEqual([guest, FAKE_YOU])
+        linked = undefined
+        expect((await room.sendMessage({text: "Back", countryCode: "fr"})).authorAccountId).toBe(guest)
+        expect((await world.react({...reaction, on: false})).reactions[0].reactorAccountIds).toEqual([FAKE_YOU])
+    } finally {
+        world.close()
+    }
+})
 
 describe("FakeChatBackend.announceChampion", () => {
     it("announces a season's champion once, however often it is told", async () => {

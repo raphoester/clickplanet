@@ -1,19 +1,40 @@
 import {useEffect} from "react"
 import {create} from "zustand"
+import type {AccountStore} from "../account/accountStore.ts"
+import {buyerOf, sameBuyer} from "./buyer.ts"
+import {useFlagForm} from "../flags/flagFormStore.ts"
 import {Shop} from "../../backends/shop.ts"
-import {Plan, PlanPrice, Renewal, Sale, saleRuns} from "../../domain/shop.ts"
+import {CheckoutTarget, Plan, PlanPrice, Renewal, Sale, saleRuns} from "../../domain/shop.ts"
 
 // setTimeout's longest wait: a sale that ends later is checked again then.
 const LONGEST_WAIT_MS = 2 ** 31 - 1
+
+export type CreditUse = CheckoutTarget & {creditId: string, checking?: boolean, check?: () => void}
 
 type ShopStore = {
     // None while the shop is off, or until a read: then no plan and no pay button shows.
     plans: readonly PlanPrice[]
     // While a sale runs: dropped at its end with no read.
     sale?: Sale
-    // The plan the player picked last, in the shop or in the flag's place; none shows the best value.
+    // The last term the player chose in the shop or on a flag, or the one restored after checkout.
     chosen?: Plan
     choose: (plan: Plan) => void
+    // A return with no final outcome yet. Do not offer to pay for that target again.
+    awaiting?: {
+        id: string
+        target: CheckoutTarget
+        state: "pending" | "refundPending" | "checking" | "unconfirmed"
+        check?: () => void
+        resume?: {id: string, plan: Plan}
+    }
+    // A previous checkout found while paying or using a credit needs the same buyer-only read as a return from Stripe.
+    review?: (checkout: string, target: CheckoutTarget) => void
+    // A credit may not be spent on a target while Stripe's page for it is opening.
+    opening?: CheckoutTarget
+    // A credit may still be in flight after leaving the paywall. It and Stripe cannot pay for the same target.
+    applyingCredit?: CreditUse
+    // Invalidate a slow checkout when the account changes, even before React unmounts the offer.
+    generation: number
     // The account's renewals; none for a guest.
     renewals: readonly Renewal[]
     // None forgets them. A signed-in account's renewals are read too.
@@ -50,6 +71,7 @@ export const useShop = create<ShopStore>()((set) => {
     )
 
     return {
+        generation: 0,
         plans: [],
         choose: (chosen) => set({chosen}),
         renewals: [],
@@ -57,7 +79,7 @@ export const useShop = create<ShopStore>()((set) => {
             shop = next
             signedIn = linked
             served += 1
-            set({plans: [], renewals: []})
+            set({plans: [], renewals: [], awaiting: undefined, opening: undefined, applyingCredit: undefined, generation: served})
             keepSale(undefined)
             if (next !== undefined) void readPlans(next, served)
         },
@@ -82,10 +104,25 @@ export const useShop = create<ShopStore>()((set) => {
 
 // The plans for every page, read at once (a GET: none while the shop is off), and a signed-in account's renewals, read
 // when the flag's place or the shop opens.
-export function useShopFeed(shop: Shop, signedIn: boolean): void {
+export function useShopFeed(shop: Shop, account: Pick<AccountStore, "state" | "subscribe">): void {
     useEffect(() => {
         const {serve} = useShop.getState()
-        serve(shop, signedIn)
-        return () => serve(undefined)
-    }, [shop, signedIn])
+        let current = buyerOf(account.state())
+        serve(shop, !!current)
+        // Discard the old offer synchronously. A guest signing in keeps the draft or claim they came for.
+        const stop = account.subscribe(() => {
+            const previous = current
+            current = buyerOf(account.state())
+            if (sameBuyer(previous, current)) return
+            if (previous) {
+                useFlagForm.getState().close()
+                useShop.setState({chosen: undefined})
+            }
+            serve(shop, !!current)
+        })
+        return () => {
+            stop()
+            serve(undefined)
+        }
+    }, [shop, account])
 }

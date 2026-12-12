@@ -1,15 +1,18 @@
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
 import {
+    CheckoutInProgress,
+    CheckoutState as CheckoutStatePb,
     Plan as PlanPb,
     PlanPrice as PlanPricePb,
     Renewal as RenewalPb,
     RenewalState as RenewalStatePb,
     Sale as SalePb,
 } from "../gen/grpc/shop/v1/shop_pb.ts"
+import type {Checkout, CheckoutState} from "../domain/shopReturn.ts"
 import type {Catalog, CheckoutTarget, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../domain/shop.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
+import {CheckoutInProgressError, CheckoutPage, CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
 import {retrying} from "@clickplanet/net/transport.ts"
 
 const PLANS: Record<PlanPb, Plan | undefined> = {
@@ -23,6 +26,16 @@ const PLANS_PB: Record<Plan, PlanPb> = {
     week: PlanPb.WEEK,
     month: PlanPb.MONTH,
     year: PlanPb.YEAR,
+}
+
+const CHECKOUT_STATES: Record<CheckoutStatePb, CheckoutState | undefined> = {
+    [CheckoutStatePb.UNSPECIFIED]: undefined,
+    [CheckoutStatePb.PENDING]: "pending",
+    [CheckoutStatePb.PAID]: "paid",
+    [CheckoutStatePb.REVERSED]: "reversed",
+    [CheckoutStatePb.FAILED]: "failed",
+    [CheckoutStatePb.EXPIRED]: "expired",
+    [CheckoutStatePb.REFUND_PENDING]: "refundPending",
 }
 
 const STATES: Record<RenewalStatePb, RenewalState | undefined> = {
@@ -76,7 +89,7 @@ export class ConnectShop implements Shop {
     }
 
     // Not retried: each call is a new page on Stripe.
-    public async checkout({plan, target, startsNow, source}: CheckoutRequest): Promise<string> {
+    public async checkout({plan, target, startsNow, source, previousCheckoutId}: CheckoutRequest): Promise<CheckoutPage> {
         const headers = await this.headers()
         try {
             const res = await this.client.createCheckout({
@@ -84,11 +97,33 @@ export class ConnectShop implements Shop {
                 target: target.kind === "submission" ? {case: "submissionId", value: target.id} : {case: "flag", value: target.flag},
                 startsNow,
                 ...(source === undefined ? {} : {source}),
+                ...(previousCheckoutId ? {previousCheckoutId} : {}),
             }, {headers})
             if (res.url === "") throw new Error("the shop answered no page")
-            return res.url
+            return {url: res.url, checkoutId: res.checkoutId || undefined}
         } catch (e) {
-            throw refusalOf(e)
+            throw pendingCheckout(e) ?? refusalOf(e)
+        }
+    }
+
+    // The return reader owns the retry budget, including the time spent on a slow call.
+    public async myCheckout(checkoutId: string, signal?: AbortSignal): Promise<Checkout | undefined> {
+        const token = await this.session.identity()
+        if (!token || signal?.aborted) return undefined
+        const headers = new Headers({[SESSION_HEADER]: token})
+        try {
+            const res = await this.client.getMyCheckout({checkoutId}, {headers, signal})
+            const state = CHECKOUT_STATES[res.state]
+            const plan = PLANS[res.plan]
+            if (!state || !plan || !res.target.value) return undefined
+            if (res.target.case === "submissionId") return {state, plan, target: {kind: "submission", id: res.target.value}}
+            if (res.target.case === "flag") return {state, plan, target: {kind: "flag", flag: res.target.value}}
+            return undefined
+        } catch (e) {
+            if (shopUnavailable(e) || e instanceof ConnectError && [Code.PermissionDenied, Code.NotFound, Code.InvalidArgument].includes(e.code)) {
+                return undefined
+            }
+            throw e
         }
     }
 
@@ -123,6 +158,12 @@ export class ConnectShop implements Shop {
         if (token) headers.set(SESSION_HEADER, token)
         return headers
     }
+}
+
+export function pendingCheckout(e: unknown): CheckoutInProgressError | undefined {
+    if (!(e instanceof ConnectError) || e.code !== Code.AlreadyExists) return
+    const reference = e.findDetails(CheckoutInProgress)[0]?.checkoutId
+    if (reference) return new CheckoutInProgressError(reference)
 }
 
 const REFUSALS: Partial<Record<Code, ShopRefusal>> = {

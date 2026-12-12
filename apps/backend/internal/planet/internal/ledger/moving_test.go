@@ -1,8 +1,6 @@
 package ledger_test
 
 import (
-	"context"
-	"log/slog"
 	"testing"
 	"time"
 
@@ -12,10 +10,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/inmemory_ledger_storage"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 var mover = cpsession.AccountID(uuid.MustParse("0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"))
@@ -81,47 +76,4 @@ func TestTheTopPlayersCountAMovedTileAsTheMoversAndNoTake(t *testing.T) {
 	assert.Equal(t, 1, players[0].Takes)
 	assert.Equal(t, 1, players[0].Tiles, "its take holds the tile under its new flag")
 	assert.Equal(t, start, players[0].LastAt)
-}
-
-type stubRecolors struct {
-	held []uint32
-	most []int
-}
-
-func (s *stubRecolors) Recolor(_ context.Context, _ cpsession.AccountID, _ string, most int) ([]clicks.Recolored, error) {
-	s.most = append(s.most, most)
-	var batch []clicks.Recolored
-	for len(s.held) > 0 && len(batch) < most {
-		batch = append(batch, clicks.Recolored{Tile: s.held[0], Previous: "fr"})
-		s.held = s.held[1:]
-	}
-	return batch, nil
-}
-
-func TestAMoveRecordingMovesBatchAfterBatchAndRecordsOneEvent(t *testing.T) {
-	tiles := newTiles(map[uint32]string{})
-	recolors := &stubRecolors{held: []uint32{1, 2, 3, 4, 5}}
-	events := inmemory_ledger_storage.New(inmemory_ledger_storage.Config{}, inmemory_ledger_storage.NewMemoryPersistence(), slog.New(slog.DiscardHandler))
-	recording := ledger.NewMoveRecording(recolors, tiles, events, clicks.Pacing{Batch: 2}, cptime.NewFixedClock(start))
-
-	count, err := recording.Move(cpctx.AddIPToContext(t.Context(), "1.2.3.4"), mover, "xb")
-
-	require.NoError(t, err)
-	assert.Equal(t, 5, count)
-	assert.Equal(t, []int{2, 2, 2}, recolors.most)
-	require.Len(t, written(events), 1)
-	assert.Len(t, written(events)[0].(ledger.Moving).Moved, 5)
-}
-
-func TestNoTileMovesOnAnArenasMap(t *testing.T) {
-	tiles := newTiles(map[uint32]string{})
-	tiles.stage = clicks.MapID("battle").On(clicks.TestBoard)
-	recolors := &stubRecolors{held: []uint32{1}}
-	events := inmemory_ledger_storage.New(inmemory_ledger_storage.Config{}, inmemory_ledger_storage.NewMemoryPersistence(), slog.New(slog.DiscardHandler))
-	recording := ledger.NewMoveRecording(recolors, tiles, events, clicks.Pacing{Batch: 2}, cptime.NewFixedClock(start))
-
-	_, err := recording.Move(t.Context(), mover, "xb")
-
-	require.ErrorIs(t, err, ledger.ErrNotTheWorld)
-	assert.Empty(t, written(events))
 }

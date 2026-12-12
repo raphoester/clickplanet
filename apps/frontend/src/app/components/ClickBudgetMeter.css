@@ -331,3 +331,45 @@
 .click-budget-frozen-next [role="timer"] {
     white-space: nowrap;
 }
+
+/* The preview has no claim on the space the level, XP and coins need. On a narrow dock it lives in You. */
+.click-budget-footer:has(.dock-tag) {
+    container-type: inline-size;
+}
+
+.click-budget-footer .dock-tag {
+    position: relative;
+    isolation: isolate;
+    will-change: auto;
+    height: 22px;
+    min-inline-size: 0;
+    margin-inline-end: auto;
+    padding-block: 0;
+}
+
+.click-budget-footer button.dock-tag {
+    cursor: pointer;
+}
+
+.click-budget-footer button.dock-tag:is(:hover, :focus-visible) .player-tag-name {
+    text-decoration: underline;
+}
+
+.click-budget-footer:has(.dock-tag) .level-line-xp {
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Reserve the same space during an XP gain, so the two buttons never shift under the pointer. */
+.click-budget-footer:has(.level-line) .dock-tag {
+    display: none;
+}
+
+@container (min-width: 408px) {
+    .click-budget-footer:has(.level-line) .dock-tag {
+        display: flex;
+        flex-shrink: 0;
+        max-inline-size: min(160px, 100cqi - 320px);
+    }
+}

@@ -3,11 +3,12 @@ import {PlayerLine} from "../../backends/player.ts"
 
 type PlayerCardStore = {
     player?: PlayerLine
-    open: (player: PlayerLine) => void
+    entry?: "tag" | "profile"
+    open: (player: PlayerLine, entry?: "tag" | "profile") => void
     close: () => void
 }
 
 export const usePlayerCard = create<PlayerCardStore>()((set) => ({
-    open: (player) => set({player}),
-    close: () => set({player: undefined}),
+    open: (player, entry = "profile") => set({player, entry}),
+    close: () => set({player: undefined, entry: undefined}),
 }))

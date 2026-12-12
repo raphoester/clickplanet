@@ -84,6 +84,7 @@ import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
 import CoinBalance from "../coins/CoinBalance.tsx";
+import CollectionShop from "../cosmetics/CollectionShop.tsx";
 import {CoinsBackend, useCoinsFeed} from "../coins/coinsStore.ts";
 import {WarningAcknowledger, WarningsListener} from "../../backends/antibot.ts";
 import {useWarningFeed} from "../warning/useWarningFeed.ts";
@@ -93,6 +94,9 @@ import {BadgesBackend} from "../../backends/badges.ts";
 import {NameplatesBackend} from "../../backends/nameplates.ts";
 import {useNameplatesFeed} from "../nameplates/useNameplatesFeed.ts";
 import {useOwnNameplate} from "../nameplates/nameplatesStore.ts";
+import type {Cosmetics} from "../../backends/cosmetics.ts";
+import type {CosmeticVisit} from "../cosmetics/cosmeticReturn.ts";
+import {useCosmeticsFeed} from "../cosmetics/cosmeticsStore.ts";
 import {onlineCount, useRoster} from "../players/rosterStore.ts";
 import SignInPitchModal from "../account/SignInPitchModal.tsx";
 import SignInNudgeModal from "../account/SignInNudgeModal.tsx";
@@ -133,9 +137,9 @@ import {useFlagSubmissionsFeed} from "../flags/submissionsStore.ts";
 import FlagSubmissionPlace from "../flags/FlagSubmissionPlace.tsx";
 import {flagShooter} from "../flags/mapShot.ts";
 import {Shop} from "../../backends/shop.ts";
+import {useShopEligibility} from "../shop/useShopEligibility.ts";
 import {useShopFeed} from "../shop/shopStore.ts";
-import {useShopReturn} from "../shop/shopReturn.ts";
-import type {ShopReturn} from "../../domain/shopReturn.ts";
+import {ShopVisit, useShopReturn} from "../shop/shopReturn.ts";
 import {useMailVisit} from "../flags/mailVisit.ts";
 import type {MailOpens} from "../../domain/mailLink.ts";
 import ScheduleChip, {BattleSheet, SeasonSheet} from "../battle/ScheduleChip.tsx";
@@ -202,7 +206,7 @@ export type Backends = {
     trapper: Trapper
     rallier: Rallier
     allegiance: AllegianceSource
-    // The offer to move the account's tiles to a flag it just paid for.
+    // The account's seasonal move and optional acquisition prompt.
     moveOffer: MoveOfferSource
     // The arena that plays finished: the battle on it is over before its end.
     arenaFinishes: ArenaFinishSource
@@ -214,6 +218,7 @@ export type Backends = {
     streaks: ProgressReader
     badges: BadgesBackend
     nameplates: NameplatesBackend
+    cosmetics: Cosmetics
     titles: ProgressionListener
     warnings: WarningsListener & WarningAcknowledger
     tileHolders: TileHolders
@@ -262,10 +267,12 @@ export type Backends = {
 
 export type PlayScreenProps = {
     linkedShot?: Shot
+    cosmeticVisit?: CosmeticVisit
     // Whether a first visit is guided to its front: known once the account's takes are read. Must keep its identity.
     front: Promise<FrontGuide>
     // Back from Stripe's page.
-    shopReturn?: ShopReturn
+    shopReturn?: ShopVisit
+    afterSignIn?: boolean
     // What a marketing mail's link opens: a flag's pay page, or the account's flags.
     mailOpens?: MailOpens
     backends: Backends
@@ -313,6 +320,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const announce = useAnnouncements((announcements) => announcements.announce)
     useBadgesFeed(backends.badges)
     useNameplatesFeed(backends.nameplates)
+    useCosmeticsFeed(backends.cosmetics, backends.account, backends.toCheckout, props.cosmeticVisit)
     useOwnNameplate(ownAccountId, username, color)
     useRosterFeed(backends.presence)
     useProgressionEvents(backends.titles, linked, {
@@ -338,11 +346,11 @@ export default function PlayScreen(props: PlayScreenProps) {
     useScheduleFeed(backends.turn, backends.standings)
     useTeaserCardsFeed(backends.promo)
     useFlagsFeed(backends.flags)
-    useFlagSubmissionsFeed(backends.flagSubmissions,
-        account.kind !== 'ready' ? "nobody" : linked ? "player" : account.offered.length > 0 ? "guest" : "nobody")
-    useShopFeed(backends.shop, linked)
-    useShopReturn(props.shopReturn)
-    useMailVisit(props.mailOpens)
+    useFlagSubmissionsFeed(backends.flagSubmissions, backends.account)
+    useShopFeed(backends.shop, backends.account)
+    const flagSignIn = props.afterSignIn && !props.shopReturn?.fromAddress && !props.cosmeticVisit
+    useShopReturn(props.shopReturn, backends.shop, backends.account, flagSignIn)
+    useMailVisit(props.mailOpens, undefined, flagSignIn)
     useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
     const turn = useSchedule((schedule) => schedule.turn)
     const battle = useSchedule((schedule) => schedule.battle)
@@ -353,6 +361,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     useRaceFeed(backends.standings, bookId, seasons.today?.roundId, battle?.roundId)
     const race = useRace((standings) => standings.race)
     const [accepted] = useState(acceptedClicks)
+    useShopEligibility(accepted.listenForClicks, ownAccountId)
     useGuidesFeed(backends.guides)
     const front = useFrontGuide(props.front, backends.takes, ownAccountId)
     useGuidedTakes(front?.guided ?? false, accepted.listenForClicks)
@@ -604,7 +613,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                     onSignIn={openPitch}
                                     compact={compact}
                                     popover={clicks}
-                                    footer={<><LevelLine/><CoinBalance backend={backends.coins}/></>}>
+                                    footer={<><LevelLine/><CoinBalance/></>}>
             <Inventory onToggle={toggleSwitch}
                        onToggleBomb={toggleBomb}
                        onToggleVirus={toggleVirus}
@@ -685,6 +694,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <OutModal flag={countryState} allegiance={allegiance} onPick={pickCountry}/>
         <ClosedFlagModal allegiance={allegiance} onPick={pickCountry}/>
+        {ready && <CollectionShop backend={backends.coins} account={backends.account} country={countryState.code}
+                                  afterSignIn={flagSignIn && !props.mailOpens}/>}
         {ready && <FlagSubmissionPlace account={backends.account}
                                         submitter={backends.flagSubmissions}
                                         shooter={flagShots}

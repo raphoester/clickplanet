@@ -12,7 +12,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/usecases/use_credit_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
 
 type UseCase interface {
@@ -36,7 +35,7 @@ func (h UseCreditHandler) UseCredit(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	err = h.useCase.Execute(ctx, use_credit_usecase.In{
-		Account: cpctx.GetAccount(ctx), Linked: cpctx.GetLinked(ctx), Credit: req.Msg.GetCreditId(), Target: target,
+		Account: req.Msg.GetAccountId(), Linked: true, Credit: req.Msg.GetCreditId(), Target: target,
 	})
 	switch {
 	case errors.Is(err, credits.ErrInvalidCredit):

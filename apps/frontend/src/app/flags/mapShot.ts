@@ -6,7 +6,7 @@ import type {FlagShot} from "../viewer/globe.ts"
 
 // The map at a flag's capital with the flag on it, the capital crowned by the globe, and its size in CSS pixels: it is
 // shown at the size the globe drew it, so a tile on it is a tile's size in the game.
-export type MapShot = {url: string, width: number, height: number}
+export type MapShot = {url: string, width: number, height: number, atSea?: boolean}
 
 // A picture the player picked, or the public one once approved.
 export type ShotPicture = File | FlagPicture
@@ -32,18 +32,32 @@ function pictureOfFile(file: File): Promise<FlagPicture> {
     return picture
 }
 
-async function urlOf({frame, at}: FlagShot): Promise<MapShot> {
+async function urlOf({frame, at, atSea}: FlagShot): Promise<MapShot> {
     const ratio = frame.width / window.innerWidth
-    const crop = cropAround(frame, at, {width: SHOT_SIZE.width * ratio, height: SHOT_SIZE.height * ratio})
+    const side = Math.min(frame.width, frame.height)
+    const crop = cropAround(frame, at, atSea ? {width: side, height: side}
+        : {width: SHOT_SIZE.width * ratio, height: SHOT_SIZE.height * ratio})
     const canvas = document.createElement("canvas")
-    canvas.width = crop.width
-    canvas.height = crop.height
+    // The sea inset fills at most one card height. Avoid caching a monitor-sized PNG for it.
+    const fit = atSea ? Math.min(side, SHOT_SIZE.height * 2) : undefined
+    canvas.width = fit ?? crop.width
+    canvas.height = fit ?? crop.height
     const context = canvas.getContext("2d")
     if (!context) throw new Error("no 2D canvas to crop the map's shot in")
-    context.putImageData(new ImageData(frame.pixels, frame.width, frame.height), -crop.x, -crop.y, crop.x, crop.y, crop.width, crop.height)
+    const pixels = new ImageData(frame.pixels, frame.width, frame.height)
+    if (fit && fit < side) {
+        const globe = await createImageBitmap(pixels, crop.x, crop.y, side, side, {resizeWidth: fit, resizeHeight: fit})
+        try {
+            context.drawImage(globe, 0, 0, fit, fit)
+        } finally {
+            globe.close()
+        }
+    } else {
+        context.putImageData(pixels, -crop.x, -crop.y, crop.x, crop.y, crop.width, crop.height)
+    }
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"))
     if (!blob) throw new Error("the map's shot did not encode")
-    return {url: URL.createObjectURL(blob), width: crop.width / ratio, height: crop.height / ratio}
+    return {url: URL.createObjectURL(blob), width: crop.width / ratio, height: crop.height / ratio, atSea}
 }
 
 export function flagShooter(previewFlag: (pin: Pin, picture: FlagPicture) => Promise<FlagShot>): FlagShooter {

@@ -46,9 +46,10 @@ func (g Gateway) Checkout(ctx context.Context, order orders.Order, offer plans.O
 		ManagedPayments:   &stripe.CheckoutSessionCreateManagedPaymentsParams{Enabled: stripe.Bool(true)},
 		ClientReferenceID: stripe.String(kept.Buyer.String()),
 		Metadata:          metadata,
-		SuccessURL:        stripe.String(g.back(paidQuery)),
-		CancelURL:         stripe.String(g.back(cancelledQuery)),
+		SuccessURL:        stripe.String(g.back(paidQuery, order.Checkout())),
+		CancelURL:         stripe.String(g.back(cancelledQuery, order.Checkout())),
 	}
+	params.SetIdempotencyKey("flag-" + string(order.Checkout()))
 	for _, coupon := range offer.Coupons {
 		params.Discounts = append(params.Discounts, &stripe.CheckoutSessionCreateDiscountParams{
 			Coupon: stripe.String(coupon.String()),
@@ -86,10 +87,11 @@ func (g Gateway) Expire(ctx context.Context, id checkouts.SessionID) error {
 	return nil
 }
 
-func (g Gateway) back(outcome string) string {
+func (g Gateway) back(outcome string, id orders.CheckoutID) string {
 	back := *g.returnURL
 	query := back.Query()
 	query.Set("shop", outcome)
+	query.Set("checkout", string(id))
 	back.RawQuery = query.Encode()
 	return back.String()
 }
@@ -147,4 +149,82 @@ func (g Gateway) IntentOf(ctx context.Context, invoice payments.PaymentID) (paym
 		}
 	}
 	return "", fmt.Errorf("%w: %s", ErrNoIntent, invoice)
+}
+
+// Inspect only reads the bound session. An unpaid page can still have a bank payment in flight.
+func (g Gateway) Inspect(ctx context.Context, a checkouts.Attempt) (checkouts.Live, error) {
+	params := &stripe.CheckoutSessionRetrieveParams{}
+	params.AddExpand("payment_intent")
+	session, err := g.client.V1CheckoutSessions.Retrieve(ctx, a.Session.String(), params)
+	if err != nil {
+		return checkouts.Live{}, fmt.Errorf("read the existing checkout: %w", err)
+	}
+	return livePage(a, session)
+}
+
+func livePage(a checkouts.Attempt, session *stripe.CheckoutSession) (checkouts.Live, error) {
+	ordered := a.Order.TakeSnapshot()
+	told, err := orders.FromMetadata(session.Metadata)
+	if err != nil || session.ID != a.Session.String() || orders.CheckoutOf(session.Metadata) != a.Order.Checkout() ||
+		(session.ClientReferenceID != "" && session.ClientReferenceID != ordered.Buyer.String()) ||
+		told.Buyer != ordered.Buyer || told.Plan != ordered.Plan || told.Target != ordered.Target {
+		return checkouts.Live{}, errors.New("the checkout session does not match the order")
+	}
+	if !unpaid(session) || !noPaymentInFlight(session.PaymentIntent) {
+		return checkouts.Live{}, nil
+	}
+	switch session.Status {
+	case stripe.CheckoutSessionStatusOpen:
+		return checkouts.Live{URL: session.URL}, nil
+	case stripe.CheckoutSessionStatusExpired:
+		return checkouts.Live{Expired: true}, nil
+	case stripe.CheckoutSessionStatusComplete:
+	}
+	return checkouts.Live{}, nil
+}
+
+// An expired page cannot have started a subscription. For a signed delayed failure, an expanded
+// subscription or invoice must not contradict the session's unpaid balance.
+func unpaid(s *stripe.CheckoutSession) bool {
+	if s.PaymentStatus != stripe.CheckoutSessionPaymentStatusUnpaid {
+		return false
+	}
+	if invoice := s.Invoice; invoice != nil && (invoice.AmountPaid != 0 || invoice.Status == stripe.InvoiceStatusPaid) {
+		return false
+	}
+	if sub := s.Subscription; sub != nil {
+		return s.Status == stripe.CheckoutSessionStatusComplete && (sub.Status == "" ||
+			sub.Status == stripe.SubscriptionStatusCanceled || sub.Status == stripe.SubscriptionStatusIncompleteExpired ||
+			sub.Status == stripe.SubscriptionStatusUnpaid)
+	}
+	return true
+}
+
+// Require a failed or canceled attempt with no money collected or authorized. An unexpanded
+// intent in a retrieval proves neither.
+func noPaymentInFlight(pi *stripe.PaymentIntent) bool {
+	if pi == nil {
+		return true
+	}
+	if _, err := payments.ParseIntentID(pi.ID); err != nil || pi.AmountReceived != 0 || pi.AmountCapturable != 0 {
+		return false
+	}
+	return pi.Status == stripe.PaymentIntentStatusCanceled || pi.Status == stripe.PaymentIntentStatusRequiresPaymentMethod
+}
+
+// CloseUnpaid requires positive evidence. An invalid request might mean the buyer paid in another tab.
+func (g Gateway) CloseUnpaid(ctx context.Context, a checkouts.Attempt) (bool, error) {
+	params := &stripe.CheckoutSessionExpireParams{}
+	params.AddExpand("payment_intent")
+	session, err := g.client.V1CheckoutSessions.Expire(ctx, a.Session.String(), params)
+	var refused *stripe.Error
+	if errors.As(err, &refused) && refused.Type == stripe.ErrorTypeInvalidRequest {
+		current, readErr := g.Inspect(ctx, a)
+		return current.Expired, readErr
+	}
+	if err != nil {
+		return false, fmt.Errorf("close the existing checkout: %w", err)
+	}
+	current, err := livePage(a, session)
+	return current.Expired, err
 }

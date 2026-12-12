@@ -7,6 +7,7 @@ import {useCountry} from "../countryStore.ts"
 import SaleTag from "../shop/SaleTag.tsx"
 import {openShopDoor} from "../shop/shopPanelStore.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import {useScreen} from "./screenStore.ts"
 import {t, translator} from "../../i18n/page.ts"
 import "./StatusBar.css"
@@ -25,6 +26,8 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
     const boardOpen = useScreen((screen) => screen.sheet === "board")
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
     const selling = useShop((store) => store.plans.length > 0)
+    const promo = useShop((store) => store.sale !== undefined)
+    const shopDoor = useShopDisplay<HTMLSpanElement>("exposure", {entry: "menu", promo}, selling)
 
     const name = translator().country(country.code)
 
@@ -42,7 +45,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                 <span className="status-bar-name">{name}</span>
                 <span className="panel-box status-bar-rank" aria-hidden="true">{rank === null ? "—" : t("board.rankNumber", {rank})}</span>
             </button>
-            {selling && <span className="shop-door">
+            {selling && <span ref={shopDoor} className="shop-door">
                 <button type="button"
                         className="icon-button status-bar-shop shop-shine"
                         aria-label={t("menu.shop")}

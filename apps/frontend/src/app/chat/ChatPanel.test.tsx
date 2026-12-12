@@ -29,7 +29,14 @@ import {useScreen} from "../hud/screenStore.ts"
 import {SMALL_FRAME} from "../compact.ts"
 import {AccountNameplate, Nameplate} from "../../backends/nameplates.ts"
 import {useNameplates} from "../nameplates/nameplatesStore.ts"
+import * as emotePack from "./emotePack.ts"
+import * as discovery from "../cosmetics/discover.ts"
 import {FakeSupportBackend} from "../../backends/fakeSupportBackend.ts"
+import {FakeChatBackend} from "../../backends/fakeChatBackend.ts"
+import {FakeCosmetics} from "../../backends/fakeCosmetics.ts"
+import {FAKE_YOU} from "../../backends/fakeAccounts.ts"
+import {EMOTE_RECHECK_MS, useWorn, WORN_BATCH_MS, WORN_FRESH_MS, WORN_RETRY_MS} from "../cosmetics/wornStore.ts"
+import {useCosmetics} from "../cosmetics/cosmeticsStore.ts"
 import {translator} from "../../i18n/page.ts"
 import {EARTH_1, englishLandmassNamesOf} from "../../testdata/boards.ts"
 
@@ -1664,6 +1671,358 @@ describe("ChatPanel's flag room", () => {
         expect(screen.queryByText("bomb ready")).toBeNull()
         expect(unreadCount()).toBe(0)
         expect(playSound).not.toHaveBeenCalled()
+    })
+})
+
+it("draws the linked player's real worn pack only after equip and falls back on a refund", async () => {
+    const linkedAccount = () => FAKE_YOU
+    const chat = new FakeChatBackend({linkedAccount})
+    const fake = new FakeCosmetics(linkedAccount, "https://game.test", {
+        bookId: "s7", number: 7, startsAt: 10_000, endsAt: 100_000,
+    })
+    const fallback = "[Globe offers a truce]"
+    const previous = useCosmetics.getState()
+    try {
+        useNameplates.getState().learn([{accountId: FAKE_YOU, ...plate("Nova")}])
+        useWorn.getState().serve(fake)
+        useCosmetics.setState({offers: await fake.listCosmetics()})
+        await chat.sendMessage({text: fallback, countryCode: "fr"})
+        const {user} = setup(chat, "Nova", FAKE_YOU)
+        await screen.findByText(fallback)
+        await waitFor(() => expect(useWorn.getState().byAccount.has(FAKE_YOU)).toBe(true))
+        expect(screen.queryByRole("button", {name: /Truce.*Preview Rivals/})).toBeNull()
+        await fake.createCosmeticCheckout({productId: "emotes.rivals", startsNow: true})
+        fake.settle("paid")
+        expect((await fake.getMyCosmetics()).worn.emotes).toBeUndefined()
+        expect(screen.getByText(fallback)).toBeDefined()
+        await fake.equipCosmetic("emotes", "emotes.rivals")
+        useWorn.getState().expire(FAKE_YOU)
+        await screen.findByRole("button", {name: /Truce.*Preview Rivals/})
+        await user.click(screen.getByRole("button", {name: "Emotes"}))
+        await user.click(screen.getByRole("button", {name: "Send “Victory!”"}))
+        await screen.findByRole("button", {name: /Victory.*Preview Rivals/})
+        const sent = (await chat.getHistory()).messages.find(message => message.text === "[Globe celebrates!]")
+        expect(sent?.authorAccountId).toBe(FAKE_YOU)
+        fake.settle("reversed")
+        useWorn.getState().expire(FAKE_YOU)
+        await screen.findByText("[Globe celebrates!]")
+        expect(screen.getByText(fallback)).toBeDefined()
+    } finally {
+        cleanup()
+        chat.close()
+        useWorn.getState().serve()
+        useCosmetics.setState(previous, true)
+    }
+})
+
+describe("another player's emotes", () => {
+    const author = "account-ana"
+    const truce = "[Globe offers a truce]"
+    const victory = "[Polish eagle celebrates!]"
+    const tick = (ms = WORN_BATCH_MS) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+    beforeEach(() => {
+        vi.useFakeTimers()
+        useWorn.getState().serve()
+    })
+
+    afterEach(() => {
+        cleanup()
+        useWorn.getState().serve()
+        vi.restoreAllMocks()
+        vi.useRealTimers()
+    })
+
+    it("rechecks an empty appearance on arrival, keeps the words on failure and follows a switch and refund", async () => {
+        const fake = new FakeCosmetics(() => author, "https://game.test", {
+            bookId: "s7", number: 7, startsAt: 10_000, endsAt: 100_000,
+        })
+        const reads = vi.spyOn(fake, "getWornCosmetics")
+        useWorn.getState().serve(fake)
+        useWorn.getState().learn("account-bo", {emotes: "emotes.pl"})
+        const {backend, broadcast} = stubBackend([message("old", truce)])
+        const {container} = setup(backend, "Bo", "account-bo")
+        await tick(0)
+        await tick()
+        expect(useWorn.getState().byAccount.get(author)).toEqual({})
+        expect(screen.getByText(truce)).toBeDefined()
+        expect(reads.mock.calls).toEqual([[[author]]])
+
+        await fake.createCosmeticCheckout({productId: "emotes.rivals", startsNow: true})
+        fake.settle("paid")
+        await fake.equipCosmetic("emotes", "emotes.rivals")
+        await act(async () => broadcast(message("new", truce)))
+        expect(screen.getAllByText(truce)).toHaveLength(2)
+        await tick()
+        expect(container.querySelectorAll(".chat-log .cosmetic-rivals")).toHaveLength(2)
+        expect(reads).toHaveBeenCalledTimes(2)
+
+        await tick(EMOTE_RECHECK_MS)
+        await fake.createCosmeticCheckout({productId: "pack.pl", startsNow: true})
+        fake.settle("paid")
+        await fake.equipCosmetic("emotes", "emotes.pl")
+        reads.mockRejectedValueOnce(new Error("offline"))
+        await act(async () => broadcast(message("switch", victory)))
+        await tick()
+        expect(screen.getByText(victory)).toBeDefined()
+        expect(container.querySelectorAll(".chat-log .cosmetic-rivals")).toHaveLength(2)
+        await tick(EMOTE_RECHECK_MS)
+        await act(async () => broadcast(message("again", victory)))
+        await tick()
+        expect(reads).toHaveBeenCalledTimes(3)
+
+        await tick(WORN_RETRY_MS - EMOTE_RECHECK_MS)
+        await act(async () => broadcast(message("retry", victory)))
+        await tick()
+        expect(container.querySelectorAll(".chat-log .cosmetic-pl")).toHaveLength(3)
+        expect(screen.getAllByText(truce)).toHaveLength(2)
+        fake.settle("reversed")
+        await tick(WORN_FRESH_MS)
+        await act(async () => broadcast(message("later", "hello")))
+        await tick()
+        expect(screen.getAllByText(victory)).toHaveLength(3)
+        expect(container.querySelector(".chat-log .cosmetic-emote")).toBeNull()
+        expect(reads).toHaveBeenCalledTimes(5)
+    })
+
+    it("batches authors, limits even alternating packs and never rechecks a line on a reaction or redraw", async () => {
+        const getWornCosmetics = vi.fn(async () => new Map())
+        useWorn.getState().serve({getWornCosmetics})
+        const other = "account-bo"
+        const pair = (id: string) => [message(id + "a", truce), {...message(id + "b", victory), authorAccountId: other}]
+        const {backend, broadcast, broadcastReactions} = stubBackend([...pair("old"), ...pair("older")])
+        const {container, rerender} = setup(backend)
+        await tick(0)
+        await tick()
+        expect(getWornCosmetics.mock.calls).toEqual([[[author, other]]])
+        const panel = (open: boolean) => <ChatPanel backend={backend} reporter={SUPPORT} country={france} open={open}/>
+        rerender(panel(false))
+        rerender(panel(true))
+        await tick()
+        expect(getWornCosmetics).toHaveBeenCalledOnce()
+        rerender(panel(false))
+        await act(async () => pair("new").forEach(broadcast))
+        await tick()
+        expect(getWornCosmetics).toHaveBeenCalledOnce()
+        rerender(panel(true))
+        await tick()
+        expect(getWornCosmetics.mock.calls).toEqual([[[author, other]], [[author, other]]])
+        for (let i = 0; i < 6; i++) {
+            await act(async () => broadcast(message("spam" + i, i % 2 ? truce : victory)))
+            await tick()
+        }
+        await tick(EMOTE_RECHECK_MS)
+        act(() => broadcastReactions({messageId: "newa", version: 1, reactions: []}))
+        await act(async () => broadcast(message("ordinary", "hello")))
+        await tick()
+        expect(getWornCosmetics).toHaveBeenCalledTimes(2)
+        expect(container.querySelector(".chat-log .cosmetic-emote")).toBeNull()
+        await act(async () => broadcast(message("later", truce)))
+        await tick()
+        expect(getWornCosmetics).toHaveBeenCalledTimes(3)
+        expect(getWornCosmetics).toHaveBeenLastCalledWith([author])
+    })
+
+    it("skips matching wear, drafts, rejected sends and text outside eligible balloons", async () => {
+        const getWornCosmetics = vi.fn(async () => new Map())
+        useWorn.getState().serve({getWornCosmetics})
+        useWorn.getState().learn(author, {emotes: "emotes.rivals"})
+        const {backend, broadcast} = stubBackend()
+        const {container} = setup(backend)
+        await tick(0)
+        await act(async () => {
+            broadcast(message("matching", truce))
+            broadcast(message("twice", victory + victory))
+            broadcast(message("unsupported", "[Globe waves]"))
+            broadcast({...message("guest", victory), authorAccountId: "account-guest"})
+            broadcast({...message("gone", victory), removed: true})
+            broadcast({...message("gif", victory), gif: {url: "gif.webp", width: 20, height: 20}})
+            broadcast({...message("reply", "ok"), replyTo: {messageId: "1", authorAccountId: author, text: victory}})
+        })
+        fireEvent.change(messageBox(), {target: {value: victory}})
+        await tick()
+        expect(getWornCosmetics).not.toHaveBeenCalled()
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        backend.sendMessage.mockRejectedValueOnce(new ChatMutedError(Date.now() + 60_000))
+        await act(async () => { fireEvent.click(screen.getByRole("button", {name: "Send"})) })
+        await tick()
+        expect(messageBox()).toHaveProperty("value", victory)
+        expect(backend.sendMessage).toHaveBeenCalledOnce()
+        expect(getWornCosmetics).not.toHaveBeenCalled()
+        expect(container.querySelectorAll(".chat-log .cosmetic-emote")).toHaveLength(1)
+    })
+})
+
+describe("ChatPanel emotes", () => {
+    const worn = new Map<string, string>()
+    const available = new Set<string>()
+    const button = () => screen.getByRole("button", {name: "Emotes"})
+    const picker = () => screen.getByRole("group", {name: "Emotes"})
+    const truce = "[Globe offers a truce]"
+
+    beforeEach(() => {
+        vi.spyOn(emotePack, "useEmotePack").mockImplementation(id => id ? worn.get(id) : undefined)
+        vi.spyOn(discovery, "useDiscoverable").mockImplementation(id => !!id && available.has(id))
+        vi.spyOn(discovery, "useDiscoverableItems").mockImplementation(ids => ids.filter(id => available.has(id)))
+        vi.spyOn(discovery, "discover").mockReturnValue(true)
+    })
+
+    afterEach(() => {
+        cleanup()
+        worn.clear()
+        available.clear()
+        vi.restoreAllMocks()
+    })
+
+    it("sends a single text reply by keyboard, keeping the draft and restoring focus", async () => {
+        worn.set(OWN_ACCOUNT, "emotes.rivals")
+        useNameplates.getState().own(OWN_ACCOUNT, "Me", NameColor.UNSPECIFIED)
+        available.add("emotes.pl")
+        const {backend} = stubBackend([{...message("question", "Peace?"), authorAccountId: "account-bo"}])
+        const {user} = setup(backend, "Me", OWN_ACCOUNT)
+        await user.click(await screen.findByRole("button", {name: "Reply to Bo"}))
+        await user.type(messageBox(), "my draft")
+        await user.tab()
+        expect(document.activeElement).toBe(button())
+        await user.keyboard("{Enter}")
+        expect(picker().querySelectorAll(".cosmetic-emote")).toHaveLength(8)
+        expect(document.activeElement).toBe(within(picker()).getByRole("button", {name: "Send “Victory!”"}))
+        await user.keyboard("{Escape}")
+        expect(document.activeElement).toBe(button())
+        expect(screen.getByRole("button", {name: "Cancel the reply"})).toBeDefined()
+
+        await user.keyboard("{Enter}{Tab}{Tab}{Enter}")
+        expect(backend.sendMessage.mock.calls).toEqual([[{text: truce, countryCode: "fr", replyTo: "question", gif: undefined}]])
+        expect(backend.react).not.toHaveBeenCalled()
+        expect(await screen.findByRole("img", {name: "Truce?"})).toBeDefined()
+        expect(discovery.discover).not.toHaveBeenCalled()
+        expect(messageBox()).toHaveProperty("value", "my draft")
+        expect(document.activeElement).toBe(button())
+        expect(button().getAttribute("aria-expanded")).toBe("false")
+    })
+
+    it.each([
+        [new ChatMutedError(Date.now() + 3600_000), /You are muted until/],
+        [new ChatRejectedError(), /That message was refused/],
+    ] as const)("shows a refusal and restores the fallback with no retry (%s)", async (error, notice) => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        worn.set("account-ana", "emotes.pl")
+        const {backend} = stubBackend()
+        backend.sendMessage.mockRejectedValue(error)
+        const {user} = setup(backend, "Ana", "account-ana")
+        await user.click(button())
+        await user.click(within(picker()).getByRole("button", {name: "Send “Defeat”"}))
+        expect((await screen.findByRole("alert")).textContent).toMatch(notice)
+        expect(messageBox()).toHaveProperty("value", "[Polish eagle cries in defeat]")
+        expect(backend.sendMessage).toHaveBeenCalledOnce()
+        expect(screen.queryByRole("list")).toBeNull()
+    })
+
+    it("focuses the worn country pack ahead of the Rivals preview", async () => {
+        worn.set(OWN_ACCOUNT, "emotes.pl")
+        available.add("emotes.rivals")
+        const {backend} = stubBackend()
+        const {user} = setup(backend, "Me", OWN_ACCOUNT)
+        await user.click(button())
+        expect(within(picker()).getByRole("button", {name: "Preview Rivals in the collection"})).toBeDefined()
+        expect(document.activeElement).toBe(within(picker()).getByRole("button", {name: "Send “Victory!”"}))
+    })
+
+    it("lets a guest preview only discoverable packs and keeps the GIF picker separate", async () => {
+        worn.set(OWN_ACCOUNT, "emotes.rivals")
+        available.add("emotes.pl")
+        const {backend} = stubBackend()
+        render(<ChatPanel backend={backend} reporter={SUPPORT} country={france} onSignIn={vi.fn()}
+                          gifs={{find: vi.fn(), markShared: vi.fn()}}/>)
+        const user = userEvent.setup()
+        await send(user, "hello")
+        await screen.findByText("hello")
+        await user.click(screen.getByRole("button", {name: "GIFs"}))
+        await user.click(button())
+        expect(screen.queryByRole("group", {name: "GIFs"})).toBeNull()
+        expect(picker().querySelectorAll(".cosmetic-pl")).toHaveLength(4)
+        expect(within(picker()).getAllByRole("button")).toHaveLength(1)
+        await user.click(within(picker()).getByRole("button", {name: "Preview Poland emotes in the collection"}))
+        expect(discovery.discover).toHaveBeenCalledWith("emotes.pl", "chat")
+        expect(backend.sendMessage).toHaveBeenCalledOnce()
+        expect(document.activeElement).toBe(button())
+    })
+
+    it("leaves a typed match plain without entitlement, even when another account wears the pack", async () => {
+        worn.set("account-ana", "emotes.rivals")
+        useNameplates.getState().own(OWN_ACCOUNT, "Me", NameColor.UNSPECIFIED)
+        const {backend} = stubBackend([message("id", truce)])
+        const {user} = setup(backend, "Me", OWN_ACCOUNT)
+        expect(await screen.findByRole("img", {name: "Truce?"})).toBeDefined()
+        expect(screen.queryByRole("button", {name: "Emotes"})).toBeNull()
+        fireEvent.change(messageBox(), {target: {value: truce}})
+        await user.click(screen.getByRole("button", {name: "Send"}))
+        expect(await screen.findByText(truce)).toBeDefined()
+        expect(screen.getAllByRole("img", {name: "Truce?"})).toHaveLength(1)
+    })
+
+    it("reads each pack's four distinct fallback lines from history without a shop offer", async () => {
+        worn.set("account-ana", "emotes.rivals")
+        worn.set("account-bo", "emotes.pl")
+        const lines = ["celebrates!", "cries in defeat", "offers a truce", "feels betrayed!"]
+        const {backend} = stubBackend([
+            ...lines.map((line, i) => message("a" + i, "[Globe " + line + "]")),
+            ...lines.map((line, i) => ({...message("b" + i, "[Polish eagle " + line + "]"), authorAccountId: "account-bo"})),
+        ])
+        const {container} = setup(backend)
+        const log = await screen.findByRole("list")
+        for (const name of ["Victory!", "Defeat", "Truce?", "Betrayal!"]) {
+            expect(within(log).getAllByRole("img", {name})).toHaveLength(2)
+        }
+        expect(container.querySelectorAll(".cosmetic-rivals")).toHaveLength(4)
+        expect(container.querySelectorAll(".cosmetic-pl")).toHaveLength(4)
+        expect(container.querySelector("button .cosmetic-emote")).toBeNull()
+    })
+
+    it("accepts only exact whole lines by known non-guest authors wearing the matching pack", async () => {
+        worn.set("account-ana", "emotes.rivals")
+        worn.set("account-bo", "emotes.pl")
+        worn.set("account-guest", "emotes.rivals")
+        const plain = [truce + "!", " " + truce, truce + "\n", truce.toLowerCase(), truce + truce, "[Globe waves]"]
+        const {backend} = stubBackend([
+            ...plain.map((text, i) => message(String(i), text)),
+            ...["account-bo", "account-guest", ""].map(id => ({...message("id-" + id, truce), authorAccountId: id})),
+            {...message("removed", truce), removed: true},
+            {...message("gif", truce), gif: {url: "https://static.klipy.com/test.webp", width: 20, height: 20}},
+            message("link", truce + " https://clickplanet.lol"),
+        ])
+        const {container} = setup(backend)
+        expect(await screen.findByRole("link", {name: "https://clickplanet.lol"})).toBeDefined()
+        expect(container.querySelector(".chat-log .cosmetic-emote")).toBeNull()
+        expect(screen.getByRole("img", {name: "GIF"})).toBeDefined()
+        expect(screen.getByText("This message has been deleted")).toBeDefined()
+        expect(emotePack.useEmotePack).not.toHaveBeenCalledWith("account-ana")
+    })
+
+    it("keeps history readable as wear changes, and reports and removes the original message", async () => {
+        const {backend, remove} = stubBackend([message("m1", truce)])
+        const {user, rerender} = setup(backend)
+        expect(await screen.findByText(truce)).toBeDefined()
+        const panel = <ChatPanel backend={backend} reporter={SUPPORT} country={france}/>
+        worn.set("account-ana", "emotes.rivals")
+        available.add("emotes.rivals")
+        rerender(panel)
+        const art = screen.getByRole("button", {name: "Truce? · Preview Rivals in the collection"})
+        expect(art.querySelector(".cosmetic-rivals")).not.toBeNull()
+        await user.click(art)
+        expect(discovery.discover).toHaveBeenCalledWith("emotes.rivals", "chat")
+        await user.click(screen.getByRole("button", {name: "Report this message from Ana"}))
+        expect(within(screen.getByRole("dialog")).getByText(truce)).toBeDefined()
+        await user.keyboard("{Escape}")
+        worn.delete("account-ana")
+        rerender(<ChatPanel backend={backend} reporter={SUPPORT} country={france}/>)
+        expect(screen.getByText(truce)).toBeDefined()
+        worn.set("account-ana", "emotes.rivals")
+        rerender(panel)
+        expect(screen.getByRole("button", {name: /^Truce/})).toBeDefined()
+        act(() => remove("m1"))
+        expect(screen.getByText("This message has been deleted")).toBeDefined()
+        expect(screen.queryByRole("button", {name: /^Truce/})).toBeNull()
     })
 })
 

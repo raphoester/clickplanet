@@ -3,6 +3,18 @@
 The game's meta: which rule sets play together and when, and every moment of the game (seasons, days, battles) that
 scoring counts.
 
+For [seasonal moves](move-offer.md), the public query and command each read the plan anew. Gamemaster sends
+Planet the active book, expected reset and expiring round times. It withholds a playable day while the previous
+close or a reset is outstanding. Planet owns the cutoff rule and the account's decision.
+
+A move command takes a shared lock before reading the plan. Each entry or season edit, including a finale
+change or an arena ending early, takes the exclusive side through persistence. It checks the current time
+under that lock after any wait and lookups. A battle whose start passed while the edit waited cannot be
+added retroactively. An edit already holding the lock refuses a move immediately.
+A definitive answer from Planet releases the lock. A lost reply leaves the schedule protected until the five-second
+permission expires, since Planet may still be deciding. The estimate grants no permission and takes no lock.
+This relies on the single writer and keeps a database connection free during the loopback call.
+
 ## What it owns
 
 - **The gamemaster holds no rule: it picks, by name, which set each module plays.** Planet, the antibot, the boxes,

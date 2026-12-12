@@ -8,6 +8,7 @@ import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { MapHistory } from "../../planet/v1/history_pb.js";
 import { LedgerTotals } from "../../planet/v1/totals_pb.js";
 import { BattleEnded, DayEnded, SeasonEnded } from "./events_pb.js";
+import { MoveStatus } from "../../planet/v1/planet_pb.js";
 
 /**
  * What an entry is to the players. The game client reads the kind that plays and gives it a look: a battle has one,
@@ -835,6 +836,156 @@ export class Heartbeat extends Message<Heartbeat> {
 
   static equals(a: Heartbeat | PlainMessage<Heartbeat> | undefined, b: Heartbeat | PlainMessage<Heartbeat> | undefined): boolean {
     return proto3.util.equals(Heartbeat, a, b);
+  }
+}
+
+/**
+ * @generated from message gamemaster.v1.GetMoveOfferRequest
+ */
+export class GetMoveOfferRequest extends Message<GetMoveOfferRequest> {
+  constructor(data?: PartialMessage<GetMoveOfferRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "gamemaster.v1.GetMoveOfferRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMoveOfferRequest | PlainMessage<GetMoveOfferRequest> | undefined, b: GetMoveOfferRequest | PlainMessage<GetMoveOfferRequest> | undefined): boolean {
+    return proto3.util.equals(GetMoveOfferRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message gamemaster.v1.GetMoveOfferResponse
+ */
+export class GetMoveOfferResponse extends Message<GetMoveOfferResponse> {
+  /**
+   * @generated from field: planet.v1.MoveStatus status = 1;
+   */
+  status?: MoveStatus;
+
+  constructor(data?: PartialMessage<GetMoveOfferResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "gamemaster.v1.GetMoveOfferResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "status", kind: "message", T: MoveStatus },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMoveOfferResponse | PlainMessage<GetMoveOfferResponse> | undefined, b: GetMoveOfferResponse | PlainMessage<GetMoveOfferResponse> | undefined): boolean {
+    return proto3.util.equals(GetMoveOfferResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message gamemaster.v1.MoveTilesRequest
+ */
+export class MoveTilesRequest extends Message<MoveTilesRequest> {
+  /**
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  /**
+   * An old confirmation cannot spend a later season's move.
+   *
+   * @generated from field: string season_id = 2;
+   */
+  seasonId = "";
+
+  constructor(data?: PartialMessage<MoveTilesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "gamemaster.v1.MoveTilesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "season_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveTilesRequest | PlainMessage<MoveTilesRequest> | undefined, b: MoveTilesRequest | PlainMessage<MoveTilesRequest> | undefined): boolean {
+    return proto3.util.equals(MoveTilesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message gamemaster.v1.MoveTilesResponse
+ */
+export class MoveTilesResponse extends Message<MoveTilesResponse> {
+  /**
+   * @generated from field: uint32 tiles = 1;
+   */
+  tiles = 0;
+
+  constructor(data?: PartialMessage<MoveTilesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "gamemaster.v1.MoveTilesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined, b: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined): boolean {
+    return proto3.util.equals(MoveTilesResponse, a, b);
   }
 }
 

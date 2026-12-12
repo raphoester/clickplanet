@@ -187,7 +187,8 @@ export default function ChatPanel(props: ChatPanelProps) {
                      onReport={setReporting}
                      own={room.own}/>
 
-            <ChatComposer username={username}
+            <ChatComposer accountId={locked ? undefined : accountId}
+                          username={username}
                           guestName={username === undefined ? guestName : undefined}
                           failure={room.failure}
                           mutedUntil={room.mutedUntil}

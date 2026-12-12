@@ -34,11 +34,20 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
     const ladder = useMemo(() => ({level, unlocks}), [level, unlocks])
     const [bought, setBought] = useState<Offer | undefined>()
     const freezesTitle = useId()
+    const [failed, setFailed] = useState(false)
+    const [attempt, retry] = useState(0)
 
     useEffect(() => {
-        void readOffers(backend)
-        return () => useCoins.setState({refused: undefined})
-    }, [backend])
+        let live = true
+        setFailed(false)
+        void readOffers(backend).then(() => {
+            if (live && !useCoins.getState().offers) setFailed(true)
+        })
+        return () => {
+            live = false
+            useCoins.setState({refused: undefined})
+        }
+    }, [backend, attempt])
 
     useEffect(() => {
         if (!bought) return
@@ -46,7 +55,13 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
         return () => clearTimeout(timer)
     }, [bought])
 
-    if (offers === undefined) return <p className="shop-panel-loading">{t("common.loading")}</p>
+    if (offers === undefined && failed) return <div className="shop-panel-loading" role="alert">
+        {t("shop.world.failure")}
+        <button type="button" className="button button-mini button-secondary" onClick={() => retry(attempt + 1)}>
+            {t("common.retry")}
+        </button>
+    </div>
+    if (offers === undefined) return <p className="shop-panel-loading" role="status">{t("common.loading")}</p>
 
     const press = async (offer: Offer) => {
         setBought(undefined)

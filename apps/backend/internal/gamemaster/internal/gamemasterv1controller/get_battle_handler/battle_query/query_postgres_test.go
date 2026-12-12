@@ -1,6 +1,7 @@
 package battle_query_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -28,7 +29,7 @@ var (
 func seeded(t *testing.T) *battle_query.PostgresQuery {
 	t.Helper()
 	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
-	store := postgres_entry_store.New(db)
+	store := postgres_entry_store.New(db, &sync.Mutex{})
 	for _, entry := range []schedule.EntrySnapshot{
 		{ID: urf, Set: "urf", Kind: schedule.Battle, StartsAt: starts, EndsAt: starts.Add(time.Hour), Priority: 1, Times: 2, MadeAt: starts},
 		{ID: calm, Set: "calm", Kind: schedule.Plain, StartsAt: starts, EndsAt: starts.Add(time.Hour), Priority: 1, MadeAt: starts},

@@ -4,22 +4,23 @@ A signed-in player makes a flag (a name, a picture, a capital pinned on the glob
 pays for it while it is reviewed. The server's side is the backend's [flags module](../../backend/docs/flags.md); the
 payment is [the shop](shop.md).
 
-- **Commitment first, then the paywall.** Step 1 makes the flag with no price. Next sends it, and the judge reviews it
-  while the player reads step 2, the paywall. A flag approved and paid opens at once.
+- **The [storefront](storefront.md) discloses the price before a player starts.** Step 1 collects the flag. Next
+  sends it for review while the player reads step 2, the paywall. A flag approved and paid opens at once.
 - **The player changes a flag only while it waits and is not paid**, never once paid or decided.
 - **The page says "capital" for the pin**: in Capital Siege the flag starts there, as a country starts on its capital.
 
 ## The doors
 
-- **Every door opens the same flow**, once the account's submissions are read. Before this rule the shop's door opened an
-  abandoned, approved flag on its paywall, with no way to another flag.
-- **The shop's euro button leads here** ([the shop's doors](shop.md#its-doors)): to the account's only flag to pay for,
-  else [Your flags](#your-flags), else step 1.
+- **Make my flag** opens a new draft with the hometown typed in the preview and the displayed plan selected for
+  step 2. Choosing a different term under [Plans](shop.md#its-doors) carries that choice through instead.
+- **Your flags** opens the account's [flags and credits](#your-flags). A signed-in player who chooses a cash term
+  without entering a place goes to the only flag they can pay for, otherwise to their flags or a new draft.
+- **Guests can browse before signing in.** Starting a flag asks the guest to sign in. Email keeps the draft in
+  place. A provider return can restore the name and plan from [this tab](storefront.md#leaving-for-sign-in).
 - **The flag picker's row always reads "Add your region's flag" and never shows a submission.** When it showed the
   latest one, a founder lost its way to a new flag.
 - **A picker search that finds no country offers to put the typed name on the map.** A search that finds a flag whose
   time ended offers its claim. A removed flag is never offered: its name is free.
-- **A guest sees the sign-in buttons, never the form.**
 
 ## A mail's link
 
@@ -68,7 +69,8 @@ card.
 - **That frame shows no shield and no other mark** (rings, another capital's crown, a mine, a trap), but the game's own
   capital crown. Shields' badges covered the new flag, and a crown drawn by the card floated between the tiles.
 - **It is paint only, a ghost**: no count, version or read sees it, and the tiles go back at once.
-- **The shot is cropped so a tile on the card is a tile's size in the game**, on every screen.
+- **Land previews** keep each tile at its playing size. A pin at sea has no tile to paint. For that pin the camera
+  pulls back once to frame the globe and the card shows the chosen flag alongside it. The original pin stays put.
 - **One shot per picture and capital for the visit.**
 
 ## Aiming the capital
@@ -79,6 +81,9 @@ card.
 
 ## Step 2: the paywall
 
+- On a compact screen the card places the picture beside the flag details. The single set of payment actions lives
+  in the dialog footer. Scroll the body to compare terms and give consent. A pending check can remove the Pay action
+  entirely. The [storefront](storefront.md) and review share the current territory move disclosure.
 - **Pay never waits for the verdict.** While the flag waits, the page reads `ListMySubmissions` every 3 seconds for 2
   minutes at most, and a newer read of the flag wins over the one sent.
 - **A flag whose name another flag took shows no plan and no Pay**, and offers "Send it under another name" (the server's
@@ -104,7 +109,16 @@ card.
 - **A credit is spent where a payment would be**: on an approved, unpaid flag whose name is free, never one that waits;
   and on a flag the account holds or whose time ended, never a removed one.
 - **No consent box**: no money moves.
-- **A use is not retried**: a second call would find the credit used.
+- **The [shop](shop.md#back-from-stripe) checks for an outstanding payment across tabs** before asking flags to
+  spend the credit. The call still takes the click token. A use is never retried because it may already have landed.
+- **A lost answer keeps the original credit ID and blocks another payment on that target**, even if the player
+  closes and reopens the offer. Check status reads the buyer's credits and the uncached flag list. A read already
+  in flight can predate the attempt. A credit disappearing proves delivery only together with the opened submission
+  or a later expiry on a flag the buyer holds. A confirmed extension returns the open offer to Your flags so spending
+  another credit requires selecting the flag again.
+- **The server can finish a disconnected spend for seven seconds.** If the credit still appears, check again after
+  ten seconds. Only a fresh read started after that wait can release a still-held credit. Failed or inconclusive
+  checks leave a read-only check available. The next credit of the same length is a separate purchase.
 
 ## A flag's pay page
 
@@ -120,6 +134,9 @@ card.
 - **The page reads the submissions again when a flag the account holds closes or comes back**, so the note shows at once
   and a flag claimed by another leaves the list.
 - **One read at a time, one queued behind it.** A read that fails keeps what is shown.
+- **Changing buyers clears the form, submissions and credits immediately**, even on a direct switch between two
+  linked accounts. Old replies cannot reopen the paywall. A profile arriving for the same sign-in keeps the offer,
+  as does a guest signing in to finish a draft.
 - **Each decision is told once on the news line.** The states told are `flagSubmission` [guide](guides.md) marks, so a
   reload or another browser tells nothing again, and nothing is told before the marks are known. A verdict after an
   appeal is told again.
@@ -128,8 +145,7 @@ card.
 
 ## Once the flag opens
 
-A payment that opens the flag offers its account, once, to move every tile it holds to it: see
-[The move offer](move-offer.md).
+A newly held flag can prompt the player to use the same [seasonal move](move-offer.md) available in the picker.
 
 ## In fake mode
 

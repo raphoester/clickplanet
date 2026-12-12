@@ -2,13 +2,14 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, renderHook} from "@testing-library/react"
 import {FlagSubmitter} from "../../backends/flags.ts"
-import {Submission, toldOf} from "../../domain/flagSubmissions.ts"
+import {MyFlags, Submission, toldOf} from "../../domain/flagSubmissions.ts"
 import {NO_MARKS} from "../../domain/guides.ts"
+import type {AccountState} from "../account/accountStore.ts"
 import {useGuides} from "../guides/guidesStore.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
 import {newestNews, useNews} from "../news/newsStore.ts"
 import {useFlags} from "./flagsStore.ts"
-import {useFlagSubmissions, useFlagSubmissionsFeed, useVerdictReads, VERDICT_READ_EVERY_MS, VERDICT_READ_FOR_MS, Who} from "./submissionsStore.ts"
+import {useFlagSubmissions, useFlagSubmissionsFeed, useVerdictReads, VERDICT_READ_EVERY_MS, VERDICT_READ_FOR_MS} from "./submissionsStore.ts"
 
 const toldMarked = () => toldOf(useGuides.getState().marks)
 
@@ -28,8 +29,20 @@ function submitterOf(...answers: Submission[][]): FlagSubmitter & {myFlags: Retu
     return {myFlags, uploadPicture: vi.fn(), submitFlag: vi.fn(), appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn()}
 }
 
-function feed(submitter: FlagSubmitter, who: Who = "player") {
-    return renderHook(({who}: {who: Who}) => useFlagSubmissionsFeed(submitter, who), {initialProps: {who}})
+const player: AccountState = {kind: "ready", offered: [], me: {linked: ["google"]}}
+const guest: AccountState = {kind: "ready", offered: ["google"], me: {linked: []}}
+
+function feed(submitter: FlagSubmitter, state: AccountState = player) {
+    let notify!: () => void
+    const account = {state: () => state, subscribe: (listener: () => void) => {
+        notify = listener
+        return () => {}
+    }}
+    const view = renderHook(() => useFlagSubmissionsFeed(submitter, account))
+    return {...view, sign: (next: AccountState) => act(() => {
+        state = next
+        notify()
+    })}
 }
 
 const BAVARIA = "r-k3p9x2ma0b"
@@ -69,17 +82,48 @@ describe("the flag submissions feed", () => {
 
     it("reads nothing for a guest, and forgets the list once the account signs out", async () => {
         const submitter = submitterOf([submission("a")])
-        const view = feed(submitter, "guest")
+        const view = feed(submitter, guest)
         await settled()
         expect(submitter.myFlags).not.toHaveBeenCalled()
         expect(useFlagSubmissions.getState().who).toBe("guest")
 
-        view.rerender({who: "player"})
+        view.sign(player)
         await settled()
         expect(useFlagSubmissions.getState().submissions).toHaveLength(1)
 
-        view.rerender({who: "guest"})
+        view.sign(guest)
         expect(useFlagSubmissions.getState().submissions).toEqual([])
+    })
+
+    it("forgets submissions, held flags and credits before a late read from a different linked buyer", async () => {
+        let finish!: (value: MyFlags) => void
+        const mine: MyFlags = {
+            submissions: [submission("a", {state: "approved"})],
+            held: [{code: BAVARIA}], credits: [{id: "coins:1", period: "month"}],
+        }
+        const myFlags = vi.fn<FlagSubmitter["myFlags"]>()
+            .mockResolvedValueOnce(mine)
+            .mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+            .mockResolvedValueOnce({submissions: [submission("b")], held: [], credits: []})
+        const view = feed({...submitterOf(), myFlags})
+        await settled()
+        expect(useFlagSubmissions.getState()).toMatchObject(mine)
+        expect(newestNews(useNews.getState())?.kind).toBe("submission")
+        view.sign({...player, accountId: "a"})
+        view.sign({...player, accountId: "a", me: {linked: ["google", "email"]}})
+        expect(myFlags).toHaveBeenCalledOnce()
+        const previous = useFlagSubmissions.getState().refresh()
+        const queued = useFlagSubmissions.getState().refresh()
+        view.sign({...player, accountId: "b"})
+        expect(useFlagSubmissions.getState()).toMatchObject({who: "player", submissions: [], held: [], credits: [], read: false})
+        expect(newestNews(useNews.getState())).toBeUndefined()
+        expect(myFlags).toHaveBeenCalledTimes(3)
+        await settled()
+        finish(mine)
+        expect(await previous).toBeUndefined()
+        expect(await queued).toBeUndefined()
+        expect(myFlags).toHaveBeenCalledTimes(3)
+        expect(useFlagSubmissions.getState()).toMatchObject({submissions: [submission("b")], held: [], credits: [], read: true})
     })
 
     it("tells nothing before the account's marks are known, then what no browser told", async () => {

@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import type {SoldFlag} from "./flags.ts"
 import type {Submission} from "./flagSubmissions.ts"
 import {
-    awaitsPayment, bestValueOf, flagRenewal, flagTimeOf, onlyPayTarget, payable, pickedOf, PlanPrice, Renewal, salePriceOf, saleRuns, savingOf, perDayOf,
+    awaitsPayment, bestValueOf, flagRenewal, flagTimeOf, onlyPayTarget, payable, perDayOf, pickedOf, PlanPrice, Renewal, salePriceOf, saleRuns,
 } from "./shop.ts"
 
 const PLANS: PlanPrice[] = [
@@ -97,21 +97,33 @@ describe("the plans side by side", () => {
         expect(perDayOf({plan: "week", amount: 700, currency: "eur", renews: false})).toBe(100)
     })
 
-    it("says what each plan saves by the day against the dearest, rounded down", () => {
-        expect(PLANS.map((price) => savingOf(price, PLANS))).toEqual([0, 42, 71])
-        expect([MONTH, YEAR].map((price) => savingOf(price, [MONTH, YEAR]))).toEqual([0, 50])
-    })
-
-    it("names the best value only when there is a choice", () => {
+    it("names the best value only when one plan beats the others by the day", () => {
         expect(bestValueOf(PLANS)).toBe("year")
         expect(bestValueOf([WEEK, MONTH])).toBe("month")
+        expect(bestValueOf([WEEK, MONTH, {...YEAR, amount: 12 * MONTH.amount}])).toBeUndefined()
         expect(bestValueOf([WEEK])).toBeUndefined()
+        expect(bestValueOf([])).toBeUndefined()
     })
 
-    it("shows the player's pick while it is on sale, else the best value", () => {
-        expect(pickedOf(PLANS, undefined)).toBe(YEAR)
-        expect(pickedOf(PLANS, "week")).toBe(WEEK)
-        expect(pickedOf([WEEK, MONTH], "year")).toBe(MONTH)
+    it("keeps a choice or a resumable term while sold, including a deliberate switch away from that checkout", () => {
+        expect(pickedOf(PLANS, "year")).toBe(YEAR)
+        expect(pickedOf(PLANS, undefined, "month")).toBe(MONTH)
+        expect(pickedOf(PLANS, "year", "month")).toBe(YEAR)
+        expect(pickedOf([WEEK, MONTH], "year", "month")).toBe(MONTH)
+    })
+
+    it("defaults to a one-time week, even with a cheaper subscription or a retired choice", () => {
+        const cheaper = {...MONTH, amount: 300}
+        expect(pickedOf([YEAR, cheaper, WEEK], undefined)).toBe(WEEK)
+        expect(pickedOf([cheaper, WEEK], "year")).toBe(WEEK)
+        expect(pickedOf([WEEK, MONTH], undefined, "year")).toBe(WEEK)
+    })
+
+    it("otherwise picks the lowest first charge regardless of duration, daily rate or catalog order", () => {
+        expect(pickedOf([YEAR, MONTH], undefined)).toBe(MONTH)
+        expect(pickedOf([MONTH, YEAR], "week")).toBe(MONTH)
+        expect(pickedOf([{...WEEK, renews: true, amount: 1200}, MONTH], undefined)).toBe(MONTH)
+        expect(pickedOf([YEAR], undefined)).toBe(YEAR)
         expect(pickedOf([], "week")).toBeUndefined()
     })
 })
