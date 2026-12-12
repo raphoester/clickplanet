@@ -95,7 +95,7 @@ func TestCosmeticFramesMigrateWornChoicesAndKeepOneSlotForOlderClients(t *testin
 			require.NoError(t, c.db.Migrate(ctx, migrations.FS))
 			require.Equal(t, pack, c.order(t, pack.ID))
 			require.Equal(t, solar, c.order(t, solar.ID))
-			require.Len(t, c.mine(t).GetOwned(), 4)
+			require.Len(t, c.mine(t).GetOwned(), 5)
 			c.requireFrame(t, choice.want)
 
 			h := equip_cosmetic_handler.EquipCosmeticHandler{Collection: c.store}
@@ -114,7 +114,7 @@ func TestCosmeticFramesMigrateWornChoicesAndKeepOneSlotForOlderClients(t *testin
 			require.NoError(t, c.db.MigrateTo(ctx, migrations.FS, beforeFrames))
 			require.Len(t, c.mine(t).GetOwned(), 5)
 			require.NoError(t, c.db.Migrate(ctx, migrations.FS))
-			require.Len(t, c.mine(t).GetOwned(), 4)
+			require.Len(t, c.mine(t).GetOwned(), 5)
 		})
 	}
 }
@@ -131,6 +131,7 @@ func TestCosmeticFramesKeepAPolandPlateFromADifferentOrder(t *testing.T) {
 	require.NoError(t, c.store.Equip(ctx, p.Buyer, cosmetics.Nameplate, "nameplate.pl"))
 
 	require.NoError(t, c.db.Migrate(ctx, migrations.FS))
+	require.Len(t, c.mine(t).GetOwned(), 2)
 	require.NoError(t, c.off().Reverse(ctx, f.Intent, c.clock.Now()))
 	c.requireFrame(t, "nameplate.pl")
 }
@@ -170,6 +171,7 @@ func TestCosmeticFramesRecoverOldPolandAtItsOriginalTermsAndRevokeOnlyItsGrants(
 			require.ElementsMatch(t, []*shopv1.CosmeticItem{
 				{ItemId: "frame.pl", Slot: shopv1.CosmeticSlot_COSMETIC_SLOT_FRAME},
 				{ItemId: "emotes.pl", Slot: shopv1.CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK},
+				{ItemId: "effect.pl", Slot: shopv1.CosmeticSlot_COSMETIC_SLOT_EFFECT},
 			}, c.mine(t).GetOwned())
 			require.NoError(t, c.store.Equip(ctx, o.Buyer, cosmetics.Frame, "frame.pl"))
 			c.requireFrame(t, "frame.pl")
@@ -177,7 +179,7 @@ func TestCosmeticFramesRecoverOldPolandAtItsOriginalTermsAndRevokeOnlyItsGrants(
 			require.Empty(t, c.mine(t).GetOwned())
 			c.requireFrame(t, "")
 			replacement := c.open(t)
-			require.Equal(t, uint32(400), replacement.Offer.Amount)
+			require.Equal(t, uint32(500), replacement.Offer.Amount)
 			require.NoError(t, c.off().Reverse(ctx, intent, c.clock.Now()))
 			require.Len(t, c.mine(t).GetPendingOrders(), 1)
 		})

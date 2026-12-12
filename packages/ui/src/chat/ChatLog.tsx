@@ -56,6 +56,8 @@ export type ChatLogProps<M extends ChatLogMessage, A extends ChatLogAnnouncement
     onOpenAuthor?: (message: M) => void
     // Before the name on a line's head: the flag.
     lead?: (message: M) => ReactNode
+    // Inside the author button. Quotes and actions still use the author's plain name.
+    renderAuthor?: (message: M, name: string) => ReactNode
     // After the name: a crown, a title.
     badges?: (message: M) => ReactNode
     // Inside a text balloon only. Return undefined for the usual text and links.
@@ -252,6 +254,7 @@ function MessageLine<M extends ChatLogMessage, A extends ChatLogAnnouncement>(
     const {words, onOpenAuthor} = log
     const author = log.author(message.authorAccountId)
     const opens = startsGroup(previous?.kind === "message" ? previous.message : undefined, message)
+    const name = opens ? truncate(author.name, AUTHOR_MAX_LENGTH, words.locale) : ""
     // Nobody to report once the account is gone.
     const onReport = !author.gone && !message.removed ? props.onReport : undefined
 
@@ -266,11 +269,9 @@ function MessageLine<M extends ChatLogMessage, A extends ChatLogAnnouncement>(
                           className="chat-message-author player-name-button"
                           title={author.name}
                           onClick={() => onOpenAuthor(message)}>
-                    {truncate(author.name, AUTHOR_MAX_LENGTH, words.locale)}
+                    {log.renderAuthor?.(message, name) ?? name}
                 </button>
-                : <span className="chat-message-author">
-                    {truncate(author.name, AUTHOR_MAX_LENGTH, words.locale)}
-                </span>}
+                : <span className="chat-message-author">{name}</span>}
             {log.badges?.(message)}
             <time className="chat-message-time"
                   dateTime={new Date(message.sentAt).toISOString()}>

@@ -1,0 +1,47 @@
+.holder-effect {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) var(--space-2);
+    color: var(--text-soft);
+    font-size: var(--text-s);
+    overflow-wrap: anywhere;
+}
+
+.holder-effect-sample {
+    position: relative;
+    flex: none;
+    padding-inline-end: var(--space-3);
+}
+
+.holder-effect-replay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: var(--radius-s);
+    color: var(--text);
+}
+
+.holder-effect-replay svg {
+    box-sizing: content-box;
+    background: var(--secondary);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    padding: var(--space-1);
+}
+
+.holder-effect-replay:is(:hover, :focus-visible) svg {
+    background: var(--secondary-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .holder-effect-replay {
+        display: none;
+    }
+}

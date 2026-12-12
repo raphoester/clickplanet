@@ -291,6 +291,20 @@
     padding: var(--space-2) var(--space-1) 0;
 }
 
+/* The frame can arrive after a message is read. Keep each header the same height either way. */
+.chat-log .chat-message-head {
+    align-self: stretch;
+    gap: var(--space-1);
+    margin-inline: var(--space-1) 0;
+    margin-block-end: var(--space-2);
+}
+
+.chat-log .chat-message-time {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .chat-locked {
     position: relative;
     display: flex;

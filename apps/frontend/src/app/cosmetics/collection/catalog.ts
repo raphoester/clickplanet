@@ -19,8 +19,8 @@ const names = new Map<string, Key>([
     ["frame.orbit", "collection.orbit"],
     ["emotes.rivals", "collection.rivals"],
 ])
-for (const {pack, frame, emotes} of Object.values(countrySets)) {
-    for (const piece of [pack, frame, emotes]) names.set(piece.id, piece.name)
+for (const {pack, frame, emotes, effect} of Object.values(countrySets)) {
+    for (const piece of [pack, frame, emotes, effect]) names.set(piece.id, piece.name)
 }
 
 export function categoryOf(id: string): Category | undefined {
@@ -42,10 +42,15 @@ export function nameOf(id: string, season?: string): string {
     return t("collection.supporter", {season: edition})
 }
 
+export function kindKey(itemId: string): Key {
+    if (categoryOf(itemId) === "frame") return "collection.frame"
+    if (itemId.startsWith("emotes.")) return "collection.emotePack"
+    if (itemId.startsWith("effect.")) return "collection.effect"
+    return "collection.supporterPin"
+}
+
 export function kindOf(itemId: string): string {
-    if (categoryOf(itemId) === "frame") return t("collection.frame")
-    if (itemId.startsWith("emotes.")) return t("collection.emotePack")
-    return t("collection.supporterPin")
+    return t(kindKey(itemId))
 }
 
 export function knownItem(id: string): boolean {
@@ -54,7 +59,7 @@ export function knownItem(id: string): boolean {
 
 // Only offer products this build can name. Which pieces are in a set is the server's decision.
 export function supported({productId, itemIds}: CollectionOffer): boolean {
-    if (!names.has(productId) && !productId.startsWith("supporter.")) return false
+    if (!categoryOf(productId) || (!names.has(productId) && !productId.startsWith("supporter."))) return false
     return itemIds.length > 0 && itemIds.every(knownItem)
 }
 

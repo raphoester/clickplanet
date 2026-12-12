@@ -66,6 +66,40 @@ describe("ConnectCosmetics", () => {
         })
     })
 
+    it("round-trips an effect independently in the catalog, buyer reads and public batches", async () => {
+        const frame = {slot: CosmeticSlot.FRAME, itemId: "frame.pw"}
+        const emotes = {slot: CosmeticSlot.EMOTE_PACK, itemId: "emotes.pw"}
+        const effect = {slot: CosmeticSlot.EFFECT, itemId: "effect.pw"}
+        const pack = new CosmeticOffer({
+            productId: "pack.pw", country: "pw", currency: "eur", amount: 500, items: [frame, emotes, effect],
+        })
+        const equipCosmetic = vi.fn()
+        const getWornCosmetics = vi.fn(async () => new GetWornCosmeticsResponse({worn: [
+            {accountId: "a", items: [frame, effect]}, {accountId: "b", items: [effect]},
+        ]}))
+        const backend = adapter({
+            listCosmetics: async () => ({offers: [pack]}),
+            getMyCosmetics: async () => new GetMyCosmeticsResponse({owned: pack.items, worn: [emotes, effect]}),
+            getMyCosmeticOrder: async () => ({order: {...order, offer: pack}}),
+            getWornCosmetics, equipCosmetic,
+        })
+        const [listed] = await backend.listCosmetics()
+        expect(listed.items).toEqual([
+            {slot: "frame", itemId: "frame.pw"}, {slot: "emotes", itemId: "emotes.pw"}, {slot: "effect", itemId: "effect.pw"},
+        ])
+        expect((await backend.getMyCosmeticOrder(order.orderId)).offer).toEqual(listed)
+        expect(await backend.getMyCosmetics()).toMatchObject({
+            owned: listed.items, worn: {emotes: "emotes.pw", effect: "effect.pw"},
+        })
+        expect(await backend.getWornCosmetics(["a", "b"])).toEqual(new Map([
+            ["a", {frame: "frame.pw", effect: "effect.pw"}], ["b", {effect: "effect.pw"}],
+        ]))
+        expect(getWornCosmetics).toHaveBeenCalledWith({accountIds: ["a", "b"]})
+        await backend.equipCosmetic("effect", "effect.pw")
+        await backend.equipCosmetic("effect")
+        expect(equipCosmetic.mock.calls.map(([request]) => request)).toEqual([effect, {...effect, itemId: ""}])
+    })
+
     it("treats a missing catalog as off, and a missing identity as a refusal", async () => {
         const client = {
             ...gameClients({baseUrl: "https://api.test"}).cosmetics,

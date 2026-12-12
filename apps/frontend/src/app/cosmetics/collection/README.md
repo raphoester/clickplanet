@@ -8,7 +8,8 @@ by account. The shell owns the dialog, focus trap, scroll area, reads and writes
   availability. Keep supplying owned and equipped IDs even with no offers.
 - Feed `onSelect` back into `selectedProductId`. Omit the selection for the first supported offer. Save the ID
   on sign-in or checkout and restore it on return. The preview mode, the piece within a set, My items and the
-  unchecked consent step are local. Only `onBuy({productId, liveMode, amount, currency, startsNow: true})` requests
+  unchecked consent step are local. Check `reviewOpen()` before redirecting, even if the same product is selected
+  again. Only `onBuy({productId, liveMode, amount, currency, startsNow: true}, reviewOpen)` requests
   checkout. Always echo the terms of the offer shown to the buyer. A different mode requires a fresh review.
 - Use `state="guest"` for browsing or `"ready"` after an account read. Supply pending orders and the latest
   relevant return per product in `orders`, each with the server's offer snapshot. Map pending or processing to
@@ -16,11 +17,12 @@ by account. The shell owns the dialog, focus trap, scroll area, reads and writes
   reconciliation. A return URL cannot establish payment. `onRetry` only refreshes reads.
 - Set `busy` during writes. Equip and unequip receive one item ID. Resolve its slot in the parent and clear
   that slot on unequip. Supply the resulting inventory for feedback. Orders never grant ownership here.
-- A frame is one item worn on both the map and profile. The three `nameplate.*` designs keep their original
-  IDs for purchases and equipment in the `frame` slot. The Poland set grants `frame.pl` and `emotes.pl` separately.
-  Supply the same current item IDs for past orders so inventory, previews and checkout reservations agree.
+- The three `nameplate.*` designs keep their original IDs for purchases and equipment in the `frame` slot.
+  Country sets grant a shared frame, an emote pack and a capture effect independently. Supply the order's
+  expected grants for previews, keeping its original terms for payment checks.
 - `renderArt({itemId, size, player})` returns noninteractive art. Wrap the real flag, optional earned title and
   display name in the shared art, with a `bdi` around the name. Profile uses `showcase` and Map uses `tag`
   with the same `itemId`. For `tag`, return the actual positioned map pill with its original sizing.
   `mapBackdrop` can supply the map behind it. For `thumbnail`, use a flag inside the frame or one emote.
-  Keep the view switch and reaction choices in the same control row so comparisons leave the tray in place.
+  Keep the view switch, reaction choices and Replay in the same control row so comparisons leave the tray in
+  place. An effect plays once on mount in the showcase. Its thumbnail stays still.

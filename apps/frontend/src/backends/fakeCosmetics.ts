@@ -1,6 +1,6 @@
 import {
-    canonicalFrameId, collectionItems, CosmeticCollection, CosmeticItem, CosmeticOffer, CosmeticOrder, CosmeticOrderState,
-    CosmeticSlot, equipSlot, outstanding, sameCosmeticOffer, wearing, WornCosmetics,
+    canonicalFrameId, CosmeticCollection, CosmeticItem, CosmeticOffer, CosmeticOrder, CosmeticOrderState,
+    CosmeticSlot, equipSlot, expectedGrants, outstanding, sameCosmeticOffer, wearing, WornCosmetics,
 } from "../domain/cosmetics.ts"
 import {CosmeticCheckout, CosmeticPurchase, CosmeticRefusedError, Cosmetics, MAX_WORN_ASKED} from "./cosmetics.ts"
 import type {Season} from "./season.ts"
@@ -10,20 +10,26 @@ function samples({number, startsAt, endsAt}: Season): CosmeticOffer[] {
     const single = (productId: string, slot: CosmeticSlot, amount: number): CosmeticOffer => ({
         productId, items: [{itemId: productId, slot}], liveMode: false, amount, currency: "eur",
     })
+    const pack = (country: string): CosmeticOffer => ({
+        productId: `pack.${country}`, country, liveMode: false, amount: 500, currency: "eur",
+        items: [
+            {itemId: `frame.${country}`, slot: "frame"},
+            {itemId: `emotes.${country}`, slot: "emotes"},
+            {itemId: `effect.${country}`, slot: "effect"},
+        ],
+    })
     return [
         single("nameplate.solar", "frame", 299),
         single("nameplate.aurora", "frame", 299),
         single("nameplate.tidal", "frame", 299),
-        {
-            productId: "pack.pl", country: "pl", liveMode: false, amount: 400, currency: "eur",
-            items: [{itemId: "frame.pl", slot: "frame"}, {itemId: "emotes.pl", slot: "emotes"}],
-        },
+        pack("pl"),
         single("frame.orbit", "frame", 299),
         single("emotes.rivals", "emotes", 199),
         {
             productId: `supporter.${season}`, season, startsAt, endsAt, liveMode: false, amount: 599, currency: "eur",
             items: [{itemId: `badge.${season}`, slot: "badge"}, {itemId: `frame.${season}`, slot: "frame"}],
         },
+        pack("pw"),
     ]
 }
 
@@ -61,7 +67,7 @@ export class FakeCosmetics implements Cosmetics {
         purchase.order = {...order, state}
         if (state !== "reversed") return
         let worn = this.worn.get(accountId) ?? {}
-        for (const {slot, itemId} of collectionItems(order.offer.items)) {
+        for (const {slot, itemId} of expectedGrants(order.offer)) {
             if (worn[slot] === itemId) worn = wearing(worn, slot)
         }
         this.worn.set(accountId, worn)
@@ -119,13 +125,13 @@ export class FakeCosmetics implements Cosmetics {
         const pending = orders.filter(outstanding)
         const reserved = pending.find((o) => o.offer.productId === productId)
         const orderId = reserved?.orderId ?? crypto.randomUUID()
-        if (reserved?.state === "processing") return {orderId, url: ""}
         if (reserved && !sameCosmeticOffer(offer, reserved.offer)) throw new CosmeticRefusedError("unavailable")
+        if (reserved?.state === "processing") return {orderId, url: ""}
         if (!reserved) {
-            const ids = new Set(offer.items.map(item => canonicalFrameId(item.itemId)))
-            const overlaps = ({itemId}: CosmeticItem) => ids.has(canonicalFrameId(itemId))
+            const ids = new Set(expectedGrants(offer).map(item => item.itemId))
+            const overlaps = ({itemId}: CosmeticItem) => ids.has(itemId)
             if (owned(orders).some(overlaps)) throw new CosmeticRefusedError("owned")
-            if (pending.some((o) => o.offer.items.some(overlaps))) throw new CosmeticRefusedError("unavailable")
+            if (pending.some(o => expectedGrants(o.offer).some(overlaps))) throw new CosmeticRefusedError("unavailable")
             const order: CosmeticOrder = {orderId, state: "pending", offer: structuredClone(offer)}
             this.purchases.set(orderId, {accountId, order})
             this.sources.push(source)
@@ -158,5 +164,5 @@ export class FakeCosmetics implements Cosmetics {
 }
 
 function owned(orders: readonly CosmeticOrder[]): readonly CosmeticItem[] {
-    return collectionItems(orders.filter(({state}) => state === "paid").flatMap(({offer}) => offer.items))
+    return orders.filter(({state}) => state === "paid").flatMap(({offer}) => expectedGrants(offer))
 }

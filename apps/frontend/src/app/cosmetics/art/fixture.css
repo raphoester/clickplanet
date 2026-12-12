@@ -52,7 +52,7 @@ figure {
     display: inline-block;
     width: 1.16em;
     height: .8em;
-    background: linear-gradient(var(--text) 50%, var(--action) 50%);
+    object-fit: cover;
     border: var(--outline-thin) solid var(--ink);
     border-radius: .13em;
 }

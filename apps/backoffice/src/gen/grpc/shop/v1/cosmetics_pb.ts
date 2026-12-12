@@ -34,6 +34,11 @@ export enum CosmeticSlot {
    * @generated from enum value: COSMETIC_SLOT_BADGE = 4;
    */
   BADGE = 4,
+
+  /**
+   * @generated from enum value: COSMETIC_SLOT_EFFECT = 5;
+   */
+  EFFECT = 5,
 }
 // Retrieve enum metadata with: proto3.getEnumType(CosmeticSlot)
 proto3.util.setEnumType(CosmeticSlot, "shop.v1.CosmeticSlot", [
@@ -42,6 +47,7 @@ proto3.util.setEnumType(CosmeticSlot, "shop.v1.CosmeticSlot", [
   { no: 2, name: "COSMETIC_SLOT_FRAME" },
   { no: 3, name: "COSMETIC_SLOT_EMOTE_PACK" },
   { no: 4, name: "COSMETIC_SLOT_BADGE" },
+  { no: 5, name: "COSMETIC_SLOT_EFFECT" },
 ]);
 
 /**

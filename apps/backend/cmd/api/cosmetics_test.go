@@ -27,26 +27,33 @@ func TestProductionCosmeticSalesUseTheApprovedLiveCatalog(t *testing.T) {
 		return // Deployment can pause sales and remove the catalog.
 	}
 	require.True(t, sales.LiveMode)
+	type item struct{ id, slot string }
 	type product struct {
-		amount uint32
-		items  map[string]string
+		amount  uint32
+		country string
+		items   []item
 	}
 	approved := map[string]product{
-		"nameplate.aurora": {299, map[string]string{"nameplate.aurora": "frame"}},
-		"nameplate.solar":  {299, map[string]string{"nameplate.solar": "frame"}},
-		"nameplate.tidal":  {299, map[string]string{"nameplate.tidal": "frame"}},
-		"frame.orbit":      {299, map[string]string{"frame.orbit": "frame"}},
-		"pack.pl":          {400, map[string]string{"frame.pl": "frame", "emotes.pl": "emote_pack"}},
-		"emotes.rivals":    {199, map[string]string{"emotes.rivals": "emote_pack"}},
+		"nameplate.aurora": {299, "", []item{{"nameplate.aurora", "frame"}}},
+		"nameplate.solar":  {299, "", []item{{"nameplate.solar", "frame"}}},
+		"nameplate.tidal":  {299, "", []item{{"nameplate.tidal", "frame"}}},
+		"frame.orbit":      {299, "", []item{{"frame.orbit", "frame"}}},
+		"pack.pl":          {500, "pl", []item{{"frame.pl", "frame"}, {"emotes.pl", "emote_pack"}, {"effect.pl", "effect"}}},
+		"pack.pw":          {500, "pw", []item{{"frame.pw", "frame"}, {"emotes.pw", "emote_pack"}, {"effect.pw", "effect"}}},
+		"emotes.rivals":    {199, "", []item{{"emotes.rivals", "emote_pack"}}},
 	}
+	require.Len(t, sales.Offers, len(approved))
 	got := make(map[string]product)
 	for _, offer := range sales.Offers {
 		assert.Equal(t, "eur", offer.Currency)
-		items := make(map[string]string)
-		for _, item := range offer.Items {
-			items[string(item.ItemID)] = string(item.Slot)
+		assert.Empty(t, offer.Season)
+		assert.True(t, offer.StartsAt.IsZero())
+		assert.True(t, offer.EndsAt.IsZero())
+		items := make([]item, 0, len(offer.Items))
+		for _, i := range offer.Items {
+			items = append(items, item{string(i.ItemID), string(i.Slot)})
 		}
-		got[string(offer.ProductID)] = product{offer.Amount, items}
+		got[string(offer.ProductID)] = product{offer.Amount, offer.Country, items}
 	}
 	assert.Equal(t, approved, got)
 }

@@ -46,8 +46,11 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
             </button>
             {review && <button type="button" className="button button-action" disabled={!agreed || busy}
                                onClick={() => {
+                                   const reviewed = consent.current
+                                   if (!reviewed?.checked) return
                                    setAgreed(false)
-                                   onBuy({productId, liveMode, amount, currency, startsNow: true})
+                                   onBuy({productId, liveMode, amount, currency, startsNow: true},
+                                       () => consent.current === reviewed)
                                }}>
                 {busy ? t("common.loading") : rich("shop.payPrice", {price: money})}
             </button>}

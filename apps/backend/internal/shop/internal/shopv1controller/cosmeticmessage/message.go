@@ -23,6 +23,7 @@ var slots = map[cosmetics.Slot]shopv1.CosmeticSlot{
 	cosmetics.Frame:     shopv1.CosmeticSlot_COSMETIC_SLOT_FRAME,
 	cosmetics.EmotePack: shopv1.CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK,
 	cosmetics.Badge:     shopv1.CosmeticSlot_COSMETIC_SLOT_BADGE,
+	cosmetics.Effect:    shopv1.CosmeticSlot_COSMETIC_SLOT_EFFECT,
 }
 
 func Slot(value shopv1.CosmeticSlot) cosmetics.Slot {

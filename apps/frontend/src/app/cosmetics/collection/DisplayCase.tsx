@@ -1,4 +1,5 @@
-import {type ReactNode, useLayoutEffect, useRef, useState} from "react"
+import {Fragment, type ReactNode, useLayoutEffect, useRef, useState} from "react"
+import {PlayIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
 import {type Emote, emotePacks} from "../../chat/emotes.ts"
 import {useShopPanel} from "../../shop/shopPanelStore.ts"
@@ -37,14 +38,22 @@ function Stage({player, renderArt, mapBackdrop, itemId, productId, label, celebr
     const product = journeyProduct(productId)
     const impression = useShopDisplay<HTMLDivElement>("impression", {entry, product}, !!product)
     const frame = categoryOf(itemId) === "frame"
+    const effect = itemId.startsWith("effect.")
+    const [play, replay] = useState(0)
     const [reaction, choose] = useState<Emote["reaction"]>(0)
     const pack = emotePacks.find(value => value.id === itemId)
     const art: StageArt = {player, itemId, size: frame ? view : "showcase", reaction: pack && reaction}
     return <div ref={impression} className="collection-stage" data-celebrate={celebrate}>
         {art.size === "tag" && mapBackdrop && <div className="collection-map" aria-hidden="true">{mapBackdrop}</div>}
-        <Preview key={itemId} productId={productId} label={t("collection.preview", {name: player.displayName, item: label})}>
-            {renderArt(art)}
+        <Preview key={itemId} productId={productId}
+                 label={effect ? label : t("collection.preview", {name: player.displayName, item: label})}>
+            {/* Restart only the artwork. Preview owns the visible-item report. */}
+            <Fragment key={play}>{renderArt(art)}</Fragment>
         </Preview>
+        {effect && <button type="button" className="button button-secondary button-mini collection-replay"
+                           onClick={() => replay(n => n + 1)}>
+            <PlayIcon size={16}/>{t("collection.replayEffect")}
+        </button>}
         {pack && <div className="collection-reactions" role="group" aria-label={t("chat.emote.preview")}>
             {pack.emotes.map(emote => <button key={emote.reaction} type="button" aria-pressed={reaction === emote.reaction}
                                              aria-label={t(emote.label)} onClick={() => choose(emote.reaction)}>

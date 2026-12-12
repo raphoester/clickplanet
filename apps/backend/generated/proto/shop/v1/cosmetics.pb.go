@@ -30,6 +30,7 @@ const (
 	CosmeticSlot_COSMETIC_SLOT_FRAME       CosmeticSlot = 2
 	CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK  CosmeticSlot = 3
 	CosmeticSlot_COSMETIC_SLOT_BADGE       CosmeticSlot = 4
+	CosmeticSlot_COSMETIC_SLOT_EFFECT      CosmeticSlot = 5
 )
 
 // Enum value maps for CosmeticSlot.
@@ -40,6 +41,7 @@ var (
 		2: "COSMETIC_SLOT_FRAME",
 		3: "COSMETIC_SLOT_EMOTE_PACK",
 		4: "COSMETIC_SLOT_BADGE",
+		5: "COSMETIC_SLOT_EFFECT",
 	}
 	CosmeticSlot_value = map[string]int32{
 		"COSMETIC_SLOT_UNSPECIFIED": 0,
@@ -47,6 +49,7 @@ var (
 		"COSMETIC_SLOT_FRAME":       2,
 		"COSMETIC_SLOT_EMOTE_PACK":  3,
 		"COSMETIC_SLOT_BADGE":       4,
+		"COSMETIC_SLOT_EFFECT":      5,
 	}
 )
 
@@ -1059,13 +1062,14 @@ const file_shop_v1_cosmetics_proto_rawDesc = "" +
 	"\x19GetMyCosmeticOrderRequest\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\"J\n" +
 	"\x1aGetMyCosmeticOrderResponse\x12,\n" +
-	"\x05order\x18\x01 \x01(\v2\x16.shop.v1.CosmeticOrderR\x05order*\x9a\x01\n" +
+	"\x05order\x18\x01 \x01(\v2\x16.shop.v1.CosmeticOrderR\x05order*\xb4\x01\n" +
 	"\fCosmeticSlot\x12\x1d\n" +
 	"\x19COSMETIC_SLOT_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17COSMETIC_SLOT_NAMEPLATE\x10\x01\x12\x17\n" +
 	"\x13COSMETIC_SLOT_FRAME\x10\x02\x12\x1c\n" +
 	"\x18COSMETIC_SLOT_EMOTE_PACK\x10\x03\x12\x17\n" +
-	"\x13COSMETIC_SLOT_BADGE\x10\x04*\x86\x02\n" +
+	"\x13COSMETIC_SLOT_BADGE\x10\x04\x12\x18\n" +
+	"\x14COSMETIC_SLOT_EFFECT\x10\x05*\x86\x02\n" +
 	"\x12CosmeticOrderState\x12$\n" +
 	" COSMETIC_ORDER_STATE_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cCOSMETIC_ORDER_STATE_PENDING\x10\x01\x12#\n" +

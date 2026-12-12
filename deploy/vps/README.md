@@ -379,7 +379,7 @@ What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Strip
    | Regional flag, 1 year | `txcd_10201004` | 60.00 EUR, yearly |
    | Sunwing, Polar ice, Tidal or Orbit frame for the map and profile | `txcd_10000000` | 2.99 EUR each, one-off |
    | Rivals emotes | `txcd_10000000` | 1.99 EUR, one-off |
-   | Poland set with one frame and four chat emotes | `txcd_10000000` | 4.00 EUR, one-off |
+   | Poland or Palau set with one frame, four chat emotes and a capture effect | `txcd_10000000` | 5.00 EUR each, one-off |
 
    In `backend.yaml`, `shop.stripe.plans` and `shop.cosmetics.offers` name the active price for each offer.
    Each amount must match its Stripe price. Keep past prices available for outstanding orders.

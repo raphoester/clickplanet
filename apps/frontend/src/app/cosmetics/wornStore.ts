@@ -36,7 +36,8 @@ export const useWorn = create<WornStore>()((set, get) => {
         for (const [id, appearance] of found) {
             const worn = currentWorn(appearance)
             const before = current.get(id)
-            if (before && before.frame === worn.frame && before.emotes === worn.emotes && before.badge === worn.badge) continue
+            if (before && before.frame === worn.frame && before.emotes === worn.emotes
+                && before.badge === worn.badge && before.effect === worn.effect) continue
             changed ??= new Map(current)
             changed.set(id, worn)
         }

@@ -1,0 +1,158 @@
+.capture-effect {
+    --capture-red: color-mix(in oklch, var(--action) 81%, var(--loot));
+    --capture-ruby: color-mix(in srgb, var(--capture-red) 78%, var(--ink));
+    --capture-blue: color-mix(in srgb, var(--xp) 78%, var(--xp-shade));
+    --capture-deep: color-mix(in srgb, var(--xp-shade) 65%, var(--secondary));
+    display: block;
+    overflow: visible;
+    inline-size: 100%;
+    pointer-events: none;
+    user-select: none;
+    transform-origin: center;
+}
+
+.click-puff > .capture-effect {
+    position: absolute;
+    left: -40px;
+    top: -26px;
+    width: 80px;
+    height: 52px;
+}
+
+.capture-preview {
+    display: inline-grid;
+    vertical-align: middle;
+    inline-size: 80px;
+    max-inline-size: 100%;
+    aspect-ratio: 160 / 104;
+    pointer-events: none;
+}
+
+.capture-preview--showcase {
+    inline-size: min(94%, 370px);
+}
+
+.capture-preview--thumbnail {
+    inline-size: 60px;
+}
+
+.capture-preview .capture-effect {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+    align-self: center;
+}
+
+.capture-preview .capture-effect:not(.capture-crest) {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The preview plays a take followed by the crest. Hold its final pose for comparison. */
+    .capture-preview .capture-effect:not(.capture-crest) {
+        display: block;
+    }
+
+    .click-puff > .capture-effect,
+    .capture-preview .capture-effect:not(.capture-crest) {
+        opacity: 0;
+        animation: capture-burst 400ms ease-out backwards;
+    }
+
+    /* A regular take stays within the flag puff's reach, even near orbit. */
+    .capture-effect:not(.capture-crest) {
+        scale: .75;
+    }
+
+    .click-puff > .capture-crest {
+        animation-duration: 460ms;
+    }
+
+    .capture-preview .capture-effect + .capture-crest {
+        --capture-delay: 340ms;
+        animation: capture-arrive 240ms ease-out var(--capture-delay) backwards;
+    }
+
+    .click-puff > .capture-effect > g,
+    .capture-preview .capture-effect:not(:only-child) > g {
+        transform-origin: center;
+        animation-duration: 380ms;
+        animation-timing-function: cubic-bezier(.15, .78, .35, 1);
+        animation-delay: var(--capture-delay, 0ms);
+        animation-fill-mode: backwards;
+    }
+
+    .capture-wing {
+        --wing-turn: -42deg;
+        animation-name: capture-spread;
+    }
+
+    .capture-wing-right {
+        --wing-turn: 42deg;
+    }
+
+    .capture-eagle,
+    .capture-moon {
+        animation-name: capture-rise;
+    }
+
+    .capture-swell {
+        animation-name: capture-swell;
+    }
+
+    .capture-surf {
+        animation-name: capture-surf;
+    }
+
+    .capture-reflection {
+        animation-name: capture-reflect;
+    }
+
+    .capture-glint {
+        animation-name: capture-flash;
+    }
+}
+
+@keyframes capture-burst {
+    0% { opacity: 0; transform: scale(.2); }
+    14% { opacity: 1; }
+    43% { transform: scale(1); }
+    56% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-7%) scale(1.05); }
+}
+
+@keyframes capture-arrive {
+    from { opacity: 0; transform: scale(.2); }
+    26% { opacity: 1; }
+    82% { transform: scale(1.04); }
+}
+
+@keyframes capture-spread {
+    from { transform: scaleX(.24) rotate(var(--wing-turn)); }
+    44% { transform: scaleY(1.14) rotate(calc(var(--wing-turn) * -.23)); }
+    74% { transform: rotate(calc(var(--wing-turn) * .17)); }
+}
+
+@keyframes capture-rise {
+    from { transform: translateY(28%) scale(.6); }
+    55% { transform: translateY(-4%); }
+}
+
+@keyframes capture-swell {
+    from { transform: translate(9%, 8%) scaleX(.5); }
+    57% { transform: translate(-2%, -3%); }
+}
+
+@keyframes capture-surf {
+    from { transform: translateX(-23%) scaleY(.35) rotate(24deg); }
+    65% { transform: translateX(1%) scaleY(1.1) rotate(-5deg); }
+}
+
+@keyframes capture-reflect {
+    from { opacity: 0; transform: scaleX(.25); }
+    46% { opacity: 1; transform: translateY(-2%) scaleX(1.1); }
+}
+
+@keyframes capture-flash {
+    0%, 15% { opacity: 0; transform: scale(.45); }
+    65% { opacity: 1; transform: scale(1.06); }
+}

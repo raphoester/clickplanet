@@ -4,12 +4,13 @@ import {countrySets} from "../countrySets.ts"
 import {edition} from "./edition.ts"
 import {Enamel, Glint, Jewel, Mirror, Stamp} from "./Enamel.tsx"
 import {OrbitEnds, Star, Trails} from "./Orbit.tsx"
+import {Lagoon, Reef} from "./Palau.tsx"
 import {AirMail, Feathers, Ice, Sunwing, Wave} from "./Plumage.tsx"
 import TagTrim from "./TagTrim.tsx"
 import "./NameplateArt.css"
 
-const sides = {sunwing: Sunwing, ice: Ice, wave: Wave, feathers: Feathers, orbit: Trails, mail: AirMail}
-const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell, star: Star, stamp: Postmark}
+const sides = {sunwing: Sunwing, ice: Ice, wave: Wave, feathers: Feathers, reef: Reef, orbit: Trails, mail: AirMail}
+const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell, lagoon: Lagoon, star: Star, stamp: Postmark}
 type Plate = {finish: string, side: keyof typeof sides, crest: keyof typeof crests}
 
 const plates = new Map<string, Plate>([
@@ -61,7 +62,7 @@ function Illustration({plate}: {plate: Plate}) {
         </svg>
         {side === "orbit" && <OrbitEnds id={id}/>}
         <svg className="cosmetic-keel" viewBox="0 0 280 60" focusable="false">
-            <path d="M39 2 8 39 83 26 140 55 197 26 272 39 241 2Z" fill={`url(#${id}-metal)`}
+            <path d="M39 3 8 39 83 26 140 55 197 26 272 39 241 3Z" fill={`url(#${id}-metal)`}
                   stroke="var(--ink)" strokeWidth="5" strokeLinejoin="round"/>
             <path d="M42 8 24 31 84 19 140 47 196 19 256 31 238 8Z" fill={`url(#${id}-glass)`}/>
             <path d="M108 16 140 43 172 16Z" fill={`url(#${id}-metal)`}/>
@@ -70,7 +71,7 @@ function Illustration({plate}: {plate: Plate}) {
         </svg>
         <svg className="cosmetic-bed" viewBox="0 0 320 110" preserveAspectRatio="none" focusable="false">
             <Bed id={id}/>
-            <Glint x={264} y={98} scale={.95}/>
+            <Glint x={264} y={96} scale={.8}/>
         </svg>
         <svg className="cosmetic-crest" viewBox="0 0 200 68" focusable="false" strokeLinejoin="round">
             <Crest id={id}/>
@@ -93,7 +94,7 @@ function Bed({id}: {id: string}) {
         <path d="M42 19H278L296 36 27 49V33Z" fill="var(--text)" opacity=".08"/>
         <Mirror id={id + "-clasp"} width={320}>
             <path d="M41 24 30 52 41 80 13 54Z" fill={`url(#${id}-metal)`}/>
-            <g transform="translate(16 52) scale(.8 1.28)"><Jewel id={id}/></g>
+            <g transform="translate(18 52) scale(.8 1.28)"><Jewel id={id}/></g>
             <path d="M47 48 51 52 47 56 43 52Z" fill="var(--art-lit)"/>
             <path d="M52 7H72M76 7H80M35 96H52" stroke="var(--art-edge)" strokeWidth="2"/>
         </Mirror>

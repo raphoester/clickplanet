@@ -33,6 +33,13 @@
     --art-sky: color-mix(in srgb, var(--art-stone) 34%, var(--ground-glow));
 }
 
+.cosmetic-enamel.cosmetic-pw {
+    --art-flash: color-mix(in srgb, var(--freeze-light) 75%, var(--online));
+    --art-stone: color-mix(in srgb, var(--xp) 48%, var(--online));
+    --art-deep: color-mix(in srgb, var(--xp-ink) 56%, var(--secondary));
+    --art-sky: color-mix(in srgb, var(--xp-shade) 55%, var(--ground-glow));
+}
+
 .cosmetic-enamel.cosmetic-dusk {
     --art-stone: color-mix(in srgb, var(--secondary) 55%, var(--action-light));
     --art-flash: color-mix(in srgb, var(--art-stone) 35%, var(--text));

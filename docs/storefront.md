@@ -25,11 +25,26 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
   or Stripe, never resubmit a payment automatically. Confirm money from the server and distinguish review from access.
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.
 - **Approved catalog**. A single payment buys a permanent item or set on the buyer's account. Sunwing, Polar ice,
-  Tidal and Orbit each cost €2.99. Each is one frame for both the map tag and profile. Equipping or removing
-  it changes both together. The €4.00 Poland set includes one frame and a pack of four emotes. Rivals costs
-  €1.99 for four emotes. No product overlaps another. Existing orders keep their original terms.
+  Tidal and Orbit each cost €2.99. One frame decorates the map tag, profile, chat name and Active Players entry.
+  Equipping or removing it changes all four together. The Poland and Palau sets cost €5.00 each. Each contains a frame, four emotes and a
+  capture effect. Rivals costs €1.99 for four emotes. Existing Poland orders receive the effect at no extra
+  charge and keep their original receipts. A refund revokes the pieces granted by that order.
   The numbered supporter edition remains a local demo. Its pin and frame would remain after a season ends.
   No season, sales window or price has been approved for that edition.
+
+## Season winners
+
+Each winning country gets one permanent set. Palau won Season 0 and Poland won Season 1. For a new season,
+use the ended season's book from `GetTurn` and check every rank 1 country in `GetScores`, as the Hall of Fame
+does. Include ties and keep season zero. Reuse an existing country's set for a repeat win.
+
+For each new winner, register its designs in [countrySets](../apps/frontend/src/app/cosmetics/countrySets.ts).
+Give the set one frame, a pack of four reactions and a capture effect. Each can be equipped independently.
+Use the same art in previews and in play. The effect changes local capture feedback only. It must leave the
+shield response, score, click budget and target unchanged. Respect the player's motion and effects settings.
+Check the translations, fake catalog, reporting filters and [server catalog](../apps/backend/docs/cosmetics.md).
+Test all three grants, retries and refunds before activating an approved price. A season result never creates
+a live product automatically.
 
 ## Delivery board
 
@@ -43,7 +58,7 @@ Experience owns the collection and purchase terms. Insights owns the reports. Te
 | Commercial reporting | Commerce and insights, reviewed | Operator demo, revisions, incomplete settlement and UTC rollover tested. Live-only receipts exclude test and unclassified amounts. Earlier real receipts can be missing. |
 | Free seasonal move | Territory owner, independently reviewed | Tested competing moves, rollback, restart, stalled commits, in-flight clicks, stale windows, edited schedules and cutoff boundaries. Single writer required. |
 | Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit share one check, including expiry and older orders. |
-| Permanent collection | Shop and client integrated | Six approved offers and one demo-only edition. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Require a matching Stripe mode throughout checkout. |
+| Permanent collection | Shop and client integrated | Seven approved offers and one demo-only edition. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Require a matching Stripe mode throughout checkout. |
 | Wear and discover | Experience, chat and profile owners | Verified player-card try-on, full worn profile, moderated chat fallback, active-tag glint and 50-tag desktop hit bounds. No physical phone performance measurement. |
 | Release review | Lead and independent engineering and design reviewers | Local candidate verified. Delayed identity, two outstanding orders, guest recovery and account changes covered. An older client cannot start live checkout. |
 
@@ -83,8 +98,9 @@ the list price for that denominator. No verified current sales, costs or convers
 Run `VITE_FAKE_BACKEND=1 npm run dev` in [the game](../apps/frontend/docs/commands.md) and open `/play`.
 Start with a guest. Enter a town, compare durations, open the form and return from sign-in. From the collection,
 try a frame at map size and on the profile. Use the [simulation controls](../apps/frontend/docs/cosmetics.md#playing-locally)
-to verify pending, confirmation and reversal. Equip both pieces of the Poland set. Remove the frame and check
-that it disappears from the map tag and profile while the emotes remain available in chat.
+to verify pending, confirmation and reversal. Equip all three pieces of a country set. Remove the frame and check
+that it disappears from the map tag, profile, chat and Active Players. Check that the emotes still work in chat
+and that a successful capture still plays the effect.
 Run `npm run demo` in [backoffice](../apps/backoffice/docs/running-locally.md) to review Ops → Commerce. Both
 previews use simulated data and are independent of each other.
 
@@ -111,16 +127,16 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
    Monitor exclusive lock time and process restarts. An unresolved move commit or a two-second stall stops the
    writer before a flush can overwrite durable territory. Other recent unflushed play can be lost.
-3. **Permanent cosmetics, approved for six offers.** Stripe sandbox checks for the first catalog covered a
+3. **Permanent cosmetics, approved for seven offers.** Stripe sandbox checks for the first catalog covered a
    hosted card payment, delivery, public equipment, partial and full refunds, expired sessions, card decline
    and duplicate events.
    Tests with simulated provider responses also cover delayed payments and mismatched environments. No live
    purchase was used for these tests. The [checkout disclosures](../apps/frontend/docs/store-disclosures.md)
    cover single payments and immediate delivery. Verify the game and sign-in return use the same release,
-   the six prices match Stripe, the flag plans are unchanged and the server reports live mode.
+   the seven prices match Stripe, the flag plans are unchanged and the server reports live mode.
    Keep the checkout mode migration. To pause new orders, turn off only `shop.cosmetics.enabled`.
    Confirmations, recovery, refunds and equipping remain available. Never infer payment from a redirect.
-4. **Shared frames.** Before release, verify a €4.00 checkout for Poland and delivery of both items.
+4. **Shared frames and effects.** Check delivery of all three items in a new country set.
    Verify that an earlier order retains its original price and that players who wore two designs keep both
    in their collection with the profile frame equipped.
 

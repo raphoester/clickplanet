@@ -49,6 +49,7 @@ func TestOnlyKnownObservationsFromAnAccountWhileSelling(t *testing.T) {
 		func(r *shopv1.RecordJourneyRequest) { r.Event = "eligible" },
 		func(r *shopv1.RecordJourneyRequest) { r.Product = "supporter.4294967296" },
 		func(r *shopv1.RecordJourneyRequest) { r.Product = "supporter.01" },
+		func(r *shopv1.RecordJourneyRequest) { r.Product = "pack.unknown" },
 		func(r *shopv1.RecordJourneyRequest) { r.Entry = "https://example.test/" },
 		func(r *shopv1.RecordJourneyRequest) { r.Source = "mail:private" },
 		func(r *shopv1.RecordJourneyRequest) { r.Experiment = "player@example.test" },
@@ -68,6 +69,7 @@ func TestOnlyKnownObservationsFromAnAccountWhileSelling(t *testing.T) {
 	assert.False(t, store.linked)
 	r := report()
 	r.Event = "auth_return"
+	r.Product = "pack.pw"
 	_, err = on.RecordJourney(player, connect.NewRequest(r))
 	require.NoError(t, err)
 	assert.True(t, store.linked)

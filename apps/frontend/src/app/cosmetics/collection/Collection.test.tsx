@@ -6,6 +6,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {speak, translator} from "../../../i18n/page.ts"
 import {ENGLISH_TRANSLATOR, Translator} from "../../../i18n/translator.ts"
 import {Collection, type CollectionOffer, type CollectionProps} from "./index.ts"
+import {SetPicker} from "./SetPicker.tsx"
 
 const solar: CollectionOffer = {
     productId: "nameplate.solar", itemIds: ["nameplate.solar"], liveMode: false, amount: 299, currency: "eur",
@@ -13,7 +14,8 @@ const solar: CollectionOffer = {
 const ice = {...solar, productId: "nameplate.aurora", itemIds: ["nameplate.aurora"]}
 const tidal = {...solar, productId: "nameplate.tidal", itemIds: ["nameplate.tidal"]}
 const orbit = {...solar, productId: "frame.orbit", itemIds: ["frame.orbit"]}
-const pack = {...solar, productId: "pack.pl", itemIds: ["frame.pl", "emotes.pl"], amount: 400}
+const pack = {...solar, productId: "pack.pl", itemIds: ["frame.pl", "emotes.pl", "effect.pl"], amount: 500}
+const palau = {...pack, productId: "pack.pw", itemIds: ["frame.pw", "emotes.pw", "effect.pw"]}
 const rivals = {...solar, productId: "emotes.rivals", itemIds: ["emotes.rivals"], amount: 199}
 const supporter = {...solar, productId: "supporter.26", itemIds: ["badge.26", "frame.26"], season: "26"}
 
@@ -21,7 +23,7 @@ function setup(overrides: Partial<CollectionProps> = {}) {
     let props: CollectionProps = {
         state: "ready",
         player: {displayName: "ميرَا", flag: <span>Flag</span>, earnedTitle: <span>Defender</span>},
-        catalog: [solar, ice, tidal, orbit, pack, rivals, supporter],
+        catalog: [solar, ice, tidal, orbit, pack, palau, rivals, supporter],
         selectedProductId: solar.productId,
         ownedItemIds: [],
         equippedItemIds: [],
@@ -94,7 +96,7 @@ describe("Collection", () => {
         const {props} = setup({selectedProductId: pack.productId})
         const stage = document.querySelector(".collection-stage")!
         const pieces = within(screen.getByRole("group", {name: "Try on each piece"})).getAllByRole("button")
-        const buy = button("Buy for €4.00")
+        const buy = button("Buy for €5.00")
         // jsdom has no layout engine. Check that the stage owns its size and cannot anchor the shop's scroll.
         const size = getComputedStyle(stage).blockSize
         expect(size).toContain("cqi")
@@ -106,7 +108,7 @@ describe("Collection", () => {
             expect(document.activeElement).toBe(control)
             expect(screen.getByRole("img").closest(".collection-stage")).toBe(stage)
             expect(getComputedStyle(stage).blockSize).toBe(size)
-            expect(button("Buy for €4.00")).toBe(buy)
+            expect(button("Buy for €5.00")).toBe(buy)
         }
 
         await tryOn(button("Map"))
@@ -115,11 +117,66 @@ describe("Collection", () => {
         expect(preview().getAttribute("data-size")).toBe("showcase")
         const reactions = within(screen.getByRole("group", {name: "Preview"}))
         for (const reaction of reactions.getAllByRole("button")) await tryOn(reaction)
+        await tryOn(pieces[2])
+        await tryOn(button("Replay"))
+        expect(preview().getAttribute("data-item")).toBe("effect.pl")
         await tryOn(pieces[0])
         expect(preview().getAttribute("data-size")).toBe("tag")
         await tryOn(button("Profile"))
         expect(preview().getAttribute("data-size")).toBe("showcase")
         expect(props.onBuy).not.toHaveBeenCalled()
+    })
+
+    it("compares the same piece across countries in one tray and discards the previous consent", () => {
+        const onPreview = vi.fn()
+        const {props, update} = setup({selectedProductId: pack.productId, initialItemId: "effect.pl", onPreview})
+        const countries = screen.getByRole("group", {name: "Sets"})
+        expect(within(countries).getAllByRole("button").map(b => b.textContent)).toEqual(["Poland", "Palau"])
+        expect(countries.querySelectorAll(".country-flag-sprite:not(.country-flag-blank)")).toHaveLength(2)
+        expect(document.querySelectorAll(".collection-tray")).toHaveLength(1)
+        expect(button("Poland").getAttribute("aria-pressed")).toBe("true")
+        expect(screen.getByRole("img", {name: "Polish eagle"})).toBeTruthy()
+        click("Buy for €5.00")
+        fireEvent.click(consent())
+        click("Palau")
+        expect(props.onSelect).toHaveBeenCalledWith(palau.productId)
+        expect(onPreview).toHaveBeenCalledWith("effect.pw")
+        update({selectedProductId: palau.productId})
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        expect(button("Palau").getAttribute("aria-pressed")).toBe("true")
+        expect(screen.getByRole("heading").textContent).toBe("Palau set")
+        expect(screen.getByRole("img", {name: "Moonlit lagoon"})).toBeTruthy()
+        expect(button("Capture effect").getAttribute("aria-pressed")).toBe("true")
+        expect(preview().getAttribute("data-item")).toBe("effect.pw")
+        click("Buy for €5.00")
+        expect(consent().checked).toBe(false)
+        expect(props.onBuy).not.toHaveBeenCalled()
+    })
+
+    it("falls back to the first piece when a supplied set lacks the matching preview", () => {
+        const original = {...pack, amount: 400, itemIds: ["frame.pl", "emotes.pl"]}
+        const {update} = setup({selectedProductId: palau.productId, initialItemId: "effect.pw",
+            orders: [{offer: original, state: "confirmed"}], ownedItemIds: original.itemIds})
+        click("Poland")
+        update({selectedProductId: pack.productId})
+        expect(preview().getAttribute("data-item")).toBe("frame.pl")
+        expect(screen.queryByRole("button", {name: /Capture effect/})).toBeNull()
+        expect(screen.getByText("Includes Frame and Chat emotes")).toBeTruthy()
+        expect(button("Equip Frame")).toBeTruthy()
+    })
+
+    it("uses a single native picker with localized names when more countries arrive", async () => {
+        speak(new Translator("ar", {}, "ar-EG"))
+        const onChoose = vi.fn()
+        const products = ["pack.pl", "pack.pw", "pack.br", "pack.jp"]
+        const {rerender} = render(<SetPicker products={products} selected="pack.pw" onChoose={onChoose}/>)
+        const picker = screen.getByRole("combobox", {name: "Sets"})
+        expect(screen.getByRole("option", {selected: true}).textContent).toBe(translator().country("pw"))
+        await userEvent.selectOptions(picker, "pack.jp")
+        expect(onChoose).toHaveBeenCalledWith("pack.jp")
+        rerender(<SetPicker products={["pack.pw"]} selected="pack.pw" onChoose={onChoose}/>)
+        expect(screen.queryByRole("combobox")).toBeNull()
+        expect(screen.queryByRole("group", {name: "Sets"})).toBeNull()
     })
 
     it("opens on the specific frame a visitor saw in a country set", () => {
@@ -129,7 +186,7 @@ describe("Collection", () => {
         expect(preview().getAttribute("data-item")).toBe("frame.pl")
         click("Chat emotes")
         expect(onPreview).toHaveBeenCalledWith("emotes.pl")
-        click("Buy for €4.00")
+        click("Buy for €5.00")
         expect(onIntent).toHaveBeenCalledWith(pack.productId)
         expect(consent().checked).toBe(false)
     })
@@ -235,7 +292,7 @@ describe("Collection", () => {
         expect(props.onBuy).toHaveBeenCalledOnce()
         expect(props.onBuy).toHaveBeenCalledWith({
             productId: solar.productId, liveMode: true, amount: 299, currency: "eur", startsNow: true,
-        })
+        }, expect.any(Function))
     })
 
     it("requires fresh consent for each offer and dispatches a single explicit checkout", async () => {
@@ -262,7 +319,7 @@ describe("Collection", () => {
         expect(props.onBuy).toHaveBeenCalledTimes(1)
         expect(props.onBuy).toHaveBeenCalledWith({
             productId: ice.productId, liveMode: false, amount: 299, currency: "eur", startsNow: true,
-        })
+        }, expect.any(Function))
         expect(button("Pay €2.99").disabled).toBe(true)
         expect(screen.queryByText("Added to your collection!")).toBeNull()
     })
@@ -273,13 +330,14 @@ describe("Collection", () => {
         expect(props.onSelect).toHaveBeenCalledWith(pack.productId)
         update({selectedProductId: pack.productId})
         const choices = within(screen.getByRole("group", {name: "Try on each piece"}))
-        expect(choices.getAllByRole("button")).toHaveLength(2)
-        expect(screen.getByText("Includes Frame and Chat emotes")).toBeTruthy()
+        expect(choices.getAllByRole("button")).toEqual(["Frame", "Chat emotes", "Capture effect"]
+            .map(name => choices.getByRole("button", {name})))
+        expect(screen.getByText(/Includes Frame, Chat emotes,? and Capture effect/)).toBeTruthy()
         click("Frame")
         expect(preview().getAttribute("data-item")).toBe("frame.pl")
         click("Map")
         expect(preview().getAttribute("data-size")).toBe("tag")
-        expect(button("Buy for €4.00")).toBeTruthy()
+        expect(button("Buy for €5.00")).toBeTruthy()
         update({orders: [{offer: pack, state: "confirmed"}]})
         expect(screen.queryByText("Added to your collection!")).toBeNull()
         expect(screen.queryByText("Equip")).toBeNull()
@@ -297,7 +355,23 @@ describe("Collection", () => {
         update({equippedItemIds: pack.itemIds})
         click("Unequip Chat emotes")
         expect(props.onUnequip).toHaveBeenLastCalledWith("emotes.pl")
+        click("Capture effect Equipped")
+        click("Unequip Capture effect")
+        expect(props.onUnequip).toHaveBeenLastCalledWith("effect.pl")
+        update({equippedItemIds: ["frame.pl", "emotes.pl"]})
+        click("Equip Capture effect")
+        expect(props.onEquip).toHaveBeenLastCalledWith("effect.pl")
         expect(props.onBuy).not.toHaveBeenCalled()
+    })
+
+    it("discovers an owned effect after the set leaves the catalog", () => {
+        const {props} = setup({catalog: [], ownedItemIds: palau.itemIds, initialItemId: "effect.pw"})
+        expect(screen.getByRole("heading").textContent).toBe("Moonlit lagoon")
+        click("Replay")
+        expect(props.onEquip).not.toHaveBeenCalled()
+        click("Equip")
+        expect(props.onEquip).toHaveBeenCalledWith("effect.pw")
+        expect(screen.queryByText(/Buy for/)).toBeNull()
     })
 
     it("keeps owned pieces wearable after the catalog closes, even without an earned title", () => {
@@ -321,6 +395,9 @@ describe("Collection", () => {
         expect(screen.getByText(/Keep it after the season ends/).textContent).toContain(date)
         update({catalog: [supporter]})
         expect(screen.getByText(/Only on sale this season/)).toBeTruthy()
+        update({selectedProductId: pack.productId, catalog: [{...pack, endsAt}]})
+        expect(screen.queryByText(/season ends/)).toBeNull()
+        expect(screen.getByText("Yours to keep")).toBeTruthy()
     })
 
     it("does not offer an overlapping set, even while another order is still pending", () => {

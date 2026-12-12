@@ -44,6 +44,12 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
 - **The page sends no name; it names account ids from the nameplates** (see [Nameplates](nameplates.md)), so a rename
   shows everywhere at once. An account nobody can name reads `[deleted]`, with no card and no report.
 - **A message waits for its names**, so no line shows a blank one.
+- **The frame can arrive later.** The world and flag rooms use the same
+  [name button contents](../src/app/cosmetics/social/SocialName.tsx) as the [online roster](who-is-playing.md).
+  They read the current frame by account from the [batched appearance store](cosmetics.md#in-the-game).
+  The static map artwork fits around one line of text. Reserve its vertical space before the read so a change
+  keeps the reader's place. Only the name shortens beside the badges and time. The button opens the player card
+  for a closer look. Quotes, previews and reports keep the text name.
 - **A name is one account at one moment only**: a rename frees it. So a message is yours when its id is in `mine` or
   its account is yours, never by its name. A guest learns its account from its first message's answer
   (`accountSentUnder`); its very first message can ping if the broadcast beats the answer.
@@ -77,8 +83,8 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
   across languages. It describes the picture so quotes, folded previews, reports and older clients remain readable.
   The picker sends through the same composer with the current reply, leaving a separate draft intact. Filtering,
   mutes, rate limits, delivery, removal and reporting all apply to the original message.
-- **Art follows what the author wears now.** Only an exact whole line from a known player can ask the public
-  batched store about that author's account. Until the matching pack is confirmed the balloon shows the words.
+- **Art follows what the author wears now.** Only an exact whole line from a known player can become an emote.
+  Until the same appearance read confirms the matching pack the balloon shows the words.
   Unequipping or switching packs restores the words even in history. Chat has no record of what was worn at send
   time, so equipping can also illustrate a matching line typed earlier.
 - **A live emote can prompt an early appearance check.** Another player may have equipped the pack since the

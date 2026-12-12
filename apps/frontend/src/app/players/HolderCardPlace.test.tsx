@@ -134,6 +134,21 @@ describe("HolderCardPlace", () => {
         expect(screen.queryByRole("region")).toBeNull()
     })
 
+    it("keeps a touch card open across synthetic mouse leave until the player closes it", async () => {
+        const holders = holdersOf(ANAS_TILE)
+        const players = playersOf(ANA_INFO)
+        const pointing = {...POINTING, peek: {...PEEK, touch: true}}
+        const view = render(<HolderCardPlace holders={holders} players={players} pointing={pointing}/>)
+        await screen.findByRole("region", {name: "Ana"})
+        vi.useFakeTimers()
+
+        view.rerender(<HolderCardPlace holders={holders} players={players}/>)
+        act(() => void vi.advanceTimersByTime(LEAVE_GRACE_MS * 3))
+        expect(shown()?.touch).toBe(true)
+        act(() => screen.getByRole("button", {name: "Close"}).click())
+        expect(shown()).toBeUndefined()
+    })
+
     it("closes from the card's close button", async () => {
         render(<HolderCardPlace holders={holdersOf(ANAS_TILE)} players={playersOf(ANA_INFO)} pointing={POINTING}/>)
         await screen.findByRole("region", {name: "Ana"})

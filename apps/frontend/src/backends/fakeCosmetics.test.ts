@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {FakeCosmetics} from "./fakeCosmetics.ts"
 
-const request = {productId: "pack.pl", liveMode: false, amount: 400, currency: "eur", startsNow: true, source: "mail:test"}
+const request = {productId: "pack.pl", liveMode: false, amount: 500, currency: "eur", startsNow: true, source: "mail:test"}
 const season = {bookId: "s7", number: 7, startsAt: 10_000, endsAt: 100_000}
 
 function setup() {
@@ -22,12 +22,22 @@ describe("FakeCosmetics", () => {
         account.id = undefined
         expect((await fake.listCosmetics()).map(({productId, amount}) => [productId, amount])).toEqual([
             ["nameplate.solar", 299], ["nameplate.aurora", 299], ["nameplate.tidal", 299],
-            ["pack.pl", 400], ["frame.orbit", 299], ["emotes.rivals", 199], ["supporter.7", 599],
+            ["pack.pl", 500], ["frame.orbit", 299], ["emotes.rivals", 199], ["supporter.7", 599], ["pack.pw", 500],
         ])
         for (const offer of fake.offers.filter(o => o.amount === 299)) {
             expect(offer.items).toEqual([{itemId: offer.productId, slot: "frame"}])
         }
-        expect(fake.offers[3].items).toEqual([{itemId: "frame.pl", slot: "frame"}, {itemId: "emotes.pl", slot: "emotes"}])
+        for (const country of ["pl", "pw"]) {
+            const productId = `pack.${country}`
+            expect(fake.offers.find(offer => offer.productId === productId)).toEqual({
+                productId, country, liveMode: false, amount: 500, currency: "eur",
+                items: [
+                    {itemId: `frame.${country}`, slot: "frame"},
+                    {itemId: `emotes.${country}`, slot: "emotes"},
+                    {itemId: `effect.${country}`, slot: "effect"},
+                ],
+            })
+        }
         await expect(fake.getMyCosmetics()).rejects.toMatchObject({refusal: "not-yours"})
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "not-yours"})
         await expect(fake.equipCosmetic("frame")).rejects.toMatchObject({refusal: "not-yours"})
@@ -66,9 +76,9 @@ describe("FakeCosmetics", () => {
         expect(first.url).toContain(`?shop=cancelled&cosmeticOrder=${first.orderId}`)
         fake.offers[3].amount++
         vi.advanceTimersByTime(10_000)
-        expect(await fake.getMyCosmeticOrder(first.orderId)).toMatchObject({state: "pending", offer: {amount: 400}})
+        expect(await fake.getMyCosmeticOrder(first.orderId)).toMatchObject({state: "pending", offer: {amount: 500}})
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})
-        await expect(fake.createCosmeticCheckout({...request, amount: 401})).rejects.toMatchObject({refusal: "unavailable"})
+        await expect(fake.createCosmeticCheckout({...request, amount: fake.offers[3].amount})).rejects.toMatchObject({refusal: "unavailable"})
         fake.offers[3].amount--
         fake.offers[3].items = [...fake.offers[3].items].reverse()
         fake.respond("failed", 10)
@@ -84,23 +94,36 @@ describe("FakeCosmetics", () => {
         expect((await fake.getMyCosmetics()).pendingOrders).toEqual([])
     })
 
-    it("keeps the original set on an old order and grants only the two current pieces", async () => {
+    it.each([499, 400])("keeps a %i-cent Poland receipt and reserves, grants and reverses the effect too", async amount => {
         const {fake} = setup()
         const pack = fake.offers[3]
         const plate = {itemId: "nameplate.pl", slot: "nameplate"} as const
-        fake.offers[3] = {...pack, amount: 499, items: [plate, ...pack.items]}
+        const items = pack.items.slice(0, 2)
+        if (amount === 499) items.unshift(plate)
+        const original = {...pack, amount, items}
+        fake.offers[3] = original
         fake.respond("cancelled")
-        const {orderId} = await fake.createCosmeticCheckout({...request, amount: 499})
+        const {orderId} = await fake.createCosmeticCheckout({...request, amount})
         fake.offers[3] = pack
+        fake.offers.push({...pack, productId: "other", items: [pack.items[2]]})
+        const other = {...request, productId: "other"}
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})
-        expect((await fake.getMyCosmetics()).pendingOrders[0].offer).toEqual({...pack, amount: 499, items: [plate, ...pack.items]})
+        await expect(fake.createCosmeticCheckout(other)).rejects.toMatchObject({refusal: "unavailable"})
+        expect((await fake.getMyCosmetics()).pendingOrders[0].offer).toEqual(original)
+        fake.settle("processing", orderId)
+        await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})
+        await expect(fake.createCosmeticCheckout(other)).rejects.toMatchObject({refusal: "unavailable"})
         fake.settle("paid", orderId)
+        await expect(fake.createCosmeticCheckout(other)).rejects.toMatchObject({refusal: "owned"})
         expect((await fake.getMyCosmetics()).owned).toEqual(pack.items)
         await fake.equipCosmetic("frame", "frame.pl")
-        expect((await fake.getMyCosmeticOrder(orderId)).offer.items).toEqual([plate, ...pack.items])
+        await fake.equipCosmetic("effect", "effect.pl")
+        expect((await fake.getMyCosmeticOrder(orderId)).offer).toEqual(original)
         fake.settle("reversed", orderId)
         expect(await fake.getMyCosmetics()).toEqual({owned: [], worn: {}, pendingOrders: []})
+        expect(await fake.getWornCosmetics(["a"])).toEqual(new Map())
         expect(fake.sources).toHaveLength(1)
+        await expect(fake.createCosmeticCheckout(other)).resolves.toHaveProperty("orderId")
     })
 
     it("reserves aliases together and refuses to resume a different item at the same price", async () => {
@@ -127,7 +150,7 @@ describe("FakeCosmetics", () => {
         await fake.createCosmeticCheckout({...request, productId: "frame.orbit", amount: 299})
         await expect(fake.equipCosmetic("frame", "frame.pl")).rejects.toMatchObject({refusal: "unavailable"})
         vi.advanceTimersByTime(2_000)
-        expect((await fake.getMyCosmetics()).owned).toHaveLength(3)
+        expect((await fake.getMyCosmetics()).owned).toHaveLength(4)
         await expect(fake.equipCosmetic("frame", "emotes.pl")).rejects.toMatchObject({refusal: "unavailable"})
         await fake.equipCosmetic("emotes", "emotes.pl")
         await fake.equipCosmetic("nameplate", "nameplate.pl")
@@ -144,12 +167,35 @@ describe("FakeCosmetics", () => {
         expect((await fake.getMyCosmeticOrder(orderId)).state).toBe("reversed")
     })
 
+    it("mixes country sets, clearing only the chosen slot and only the refunded set's worn items", async () => {
+        const {fake} = setup()
+        const poland = await fake.createCosmeticCheckout(request)
+        const palau = await fake.createCosmeticCheckout({...request, productId: "pack.pw"})
+        await expect(fake.equipCosmetic("effect", "effect.pw")).rejects.toMatchObject({refusal: "unavailable"})
+        vi.advanceTimersByTime(2_000)
+        expect((await fake.getMyCosmetics()).worn).toEqual({})
+        await expect(fake.equipCosmetic("effect", "frame.pw")).rejects.toMatchObject({refusal: "unavailable"})
+        await fake.equipCosmetic("frame", "frame.pl")
+        await fake.equipCosmetic("emotes", "emotes.pw")
+        await fake.equipCosmetic("effect", "effect.pl")
+        await fake.equipCosmetic("effect", "effect.pw")
+        const mixed = {frame: "frame.pl", emotes: "emotes.pw", effect: "effect.pw"}
+        expect((await fake.getWornCosmetics(["a"])).get("a")).toEqual(mixed)
+        await fake.equipCosmetic("effect")
+        expect((await fake.getMyCosmetics()).worn).toEqual({frame: "frame.pl", emotes: "emotes.pw"})
+        await fake.equipCosmetic("effect", "effect.pw")
+        fake.settle("reversed", poland.orderId)
+        expect((await fake.getWornCosmetics(["a"])).get("a")).toEqual({emotes: "emotes.pw", effect: "effect.pw"})
+        fake.settle("reversed", palau.orderId)
+        expect(await fake.getMyCosmetics()).toEqual({owned: [], worn: {}, pendingOrders: []})
+    })
+
     it("lets a supporter order finish after the sale closes and keeps it wearable while off", async () => {
         const {fake} = setup()
         vi.setSystemTime(99_999)
         const {orderId} = await fake.createCosmeticCheckout({...request, productId: "supporter.7", amount: 599})
         vi.advanceTimersByTime(1)
-        expect(await fake.listCosmetics()).toHaveLength(6)
+        expect(await fake.listCosmetics()).toHaveLength(7)
         fake.on = false
         expect(await fake.listCosmetics()).toEqual([])
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})

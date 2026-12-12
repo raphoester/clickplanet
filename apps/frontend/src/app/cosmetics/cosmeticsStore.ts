@@ -4,7 +4,7 @@ import type {Me} from "../../backends/account.ts"
 import {cosmeticFailure, CosmeticFailure, CosmeticPurchase, Cosmetics} from "../../backends/cosmetics.ts"
 import {
     canonicalFrameId, collectionItems, CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, currentWorn,
-    equipSlot, outstanding, sameCosmeticOffer, sameCosmeticQuote, wearing,
+    equipSlot, expectedGrants, outstanding, sameCosmeticOffer, sameCosmeticQuote, wearing,
 } from "../../domain/cosmetics.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
@@ -47,7 +47,7 @@ export type CosmeticsStore = CosmeticCollection & {
     retryInventory: () => void
     refresh: () => void
     purchase: (request: CosmeticPurchase, beforeRedirect?: () => boolean) => Promise<void>
-    equip: (slot: CosmeticSlot, itemId?: string) => Promise<void>
+    equip: (slot: CosmeticSlot, itemId?: string) => Promise<boolean>
     check: (orderId: string) => void
     dismissOrder: () => void
     returnFromCheckout: (back: CosmeticReturn) => void
@@ -61,12 +61,12 @@ const EMPTY = {
 
 function selectionFor({offer}: CosmeticOrder, {productId, itemId}: CosmeticVisit) {
     const piece = itemId && canonicalFrameId(itemId)
-    const matches = offer.productId === productId && offer.items.some(item => canonicalFrameId(item.itemId) === piece)
+    const matches = offer.productId === productId && expectedGrants(offer).some(item => item.itemId === piece)
     return {selectedProductId: offer.productId, selectedItemId: matches ? piece : undefined}
 }
 
 function delivered(order: CosmeticOrder, owned: CosmeticCollection["owned"]) {
-    return order.offer.items.every(piece => owned.some(item => item.itemId === canonicalFrameId(piece.itemId)))
+    return expectedGrants(order.offer).every(piece => owned.some(item => item.itemId === piece.itemId && item.slot === piece.slot))
 }
 
 export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
@@ -376,21 +376,25 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             }
         },
         equip: async (slot, itemId) => {
-            if (get().busy) return
-            if (!session) return set({error: "not-yours"})
+            if (get().busy) return false
+            if (!session) {
+                set({error: "not-yours"})
+                return false
+            }
             slot = equipSlot(slot)
             if (itemId) itemId = canonicalFrameId(itemId)
             const {signal} = session
             set({busy: "equip", error: undefined})
             try {
                 await backend.equipCosmetic(slot, itemId, signal)
-                if (signal.aborted) return
+                if (signal.aborted) return false
                 collectionRead++
                 set(({worn}) => ({worn: wearing(worn, slot, itemId)}))
                 publish()
+                return true
             } catch (e) {
-                if (signal.aborted) return
-                set({error: cosmeticFailure(e)})
+                if (!signal.aborted) set({error: cosmeticFailure(e)})
+                return false
             } finally {
                 if (!signal.aborted) {
                     set({busy: undefined})
@@ -420,6 +424,8 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
                 first = false
                 set({
                     order, checking: outstanding(order), orderError: undefined,
+                    // This receipt can predate a repurchase. Only a fresh inventory can tell which pieces remain.
+                    ...(changed && order.state === "reversed" ? {collection: "loading" as const} : {}),
                     ...(select ? selectionFor(order, hint) : {}),
                 })
                 reconcileReturn(order)

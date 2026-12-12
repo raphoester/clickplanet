@@ -3,6 +3,7 @@ import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {emotePacks} from "../../chat/emotes.ts"
+import {reportShopTo} from "../../shop/journey.ts"
 import {renderArt} from "../renderArt.tsx"
 import {DisplayCase} from "./DisplayCase.tsx"
 
@@ -11,6 +12,7 @@ const props = {player, renderArt, label: "Preview", celebrate: false, children: 
 
 afterEach(() => {
     cleanup()
+    reportShopTo(undefined)
     vi.unstubAllGlobals()
 })
 
@@ -43,7 +45,31 @@ describe("the display case", () => {
         expect(disconnect).toHaveBeenCalled()
     })
 
-    it.each(["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.demo"])(
+    it("replays only the effect while keeping focus and a single visible preview report", async () => {
+        const events: string[] = []
+        reportShopTo(async report => { events.push(report.event) })
+        vi.stubGlobal("IntersectionObserver", class {
+            constructor(private notify: (entries: object[]) => void) {}
+            observe() { this.notify([{isIntersecting: true, intersectionRatio: 1}]) }
+            disconnect() {}
+        })
+        const user = userEvent.setup()
+        render(<DisplayCase {...props} productId="pack.pl" itemId="effect.pl" label="Polish eagle"/>)
+        const preview = screen.getByRole("img", {name: "Polish eagle"})
+        const replay = screen.getByRole("button", {name: "Replay"})
+        replay.focus()
+        for (const key of ["{Enter}", " "]) {
+            const artwork = preview.firstElementChild
+            expect(artwork).toBeTruthy()
+            await user.keyboard(key)
+            expect(screen.getByRole("img")).toBe(preview)
+            expect(preview.firstElementChild).not.toBe(artwork)
+            expect(document.activeElement).toBe(replay)
+        }
+        expect(events.sort()).toEqual(["impression", "preview"])
+    })
+
+    it.each(["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.pw", "frame.demo"])(
         "renders the same %s design on the profile and map", async itemId => {
             const draw = vi.fn(renderArt)
             render(<DisplayCase {...props} itemId={itemId} renderArt={draw} mapBackdrop={<span>Globe</span>}/>)

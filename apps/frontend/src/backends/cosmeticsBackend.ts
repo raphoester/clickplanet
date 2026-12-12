@@ -19,12 +19,14 @@ const SLOTS: Record<SlotPb, CosmeticSlot | undefined> = {
     [SlotPb.FRAME]: "frame",
     [SlotPb.EMOTE_PACK]: "emotes",
     [SlotPb.BADGE]: "badge",
+    [SlotPb.EFFECT]: "effect",
 }
 
 const WIRE_SLOT = {
     frame: SlotPb.FRAME,
     emotes: SlotPb.EMOTE_PACK,
     badge: SlotPb.BADGE,
+    effect: SlotPb.EFFECT,
 }
 
 const STATES: Record<StatePb, CosmeticOrderState | undefined> = {
