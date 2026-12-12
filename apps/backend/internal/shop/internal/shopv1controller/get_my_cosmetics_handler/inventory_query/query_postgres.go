@@ -17,8 +17,14 @@ type PostgresQuery struct{ DB cppg.Conn }
 
 func (q PostgresQuery) Mine(ctx context.Context, buyer orders.AccountID) (*shopv1.GetMyCosmeticsResponse, error) {
 	rows, err := q.DB.On(ctx).QueryContext(ctx, `SELECT `+cosmeticmessage.Columns+`,
-  ARRAY(SELECT item_id FROM cosmetic_items i WHERE i.order_id=o.id AND i.worn)
-  FROM cosmetic_orders o WHERE o.account_id=$1 AND o.state IN ('paid','pending','processing')
+  CASE WHEN o.state='paid' THEN COALESCE(
+    jsonb_agg(jsonb_build_object('item_id',i.item_id,'slot',i.slot) ORDER BY i.item_id)
+      FILTER (WHERE i.item_id IS NOT NULL), '[]')
+    ELSE o.items END,
+  array_agg(i.item_id) FILTER (WHERE i.worn)
+  FROM cosmetic_orders o LEFT JOIN cosmetic_items i ON i.order_id=o.id AND o.state='paid'
+  WHERE o.account_id=$1 AND o.state IN ('paid','pending','processing')
+  GROUP BY o.id
   ORDER BY o.agreed_at,o.id`, buyer.String())
 	if err != nil {
 		return nil, fmt.Errorf("read inventory: %w", err)

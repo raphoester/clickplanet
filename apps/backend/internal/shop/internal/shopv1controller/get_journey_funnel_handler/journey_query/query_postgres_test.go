@@ -231,7 +231,7 @@ func TestCheckoutOutcomesAreIndependentOfChargeDateAndBrowserReports(t *testing.
 		ID:       cosmetics.OrderID(uuid.NewString()), Buyer: buyer, AgreedAt: at,
 		Offer: cosmetics.Offer{
 			ProductID: "nameplate.aurora", PriceID: "price_plate", Amount: 299, Currency: "eur",
-			Items: []cosmetics.Item{{ItemID: "aurora", Slot: cosmetics.Nameplate}},
+			Items: []cosmetics.Item{{ItemID: "aurora", Slot: cosmetics.Frame}},
 		},
 	})
 	require.NoError(t, err)

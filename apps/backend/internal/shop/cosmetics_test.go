@@ -90,8 +90,8 @@ func collectionInMode(t *testing.T, live bool) collection {
 	buyer, err := orders.ParseAccountID(founder)
 	require.NoError(t, err)
 	catalog, err := cosmetics.NewCatalog([]cosmetics.Offer{
-		{ProductID: "pack.pl", PriceID: "price_testPack", Amount: 499, Currency: "eur", Country: "pl", Items: []cosmetics.Item{
-			{Slot: cosmetics.Nameplate, ItemID: "nameplate.pl"}, {Slot: cosmetics.Frame, ItemID: "frame.pl"}, {Slot: cosmetics.EmotePack, ItemID: "emotes.pl"},
+		{ProductID: "pack.pl", PriceID: "price_testPack", Amount: 400, Currency: "eur", Country: "pl", Items: []cosmetics.Item{
+			{Slot: cosmetics.Frame, ItemID: "frame.pl"}, {Slot: cosmetics.EmotePack, ItemID: "emotes.pl"},
 		}},
 		{ProductID: "frame.pl", PriceID: "price_testFrame", Amount: 299, Currency: "eur", Items: []cosmetics.Item{{Slot: cosmetics.Frame, ItemID: "frame.pl"}}},
 		{ProductID: "frame.orbit", PriceID: "price_testOrbit", Amount: 299, Currency: "eur", Items: []cosmetics.Item{{Slot: cosmetics.Frame, ItemID: "frame.orbit"}}},
@@ -101,7 +101,7 @@ func collectionInMode(t *testing.T, live bool) collection {
 	store := postgres_cosmetics.New(db).InMode(live)
 	return collection{
 		db: db, clock: clock, pages: pages, store: store, sales: cosmetics.New(clock, catalog, store, pages),
-		checkout:  cosmetics.Checkout{Buyer: buyer, Product: "pack.pl", StartsNow: true, Source: "test", LiveMode: live, Amount: 499, Currency: "eur"},
+		checkout:  cosmetics.Checkout{Buyer: buyer, Product: "pack.pl", StartsNow: true, Source: "test", LiveMode: live, Amount: 400, Currency: "eur"},
 		inventory: inventory_query.PostgresQuery{DB: db}, public: worn_query.PostgresQuery{DB: db},
 	}
 }
@@ -261,7 +261,7 @@ func TestCosmeticRetryAfterLosingTheBoundPageFindsTheOriginalPayment(t *testing.
 	require.NoError(t, err)
 	assert.Equal(t, cosmetics.Page{Order: o.ID}, page)
 	assert.Len(t, c.pages.opened, 1)
-	assert.Len(t, c.mine(t).GetOwned(), 3)
+	assert.Len(t, c.mine(t).GetOwned(), 2)
 	assert.True(t, c.order(t, o.ID).PaidAt.Equal(c.pages.result.PaidAt))
 }
 
@@ -373,7 +373,7 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	c.pages.result = cosmetics.Result{State: cosmetics.Paid, LiveMode: stripe.Bool(false), Intent: "pi_pack", PaidAt: c.clock.Now()}
 	send("evt_paid", stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded, session)
 	assert.Equal(t, cosmetics.Paid, c.order(t, o.ID).State)
-	assert.Len(t, c.mine(t).GetOwned(), 3)
+	assert.Len(t, c.mine(t).GetOwned(), 2)
 	assert.Empty(t, c.mine(t).GetPendingOrders())
 	assert.Empty(t, c.worn(t))
 	direct := c.checkout
@@ -473,7 +473,7 @@ func TestCosmeticRefundWaitsForProofOfPaymentAndRecoveryKeepsItsMonth(t *testing
 	var reversedAt time.Time
 	require.NoError(t, c.db.On(ctx).QueryRowContext(ctx, `SELECT reversed_at FROM cosmetic_orders WHERE id=$1`, o.ID).Scan(&reversedAt))
 	assert.True(t, refunded.Equal(reversedAt))
-	assert.Len(t, c.mine(t).GetOwned(), 3)
+	assert.Len(t, c.mine(t).GetOwned(), 2)
 	assert.Len(t, c.worn(t), 1)
 	november, december := c.report(t, nov), c.report(t, dec)
 	require.Len(t, november.GetCurrencies(), 1)
@@ -481,9 +481,9 @@ func TestCosmeticRefundWaitsForProofOfPaymentAndRecoveryKeepsItsMonth(t *testing
 	assert.EqualValues(t, 1, november.GetPayers())
 	assert.Zero(t, november.GetRepeatBuyers())
 	assert.EqualValues(t, 1, november.GetCurrencies()[0].GetCosmeticOrders())
-	assert.EqualValues(t, 499, november.GetCurrencies()[0].GetCosmeticGross())
+	assert.EqualValues(t, 400, november.GetCurrencies()[0].GetCosmeticGross())
 	assert.EqualValues(t, 1, november.GetCurrencies()[0].GetReversals())
-	assert.EqualValues(t, 499, november.GetCurrencies()[0].GetReversedAmount())
+	assert.EqualValues(t, 400, november.GetCurrencies()[0].GetReversedAmount())
 	assert.EqualValues(t, 1, december.GetRepeatBuyers())
 	assert.EqualValues(t, 1, december.GetCurrencies()[0].GetCharges())
 	assert.Zero(t, december.GetCurrencies()[0].GetReversals())
@@ -605,7 +605,7 @@ func TestCosmeticAsyncFailureReleasesTheBundleAndRecoveryFindsAMissedPayment(t *
 	c.clock.Advance(3 * time.Minute)
 	require.NoError(t, c.off().Recover(t.Context()))
 	assert.Equal(t, cosmetics.Paid, c.order(t, retry.ID).State)
-	assert.Len(t, c.mine(t).GetOwned(), 3)
+	assert.Len(t, c.mine(t).GetOwned(), 2)
 }
 
 func TestCosmeticReadsAndWritesUseOnlyTheLinkedCaller(t *testing.T) {
@@ -634,7 +634,7 @@ func TestCosmeticReadsAndWritesUseOnlyTheLinkedCaller(t *testing.T) {
 	assert.Empty(t, mine.Msg.GetPendingOrders())
 	result, err := status.GetMyCosmeticOrder(buyer, orderReq)
 	require.NoError(t, err)
-	assert.Equal(t, uint32(499), result.Msg.GetOrder().GetOffer().GetAmount())
+	assert.Equal(t, uint32(400), result.Msg.GetOrder().GetOffer().GetAmount())
 	public := get_worn_cosmetics_handler.GetWornCosmeticsHandler{Query: c.public}
 	_, err = public.GetWornCosmetics(guest, connect.NewRequest(&shopv1.GetWornCosmeticsRequest{AccountIds: make([]string, 101)}))
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
@@ -661,7 +661,7 @@ func TestCosmeticAnOwnedItemBlocksTheWholeBundleAndSlotsAreIndependent(t *testin
 	purchase("pack.pl", "pi_bundle")
 	purchase("frame.orbit", "pi_orbit")
 	require.NoError(t, c.store.Equip(ctx, buyer, cosmetics.Frame, "frame.pl"))
-	require.NoError(t, c.store.Equip(ctx, buyer, cosmetics.Nameplate, "nameplate.pl"))
+	require.NoError(t, c.store.Equip(ctx, buyer, cosmetics.EmotePack, "emotes.pl"))
 	require.NoError(t, c.store.Equip(ctx, buyer, cosmetics.Frame, "frame.orbit"))
 	require.Len(t, c.mine(t).GetWorn(), 2)
 	require.NoError(t, c.sales.Reverse(ctx, "pi_bundle", c.clock.Now()))

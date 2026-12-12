@@ -25,20 +25,19 @@ func testOffers() []cosmetics.Offer {
 	return []cosmetics.Offer{
 		{
 			ProductID: "nameplate.aurora", PriceID: "price_testAurora", Amount: 299, Currency: "eur",
-			Items: []cosmetics.Item{{ItemID: "nameplate.aurora", Slot: cosmetics.Nameplate}},
+			Items: []cosmetics.Item{{ItemID: "nameplate.aurora", Slot: cosmetics.Frame}},
 		},
 		{
 			ProductID: "nameplate.solar", PriceID: "price_testSolar", Amount: 299, Currency: "eur",
-			Items: []cosmetics.Item{{ItemID: "nameplate.solar", Slot: cosmetics.Nameplate}},
+			Items: []cosmetics.Item{{ItemID: "nameplate.solar", Slot: cosmetics.Frame}},
 		},
 		{
 			ProductID: "nameplate.tidal", PriceID: "price_testTidal", Amount: 299, Currency: "eur",
-			Items: []cosmetics.Item{{ItemID: "nameplate.tidal", Slot: cosmetics.Nameplate}},
+			Items: []cosmetics.Item{{ItemID: "nameplate.tidal", Slot: cosmetics.Frame}},
 		},
 		{
-			ProductID: "pack.pl", PriceID: "price_testPoland", Amount: 499, Currency: "eur", Country: "pl",
+			ProductID: "pack.pl", PriceID: "price_testPoland", Amount: 400, Currency: "eur", Country: "pl",
 			Items: []cosmetics.Item{
-				{ItemID: "nameplate.pl", Slot: cosmetics.Nameplate},
 				{ItemID: "frame.pl", Slot: cosmetics.Frame},
 				{ItemID: "emotes.pl", Slot: cosmetics.EmotePack},
 			},
@@ -144,7 +143,11 @@ func TestCosmeticRPCMountLeavesOnlyOffersAndWornItemsPublic(t *testing.T) {
 	assert.Equal(t, "demo", listed.Msg.GetOffers()[6].GetSeason())
 	assert.Equal(t, "pl", listed.Msg.GetOffers()[3].GetCountry())
 	assert.True(t, listed.Msg.GetOffers()[3].GetLiveMode())
-	assert.Equal(t, shopv1.CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK, listed.Msg.GetOffers()[3].GetItems()[2].GetSlot())
+	for _, offer := range listed.Msg.GetOffers()[:4] {
+		assert.Equal(t, shopv1.CosmeticSlot_COSMETIC_SLOT_FRAME, offer.GetItems()[0].GetSlot())
+	}
+	require.Len(t, listed.Msg.GetOffers()[3].GetItems(), 2)
+	assert.Equal(t, shopv1.CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK, listed.Msg.GetOffers()[3].GetItems()[1].GetSlot())
 	clock.Advance(time.Hour)
 	listed, err = client.ListCosmetics(ctx, connect.NewRequest(&shopv1.ListCosmeticsRequest{}))
 	require.NoError(t, err)
@@ -178,7 +181,8 @@ func TestCosmeticOffersRejectInconsistentProductsAndAmbiguousItems(t *testing.T)
 		func(o []cosmetics.Offer) { o[1].Items = nil },
 		func(o []cosmetics.Offer) { o[1].Items = append(o[1].Items, o[1].Items...) },
 		func(o []cosmetics.Offer) { o[1].Items[0].Slot = "power" },
-		func(o []cosmetics.Offer) { o[1].Items[0].ItemID = o[5].Items[0].ItemID },
+		func(o []cosmetics.Offer) { o[1].Items[0].Slot = cosmetics.Nameplate },
+		func(o []cosmetics.Offer) { o[1].Items[0].ItemID = o[4].Items[0].ItemID },
 		func(o []cosmetics.Offer) { o[1].Amount = 0 },
 		func(o []cosmetics.Offer) { o[1].Currency = "EUR" },
 		func(o []cosmetics.Offer) { o[1].EndsAt = time.Now(); o[1].StartsAt = o[1].EndsAt },

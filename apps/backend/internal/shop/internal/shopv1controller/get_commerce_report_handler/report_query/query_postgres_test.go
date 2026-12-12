@@ -96,7 +96,7 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 			ID:       cosmetics.OrderID(uuid.NewString()), Buyer: orders.AccountID{15: account}, AgreedAt: at,
 			Offer: cosmetics.Offer{
 				ProductID: "aurora", PriceID: "price_plate", Amount: 299, Currency: "eur",
-				Items: []cosmetics.Item{{ItemID: "aurora", Slot: cosmetics.Nameplate}},
+				Items: []cosmetics.Item{{ItemID: "aurora", Slot: cosmetics.Frame}},
 			},
 		})
 		require.NoError(t, err)

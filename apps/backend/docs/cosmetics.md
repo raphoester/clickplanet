@@ -26,14 +26,32 @@ Use a fresh database for the other environment. The down migration refuses to di
 Keep the migration and a compatible server when rolling back a catalog change.
 
 Each offer has a stable `productID`, one Stripe `priceID`, tax-inclusive `amount` in minor units, lowercase
-`currency` and nonempty `items`. Each item names its stable `itemID` and `slot` (`nameplate`, `frame`,
-`emote_pack` or `badge`). Bundles can share items with other offers. Never reuse an item ID for another design
-or change its slot. Country and season identify the theme. Optional `startsAt` and `endsAt` bound the time to
-start checkout, including the start and excluding the end, by the server's clock. An existing payment can
-finish after the sale ends.
+`currency` and nonempty `items`. Each item names its stable `itemID` and `slot` (`frame`, `emote_pack` or
+`badge`). Bundles can share items with other offers. Never reuse an item ID for another design. A slot change
+requires migrating ownership and reservations. Country and season identify the theme. Optional `startsAt`
+and `endsAt` bound the time to start checkout, including the start and excluding the end, by the server's clock.
+An existing payment can finish after the sale ends.
 
 Collection, order and appearance RPCs are always mounted. Only a signed-in buyer can read their
 collection and order, or change a slot. The public batch returns only worn items for at most 100 accounts.
+
+## One frame on the map and profile
+
+The `frame` slot controls both surfaces. The standalone frames keep their product and item IDs
+(`nameplate.solar`, `nameplate.aurora`, `nameplate.tidal` and `frame.orbit`) at €2.99 each. Poland
+(`pack.pl`, €4.00) grants `frame.pl` and `emotes.pl`. Rivals (`emotes.rivals`, €1.99) stays independent.
+Older clients can set and clear the frame through the `nameplate` slot. Their `nameplate.pl` selects `frame.pl`.
+
+The collection reads paid grants from `cosmetic_items`. Order status and pending orders always show the
+original checkout snapshot, including the former slots and price. The migration converts unpaid reservations
+so a delayed payment grants the current items. It keeps a worn frame in a conflict. A worn plate alone
+becomes the frame. Only a Poland plate paired with `frame.pl` on the same order is folded into that item.
+The existing reservation still blocks a new checkout until the old payment settles or safely expires.
+
+Stop the old writer before migrating. Deploy the matching client and catalog with a verified €4.00 Stripe
+price for Poland. Retain the old price on existing orders for recovery. To pause, keep the migration and
+disable sales. The down migration restores the original slots of surviving grants and reservations from
+their orders. It cannot recover a second worn choice or make new purchases compatible with an old client.
 
 ## What makes a purchase unique
 
