@@ -41,27 +41,47 @@ func (s *Store) Change(
 			return fmt.Errorf("failed to lock the allegiance: %w", err)
 		}
 
-		before, err := keptOf(ctx, tx, account)
-		if err != nil {
-			return err
-		}
+		return changeLocked(ctx, tx, account, change)
+	})
+}
 
-		after, err := change(before.Restore())
-		if err != nil {
-			return err
+// A normal pledge can be checking standing under the account lock. A move already holds
+// the map, so it must never wait for that pledge.
+func (s *Store) TryChange(ctx context.Context, account allegiances.Account, change func(allegiances.Allegiance) (allegiances.Allegiance, error)) error {
+	return s.db.InTx(ctx, func(ctx context.Context) error {
+		tx := s.db.On(ctx)
+		var locked bool
+		if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1, hashtext($2))`, allegianceLock, string(account)).Scan(&locked); err != nil {
+			return fmt.Errorf("failed to try the allegiance lock: %w", err)
 		}
+		if !locked {
+			return allegiances.ErrLocked
+		}
+		return changeLocked(ctx, tx, account, change)
+	})
+}
 
-		if kept := after.TakeSnapshot(); kept != before {
-			changedAt := sql.NullTime{Time: kept.ChangedAt.UTC(), Valid: !kept.ChangedAt.IsZero()}
-			if _, err := tx.ExecContext(ctx, `
+func changeLocked(ctx context.Context, tx cppg.Querier, account allegiances.Account, change func(allegiances.Allegiance) (allegiances.Allegiance, error)) error {
+	before, err := keptOf(ctx, tx, account)
+	if err != nil {
+		return err
+	}
+
+	after, err := change(before.Restore())
+	if err != nil {
+		return err
+	}
+
+	if kept := after.TakeSnapshot(); kept != before {
+		changedAt := sql.NullTime{Time: kept.ChangedAt.UTC(), Valid: !kept.ChangedAt.IsZero()}
+		if _, err := tx.ExecContext(ctx, `
 				INSERT INTO allegiances (account, flag, changed_at) VALUES ($1, $2, $3)
 				ON CONFLICT (account) DO UPDATE SET flag = EXCLUDED.flag, changed_at = EXCLUDED.changed_at
 			`, string(account), kept.Flag, changedAt); err != nil {
-				return fmt.Errorf("failed to write the allegiance: %w", err)
-			}
+			return fmt.Errorf("failed to write the allegiance: %w", err)
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 func keptOf(ctx context.Context, db cppg.Querier, account allegiances.Account) (allegiances.Snapshot, error) {

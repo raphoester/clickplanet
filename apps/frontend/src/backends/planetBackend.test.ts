@@ -1,3 +1,4 @@
+import {GetMoveOfferResponse, MoveTilesResponse} from "../gen/grpc/gamemaster/v1/gamemaster_pb.ts"
 import {describe, expect, it, vi} from "vitest"
 import {
     asBonusError,
@@ -18,8 +19,7 @@ import {
     mineLaidOf,
     rallyCalledOf,
     allegianceOfMessage,
-    asClickError,
-    moveOfferDetailOf,
+    moveStatusOf,
 } from "./planetBackend.ts"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {BoardChanges, CACHED_MS} from "./boards.ts"
@@ -84,14 +84,12 @@ import {
     TrapRefusal,
     TrapSprung as TrapSprungMessage,
     MinesExploded as MinesExplodedMessage,
-    GetMoveOfferResponse,
-    MoveOffer as MoveOfferMessage,
+    MoveStatus as MoveStatusMessage,
+    MoveState,
     MoveOfferChanged,
-    MoveTilesResponse,
-    KeepTilesResponse,
     ArenaFinished,
 } from "../gen/grpc/planet/v1/planet_pb.ts"
-import {AllegianceLockedError, MoveOfferWaitsError, BankFullError, BannedError, BombRefusedError, BonusLostError, FrozenError, MineRefusedError, TrapRefusedError, Minefield, Trapline, TrapSprung, OutOfReachError, RallyRefusedError, ShieldRefusedError, RateLimitedError, VirusRefusedError, VPNBlockedError} from "./backend.ts"
+import {AllegianceLockedError, BankFullError, BannedError, BombRefusedError, BonusLostError, FrozenError, MineRefusedError, TrapRefusedError, Minefield, Trapline, TrapSprung, OutOfReachError, RallyRefusedError, ShieldRefusedError, RateLimitedError, VirusRefusedError, VPNBlockedError} from "./backend.ts"
 import {GetGrantRulesResponse} from "../gen/grpc/bonuses/v1/bonuses_pb.ts"
 import {NoSession, SESSION_HEADER, type SessionProvider, SessionUnavailableError} from "./session.ts"
 import type {ClickBudget} from "./clickBudget.ts"
@@ -100,7 +98,7 @@ import {ALL_OFF} from "../domain/bonus.ts"
 import type {Rally} from "../domain/rallies.ts"
 import type {Allegiance} from "../domain/allegiance.ts"
 import {tileRanges} from "../domain/mapTiles.ts"
-import type {Counts, MapVersion, MoveOffer} from "./backend.ts"
+import type {Counts, MapVersion, MoveStatus} from "./backend.ts"
 
 const NO_VERSION = {epoch: 0, seq: 0}
 
@@ -281,7 +279,6 @@ function bonusReads() {
         getMines: vi.fn().mockResolvedValue(new GetMinesResponse()),
         getTraps: vi.fn().mockResolvedValue(new GetTrapsResponse()),
         getRallies: vi.fn().mockResolvedValue(new GetRalliesResponse()),
-        getMoveOffer: vi.fn().mockResolvedValue(new GetMoveOfferResponse()),
     }
 }
 
@@ -3090,228 +3087,68 @@ describe("PlanetBackend move offer", () => {
     const clientWith = (fields: Record<string, unknown>) =>
         ({click: vi.fn(), getMap: vi.fn(), getBudget: noBudget(), ...bonusReads(), mapDensity: vi.fn(), listenForEvents: noEvents(), ...fields}) as never
 
-    const offered = (countryId: string, tiles: number) => new GetMoveOfferResponse({offer: new MoveOfferMessage({countryId, tiles})})
+    const available = new GetMoveOfferResponse({status: {
+        state: MoveState.AVAILABLE, seasonId: "s1", tiles: 42, allHeldFor: "fr",
+        closesAtUnixMs: 111n, roundEndsAtUnixMs: 222n, offer: {countryId: "de", tiles: 42},
+    }})
+    const used = new GetMoveOfferResponse({status: {state: MoveState.USED, seasonId: "s1"}})
 
-    const waiting = (countryId: string) => new ConnectError("a move offer waits", Code.FailedPrecondition, undefined,
-        [new MoveOfferMessage({countryId})])
-
-    const changed = (offer?: MoveOfferMessage) => new PlanetEvent({event: {case: "moveOfferChanged", value: new MoveOfferChanged({offer})}})
-
-    const follow = (backend: PlanetBackend) => {
-        const seen: (MoveOffer | undefined)[] = []
-        backend.listenForMoveOffer((offer) => seen.push(offer))
-        return seen
-    }
-
-    it("reads the offer as the stream opens, with the identity held", async () => {
-        const getMoveOffer = vi.fn().mockResolvedValue(offered("bavaria", 1240))
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            await new Promise(() => {})
+    it("reads the personal decision and timings, leaving missing answers unknown", () => {
+        expect(moveStatusOf(available.status)).toMatchObject({
+            state: "available", seasonId: "s1", tiles: 42, closesAt: 111, roundEndsAt: 222, allHeldFor: "fr",
         })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 1240}))
-        expect((getMoveOffer.mock.calls[0][1] as {headers: Headers}).headers.get(SESSION_HEADER)).toBe("identity-1")
-        backend.close()
+        expect(moveStatusOf(used.status)?.state).toBe("used")
+        expect(moveStatusOf(new MoveStatusMessage({state: MoveState.PAUSED, changeableAtUnixMs: 123n})))
+            .toMatchObject({state: "paused", changeableAt: 123})
+        expect(moveStatusOf(new MoveStatusMessage({state: MoveState.EMPTY}))?.state).toBe("empty")
+        expect(moveStatusOf(new MoveStatusMessage())).toBeUndefined()
+        expect(moveStatusOf(undefined)).toBeUndefined()
     })
 
-    it("reads no offer for a page with no account", async () => {
-        const getMoveOffer = vi.fn().mockResolvedValue(offered("bavaria", 3))
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            await new Promise(() => {})
-        })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, listenForEvents}), 60_000)
-        const seen = follow(backend)
-        await new Promise(resolve => setTimeout(resolve, 10))
-
-        expect(getMoveOffer).not.toHaveBeenCalled()
-        expect(seen).toEqual([undefined])
-        backend.close()
-    })
-
-    it("shows the offer the stream tells, and drops it once the stream says it was answered", async () => {
-        let answer = () => {}
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            yield changed(new MoveOfferMessage({countryId: "bavaria", tiles: 12}))
-            await new Promise<void>(resolve => answer = resolve)
-            yield changed()
-            await new Promise(() => {})
-        })
-        const backend = new PlanetBackend(clientWith({listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 12}))
-
-        answer()
-
-        await vi.waitFor(() => expect(seen.at(-1)).toBeUndefined())
-        backend.close()
-    })
-
-    it("keeps the stream's answer over a read sent before it", async () => {
+    it("reads again on a prompt change and ignores an earlier reply", async () => {
         let land: (res: GetMoveOfferResponse) => void = () => {}
-        const getMoveOffer = vi.fn(() => new Promise<GetMoveOfferResponse>(resolve => land = resolve))
+        const getMoveOffer = vi.fn().mockImplementationOnce(() => new Promise<GetMoveOfferResponse>(resolve => land = resolve))
+            .mockResolvedValue(used)
         const listenForEvents = vi.fn(async function* () {
             yield heartbeatAt(1)
-            await new Promise(resolve => setTimeout(resolve, 5))
-            yield changed()
+            yield new PlanetEvent({event: {case: "moveOfferChanged", value: new MoveOfferChanged()}})
             await new Promise(() => {})
         })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-        await vi.waitFor(() => expect(seen).toHaveLength(2))
-
-        land(offered("bavaria", 12))
-        await new Promise(resolve => setTimeout(resolve, 0))
-
-        expect(seen.at(-1)).toBeUndefined()
+        const backend = new PlanetBackend(clientWith({listenForEvents}), 60_000, fixedSession("guest"), undefined, undefined,
+            {getMoveOffer, moveTiles: vi.fn()})
+        const seen: (MoveStatus | undefined)[] = []
+        backend.listenForMoveStatus(status => seen.push(status))
+        await vi.waitFor(() => expect(seen.at(-1)?.state).toBe("used"))
+        land(available)
+        await Promise.resolve()
+        expect(seen.at(-1)?.state).toBe("used")
+        expect(getMoveOffer.mock.calls[0][1].headers.get(SESSION_HEADER)).toBe("guest")
         backend.close()
     })
 
-    it("reads the offer again when the rules change: a lock that lifts starts it", async () => {
-        const getMoveOffer = vi.fn().mockResolvedValueOnce(new GetMoveOfferResponse()).mockResolvedValue(offered("bavaria", 7))
-        let changeRules = () => {}
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            await new Promise<void>(resolve => changeRules = resolve)
-            yield new PlanetEvent({event: {case: "rulesChanged", value: new RulesChanged()}})
-            await new Promise(() => {})
-        })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-        await vi.waitFor(() => expect(getMoveOffer).toHaveBeenCalledOnce())
-
-        changeRules()
-
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 7}))
+    it("moves without a paid prompt and rechecks even on a refusal", async () => {
+        const getMoveOffer = vi.fn().mockResolvedValueOnce(available).mockResolvedValue(used)
+        const moveTiles = vi.fn().mockRejectedValue(new ConnectError("paused", Code.FailedPrecondition))
+        const backend = new PlanetBackend(clientWith({}), 60_000, fixedSession("guest"), undefined, undefined, {getMoveOffer, moveTiles})
+        await backend.getMoveStatus()
+        await expect(backend.moveTiles("es", "s1")).rejects.toBeInstanceOf(ConnectError)
+        expect(moveTiles).toHaveBeenCalledTimes(1)
+        expect(moveTiles).toHaveBeenCalledWith({countryId: "es", seasonId: "s1"}, expect.anything())
+        expect(moveTiles.mock.calls[0][1].headers.get(SESSION_HEADER)).toBe("guest")
+        expect(getMoveOffer).toHaveBeenCalledTimes(2)
         backend.close()
     })
 
-    it("refuses a click while an offer waits as MoveOfferWaitsError, and reads the offer it missed", async () => {
-        const getMoveOffer = vi.fn().mockResolvedValueOnce(new GetMoveOfferResponse()).mockResolvedValue(offered("bavaria", 40))
-        const click = vi.fn().mockRejectedValue(waiting("bavaria"))
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            await new Promise(() => {})
-        })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, click, listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-        await vi.waitFor(() => expect(getMoveOffer).toHaveBeenCalledOnce())
-
-        const refused = await backend.clickTile(7, "fr").catch((e: unknown) => e)
-
-        expect(refused).toBeInstanceOf(MoveOfferWaitsError)
-        expect((refused as MoveOfferWaitsError).countryId).toBe("bavaria")
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 40}))
+    it("requires a held identity to read and drops an outdated season before sending", async () => {
+        const moves = {getMoveOffer: vi.fn().mockResolvedValue(available), moveTiles: vi.fn().mockResolvedValue(new MoveTilesResponse())}
+        const anonymous = new PlanetBackend(clientWith({}), 60_000, undefined, undefined, undefined, moves)
+        expect(await anonymous.getMoveStatus()).toBeUndefined()
+        expect(moves.getMoveOffer).not.toHaveBeenCalled()
+        anonymous.close()
+        const backend = new PlanetBackend(clientWith({}), 60_000, fixedSession("guest"), undefined, undefined, moves)
+        await backend.getMoveStatus()
+        await expect(backend.moveTiles("es", "s0")).rejects.toThrow()
+        expect(moves.moveTiles).not.toHaveBeenCalled()
         backend.close()
-    })
-
-    it("reads the offer a refused bomb, shield, virus, mine, trap or rally names", async () => {
-        const refusal = () => vi.fn().mockRejectedValue(waiting("bavaria"))
-        const getMoveOffer = vi.fn().mockResolvedValue(new GetMoveOfferResponse())
-        const fields = {getMoveOffer, dropBomb: refusal(), placeShield: refusal(), useVirus: refusal(), layMine: refusal(), layTrap: refusal(), callRally: refusal()}
-        const backend = new PlanetBackend(clientWith(fields), 60_000, fixedSession("identity-1"))
-        const point = {x: 0, y: 0, z: 1}
-
-        for (const play of [
-            () => backend.dropBomb(point, "fr"), () => backend.placeShield(7, "fr"), () => backend.useVirus(7, "fr"),
-            () => backend.layMine(7, "fr"), () => backend.layTrap(7, "fr"), () => backend.callRally(point, "fr"),
-        ]) {
-            const asked = getMoveOffer.mock.calls.length
-            await expect(play()).rejects.toBeInstanceOf(MoveOfferWaitsError)
-            await vi.waitFor(() => expect(getMoveOffer.mock.calls.length).toBe(asked + 1))
-        }
-        backend.close()
-    })
-
-    it("moves the tiles, drops the offer, and reads the flag held now", async () => {
-        const getMoveOffer = vi.fn().mockResolvedValue(offered("bavaria", 40))
-        const moveTiles = vi.fn().mockResolvedValue(new MoveTilesResponse({tiles: 40}))
-        const getAllegiance = vi.fn().mockResolvedValue(new GetAllegianceResponse({allegiance: new AllegianceMessage({countryId: "fr"})}))
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            await new Promise(() => {})
-        })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, moveTiles, getAllegiance, listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-        const flags: (Allegiance | undefined)[] = []
-        backend.listenForAllegiance((allegiance) => flags.push(allegiance))
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 40}))
-        getAllegiance.mockResolvedValue(new GetAllegianceResponse({allegiance: new AllegianceMessage({countryId: "bavaria"})}))
-
-        await backend.moveTiles("bavaria")
-
-        expect(moveTiles).toHaveBeenCalledWith({countryId: "bavaria"}, expect.anything())
-        expect((moveTiles.mock.calls[0][1] as {headers: Headers}).headers.get(SESSION_HEADER)).toBe("identity-1")
-        expect(seen.at(-1)).toBeUndefined()
-        expect(flags.at(-1)).toEqual({countryId: "bavaria"})
-        backend.close()
-    })
-
-    it("keeps the tiles, drops the offer, and reads the flag's wait again", async () => {
-        const keepTiles = vi.fn().mockResolvedValue(new KeepTilesResponse())
-        const getAllegiance = vi.fn().mockResolvedValue(new GetAllegianceResponse({allegiance: new AllegianceMessage({countryId: "fr", changeableAtUnixMs: 99n})}))
-        const backend = new PlanetBackend(clientWith({keepTiles, getAllegiance}), 60_000, fixedSession("identity-1"))
-        const flags: (Allegiance | undefined)[] = []
-        backend.listenForAllegiance((allegiance) => flags.push(allegiance))
-        await vi.waitFor(() => expect(flags.at(-1)).toEqual({countryId: "fr", changeableAt: 99}))
-        getAllegiance.mockResolvedValue(new GetAllegianceResponse({allegiance: new AllegianceMessage({countryId: "fr"})}))
-
-        await backend.keepTiles("bavaria")
-
-        expect(keepTiles).toHaveBeenCalledWith({countryId: "bavaria"}, expect.anything())
-        expect(flags.at(-1)).toEqual({countryId: "fr"})
-        backend.close()
-    })
-
-    it("drops an offer answered elsewhere, and throws nothing", async () => {
-        const getMoveOffer = vi.fn().mockResolvedValue(offered("bavaria", 40))
-        const moveTiles = vi.fn().mockRejectedValue(new ConnectError("no offer", Code.FailedPrecondition))
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            await new Promise(() => {})
-        })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, moveTiles, listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 40}))
-
-        await backend.moveTiles("bavaria")
-
-        expect(seen.at(-1)).toBeUndefined()
-        backend.close()
-    })
-
-    it("keeps the offer when the answer failed for another reason", async () => {
-        const getMoveOffer = vi.fn().mockResolvedValue(offered("bavaria", 40))
-        const keepTiles = vi.fn().mockRejectedValue(new ConnectError("broken", Code.Internal))
-        const listenForEvents = vi.fn(async function* () {
-            yield heartbeatAt(1)
-            await new Promise(() => {})
-        })
-        const backend = new PlanetBackend(clientWith({getMoveOffer, keepTiles, listenForEvents}), 60_000, fixedSession("identity-1"))
-        const seen = follow(backend)
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 40}))
-
-        await expect(backend.keepTiles("bavaria")).rejects.toBeInstanceOf(ConnectError)
-
-        expect(seen.at(-1)).toEqual({countryId: "bavaria", tiles: 40})
-        backend.close()
-    })
-})
-
-describe("moveOfferDetailOf", () => {
-    it("reads the flag of the offer a refusal carries", () => {
-        const refused = new ConnectError("waits", Code.FailedPrecondition, undefined, [new MoveOfferMessage({countryId: "bavaria"})])
-
-        expect(moveOfferDetailOf(refused)).toEqual({countryId: "bavaria", tiles: 0})
-        expect(asClickError(refused)).toBeInstanceOf(MoveOfferWaitsError)
-    })
-
-    it("reads nothing from another refusal", () => {
-        expect(moveOfferDetailOf(new ConnectError("frozen", Code.FailedPrecondition, undefined, [new FrozenRefusal()]))).toBeUndefined()
-        expect(moveOfferDetailOf(new Error("down"))).toBeUndefined()
     })
 })

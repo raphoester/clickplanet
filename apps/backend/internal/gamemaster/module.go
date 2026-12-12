@@ -49,6 +49,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/listen_for_events_handler/inprocess_turn_feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/listen_for_events_handler/inprocess_turn_feed/log_turn_reader"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/moves_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments/outbox_moment_events"
@@ -246,6 +247,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	public := gamemasterv1controller.GamemasterService{
+		MovesHandler:           moves_handler.New(planner, planet, clock),
 		GetTurnHandler:         get_turn_handler.New(turns),
 		ListenForEventsHandler: listen_for_events_handler.New(turnFeed, props.Server.StreamHeartbeat),
 		GetSeasonTotalsHandler: get_season_totals_handler.New(season_totals_query.NewPostgresQuery(db, seasons, planet, clock)),
@@ -254,7 +256,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return gamemasterv1controller.NewGamemasterServiceHandler(public, options...)
-	}, gamemasterv1controller.NewCacheInterceptor()); err != nil {
+	}, gamemasterv1controller.NewCacheInterceptor(), moves_handler.Sessions(props.Sessions, clock)); err != nil {
 		return fmt.Errorf("failed to mount gamemaster.v1.GamemasterService: %w", err)
 	}
 

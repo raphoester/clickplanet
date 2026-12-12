@@ -9,7 +9,9 @@ import (
 	"maps"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
@@ -138,20 +140,15 @@ func (s *Storage) Flush(ctx context.Context) error {
 	}
 
 	views := s.viewsLocked(from)
+	marks := s.marksLocked(head)
 	dirty := s.dirtyMarks
 	s.dirtyMarks = cpcolls.NewSet[ledger.Caller]()
-	forgotten := make(map[ledger.Caller]ledger.Span, dirty.Len())
-	dirty.ForEach(func(caller ledger.Caller) {
-		if read, ok := s.forgotten[caller]; ok {
-			forgotten[caller] = read
-		}
-	})
 	s.mu.Unlock()
 
 	err := s.persistence.Save(ctx, Changes{
 		From:    from,
 		Entries: storedOf(views),
-		Marks:   Marks{Head: head, Forgotten: forgotten},
+		Marks:   marks,
 	})
 
 	s.mu.Lock()
@@ -167,6 +164,17 @@ func (s *Storage) Flush(ctx context.Context) error {
 	return nil
 }
 
+func (s *Storage) marksLocked(head ledger.Position) Marks {
+	forgotten := make(map[ledger.Caller]ledger.Span, s.dirtyMarks.Len())
+	s.dirtyMarks.ForEach(func(caller ledger.Caller) {
+		if read, ok := s.forgotten[caller]; ok {
+			forgotten[caller] = read
+		}
+	})
+
+	return Marks{Head: head, Forgotten: forgotten}
+}
+
 func storedOf(views []view) iter.Seq[Stored] {
 	return func(yield func(Stored) bool) {
 		for _, v := range views {
@@ -180,4 +188,42 @@ func storedOf(views []view) iter.Seq[Stored] {
 			}
 		}
 	}
+}
+
+// AppendWith commits one event and its effects together. Include the unsaved tail in position order,
+// but expose neither the new event nor a new relay position until the transaction commits.
+func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, event ledger.Event, tx cpatomic.Transactioner, keep func(context.Context) error) error {
+	entry, err := event.Entry()
+	if err != nil {
+		return fmt.Errorf("failed to encode event: %w", err)
+	}
+	entry.Stage = on
+	s.flushMu.Lock()
+	defer s.flushMu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	head := s.headPositionLocked()
+	from := max(s.saved, head)
+	tail := storedOf(s.viewsLocked(from))
+	changes := Changes{From: from, Marks: s.marksLocked(head), Entries: func(yield func(Stored) bool) {
+		for stored := range tail {
+			if !yield(stored) {
+				return
+			}
+		}
+		yield(Stored{Position: s.next, Entry: entry})
+	}}
+	if err := tx.InTx(ctx, func(ctx context.Context) error {
+		if err := keep(ctx); err != nil {
+			return err
+		}
+		return s.persistence.Save(ctx, changes)
+	}); err != nil {
+		return fmt.Errorf("failed to commit event and its effects: %w", err)
+	}
+	s.appendLocked(entry)
+	s.dirtyMarks = cpcolls.NewSet[ledger.Caller]()
+	s.saved = s.next
+	s.savedHead = head
+	return nil
 }

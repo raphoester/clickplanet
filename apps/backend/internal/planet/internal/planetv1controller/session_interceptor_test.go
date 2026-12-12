@@ -222,8 +222,6 @@ func TestTheMoveOfferKnowsItsSignedInCaller(t *testing.T) {
 	interceptor := NewSessionReaderInterceptor(linkedVerifier{verifier}, nil)
 
 	for _, procedure := range []string{
-		planetv1connect.ClickServiceGetMoveOfferProcedure,
-		planetv1connect.ClickServiceMoveTilesProcedure,
 		planetv1connect.ClickServiceKeepTilesProcedure,
 	} {
 		var account string

@@ -2,6 +2,7 @@ package move_tiles_usecase_test
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -9,76 +10,319 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/postgres_allegiance_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/catalog"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/postgres_tile_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/inmemory_ledger_storage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/postgres_move_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/keep_tiles_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/move_tiles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/offer_move_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 var (
-	now = time.Date(2026, 12, 1, 11, 0, 0, 0, time.UTC)
-	ada = moves.AccountID{15: 1}
+	now    = time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
+	ada    = moves.AccountID{15: 1}
+	bob    = moves.AccountID{15: 2}
+	window = moves.Window{ExpiresAt: now.Add(3 * time.Hour), Season: "s1", StartedAt: now.Add(-time.Hour), DayEndsAt: now.Add(8 * time.Hour)}
 )
 
-const bavaria = "r-0000000001"
+const sold = "r-0000000001"
 
-type mover struct{ moved map[moves.AccountID]string }
+type notices struct{ changed chan moves.AccountID }
 
-func (m *mover) Move(_ context.Context, account moves.AccountID, flag string) (int, error) {
-	m.moved[account] = flag
-	return 1240, nil
+func (n notices) Changed(id moves.AccountID) {
+	if n.changed != nil {
+		n.changed <- id
+	}
 }
 
 type fixture struct {
-	store       *moves.MemoryStore
-	mover       *mover
-	allegiances *allegiances.MemoryStore
-	told        *moves.RecordedTeller
-	move        *move_tiles_usecase.UseCase
+	db     *cppg.Postgres
+	clock  *cptime.FixedClock
+	flags  catalog.Catalog
+	move   move_tiles_usecase.UseCase
+	tiles  *inmemory_tile_storage.Storage
+	events *inmemory_ledger_storage.Storage
+	book   allegiances.Book
+	store  *postgres_move_store.Store
 }
 
-func newFixture(t *testing.T) fixture {
+func newFixture(t *testing.T) *fixture {
 	t.Helper()
-	clock := cptime.NewFixedClock(now)
-	f := fixture{
-		store: moves.NewMemoryStore(), mover: &mover{moved: map[moves.AccountID]string{}},
-		allegiances: allegiances.NewMemoryStore(), told: &moves.RecordedTeller{},
+	f := &fixture{
+		db:    cppgtest.StartServer(t).OpenNewSchema(t, "planet", migrations.FS),
+		clock: cptime.NewFixedClock(now),
+		flags: catalog.NewCatalog(catalog.NewMemoryStore(), catalog.Unlocked),
 	}
-	require.NoError(t, f.store.Change(t.Context(), ada, bavaria, func(offer moves.Offer) (moves.Offer, error) {
-		return offer.Offered(ada, bavaria, now), nil
-	}))
-	require.NoError(t, f.allegiances.Change(t.Context(), allegiances.Account(ada.String()),
-		func(allegiances.Allegiance) (allegiances.Allegiance, error) {
-			return allegiances.Snapshot{Flag: "de", ChangedAt: now}.Restore(), nil
-		}))
-	book := allegiances.NewBook(f.allegiances, catalog.NewOpenCatalog(), func() allegiances.Lock { return false },
-		allegiances.EveryFlagStands{}, clock, &allegiances.RecordedPledges{})
-	world := moves.TestWorld{Held: map[moves.AccountID]int{ada: 1240}}
-	f.move = move_tiles_usecase.New(world.Offers(f.store, clock), f.mover, book, f.told)
+	require.NoError(t, postgres_tile_store.New(f.db).Save(t.Context(), clicks.WorldStage, []inmemory_tile_storage.Tile{
+		{ID: 1, Owner: "de", Holder: ada, Shields: 3}, {ID: 2, Owner: "fr", Holder: ada}, {ID: 3, Owner: "fr", Holder: bob, Shields: 2},
+	}, nil, nil))
+	f.boot(t)
 	return f
 }
 
-func TestAMoveTakesEveryTileToTheFlagAndPlaysForItAtOnce(t *testing.T) {
-	f := newFixture(t)
-
-	moved, err := f.move.Execute(t.Context(), move_tiles_usecase.In{Account: ada, Flag: bavaria})
-
-	require.NoError(t, err)
-	assert.Equal(t, 1240, moved)
-	assert.Equal(t, bavaria, f.mover.moved[ada])
-	assert.Equal(t, allegiances.Snapshot{Flag: bavaria}, f.allegiances.Kept(allegiances.Account(ada.String())),
-		"no wait starts")
-	assert.Equal(t, moves.Moved, f.store.Kept(ada, bavaria).State)
-	assert.Equal(t, []moves.Told{{Account: ada}}, f.told.Told(), "every page closes the offer")
+func (f *fixture) boot(t *testing.T) {
+	t.Helper()
+	f.tiles = inmemory_tile_storage.New(
+		clicks.OneGround{Ground: clicks.GroundOf(clicks.BordersOf(10_002))}, clicks.NewPlayed(), clicks.NoCapitals(),
+		inmemory_tile_storage.Config{}, postgres_tile_store.New(f.db), f.db, &inmemory_tile_storage.RecordedPlacements{}, f.clock, nil,
+	)
+	require.NoError(t, f.tiles.Load(t.Context(), clicks.WorldStage))
+	f.events = inmemory_ledger_storage.New(inmemory_ledger_storage.Config{}, postgres_ledger_store.New(f.db), nil)
+	require.NoError(t, f.events.Load(t.Context()))
+	f.store = postgres_move_store.New(f.db)
+	a := postgres_allegiance_store.New(f.db)
+	told := &allegiances.RecordedPledges{}
+	f.book = allegiances.NewBook(a, f.flags, func() allegiances.Lock { return false }, f.tiles, f.clock, told)
+	f.move = move_tiles_usecase.UseCase{
+		Policy: moves.Policy{Store: f.store, Flags: f.flags, Map: f.tiles, Allegiances: a, Clock: f.clock, Locked: func() bool { return false }},
+		Tiles:  f.tiles, Events: f.events, Tx: f.db, Allegiances: a, Pledges: told, Teller: notices{},
+	}
 }
 
-func TestAMoveIsMadeOnceAndOnlyToTheFlagOffered(t *testing.T) {
-	f := newFixture(t)
-
-	_, err := f.move.Execute(t.Context(), move_tiles_usecase.In{Account: ada, Flag: "r-0000000002"})
-	require.ErrorIs(t, err, moves.ErrNoOffer)
-	_, err = f.move.Execute(t.Context(), move_tiles_usecase.In{Account: ada, Flag: bavaria})
+func (f *fixture) status(t *testing.T, w moves.Window) moves.Status {
+	t.Helper()
+	s, err := f.move.Policy.Status(t.Context(), ada, w)
 	require.NoError(t, err)
-	_, err = f.move.Execute(t.Context(), move_tiles_usecase.In{Account: ada, Flag: bavaria})
-	require.ErrorIs(t, err, moves.ErrNoOffer)
+	return s
+}
+
+func (f *fixture) request(ctx context.Context, flag string) (int, error) {
+	return f.move.Execute(ctx, move_tiles_usecase.In{Account: ada, Scope: "127.0.0.1", Flag: flag, Window: window, ExpectedSeason: window.Season})
+}
+
+func TestConcurrentDestinationsSpendOnceAndSurviveRestart(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	var wg sync.WaitGroup
+	wins := make(chan string, 8)
+	start := make(chan struct{})
+	for _, flag := range []string{"it", "br", "es", "gb", "us", "ca", "be", "bg"} {
+		wg.Go(func() {
+			<-start
+			n, err := f.request(ctx, flag)
+			if err != nil {
+				assert.ErrorIs(t, err, moves.ErrUnavailable)
+				return
+			}
+			assert.Equal(t, 2, n)
+			wins <- flag
+		})
+	}
+	close(start)
+	wg.Wait()
+	close(wins)
+	require.Len(t, wins, 1)
+	flag := <-wins
+	f.boot(t)
+	s := f.status(t, window)
+	assert.Equal(t, moves.Used, s.State)
+	assert.Equal(t, flag, s.AllHeldFor)
+	assert.True(t, now.Add(time.Hour).Equal(s.ChangeableAt))
+	assert.Equal(t, 3, f.tiles.Shields(1))
+	assert.Equal(t, []clicks.TileHold{{Tile: 1, Flag: flag, Holder: ada}, {Tile: 3, Flag: "fr", Holder: bob}}, f.tiles.HoldsOf([]uint32{1, 3}))
+	assert.Equal(t, ledger.Position(1), f.events.Replay(func(_ clicks.Stage, event ledger.Event) {
+		require.IsType(t, ledger.Moving{}, event)
+		event.Replay(func(take ledger.Taking) { assert.False(t, take.Credited()) })
+	}))
+	require.ErrorIs(t, f.book.Pledge(ctx, clicks.Payer{Account: ada.String()}, "de"), allegiances.ErrChangedTooSoon)
+	f.clock.Advance(time.Hour)
+	require.NoError(t, f.book.Pledge(ctx, clicks.Payer{Account: ada.String()}, "de"))
+	f.clock.Advance(time.Hour)
+	require.NoError(t, f.flags.Open(ctx, sold, now))
+	_, err := f.store.Offer(ctx, ada, sold, f.clock.Now())
+	require.NoError(t, err)
+	_, err = f.request(ctx, sold)
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	require.NoError(t, f.flags.Close(ctx, sold, f.clock.Now()))
+	assert.Equal(t, moves.Used, f.status(t, window).State)
+	next := moves.Window{ExpiresAt: window.ExpiresAt, Season: "s2", StartedAt: f.clock.Now(), DayEndsAt: window.DayEndsAt}
+	assert.Equal(t, moves.Available, f.status(t, next).State)
+	in := move_tiles_usecase.In{Account: ada, Flag: "fr", Window: next, ExpectedSeason: window.Season}
+	_, err = f.move.Execute(ctx, in)
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	in.ExpectedSeason = next.Season
+	_, err = f.move.Execute(ctx, in)
+	require.NoError(t, err)
+}
+
+func TestPromptsNeverReleaseTheWaitOrGateTheFreeMove(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	offer := offer_move_usecase.New(f.store, notices{})
+	keep := keep_tiles_usecase.New(f.store, f.clock, notices{})
+	payer := clicks.Payer{Account: ada.String()}
+	require.NoError(t, f.book.Pledge(ctx, payer, "de"))
+	require.NoError(t, f.book.Pledge(ctx, payer, "it"))
+	for _, flag := range []string{"br", sold, sold} {
+		require.NoError(t, offer.Execute(ctx, offer_move_usecase.In{Account: ada, Flag: flag, At: now}))
+	}
+	s := f.status(t, window)
+	assert.Equal(t, moves.Paused, s.State)
+	assert.Empty(t, s.Offer)
+	_, err := f.request(ctx, "br")
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	require.NoError(t, keep.Execute(ctx, keep_tiles_usecase.In{Account: ada, Flag: "br"}))
+	require.ErrorIs(t, f.book.Pledge(ctx, payer, "fr"), allegiances.ErrChangedTooSoon)
+	require.NoError(t, offer.Execute(ctx, offer_move_usecase.In{Account: ada, Flag: "br", At: now}))
+	f.clock.Advance(time.Hour)
+	assert.Empty(t, f.status(t, window).Offer)
+	require.NoError(t, f.flags.Open(ctx, sold, now))
+	assert.Equal(t, sold, f.status(t, window).Offer)
+	require.NoError(t, f.flags.Close(ctx, sold, f.clock.Now()))
+	assert.Empty(t, f.status(t, window).Offer)
+	_, err = f.request(ctx, sold)
+	require.ErrorIs(t, err, clicks.ErrUnknownCountry)
+	_, err = f.request(ctx, "es")
+	require.NoError(t, err)
+}
+
+func TestNoChangeAndFailedCommitNeverSpendOrPledge(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	for _, account := range []moves.AccountID{bob, {15: 3}} {
+		_, err := f.move.Execute(ctx, move_tiles_usecase.In{Account: account, Flag: "fr", Window: window, ExpectedSeason: window.Season})
+		require.ErrorIs(t, err, moves.ErrUnavailable)
+		usage, err := f.store.Usage(ctx, account, window)
+		require.NoError(t, err)
+		assert.False(t, usage.Used)
+	}
+	_, err := f.db.On(ctx).ExecContext(ctx, `ALTER TABLE ledger_events ADD CONSTRAINT fail_move CHECK (kind <> 'move')`)
+	require.NoError(t, err)
+	_, err = f.request(ctx, "es")
+	require.Error(t, err)
+	assert.Equal(t, moves.Available, f.status(t, window).State)
+	owner, _ := f.tiles.Owner(1)
+	assert.Equal(t, "de", owner)
+	f.boot(t)
+	assert.Equal(t, moves.Available, f.status(t, window).State)
+	held, err := f.book.FlagOf(ctx, clicks.Payer{Account: ada.String()})
+	require.NoError(t, err)
+	assert.Empty(t, held)
+	assert.Zero(t, f.events.Replay(func(clicks.Stage, ledger.Event) {}))
+	owner, _ = f.tiles.Owner(1)
+	assert.Equal(t, "de", owner)
+}
+
+// Simulate process loss immediately after PostgreSQL commits, before either in-memory publication.
+type stopAfterCommit struct{ cpatomic.Transactioner }
+
+func (tx stopAfterCommit) InTx(ctx context.Context, do func(context.Context) error) error {
+	if err := tx.Transactioner.InTx(ctx, do); err != nil {
+		return err
+	}
+	panic("process stopped")
+}
+
+func TestRestartBeforePublicationRecoversExactlyTheOriginalTiles(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.move.Tx = stopAfterCommit{f.db}
+	require.PanicsWithValue(t, "process stopped", func() { _, _ = f.request(ctx, "it") })
+	f.boot(t)
+	require.Equal(t, moves.Used, f.status(t, window).State)
+	require.Equal(t, "it", f.status(t, window).AllHeldFor)
+	require.Equal(t, 3, f.tiles.Shields(1))
+	require.NoError(t, postgres_tile_store.New(f.db).Save(ctx, clicks.WorldStage, []inmemory_tile_storage.Tile{{ID: 4, Owner: "de", Holder: ada}}, nil, nil))
+	f.boot(t)
+	f.clock.Advance(time.Hour)
+	_, err := f.request(ctx, "it")
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	owner, _ := f.tiles.Owner(4)
+	require.Equal(t, "de", owner)
+	require.Equal(t, ledger.Position(1), f.events.Replay(func(_ clicks.Stage, event ledger.Event) {
+		moving, ok := event.(ledger.Moving)
+		require.True(t, ok)
+		require.Len(t, moving.Moved, 2)
+	}))
+}
+
+func TestUnappliedAndSupersededResetsFailClosed(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	upcoming := window
+	upcoming.Season = "s2"
+	upcoming.ResetID = "s2"
+	assert.Equal(t, moves.Paused, f.status(t, upcoming).State)
+	_, err := f.db.On(ctx).ExecContext(ctx, `INSERT INTO map_resets(id,at) VALUES ('s2',$1)`, now)
+	require.NoError(t, err)
+	assert.Equal(t, moves.Paused, f.status(t, window).State)
+	_, err = f.request(ctx, "it")
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	assert.Equal(t, moves.Available, f.status(t, upcoming).State)
+}
+
+func TestPromptHeardBeforeCatalogOpens(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	heard := make(chan moves.AccountID, 3)
+	prompt := offer_move_usecase.New(f.store, notices{changed: heard})
+	require.NoError(t, prompt.Execute(ctx, offer_move_usecase.In{Account: ada, Flag: sold, At: now}))
+	require.Len(t, heard, 1)
+	require.Empty(t, f.status(t, window).Offer)
+	require.NoError(t, f.flags.Open(ctx, sold, now))
+	require.NoError(t, prompt.Opened(ctx, sold))
+	require.Len(t, heard, 2)
+	require.Equal(t, ada, <-heard)
+	require.Equal(t, ada, <-heard)
+	require.Equal(t, sold, f.status(t, window).Offer)
+}
+
+func TestFailureInSecondTileBatchLeavesNoFirstBatchAfterRestart(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	tiles := make([]inmemory_tile_storage.Tile, 9_999)
+	for i := range tiles {
+		tiles[i] = inmemory_tile_storage.Tile{ID: uint32(i + 4), Owner: "de", Holder: ada}
+	}
+	require.NoError(t, postgres_tile_store.New(f.db).Save(ctx, clicks.WorldStage, tiles, nil, nil))
+	f.boot(t)
+	_, err := f.db.On(ctx).ExecContext(ctx, `ALTER TABLE tiles ADD CONSTRAINT refuse_last CHECK (id <> 10002 OR country <> 'es')`)
+	require.NoError(t, err)
+	_, err = f.request(ctx, "es")
+	require.ErrorContains(t, err, "refuse_last")
+	f.boot(t)
+	require.Equal(t, moves.Available, f.status(t, window).State)
+	owner, _ := f.tiles.Owner(1)
+	require.Equal(t, "de", owner)
+	n, err := f.request(ctx, "it")
+	require.NoError(t, err)
+	require.Equal(t, 10_001, n)
+	f.boot(t)
+	require.Equal(t, "it", f.status(t, window).AllHeldFor)
+	require.Equal(t, moves.Used, f.status(t, window).State)
+}
+
+type expireDuringCommit struct {
+	cpatomic.Transactioner
+	clock *cptime.FixedClock
+}
+
+func (tx expireDuringCommit) InTx(ctx context.Context, do func(context.Context) error) error {
+	tx.clock.Advance(3 * time.Hour)
+	return tx.Transactioner.InTx(ctx, do)
+}
+
+func TestWindowExpiresAfterPreflight(t *testing.T) {
+	f := newFixture(t)
+	f.move.Tx = expireDuringCommit{f.db, f.clock}
+	_, err := f.request(t.Context(), "it")
+	require.ErrorIs(t, err, moves.ErrUnavailable)
+	f.boot(t)
+	fresh := window
+	fresh.ExpiresAt = f.clock.Now().Add(time.Second)
+	require.Equal(t, moves.Available, f.status(t, fresh).State)
+	owner, _ := f.tiles.Owner(1)
+	require.Equal(t, "de", owner)
 }

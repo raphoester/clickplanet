@@ -23,3 +23,27 @@
     opacity: 0.6;
     pointer-events: none;
 }
+
+.country-picker-move {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+    padding: var(--space-2);
+    cursor: pointer;
+    font-size: var(--text-m);
+}
+
+.country-picker-move input {
+    accent-color: var(--action);
+    width: var(--space-5);
+    height: var(--space-5);
+    flex-shrink: 0;
+}
+
+.country-picker-move small {
+    display: block;
+    font-size: var(--text-s);
+    color: var(--text-soft);
+}

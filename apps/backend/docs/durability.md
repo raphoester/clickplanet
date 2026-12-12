@@ -6,6 +6,9 @@ nothing.
 
 ## The tile map
 
+The [seasonal move](move-offer.md) synchronously commits its rows and ledger event with the account's allowance
+before publishing. Ordinary clicks keep the periodic flush below.
+
 - **A failed load refuses the boot.** An empty map that then flushes would erase every player's land. A row on another
   board than the one the map's era plays refuses it too (see [Boards and eras](boards-and-eras.md)).
 - **A flush writes each changed tile as it is now.** Every write sets the tile's bit in a dirty bitmap, and the flush

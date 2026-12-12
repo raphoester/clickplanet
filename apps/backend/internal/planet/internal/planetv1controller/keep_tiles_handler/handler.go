@@ -30,14 +30,14 @@ func (h KeepTilesHandler) KeepTiles(
 ) (*connect.Response[planetv1.KeepTilesResponse], error) {
 	payer := clicks.PayerOf(ctx)
 	account, err := moves.AccountIDOf(payer.Account)
-	if !payer.Linked || err != nil {
+	if err != nil {
 		return nil, connect.NewError(connect.CodeUnauthenticated, moves.ErrNoAccount)
 	}
 	err = h.useCase.Execute(ctx, keep_tiles_usecase.In{Account: account, Flag: req.Msg.GetCountryId()})
 	switch {
 	case err == nil:
 		return connect.NewResponse(&planetv1.KeepTilesResponse{}), nil
-	case errors.Is(err, moves.ErrNoOffer), errors.Is(err, moves.ErrAnswered):
+	case errors.Is(err, moves.ErrNoOffer):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, moves.ErrNoOffer)
 	default:
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.

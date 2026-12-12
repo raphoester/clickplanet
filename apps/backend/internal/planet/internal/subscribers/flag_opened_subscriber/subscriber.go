@@ -19,12 +19,13 @@ type Catalog interface {
 	Move(ctx context.Context, flag string, pin clicks.Pin, at time.Time) error
 }
 
-func New(catalog Catalog) Subscriber {
-	return Subscriber{catalog: catalog}
+func New(catalog Catalog, opened func(context.Context, string) error) Subscriber {
+	return Subscriber{catalog: catalog, opened: opened}
 }
 
 type Subscriber struct {
 	catalog Catalog
+	opened  func(context.Context, string) error
 }
 
 var _ cpredis.Handler[*flagsv1.FlagOpened] = Subscriber{}
@@ -40,6 +41,9 @@ func (s Subscriber) Handle(ctx context.Context, event *flagsv1.FlagOpened) error
 	at := event.GetOpenedAt().AsTime()
 	if err := s.catalog.Open(ctx, event.GetFlag(), at); err != nil {
 		return err //nolint:wrapcheck // the catalog named it.
+	}
+	if err := s.opened(ctx, event.GetFlag()); err != nil {
+		return fmt.Errorf("failed to notify the accounts offered: %w", err)
 	}
 	// A fact recorded by a build before pins named none.
 	if event.GetPin() == nil {

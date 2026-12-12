@@ -4,20 +4,22 @@ import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 import MoveOfferModal from "./MoveOfferModal.tsx"
 import {useMoveOffer} from "./moveOfferStore.ts"
 import {useMoveOfferFeed} from "./useMoveOfferFeed.ts"
-import type {MoveOffer, MoveOfferSource} from "../../backends/backend.ts"
+import type {MoveOffer, MoveOfferSource, MoveStatus} from "../../backends/backend.ts"
 
 afterEach(() => {
     cleanup()
+    vi.useRealTimers()
     vi.restoreAllMocks()
     useMoveOffer.getState().serve(undefined)
 })
 
 // A source as the planet's: it tells each offer, and none once one is answered.
 function source(fields: Partial<MoveOfferSource> = {}) {
-    let tell: (offer: MoveOffer | undefined) => void = () => {}
+    let tell: (status: MoveStatus | undefined) => void = () => {}
     const answered = async () => tell(undefined)
     const served: MoveOfferSource = {
-        listenForMoveOffer: (callback) => {
+        getMoveStatus: vi.fn(),
+        listenForMoveStatus: (callback) => {
             tell = callback
             return () => tell = () => {}
         },
@@ -25,7 +27,7 @@ function source(fields: Partial<MoveOfferSource> = {}) {
         keepTiles: vi.fn(answered),
         ...fields,
     }
-    return {served, offer: (offer: MoveOffer | undefined) => act(() => tell(offer))}
+    return {served, offer: (offer: MoveOffer | undefined) => act(() => tell(offer && {state: "available", tiles: offer.tiles, seasonId: "s1", offer}))}
 }
 
 function Page({served}: {served: MoveOfferSource}) {
@@ -76,33 +78,16 @@ describe("MoveOfferModal", () => {
         await act(async () => fireEvent.click(screen.getByRole("button", {name: "Move"})))
 
         expect(served.moveTiles).toHaveBeenCalledOnce()
-        expect(served.moveTiles).toHaveBeenCalledWith("de")
+        expect(served.moveTiles).toHaveBeenCalledWith("de", "s1")
         expect(served.keepTiles).not.toHaveBeenCalled()
         expect(screen.queryByRole("dialog")).toBeNull()
     })
 
-    it("goes back from the second ask with nothing sent", () => {
+    it("dismisses a prompt without spending the move", () => {
         const {served, offer} = source()
         render(<Page served={served}/>)
         offer({countryId: "de", tiles: 1240})
-
         fireEvent.click(screen.getByRole("button", {name: "Keep them"}))
-        fireEvent.click(screen.getByRole("button", {name: "Back"}))
-
-        expect(screen.queryByText("Sure? You can't change this later.")).toBeNull()
-        expect(screen.getByRole("button", {name: "Move"})).not.toBeNull()
-        expect(served.keepTiles).not.toHaveBeenCalled()
-    })
-
-    it("keeps the tiles once confirmed", async () => {
-        const {served, offer} = source()
-        render(<Page served={served}/>)
-        offer({countryId: "de", tiles: 1240})
-
-        fireEvent.click(screen.getByRole("button", {name: "Keep them"}))
-        await act(async () => fireEvent.click(screen.getByRole("button", {name: "Keep them"})))
-
-        expect(served.keepTiles).toHaveBeenCalledOnce()
         expect(served.keepTiles).toHaveBeenCalledWith("de")
         expect(served.moveTiles).not.toHaveBeenCalled()
         expect(screen.queryByRole("dialog")).toBeNull()
@@ -124,16 +109,14 @@ describe("MoveOfferModal", () => {
         await act(async () => land())
     })
 
-    it("cannot be closed any other way than an answer", () => {
+    it("lets a player close the prompt with Escape", () => {
         const {served, offer} = source()
         render(<Page served={served}/>)
         offer({countryId: "de", tiles: 1240})
-
-        expect(screen.queryByRole("button", {name: "Close"})).toBeNull()
+        expect(screen.queryByRole("button", {name: "Close"})).not.toBeNull()
         fireEvent.keyDown(document, {key: "Escape"})
-        fireEvent.click(document.querySelector(".modal") as Element)
-
-        expect(question()).not.toBeNull()
+        expect(question()).toBeNull()
+        expect(served.moveTiles).not.toHaveBeenCalled()
     })
 
     it("closes at once when the offer was answered on another page", () => {
@@ -170,6 +153,38 @@ describe("MoveOfferModal", () => {
 
         expect(screen.getByRole("alert").textContent).toBe("Could not send your answer. Try again.")
         expect((screen.getByRole("button", {name: "Move"}) as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it("rereads at the server cutoff and closes only on its decision", () => {
+        vi.useFakeTimers()
+        const {served} = source()
+        render(<Page served={served}/>)
+        const offer = {countryId: "de", tiles: 1240}
+        act(() => useMoveOffer.getState().receive({state: "available", seasonId: "s1", tiles: 1240, closesAt: Date.now() + 5000, offer}))
+        act(() => { vi.advanceTimersByTime(4999) })
+        expect(served.getMoveStatus).not.toHaveBeenCalled()
+        act(() => { vi.advanceTimersByTime(101) })
+        expect(served.getMoveStatus).toHaveBeenCalledTimes(1)
+        expect(question()).not.toBeNull()
+        act(() => useMoveOffer.getState().receive({state: "paused", seasonId: "s1", tiles: 1240}))
+        expect(question()).toBeNull()
+        expect(served.keepTiles).not.toHaveBeenCalled()
+    })
+
+    it("confirms a manual destination once and Back never declines an acquisition", async () => {
+        const {served} = source()
+        render(<Page served={served}/>)
+        act(() => {
+            useMoveOffer.getState().receive({state: "available", seasonId: "s1", tiles: 3})
+            useMoveOffer.getState().choose("de")
+        })
+        fireEvent.click(screen.getByRole("button", {name: "Back"}))
+        expect(served.keepTiles).not.toHaveBeenCalled()
+        expect(served.moveTiles).not.toHaveBeenCalled()
+        act(() => useMoveOffer.getState().choose("de"))
+        await act(async () => fireEvent.click(screen.getByRole("button", {name: "Move"})))
+        expect(served.moveTiles).toHaveBeenCalledWith("de", "s1")
+        expect(served.moveTiles).toHaveBeenCalledTimes(1)
     })
 
     it("shows nothing once the page stops listening", () => {

@@ -12,6 +12,9 @@ import "planet/v1/rules.proto";
 import "planet/v1/totals.proto";
 
 service InternalService {
+  rpc GetMoveOffer(GetMoveOfferRequest) returns (GetMoveOfferResponse);
+  rpc MoveTiles(MoveTilesRequest) returns (MoveTilesResponse);
+
   // Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
   // newer one, changes nothing. A name it keeps no set of plays default,
   // which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
@@ -427,4 +430,36 @@ message GetFreezeRequest {}
 
 message GetFreezeResponse {
   bool frozen = 1;
+}
+
+// Only the scheduler supplies the period. No day end while play is between scoring days.
+message MoveWindow {
+  string season_id = 1;
+  google.protobuf.Timestamp season_started_at = 2;
+  google.protobuf.Timestamp day_ends_at = 3;
+  google.protobuf.Timestamp round_ends_at = 4;
+  // Empty only for a world that has never been reset.
+  string reset_id = 5;
+  google.protobuf.Timestamp expires_at = 6;
+}
+
+message GetMoveOfferRequest {
+  string account_id = 1;
+  MoveWindow window = 2;
+}
+
+message GetMoveOfferResponse {
+  MoveStatus status = 1;
+}
+
+message MoveTilesRequest {
+  string country_id = 1;
+  string account_id = 2;
+  string scope = 3;
+  MoveWindow window = 4;
+  string expected_season_id = 5;
+}
+
+message MoveTilesResponse {
+  uint32 tiles = 1;
 }

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GamemasterEvent, GetSeasonReplayRequest, GetSeasonReplayResponse, GetSeasonTotalsRequest, GetSeasonTotalsResponse, GetTurnRequest, GetTurnResponse, ListenForEventsRequest } from "./gamemaster_pb.js";
+import { GamemasterEvent, GetMoveOfferRequest, GetMoveOfferResponse, GetSeasonReplayRequest, GetSeasonReplayResponse, GetSeasonTotalsRequest, GetSeasonTotalsResponse, GetTurnRequest, GetTurnResponse, ListenForEventsRequest, MoveTilesRequest, MoveTilesResponse } from "./gamemaster_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -15,6 +15,26 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const GamemasterService = {
   typeName: "gamemaster.v1.GamemasterService",
   methods: {
+    /**
+     * Personal, never cached. The caller needs an identity, including a guest's.
+     *
+     * @generated from rpc gamemaster.v1.GamemasterService.GetMoveOffer
+     */
+    getMoveOffer: {
+      name: "GetMoveOffer",
+      I: GetMoveOfferRequest,
+      O: GetMoveOfferResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc gamemaster.v1.GamemasterService.MoveTiles
+     */
+    moveTiles: {
+      name: "MoveTiles",
+      I: MoveTilesRequest,
+      O: MoveTilesResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * @generated from rpc gamemaster.v1.GamemasterService.GetTurn
      */

@@ -3,7 +3,7 @@
 The server holds each account to one flag, changed once an hour at most (the backend's
 [Allegiance](../../backend/docs/allegiance.md)).
 
-- **Only `PledgeAllegiance` sets or changes the flag.** Every play is for the flag held, whatever flag the page sends.
+- **`PledgeAllegiance` and a successful territory move set the flag.** Every play is for the flag held, whatever flag the page sends.
   An account that pledged none is refused.
 - **The lock is planet's, not the battle's.** The page reads it from `GetAllegiance` and never guesses it from the
   turn. It reads the flag again on `rules_changed`, so a lock comes and goes with no reload.
@@ -13,8 +13,8 @@ The server holds each account to one flag, changed once an hour at most (the bac
   that has not clicked holds none. A first flag starts no wait, so this costs the player nothing.
 - **The picked flag is always the held one.** The page sets the country back to it (local storage, a share link,
   another device), and changes it only once the server took the pledge.
-- **No confirm step in the picker**: the rule is written right above the list. The knock-out's out window has one,
-  since it opens under a player still clicking.
+- **Normal picks take one tap.** The [seasonal move](move-offer.md) is opt-in and asks for confirmation before
+  switching. The knock-out window also confirms since it opens under a player still clicking.
 - **A held flag that closes holds the account to nothing**: a window asks for another flag at once (see
   [The list of flags](flag-catalog.md#a-held-flag-closed)).
 - **While the knock-out plays, a flag that is out locks nothing.** That change starts no wait, so after the battle the

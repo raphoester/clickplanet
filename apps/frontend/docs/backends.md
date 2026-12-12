@@ -71,7 +71,7 @@ just the service factories they use.
   click and maybe a charge. It is rolled back, and the stream's echo paints it again if it did land.
 - **Each refusal is its own error class**, declared beside the contracts, so `globe.ts` never sees a Connect code. Each
   asks the player for something else: ease off (the meter shakes), wait for the ban's end, turn the VPN off, reload, take
-  a tile next to your land. A detail (`BanRefusal`, `FrozenRefusal`, `MoveOffer`, `ReachRefusal`) tells apart the
+  a tile next to your land. A detail (`BanRefusal`, `FrozenRefusal`, `ReachRefusal`) tells apart the
   refusals that share a code. Everything else is a transport fault and goes to the console.
 - **A bomb or a shield refused for a ban stays in hand**: the server spent nothing.
 

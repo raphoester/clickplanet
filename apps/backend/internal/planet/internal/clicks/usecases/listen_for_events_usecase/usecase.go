@@ -50,15 +50,15 @@ type Event struct {
 	Heartbeat     bool
 	RulesChanged  bool
 
-	Spread   *notices.Spread
-	Granted  *charges.Gain
-	MineLaid *notices.MineLaid
-	TrapLaid *notices.TrapLaid
-	Sprung   *notices.TrapSprung
-	Rally    *notices.RallyCalled
-	Offer    *notices.MoveOffer
-	Pledged  *notices.Pledged
-	Finished *notices.ArenaFinished
+	Spread           *notices.Spread
+	Granted          *charges.Gain
+	MineLaid         *notices.MineLaid
+	TrapLaid         *notices.TrapLaid
+	Sprung           *notices.TrapSprung
+	Rally            *notices.RallyCalled
+	MoveOfferChanged bool
+	Pledged          *notices.Pledged
+	Finished         *notices.ArenaFinished
 }
 
 // Notices is planet's own news for the caller: every spread, what a grant added to its account's hand, and the mines its
@@ -162,6 +162,18 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 			}
 
 			version = change.Version
+			// A whole move occupies one subscriber slot, with one ordinary version per tile on the wire.
+			if len(change.Updates) > 0 {
+				first := version
+				first.Seq -= uint64(len(change.Updates))
+				for i := range change.Updates {
+					first.Seq++
+					if err := sink.Send(Event{Version: first, Update: &change.Updates[i]}); err != nil {
+						return err
+					}
+				}
+				continue
+			}
 			if err := sink.Send(Event{
 				Version: change.Version, Update: change.Update, Blast: change.Blast, Enclosure: change.Enclosure,
 				Yours:         change.Enclosure != nil && clicks.CallerOf(change.Enclosure.By) == caller,
@@ -179,7 +191,7 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 		case notice := <-news:
 			if err := sink.Send(Event{
 				Spread: notice.Spread, Granted: notice.Granted, MineLaid: notice.MineLaid, Rally: notice.Rally,
-				TrapLaid: notice.TrapLaid, Sprung: notice.TrapSprung, Offer: notice.MoveOffer, Pledged: notice.Pledged,
+				TrapLaid: notice.TrapLaid, Sprung: notice.TrapSprung, MoveOfferChanged: notice.MoveOfferChanged, Pledged: notice.Pledged,
 				Finished: notice.Finished,
 			}); err != nil {
 				return err

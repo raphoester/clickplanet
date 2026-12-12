@@ -51,7 +51,7 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [Arena battles](docs/arenas.md) — an arena is a shell; steps wait on kept answers; the finish; Capital Siege.
 - [A revert erases the takes it forgot](docs/revert-erasure.md) — erasure rules, season-wide revert, run in the background
   and kept, cache trap, procedure.
-- [The move offer](docs/move-offer.md) — one offer per holder and flag; map writes blocked until it is answered.
+- [The seasonal move](docs/move-offer.md) — one optional territory move per account and season.
 - [Loss recap](docs/loss-recap.md) — read from the ledger; silent across a map change; 72 hours.
 - [Live streams](docs/live-streams.md) — one stream per API, heartbeats under Cloudflare's 125 s, slow subscribers closed.
 - [Rate limiting](docs/rate-limiting.md) — account, scope and guest-network buckets; refusals before the throttle.

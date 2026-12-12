@@ -33,6 +33,12 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// GamemasterServiceGetMoveOfferProcedure is the fully-qualified name of the GamemasterService's
+	// GetMoveOffer RPC.
+	GamemasterServiceGetMoveOfferProcedure = "/gamemaster.v1.GamemasterService/GetMoveOffer"
+	// GamemasterServiceMoveTilesProcedure is the fully-qualified name of the GamemasterService's
+	// MoveTiles RPC.
+	GamemasterServiceMoveTilesProcedure = "/gamemaster.v1.GamemasterService/MoveTiles"
 	// GamemasterServiceGetTurnProcedure is the fully-qualified name of the GamemasterService's GetTurn
 	// RPC.
 	GamemasterServiceGetTurnProcedure = "/gamemaster.v1.GamemasterService/GetTurn"
@@ -49,6 +55,9 @@ const (
 
 // GamemasterServiceClient is a client for the gamemaster.v1.GamemasterService service.
 type GamemasterServiceClient interface {
+	// Personal, never cached. The caller needs an identity, including a guest's.
+	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
+	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
 	GetTurn(context.Context, *connect.Request[v1.GetTurnRequest]) (*connect.Response[v1.GetTurnResponse], error)
 	// The turn now, the timeline and the last debrief, as the first events, then each change of any within a second; a
 	// heartbeat every 30 s meanwhile.
@@ -72,6 +81,18 @@ func NewGamemasterServiceClient(httpClient connect.HTTPClient, baseURL string, o
 	baseURL = strings.TrimRight(baseURL, "/")
 	gamemasterServiceMethods := v1.File_gamemaster_v1_gamemaster_proto.Services().ByName("GamemasterService").Methods()
 	return &gamemasterServiceClient{
+		getMoveOffer: connect.NewClient[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse](
+			httpClient,
+			baseURL+GamemasterServiceGetMoveOfferProcedure,
+			connect.WithSchema(gamemasterServiceMethods.ByName("GetMoveOffer")),
+			connect.WithClientOptions(opts...),
+		),
+		moveTiles: connect.NewClient[v1.MoveTilesRequest, v1.MoveTilesResponse](
+			httpClient,
+			baseURL+GamemasterServiceMoveTilesProcedure,
+			connect.WithSchema(gamemasterServiceMethods.ByName("MoveTiles")),
+			connect.WithClientOptions(opts...),
+		),
 		getTurn: connect.NewClient[v1.GetTurnRequest, v1.GetTurnResponse](
 			httpClient,
 			baseURL+GamemasterServiceGetTurnProcedure,
@@ -104,10 +125,22 @@ func NewGamemasterServiceClient(httpClient connect.HTTPClient, baseURL string, o
 
 // gamemasterServiceClient implements GamemasterServiceClient.
 type gamemasterServiceClient struct {
+	getMoveOffer    *connect.Client[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse]
+	moveTiles       *connect.Client[v1.MoveTilesRequest, v1.MoveTilesResponse]
 	getTurn         *connect.Client[v1.GetTurnRequest, v1.GetTurnResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.GamemasterEvent]
 	getSeasonTotals *connect.Client[v1.GetSeasonTotalsRequest, v1.GetSeasonTotalsResponse]
 	getSeasonReplay *connect.Client[v1.GetSeasonReplayRequest, v1.GetSeasonReplayResponse]
+}
+
+// GetMoveOffer calls gamemaster.v1.GamemasterService.GetMoveOffer.
+func (c *gamemasterServiceClient) GetMoveOffer(ctx context.Context, req *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error) {
+	return c.getMoveOffer.CallUnary(ctx, req)
+}
+
+// MoveTiles calls gamemaster.v1.GamemasterService.MoveTiles.
+func (c *gamemasterServiceClient) MoveTiles(ctx context.Context, req *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error) {
+	return c.moveTiles.CallUnary(ctx, req)
 }
 
 // GetTurn calls gamemaster.v1.GamemasterService.GetTurn.
@@ -132,6 +165,9 @@ func (c *gamemasterServiceClient) GetSeasonReplay(ctx context.Context, req *conn
 
 // GamemasterServiceHandler is an implementation of the gamemaster.v1.GamemasterService service.
 type GamemasterServiceHandler interface {
+	// Personal, never cached. The caller needs an identity, including a guest's.
+	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
+	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
 	GetTurn(context.Context, *connect.Request[v1.GetTurnRequest]) (*connect.Response[v1.GetTurnResponse], error)
 	// The turn now, the timeline and the last debrief, as the first events, then each change of any within a second; a
 	// heartbeat every 30 s meanwhile.
@@ -151,6 +187,18 @@ type GamemasterServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewGamemasterServiceHandler(svc GamemasterServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	gamemasterServiceMethods := v1.File_gamemaster_v1_gamemaster_proto.Services().ByName("GamemasterService").Methods()
+	gamemasterServiceGetMoveOfferHandler := connect.NewUnaryHandler(
+		GamemasterServiceGetMoveOfferProcedure,
+		svc.GetMoveOffer,
+		connect.WithSchema(gamemasterServiceMethods.ByName("GetMoveOffer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	gamemasterServiceMoveTilesHandler := connect.NewUnaryHandler(
+		GamemasterServiceMoveTilesProcedure,
+		svc.MoveTiles,
+		connect.WithSchema(gamemasterServiceMethods.ByName("MoveTiles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	gamemasterServiceGetTurnHandler := connect.NewUnaryHandler(
 		GamemasterServiceGetTurnProcedure,
 		svc.GetTurn,
@@ -180,6 +228,10 @@ func NewGamemasterServiceHandler(svc GamemasterServiceHandler, opts ...connect.H
 	)
 	return "/gamemaster.v1.GamemasterService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case GamemasterServiceGetMoveOfferProcedure:
+			gamemasterServiceGetMoveOfferHandler.ServeHTTP(w, r)
+		case GamemasterServiceMoveTilesProcedure:
+			gamemasterServiceMoveTilesHandler.ServeHTTP(w, r)
 		case GamemasterServiceGetTurnProcedure:
 			gamemasterServiceGetTurnHandler.ServeHTTP(w, r)
 		case GamemasterServiceListenForEventsProcedure:
@@ -196,6 +248,14 @@ func NewGamemasterServiceHandler(svc GamemasterServiceHandler, opts ...connect.H
 
 // UnimplementedGamemasterServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedGamemasterServiceHandler struct{}
+
+func (UnimplementedGamemasterServiceHandler) GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("gamemaster.v1.GamemasterService.GetMoveOffer is not implemented"))
+}
+
+func (UnimplementedGamemasterServiceHandler) MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("gamemaster.v1.GamemasterService.MoveTiles is not implemented"))
+}
 
 func (UnimplementedGamemasterServiceHandler) GetTurn(context.Context, *connect.Request[v1.GetTurnRequest]) (*connect.Response[v1.GetTurnResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("gamemaster.v1.GamemasterService.GetTurn is not implemented"))

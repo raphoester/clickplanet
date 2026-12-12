@@ -202,7 +202,7 @@ export type Backends = {
     trapper: Trapper
     rallier: Rallier
     allegiance: AllegianceSource
-    // The offer to move the account's tiles to a flag it just paid for.
+    // The account's seasonal move and optional acquisition prompt.
     moveOffer: MoveOfferSource
     // The arena that plays finished: the battle on it is over before its end.
     arenaFinishes: ArenaFinishSource

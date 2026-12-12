@@ -778,7 +778,7 @@ export class BoardSwitched extends Message<BoardSwitched> {
 }
 
 /**
- * A player moved every tile it held to the flag it paid for (ClickService/MoveTiles): the account still holds them, with
+ * A player moved every tile it held to a playable flag (MoveTiles): the account still holds them, with
  * their shields. No take: no tile of it is in a TilesTaken.
  *
  * @generated from message planet.v1.TilesMoved

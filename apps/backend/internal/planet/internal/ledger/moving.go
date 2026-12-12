@@ -10,7 +10,7 @@ import (
 
 const kindMove = "move"
 
-// Moving is every tile a player held moved to the flag it paid for, at once: the readers repaint them, still its
+// Moving is every tile a player held moved to its chosen flag, at once: the readers repaint them, still its
 // tiles, and none is a take, so nobody gains a tile, XP or a mission's progress.
 type Moving struct {
 	Scope   string

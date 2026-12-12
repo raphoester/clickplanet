@@ -24,21 +24,29 @@ func (s *testSuite) TestARecolorMovesEveryTileTheAccountHoldsToTheFlagWithItsShi
 	persistence.Shield(12, 2)
 	storage := s.loadedOn(inmemory_tile_storage.Config{}, persistence)
 	s.Equal(map[clicks.ProvinceID]string{1: "fr"}, storage.Fortresses())
-	s.Equal(4, storage.HeldBy(ana))
+	held, all, world := storage.HeldFor(ana)
+	s.Equal(4, held)
+	s.Empty(all)
+	s.True(world)
 	listener, _, err := storage.Subscribe(ctx)
 	s.Require().NoError(err)
 
-	first, err := storage.Recolor(ctx, ana, "xb", 3)
+	_, err = storage.Recolor(ctx, ana, "xb", func(clicks.Stage, []clicks.Recolored, func(context.Context) error) error { return context.Canceled })
+	s.Require().ErrorIs(err, context.Canceled)
+	before, _ := storage.Owner(12)
+	s.Equal("de", before)
+	var moved []clicks.Recolored
+	commit := func(_ clicks.Stage, tiles []clicks.Recolored, save func(context.Context) error) error {
+		moved = tiles
+		return save(ctx)
+	}
+	n, err := storage.Recolor(ctx, ana, "xb", commit)
 	s.Require().NoError(err)
-	rest, err := storage.Recolor(ctx, ana, "xb", 3)
+	s.Equal(4, n)
+	none, err := storage.Recolor(ctx, ana, "xb", commit)
 	s.Require().NoError(err)
-	none, err := storage.Recolor(ctx, ana, "xb", 3)
-	s.Require().NoError(err)
-
-	s.Len(first, 3)
-	s.Len(rest, 1)
-	s.Empty(none, "every tile wears the flag already")
-	s.Contains(append(first, rest...), clicks.Recolored{Tile: 12, Previous: "de", Shields: 2})
+	s.Zero(none)
+	s.Contains(moved, clicks.Recolored{Tile: 12, Previous: "de", Shields: 2})
 	for _, tile := range append([]uint32{12}, island...) {
 		owner, _ := storage.Owner(tile)
 		s.Equal("xb", owner, "tile %d", tile)
@@ -48,9 +56,17 @@ func (s *testSuite) TestARecolorMovesEveryTileTheAccountHoldsToTheFlagWithItsShi
 	s.Equal("it", owner, "another account's tile stays")
 	s.Equal([]clicks.TileHold{{Tile: 12, Flag: "xb", Holder: ana}, {Tile: 13, Flag: "it", Holder: bob}},
 		storage.HoldsOf([]uint32{12, 13}))
-	s.Equal(4, storage.HeldBy(ana))
+	held, all, world = storage.HeldFor(ana)
+	s.Equal(4, held)
+	s.Equal("xb", all)
+	s.True(world)
 	s.Equal(map[clicks.ProvinceID]string{1: "xb"}, storage.Fortresses(), "the island it held whole is locked to the flag")
-	update := *(<-listener).Update
+	change := <-listener
+	s.Require().Len(change.Updates, 4)
+	update := change.Updates[0]
 	s.False(update.Clicked)
 	s.Equal("xb", update.Value)
+	restarted := s.loadedOn(inmemory_tile_storage.Config{}, persistence)
+	s.Equal(2, restarted.Shields(12))
+	s.Equal(storage.HoldsOf([]uint32{12, 13}), restarted.HoldsOf([]uint32{12, 13}))
 }

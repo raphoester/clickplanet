@@ -1,6 +1,10 @@
 package clicks
 
-import "github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+import (
+	"context"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+)
 
 type TileUpdate struct {
 	Tile     uint32
@@ -55,6 +59,7 @@ type Enclosure struct {
 }
 
 type Change struct {
+	Updates       []TileUpdate
 	Version       MapVersion
 	Update        *TileUpdate
 	Blast         *Blast
@@ -112,3 +117,6 @@ type Recolored struct {
 	Previous string
 	Shields  int
 }
+
+// CommitRecolor keeps the new tiles alongside the move, or leaves the map untouched.
+type CommitRecolor func(on Stage, tiles []Recolored, save func(context.Context) error) error

@@ -168,8 +168,8 @@ would.
   players, with no new review.
 - **A payment ordered before the flag's time ended claims nothing.** So an old holder's late renewal, charged after
   another account claimed the flag, is refused and refunded. The holder's own late renewal still opens its flag.
-- **A new holder is told (`FlagHeld`)**, never the same holder again and never at a boot. Planet then offers it a move of
-  its tiles ([The move offer](move-offer.md)).
+- **A new holder is told (`FlagHeld`)**, never the same holder again and never at a boot. Planet may prompt the holder
+  to use its [seasonal move](move-offer.md). Flag time and the move allowance are independent.
 
 ## The judge
 

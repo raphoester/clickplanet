@@ -5,11 +5,16 @@ package gamemaster.v1;
 import "google/protobuf/timestamp.proto";
 import "gamemaster/v1/events.proto";
 import "planet/v1/history.proto";
+import "planet/v1/planet.proto";
 import "planet/v1/totals.proto";
 
 // What the schedule plays now, in the players' words: the kind of the running entry, never a rule set's name, which
 // is the operator's. On the public router.
 service GamemasterService {
+  // Personal, never cached. The caller needs an identity, including a guest's.
+  rpc GetMoveOffer(GetMoveOfferRequest) returns (GetMoveOfferResponse);
+  rpc MoveTiles(MoveTilesRequest) returns (MoveTilesResponse);
+
   rpc GetTurn(GetTurnRequest) returns (GetTurnResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -158,3 +163,19 @@ message GamemasterEvent {
 }
 
 message Heartbeat {}
+
+message GetMoveOfferRequest {}
+
+message GetMoveOfferResponse {
+  planet.v1.MoveStatus status = 1;
+}
+
+message MoveTilesRequest {
+  string country_id = 1;
+  // An old confirmation cannot spend a later season's move.
+  string season_id = 2;
+}
+
+message MoveTilesResponse {
+  uint32 tiles = 1;
+}

@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { Allegiance, BonusKind, ChargesHeld, GlobePoint } from "./planet_pb.js";
+import { Allegiance, BonusKind, ChargesHeld, GlobePoint, MoveStatus } from "./planet_pb.js";
 import { MapHistory } from "./history_pb.js";
 import { LedgerTotals } from "./totals_pb.js";
 import { FlagTakes, TakesForgotten } from "./events_pb.js";
@@ -2189,6 +2189,255 @@ export class GetFreezeResponse extends Message<GetFreezeResponse> {
 
   static equals(a: GetFreezeResponse | PlainMessage<GetFreezeResponse> | undefined, b: GetFreezeResponse | PlainMessage<GetFreezeResponse> | undefined): boolean {
     return proto3.util.equals(GetFreezeResponse, a, b);
+  }
+}
+
+/**
+ * Only the scheduler supplies the period. No day end while play is between scoring days.
+ *
+ * @generated from message planet.v1.MoveWindow
+ */
+export class MoveWindow extends Message<MoveWindow> {
+  /**
+   * @generated from field: string season_id = 1;
+   */
+  seasonId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp season_started_at = 2;
+   */
+  seasonStartedAt?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp day_ends_at = 3;
+   */
+  dayEndsAt?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp round_ends_at = 4;
+   */
+  roundEndsAt?: Timestamp;
+
+  /**
+   * Empty only for a world that has never been reset.
+   *
+   * @generated from field: string reset_id = 5;
+   */
+  resetId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 6;
+   */
+  expiresAt?: Timestamp;
+
+  constructor(data?: PartialMessage<MoveWindow>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveWindow";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "season_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "season_started_at", kind: "message", T: Timestamp },
+    { no: 3, name: "day_ends_at", kind: "message", T: Timestamp },
+    { no: 4, name: "round_ends_at", kind: "message", T: Timestamp },
+    { no: 5, name: "reset_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "expires_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveWindow {
+    return new MoveWindow().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveWindow {
+    return new MoveWindow().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveWindow {
+    return new MoveWindow().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveWindow | PlainMessage<MoveWindow> | undefined, b: MoveWindow | PlainMessage<MoveWindow> | undefined): boolean {
+    return proto3.util.equals(MoveWindow, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetMoveOfferRequest
+ */
+export class GetMoveOfferRequest extends Message<GetMoveOfferRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: planet.v1.MoveWindow window = 2;
+   */
+  window?: MoveWindow;
+
+  constructor(data?: PartialMessage<GetMoveOfferRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetMoveOfferRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "window", kind: "message", T: MoveWindow },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMoveOfferRequest | PlainMessage<GetMoveOfferRequest> | undefined, b: GetMoveOfferRequest | PlainMessage<GetMoveOfferRequest> | undefined): boolean {
+    return proto3.util.equals(GetMoveOfferRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetMoveOfferResponse
+ */
+export class GetMoveOfferResponse extends Message<GetMoveOfferResponse> {
+  /**
+   * @generated from field: planet.v1.MoveStatus status = 1;
+   */
+  status?: MoveStatus;
+
+  constructor(data?: PartialMessage<GetMoveOfferResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetMoveOfferResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "status", kind: "message", T: MoveStatus },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMoveOfferResponse | PlainMessage<GetMoveOfferResponse> | undefined, b: GetMoveOfferResponse | PlainMessage<GetMoveOfferResponse> | undefined): boolean {
+    return proto3.util.equals(GetMoveOfferResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.MoveTilesRequest
+ */
+export class MoveTilesRequest extends Message<MoveTilesRequest> {
+  /**
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: string scope = 3;
+   */
+  scope = "";
+
+  /**
+   * @generated from field: planet.v1.MoveWindow window = 4;
+   */
+  window?: MoveWindow;
+
+  /**
+   * @generated from field: string expected_season_id = 5;
+   */
+  expectedSeasonId = "";
+
+  constructor(data?: PartialMessage<MoveTilesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveTilesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "window", kind: "message", T: MoveWindow },
+    { no: 5, name: "expected_season_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveTilesRequest | PlainMessage<MoveTilesRequest> | undefined, b: MoveTilesRequest | PlainMessage<MoveTilesRequest> | undefined): boolean {
+    return proto3.util.equals(MoveTilesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.MoveTilesResponse
+ */
+export class MoveTilesResponse extends Message<MoveTilesResponse> {
+  /**
+   * @generated from field: uint32 tiles = 1;
+   */
+  tiles = 0;
+
+  constructor(data?: PartialMessage<MoveTilesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveTilesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined, b: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined): boolean {
+    return proto3.util.equals(MoveTilesResponse, a, b);
   }
 }
 

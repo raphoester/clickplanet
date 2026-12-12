@@ -1,19 +1,25 @@
-# The move offer
+# The seasonal territory move
 
-**A payment that opens a flag offers its account, once, to move every tile it holds to that flag.** The server refuses
-every map write of the account until it answers (the backend's [The move offer](../../backend/docs/move-offer.md)). A
-guest is never offered one: only an account pays.
+The flag picker offers every identified player one free move per season. A normal selection still pledges in one
+tap. Checking the move option instead opens a confirmation for the chosen playable flag, without pledging first.
+If every held tile already belongs to one flag, that destination disappears in move mode. The confirmation explains
+the shields, seasonal limit and one-hour wait.
 
-- **A hard window**: no ×, no Escape, no click on the backdrop. **Each answer asks once more** ("Sure? You can't change
-  this later."), since neither answer can be undone.
-- **The offer is read at each open of the planet stream and again at `rules_changed`**: a battle's lock holds it back,
-  and the server starts it when the lock lifts. `move_offer_changed`, sent only to the account's streams, shows or
-  closes the window on every tab.
-- **A refused play that carries the `MoveOffer` detail is how a tab that missed the stream learns of the offer.** The
-  page reads the offer, rolls the click back, keeps the charge in the hand, and says nothing else: the window does.
-- **Each read is numbered, and an older answer is dropped.** An answer refused `FailedPrecondition` was given on
-  another tab: the offer is gone, and nothing is said.
+An acquisition can also open a dismissible prompt. Move leads to the same confirmation. Keep, Escape or closing
+dismisses the acquisition through `KeepTiles`. Back cancels a manual selection locally. Ordinary play remains
+available throughout. The [server](../../backend/docs/move-offer.md) owns eligibility and both waits.
 
-## In fake mode
+## Reading the decision
 
-`offerMove(country = "gb-wls", tiles)` opens the window, and every fake play is refused until it is answered.
+- Read `useMoveOffer(store => store.status)` and call `useMoveOffer.getState().refresh()` on entry to a surface
+  that needs a fresh decision. The backend equivalent is `backends.moveOffer.getMoveStatus()`. A missing identity
+  or failed read yields `undefined`. Avoid promising a move until the server answers.
+- `state` is `available`, `used`, `paused` or `empty`. The response also carries `seasonId`, `tiles`, optional
+  `allHeldFor`, optional `offer` and optional millisecond timestamps `closesAt`, `roundEndsAt` and `changeableAt`.
+  Only the server computes the cutoff. The page uses times for display and to schedule a new query.
+- Stream openings, account changes, rules, schedule edits and prompt notifications refresh the decision.
+  Outdated replies cannot replace a newer read. Leaving the available state closes a confirmation.
+- `GamemasterService.MoveTiles` takes the confirmed season and destination. The page sends it once and rereads the
+  move and allegiance even when the outcome is uncertain. Ordinary play has no move refusal.
+
+With the fake backend, take some land and use the picker or call `offerMove("gb-wls")` for an acquisition prompt.

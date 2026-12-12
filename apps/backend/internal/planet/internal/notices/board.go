@@ -49,12 +49,6 @@ type RallyCalled struct {
 	Left  time.Duration
 }
 
-// MoveOffer is the offer an account waits on, told to its own streams: no flag once it is answered.
-type MoveOffer struct {
-	Flag  string
-	Tiles int
-}
-
 // Pledged is the flag the account plays for now, told to its own streams: a page that holds another follows it.
 type Pledged struct {
 	Flag string
@@ -69,15 +63,15 @@ type ArenaFinished struct {
 // Event is one notice: a spread, what a grant added to an account's hand and all it holds after, a mine or a trap laid,
 // a trap sprung, a rally called, the flag the account plays for now, or the arena finished.
 type Event struct {
-	Spread     *Spread
-	Granted    *charges.Gain
-	MineLaid   *MineLaid
-	TrapLaid   *TrapLaid
-	TrapSprung *TrapSprung
-	Rally      *RallyCalled
-	MoveOffer  *MoveOffer
-	Pledged    *Pledged
-	Finished   *ArenaFinished
+	Spread           *Spread
+	Granted          *charges.Gain
+	MineLaid         *MineLaid
+	TrapLaid         *TrapLaid
+	TrapSprung       *TrapSprung
+	Rally            *RallyCalled
+	MoveOfferChanged bool
+	Pledged          *Pledged
+	Finished         *ArenaFinished
 }
 
 const buffer = 32
@@ -154,13 +148,12 @@ func (b *Board) PublishGranted(holder charges.Holder, gain charges.Gain) {
 	b.send(func(each stream) bool { return each.holder == holder }, Event{Granted: &gain})
 }
 
-// An offer reaches only the streams of the account offered, on every page it has open: an answer on one closes it on
-// every other.
-func (b *Board) PublishMoveOffer(holder charges.Holder, offer MoveOffer) {
+// Every tab of this account should read its move status again.
+func (b *Board) PublishMoveOfferChanged(holder charges.Holder) {
 	if holder == charges.NoHolder {
 		return
 	}
-	b.send(func(each stream) bool { return each.holder == holder }, Event{MoveOffer: &offer})
+	b.send(func(each stream) bool { return each.holder == holder }, Event{MoveOfferChanged: true})
 }
 
 // A rally reaches every stream: every flag sees the ring.

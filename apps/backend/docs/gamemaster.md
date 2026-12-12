@@ -3,6 +3,10 @@
 The game's meta: which rule sets play together and when, and every moment of the game (seasons, days, battles) that
 scoring counts.
 
+For [seasonal moves](move-offer.md), the public query and command each read the plan anew. Gamemaster sends
+Planet the active book, expected reset and expiring round times. It withholds a playable day while the previous
+close or a reset is outstanding. Planet owns the cutoff rule and the account's decision.
+
 ## What it owns
 
 - **The gamemaster holds no rule: it picks, by name, which set each module plays.** Planet, the antibot, the boxes,

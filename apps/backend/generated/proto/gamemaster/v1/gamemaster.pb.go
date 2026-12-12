@@ -1078,11 +1078,188 @@ func (*Heartbeat) Descriptor() ([]byte, []int) {
 	return file_gamemaster_v1_gamemaster_proto_rawDescGZIP(), []int{14}
 }
 
+type GetMoveOfferRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMoveOfferRequest) Reset() {
+	*x = GetMoveOfferRequest{}
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMoveOfferRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMoveOfferRequest) ProtoMessage() {}
+
+func (x *GetMoveOfferRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMoveOfferRequest.ProtoReflect.Descriptor instead.
+func (*GetMoveOfferRequest) Descriptor() ([]byte, []int) {
+	return file_gamemaster_v1_gamemaster_proto_rawDescGZIP(), []int{15}
+}
+
+type GetMoveOfferResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *v1.MoveStatus         `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMoveOfferResponse) Reset() {
+	*x = GetMoveOfferResponse{}
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMoveOfferResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMoveOfferResponse) ProtoMessage() {}
+
+func (x *GetMoveOfferResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMoveOfferResponse.ProtoReflect.Descriptor instead.
+func (*GetMoveOfferResponse) Descriptor() ([]byte, []int) {
+	return file_gamemaster_v1_gamemaster_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetMoveOfferResponse) GetStatus() *v1.MoveStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+type MoveTilesRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CountryId string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	// An old confirmation cannot spend a later season's move.
+	SeasonId      string `protobuf:"bytes,2,opt,name=season_id,json=seasonId,proto3" json:"season_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveTilesRequest) Reset() {
+	*x = MoveTilesRequest{}
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveTilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveTilesRequest) ProtoMessage() {}
+
+func (x *MoveTilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveTilesRequest.ProtoReflect.Descriptor instead.
+func (*MoveTilesRequest) Descriptor() ([]byte, []int) {
+	return file_gamemaster_v1_gamemaster_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *MoveTilesRequest) GetCountryId() string {
+	if x != nil {
+		return x.CountryId
+	}
+	return ""
+}
+
+func (x *MoveTilesRequest) GetSeasonId() string {
+	if x != nil {
+		return x.SeasonId
+	}
+	return ""
+}
+
+type MoveTilesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tiles         uint32                 `protobuf:"varint,1,opt,name=tiles,proto3" json:"tiles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveTilesResponse) Reset() {
+	*x = MoveTilesResponse{}
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveTilesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveTilesResponse) ProtoMessage() {}
+
+func (x *MoveTilesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gamemaster_v1_gamemaster_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveTilesResponse.ProtoReflect.Descriptor instead.
+func (*MoveTilesResponse) Descriptor() ([]byte, []int) {
+	return file_gamemaster_v1_gamemaster_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *MoveTilesResponse) GetTiles() uint32 {
+	if x != nil {
+		return x.Tiles
+	}
+	return 0
+}
+
 var File_gamemaster_v1_gamemaster_proto protoreflect.FileDescriptor
 
 const file_gamemaster_v1_gamemaster_proto_rawDesc = "" +
 	"\n" +
-	"\x1egamemaster/v1/gamemaster.proto\x12\rgamemaster.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agamemaster/v1/events.proto\x1a\x17planet/v1/history.proto\x1a\x16planet/v1/totals.proto\"H\n" +
+	"\x1egamemaster/v1/gamemaster.proto\x12\rgamemaster.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agamemaster/v1/events.proto\x1a\x17planet/v1/history.proto\x1a\x16planet/v1/planet.proto\x1a\x16planet/v1/totals.proto\"H\n" +
 	"\x16GetSeasonReplayRequest\x12\x16\n" +
 	"\x06season\x18\x01 \x01(\rR\x06season\x12\x16\n" +
 	"\x06finale\x18\x02 \x01(\bR\x06finale\"J\n" +
@@ -1145,12 +1322,23 @@ const file_gamemaster_v1_gamemaster_proto_rawDesc = "" +
 	"\btimeline\x18\x03 \x01(\v2\x17.gamemaster.v1.TimelineH\x00R\btimeline\x122\n" +
 	"\adebrief\x18\x04 \x01(\v2\x16.gamemaster.v1.DebriefH\x00R\adebriefB\a\n" +
 	"\x05event\"\v\n" +
-	"\tHeartbeat*p\n" +
+	"\tHeartbeat\"\x15\n" +
+	"\x13GetMoveOfferRequest\"E\n" +
+	"\x14GetMoveOfferResponse\x12-\n" +
+	"\x06status\x18\x01 \x01(\v2\x15.planet.v1.MoveStatusR\x06status\"N\n" +
+	"\x10MoveTilesRequest\x12\x1d\n" +
+	"\n" +
+	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x1b\n" +
+	"\tseason_id\x18\x02 \x01(\tR\bseasonId\")\n" +
+	"\x11MoveTilesResponse\x12\x14\n" +
+	"\x05tiles\x18\x01 \x01(\rR\x05tiles*p\n" +
 	"\tEntryKind\x12\x1a\n" +
 	"\x16ENTRY_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ENTRY_KIND_PLAIN\x10\x01\x12\x15\n" +
-	"\x11ENTRY_KIND_BATTLE\x10\x02\"\x04\b\x03\x10\x03*\x14ENTRY_KIND_HALLOWEEN2\x8c\x03\n" +
-	"\x11GamemasterService\x12M\n" +
+	"\x11ENTRY_KIND_BATTLE\x10\x02\"\x04\b\x03\x10\x03*\x14ENTRY_KIND_HALLOWEEN2\xb5\x04\n" +
+	"\x11GamemasterService\x12W\n" +
+	"\fGetMoveOffer\x12\".gamemaster.v1.GetMoveOfferRequest\x1a#.gamemaster.v1.GetMoveOfferResponse\x12N\n" +
+	"\tMoveTiles\x12\x1f.gamemaster.v1.MoveTilesRequest\x1a .gamemaster.v1.MoveTilesResponse\x12M\n" +
 	"\aGetTurn\x12\x1d.gamemaster.v1.GetTurnRequest\x1a\x1e.gamemaster.v1.GetTurnResponse\"\x03\x90\x02\x01\x12Z\n" +
 	"\x0fListenForEvents\x12%.gamemaster.v1.ListenForEventsRequest\x1a\x1e.gamemaster.v1.GamemasterEvent0\x01\x12e\n" +
 	"\x0fGetSeasonTotals\x12%.gamemaster.v1.GetSeasonTotalsRequest\x1a&.gamemaster.v1.GetSeasonTotalsResponse\"\x03\x90\x02\x01\x12e\n" +
@@ -1170,7 +1358,7 @@ func file_gamemaster_v1_gamemaster_proto_rawDescGZIP() []byte {
 }
 
 var file_gamemaster_v1_gamemaster_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_gamemaster_v1_gamemaster_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_gamemaster_v1_gamemaster_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_gamemaster_v1_gamemaster_proto_goTypes = []any{
 	(EntryKind)(0),                  // 0: gamemaster.v1.EntryKind
 	(*GetSeasonReplayRequest)(nil),  // 1: gamemaster.v1.GetSeasonReplayRequest
@@ -1188,53 +1376,63 @@ var file_gamemaster_v1_gamemaster_proto_goTypes = []any{
 	(*ListenForEventsRequest)(nil),  // 13: gamemaster.v1.ListenForEventsRequest
 	(*GamemasterEvent)(nil),         // 14: gamemaster.v1.GamemasterEvent
 	(*Heartbeat)(nil),               // 15: gamemaster.v1.Heartbeat
-	(*v1.MapHistory)(nil),           // 16: planet.v1.MapHistory
-	(*v1.LedgerTotals)(nil),         // 17: planet.v1.LedgerTotals
-	(*timestamppb.Timestamp)(nil),   // 18: google.protobuf.Timestamp
-	(*DayEnded)(nil),                // 19: gamemaster.v1.DayEnded
-	(*BattleEnded)(nil),             // 20: gamemaster.v1.BattleEnded
-	(*SeasonEnded)(nil),             // 21: gamemaster.v1.SeasonEnded
+	(*GetMoveOfferRequest)(nil),     // 16: gamemaster.v1.GetMoveOfferRequest
+	(*GetMoveOfferResponse)(nil),    // 17: gamemaster.v1.GetMoveOfferResponse
+	(*MoveTilesRequest)(nil),        // 18: gamemaster.v1.MoveTilesRequest
+	(*MoveTilesResponse)(nil),       // 19: gamemaster.v1.MoveTilesResponse
+	(*v1.MapHistory)(nil),           // 20: planet.v1.MapHistory
+	(*v1.LedgerTotals)(nil),         // 21: planet.v1.LedgerTotals
+	(*timestamppb.Timestamp)(nil),   // 22: google.protobuf.Timestamp
+	(*DayEnded)(nil),                // 23: gamemaster.v1.DayEnded
+	(*BattleEnded)(nil),             // 24: gamemaster.v1.BattleEnded
+	(*SeasonEnded)(nil),             // 25: gamemaster.v1.SeasonEnded
+	(*v1.MoveStatus)(nil),           // 26: planet.v1.MoveStatus
 }
 var file_gamemaster_v1_gamemaster_proto_depIdxs = []int32{
-	16, // 0: gamemaster.v1.GetSeasonReplayResponse.history:type_name -> planet.v1.MapHistory
-	17, // 1: gamemaster.v1.GetSeasonTotalsResponse.totals:type_name -> planet.v1.LedgerTotals
+	20, // 0: gamemaster.v1.GetSeasonReplayResponse.history:type_name -> planet.v1.MapHistory
+	21, // 1: gamemaster.v1.GetSeasonTotalsResponse.totals:type_name -> planet.v1.LedgerTotals
 	7,  // 2: gamemaster.v1.GetTurnResponse.turn:type_name -> gamemaster.v1.Turn
 	8,  // 3: gamemaster.v1.GetTurnResponse.timeline:type_name -> gamemaster.v1.Timeline
 	12, // 4: gamemaster.v1.GetTurnResponse.debrief:type_name -> gamemaster.v1.Debrief
 	0,  // 5: gamemaster.v1.Turn.kind:type_name -> gamemaster.v1.EntryKind
-	18, // 6: gamemaster.v1.Turn.since:type_name -> google.protobuf.Timestamp
-	18, // 7: gamemaster.v1.Turn.ends_at:type_name -> google.protobuf.Timestamp
+	22, // 6: gamemaster.v1.Turn.since:type_name -> google.protobuf.Timestamp
+	22, // 7: gamemaster.v1.Turn.ends_at:type_name -> google.protobuf.Timestamp
 	11, // 8: gamemaster.v1.Timeline.battles:type_name -> gamemaster.v1.Battle
 	10, // 9: gamemaster.v1.Timeline.current:type_name -> gamemaster.v1.Season
 	10, // 10: gamemaster.v1.Timeline.next:type_name -> gamemaster.v1.Season
 	9,  // 11: gamemaster.v1.Timeline.today:type_name -> gamemaster.v1.Day
 	10, // 12: gamemaster.v1.Timeline.ended:type_name -> gamemaster.v1.Season
-	18, // 13: gamemaster.v1.Day.starts_at:type_name -> google.protobuf.Timestamp
-	18, // 14: gamemaster.v1.Day.ends_at:type_name -> google.protobuf.Timestamp
-	18, // 15: gamemaster.v1.Season.starts_at:type_name -> google.protobuf.Timestamp
-	18, // 16: gamemaster.v1.Season.ends_at:type_name -> google.protobuf.Timestamp
-	18, // 17: gamemaster.v1.Battle.starts_at:type_name -> google.protobuf.Timestamp
-	18, // 18: gamemaster.v1.Battle.ends_at:type_name -> google.protobuf.Timestamp
-	19, // 19: gamemaster.v1.Debrief.day:type_name -> gamemaster.v1.DayEnded
-	20, // 20: gamemaster.v1.Debrief.battle:type_name -> gamemaster.v1.BattleEnded
-	21, // 21: gamemaster.v1.Debrief.season:type_name -> gamemaster.v1.SeasonEnded
+	22, // 13: gamemaster.v1.Day.starts_at:type_name -> google.protobuf.Timestamp
+	22, // 14: gamemaster.v1.Day.ends_at:type_name -> google.protobuf.Timestamp
+	22, // 15: gamemaster.v1.Season.starts_at:type_name -> google.protobuf.Timestamp
+	22, // 16: gamemaster.v1.Season.ends_at:type_name -> google.protobuf.Timestamp
+	22, // 17: gamemaster.v1.Battle.starts_at:type_name -> google.protobuf.Timestamp
+	22, // 18: gamemaster.v1.Battle.ends_at:type_name -> google.protobuf.Timestamp
+	23, // 19: gamemaster.v1.Debrief.day:type_name -> gamemaster.v1.DayEnded
+	24, // 20: gamemaster.v1.Debrief.battle:type_name -> gamemaster.v1.BattleEnded
+	25, // 21: gamemaster.v1.Debrief.season:type_name -> gamemaster.v1.SeasonEnded
 	7,  // 22: gamemaster.v1.GamemasterEvent.turn:type_name -> gamemaster.v1.Turn
 	15, // 23: gamemaster.v1.GamemasterEvent.heartbeat:type_name -> gamemaster.v1.Heartbeat
 	8,  // 24: gamemaster.v1.GamemasterEvent.timeline:type_name -> gamemaster.v1.Timeline
 	12, // 25: gamemaster.v1.GamemasterEvent.debrief:type_name -> gamemaster.v1.Debrief
-	5,  // 26: gamemaster.v1.GamemasterService.GetTurn:input_type -> gamemaster.v1.GetTurnRequest
-	13, // 27: gamemaster.v1.GamemasterService.ListenForEvents:input_type -> gamemaster.v1.ListenForEventsRequest
-	3,  // 28: gamemaster.v1.GamemasterService.GetSeasonTotals:input_type -> gamemaster.v1.GetSeasonTotalsRequest
-	1,  // 29: gamemaster.v1.GamemasterService.GetSeasonReplay:input_type -> gamemaster.v1.GetSeasonReplayRequest
-	6,  // 30: gamemaster.v1.GamemasterService.GetTurn:output_type -> gamemaster.v1.GetTurnResponse
-	14, // 31: gamemaster.v1.GamemasterService.ListenForEvents:output_type -> gamemaster.v1.GamemasterEvent
-	4,  // 32: gamemaster.v1.GamemasterService.GetSeasonTotals:output_type -> gamemaster.v1.GetSeasonTotalsResponse
-	2,  // 33: gamemaster.v1.GamemasterService.GetSeasonReplay:output_type -> gamemaster.v1.GetSeasonReplayResponse
-	30, // [30:34] is the sub-list for method output_type
-	26, // [26:30] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	26, // 26: gamemaster.v1.GetMoveOfferResponse.status:type_name -> planet.v1.MoveStatus
+	16, // 27: gamemaster.v1.GamemasterService.GetMoveOffer:input_type -> gamemaster.v1.GetMoveOfferRequest
+	18, // 28: gamemaster.v1.GamemasterService.MoveTiles:input_type -> gamemaster.v1.MoveTilesRequest
+	5,  // 29: gamemaster.v1.GamemasterService.GetTurn:input_type -> gamemaster.v1.GetTurnRequest
+	13, // 30: gamemaster.v1.GamemasterService.ListenForEvents:input_type -> gamemaster.v1.ListenForEventsRequest
+	3,  // 31: gamemaster.v1.GamemasterService.GetSeasonTotals:input_type -> gamemaster.v1.GetSeasonTotalsRequest
+	1,  // 32: gamemaster.v1.GamemasterService.GetSeasonReplay:input_type -> gamemaster.v1.GetSeasonReplayRequest
+	17, // 33: gamemaster.v1.GamemasterService.GetMoveOffer:output_type -> gamemaster.v1.GetMoveOfferResponse
+	19, // 34: gamemaster.v1.GamemasterService.MoveTiles:output_type -> gamemaster.v1.MoveTilesResponse
+	6,  // 35: gamemaster.v1.GamemasterService.GetTurn:output_type -> gamemaster.v1.GetTurnResponse
+	14, // 36: gamemaster.v1.GamemasterService.ListenForEvents:output_type -> gamemaster.v1.GamemasterEvent
+	4,  // 37: gamemaster.v1.GamemasterService.GetSeasonTotals:output_type -> gamemaster.v1.GetSeasonTotalsResponse
+	2,  // 38: gamemaster.v1.GamemasterService.GetSeasonReplay:output_type -> gamemaster.v1.GetSeasonReplayResponse
+	33, // [33:39] is the sub-list for method output_type
+	27, // [27:33] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_gamemaster_v1_gamemaster_proto_init() }
@@ -1260,7 +1458,7 @@ func file_gamemaster_v1_gamemaster_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gamemaster_v1_gamemaster_proto_rawDesc), len(file_gamemaster_v1_gamemaster_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   15,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

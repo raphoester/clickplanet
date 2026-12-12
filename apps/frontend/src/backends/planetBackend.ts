@@ -1,3 +1,4 @@
+import type {GamemasterService} from "../gen/grpc/gamemaster/v1/gamemaster_connect.ts"
 import {
     AllegianceLockedError,
     AllegianceSource,
@@ -56,9 +57,8 @@ import {
     TrapRefusedError,
     Trapper,
     TrapSprung,
-    MoveOffer,
+    MoveStatus,
     MoveOfferSource,
-    MoveOfferWaitsError,
 } from "./backend.ts";
 import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
 import {Allegiance} from "../domain/allegiance.ts";
@@ -83,7 +83,8 @@ import {
     TrapRefusal,
     RallyRefusal,
     Rally as RallyMessage,
-    MoveOffer as MoveOfferMessage,
+    MoveState,
+    MoveStatus as MoveStatusMessage,
 } from "../gen/grpc/planet/v1/planet_pb.ts";
 import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy, withInFlight} from "./clickBudget.ts";
 import {Rallies, Rally, WHOLE_CLICK} from "../domain/rallies.ts";
@@ -126,7 +127,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private readonly knockOutCallbacks = new Map<string, (knockOut: KnockOut) => void>()
     private readonly cutOffCallbacks = new Map<string, (cutOff: CutOff) => void>()
     private readonly allegianceCallbacks = new Map<string, (allegiance: Allegiance | undefined) => void>()
-    private readonly moveOfferCallbacks = new Map<string, (offer: MoveOffer | undefined) => void>()
+    private readonly moveStatusCallbacks = new Map<string, (status: MoveStatus | undefined) => void>()
     private readonly finishCallbacks = new Map<string, (arenaId: string) => void>()
     private readonly flushTimer: ReturnType<typeof setInterval>
     private stopListening: () => void
@@ -162,14 +163,14 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     private flagged: {token: string, ready: Promise<void>} | undefined
 
-    private moveOffer: MoveOffer | undefined
+    private moveStatus: MoveStatus | undefined
+    private moveIdentity: string | undefined
 
     // The epoch of the map whose arena finished: it takes no play until the close starts another, whatever GetBudget says.
     private finishedEpoch: number | undefined
 
     // Each read of the offer is numbered as it goes out: one that answers after a newer one, or after the stream, is dropped.
     private moveOfferAsked = 0
-    private moveOfferHeld = 0
 
     private readonly stopFollowingTokens: () => void
 
@@ -181,6 +182,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         private session: SessionProvider = new NoSession(),
         private bonuses?: PromiseClient<typeof BonusService>,
         private boards?: BoardChanges,
+        private moves?: Pick<PromiseClient<typeof GamemasterService>, "getMoveOffer" | "moveTiles">,
     ) {
         void this.readBudget()
         void this.readRules()
@@ -222,7 +224,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.knockOutCallbacks.clear()
         this.cutOffCallbacks.clear()
         this.allegianceCallbacks.clear()
-        this.moveOfferCallbacks.clear()
+        this.moveStatusCallbacks.clear()
         this.finishCallbacks.clear()
         this.pendingUpdates = []
     }
@@ -574,12 +576,13 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 // The account's flag changed on another page, or by a move: this page reads it again and follows it.
                 if (event.event.case === "allegianceChanged") {
                     void this.refreshAllegiance()
+                    void this.getMoveStatus()
                     return
                 }
 
-                const changed = moveOfferChangedOf(event)
-                if (changed) {
-                    this.holdMoveOffer(changed.offer)
+                if (event.event.case === "moveOfferChanged") {
+                    void this.getMoveStatus()
+                    void this.refreshAllegiance()
                     return
                 }
 
@@ -608,7 +611,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         void this.readRules()
         const token = this.streamToken ?? this.session.heldIdentity()
         if (token) void this.readAllegiance(token)
-        void this.readMoveOffer()
+        void this.getMoveStatus()
     }
 
     // Updates from before a gap land before the globe hears of it, or they would outrank what it reads again.
@@ -623,60 +626,63 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         void this.readMines()
         void this.readTraps()
         void this.readRallies()
-        void this.readMoveOffer()
+        void this.getMoveStatus()
     }
 
-    // An offer waits only for an account: a page with no token has none to read.
-    private async readMoveOffer(): Promise<void> {
-        const token = this.streamToken ?? this.session.heldIdentity()
-        if (!token) return
+    public async getMoveStatus(): Promise<MoveStatus | undefined> {
+        const token = this.session.heldIdentity()
+        const moves = this.moves
+        if (!token || !moves) return this.holdMoveStatus(undefined)
         const asked = ++this.moveOfferAsked
-
+        let status: MoveStatus | undefined
         try {
-            const res = await retrying(() => this.client.getMoveOffer({}, {headers: new Headers({[SESSION_HEADER]: token})}), "getMoveOffer")
-            if (token !== (this.streamToken ?? this.session.heldIdentity())) return
-            this.holdMoveOffer(moveOfferOf(res.offer), asked)
+            const headers = new Headers({[SESSION_HEADER]: token})
+            const res = await moves.getMoveOffer({}, {headers})
+            status = moveStatusOf(res.status)
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
-            console.error("could not read the move offer", e)
+            if (!(e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.Unauthenticated))) {
+                console.error("could not read move eligibility", e)
+            }
         }
+        if (asked !== this.moveOfferAsked || token !== this.session.heldIdentity()) return this.moveStatus
+        return this.holdMoveStatus(status)
     }
 
-    private holdMoveOffer(offer: MoveOffer | undefined, asked = ++this.moveOfferAsked): void {
-        if (asked < this.moveOfferHeld) return
-        this.moveOfferHeld = asked
-        this.moveOffer = offer
-        this.moveOfferCallbacks.forEach(callback => callback(offer))
+    private holdMoveStatus(status: MoveStatus | undefined): MoveStatus | undefined {
+        this.moveOfferAsked++
+        this.moveStatus = status
+        this.moveIdentity = status && this.session.heldIdentity()
+        this.moveStatusCallbacks.forEach(callback => callback(status))
+        return status
     }
 
-    public listenForMoveOffer(callback: (offer: MoveOffer | undefined) => void): () => void {
+    public listenForMoveStatus(callback: (status: MoveStatus | undefined) => void): () => void {
         const id = generateUUID()
-        this.moveOfferCallbacks.set(id, callback)
-        callback(this.moveOffer)
-
-        return () => this.moveOfferCallbacks.delete(id)
+        this.moveStatusCallbacks.set(id, callback)
+        callback(this.moveStatus)
+        return () => this.moveStatusCallbacks.delete(id)
     }
 
-    public async moveTiles(countryId: string): Promise<void> {
-        await this.answerMoveOffer((headers) => this.client.moveTiles({countryId}, {headers}), "moveTiles")
+    public async moveTiles(countryId: string, seasonId: string): Promise<void> {
+        const token = await this.session.identity()
+        if (!token || token !== this.moveIdentity || !this.moves || this.moveStatus?.seasonId !== seasonId) throw new SessionUnavailableError()
+        const headers = new Headers({[SESSION_HEADER]: token})
+        try {
+            await this.moves.moveTiles({countryId, seasonId}, {headers})
+        } finally {
+            await Promise.all([this.getMoveStatus(), this.refreshAllegiance()])
+        }
     }
 
     public async keepTiles(countryId: string): Promise<void> {
-        await this.answerMoveOffer((headers) => this.client.keepTiles({countryId}, {headers}), "keepTiles")
-    }
-
-    // Either answer changes the flag held or its wait. A refusal says the offer was answered elsewhere: it is gone.
-    private async answerMoveOffer(send: (headers: Headers) => Promise<unknown>, name: string): Promise<void> {
         const token = await this.session.identity()
-        if (!token) return
-
+        if (!token || token !== this.moveIdentity || this.moveStatus?.offer?.countryId !== countryId) return
         try {
-            await retrying(() => send(new Headers({[SESSION_HEADER]: token})), name)
+            await this.client.keepTiles({countryId}, {headers: new Headers({[SESSION_HEADER]: token})})
         } catch (e) {
-            if (!(e instanceof ConnectError) || e.code !== Code.FailedPrecondition) throw e
+            if (!(e instanceof ConnectError && e.code === Code.FailedPrecondition)) throw e
         }
-        this.holdMoveOffer(undefined)
-        await this.readAllegiance(token)
+        await this.getMoveStatus()
     }
 
     // The mines of the flag the server says the caller plays for: no other flag's.
@@ -727,6 +733,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (token) this.sessionCallbacks.forEach(callback => callback(token))
         if (!token || token === this.streamToken) return
 
+        this.holdMoveStatus(undefined)
         this.streamToken = token
         this.stopListening()
         this.stopListening = this.openEventStream()
@@ -902,7 +909,6 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private holdRefusal(e: unknown): void {
         const locked = allegianceDetailOf(e)
         if (locked) this.holdAllegiance(locked)
-        if (moveOfferDetailOf(e)) void this.readMoveOffer()
     }
 
     private holdAllegiance(allegiance: Allegiance | undefined, asked = ++this.allegianceAsked): boolean {
@@ -1473,9 +1479,6 @@ export function bombOf(event: PlanetEvent): BombDrop | undefined {
 export function asBonusError(e: unknown): unknown {
     if (e instanceof SessionUnavailableError) return e
 
-    const waits = moveOfferDetailOf(e)
-    if (waits) return new MoveOfferWaitsError(waits.countryId, {cause: e})
-
     if (e instanceof ConnectError) {
         if (e.code === Code.NotFound || e.code === Code.Unimplemented) return new BonusLostError({cause: e})
         if (e.code === Code.FailedPrecondition && e.findDetails(BombRefusal).length > 0) return new BombRefusedError({cause: e})
@@ -1492,8 +1495,6 @@ function bannedOf(e: ConnectError): BannedError | undefined {
 }
 
 export function asShieldError(e: unknown): unknown {
-    const waits = moveOfferDetailOf(e)
-    if (waits) return new MoveOfferWaitsError(waits.countryId, {cause: e})
     const locked = allegianceDetailOf(e)
     if (locked) return new AllegianceLockedError(locked, {cause: e})
     if (e instanceof ConnectError && e.code === Code.FailedPrecondition) return new ShieldRefusedError({cause: e})
@@ -1608,25 +1609,30 @@ export function allegianceDetailOf(e: unknown): Allegiance | undefined {
     return allegianceOfMessage(e.findDetails(AllegianceMessage)[0])
 }
 
-export function moveOfferOf(message: MoveOfferMessage | undefined): MoveOffer | undefined {
-    if (!message || message.countryId === "") return undefined
-    return {countryId: message.countryId, tiles: message.tiles}
-}
-
-// The detail of a play refused while the account's offer waits: its flag, with no tiles.
-export function moveOfferDetailOf(e: unknown): MoveOffer | undefined {
-    if (!(e instanceof ConnectError) || e.code !== Code.FailedPrecondition) return undefined
-    return moveOfferOf(e.findDetails(MoveOfferMessage)[0])
+export function moveStatusOf(message?: MoveStatusMessage): MoveStatus | undefined {
+    if (!message) return undefined
+    const state = {
+        [MoveState.AVAILABLE]: "available",
+        [MoveState.USED]: "used",
+        [MoveState.PAUSED]: "paused",
+        [MoveState.EMPTY]: "empty",
+    } as const
+    if (message.state === MoveState.UNSPECIFIED || !state[message.state]) return undefined
+    return {
+        state: state[message.state],
+        seasonId: message.seasonId,
+        tiles: message.tiles,
+        allHeldFor: message.allHeldFor || undefined,
+        closesAt: Number(message.closesAtUnixMs) || undefined,
+        roundEndsAt: Number(message.roundEndsAtUnixMs) || undefined,
+        changeableAt: Number(message.changeableAtUnixMs) || undefined,
+        offer: message.offer?.countryId ? {countryId: message.offer.countryId, tiles: message.offer.tiles} : undefined,
+    }
 }
 
 export function arenaFinishedOf(event: PlanetEvent): string | undefined {
     if (event.event.case !== "arenaFinished") return undefined
     return event.event.value.arenaId
-}
-
-export function moveOfferChangedOf(event: PlanetEvent): {offer: MoveOffer | undefined} | undefined {
-    if (event.event.case !== "moveOfferChanged") return undefined
-    return {offer: moveOfferOf(event.event.value.offer)}
 }
 
 export function budgetDetailOf(e: unknown): ClickBudgetMessage | undefined {
@@ -1637,9 +1643,6 @@ export function budgetDetailOf(e: unknown): ClickBudgetMessage | undefined {
 
 export function asClickError(e: unknown): unknown {
     if (e instanceof SessionUnavailableError) return e
-
-    const waits = moveOfferDetailOf(e)
-    if (waits) return new MoveOfferWaitsError(waits.countryId, {cause: e})
 
     const locked = allegianceDetailOf(e)
     if (locked) return new AllegianceLockedError(locked, {cause: e})

@@ -129,8 +129,7 @@ card.
 
 ## Once the flag opens
 
-A payment that opens the flag offers its account, once, to move every tile it holds to it: see
-[The move offer](move-offer.md).
+A newly held flag can prompt the player to use the same [seasonal move](move-offer.md) available in the picker.
 
 ## In fake mode
 

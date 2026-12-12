@@ -452,3 +452,41 @@ func (p Plan) book(number season.Number) (Book, error) {
 	}
 	return Book{}, fmt.Errorf("season %d: %w", number, season.ErrUnknownSeason)
 }
+
+// ScoringWindow names the active book and round. The world may still belong to a previous round
+// while its score, an arena close or the new season's reset is outstanding.
+type ScoringWindow struct {
+	Book        BookID
+	ResetID     string
+	StartedAt   time.Time
+	DayEndsAt   time.Time
+	RoundEndsAt time.Time
+}
+
+func (p Plan) ScoringAt(at time.Time) ScoringWindow {
+	book, ok := p.BookAt(at)
+	if !ok {
+		return ScoringWindow{}
+	}
+	w := ScoringWindow{Book: book.ID(), StartedAt: book.Window.StartsAt}
+	if book.Window.StartsOnBlankMap() {
+		w.ResetID = string(book.ID())
+	}
+	if battle, playing := p.BattleAt(at); playing {
+		w.RoundEndsAt = battle.EndsAt
+		return w
+	}
+	day, playing := p.DayAt(at)
+	if !playing || (book.Window.StartsOnBlankMap() && !p.known.reset.Contains(book.ID())) {
+		return w
+	}
+	if p.known.judged != nil {
+		for _, due := range p.DueAt(at) {
+			if due.Action == CloseRound || due.Action == CloseBook {
+				return w
+			}
+		}
+	}
+	w.DayEndsAt, w.RoundEndsAt = day.EndsAt, day.EndsAt
+	return w
+}

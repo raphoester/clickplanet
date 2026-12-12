@@ -442,7 +442,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         },
         offerMove: (country = "gb-wls", tiles?: number) => {
             const offer = fake.offerMove(country, tiles)
-            return `${offer.countryId} offers to take your ${offer.tiles} tiles: answer it, and every play waits until then`
+            return `${offer.countryId} offers to take your ${offer.tiles} tiles`
         },
         announceMove: (name = "Raph", country = "gb-wls", tiles = 1240) => {
             fakeChat.announceMove({name, country, tiles})
@@ -693,7 +693,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         },
     }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))
 } else {
-    const backend = new PlanetBackend(clients.clicks, 100, session, clients.bonuses, boards)
+    const backend = new PlanetBackend(clients.clicks, 100, session, clients.bonuses, boards, clients.gamemaster)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
     nameLandmasses(board)
     const quizzes = new QuizzesBackend(clients.quizzes, backend, backend, session)

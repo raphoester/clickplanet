@@ -76,7 +76,6 @@ import {
     UpdatesListener,
     VPNBlockedError,
     FrozenError,
-    MoveOfferWaitsError,
     OutOfReachError,
     Infector,
     VirusRefusedError,
@@ -2826,7 +2825,7 @@ export function reportClaimFailure(
     error: unknown,
     handlers: {onSessionUnavailable: () => void, onBanned: (until: number) => void},
 ) {
-    if (error instanceof BonusLostError || error instanceof BombRefusedError || error instanceof MoveOfferWaitsError) return
+    if (error instanceof BonusLostError || error instanceof BombRefusedError) return
     if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable()
     else if (error instanceof BannedError) handlers.onBanned(error.until)
     else console.error(error)
@@ -2851,7 +2850,7 @@ export function reportClickFailure(
     else if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable()
     else if (error instanceof AllegianceLockedError) handlers.onAllegianceLocked(error.allegiance)
     else if (error instanceof OutOfReachError) handlers.onOutOfReach()
-    else if (!(error instanceof MoveOfferWaitsError)) {
+    else {
         console.error(error)
         return false
     }

@@ -33,6 +33,12 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// InternalServiceGetMoveOfferProcedure is the fully-qualified name of the InternalService's
+	// GetMoveOffer RPC.
+	InternalServiceGetMoveOfferProcedure = "/planet.v1.InternalService/GetMoveOffer"
+	// InternalServiceMoveTilesProcedure is the fully-qualified name of the InternalService's MoveTiles
+	// RPC.
+	InternalServiceMoveTilesProcedure = "/planet.v1.InternalService/MoveTiles"
 	// InternalServicePlayRuleSetProcedure is the fully-qualified name of the InternalService's
 	// PlayRuleSet RPC.
 	InternalServicePlayRuleSetProcedure = "/planet.v1.InternalService/PlayRuleSet"
@@ -103,6 +109,8 @@ const (
 
 // InternalServiceClient is a client for the planet.v1.InternalService service.
 type InternalServiceClient interface {
+	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
+	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,
 	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
@@ -193,6 +201,18 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	internalServiceMethods := v1.File_planet_v1_internal_proto.Services().ByName("InternalService").Methods()
 	return &internalServiceClient{
+		getMoveOffer: connect.NewClient[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse](
+			httpClient,
+			baseURL+InternalServiceGetMoveOfferProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetMoveOffer")),
+			connect.WithClientOptions(opts...),
+		),
+		moveTiles: connect.NewClient[v1.MoveTilesRequest, v1.MoveTilesResponse](
+			httpClient,
+			baseURL+InternalServiceMoveTilesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("MoveTiles")),
+			connect.WithClientOptions(opts...),
+		),
 		playRuleSet: connect.NewClient[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse](
 			httpClient,
 			baseURL+InternalServicePlayRuleSetProcedure,
@@ -352,6 +372,8 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
+	getMoveOffer        *connect.Client[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse]
+	moveTiles           *connect.Client[v1.MoveTilesRequest, v1.MoveTilesResponse]
 	playRuleSet         *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
 	resetMap            *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
 	openArena           *connect.Client[v1.OpenArenaRequest, v1.OpenArenaResponse]
@@ -374,6 +396,16 @@ type internalServiceClient struct {
 	refuseCaller        *connect.Client[v1.RefuseCallerRequest, v1.RefuseCallerResponse]
 	admitCaller         *connect.Client[v1.AdmitCallerRequest, v1.AdmitCallerResponse]
 	getSharedScopeTakes *connect.Client[v1.GetSharedScopeTakesRequest, v1.GetSharedScopeTakesResponse]
+}
+
+// GetMoveOffer calls planet.v1.InternalService.GetMoveOffer.
+func (c *internalServiceClient) GetMoveOffer(ctx context.Context, req *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error) {
+	return c.getMoveOffer.CallUnary(ctx, req)
+}
+
+// MoveTiles calls planet.v1.InternalService.MoveTiles.
+func (c *internalServiceClient) MoveTiles(ctx context.Context, req *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error) {
+	return c.moveTiles.CallUnary(ctx, req)
 }
 
 // PlayRuleSet calls planet.v1.InternalService.PlayRuleSet.
@@ -488,6 +520,8 @@ func (c *internalServiceClient) GetSharedScopeTakes(ctx context.Context, req *co
 
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
 type InternalServiceHandler interface {
+	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
+	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,
 	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
@@ -574,6 +608,18 @@ type InternalServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	internalServiceMethods := v1.File_planet_v1_internal_proto.Services().ByName("InternalService").Methods()
+	internalServiceGetMoveOfferHandler := connect.NewUnaryHandler(
+		InternalServiceGetMoveOfferProcedure,
+		svc.GetMoveOffer,
+		connect.WithSchema(internalServiceMethods.ByName("GetMoveOffer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceMoveTilesHandler := connect.NewUnaryHandler(
+		InternalServiceMoveTilesProcedure,
+		svc.MoveTiles,
+		connect.WithSchema(internalServiceMethods.ByName("MoveTiles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServicePlayRuleSetHandler := connect.NewUnaryHandler(
 		InternalServicePlayRuleSetProcedure,
 		svc.PlayRuleSet,
@@ -730,6 +776,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 	)
 	return "/planet.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case InternalServiceGetMoveOfferProcedure:
+			internalServiceGetMoveOfferHandler.ServeHTTP(w, r)
+		case InternalServiceMoveTilesProcedure:
+			internalServiceMoveTilesHandler.ServeHTTP(w, r)
 		case InternalServicePlayRuleSetProcedure:
 			internalServicePlayRuleSetHandler.ServeHTTP(w, r)
 		case InternalServiceResetMapProcedure:
@@ -782,6 +832,14 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 
 // UnimplementedInternalServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedInternalServiceHandler struct{}
+
+func (UnimplementedInternalServiceHandler) GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetMoveOffer is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.MoveTiles is not implemented"))
+}
 
 func (UnimplementedInternalServiceHandler) PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.PlayRuleSet is not implemented"))
