@@ -1068,5 +1068,13 @@
   "credit.use": "Dùng {time}",
   "credit.held": "{count, plural, other {# × {time} thời gian cờ}}",
   "credit.refused": "Lúc này bạn không dùng được cho cờ này.",
-  "credit.failed": "Không được. Thử lại nhé."
+  "credit.failed": "Không được. Thử lại nhé.",
+  "shop.world.headline": "Đưa <place>quê bạn</place> lên bản đồ",
+  "shop.world.story": "Dựng cờ riêng của bạn. Chọn thủ đô. Rủ bạn bè cùng chơi.",
+  "shop.world.make": "Tạo cờ của mình",
+  "shop.world.name": "Quê của bạn",
+  "shop.world.price": "{price} cho {time} · {cadence}",
+  "shop.world.coins": "Kiếm xu bằng cách hoàn thành nhiệm vụ.",
+  "shop.world.failure": "Không tải được ưu đãi xu.",
+  "shop.world.noSignIn": "Hiện chưa thể đăng nhập."
 }

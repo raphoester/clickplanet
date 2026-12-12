@@ -1068,5 +1068,13 @@
   "credit.use": "Utiliser {time}",
   "credit.held": "{count, plural, one {{time} de temps de drapeau} many {# × {time} de temps de drapeau} other {# × {time} de temps de drapeau}}",
   "credit.refused": "Tu ne peux pas l'utiliser sur ce drapeau maintenant.",
-  "credit.failed": "Ça n'a pas marché. Réessaie."
+  "credit.failed": "Ça n'a pas marché. Réessaie.",
+  "shop.world.headline": "Mets ta <place>ville natale</place> sur la carte",
+  "shop.world.story": "Lève ton propre drapeau. Choisis une capitale. Rallie tes amis.",
+  "shop.world.make": "Créer mon drapeau",
+  "shop.world.name": "Ta ville natale",
+  "shop.world.price": "{price} pour {time} · {cadence}",
+  "shop.world.coins": "Gagne des pièces en finissant des missions.",
+  "shop.world.failure": "Impossible de charger les offres de pièces.",
+  "shop.world.noSignIn": "La connexion n’est pas disponible pour le moment."
 }

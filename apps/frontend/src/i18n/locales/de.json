@@ -1068,5 +1068,13 @@
   "credit.use": "{time} nutzen",
   "credit.held": "{count, plural, one {{time} Flaggenzeit} other {# × {time} Flaggenzeit}}",
   "credit.refused": "Du kannst es jetzt nicht auf dieser Flagge nutzen.",
-  "credit.failed": "Hat nicht geklappt. Versuch es nochmal."
+  "credit.failed": "Hat nicht geklappt. Versuch es nochmal.",
+  "shop.world.headline": "Bring deine <place>Heimatstadt</place> auf die Karte",
+  "shop.world.story": "Flieg deine eigene Flagge. Wähl eine Hauptstadt. Hol deine Freunde dazu.",
+  "shop.world.make": "Flagge erstellen",
+  "shop.world.name": "Deine Heimatstadt",
+  "shop.world.price": "{price} für {time} · {cadence}",
+  "shop.world.coins": "Verdien Münzen, indem du Missionen schaffst.",
+  "shop.world.failure": "Wir konnten die Münzangebote nicht laden.",
+  "shop.world.noSignIn": "Anmelden ist gerade nicht möglich."
 }

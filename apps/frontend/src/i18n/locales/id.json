@@ -1068,5 +1068,13 @@
   "credit.use": "Pakai {time}",
   "credit.held": "{count, plural, other {# × {time} waktu bendera}}",
   "credit.refused": "Kamu tidak bisa memakainya di bendera ini sekarang.",
-  "credit.failed": "Tidak berhasil. Coba lagi."
+  "credit.failed": "Tidak berhasil. Coba lagi.",
+  "shop.world.headline": "Taruh <place>kota asalmu</place> di peta",
+  "shop.world.story": "Kibarkan benderamu sendiri. Pilih ibu kota. Ajak temanmu bergabung.",
+  "shop.world.make": "Buat benderaku",
+  "shop.world.name": "Kota asalmu",
+  "shop.world.price": "{price} untuk {time} · {cadence}",
+  "shop.world.coins": "Dapatkan koin dengan menyelesaikan misi.",
+  "shop.world.failure": "Penawaran koin tidak bisa dimuat.",
+  "shop.world.noSignIn": "Masuk sedang tidak tersedia sekarang."
 }

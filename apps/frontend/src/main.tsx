@@ -250,6 +250,7 @@ function start(backends: Backends, mailOpens: MailOpens | undefined, front: Prom
                             front={front}
                             shopReturn={shopReturn}
                             mailOpens={mailOpens}
+                            afterSignIn={callback?.kind === "code"}
                             backends={backends}/>
             </SignInGate>
         </StrictMode>,

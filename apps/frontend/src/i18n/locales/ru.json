@@ -1068,5 +1068,13 @@
   "credit.use": "Использовать {time}",
   "credit.held": "{count, plural, one {{time} времени флага} few {# × {time} времени флага} many {# × {time} времени флага} other {# × {time} времени флага}}",
   "credit.refused": "Сейчас это нельзя использовать на этом флаге.",
-  "credit.failed": "Не сработало. Попробуй ещё раз."
+  "credit.failed": "Не сработало. Попробуй ещё раз.",
+  "shop.world.headline": "Помести свой <place>родной город</place> на карту",
+  "shop.world.story": "Подними свой флаг. Выбери столицу. Зови друзей.",
+  "shop.world.make": "Сделать мой флаг",
+  "shop.world.name": "Твой родной город",
+  "shop.world.price": "{price} за {time} · {cadence}",
+  "shop.world.coins": "Зарабатывай монеты, выполняя миссии.",
+  "shop.world.failure": "Не удалось загрузить предложения за монеты.",
+  "shop.world.noSignIn": "Вход сейчас недоступен."
 }

@@ -84,6 +84,7 @@ import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
 import CoinBalance from "../coins/CoinBalance.tsx";
+import ShopPlace from "../shop/ShopPlace.tsx";
 import {CoinsBackend, useCoinsFeed} from "../coins/coinsStore.ts";
 import {WarningAcknowledger, WarningsListener} from "../../backends/antibot.ts";
 import {useWarningFeed} from "../warning/useWarningFeed.ts";
@@ -265,6 +266,7 @@ export type PlayScreenProps = {
     front: Promise<FrontGuide>
     // Back from Stripe's page.
     shopReturn?: ShopVisit
+    afterSignIn?: boolean
     // What a marketing mail's link opens: a flag's pay page, or the account's flags.
     mailOpens?: MailOpens
     backends: Backends
@@ -603,7 +605,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                     onSignIn={openPitch}
                                     compact={compact}
                                     popover={clicks}
-                                    footer={<><LevelLine/><CoinBalance backend={backends.coins}/></>}>
+                                    footer={<><LevelLine/><CoinBalance/></>}>
             <Inventory onToggle={toggleSwitch}
                        onToggleBomb={toggleBomb}
                        onToggleVirus={toggleVirus}
@@ -684,6 +686,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <OutModal flag={countryState} allegiance={allegiance} onPick={pickCountry}/>
         <ClosedFlagModal allegiance={allegiance} onPick={pickCountry}/>
+        {ready && <ShopPlace backend={backends.coins}
+                             afterSignIn={props.afterSignIn && !props.shopReturn && !props.mailOpens}/>}
         {ready && <FlagSubmissionPlace account={backends.account}
                                         submitter={backends.flagSubmissions}
                                         shooter={flagShots}

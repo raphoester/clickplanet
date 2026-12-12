@@ -9,12 +9,15 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
 
 ## Its doors
 
-- **A signed-in player's door opens the one shop on its Flag time tab**, coins and euros side by side (see [The shop
-  page](coins.md#the-shop-page)); the euro button opens the flag the payment goes to. **A guest's door opens the
-  flag's flow** ([Flag submissions](flag-submissions.md#the-doors)), which asks it to sign in: a guest has no coins.
-- **The plans show on one page only, never in a list**: a new flag's paywall, or a flag's pay page. A door that listed
-  the plans, then sent the player to a form that listed them again, made the player pick twice.
-- **The plans are read at load on every page** (a GET, the same for all), so no door shows while the shop is off.
+- **The menu and phone buttons open the [storefront](storefront.md) on Your flag.** Guests can browse the preview,
+  type their hometown, see the price and compare plans before signing in. The [coin chip](coins.md#the-shop-page)
+  opens Bonuses.
+- **The preview shows the server's price and whether that term renews.** The weekly plan comes first when sold.
+  Plans shows each term, its payment schedule and any available coin price. The server catalog is read at load.
+  With no cash plans the coin chip still opens the earned-coin shop.
+- **Choose a term once.** The [flag form](flag-submissions.md#the-doors) carries the chosen plan to the payment page
+  if still sold. A player can change it there before agreeing to the terms and paying. The preview never starts a
+  checkout.
 
 ## The offer
 

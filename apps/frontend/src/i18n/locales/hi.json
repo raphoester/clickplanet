@@ -1068,5 +1068,13 @@
   "credit.use": "{time} इस्तेमाल करो",
   "credit.held": "{count, plural, one {{time} झंडे का समय} other {# × {time} झंडे का समय}}",
   "credit.refused": "तुम इसे इस झंडे पर अभी इस्तेमाल नहीं कर सकते।",
-  "credit.failed": "काम नहीं हुआ। फिर से कोशिश करो।"
+  "credit.failed": "काम नहीं हुआ। फिर से कोशिश करो।",
+  "shop.world.headline": "नक्शे पर अपना <place>शहर</place> लगाओ",
+  "shop.world.story": "अपना झंडा फहराओ। एक राजधानी चुनो। दोस्तों को जोड़ो।",
+  "shop.world.make": "मेरा झंडा बनाओ",
+  "shop.world.name": "तुम्हारा शहर",
+  "shop.world.price": "{time} के लिए {price} · {cadence}",
+  "shop.world.coins": "मिशन पूरे करके सिक्के कमाओ।",
+  "shop.world.failure": "हम सिक्कों के ऑफ़र लोड नहीं कर पाए।",
+  "shop.world.noSignIn": "अभी साइन इन उपलब्ध नहीं है।"
 }

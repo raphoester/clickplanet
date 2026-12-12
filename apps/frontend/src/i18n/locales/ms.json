@@ -1068,5 +1068,13 @@
   "credit.use": "Guna {time}",
   "credit.held": "{count, plural, other {# × {time} masa bendera}}",
   "credit.refused": "Tak boleh guna pada bendera ini sekarang.",
-  "credit.failed": "Tidak berjaya. Cuba lagi."
+  "credit.failed": "Tidak berjaya. Cuba lagi.",
+  "shop.world.headline": "Letakkan <place>kampung halaman kamu</place> di peta",
+  "shop.world.story": "Kibarkan bendera kamu sendiri. Pilih ibu kota. Ajak kawan-kawan kamu.",
+  "shop.world.make": "Buat bendera saya",
+  "shop.world.name": "Kampung halaman kamu",
+  "shop.world.price": "{price} untuk {time} · {cadence}",
+  "shop.world.coins": "Dapatkan syiling dengan menyelesaikan misi.",
+  "shop.world.failure": "Tawaran syiling tidak dapat dimuatkan.",
+  "shop.world.noSignIn": "Log masuk tidak tersedia buat masa ini."
 }

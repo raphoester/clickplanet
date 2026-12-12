@@ -1068,5 +1068,13 @@
   "credit.use": "Usar {time}",
   "credit.held": "{count, plural, one {{time} na bandeira} many {# × {time} na bandeira} other {# × {time} na bandeira}}",
   "credit.refused": "Não dá pra usar nesta bandeira agora.",
-  "credit.failed": "Não deu certo. Tente de novo."
+  "credit.failed": "Não deu certo. Tente de novo.",
+  "shop.world.headline": "Coloque sua <place>cidade natal</place> no mapa",
+  "shop.world.story": "Tenha sua própria bandeira. Escolha uma capital. Reúna seus amigos.",
+  "shop.world.make": "Criar bandeira",
+  "shop.world.name": "Sua cidade natal",
+  "shop.world.price": "{price} por {time} · {cadence}",
+  "shop.world.coins": "Ganhe moedas completando missões.",
+  "shop.world.failure": "Não conseguimos carregar as ofertas de moedas.",
+  "shop.world.noSignIn": "Não é possível entrar no momento."
 }

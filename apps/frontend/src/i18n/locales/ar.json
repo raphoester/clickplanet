@@ -1068,5 +1068,13 @@
   "credit.use": "استخدم {time}",
   "credit.held": "{count, plural, zero {# × {time} من وقت العلم} one {{time} من وقت العلم} two {# × {time} من وقت العلم} few {# × {time} من وقت العلم} many {# × {time} من وقت العلم} other {# × {time} من وقت العلم}}",
   "credit.refused": "لا يمكنك استخدامه على هذا العلم الآن.",
-  "credit.failed": "لم تنجح العملية. حاول مرة أخرى."
+  "credit.failed": "لم تنجح العملية. حاول مرة أخرى.",
+  "shop.world.headline": "ضع <place>مدينتك</place> على الخريطة",
+  "shop.world.story": "ارفع علمك الخاص. اختر عاصمة. اجمع أصدقاءك.",
+  "shop.world.make": "أنشئ علمي",
+  "shop.world.name": "مدينتك",
+  "shop.world.price": "{price} لمدة {time} · {cadence}",
+  "shop.world.coins": "اربح عملات بإكمال المهام.",
+  "shop.world.failure": "تعذّر تحميل عروض العملات.",
+  "shop.world.noSignIn": "تسجيل الدخول غير متاح الآن."
 }

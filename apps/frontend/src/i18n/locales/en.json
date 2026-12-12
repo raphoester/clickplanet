@@ -1068,5 +1068,13 @@
   "credit.use": "Use {time}",
   "credit.held": "{count, plural, one {{time} of flag time} other {# × {time} of flag time}}",
   "credit.refused": "You can't use it on this flag now.",
-  "credit.failed": "It did not work. Try again."
+  "credit.failed": "It did not work. Try again.",
+  "shop.world.headline": "Put your <place>hometown</place> on the map",
+  "shop.world.story": "Fly your own flag. Pick a capital. Rally your friends.",
+  "shop.world.make": "Make my flag",
+  "shop.world.name": "Your hometown",
+  "shop.world.price": "{price} for {time} · {cadence}",
+  "shop.world.coins": "Earn coins by completing missions.",
+  "shop.world.failure": "We couldn’t load the coin offers.",
+  "shop.world.noSignIn": "Sign-in is unavailable right now."
 }

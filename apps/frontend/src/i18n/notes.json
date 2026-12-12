@@ -380,5 +380,13 @@
   "alerts.push.blocked": "The browser blocks this site's notifications: the player must allow them in the browser's settings",
   "alerts.pushAlert.body": "Text of a phone notification. attacker: a flag emoji and a country name. where: 'in' a country, with its flag emoji, already in the right grammatical form",
   "alerts.pushAlert.bodyNowhere": "Text of a phone notification. attacker: a flag emoji and a country name",
-  "settings.attackAlerts": "A switch: a browser notification when someone attacks the player's land"
+  "settings.attackAlerts": "A switch: a browser notification when someone attacks the player's land",
+  "shop.world.headline": "Flag shop headline. Wrap the word for the player’s hometown or region in <place>…</place> so it stands out in gold. Keep it short.",
+  "shop.world.story": "A player's own regional flag can be used by friends. The capital is a spot they choose on the globe. Keep the three beats short.",
+  "shop.world.make": "Primary shop button that starts creating a custom region flag, before payment.",
+  "shop.world.name": "Optional text input on the illustrated map. Name of a place the player wants to represent.",
+  "shop.world.price": "The introductory flag plan. {price} is a currency amount, {time} is 1 week, 1 month or 1 year, and {cadence} says how often the charge repeats, or Paid once.",
+  "shop.world.coins": "On the bonuses tab. Coins are earned only in the game.",
+  "shop.world.failure": "Only the items bought with earned coins could not load. The rest of the shop is still usable.",
+  "shop.world.noSignIn": "The player can browse, but the game offers no sign-in method right now."
 }

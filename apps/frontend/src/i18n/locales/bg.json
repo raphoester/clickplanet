@@ -1068,5 +1068,13 @@
   "credit.use": "Използвай {time}",
   "credit.held": "{count, plural, one {{time} от времето на знамето} other {# × {time} от времето на знамето}}",
   "credit.refused": "Не можеш да го използваш на това знаме сега.",
-  "credit.failed": "Не се получи. Опитай отново."
+  "credit.failed": "Не се получи. Опитай отново.",
+  "shop.world.headline": "Сложи <place>родния си град</place> на картата",
+  "shop.world.story": "Вдигни си знаме. Избери столица. Събери приятелите си.",
+  "shop.world.make": "Направи знамето ми",
+  "shop.world.name": "Твоят роден град",
+  "shop.world.price": "{price} за {time} · {cadence}",
+  "shop.world.coins": "Печели монети, като изпълняваш мисии.",
+  "shop.world.failure": "Не можахме да заредим офертите за монети.",
+  "shop.world.noSignIn": "Входът е недостъпен в момента."
 }

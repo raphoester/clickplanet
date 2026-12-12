@@ -1068,5 +1068,13 @@
   "credit.use": "{time} kullan",
   "credit.held": "{count, plural, one {{time} bayrak süresi} other {# × {time} bayrak süresi}}",
   "credit.refused": "Bu bayrakta şimdi kullanamazsın.",
-  "credit.failed": "Olmadı. Tekrar dene."
+  "credit.failed": "Olmadı. Tekrar dene.",
+  "shop.world.headline": "Haritaya <place>memleketini</place> koy",
+  "shop.world.story": "Kendi bayrağını dalgalandır. Bir başkent seç. Arkadaşlarını topla.",
+  "shop.world.make": "Bayrağımı yap",
+  "shop.world.name": "Memleketin",
+  "shop.world.price": "{time} için {price} · {cadence}",
+  "shop.world.coins": "Görevleri tamamlayarak coin kazan.",
+  "shop.world.failure": "Coin tekliflerini yükleyemedik.",
+  "shop.world.noSignIn": "Giriş yapma şu an kullanılamıyor."
 }

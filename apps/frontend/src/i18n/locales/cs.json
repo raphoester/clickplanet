@@ -1068,5 +1068,13 @@
   "credit.use": "Použij {time}",
   "credit.held": "{count, plural, one {{time} času vlajky} few {# × {time} času vlajky} many {# × {time} času vlajky} other {# × {time} času vlajky}}",
   "credit.refused": "Na této vlajce to teď nejde použít.",
-  "credit.failed": "Nepovedlo se to. Zkus to znovu."
+  "credit.failed": "Nepovedlo se to. Zkus to znovu.",
+  "shop.world.headline": "Dej své <place>rodné město</place> na mapu",
+  "shop.world.story": "Měj vlastní vlajku. Vyber hlavní město. Sežeň kamarády.",
+  "shop.world.make": "Vytvořit mou vlajku",
+  "shop.world.name": "Tvoje rodné město",
+  "shop.world.price": "{price} na {time} · {cadence}",
+  "shop.world.coins": "Získej mince plněním misí.",
+  "shop.world.failure": "Nepodařilo se načíst nabídky mincí.",
+  "shop.world.noSignIn": "Přihlášení teď není k dispozici."
 }

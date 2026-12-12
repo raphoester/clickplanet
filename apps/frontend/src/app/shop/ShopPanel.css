@@ -1,21 +1,45 @@
-/* One size whatever the tab: as tall as the screen lets it, up to 720px, the tab scrolling inside. A window that
-   follows its tab jumps at each switch. */
+/* A fixed header and one scrolling stage. The dock opens supplies, the menu opens the flag scene. */
+.modal.shop-backdrop {
+    padding: var(--space-4);
+}
+
 .modal-content.shop-panel {
-    max-width: 560px;
-    height: min(720px, 100%);
+    container-type: inline-size;
+    max-width: 944px;
+    overflow: hidden;
+    padding: 0;
     text-align: start;
 }
 
 .shop-panel-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--outline) solid var(--ink);
+}
+
+.shop-panel-head h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    margin-inline-end: auto;
+    padding-top: var(--space-1);
+    color: var(--gold);
+    font-size: var(--display-xl);
+    line-height: 1;
+    text-shadow: var(--text-outline);
+}
+
+.shop-panel-head h2 img {
+    margin-top: calc(-1 * var(--space-1));
+    filter: drop-shadow(0 3px 0 var(--ink));
 }
 
 .shop-panel-balance {
     flex-shrink: 0;
-    margin-inline-start: auto;
     font-size: var(--text-m);
 }
 
@@ -24,9 +48,9 @@
     height: 16px;
 }
 
-/* Two toy tabs on a sunk rail: the one open stands raised on its drop, the other sits flat in the well. */
 .shop-panel-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-1);
     min-width: 0;
     padding: var(--space-1);
@@ -38,69 +62,51 @@
 .shop-panel-tab {
     position: relative;
     display: inline-flex;
+    flex: 1 1 auto;
+    justify-content: center;
     align-items: center;
     gap: var(--space-2);
-    min-width: 0;
-    padding: 6px var(--space-3) 4px;
-    color: var(--text-muted);
+    min-height: 38px;
+    padding: var(--space-1) var(--space-4);
+    color: var(--text-soft);
     background: none;
-    border: var(--outline-thin) solid transparent;
+    border: none;
     border-radius: var(--radius-s);
-    font-family: var(--font-display);
-    font-size: var(--display-s);
-    line-height: 1.1;
+    font: 600 var(--text-m)/1.15 var(--font-text);
     cursor: pointer;
     transition: transform 120ms, background 120ms;
 }
 
 .shop-panel-tab:hover {
-    color: var(--text-soft);
+    color: var(--text);
+    background: var(--panel-raised);
 }
 
 .shop-panel-tab[aria-selected="true"] {
     color: var(--text);
-    background: var(--panel-raised);
-    border-color: var(--ink);
-    box-shadow: var(--drop-xs);
+    background: var(--secondary);
+    box-shadow: var(--drop-xs), inset 0 2px var(--secondary-light), inset 0 -3px color-mix(in srgb, var(--ink) 25%, transparent);
     text-shadow: var(--text-drop);
     transform: translateY(-1px);
 }
 
-.shop-panel-tab-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .shop-panel-tab-icon {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
-    box-sizing: border-box;
+}
+
+.shop-panel-tab-icon .bonus-icon {
     width: 22px;
     height: 22px;
-    margin-top: -3px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-xs);
 }
 
-.shop-panel-tab-icon--bonuses {
-    background: var(--bomb);
+.shop-panel :is(button, input):focus-visible {
+    outline: var(--outline-thin) solid var(--cream);
+    outline-offset: 2px;
 }
 
-.shop-panel-tab-icon--bonuses .bonus-icon {
-    width: 18px;
-    height: 18px;
-}
-
-.shop-panel-tab-icon--flag {
-    color: var(--gold-ink);
-    background: var(--gold);
-}
-
-.shop-panel-tab[aria-selected="false"] .shop-panel-tab-icon {
-    filter: saturate(0.4) brightness(0.8);
+.shop-panel-tab-name {
+    overflow-wrap: anywhere;
 }
 
 .shop-panel-tab-badge {
@@ -133,8 +139,25 @@
 }
 
 .shop-panel-loading {
-    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    margin: var(--space-3) 0;
     color: var(--text-soft);
+}
+
+.shop-supplies {
+    padding: var(--space-5);
+}
+
+.shop-supplies > p:first-child {
+    margin: 0 0 var(--space-4);
+}
+
+.shop-panel-scroll {
+    overscroll-behavior: contain;
 }
 
 /* The items: shelves of toy boxes, three across. The streak freezes under their own title. */
@@ -148,7 +171,7 @@
 
 .shop-panel-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
     gap: var(--space-3);
     margin: 0;
     padding: 0;
@@ -219,12 +242,10 @@
 
 .shop-card-name {
     max-width: 100%;
-    overflow: hidden;
+    overflow-wrap: anywhere;
     padding-top: var(--space-1);
     font-weight: 700;
     color: var(--text);
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .shop-card-buy {
@@ -430,7 +451,7 @@
     align-self: start;
     font-size: var(--text-xs);
     color: var(--text-soft);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .shop-ticket-daily .coin-icon {
@@ -473,18 +494,31 @@
     filter: saturate(0.3) brightness(0.7);
 }
 
+
 @media (max-width: 768px), (max-height: 600px) {
-    .modal-content.shop-panel {
-        padding: var(--space-4);
+    .modal.shop-backdrop {
+        padding: var(--space-1);
     }
 
     .shop-panel-head {
         gap: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+    }
+}
+
+@container (max-width: 680px) {
+    .shop-panel-head h2 {
+        font-size: var(--display-l);
+    }
+
+    .shop-panel-head h2 img {
+        width: 28px;
+        height: 28px;
     }
 
     .shop-panel-tab {
         padding-inline: var(--space-2);
-        font-size: var(--text-m);
+        font-size: var(--text-s);
     }
 
     .shop-panel-tab-icon {
@@ -493,13 +527,19 @@
 
     .shop-panel-stub-name {
         font-size: var(--text-s);
+        overflow-wrap: anywhere;
     }
 
     .shop-panel-balance {
         font-size: var(--text-s);
     }
 
+    .shop-supplies {
+        padding: var(--space-3);
+    }
+
     .shop-panel-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-2);
     }
 
@@ -526,6 +566,85 @@
     .shop-card-lock {
         min-width: 0;
         width: 100%;
+    }
+}
+
+@container (max-width: 510px) {
+    .shop-panel-tabs {
+        order: 1;
+        width: 100%;
+    }
+
+    .shop-panel-stub {
+        flex-wrap: wrap;
+    }
+
+    .shop-panel-stub-name {
+        flex-basis: 110px;
+    }
+
+    .shop-ticket {
+        gap: var(--space-1) var(--space-2);
+        padding: var(--space-2);
+    }
+
+    .shop-ticket-flag {
+        display: none;
+    }
+
+    .shop-ticket-name {
+        grid-column: 1 / span 2;
+    }
+
+    .shop-ticket-daily {
+        grid-column: 1 / span 2;
+    }
+}
+
+@container (max-width: 380px) {
+    .shop-panel-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .shop-ticket-buttons {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        padding-block: var(--space-1);
+    }
+
+    .shop-ticket-buttons > button {
+        flex: 1;
+    }
+}
+
+@media (max-height: 600px) {
+    /* Keep a scroll cue below the action row on short screens, clear of the prices. */
+    .shop-panel > .scroll-area::after {
+        height: var(--space-2);
+    }
+
+    .shop-panel-head {
+        gap: var(--space-1);
+        padding: var(--space-1) var(--space-2);
+    }
+
+    .shop-panel-tab {
+        min-height: 32px;
+    }
+
+    @container (max-width: 510px) {
+        .shop-panel-head h2 {
+            font-size: var(--display-m);
+        }
+
+        .shop-panel-head h2 img {
+            display: none;
+        }
+
+        .shop-panel-head:not(:has(.shop-panel-balance)) .shop-panel-tabs {
+            order: 0;
+            width: auto;
+        }
     }
 }
 

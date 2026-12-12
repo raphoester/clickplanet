@@ -1068,5 +1068,13 @@
   "credit.use": "Använd {time}",
   "credit.held": "{count, plural, one {{time} på flaggan} other {# × {time} på flaggan}}",
   "credit.refused": "Du kan inte använda den på flaggan nu.",
-  "credit.failed": "Det gick inte. Försök igen."
+  "credit.failed": "Det gick inte. Försök igen.",
+  "shop.world.headline": "Sätt din <place>hemstad</place> på kartan",
+  "shop.world.story": "Flyga din egen flagga. Välj en huvudstad. Samla dina vänner.",
+  "shop.world.make": "Skapa min flagga",
+  "shop.world.name": "Din hemstad",
+  "shop.world.price": "{price} för {time} · {cadence}",
+  "shop.world.coins": "Tjäna mynt genom att klara uppdrag.",
+  "shop.world.failure": "Vi kunde inte ladda myntbjudandena.",
+  "shop.world.noSignIn": "Det går inte att logga in just nu."
 }

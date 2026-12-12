@@ -1068,5 +1068,13 @@
   "credit.use": "{time} felhasználása",
   "credit.held": "{count, plural, one {{time} zászló-idő} other {# × {time} zászló-idő}}",
   "credit.refused": "Ezt most nem használhatod ezen a zászlón.",
-  "credit.failed": "Nem sikerült. Próbáld újra."
+  "credit.failed": "Nem sikerült. Próbáld újra.",
+  "shop.world.headline": "Tedd a <place>szülővárosodat</place> a térképre",
+  "shop.world.story": "Lobogtasd a saját zászlódat. Válassz fővárost. Gyűjtsd maga köré a barátaidat.",
+  "shop.world.make": "Zászlóm készítése",
+  "shop.world.name": "Szülővárosod",
+  "shop.world.price": "{price} – {time} · {cadence}",
+  "shop.world.coins": "Érméket küldetések teljesítésével szerezhetsz.",
+  "shop.world.failure": "Nem tudtuk betölteni az érmés ajánlatokat.",
+  "shop.world.noSignIn": "A bejelentkezés most nem elérhető."
 }

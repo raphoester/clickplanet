@@ -1068,5 +1068,13 @@
   "credit.use": "{time}を使う",
   "credit.held": "{count, plural, other {# × {time}の旗の時間}}",
   "credit.refused": "今はこの旗には使えない。",
-  "credit.failed": "うまくいかなかった。もう一度試して。"
+  "credit.failed": "うまくいかなかった。もう一度試して。",
+  "shop.world.headline": "地図に<place>地元</place>を載せよう！",
+  "shop.world.story": "自分の旗で飛ぼう。首都を選ぼう。仲間を集めよう。",
+  "shop.world.make": "旗を作る",
+  "shop.world.name": "地元",
+  "shop.world.price": "{time}間 {price} · {cadence}",
+  "shop.world.coins": "ミッションをクリアしてコインを獲得しよう。",
+  "shop.world.failure": "コインの商品を読み込めなかった。",
+  "shop.world.noSignIn": "今はログインできない。"
 }

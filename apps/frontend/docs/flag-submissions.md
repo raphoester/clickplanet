@@ -4,22 +4,23 @@ A signed-in player makes a flag (a name, a picture, a capital pinned on the glob
 pays for it while it is reviewed. The server's side is the backend's [flags module](../../backend/docs/flags.md); the
 payment is [the shop](shop.md).
 
-- **Commitment first, then the paywall.** Step 1 makes the flag with no price. Next sends it, and the judge reviews it
-  while the player reads step 2, the paywall. A flag approved and paid opens at once.
+- **The [storefront](storefront.md) discloses the price before a player starts.** Step 1 collects the flag. Next
+  sends it for review while the player reads step 2, the paywall. A flag approved and paid opens at once.
 - **The player changes a flag only while it waits and is not paid**, never once paid or decided.
 - **The page says "capital" for the pin**: in Capital Siege the flag starts there, as a country starts on its capital.
 
 ## The doors
 
-- **Every door opens the same flow**, once the account's submissions are read. Before this rule the shop's door opened an
-  abandoned, approved flag on its paywall, with no way to another flag.
-- **The shop's euro button leads here** ([the shop's doors](shop.md#its-doors)): to the account's only flag to pay for,
-  else [Your flags](#your-flags), else step 1.
+- **Make my flag** opens a new draft with the hometown typed in the preview and the displayed plan selected for
+  step 2. Choosing a different term under [Plans](shop.md#its-doors) carries that choice through instead.
+- **Your flags** opens the account's [flags and credits](#your-flags). A signed-in player who chooses a cash term
+  without entering a place goes to the only flag they can pay for, otherwise to their flags or a new draft.
+- **Guests can browse before signing in.** Starting a flag asks the guest to sign in. Email keeps the draft in
+  place. A provider return can restore the name and plan from [this tab](storefront.md#leaving-for-sign-in).
 - **The flag picker's row always reads "Add your region's flag" and never shows a submission.** When it showed the
   latest one, a founder lost its way to a new flag.
 - **A picker search that finds no country offers to put the typed name on the map.** A search that finds a flag whose
   time ended offers its claim. A removed flag is never offered: its name is free.
-- **A guest sees the sign-in buttons, never the form.**
 
 ## A mail's link
 

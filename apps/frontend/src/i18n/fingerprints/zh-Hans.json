@@ -1068,5 +1068,13 @@
   "credit.use": "ef9cb5a7f20d5b17",
   "credit.held": "d263242c26469f37",
   "credit.refused": "7bb28af50619f735",
-  "credit.failed": "fa6ad49a809bff1f"
+  "credit.failed": "fa6ad49a809bff1f",
+  "shop.world.headline": "3a910d3daf34d290",
+  "shop.world.story": "4c4366b0284b0706",
+  "shop.world.make": "83c01e8439a0db02",
+  "shop.world.name": "57dbc1d64de2af4b",
+  "shop.world.price": "1a37da3825eede1e",
+  "shop.world.coins": "4119a4e16749bc31",
+  "shop.world.failure": "e2ca85b93055dd80",
+  "shop.world.noSignIn": "d52a6813ccfe86c0"
 }
