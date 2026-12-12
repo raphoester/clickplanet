@@ -9,7 +9,9 @@ export function offerOf({productId, liveMode, amount, currency, season, endsAt, 
 
 export function available(offer: CosmeticOffer): boolean {
     const now = Date.now()
-    // An older server may still sell three Poland pieces. Only receipts can collapse two into one.
+    // During rollout the old server cannot equip a nameplate grant in the frame slot.
+    // Keep reading its receipts but never start or resume checkout for those items.
+    if (offer.items.some(item => item.slot === "nameplate")) return false
     const projected = offerOf(offer)
     return (offer.startsAt === undefined || offer.startsAt <= now) && (offer.endsAt === undefined || now < offer.endsAt)
         && projected.itemIds.length === offer.items.length && supported(projected)

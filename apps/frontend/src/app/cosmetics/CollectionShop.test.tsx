@@ -128,6 +128,27 @@ describe("the live collection", () => {
         expect(checkout).toHaveBeenCalledOnce()
     })
 
+    it("blocks new and resumed sales of an old map-only frame until the server updates", async () => {
+        const {fake, checkout, navigate} = await setup("Mira")
+        const frame = fake.offers[0]
+        const old = {...frame, items: [{itemId: frame.productId, slot: "nameplate" as const}]}
+        fake.offers[0] = old
+        act(() => store().refresh())
+        await settle()
+        expect(discover(frame.productId, "tag")).toBe(false)
+        const pending = {orderId: "old", state: "pending" as const, offer: old}
+        expect(ordersOf([pending], undefined, [old])[0]).toMatchObject({
+            state: "awaiting-payment", resumable: false, offer: {itemIds: [frame.productId]},
+        })
+        await act(async () => store().purchase({...old, startsNow: true}))
+        expect(checkout).not.toHaveBeenCalled()
+        expect(navigate).not.toHaveBeenCalled()
+        fake.offers[0] = frame
+        act(() => store().refresh())
+        await settle()
+        act(() => { expect(discover(frame.productId, "tag")).toBe(true) })
+    })
+
     it("withholds the old three-piece set even when the server still offers it at the reviewed price", async () => {
         const {fake, checkout, navigate} = await setup("Mira")
         const pack = fake.offers[3]
