@@ -5,6 +5,16 @@ pages are Cloudflare Workers. Cloudflare is in front of everything. The deploy f
 (`docker-compose.yaml`, `bootstrap.sh`, `render-env.sh`, `caddy/`, `backend.yaml`, `env.public`) and
 `.github/workflows/deploy-backend.yml` say what runs and how. This page holds what they do not say.
 
+## Holding backend deployments
+
+For a coordinated release, run `touch "$HOME/.clickplanet-deploy-hold"` as the VPS deploy user before pushing.
+Both backend workflows check it once when reading the running revision. A held run warns, checks migrations and
+publishes images, including `latest`, but skips the entire VPS deploy job, including env uploads. It does not stop a
+run that already passed the check or pause Cloudflare Workers. A failed check blocks deployment.
+
+To resume, remove your hold with `rm "$HOME/.clickplanet-deploy-hold"`. Only new runs see that change. To ship a
+skipped update, use **Run workflow** on `main` for each affected backend, one at a time.
+
 ## Why this setup
 
 - **One droplet, no managed services.** The old stack cost ~$50 a month, and the managed Redis, load balancer and

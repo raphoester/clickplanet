@@ -35,13 +35,13 @@ and commissions a separate review before each release.
 | Slice | Owner and state | Acceptance gate and dependency |
 |---|---|---|
 | Baseline and direction | Lead, experience, insights. Direction approved | Both prototypes checked at 370 and 728 pixels. No current production totals available. |
-| Verified flag returns | Commerce and experience, local changes committed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Still needs provider testing. |
+| Verified flag returns | Commerce and experience, local changes committed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Sandbox sessions opened, replayed and expired on all three plans. |
 | Commercial reporting | Commerce and insights, reviewed | Operator demo, revisions, incomplete settlement and UTC rollover tested. Live-only receipts exclude test and unclassified amounts. Earlier real receipts can be missing. |
 | Free seasonal move | Territory owner, independently reviewed | Tested competing moves, rollback, restart, stalled commits, in-flight clicks, stale windows, edited schedules and cutoff boundaries. Single writer required. |
 | Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit share one check, including expiry and older orders. |
 | Permanent collection | Shop and client integrated | Seven demo offers. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Live keys rejected. |
 | Wear and discover | Experience, chat and profile owners | Verified player-card try-on, full worn profile, moderated chat fallback, active-tag glint and 50-tag desktop hit bounds. No physical phone performance measurement. |
-| Release review | Lead and independent engineering and design reviewers | Local candidate verified. Delayed identity, two outstanding orders, guest recovery and account changes covered. Provider verification and owner approvals remain open. |
+| Release review | Lead and independent engineering and design reviewers | Local candidate verified. Delayed identity, two outstanding orders, guest recovery and account changes covered. Live cosmetic activation remains blocked. |
 
 ### Verification of the local candidate
 
@@ -49,7 +49,8 @@ The full game suite passed 5,003 tests, the operator suite passed 723 and the AP
 Builds and lint passed. The generated API bindings and context map match the sources. The migration ordering,
 dead-code and cycle checks passed. The shared UI changes also passed Country Clicker’s frontend and backend
 checks. All 18 translations are current with English. The integrated checks were run separately after local
-commit hooks timed out under concurrent load. These checks used local databases and simulated provider responses.
+commit hooks timed out under concurrent load. These checks used local databases and simulated provider responses. A separate Stripe sandbox check verified
+creation, idempotent retry, lookup and expiry on each flag plan. It made no charges and did not verify fulfillment.
 
 The design review covered desktop, portrait down to 320 × 568, landscape, Arabic and reduced-motion styles.
 The map check compared plain and decorated tags at the same positions and camera motion. All 50 hit boxes and
@@ -95,7 +96,7 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    The [art guide](../apps/frontend/docs/cosmetic-art.md) and [catalog](../apps/backend/docs/cosmetics.md)
    define the item names and sale configuration. Test two unfinished orders on the same account. Return from
    the first, cancel the second, reload before the profile arrives and confirm the first cannot be paid twice.
-2. **First deployment, pending approval.** Keep paid cosmetics off. Verify current webhook subscriptions, privacy,
+2. **First deployment, approved for flags and the free move.** Keep paid cosmetics off. Verify current webhook subscriptions, privacy,
    consent, payment recovery and checkout expiry in an isolated provider test environment first. Pause new writes
    and [drain outstanding flag grants](../apps/backend/docs/shop.md#resuming-a-flag-checkout), including failed
    deliveries. Older receipts have no grant acknowledgement. Do not mark them delivered until reconciled.
@@ -109,5 +110,8 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    [owner review of disclosures](../apps/frontend/docs/store-disclosures.md), agreed prices and season window,
    then an explicit activation change. Never rely on a return URL or test event to demonstrate a real payment.
 
-No production changes, publication, paid services or live activation are authorized. Monthly costs, settlement
-and conversion are unknown until the operator supplies real inputs and an observation period closes.
+Release 1 includes the updated storefront, existing regional flag plans, free seasonal moves, player journey
+measurement and operator reports. Coordinate the [deployment hold](../deploy/vps/README.md) with both web builds,
+then verify the running revision, plan amounts, empty cosmetic catalog and grant queues before reopening play.
+New paid services, price changes and live cosmetic sales require separate approval. Monthly costs, settlement and
+conversion are unknown until the operator supplies real inputs and an observation period closes.

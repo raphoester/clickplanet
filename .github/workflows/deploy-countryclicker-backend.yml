@@ -25,6 +25,8 @@ env:
 jobs:
   migrations:
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.running.outputs.deploy }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -35,7 +37,7 @@ jobs:
           go-version-file: apps/countryclicker-backend/go.mod
           cache-dependency-path: apps/countryclicker-backend/go.sum
 
-      - name: read the revision the VPS runs
+      - name: read the running revision and the VPS deployment hold
         id: running
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -45,10 +47,27 @@ jobs:
           key=$(mktemp)
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$VPS_SSH_KEY" > "$key"
-          revision=$(ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-            "$VPS_USER@$VPS_HOST" \
-            "docker inspect cc-backend --format '{{ index .Config.Labels \"org.opencontainers.image.revision\" }}' 2>/dev/null || true")
+          result=$(ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            "$VPS_USER@$VPS_HOST" 'sh -se' <<'VPS'
+          # A directory read error must fail the check, never look like an absent hold.
+          cd "${HOME:?}"
+          hold=$(find . -maxdepth 1 -name .clickplanet-deploy-hold -print)
+          if [ -n "$hold" ]; then printf 'held:'; else printf 'clear:'; fi
+          docker inspect cc-backend --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' 2>/dev/null || true
+          VPS
+          ) || { echo "::error::Could not read the VPS deployment hold or revision"; exit 1; }
+          case "$result" in
+            clear:*) deploy=true ;;
+            held:*)
+              deploy=false
+              echo "::warning::VPS deployment held by .clickplanet-deploy-hold. Images will build, but this run will skip all VPS updates."
+              ;;
+            *) echo "::error::Unknown VPS deployment hold status"; exit 1 ;;
+          esac
+          revision=${result#*:}
+          [[ "$revision" != *$'\n'* ]] || exit 1
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
 
       - name: check the migrations against the ones the database ran
         working-directory: apps/countryclicker-backend
@@ -113,7 +132,8 @@ jobs:
           done
 
   deploy:
-    needs: [ build ]
+    needs: [ migrations, build ]
+    if: needs.migrations.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
