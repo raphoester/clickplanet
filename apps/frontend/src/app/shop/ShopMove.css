@@ -1,0 +1,54 @@
+/* A free action on the map, visually separate from plans and the payment buttons. */
+.shop-move {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block: var(--space-1);
+    padding: var(--space-3);
+    background: var(--panel-sunk);
+    border-radius: var(--radius-m);
+    border: var(--outline-thin) solid var(--ink);
+    text-align: start;
+    color: var(--text-soft);
+    font-size: var(--text-s);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.shop-panel .shop-move {
+    margin: var(--space-3) var(--space-4);
+}
+
+.shop-move-tiles {
+    flex-shrink: 0;
+    color: var(--secondary-light);
+}
+
+.shop-move strong {
+    color: var(--text);
+    font-size: var(--text-m);
+}
+
+.shop-move--available .shop-move-tiles,
+.shop-move--available strong {
+    color: var(--gold);
+}
+
+.shop-move p {
+    margin: var(--space-1) 0 0;
+}
+
+.shop-move-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    font-weight: 600;
+}
+
+@container (max-width: 465px) {
+    .shop-panel .shop-move {
+        margin: var(--space-2);
+        padding: var(--space-2);
+        gap: var(--space-2);
+    }
+}

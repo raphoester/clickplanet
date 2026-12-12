@@ -19,6 +19,10 @@ still requires a balance. The panel store remembers visibility, category and the
   of coins or gameplay bonuses.
 - A guest can browse cash offers without a coin read. A signed-in player's coin prices and day gate load separately
   from cash plans. The coin list can be retried if the read fails.
+- `ShopMove` shows the current territory move allowance next to the flag preview and before paying for a new flag.
+  The country picker and shop share the same server status. A move to any playable flag is free once per season.
+  A purchase neither grants a move nor reserves one through approval. Show the tile count only while eligible,
+  include any upcoming change and closing times, and hide the disclosure for an unknown or expired round.
 
 ## Leaving for sign-in
 

@@ -6,6 +6,7 @@ import {payable} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
 import PlanOffer from "../shop/PlanOffer.tsx"
+import ShopMove from "../shop/ShopMove.tsx"
 import {useShop} from "../shop/shopStore.ts"
 import {capitalOf, coordinatesOf} from "./coordinates.ts"
 import CreditOffer from "./CreditOffer.tsx"
@@ -76,6 +77,7 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
             <p className="flag-status-line" role="status"><SubmissionLine shown={shown} selling={selling}/></p>
             {submission.state === "rejected" && submission.rejection?.note && <FlagNote text={submission.rejection.note}/>}
             {appealable(submission) && <AskAPerson submission={submission} submitter={submitter}/>}
+            {offered && <ShopMove/>}
             {creditable(submission) && <CreditOffer submitter={submitter} target={{kind: "submission", id: submission.id}}/>}
             {offered && <PlanOffer key={submission.id}
                                    shop={shop}

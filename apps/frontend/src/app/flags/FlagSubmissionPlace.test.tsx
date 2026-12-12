@@ -11,6 +11,7 @@ import {Submission} from "../../domain/flagSubmissions.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
 import {AccountStore} from "../account/accountStore.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 import {useFlags} from "./flagsStore.ts"
@@ -98,6 +99,7 @@ afterEach(() => {
     useFlagSubmissions.getState().serve(undefined)
     useFlagSubmissions.setState({who: "nobody"})
     useShop.setState(useShop.getInitialState(), true)
+    useMoveOffer.getState().serve(undefined)
     useFlags.setState(useFlags.getInitialState(), true)
     useFlags.setState({catalog: FlagCatalog.BUILT_IN})
     vi.restoreAllMocks()
@@ -290,6 +292,15 @@ describe("the paywall", () => {
         useFlagForm.getState().showPaywall(sent, typed)
         return render(<FlagSubmissionPlace account={account} submitter={sends} shooter={NEVER_SHOT} shop={sells} toCheckout={toCheckout}/>)
     }
+
+    it("shows the current move allowance before payment and removes it when the offer ends", async () => {
+        useMoveOffer.getState().receive({state: "used", seasonId: "active", tiles: 8})
+        await paywall(submission())
+        expect(screen.getByText("You’ve used your territory move this season.")).toBeTruthy()
+        expect(screen.getByText(/Buying a flag never adds a move/)).toBeTruthy()
+        act(() => read([submission({paid: true})]))
+        expect(screen.queryByText(/Buying a flag never adds a move/)).toBeNull()
+    })
 
     it("shows the flag made, the plans once, and pays before the verdict", async () => {
         const sells = shop()

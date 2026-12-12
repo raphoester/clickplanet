@@ -10,6 +10,7 @@ import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import FlagEmblem from "./FlagEmblem.tsx"
 import FlagTimeTab from "./FlagTimeTab.tsx"
 import Money from "./Money.tsx"
+import ShopMove from "./ShopMove.tsx"
 import {cadenceOf, planName, saleCadenceOf} from "./prices.ts"
 import {trackShop} from "./journey.ts"
 import {makeFlag, useShopPanel} from "./shopPanelStore.ts"
@@ -96,6 +97,7 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
                 {!canStart && <p className="world-unavailable" role="status">{t("shop.world.noSignIn")}</p>}
             </div>
         </form>}
+        {introductory && <ShopMove/>}
         {owns && <div className="world-options">
             <button type="button" className="button button-mini button-secondary" aria-haspopup="dialog"
                     onClick={() => {

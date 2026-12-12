@@ -6,6 +6,7 @@ import {t, translator} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
 import {flagTimeLine} from "../shop/flagTime.ts"
 import PlanOffer from "../shop/PlanOffer.tsx"
+import ShopMove from "../shop/ShopMove.tsx"
 import {useShop} from "../shop/shopStore.ts"
 import AnthemPicker from "./AnthemPicker.tsx"
 import {coordinatesOf} from "./coordinates.ts"
@@ -100,6 +101,7 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
             {holds && sold !== undefined && !sold.removed
                 && <HeldAnthem flag={flag} anthem={sold.anthem} submitter={submitter}/>}
             {stopFailed && <p className="support-notice" role="alert">{t("shop.stopFailed")}</p>}
+            {offered && closed && <ShopMove/>}
             {sold !== undefined && !sold.removed && (holds || closed)
                 && <CreditOffer submitter={submitter} target={{kind: "flag", flag}}/>}
             {offered && <PlanOffer key={`${flag}-${starts}`}

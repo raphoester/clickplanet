@@ -5,7 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {ShopReport} from "../../backends/journeyBackend.ts"
 import type {Shop} from "../../backends/shop.ts"
 import type {Checkout} from "../../domain/shopReturn.ts"
-import type {CoinsBackend} from "../coins/coinsStore.ts"
+import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import FlagSubmissionEntry from "../flags/FlagSubmissionEntry.tsx"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
@@ -49,6 +49,7 @@ afterEach(() => {
     sightings.clear()
     sessionStorage.clear()
     useFlagForm.setState(useFlagForm.getInitialState(), true)
+    useCoins.setState(useCoins.getInitialState(), true)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
     useShop.setState(useShop.getInitialState(), true)
     useShopPanel.setState(useShopPanel.getInitialState(), true)
@@ -85,6 +86,20 @@ describe("flag journeys", () => {
         expect(reports.every(r => r.entry === "menu")).toBe(true)
         expect(JSON.stringify(reports)).not.toContain("Private")
         expect(useFlagForm.getState().entry).toBe("menu")
+    })
+
+    it("does not count the same visit or impression again after a balance and catalog refresh", async () => {
+        useShop.setState({plans})
+        useFlagSubmissions.setState({who: "player"})
+        openShopDoor()
+        render(<ShopPlace backend={coins}/>)
+        for (const seen of Array.from(sightings.values())) seen(1)
+        await act(async () => {
+            useCoins.setState({balance: 55})
+            useShop.setState({plans: [...plans]})
+        })
+        expect(sightings.size).toBe(0)
+        expect(reports.map(r => r.event).sort()).toEqual(["impression", "visit"])
     })
 
     it("does not count the picker button if the player leaves before seeing it", () => {

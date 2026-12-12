@@ -5,6 +5,7 @@ import {CoinsRead, Offer, Purchase, PurchaseRefusedError} from "../../backends/c
 import {ChargeKind} from "../../domain/bonus.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useLevel} from "../level/levelStore.ts"
+import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
 import CoinBalance from "../coins/CoinBalance.tsx"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import ShopPanel from "./ShopPanel.tsx"
@@ -54,6 +55,7 @@ afterEach(() => {
     useCoins.getState().forget()
     useCoins.setState({offers: undefined})
     useLevel.setState(useLevel.getInitialState(), true)
+    useMoveOffer.getState().serve(undefined)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
 })
 
@@ -202,6 +204,17 @@ describe("the world stage", () => {
         openShopDoor()
     }
 
+    it("discloses a live move separately from the weekly flag offer", () => {
+        visit("player")
+        useMoveOffer.getState().receive({state: "available", seasonId: "active", tiles: 27})
+        render(<ShopPlace backend={shop()}/>)
+        expect(screen.getByText("Bring your 27 tiles")).toBeTruthy()
+        expect(screen.getByText(/Buying a flag never adds a move/)).toBeTruthy()
+        act(() => useMoveOffer.getState().receive(undefined))
+        expect(screen.queryByText(/Bring your/)).toBeNull()
+        expect(screen.getByRole("button", {name: "Make my flag"})).toBeTruthy()
+    })
+
     it("lets a guest name a place and choose the actual weekly offer before sign-in or a coin read", () => {
         visit("guest")
         const backend = shop()
@@ -257,6 +270,7 @@ describe("the world stage", () => {
         fireEvent.change(screen.getByRole("textbox"), {target: {value: "Bavaria"}})
         fireEvent.keyDown(screen.getByRole("tab", {name: "Your flag"}), {key: "ArrowRight"})
         await screen.findByRole("region", {name: "Bonuses"})
+        expect(document.activeElement).toBe(screen.getByRole("tab", {name: "Bonuses"}))
         fireEvent.keyDown(screen.getByRole("tab", {name: "Bonuses"}), {key: "ArrowLeft"})
         expect(screen.getByRole("textbox")).toHaveProperty("value", "Bavaria")
         fireEvent.keyDown(document, {key: "Escape"})
