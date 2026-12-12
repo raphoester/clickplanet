@@ -21,6 +21,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/postgres_checkout_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics/postgres_cosmetics"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/postgres_inbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/usecases/receive_notice_usecase"
@@ -82,6 +84,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 // Stripe's API, in the shop's words.
 type gateway interface {
+	cosmetics.Gateway
 	create_checkout_usecase.Pages
 	stop_renewal_usecase.Subscriptions
 	pay_usecase.Intents
@@ -93,6 +96,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	catalog, err := config.Stripe.catalog()
 	if err != nil {
 		return fmt.Errorf("shop.stripe: %w", err)
+	}
+	decorationCatalog, err := config.cosmeticCatalog()
+	if err != nil {
+		return fmt.Errorf("shop.cosmetics: %w", err)
 	}
 	var stripeAPI gateway = stripe_gateway.Off{}
 	if config.Stripe.on() {
@@ -158,10 +165,18 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe to shop.v1.PaymentRefused: %w", err)
 	}
+	sales := cosmetics.New(clock, decorationCatalog, postgres_cosmetics.New(db), stripeAPI)
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, rejected, granted,
-		takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger))))
+	runners := []cpbootstrap.Runner{cpredis.CloseAfter(streams, props.Logger, rejected, granted,
+		takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger))}
+	if config.Stripe.acceptsCosmetics() {
+		runners = append(runners, cosmetics.Recovery{Sales: sales, Logger: props.Logger})
+	}
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
 
+	if err := mountCosmetics(props, clock, db, decorationCatalog, sales); err != nil {
+		return fmt.Errorf("failed to mount shop.v1.CosmeticService: %w", err)
+	}
 	plansListed := list_plans_handler.New(catalog, clock)
 	if err := props.RPC.Mount(
 		func(options ...connect.HandlerOption) (string, http.Handler) {
@@ -192,12 +207,17 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	// No secret, no notice: a request nobody can sign is never served.
 	if config.Stripe.on() {
 		inbox := postgres_inbox.New(db)
-		receive := log_receive_notice.New(receive_notice_usecase.New(
+		planNotices := receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, stripeAPI, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
 			hear_renewal_usecase.New(db, inbox, renewed),
 			inbox,
-		), props.Logger)
+		)
+		var receiver log_receive_notice.Executor = planNotices
+		if config.Stripe.acceptsCosmetics() {
+			receiver = receive_notice_usecase.WithCosmetics{Sales: sales, Plans: planNotices}
+		}
+		receive := log_receive_notice.New(receiver, props.Logger)
 		if err := props.AdminHTTP.Handle("POST "+receive_notice_handler.Path, receive_notice_handler.New(
 			stripe_gateway.NewReader(config.Stripe.WebhookSecret), receive, maxNoticeBytes,
 		)); err != nil {
@@ -213,8 +233,9 @@ type Config struct {
 	// What the shop sold, and the outbox of what it tells of its payments.
 	Database cppg.Config
 	// Where it tells of its payments and hears them, and hears the flags rejected.
-	Redis  cpredis.Config
-	Stripe StripeConfig
+	Redis     cpredis.Config
+	Stripe    StripeConfig
+	Cosmetics CosmeticsConfig
 }
 
 // The shop is off with no key or no webhook secret: no plan is on sale and no Stripe event is read.
@@ -310,6 +331,9 @@ func (c Config) Validate() error {
 	}
 	if err := c.Redis.Validate(); err != nil {
 		errs = append(errs, fmt.Errorf("shop.redis: %w", err))
+	}
+	if _, err := c.cosmeticCatalog(); err != nil {
+		errs = append(errs, fmt.Errorf("shop.cosmetics: %w", err))
 	}
 	stripeConfig := c.Stripe
 	if (stripeConfig.SecretKey == "") != (stripeConfig.WebhookSecret == "") {

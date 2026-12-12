@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
@@ -38,9 +39,10 @@ type Kind string
 
 const (
 	// A payment went through: a week's session, or an invoice of a month or a year.
-	Paid    Kind = "paid"
-	Failed  Kind = "failed"
-	Expired Kind = "expired"
+	Paid     Kind = "paid"
+	Failed   Kind = "failed"
+	Expired  Kind = "expired"
+	Cosmetic Kind = "cosmetic"
 	// A payment refunded in full, or a dispute lost: its time goes back.
 	TakenBack Kind = "taken_back"
 	// A subscription began, changed or ended.
@@ -51,8 +53,9 @@ const (
 
 // Notice is what one Stripe event tells the shop, in the shop's words.
 type Notice struct {
-	Event EventID
-	Kind  Kind
+	Event    EventID
+	Kind     Kind
+	Cosmetic cosmetics.Notice
 	// Paid. An invoice's intent is read from Stripe: its event does not name it.
 	Payment payments.Charged
 	Invoice bool

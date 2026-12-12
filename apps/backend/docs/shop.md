@@ -1,5 +1,7 @@
 # The shop
 
+[Permanent cosmetics](cosmetics.md) use a separate test-only catalog and the same signed webhook. The flag plans below keep their own payment flow.
+
 **A player pays for a sold flag's time on Stripe's own page: a week paid once, or a month or a year that renews.**
 
 - **The founder pays as it sends the flag, before the review**: a buyer who waits for the review to pay may change

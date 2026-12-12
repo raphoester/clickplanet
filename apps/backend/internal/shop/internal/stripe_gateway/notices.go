@@ -47,6 +47,9 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 		return notices.Notice{}, err //nolint:wrapcheck // the parse names it.
 	}
 	notice := notices.Notice{Event: id, At: time.Unix(event.Created, 0).UTC()}
+	if matched, err := cosmeticNotice(&notice, event); matched || err != nil {
+		return notice, err
+	}
 	read, ok := readOf(event.Type)
 	if !ok {
 		return ignored(notice, "not an event the shop acts on: "+string(event.Type)), nil
