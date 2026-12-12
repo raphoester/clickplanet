@@ -399,8 +399,10 @@ type WalletActivity struct {
 	// The activity delta and cents are net of these cumulative adjustments.
 	RefundedCents  uint32 `protobuf:"varint,8,opt,name=refunded_cents,json=refundedCents,proto3" json:"refunded_cents,omitempty"`
 	RevokedShekels uint32 `protobuf:"varint,9,opt,name=revoked_shekels,json=revokedShekels,proto3" json:"revoked_shekels,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// A refunded spend has a zero net delta. Keep the actual amount returned to the buyer.
+	ReturnedShekels uint32 `protobuf:"varint,10,opt,name=returned_shekels,json=returnedShekels,proto3" json:"returned_shekels,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *WalletActivity) Reset() {
@@ -492,6 +494,13 @@ func (x *WalletActivity) GetRefundedCents() uint32 {
 func (x *WalletActivity) GetRevokedShekels() uint32 {
 	if x != nil {
 		return x.RevokedShekels
+	}
+	return 0
+}
+
+func (x *WalletActivity) GetReturnedShekels() uint32 {
+	if x != nil {
+		return x.ReturnedShekels
 	}
 	return 0
 }
@@ -1056,7 +1065,7 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x12GetMyWalletRequest\"d\n" +
 	"\x13GetMyWalletResponse\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x03R\abalance\x123\n" +
-	"\bactivity\x18\x02 \x03(\v2\x17.shop.v1.WalletActivityR\bactivity\"\xa9\x02\n" +
+	"\bactivity\x18\x02 \x03(\v2\x17.shop.v1.WalletActivityR\bactivity\"\xd4\x02\n" +
 	"\x0eWalletActivity\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x10\n" +
@@ -1066,7 +1075,9 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x05state\x18\x06 \x01(\x0e2\x14.shop.v1.WalletStateR\x05state\x12*\n" +
 	"\x02at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12%\n" +
 	"\x0erefunded_cents\x18\b \x01(\rR\rrefundedCents\x12'\n" +
-	"\x0frevoked_shekels\x18\t \x01(\rR\x0erevokedShekels\"\xc3\x01\n" +
+	"\x0frevoked_shekels\x18\t \x01(\rR\x0erevokedShekels\x12)\n" +
+	"\x10returned_shekels\x18\n" +
+	" \x01(\rR\x0freturnedShekels\"\xc3\x01\n" +
 	"\x12CreateTopUpRequest\x12\x1a\n" +
 	"\bquantity\x18\x01 \x01(\rR\bquantity\x12%\n" +
 	"\x0eexpected_cents\x18\x02 \x01(\rR\rexpectedCents\x12!\n" +

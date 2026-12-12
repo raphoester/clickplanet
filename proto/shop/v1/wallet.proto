@@ -61,6 +61,8 @@ message WalletActivity {
   // The activity delta and cents are net of these cumulative adjustments.
   uint32 refunded_cents = 8;
   uint32 revoked_shekels = 9;
+  // A refunded spend has a zero net delta. Keep the actual amount returned to the buyer.
+  uint32 returned_shekels = 10;
 }
 
 enum WalletState {

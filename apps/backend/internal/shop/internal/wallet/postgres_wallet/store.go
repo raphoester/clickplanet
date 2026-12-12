@@ -60,9 +60,10 @@ func (s Store) Balance(ctx context.Context, buyer orders.AccountID) (int64, erro
 
 func (s Store) Activity(ctx context.Context, buyer orders.AccountID) ([]wallet.Activity, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT id,request_id,sku,COALESCE(net,0),cents-refunded_cents,
-	refunded_cents,COALESCE(revoked,0),state,agreed_at FROM wallet_orders o
+	refunded_cents,COALESCE(revoked,0),COALESCE(returned,0),state,agreed_at FROM wallet_orders o
 	CROSS JOIN LATERAL (
-		SELECT sum(delta) AS net, -sum(delta) FILTER (WHERE reason='reversal') AS revoked
+		SELECT sum(delta) AS net, -sum(delta) FILTER (WHERE reason='reversal') AS revoked,
+			sum(delta) FILTER (WHERE reason='refund') AS returned
 		FROM wallet_entries WHERE order_id=o.id
 	) postings
 	WHERE account_id=$1 ORDER BY agreed_at DESC,id DESC LIMIT 50`, buyer.String())
@@ -73,7 +74,8 @@ func (s Store) Activity(ctx context.Context, buyer orders.AccountID) ([]wallet.A
 	var activity []wallet.Activity
 	for rows.Next() {
 		var a wallet.Activity
-		if err := rows.Scan(&a.ID, &a.RequestID, &a.SKU, &a.Delta, &a.Cents, &a.RefundedCents, &a.RevokedShekels, &a.State, &a.At); err != nil {
+		if err := rows.Scan(&a.ID, &a.RequestID, &a.SKU, &a.Delta, &a.Cents, &a.RefundedCents,
+			&a.RevokedShekels, &a.ReturnedShekels, &a.State, &a.At); err != nil {
 			return nil, fmt.Errorf("scan wallet activity: %w", err)
 		}
 		activity = append(activity, a)

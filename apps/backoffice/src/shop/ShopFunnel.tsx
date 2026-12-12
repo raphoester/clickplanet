@@ -1,8 +1,9 @@
 import {useCallback, useState} from "react"
 import {ShopAdmin} from "../clients.ts"
+import {decimal} from "../commerce/figures.ts"
 import {Fact} from "../components/Fact.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import {GetJourneyFunnelRequest, GetJourneyFunnelResponse, JourneySales} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {GetJourneyFunnelRequest, GetJourneyFunnelResponse, JourneySales, TestWalletReport} from "../gen/grpc/shop/v1/admin_pb.ts"
 import {ReceiptScope} from "../commerce/ReceiptScope.tsx"
 import {useCall} from "../useCall.ts"
 
@@ -13,7 +14,8 @@ const steps = [
     ["checkout", "Redirect to checkout"], ["cancel", "Cancel return"], ["equip", "Equipped"],
 ] as const
 
-const products = {
+const products: Record<string, string> = {
+    shekels: "Shekel top-ups", freeze: "Streak freeze",
     flag: "All flag time", "flag.week": "Flag week", "flag.month": "Flag month", "flag.year": "Flag year",
     "nameplate.aurora": "Polar ice frame", "nameplate.solar": "Sunwing frame", "nameplate.tidal": "Tidal frame",
     "pack.pl": "Poland set", "pack.pw": "Palau set", "emotes.rivals": "Rivals emotes", "frame.orbit": "Orbit frame",
@@ -22,6 +24,10 @@ const products = {
 
 const defaults = {days: "7", product: "", season: "", entry: "", accountType: "", tenure: "", device: "", source: "", experiment: "", promo: ""}
 type Filters = typeof defaults
+
+function walletOnly(product?: string) {
+    return product === "shekels" || product === "freeze"
+}
 
 function queryOf({days, product, season, promo, ...rest}: Filters) {
     return new GetJourneyFunnelRequest({
@@ -70,6 +76,53 @@ function rate(n: number, total: number) {
     return total ? (n / total).toLocaleString("en", {style: "percent", maximumFractionDigits: 2}) : "Unavailable"
 }
 
+export function WalletReport({wallet, period, filters}: {wallet?: TestWalletReport, period: string, filters?: Filters}) {
+    const funding = wallet?.funding
+    const selected = walletOnly(filters?.product)
+    if (!wallet) return selected ? <p className="hint">Wallet records are unavailable for this segment.</p> : null
+    if (filters?.source && !funding) return null
+    if (!selected && !funding?.checkouts && !funding?.topUps && !wallet.products.length) return null
+    const title = `${period} · Test wallet`
+    return <section className="panel" aria-label={title}>
+        <h3 className="list-title">{title}</h3>
+        <p className="commerce-warning">Sandbox only. These figures stay separate from direct receipts, payer counts and settlement.</p>
+        {funding && <>
+            <dl className="stats">
+                <Fact label="Top-up checkouts">{funding.checkouts}</Fact>
+                <Fact label="Pending">{funding.pending}</Fact>
+                <Fact label="Failed">{funding.failed}</Fact>
+                <Fact label="Expired">{funding.expired}</Fact>
+            </dl>
+            <dl className="stats">
+                <Fact label="Paid top-ups">{funding.topUps}</Fact>
+                <Fact label="Funding accounts">{funding.funders}</Fact>
+                <Fact label="Test charges">€{decimal(funding.grossEurCents, 2)}</Fact>
+                <Fact label="Reversed">€{decimal(funding.reversedEurCents, 2)}</Fact>
+                <Fact label="Shekels credited">{funding.creditedShekels.toString()}</Fact>
+                <Fact label="Shekels revoked">{funding.revokedShekels.toString()}</Fact>
+            </dl>
+            <p className="hint">Hosted checkouts count by agreement date. Top-ups count by payment date, including later reversals.</p>
+        </>}
+        {wallet.products.length > 0 && <>
+            <h4 className="list-title">Game purchases in Shekels</h4>
+            {wallet.products.map(row => <div key={row.product}>
+                <strong>{products[row.product] ?? row.product}</strong>
+                <dl className="stats">
+                    <Fact label="Buyers">{row.buyers}</Fact>
+                    <Fact label="Delivered">{row.delivered}</Fact>
+                    <Fact label="Processing">{row.processing}</Fact>
+                    <Fact label="Refunded">{row.refunded}</Fact>
+                    <Fact label="Shekels spent">{row.spentShekels.toString()}</Fact>
+                    <Fact label="Shekels returned">{row.returnedShekels.toString()}</Fact>
+                </dl>
+            </div>)}
+            <p className="hint">Purchases count by agreement date. Only delivered orders count toward buyers and Shekels spent.</p>
+        </>}
+        {filters?.product === "freeze" && !filters.source && !wallet.products.length &&
+            <p className="hint">No matching purchases in this window.</p>}
+    </section>
+}
+
 function Sales({sales}: {sales?: JourneySales}) {
     if (sales && !sales.excluded) return <ReceiptScope/>
     const active = sales?.active
@@ -77,7 +130,7 @@ function Sales({sales}: {sales?: JourneySales}) {
     const eur = active?.grossEurCents
     const incomplete = !!sales?.excluded?.unknown
     return <section className="panel">
-        <h3 className="list-title">Recorded checkouts</h3>
+        <h3 className="list-title">Direct checkouts</h3>
         {sales ? <>
             <dl className="stats">
                 <Fact label="Checkouts created">{sales.created ?? "Unknown"}</Fact>
@@ -92,11 +145,11 @@ function Sales({sales}: {sales?: JourneySales}) {
                     <Fact label="Unknown outcome">{outcomes.unknown}</Fact>
                 </>}
             </dl>
-            <p className="hint">All hosted pages count when opened, including tests. Payments without verified
+            <p className="hint">Direct flag and cosmetic checkouts count when opened, including tests. Payments without verified
                 live mode appear under unknown outcome. A pending page can
                 still be paid. Expiry can include a deliberate plan change. Neither proves abandonment.
                 Older pages without a plan appear only in the all-flags and all-products totals.</p>
-            <h3 className="list-title">Recorded payments</h3>
+            <h3 className="list-title">Direct payments</h3>
             <ReceiptScope excluded={sales.excluded}/>
             <dl className="stats">
                 <Fact label="Payments">{sales.payments}</Fact>
@@ -183,9 +236,12 @@ function Report({data, filters}: {data: GetJourneyFunnelResponse, filters: Filte
                     <p className="hint">Filters apply to the prompt. A linked return within 30 minutes counts once per tab journey,
                         even after an account switch. The rate excludes still-open prompts. A closed tab or blocked storage can hide a return.</p>
                 </section>
-                <Sales sales={data.sales}/>
+                {!walletOnly(filters.product) && <Sales sales={data.sales}/>}
             </div>
         </div>
+        {data.testWallet && filters.source && filters.product !== "shekels" &&
+            <p className="hint">Clear the source filter to see game purchases. Only top-ups carry a wallet source tag.</p>}
+        <WalletReport wallet={data.testWallet} period="Recent" filters={filters}/>
     </>
 }
 

@@ -369,6 +369,13 @@ export class WalletActivity extends Message<WalletActivity> {
    */
   revokedShekels = 0;
 
+  /**
+   * A refunded spend has a zero net delta. Keep the actual amount returned to the buyer.
+   *
+   * @generated from field: uint32 returned_shekels = 10;
+   */
+  returnedShekels = 0;
+
   constructor(data?: PartialMessage<WalletActivity>) {
     super();
     proto3.util.initPartial(data, this);
@@ -386,6 +393,7 @@ export class WalletActivity extends Message<WalletActivity> {
     { no: 7, name: "at", kind: "message", T: Timestamp },
     { no: 8, name: "refunded_cents", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 9, name: "revoked_shekels", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "returned_shekels", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletActivity {

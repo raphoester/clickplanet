@@ -47,6 +47,18 @@ it("loads recent journeys on demand and keeps the selected month visible", async
     expect(screen.getByRole("region", {name: "EUR"})).toBeTruthy()
 })
 
+it("shows test wallet activity even in a month with no live charges or costs", async () => {
+    const shop = new FakeAdmin()
+    shop.commerce.set(month, new GetCommerceReportResponse({
+        excluded: {}, testWallet: {funding: {topUps: 1, funders: 1, creditedShekels: 50n, grossEurCents: 200n}},
+    }))
+    render(<CommercePage shop={shop} item={month} open={vi.fn()}/>)
+    const panel = within(await screen.findByRole("region", {name: "2024-02 · Test wallet"}))
+    expect(panel.getByText("€2.00")).toBeTruthy()
+    expect(screen.getByText("No verified live charges this month.")).toBeTruthy()
+    expect(screen.queryByRole("region", {name: "EUR"})).toBeNull()
+})
+
 it("shows charges and limits by currency and never uses gross for coverage", async () => {
     const {shop, open} = setup()
     const eur = within(await screen.findByRole("region", {name: "EUR"}))

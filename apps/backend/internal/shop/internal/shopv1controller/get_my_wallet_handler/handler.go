@@ -40,7 +40,7 @@ func (h GetMyWalletHandler) GetMyWallet(
 		answer.Activity = append(answer.Activity, &shopv1.WalletActivity{
 			Id: string(entry.ID), OperationId: entry.RequestID, Sku: entry.SKU, Delta: entry.Delta,
 			Cents: entry.Cents, State: walletmessage.State(entry.State), At: timestamppb.New(entry.At),
-			RefundedCents: entry.RefundedCents, RevokedShekels: entry.RevokedShekels,
+			RefundedCents: entry.RefundedCents, RevokedShekels: entry.RevokedShekels, ReturnedShekels: entry.ReturnedShekels,
 		})
 	}
 	return walletmessage.Private(answer), nil

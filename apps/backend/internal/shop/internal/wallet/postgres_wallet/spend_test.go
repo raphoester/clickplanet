@@ -159,6 +159,19 @@ func TestLostDeliveryReplyRetriesSameGrantAndRefundsOnceOnRefusal(t *testing.T) 
 	require.NoError(t, f.store.Finish(ctx, r.Delivery(), wallet.Refunded, f.clock.Now()))
 	require.NoError(t, f.store.Finish(ctx, r.Delivery(), wallet.Delivered, f.clock.Now()))
 	f.balance(t, 50)
+	history, err := f.Activity(ctx, f.buyer)
+	require.NoError(t, err)
+	require.Len(t, history, 2)
+	var returned uint32
+	for _, entry := range history {
+		if entry.ID == got.ID {
+			require.Zero(t, entry.Delta)
+			returned = entry.ReturnedShekels
+		} else {
+			require.Zero(t, entry.ReturnedShekels)
+		}
+	}
+	require.Equal(t, got.Cost, returned)
 	f.clock.Advance(time.Hour)
 	require.NoError(t, f.restart().Recover(ctx))
 	require.Len(t, f.grants.attempts, 2)

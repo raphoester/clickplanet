@@ -28,6 +28,19 @@ renewals. A charge cannot be attributed to an individual browser
 visit. Unsupported sales breakdowns are unavailable. See [Shop journeys](../../backend/docs/shop.md#shop-journeys)
 for eligibility, retention and the active-account ratios.
 
+## Test wallet
+
+The monthly report and recent funnel show Shekel activity separately, even after the test wallet is paused.
+Sandbox transactions never enter direct checkout counts, verified live or excluded receipts, payer counts,
+conversion or break-even.
+Hosted top-up sessions count by agreement date. Paid top-ups count by payment date, even if a later partial or
+full reversal changes the amounts reversed and Shekels revoked. A top-up for a shortfall only adds funds.
+
+Choose **Shekel top-ups** to see funding activity or a game product to see its purchases. Purchases count by
+agreement date and current state. Only delivered purchases contribute buyers and Shekels spent. A refund returns
+Shekels to the wallet. It has no euro value in the report. Source filters apply to funding only. Device, entry
+point and other browser-only filters hide wallet records. Browser actions never prove payment or delivery.
+
 ## Recording a month
 
 Choose **Edit costs and net** or add a three-letter currency even if it had no charges. Enter the recurring operating

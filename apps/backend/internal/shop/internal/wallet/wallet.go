@@ -42,15 +42,16 @@ var (
 )
 
 type Activity struct {
-	ID             ID
-	RequestID      string
-	SKU            string
-	Delta          int64
-	Cents          uint32
-	RefundedCents  uint32
-	RevokedShekels uint32
-	State          State
-	At             time.Time
+	ID              ID
+	RequestID       string
+	SKU             string
+	Delta           int64
+	Cents           uint32
+	RefundedCents   uint32
+	RevokedShekels  uint32
+	ReturnedShekels uint32
+	State           State
+	At              time.Time
 }
 
 type Store interface {
