@@ -20,30 +20,29 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
 - **Journey**. Guests browse and preview with their own identity. Sign in at intent. Restore the item after login
   or Stripe, never resubmit a payment automatically. Confirm money from the server and distinguish review from access.
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.
-- **Local catalog**. Try Sunwing, Polar ice and Tidal plates, the Poland set with its own plate, frame and four
-  reactions, the Rivals reactions, the Orbit frame and a numbered supporter edition. The season closes the sale
-  of that edition. Its pin and frame stay with the owner. Earned titles and official roles keep their meaning.
-  The working one-time prices are €2.99 for plates or frames, €4.99 for the set, €1.99 for reactions and €5.99
-  for the supporter edition. These are development hypotheses. The owner deferred pricing until after hands-on review.
+- **Approved catalog**. A single payment buys a permanent item or set on the buyer's account. Sunwing, Polar ice
+  and Tidal nameplates and the Orbit profile frame each cost €2.99. Rivals costs €1.99 for four reactions.
+  The €4.99 Poland set includes a distinct plate, frame and four reactions. No product overlaps another.
+  The numbered supporter edition remains a local demo. Its pin and frame would remain after a season ends.
+  No season, sales window or price has been approved for that edition.
 
 ## Delivery board
 
-Work on `feat/planet-storefront` based on `60884afcb`. Keep unrelated local files and other worktrees intact.
-Owners work in separate checkouts or on explicitly disjoint files. The lead integrates, coordinates localization
-and commissions a separate review before each release.
+The lead coordinates releases, localization and independent review. Shop owns the catalog and receipts.
+Experience owns the collection and purchase terms. Insights owns the reports. Territory owns the free move.
 
 | Slice | Owner and state | Acceptance gate and dependency |
 |---|---|---|
 | Baseline and direction | Lead, experience, insights. Direction approved | Both prototypes checked at 370 and 728 pixels. No current production totals available. |
-| Verified flag returns | Commerce and experience, local changes committed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Sandbox sessions opened, replayed and expired on all three plans. |
+| Verified flag returns | Commerce and experience, deployed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Sandbox sessions opened, replayed and expired on all three plans. |
 | Commercial reporting | Commerce and insights, reviewed | Operator demo, revisions, incomplete settlement and UTC rollover tested. Live-only receipts exclude test and unclassified amounts. Earlier real receipts can be missing. |
 | Free seasonal move | Territory owner, independently reviewed | Tested competing moves, rollback, restart, stalled commits, in-flight clicks, stale windows, edited schedules and cutoff boundaries. Single writer required. |
 | Store and flag preview | Insights and experience | Verified guest return, mixed holdings, ocean and land, German, Arabic, portrait and landscape. Cash and credit share one check, including expiry and older orders. |
-| Permanent collection | Shop and client integrated | Seven demo offers. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Live keys rejected. |
+| Permanent collection | Shop and client integrated | Six approved offers and one demo-only edition. Covered overlapping reservations, missing receipt mode, stale notices, changed terms and early reversals. Verified simulated return, equipment and removal. Require a matching Stripe mode throughout checkout. |
 | Wear and discover | Experience, chat and profile owners | Verified player-card try-on, full worn profile, moderated chat fallback, active-tag glint and 50-tag desktop hit bounds. No physical phone performance measurement. |
-| Release review | Lead and independent engineering and design reviewers | Local candidate verified. Delayed identity, two outstanding orders, guest recovery and account changes covered. Live cosmetic activation remains blocked. |
+| Release review | Lead and independent engineering and design reviewers | Local candidate verified. Delayed identity, two outstanding orders, guest recovery and account changes covered. An older client cannot start live checkout. |
 
-### Verification of the local candidate
+### Verification of the first release
 
 The full game suite passed 5,003 tests, the operator suite passed 723 and the API suite passed 1,384 packages.
 Builds and lint passed. The generated API bindings and context map match the sources. The migration ordering,
@@ -96,7 +95,7 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    The [art guide](../apps/frontend/docs/cosmetic-art.md) and [catalog](../apps/backend/docs/cosmetics.md)
    define the item names and sale configuration. Test two unfinished orders on the same account. Return from
    the first, cancel the second, reload before the profile arrives and confirm the first cannot be paid twice.
-2. **First deployment, approved for flags and the free move.** Keep paid cosmetics off. Verify current webhook subscriptions, privacy,
+2. **First deployment, completed with cosmetics off.** Verify current webhook subscriptions, privacy,
    consent, payment recovery and checkout expiry in an isolated provider test environment first. Pause new writes
    and [drain outstanding flag grants](../apps/backend/docs/shop.md#resuming-a-flag-checkout), including failed
    deliveries. Older receipts have no grant acknowledgement. Do not mark them delivered until reconciled.
@@ -106,12 +105,15 @@ Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely i
    Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
    Monitor exclusive lock time and process restarts. An unresolved move commit or a two-second stall stops the
    writer before a flush can overwrite durable territory. Other recent unflushed play can be lost.
-3. **Cosmetic sales, blocked.** Require verified provider delivery including delayed and reversed orders,
-   [owner review of disclosures](../apps/frontend/docs/store-disclosures.md), agreed prices and season window,
-   then an explicit activation change. Never rely on a return URL or test event to demonstrate a real payment.
+3. **Permanent cosmetics, approved for six offers.** The Stripe sandbox verified a hosted card payment,
+   delivery, public equipment, partial and full refunds, expired sessions, card decline and duplicate events.
+   Tests with simulated provider responses also cover delayed payments and mismatched environments. No live
+   purchase was used for these tests. The [checkout disclosures](../apps/frontend/docs/store-disclosures.md)
+   cover single payments and immediate delivery. Verify the game and sign-in return use the same release,
+   the six prices match Stripe, the flag plans are unchanged and the server reports live mode.
+   Keep the checkout mode migration. To pause new orders, turn off only `shop.cosmetics.enabled`.
+   Confirmations, recovery, refunds and equipping remain available. Never infer payment from a redirect.
 
-Release 1 includes the updated storefront, existing regional flag plans, free seasonal moves, player journey
-measurement and operator reports. Coordinate the [deployment hold](../deploy/vps/README.md) with both web builds,
-then verify the running revision, plan amounts, empty cosmetic catalog and grant queues before reopening play.
-New paid services, price changes and live cosmetic sales require separate approval. Monthly costs, settlement and
-conversion are unknown until the operator supplies real inputs and an observation period closes.
+The next commercial review needs completed periods with confirmed operating costs and settlement figures.
+Check the first actual receipts against delivery and the monthly report. New paid services, price changes
+and the supporter edition require separate approval.

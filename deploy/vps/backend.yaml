@@ -478,10 +478,53 @@ flags:
       accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
       secretAccessKey: env://MEDIA_BUCKET_SECRET
 
-# Time for a regional flag, paid on Stripe's page under Managed Payments (deploy/vps/README.md, "The shop"). Both
+# Regional flag time and permanent cosmetics use Stripe Managed Payments (deploy/vps/README.md, "The shop"). Both
 # secrets must be GitHub secrets: an env:// that names none refuses the boot. The prices are the live ones, and each
 # amount is its price's own.
 shop:
+  cosmetics:
+    enabled: true
+    liveMode: true
+    offers:
+      - productID: nameplate.solar
+        priceID: price_1UlwJkLHEylmuTbawy3iW7aN
+        amount: 299
+        currency: eur
+        items:
+          - {itemID: nameplate.solar, slot: nameplate}
+      - productID: nameplate.aurora
+        priceID: price_1UlwJlLHEylmuTbaLY51q6xM
+        amount: 299
+        currency: eur
+        items:
+          - {itemID: nameplate.aurora, slot: nameplate}
+      - productID: nameplate.tidal
+        priceID: price_1UlwJmLHEylmuTbafw3Nebt3
+        amount: 299
+        currency: eur
+        items:
+          - {itemID: nameplate.tidal, slot: nameplate}
+      - productID: pack.pl
+        priceID: price_1UlwJnLHEylmuTba75k1Cu2o
+        amount: 499
+        currency: eur
+        country: pl
+        items:
+          - {itemID: nameplate.pl, slot: nameplate}
+          - {itemID: frame.pl, slot: frame}
+          - {itemID: emotes.pl, slot: emote_pack}
+      - productID: frame.orbit
+        priceID: price_1UlwJoLHEylmuTbaAYibJ0Cr
+        amount: 299
+        currency: eur
+        items:
+          - {itemID: frame.orbit, slot: frame}
+      - productID: emotes.rivals
+        priceID: price_1UlwJqLHEylmuTba8Fl6josf
+        amount: 199
+        currency: eur
+        items:
+          - {itemID: emotes.rivals, slot: emote_pack}
   database:
     host: postgres
     password: env://POSTGRES_PASSWORD
