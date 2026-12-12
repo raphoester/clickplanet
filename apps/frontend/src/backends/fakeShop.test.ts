@@ -52,6 +52,13 @@ describe("FakeShop", () => {
         expect(await shop.catalog()).toEqual({plans: []})
     })
 
+    it("hides euro plans and promotions while Shekels pay for flag time", async () => {
+        const {shop} = await setup()
+        shop.sell(30)
+        shop.directCheckout = false
+        expect(await shop.catalog()).toEqual({plans: []})
+    })
+
     it("answers a sale started from the console until it ends, and none once ended or while off", async () => {
         const {shop} = await setup()
         const startedAt = Date.now()

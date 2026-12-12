@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -12,6 +13,29 @@ import (
 )
 
 var ErrChoosing = errors.New("already choosing how to pay for this flag")
+
+// PendingSpends guards credits and cash even after a restart or a switch back from the wallet.
+type PendingSpends interface {
+	Pending(ctx context.Context, buyer orders.AccountID, same []orders.Target) (bool, error)
+}
+
+func (u *UseCase) CheckPendingWith(spends PendingSpends) {
+	u.pending = spends
+}
+
+func (u *UseCase) checkPending(ctx context.Context, buyer orders.AccountID, same []orders.Target) error {
+	if u.pending == nil {
+		return nil
+	}
+	pending, err := u.pending.Pending(ctx, buyer, same)
+	if err != nil {
+		return fmt.Errorf("check outstanding spends: %w", err)
+	}
+	if pending {
+		return ErrChoosing
+	}
+	return nil
+}
 
 type Credit struct {
 	Account string
@@ -26,36 +50,11 @@ func (u *UseCase) UseCredit(ctx context.Context, in Credit) error {
 	if err != nil {
 		return err //nolint:wrapcheck // the order names it.
 	}
-	release, err := u.choices.begin(buyer, in.Target, true)
+	_, release, err := u.hold(ctx, buyer, in.Target, false)
 	if err != nil {
 		return err
 	}
 	defer release()
-
-	same, err := u.payables.Payable(ctx, buyer, in.Target)
-	if err != nil {
-		return fmt.Errorf("check the credit's target: %w", err)
-	}
-	// Keep a cash request from waiting on the flags transaction under another name and proceeding just after it.
-	var aliases []func()
-	defer func() {
-		for _, releaseAlias := range aliases {
-			releaseAlias()
-		}
-	}()
-	for _, alias := range same {
-		if alias == in.Target {
-			continue
-		}
-		releaseAlias, err := u.choices.begin(buyer, alias, true)
-		if err != nil {
-			return err
-		}
-		aliases = append(aliases, releaseAlias)
-	}
-	if err := u.checkPayment(ctx, buyer, same); err != nil {
-		return err
-	}
 	if err := ctx.Err(); err != nil {
 		return err //nolint:wrapcheck // the caller left before the spend.
 	}
@@ -69,13 +68,71 @@ func (u *UseCase) UseCredit(ctx context.Context, in Credit) error {
 	return nil
 }
 
-func (u *UseCase) checkPayment(ctx context.Context, buyer orders.AccountID, same []orders.Target) error {
+// HoldForSpend reserves every name of the flag until the wallet records the debit. After that
+// the wallet's durable pending check also protects a grant waiting for recovery.
+func (u *UseCase) HoldForSpend(ctx context.Context, buyer orders.AccountID, target orders.Target) ([]orders.Target, func(), error) {
+	return u.hold(ctx, buyer, target, true)
+}
+
+func (u *UseCase) hold(ctx context.Context, buyer orders.AccountID, target orders.Target, spend bool) ([]orders.Target, func(), error) {
+	first, err := u.choices.begin(buyer, target, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	held := []func(){first}
+	release := func() {
+		for _, done := range held {
+			done()
+		}
+	}
+	same, err := u.payables.Payable(ctx, buyer, target)
+	if err != nil {
+		release()
+		return nil, nil, fmt.Errorf("check the payment's target: %w", err)
+	}
+	if !slices.Contains(same, target) {
+		release()
+		return nil, nil, orders.ErrInvalidTarget
+	}
+	for _, alias := range same {
+		if alias == target {
+			continue
+		}
+		done, err := u.choices.begin(buyer, alias, true)
+		if err != nil {
+			release()
+			return nil, nil, err
+		}
+		held = append(held, done)
+	}
+	// The wallet checks its own pending spends under the buyer's lock with the debit.
+	if !spend {
+		if err := u.checkPending(ctx, buyer, same); err != nil {
+			release()
+			return nil, nil, err
+		}
+	}
+	if err := u.checkPayment(ctx, buyer, same, spend); err != nil {
+		release()
+		return nil, nil, err
+	}
+	return same, release, nil
+}
+
+func (u *UseCase) checkPayment(ctx context.Context, buyer orders.AccountID, same []orders.Target, spend bool) error {
 	// At most one retirement and a fresh check. Older orders may predate the one-page rule.
 	for retired := false; ; retired = true {
 		var old checkouts.Attempt
 		err := u.stores.DB.InTx(ctx, func(ctx context.Context) error {
 			var err error
-			old, err = u.stores.Checkouts.PendingPayment(ctx, buyer, same)
+			if spend {
+				old, err = u.stores.Checkouts.Outstanding(ctx, buyer, same)
+				if err == nil && old.Order.Checkout() == "" {
+					return u.checkRenewals(ctx, same)
+				}
+			} else {
+				old, err = u.stores.Checkouts.PendingPayment(ctx, buyer, same)
+			}
 			return err //nolint:wrapcheck // wrapped below.
 		})
 		if err != nil {
@@ -104,11 +161,11 @@ func (u *UseCase) checkPayment(ctx context.Context, buyer orders.AccountID, same
 	}
 }
 
-// The one API process admits concurrent cash resumes, but never a credit alongside one. Register the requested
+// The one API process admits concurrent cash resumes, but a credit or wallet spend is exclusive. Register the requested
 // target before asking flags for aliases. Both paths check those aliases before acting. No mutex is held over I/O.
 type choices struct {
 	mu     sync.Mutex
-	active map[choice]int // positive counts cash requests; -1 is a credit.
+	active map[choice]int // positive counts cash requests; -1 is an exclusive choice.
 }
 
 type choice struct {
@@ -116,17 +173,17 @@ type choice struct {
 	target orders.Target
 }
 
-func (c *choices) begin(buyer orders.AccountID, target orders.Target, credit bool) (func(), error) {
+func (c *choices) begin(buyer orders.AccountID, target orders.Target, exclusive bool) (func(), error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	key := choice{buyer, target}
-	if n := c.active[key]; n < 0 || credit && n > 0 {
+	if n := c.active[key]; n < 0 || exclusive && n > 0 {
 		return nil, ErrChoosing
 	}
 	if c.active == nil {
 		c.active = make(map[choice]int)
 	}
-	if credit {
+	if exclusive {
 		c.active[key] = -1
 	} else {
 		c.active[key]++
@@ -142,7 +199,7 @@ func (c *choices) begin(buyer orders.AccountID, target orders.Target, credit boo
 	}, nil
 }
 
-func (c *choices) crediting(buyer orders.AccountID, same []orders.Target) bool {
+func (c *choices) heldExclusively(buyer orders.AccountID, same []orders.Target) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, target := range same {

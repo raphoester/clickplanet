@@ -34,16 +34,17 @@ var ErrNotShown = errors.New("the other players do not see this account")
 
 const shownCountries = 3
 
-func NewPostgresQuery(db cppg.Conn, titles Titles, levels Levels, taken TakesByCountry, clock cptime.Clock) *PostgresQuery {
-	return &PostgresQuery{db: db, titles: titles, levels: levels, taken: taken, clock: clock}
+func NewPostgresQuery(db cppg.Conn, titles Titles, levels Levels, taken TakesByCountry, freezeLimit func() uint32, clock cptime.Clock) *PostgresQuery {
+	return &PostgresQuery{db: db, titles: titles, levels: levels, taken: taken, freezeLimit: freezeLimit, clock: clock}
 }
 
 type PostgresQuery struct {
-	db     cppg.Conn
-	titles Titles
-	levels Levels
-	taken  TakesByCountry
-	clock  cptime.Clock
+	db          cppg.Conn
+	titles      Titles
+	levels      Levels
+	taken       TakesByCountry
+	freezeLimit func() uint32
+	clock       cptime.Clock
 }
 
 // Only a username has a card: a guest shows no streak and wears no title anywhere.
@@ -55,6 +56,8 @@ const progress = `
 		COALESCE(to_char(stats.streak_last_day, 'YYYY-MM-DD'), ''),
 		` + progressionread.FreezesNow + `,
 		` + progressionread.FrozenNow + `,
+		-- Grants need a stats row and use the stored count until a take records any missed days.
+		CASE WHEN stats.freezes_held < $3 THEN $3 - stats.freezes_held ELSE 0 END,
 		COALESCE(worn_titles.title, ''),
 		COALESCE(
 			(SELECT array_agg(titles.title ORDER BY titles.earned_at, titles.title) FROM titles WHERE titles.account_id = asked.account_id),
@@ -77,14 +80,16 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 		held   []string
 		record progressionread.Record
 		kept   uint32
-		answer = &progressionv1.Progress{Stats: &progressionv1.Stats{}}
+		limit  = q.freezeLimit()
+		answer = &progressionv1.Progress{Stats: &progressionv1.Stats{FreezeLimit: &limit}}
 	)
 	into := []any{
 		&answer.Stats.TilesTaken, &answer.Stats.StreakCurrent, &answer.Stats.StreakBest, &answer.Stats.StreakLastDay,
-		&answer.Stats.FreezesHeld, pq.Array(&answer.Stats.FrozenDays), &choice, pq.Array(&held),
+		&answer.Stats.FreezesHeld, pq.Array(&answer.Stats.FrozenDays), &answer.Stats.FreezeSlots,
+		&choice, pq.Array(&held),
 	}
 	into = append(append(into, record.Into()...), &kept)
-	err := q.db.On(ctx).QueryRowContext(ctx, progress, uuid.UUID(account), q.clock.Now().UTC().Format(time.DateOnly)).Scan(into...)
+	err := q.db.On(ctx).QueryRowContext(ctx, progress, uuid.UUID(account), q.clock.Now().UTC().Format(time.DateOnly), limit).Scan(into...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotShown
 	}

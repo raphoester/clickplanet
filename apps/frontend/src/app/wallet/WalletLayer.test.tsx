@@ -1,0 +1,240 @@
+// @vitest-environment jsdom
+import {afterEach, describe, expect, it, vi} from "vitest"
+import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import {FakeAccountBackend} from "../../backends/fakeAccountBackend.ts"
+import {FAKE_YOU} from "../../backends/fakeAccounts.ts"
+import {FakeWallet} from "../../backends/fakeWallet.ts"
+import {NoSession} from "../../backends/session.ts"
+import {AccountStore} from "../account/accountStore.ts"
+import Modal from "../components/Modal.tsx"
+import {SpendButton} from "./ShekelAmount.tsx"
+import WalletLayer from "./WalletLayer.tsx"
+import {useWallet} from "./walletStore.ts"
+
+let stop: (() => void) | undefined
+afterEach(() => {
+    cleanup()
+    stop?.()
+    vi.restoreAllMocks()
+    sessionStorage.clear()
+    useWallet.setState(useWallet.getInitialState(), true)
+})
+
+async function shop(linked = true) {
+    const backend = new FakeAccountBackend()
+    backend.offerSignIn(["google"])
+    if (linked) await backend.completeSignIn("Ana")
+    const account = new AccountStore(backend, backend, backend, new NoSession(), {
+        navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}, optOutOfEmails: vi.fn(),
+    })
+    await account.load()
+    const grant = vi.fn(() => true)
+    const wallet = new FakeWallet(true, () => FAKE_YOU, grant)
+    const charge = vi.spyOn(wallet, "create")
+    const spend = vi.spyOn(wallet, "spend")
+    await act(async () => { stop = useWallet.getState().serve(wallet, account, vi.fn()) })
+    render(<WalletLayer account={account}/>)
+    return {account, wallet, charge, spend, grant, user: userEvent.setup()}
+}
+
+const button = (name: string | RegExp) => screen.getByRole("button", {name}) as HTMLButtonElement
+const agree = () => screen.getByRole("checkbox") as HTMLInputElement
+const open = () => act(async () => useWallet.getState().open())
+
+describe("Shekels", () => {
+    it("lets a guest compare all the packs and sign in without agreeing to pay", async () => {
+        const {user, account, charge, spend} = await shop(false)
+        await open()
+        expect(screen.getAllByRole("button", {name: /^Add /}).map(b => b.getAttribute("aria-label"))).toEqual([
+            "Add 50 Shekels for €2.00", "Add 250 Shekels for €9.50", "Add 500 Shekels for €18.00",
+            "Add 1,000 Shekels for €34.00", "Add 1,875 Shekels for €60.00",
+        ])
+        expect(screen.queryByText("Balance")).toBeNull()
+        await user.click(button(/Add 1,875/))
+        expect(button("Sign in with Google")).toBeTruthy()
+        await act(async () => account.completeSignIn("Ana", "state"))
+        expect(screen.getByText("Test shop · No real charge")).toBeTruthy()
+        expect(agree().checked).toBe(false)
+        expect(button(/Pay.*€60.00/).disabled).toBe(true)
+        expect(charge).not.toHaveBeenCalled()
+        expect(spend).not.toHaveBeenCalled()
+    })
+
+    it("shows excess at the minimum top-up, then requires a separate spend with a fresh check", async () => {
+        const {user, charge, spend, grant} = await shop()
+        const delivered = vi.fn()
+        render(<SpendButton sku="freeze" label="Streak freeze" onDelivered={delivered}/>)
+        await user.click(button("Buy Streak freeze for 5 Shekels"))
+        expect(screen.getByRole("dialog").textContent).not.toContain("€")
+        expect(screen.getByText(/You need/).textContent).toContain("5")
+        expect(button("See all packs")).toBeTruthy()
+        await user.click(button("Top up 15 Shekels"))
+        expect(screen.getByText("Left after buying Streak freeze").parentElement?.textContent).toContain("10")
+        expect(screen.getByText(/This only adds Shekels/)).toBeTruthy()
+        await user.click(agree())
+        await user.click(button("Back"))
+        await user.click(button("Top up 15 Shekels"))
+        expect(button(/Pay.*€0.60/).disabled).toBe(true)
+        await user.click(agree())
+        await user.click(button(/Pay.*€0.60/))
+        expect(charge).toHaveBeenCalledOnce()
+        expect(screen.getByText("Shekels added")).toBeTruthy()
+        expect(screen.getByText("€0.60")).toBeTruthy()
+        expect(spend).not.toHaveBeenCalled()
+        expect(delivered).not.toHaveBeenCalled()
+
+        await user.click(button("Streak freeze 5 Shekels"))
+        expect(spend).not.toHaveBeenCalled()
+        expect(screen.getByRole("dialog").textContent).not.toContain("€")
+        expect(screen.getByText("Balance after").textContent).toContain("10")
+        expect(agree().checked).toBe(false)
+        expect(button(/Spend.*5/).disabled).toBe(true)
+        await user.click(agree())
+        await user.click(button(/Spend.*5/))
+        expect(spend).toHaveBeenCalledOnce()
+        expect(screen.getByText("Purchase complete")).toBeTruthy()
+        expect(screen.getByRole("dialog").textContent).not.toContain("€")
+        expect(grant).toHaveBeenCalledOnce()
+        expect(delivered).toHaveBeenCalledOnce()
+
+        await user.click(button("OK"))
+        await open()
+        await user.click(button("Recent activity"))
+        const [purchase, topUp] = screen.getAllByRole("listitem")
+        expect(purchase.textContent).toContain("Streak freeze")
+        expect(purchase.textContent).not.toContain("€")
+        expect(topUp.textContent).toContain("€0.60")
+        expect(topUp.textContent).toContain("Top up")
+    })
+
+    it("holds focus above the calling dialog and returns it without closing the caller", async () => {
+        const {user} = await shop()
+        const close = vi.fn()
+        render(<Modal title="Collection" onClose={close}>
+            <SpendButton sku="frame.orbit" label="Orbit"/>
+        </Modal>)
+        const opener = button("Buy Orbit for 75 Shekels")
+        await user.click(opener)
+        const wallet = screen.getByRole("dialog", {name: "Get Shekels"})
+        const first = within(wallet).getByRole("button", {name: "Close"})
+        const last = within(wallet).getByRole("button", {name: "See all packs"})
+        first.focus()
+        await user.tab({shift: true})
+        expect(document.activeElement).toBe(last)
+        await user.tab()
+        expect(document.activeElement).toBe(first)
+        fireEvent.keyDown(document, {key: "Escape"})
+        expect(close).not.toHaveBeenCalled()
+        expect(document.activeElement).toBe(opener)
+        expect(screen.getByRole("dialog", {name: "Collection"})).toBeTruthy()
+    })
+
+    it("retires the exact quote when a balance refresh changes the gap", async () => {
+        const {user, charge} = await shop()
+        render(<SpendButton sku="nameplate.solar" label="Sunwing"/>)
+        await user.click(button("Buy Sunwing for 75 Shekels"))
+        await user.click(button("Top up 75 Shekels"))
+        expect(button(/Pay.*€2.94/).disabled).toBe(true)
+        await user.click(agree())
+        act(() => useWallet.setState({balance: 25}))
+        expect(screen.getByRole("alert").textContent).toBe("The price changed")
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        await user.click(button("Back"))
+        expect(screen.getByRole("dialog").textContent).not.toContain("€")
+        await user.click(button("Top up 50 Shekels"))
+        expect(button(/Pay.*€2.00/).disabled).toBe(true)
+        expect(charge).not.toHaveBeenCalled()
+    })
+
+    it("reads a pending top-up again without starting another payment", async () => {
+        const {user, wallet, charge} = await shop()
+        wallet.respondTopUp("processing")
+        await open()
+        await user.click(button(/Add 250/))
+        await user.click(agree())
+        await user.click(button(/Pay.*€9.50/))
+        expect(screen.getByText("Processing")).toBeTruthy()
+        expect(screen.queryByText("Shekels added")).toBeNull()
+        await user.click(button("OK"))
+        await open()
+        await user.click(button("Recent activity"))
+        wallet.settleTopUp("failed")
+        await user.click(button("Check status"))
+        expect(screen.getByText("Failed")).toBeTruthy()
+        expect(screen.queryByText("Shekels added")).toBeNull()
+        expect(charge).toHaveBeenCalledOnce()
+    })
+
+    it("resets consent when the balance changes and never quotes euros for flag time", async () => {
+        const {user, wallet, spend} = await shop()
+        await wallet.create({quantity: 1875, cents: 6000, operationId: crypto.randomUUID(), startsNow: true})
+        render(<SpendButton sku="flag.year" label="1 year for Bavaria" target={{kind: "submission", id: "bavaria"}}/>)
+        await user.click(button("Buy 1 year for Bavaria for 1,875 Shekels"))
+        expect(screen.getByRole("dialog").textContent).not.toContain("€")
+        expect(screen.getByText("Balance after").textContent).toContain("0")
+        expect(screen.queryByRole("link")).toBeNull()
+        await user.click(agree())
+        act(() => useWallet.setState({balance: 1900}))
+        expect(agree().checked).toBe(false)
+        expect(button(/Spend.*1,875/).disabled).toBe(true)
+        expect(spend).not.toHaveBeenCalled()
+    })
+
+    it("keeps earlier receipt checks in direct mode and never treats a cancelled return as proof", async () => {
+        const {user, charge} = await shop()
+        const retry = vi.fn()
+        act(() => useWallet.setState({
+            mode: "direct", dialog: "result", cancelled: true, retry, canRetry: true,
+            topUp: {id: "checkout", operationId: "op", sku: "", state: "pending", balance: 0, quantity: 50, cents: 200},
+        }))
+        expect(screen.getByText(/You left checkout/)).toBeTruthy()
+        expect(screen.queryByText("Shekels added")).toBeNull()
+        await user.click(button("Check status"))
+        expect(retry).toHaveBeenCalledOnce()
+        expect(charge).not.toHaveBeenCalled()
+        act(() => useWallet.setState({error: "unconfirmed"}))
+        expect(screen.getByRole("alert").textContent).toContain("couldn’t verify")
+        expect(screen.queryByText("Failed")).toBeNull()
+    })
+
+    it.each([
+        {state: "paid", revokedShekels: 50, refundedCents: 190, net: "€7.60", refund: "€1.90"},
+        {state: "reversed", revokedShekels: 250, refundedCents: 950, net: "€0.00", refund: "€9.50"},
+    ] as const)("shows the net top-up and a separate refund for a $state receipt and history", async row => {
+        const {user} = await shop()
+        const {state, revokedShekels, refundedCents, net, refund} = row
+        const order = {id: "receipt", operationId: "operation", sku: "flag.month", state, revokedShekels, refundedCents}
+        const check = () => {
+            expect(screen.getByText("Net total")).toBeTruthy()
+            expect(screen.getByText(net)).toBeTruthy()
+            expect(screen.getByText(refund)).toBeTruthy()
+            expect(screen.getByRole("img", {name: `${250 - revokedShekels} Shekels`})).toBeTruthy()
+            expect(screen.getByText("Refunds").parentElement?.textContent).toContain(`-${revokedShekels}`)
+        }
+        act(() => useWallet.setState({dialog: "result", topUp: {...order, balance: 12, quantity: 250, cents: 950}}))
+        check()
+        act(() => useWallet.setState({
+            dialog: "wallet", balance: 12, activity: [{...order, delta: 250 - revokedShekels, cents: 950 - refundedCents, at: 1}],
+        }))
+        await user.click(button("Recent activity"))
+        check()
+    })
+
+    it("shows a returned spend unsigned and leaves the amount blank when unknown", async () => {
+        const {user} = await shop()
+        const refund = {state: "refunded", delta: 0, cents: 0, at: 1} as const
+        act(() => useWallet.setState({
+            dialog: "wallet", activity: [
+                {...refund, id: "one", operationId: "a", sku: "flag.week", returnedShekels: 100},
+                {...refund, id: "two", operationId: "b", sku: "freeze"},
+            ],
+        }))
+        await user.click(button("Recent activity"))
+        const [flag, freeze] = screen.getAllByRole("listitem")
+        expect(within(flag).getByRole("img", {name: "100 Shekels"}).textContent).toBe("100")
+        expect(within(freeze).queryByRole("img")).toBeNull()
+        expect(screen.getAllByText("Shekels returned")).toHaveLength(2)
+        expect(screen.getByRole("dialog").textContent).not.toContain("€")
+    })
+})

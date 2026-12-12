@@ -1,11 +1,21 @@
 # The shop
 
-The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopService`). The rules are the backend's
-[The shop](../../backend/docs/shop.md).
+The game offers flag time through either the wallet or direct checkout. The backend sets the mode and the
+[shop rules](../../backend/docs/shop.md). Card details are entered on the hosted payment page.
 
-- **The shop off on the server answers no plan**: then no pay button, no shop door, no Add time and no renewal line
-  shows. A server with no shop at all (`Unimplemented`) reads the same.
-- **Nothing about a card is typed in the game**: the page only goes to the `url` that `CreateCheckout` answers.
+## Flag time with Shekels
+
+- **Each term is a single purchase.** Only entries for `flag.week`, `flag.month` and `flag.year` in the wallet
+  catalog can appear. A cached direct catalog can still contain a sale and subscriptions. While the wallet mode
+  is unknown, unavailable or enabled, hide those offers, including badges and queued sale announcements.
+  A catalog error keeps the shop door open for retry. Earned coin offers and held credits remain independent.
+- **The preview carries the term through sign-in.** The player chooses or makes a flag before the review can
+  open the wallet for that specific flag or submission. The wallet asks for confirmation. A top-up adds balance
+  only. A paid submission still needs approval and rejection returns the Shekels.
+- **One payment per target at a time.** Keep a pending direct checkout checkable after the switch, with no
+  resume or replacement action. An unresolved wallet spend also blocks another purchase and use of a credit on
+  that target, even after dismissal. A pending credit blocks spending Shekels. Existing renewals keep their
+  stop control. After a confirmed extension, reopen the flag from Your flags to buy more time.
 
 ## Its doors
 
@@ -24,8 +34,9 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
   subscription just because it costs less per day. The same sale percentage applies to every term, so a lower
   regular price always gives an equal or lower first charge.
 
-## The offer
+## The direct offer
 
+- In direct mode a server with no plans or no shop (`Unimplemented`) has no paid offer or shop door.
 - **The plans, the consent and Pay are one piece** (`PlanOffer`), on a new flag's paywall and on a flag's pay page.
 - **Compare durations by daily price.** Round each daily price up for display. Award Best value only for a unique
   lowest rate before daily rounding, using first charges after any sale. Only an active sale earns a percentage
@@ -89,7 +100,7 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
   The player must give fresh consent before starting a cash checkout. If another tab has already opened a checkout,
   the [shop](../../backend/docs/shop.md#choosing-credit-or-cash) keeps the credit held and the page checks the existing
   payment.
-- **Consent starts unchecked on return.** A cancelled but still pending session offers Return to checkout for
+- **Consent starts unchecked on return.** In direct mode a cancelled but still pending session offers Return to checkout for
   that exact session. Switching plans clears consent and requires a separate press. Both send the previous checkout
   ID so the server can verify the old session before resuming it or replacing it. An in-progress refusal from the
   server checks the named payment instead of retrying. A paid return awaiting confirmation offers no payment.

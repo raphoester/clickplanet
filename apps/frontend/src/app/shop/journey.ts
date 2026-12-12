@@ -5,7 +5,7 @@ import {visitSource} from "../flags/mailVisit.ts"
 export type ShopEvent = "eligible" | "exposure" | "visit" | "impression" | "detail" | "preview" | "intent" |
     "auth_required" | "auth_return" | "checkout" | "cancel" | "equip"
 
-export type ShopProduct = "flag" | "flag.week" | "flag.month" | "flag.year" | "nameplate.aurora" |
+export type ShopProduct = "shekels" | "freeze" | "flag" | "flag.week" | "flag.month" | "flag.year" | "nameplate.aurora" |
     "nameplate.solar" | "nameplate.tidal" | "pack.pl" | "pack.pw" | "emotes.rivals" | "frame.orbit" | `supporter.${number}`
 
 export type ShopEntry = "menu" | "profile" | "tag" | "chat" | "flag" | "mail" | "season" | "collection" | "country"

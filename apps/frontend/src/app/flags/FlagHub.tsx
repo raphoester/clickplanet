@@ -1,11 +1,12 @@
 import {ReactNode, useEffect} from "react"
 import {creditsByPeriod, dismissable, FlagRow, flagRowsOf} from "../../domain/flagSubmissions.ts"
-import {flagRenewal, flagTimeOf} from "../../domain/shop.ts"
+import {flagRenewal, flagTimeOf, payable} from "../../domain/shop.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import Modal from "../components/Modal.tsx"
 import {ChevronIcon, CloseIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
 import {flagTimeLine} from "../shop/flagTime.ts"
+import {useFlagOffers, useFlagPayments} from "../shop/flagOffers.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useDismissedFlagRows} from "./dismissedFlagRows.ts"
 import {useFlagForm} from "./flagFormStore.ts"
@@ -23,7 +24,8 @@ export default function FlagHub() {
     const held = useFlagSubmissions((store) => store.held)
     const credits = useFlagSubmissions((store) => store.credits)
     const catalog = useFlags((store) => store.catalog)
-    const plans = useShop((store) => store.plans)
+    const {selling} = useFlagOffers()
+    const paymentFor = useFlagPayments()
     const renewals = useShop((store) => store.renewals)
     const dismissed = useDismissedFlagRows((store) => store.dismissed)
     const dismiss = useDismissedFlagRows((store) => store.dismiss)
@@ -31,7 +33,6 @@ export default function FlagHub() {
     const payFor = useFlagForm((form) => form.payFor)
     const showPaywall = useFlagForm((form) => form.showPaywall)
     const close = useFlagForm((form) => form.close)
-    const selling = plans.length > 0
     const rows = flagRowsOf({submissions, held}, catalog, dismissed)
 
     useEffect(() => {
@@ -52,10 +53,11 @@ export default function FlagHub() {
             }
         }
         const {submission} = row
+        const notice = payable(submission) && paymentFor({kind: "submission", id: submission.id}).notice
         return {
             name: submission.name,
             picture: submission.picture ? <img src={submission.picture.url} alt=""/> : <FlagIcon size={18}/>,
-            line: <SubmissionLine shown={submission} selling={selling}/>,
+            line: notice ? t(notice) : <SubmissionLine shown={submission} selling={selling}/>,
             open: () => showPaywall(submission),
         }
     }

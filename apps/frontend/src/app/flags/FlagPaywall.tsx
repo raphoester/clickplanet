@@ -7,7 +7,7 @@ import {t} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
 import PlanOffer from "../shop/PlanOffer.tsx"
 import ShopMove from "../shop/ShopMove.tsx"
-import {useShop} from "../shop/shopStore.ts"
+import {useFlagOffers, useFlagPayments} from "../shop/flagOffers.ts"
 import {capitalOf, coordinatesOf} from "./coordinates.ts"
 import CreditOffer from "./CreditOffer.tsx"
 import FlagCard from "./FlagCard.tsx"
@@ -47,18 +47,20 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
     const back = useFlagForm((form) => form.back)
     const close = useFlagForm((form) => form.close)
     const catalog = useFlags((store) => store.catalog)
-    const plans = useShop((store) => store.plans)
+    const {plans, selling} = useFlagOffers()
     const submission = read ?? sent
     const preview = usePreview(typed?.file)
     const shot = useMapShot(shooter, typed?.pinned?.pin ?? submission.pin, typed?.file ?? submission.picture)
     useVerdictReads(submission.state === "waiting")
 
     const shown = shownOf(submission, catalog)
-    const selling = plans.length > 0
     const canPay = payable(submission)
-    const offered = selling && canPay
+    const target = {kind: "submission", id: submission.id} as const
+    const paymentFor = useFlagPayments()
+    const {notice, checking} = paymentFor(target)
+    const offered = selling && canPay && !notice
     const actions = useReviewActions(offered)
-    const toChange = changeable(submission) ? () => back(submission) : undefined
+    const toChange = changeable(submission) && !checking ? () => back(submission) : undefined
     const capital = typed?.pinned ? capitalOf(typed.pinned) : submission.pin && coordinatesOf(submission.pin)
 
     // Another flag took its name: it is sent again under another, and nothing is sold for it.
@@ -77,16 +79,19 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
                       picture={submission.picture?.url ?? preview}
                       capital={capital}
                       chip={<SubmissionStateChip state={shown.state}/>}/>
-            <p className="flag-status-line" role="status"><SubmissionLine shown={shown} selling={selling}/></p>
+            {!(canPay && notice) &&
+                <p className="flag-status-line" role="status"><SubmissionLine shown={shown} selling={selling}/></p>}
             {submission.state === "rejected" && submission.rejection?.note && <FlagNote text={submission.rejection.note}/>}
             {appealable(submission) && <AskAPerson submission={submission} submitter={submitter}/>}
             {offered && <ShopMove/>}
-            {creditable(submission) && <CreditOffer submitter={submitter} target={{kind: "submission", id: submission.id}}/>}
+            {creditable(submission) && <CreditOffer submitter={submitter} target={target}/>}
             {canPay && <PlanOffer key={submission.id}
                                   actionsIn={actions.slot}
                                   shop={shop}
                                   plans={plans}
-                                  target={{kind: "submission", id: submission.id}}
+                                  flagName={submission.name}
+                                  waiting={submission.state === "waiting"}
+                                  target={target}
                                   starts="approved"
                                   toCheckout={toCheckout}
                                   onBack={toChange}

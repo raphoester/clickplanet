@@ -12,15 +12,17 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/journeys"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/journeys/sales_query"
 )
 
 type PostgresQuery struct {
-	db    cppg.Conn
-	clock cptime.Clock
+	db     cppg.Conn
+	clock  cptime.Clock
+	wallet bool
 }
 
-func NewPostgresQuery(db cppg.Conn, clock cptime.Clock) PostgresQuery {
-	return PostgresQuery{db: db, clock: clock}
+func NewPostgresQuery(db cppg.Conn, clock cptime.Clock, wallet bool) PostgresQuery {
+	return PostgresQuery{db: db, clock: clock, wallet: wallet}
 }
 
 func (q PostgresQuery) Funnel(ctx context.Context, filters *shopv1.GetJourneyFunnelRequest) (*shopv1.GetJourneyFunnelResponse, error) {
@@ -42,9 +44,17 @@ func (q PostgresQuery) Funnel(ctx context.Context, filters *shopv1.GetJourneyFun
 		if err := signIns(ctx, db, args, answer); err != nil {
 			return err
 		}
-		if canReadSales(filters) {
-			return sales(ctx, db, since, until, filters, answer)
+		if !canReadSales(filters) {
+			return nil
 		}
+		if err := sales(ctx, db, since, until, filters, answer); err != nil || !q.wallet {
+			return err
+		}
+		wallet, err := sales_query.Wallet(ctx, db, since, until, filters.GetProduct(), filters.GetSource())
+		if err != nil {
+			return fmt.Errorf("read wallet funnel: %w", err)
+		}
+		answer.TestWallet = wallet
 		return nil
 	})
 	if err != nil {
@@ -120,12 +130,6 @@ func canReadSales(f *shopv1.GetJourneyFunnelRequest) bool {
 		f.GetExperiment() == "" && f.Promo == nil
 }
 
-// Keep source and product semantics identical for both ledgers. A mail tag alone never proves attribution.
-const segment = `
-    WHERE ($3 = '' OR product = $3 OR ($3 = 'flag' AND product LIKE 'flag.%'))
-      AND ($4 = '' OR COALESCE(source ~ '^mail:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$', false) = ($4 = 'mail'))
-`
-
 // A page must have a hosted session. The matching rules and precedence follow GetMyCheckout.
 // A missing result remains pending regardless of age. Older pages without a reference remain unknown.
 const checkoutsSQL = `
@@ -149,7 +153,7 @@ const checkoutsSQL = `
             CASE WHEN state IN ('paid','reversed') AND livemode IS NOT TRUE THEN 'unknown'
                  WHEN state = 'processing' THEN 'pending' WHEN state = 'reversed' THEN 'taken_back' ELSE state END
         FROM cosmetic_orders WHERE session_id IS NOT NULL AND opened_at >= $1 AND opened_at < $2
-    ), matching AS MATERIALIZED (SELECT account_id, state FROM pages` + segment + `)
+    ), matching AS MATERIALIZED (SELECT account_id, state FROM pages` + sales_query.Segment + `)
     SELECT count(*), count(DISTINCT account_id),
         count(*) FILTER (WHERE state = 'paid'), count(*) FILTER (WHERE state = 'pending'),
         count(*) FILTER (WHERE state = 'failed'), count(*) FILTER (WHERE state = 'expired'),
@@ -168,7 +172,7 @@ const salesSQL = `
             CASE WHEN state = 'reversed' THEN 'taken_back' ELSE 'paid' END, true, livemode
         FROM cosmetic_orders WHERE paid_at >= $1 AND paid_at < $2 AND state IN ('paid', 'reversed')
     ), matching AS (
-        SELECT * FROM charges` + segment + `
+        SELECT * FROM charges` + sales_query.Segment + `
     ), buyers AS (
         SELECT sha256(uuid_send(account_id)) AS account_hash, count(*) AS charges, sum(amount) AS gross,
             bool_and(currency = 'eur') AS eur,

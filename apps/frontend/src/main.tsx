@@ -111,6 +111,10 @@ import {isOpenedCode} from "./domain/flags.ts"
 import {shopReporter} from "./backends/journeyBackend.ts"
 import {reportShopTo} from "./app/shop/journey.ts"
 import {ConnectShop} from "./backends/shopBackend.ts"
+import {FakeWallet} from "./backends/fakeWallet.ts"
+import {ConnectWallet} from "./backends/walletBackend.ts"
+import {useWallet} from "./app/wallet/walletStore.ts"
+import {visitFromWallet, withoutWalletReturn} from "./app/wallet/walletReturn.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
 import type {Plan} from "./domain/shop.ts"
@@ -134,7 +138,8 @@ const callback = callbackOf(new URL(window.location.href))
 if (callback) window.history.replaceState(null, "", CALLBACK_PATH)
 
 const page = new URL(window.location.href)
-const cosmeticVisit = visitFromCosmetics(page)
+const walletVisit = visitFromWallet(page, callback?.kind === "code")
+const cosmeticVisit = walletVisit ? undefined : visitFromCosmetics(page)
 const shared = sharedCountry(page)
 if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
@@ -145,13 +150,13 @@ const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
-const shopReturn = cosmeticVisit ? undefined : visitFromShop(page)
+const shopReturn = walletVisit || cosmeticVisit ? undefined : visitFromShop(page)
 const mailLink = mailLinkOf(page)
 const pushOpened = pushOpenedOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
     || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || shopReturnOf(page)
-    || page.searchParams.has("cosmeticOrder") || hasMailLink(page) || pushOpened !== undefined) {
-    const clean = withoutCosmeticReturn(withoutShopReturn(page))
+    || page.searchParams.has("cosmeticOrder") || page.searchParams.has("shekels") || hasMailLink(page) || pushOpened !== undefined) {
+    const clean = withoutWalletReturn(withoutCosmeticReturn(withoutShopReturn(page)))
     window.history.replaceState(null, "", withoutPushOpened(
         withoutMailLink(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(clean)))))))
 }
@@ -251,6 +256,8 @@ function nameRefusedWords(name: string, refused: NameRefusal): string {
 }
 
 function start(backends: Backends, mailOpens: MailOpens | undefined, front: Promise<FrontGuide>) {
+    // A real page cannot expose the legacy buy actions before the mode has loaded.
+    useWallet.setState({mode: "loading"})
     void speaking.then(() => root.render(
         <StrictMode>
             <SignInGate callback={callback} account={backends.account}>
@@ -258,6 +265,7 @@ function start(backends: Backends, mailOpens: MailOpens | undefined, front: Prom
                             front={front}
                             cosmeticVisit={cosmeticVisit}
                             shopReturn={shopReturn}
+                            walletVisit={walletVisit}
                             mailOpens={mailOpens}
                             afterSignIn={callback?.kind === "code"}
                             backends={backends}/>
@@ -294,10 +302,17 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakePresence = new FakePresenceBackend()
     const fakeCrowd = new FakeCrowd()
     const fakeAccount = new FakeAccountBackend(fakePresence)
+    const shekelsDemo = page.searchParams.get("shekelsDemo") === "1"
+    if (shekelsDemo) fakeAccount.offerSignIn(["google"])
     const fakeEmails = new FakeEmailsBackend()
     const fakePushAsks = new FakePushAsks()
     const account = new AccountStore(fakeAccount, fakeAccount, fakeAccount, new NoSession(), {
-        navigate: (url) => window.location.assign(url),
+        navigate: (url) => {
+            // Complete the simulated provider trip in place, keeping the in-memory game and the demo switch.
+            const back = shekelsDemo && callbackOf(new URL(url, window.location.origin))
+            if (back && back.kind === "code") void account.completeSignIn(back.code, back.state)
+            else window.location.assign(url)
+        },
         remember: rememberSignIn,
         claimFlag: () => fake.claimFlag(),
         language: pageLanguage(),
@@ -622,6 +637,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const season = seasonRunningAt(Date.now())
     const fakeTurn = new FakeTurnBackend(season)
     const fakeCosmetics = new FakeCosmetics(linkedAccount, window.location.origin, season)
+    fakeShop.directCheckout = fakeCosmetics.directCheckout = !shekelsDemo
+    const fakeWallet = new FakeWallet(shekelsDemo, linkedAccount, (buyer, spend, onRejected) => {
+        if (buyer !== FAKE_YOU || buyer !== linkedAccount()) return false
+        if (spend.sku === "freeze") return fakePresence.grantFreezes(1) === 1
+        if (spend.target) return fakeShop.grantTime(spend.sku.slice(5) as Plan, spend.target, () => linkedAccount() === buyer, onRejected)
+        return fakeCosmetics.grant(buyer, spend.sku)
+    }, useWallet.getState().refresh)
+    if (shekelsDemo) Object.assign(window, {fakeWallet, wallet: useWallet.getState})
     Object.assign(window, {fakeCosmetics, cosmetics: useCosmetics.getState})
     Object.assign(window, battleCommands(fakeTurn))
     const fakeStandings = new FakeStandingsBackend(undefined, undefined, undefined, played.tiles)
@@ -700,6 +723,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         guides: NO_ACCOUNT_GUIDES,
         takes: NO_TAKES,
         shop: fakeShop,
+        wallet: fakeWallet,
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
             const page = new URL(url)
@@ -722,7 +746,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const chatBackend = new ChatServiceBackend(clients.chat, session, clients.keepaliveChat)
     const turn = new ConnectTurnBackend(clients.gamemaster)
     const player = new ConnectPlayerBackend(clients.player, session, clients.keepalivePlayer)
-    const progression = new ConnectProgressionBackend(clients.progression, session)
+    const progression = new ConnectProgressionBackend(clients.progression, session, clients.freshProgression)
     const standings = new ConnectStandingsBackend(clients.scoring, session)
     const missions = new ConnectMissionsBackend(clients.missions, clients.flagMissions, session)
     const support = new ConnectSupportBackend(clients.support, session)
@@ -799,6 +823,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         guides: new ConnectGuidesBackend(clients.guides, session),
         takes: progression,
         shop: new ConnectShop(clients.shop, session),
+        wallet: new ConnectWallet(clients.wallet, session),
         toCheckout: (url) => window.location.assign(url),
     }, visitFromMail(mailLink, new ConnectEmailKeyBackend(clients.emails)), decideFrontGuide(browserTakes, progression))
 }

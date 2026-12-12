@@ -28,6 +28,9 @@ import DeleteAccountModal from "./DeleteAccountModal.tsx"
 import {t, translator} from "../../i18n/page.ts"
 import LevelProgress from "../level/LevelProgress.tsx"
 import FreezeIcon from "../streak/FreezeIcon.tsx"
+import FreezeOffer from "../streak/FreezeOffer.tsx"
+import {sellsFreeze, useFreezeRevision} from "../streak/freezeStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import "./ProfileModal.css"
 
 type Ready = Extract<AccountState, {kind: "ready"}>
@@ -105,6 +108,7 @@ function Profile({account, store, country, stats, listenForClicks, onClose, asid
     const [titles, reread] = useTitles(store, account.me, listenForClicks)
     const taken = useTakesByCountry(store, account.me, listenForClicks)
     const dashboard = titles.kind === "ready" ? titles.dashboard : undefined
+    const revision = useFreezeRevision()
 
     return <div className="profile">
         <div className="panel-box profile-hero">
@@ -116,7 +120,7 @@ function Profile({account, store, country, stats, listenForClicks, onClose, asid
                 </span>}
                 <LevelProgress/>
             </div>
-            {stats && <OwnStats {...stats} listenForClicks={listenForClicks}/>}
+            {stats && <OwnStats key={stats.accountId + revision} {...stats} listenForClicks={listenForClicks}/>}
         </div>
 
         <div className="profile-columns">
@@ -150,19 +154,21 @@ function WornTitle({title}: {title: PlayerTitle}) {
 }
 
 function OwnStats({backend, accountId, listenForClicks}: {backend: PlayerInfoBackend, accountId: string, listenForClicks?: ListenForClicks}) {
-    const state = usePlayerInfo(backend, {accountId, guest: false})
+    const freeze = useWallet(sellsFreeze)
+    const state = usePlayerInfo(backend, {accountId, guest: false}, freeze)
     const takes = useOwnTakes(listenForClicks)
     useOwnStreak(accountId, state.kind === "ready" ? state.info.streakCurrent : undefined)
     if (state.kind !== "ready") return null
 
     const info = state.info
-    return <dl className="profile-stats">
+    const stats = <dl className="profile-stats">
         <Stat label={t("profile.tilesTaken")} value={translator().number(info.tilesTaken + takenCount(takes))}/>
         <Stat label={t("profile.streak")} value={t("common.days", {count: info.streakCurrent})} flame/>
         <Stat label={t("profile.bestStreak")} value={t("common.days", {count: info.streakBest})} flame faded/>
-        {info.freezesHeld > 0 && <Stat label={t("profile.freezes")} value={translator().number(info.freezesHeld)} freeze/>}
+        {!freeze && info.freezesHeld > 0 && <Stat label={t("profile.freezes")} value={translator().number(info.freezesHeld)} freeze/>}
         {info.createdAt !== undefined && <Stat label={t("profile.playingSince")} value={translator().dateTime(info.createdAt, DAY)}/>}
     </dl>
+    return freeze ? <div className="profile-freezes">{stats}<FreezeOffer stock={info}/></div> : stats
 }
 
 function Stat({label, value, flame, faded, freeze}: {label: string, value: string, flame?: boolean, faded?: boolean, freeze?: boolean}) {

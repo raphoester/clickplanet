@@ -16,7 +16,7 @@ export type CollectionOffer = CosmeticQuote & {
 
 export type CollectionOrder = {
     offer: CollectionOffer
-    state: "awaiting-payment" | "confirmed" | "refunded" | "failed" | "expired"
+    state: "awaiting-payment" | "processing" | "confirmed" | "refunded" | "failed" | "expired"
     resumable?: boolean
 }
 
@@ -46,6 +46,7 @@ export type CollectionProps = {
     onIntent?: (productId: string) => void
     onSignIn: (productId?: string) => void
     onBuy: (request: CosmeticQuote & {startsNow: true}, reviewOpen: () => boolean) => void
+    onDelivered?: (productId: string) => void
     onEquip: (itemId: string) => void
     onUnequip: (itemId: string) => void
     onRetry: () => void

@@ -103,7 +103,11 @@ type Stats struct {
 	// used already.
 	FreezesHeld uint32 `protobuf:"varint,5,opt,name=freezes_held,json=freezesHeld,proto3" json:"freezes_held,omitempty"`
 	// The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
-	FrozenDays    []string `protobuf:"bytes,6,rep,name=frozen_days,json=frozenDays,proto3" json:"frozen_days,omitempty"`
+	FrozenDays []string `protobuf:"bytes,6,rep,name=frozen_days,json=frozenDays,proto3" json:"frozen_days,omitempty"`
+	// GetProgress reports the current maximum number of streak freezes an account may hold.
+	FreezeLimit *uint32 `protobuf:"varint,7,opt,name=freeze_limit,json=freezeLimit,proto3,oneof" json:"freeze_limit,omitempty"`
+	// The number of additional freezes that can be stored before the next take.
+	FreezeSlots   *uint32 `protobuf:"varint,8,opt,name=freeze_slots,json=freezeSlots,proto3,oneof" json:"freeze_slots,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -178,6 +182,20 @@ func (x *Stats) GetFrozenDays() []string {
 		return x.FrozenDays
 	}
 	return nil
+}
+
+func (x *Stats) GetFreezeLimit() uint32 {
+	if x != nil && x.FreezeLimit != nil {
+		return *x.FreezeLimit
+	}
+	return 0
+}
+
+func (x *Stats) GetFreezeSlots() uint32 {
+	if x != nil && x.FreezeSlots != nil {
+		return *x.FreezeSlots
+	}
+	return 0
 }
 
 type CountryTiles struct {
@@ -1728,7 +1746,7 @@ var File_progression_v1_progression_proto protoreflect.FileDescriptor
 
 const file_progression_v1_progression_proto_rawDesc = "" +
 	"\n" +
-	" progression/v1/progression.proto\x12\x0eprogression.v1\x1a\x16missions/v1/kind.proto\x1a\x16planet/v1/planet.proto\x1a\x1aprogression/v1/title.proto\"\xdc\x01\n" +
+	" progression/v1/progression.proto\x12\x0eprogression.v1\x1a\x16missions/v1/kind.proto\x1a\x16planet/v1/planet.proto\x1a\x1aprogression/v1/title.proto\"\xce\x02\n" +
 	"\x05Stats\x12\x1f\n" +
 	"\vtiles_taken\x18\x01 \x01(\x04R\n" +
 	"tilesTaken\x12%\n" +
@@ -1738,7 +1756,11 @@ const file_progression_v1_progression_proto_rawDesc = "" +
 	"\x0fstreak_last_day\x18\x04 \x01(\tR\rstreakLastDay\x12!\n" +
 	"\ffreezes_held\x18\x05 \x01(\rR\vfreezesHeld\x12\x1f\n" +
 	"\vfrozen_days\x18\x06 \x03(\tR\n" +
-	"frozenDays\"C\n" +
+	"frozenDays\x12&\n" +
+	"\ffreeze_limit\x18\a \x01(\rH\x00R\vfreezeLimit\x88\x01\x01\x12&\n" +
+	"\ffreeze_slots\x18\b \x01(\rH\x01R\vfreezeSlots\x88\x01\x01B\x0f\n" +
+	"\r_freeze_limitB\x0f\n" +
+	"\r_freeze_slots\"C\n" +
 	"\fCountryTiles\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x14\n" +
@@ -1963,6 +1985,7 @@ func file_progression_v1_progression_proto_init() {
 		return
 	}
 	file_progression_v1_title_proto_init()
+	file_progression_v1_progression_proto_msgTypes[0].OneofWrappers = []any{}
 	file_progression_v1_progression_proto_msgTypes[25].OneofWrappers = []any{
 		(*ProgressionEvent_Heartbeat)(nil),
 		(*ProgressionEvent_TitleEarned)(nil),

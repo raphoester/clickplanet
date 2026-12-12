@@ -1,0 +1,318 @@
+/* One sky and a continuous shelf. On a narrow phone each pile moves to the start
+   of its own step so all five prices are visible without a sideways swipe. */
+.wallet-packs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    background:
+        repeating-conic-gradient(from -6deg at 50% 112%, var(--sheen) 0deg 7deg, transparent 7deg 17deg),
+        linear-gradient(var(--ground) 0%, var(--ground-glow) 42%, var(--rally) 100%);
+    box-shadow: var(--drop-s), inset 0 2px var(--sheen);
+}
+
+.wallet-pack {
+    position: relative;
+    min-width: 0;
+    display: grid;
+    place-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-1) var(--space-3);
+    background: none;
+    color: var(--text);
+    border: none;
+    border-radius: var(--radius-s);
+    cursor: pointer;
+    isolation: isolate;
+}
+
+.wallet-pack::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto -2px 0;
+    height: 42%;
+    border-block-start: var(--outline) solid var(--ink);
+    background: var(--panel-raised);
+    box-shadow: inset 0 4px var(--sheen);
+}
+
+.wallet-pack-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: var(--space-1);
+    font: var(--display-xl)/1 var(--font-display);
+    text-shadow: var(--text-outline);
+}
+
+.wallet-pack-cut {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    padding: var(--space-1) var(--space-2);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-xs);
+    background: var(--gold);
+    box-shadow: inset 0 -3px var(--gold-shade), var(--drop-xs);
+    color: var(--gold-ink);
+    text-shadow: none;
+    font: 700 var(--text-m)/1.1 var(--font-text);
+    transform: rotate(6deg);
+}
+
+.wallet-pack-price {
+    min-width: 0;
+    width: 100%;
+    padding: var(--space-2) var(--space-1);
+    background: var(--secondary);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--drop-m), inset 0 2px var(--secondary-light), inset 0 -4px color-mix(in srgb, var(--ink) 24%, transparent);
+    text-shadow: var(--text-drop);
+    font: 700 var(--display-m)/1.2 var(--font-text);
+    white-space: nowrap;
+}
+
+.wallet-pack .shekel-pile {
+    z-index: 1;
+    transition: transform 160ms ease-out;
+}
+
+.wallet-pack:is(:hover, :focus-visible):enabled .wallet-pack-price {
+    filter: brightness(1.2);
+}
+
+.wallet-pack:is(:hover, :focus-visible):enabled .shekel-pile {
+    transform: translateY(-4px) rotate(-4deg);
+}
+
+.wallet-pack:active:enabled .wallet-pack-price {
+    transform: translateY(3px);
+    box-shadow: inset 0 2px var(--secondary-light);
+}
+
+.wallet-pack:disabled {
+    opacity: .7;
+    cursor: progress;
+}
+
+.wallet-order {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    background: var(--panel-sunk);
+    font: 700 var(--display-l)/1.2 var(--font-text);
+    color: var(--prism-1);
+}
+
+.wallet-product {
+    color: var(--text);
+    font-size: var(--text-l);
+    text-align: start;
+}
+
+.wallet-order-price {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: center;
+}
+
+.wallet-order-price > bdi {
+    color: var(--text);
+    font-size: var(--display-m);
+}
+
+.wallet-order .shekel-pile {
+    width: 42%;
+}
+
+.wallet-order-price .shekel-icon {
+    width: 36px;
+    height: 36px;
+}
+
+.wallet-math {
+    display: grid;
+    gap: var(--space-2);
+    font-size: var(--text-m);
+    color: var(--text-soft);
+}
+
+.wallet-math > div,
+.wallet-left {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    text-align: start;
+}
+
+.wallet-math .shekel-amount,
+.wallet-left .shekel-amount,
+.wallet-short .shekel-amount {
+    font-size: var(--text-l);
+    color: var(--text);
+    font-weight: 700;
+}
+
+.wallet-math > div + div {
+    padding-top: var(--space-2);
+    border-top: var(--outline-thin) dashed var(--text-faint);
+    font-weight: 700;
+}
+
+.wallet-math > div + div .shekel-amount {
+    color: var(--prism-1);
+}
+
+@container (max-width: 624px) {
+    .wallet-pack-count {
+        font-size: var(--display-l);
+    }
+
+    .wallet-pack-price {
+        font-size: var(--text-m);
+    }
+
+    .wallet-pack-cut {
+        padding: 2px var(--space-1);
+        font-size: var(--text-xs);
+    }
+}
+
+@container (max-width: 520px) {
+    .wallet-packs {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        padding: var(--space-1);
+        background:
+            repeating-conic-gradient(from -8deg at 0% 50%, var(--sheen) 0deg 7deg, transparent 7deg 17deg),
+            linear-gradient(110deg, var(--ground-glow), var(--rally));
+    }
+
+    .wallet-pack {
+        grid-template-columns: 30% minmax(0, 1fr) 32%;
+        gap: var(--space-1);
+        padding-block: 0;
+        padding-inline: 0 var(--space-2);
+    }
+
+    .wallet-pack::before {
+        inset: var(--space-1) 0 0;
+        inset-inline-start: 20%;
+        height: auto;
+        border: var(--outline-thin) solid var(--ink);
+        border-radius: var(--radius-m);
+    }
+
+    .wallet-pack .shekel-pile {
+        max-width: 105px;
+    }
+
+    .wallet-pack-count {
+        gap: var(--space-1);
+    }
+
+    .wallet-pack-cut {
+        position: static;
+        transform: none;
+    }
+
+    .wallet-pack-price {
+        padding-block: var(--space-2);
+        font-size: var(--text-l);
+    }
+}
+
+@container (max-width: 360px) {
+    .wallet-pack-count {
+        flex-direction: column;
+        gap: 0;
+        font-size: var(--display-m);
+    }
+
+    .wallet-pack-cut {
+        padding: 1px var(--space-1);
+    }
+
+    .wallet-pack-price {
+        font-size: var(--text-m);
+    }
+
+    .wallet-order {
+        font-size: var(--display-m);
+    }
+
+    .wallet-order-price .shekel-icon {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+@media (min-width: 540px) and (max-height: 460px) {
+    .wallet-pack .shekel-pile {
+        max-width: 84px;
+    }
+
+    .wallet-pack {
+        gap: var(--space-1);
+        padding-block: var(--space-5) var(--space-2);
+    }
+
+    .wallet-pack-count {
+        font-size: var(--display-m);
+    }
+
+    .wallet-pack-price {
+        padding-block: var(--space-1);
+    }
+
+    .wallet-order {
+        padding-block: var(--space-1);
+    }
+
+    .wallet-order .shekel-pile {
+        max-width: 84px;
+    }
+
+    .modal-content.wallet-panel:is([data-view="topUp"], [data-view="spend"]) {
+        max-width: 640px;
+    }
+
+    .wallet-panel:is([data-view="topUp"], [data-view="spend"]) .wallet-body {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        row-gap: var(--space-1);
+    }
+
+    .wallet-body > :is(p, .shop-consent, button) {
+        grid-column: 1 / -1;
+    }
+
+    .wallet-body .shop-consent {
+        justify-content: center;
+    }
+
+    .wallet-order-price {
+        font-size: var(--display-m);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wallet-pack .shekel-pile,
+    .wallet-pack:is(:hover, :focus-visible):enabled .shekel-pile,
+    .wallet-pack:active:enabled .wallet-pack-price,
+    .wallet-pack-cut {
+        transform: none;
+        transition: none;
+    }
+}

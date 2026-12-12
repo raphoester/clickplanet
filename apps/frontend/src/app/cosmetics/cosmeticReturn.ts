@@ -21,6 +21,7 @@ export type CosmeticVisit = {
 }
 
 export function cosmeticReturnOf(page: URL): CosmeticReturn | undefined {
+    if (page.searchParams.has("shekels")) return
     const routes = page.searchParams.getAll("shop")
     const route = routes[0]
     const ids = page.searchParams.getAll(ORDER_PARAM)
@@ -148,6 +149,8 @@ export function saveCosmeticChecks(accountId: string, checks: readonly CosmeticC
 }
 
 export function visitFromCosmetics(page: URL): CosmeticVisit | undefined {
+    // A wallet return belongs to the top-up. Do not open a second dialog from a saved sign-in.
+    if (page.searchParams.has("shekels")) return
     const back = cosmeticReturnOf(page)
     if (back) return visitForReturn(back)
     if (page.searchParams.has(ORDER_PARAM) || page.searchParams.has("shop") || page.searchParams.has("checkout")) {

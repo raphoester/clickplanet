@@ -101,7 +101,7 @@ type Choice = {
     id: string
     itemId: string
     name: string
-    detail?: string
+    detail?: ReactNode
 }
 
 type TrayProps = Artwork & {

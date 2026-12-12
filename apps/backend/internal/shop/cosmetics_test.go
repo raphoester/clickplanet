@@ -133,7 +133,7 @@ func (c collection) mine(t *testing.T) *shopv1.GetMyCosmeticsResponse {
 
 func (c collection) report(t *testing.T, month time.Time) *shopv1.GetCommerceReportResponse {
 	t.Helper()
-	report, err := report_query.NewPostgresQuery(c.db).Report(t.Context(), month)
+	report, err := report_query.NewPostgresQuery(c.db, false).Report(t.Context(), month)
 	require.NoError(t, err)
 	return report
 }

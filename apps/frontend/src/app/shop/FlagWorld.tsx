@@ -7,6 +7,8 @@ import {rich} from "../../i18n/rich.tsx"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
+import {ShekelAmount} from "../wallet/ShekelAmount.tsx"
+import {pickedShekelPlan, useFlagOffers} from "./flagOffers.ts"
 import FlagEmblem from "./FlagEmblem.tsx"
 import FlagTimeTab from "./FlagTimeTab.tsx"
 import Money from "./Money.tsx"
@@ -30,10 +32,9 @@ type FlagWorldProps = {
 export default function FlagWorld({backend, name, onName, onClose}: FlagWorldProps) {
     const [expanded, setExpanded] = useState(false)
     const plansId = useId()
-    const plans = useShop((shop) => shop.plans)
-    const sale = useShop((shop) => shop.sale)
+    const {plans, shekels, sale} = useFlagOffers()
     const chosen = useShop((shop) => shop.chosen)
-    const introductory = pickedOf(plans, chosen)
+    const introductory = pickedShekelPlan(shekels, chosen) ?? pickedOf(plans, chosen)
     const entry = useShopPanel((panel) => panel.entry)
     const scene = useShopDisplay<HTMLFormElement>("impression", {product: "flag", entry}, !!introductory)
     const previewed = useRef(!!name.trim())
@@ -80,9 +81,12 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
                 </button>
                 <div className="world-policy">
                     <p className="world-price">{rich("shop.world.price", {
-                        price: <strong><Money price={sale ? salePriceOf(introductory, sale) : introductory}/></strong>,
+                        price: <strong>{"cost" in introductory
+                            ? <ShekelAmount amount={introductory.cost}/>
+                            : <Money price={sale ? salePriceOf(introductory, sale) : introductory}/>}</strong>,
                         time: planName(introductory.plan),
-                        cadence: sale ? saleCadenceOf(introductory) : cadenceOf(introductory),
+                        cadence: "cost" in introductory ? t("shop.cadence.once")
+                            : sale ? saleCadenceOf(introductory) : cadenceOf(introductory),
                     })}</p>
                     {credits === 0 && <button type="button" className="world-toggle" aria-expanded={expanded}
                                               aria-controls={plansId} onClick={(event) => {

@@ -59,7 +59,7 @@ func TestPaidMonthCountsAccountsAcrossCurrenciesAndKeepsReversalsWithTheirCharge
 	require.NoError(t, store.Save(t.Context(), refused))
 	pay("cs_free", payments.TestOrder(orders.AccountID{15: 4}, plans.Week, start), start, "", 0, "usd")
 	pay("cs_later", week, end, "", 300, "eur")
-	got, err := report_query.NewPostgresQuery(db).Report(t.Context(), start)
+	got, err := report_query.NewPostgresQuery(db, false).Report(t.Context(), start)
 	require.NoError(t, err)
 	want := &shopv1.GetCommerceReportResponse{Excluded: &shopv1.ExcludedReceipts{}, Payers: 3, RepeatBuyers: 2, Currencies: []*shopv1.CommerceCurrency{
 		{
@@ -127,7 +127,7 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 	test := cosmetic(7, start, cosmetics.Paid, proto.Bool(false))
 	require.NoError(t, collection.Reverse(ctx, test, start.Add(time.Hour)))
 	cosmetic(8, start, cosmetics.Paid, nil)
-	got, err := report_query.NewPostgresQuery(db).Report(ctx, start)
+	got, err := report_query.NewPostgresQuery(db, false).Report(ctx, start)
 	require.NoError(t, err)
 	want := &shopv1.GetCommerceReportResponse{Excluded: &shopv1.ExcludedReceipts{Test: 1, Unknown: 1}, Payers: 3, RepeatBuyers: 2, Currencies: []*shopv1.CommerceCurrency{{
 		Currency: "eur", Charges: 3, Gross: 1598, OneOffs: 2, FirstInvoices: 1, CosmeticOrders: 2,
@@ -139,7 +139,7 @@ func TestCosmeticsAndFlagsShareBuyersAndOnlySettledOrdersCount(t *testing.T) {
 func TestRecurringCostsAreSuggestionsUntilConfirmedAndSettlementNeverCarriesForward(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenSchema(t, "shop", migrations.FS)
 	save := save_inputs_usecase.New(postgres_inputs.New(db), cptime.NewFixedClock(start.AddDate(0, 2, 0)))
-	report := report_query.NewPostgresQuery(db)
+	report := report_query.NewPostgresQuery(db, false)
 	in := save_inputs_usecase.In{
 		Operator: cpsession.AccountID{15: 1}, Month: "2026-11", Currency: "eur", Complete: true, Net: proto.Int64(0),
 		Costs: []save_inputs_usecase.Cost{{Name: "Host", Amount: 5000}, {Name: "Email, DNS", Amount: 100}},

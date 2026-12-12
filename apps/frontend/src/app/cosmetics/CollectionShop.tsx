@@ -11,6 +11,7 @@ import CountryFlag from "../components/CountryFlag.tsx"
 import {trackShop} from "../shop/journey.ts"
 import ShopPlace from "../shop/ShopPlace.tsx"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {Collection} from "./collection/index.ts"
 import {type CosmeticsStore, useCosmetics} from "./cosmeticsStore.ts"
 import {available, journeyProduct, offerOf, ordersOf} from "./offers.ts"
@@ -71,7 +72,16 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
     const {offers, collection, owned, pendingOrders, checks, order, selectedProductId, selectedItemId, refresh} = state
     const user = useAccount(account)
     const entry = useShopPanel(panel => panel.entry) ?? "collection"
+    const walletMode = useWallet(wallet => wallet.mode)
+    const activity = useWallet(wallet => wallet.activity)
+    const pendingSku = useWallet(wallet => wallet.pendingSku)
     const [action, setAction] = useState<"purchase" | "equip">()
+
+    useEffect(() => useWallet.subscribe(({selection, dialog}, previous) => {
+        if (dialog !== "spend" || previous.selection === selection) return
+        const product = journeyProduct(selection?.sku)
+        if (product) trackShop("intent", {product, entry})
+    }), [entry])
 
     function cancelSignIn() {
         state.forgetIntent()
@@ -102,6 +112,20 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
 
     const catalog = products.map(offerOf)
     const orders = ordersOf([...pendingOrders, ...receipts], order, products, checks.map(check => check.orderId))
+    // An exact top-up can carry the item's SKU too. Only a spend reserves the item.
+    const spending = activity.filter(item => item.cents === 0 && item.delta < 0
+        && (item.state === "processing" || item.state === "pending" || item.state === "unknown"))
+    if (walletMode === "shekels" && collection === "ready") {
+        for (const offer of catalog) {
+            const sku = offer.productId
+            if (orders.some(o => o.offer.productId === sku) || offer.itemIds.every(id => owned.some(i => i.itemId === id))) continue
+            if (state.awaitingItems.includes(sku) || activity.some(item => item.sku === sku && item.state === "delivered")) {
+                orders.push({offer, state: "confirmed"})
+            } else if (pendingSku === sku || spending.some(item => item.sku === sku)) {
+                orders.push({offer, state: "processing"})
+            }
+        }
+    }
 
     function productFor(itemId: string) {
         const matches = [...catalog, ...orders.map(o => o.offer)].filter(offer => offer.itemIds.includes(itemId))
@@ -116,6 +140,12 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
         if (known && (outstanding(known) || known.orderId !== order?.orderId)) return state.check(known.orderId)
         // A paid order must keep blocking checkout while its pieces are still on their way.
         if (known?.state === "paid") return state.retryInventory()
+        if (!known && walletMode === "shekels") {
+            if (orders.some(o => o.offer.productId === id && o.state === "confirmed")) return state.retryInventory()
+            if (id && pendingSku === id) return useWallet.getState().retry()
+            const item = spending.find(item => item.sku === id)
+            if (item) return useWallet.getState().check(item)
+        }
         if (known) state.dismissOrder()
         refresh()
     }
@@ -157,6 +187,10 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
                         onSignIn(true)
                     }}
                     onIntent={id => trackShop("intent", {entry, product: journeyProduct(id)})}
+                    onDelivered={id => {
+                        const current = account.state()
+                        if (current.kind === "ready" && current.me === profile?.me) state.walletDelivered(id)
+                    }}
                     onBuy={(request, reviewOpen) => {
                         const reviewed = products.find(o => o.productId === request.productId)
                         setAction("purchase")

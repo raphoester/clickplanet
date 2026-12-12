@@ -11,6 +11,7 @@ import {
 } from "../../domain/streakMoment.ts"
 import {useBadge} from "../badges/badgesStore.ts"
 import {useGuides} from "../guides/guidesStore.ts"
+import {useFreezeSource} from "./freezeStore.ts"
 
 // A signed-in account, and where its streak is read: its own progress, the freezes with it.
 export type StreakAccount = {accountId: string, progress: ProgressReader}
@@ -27,6 +28,7 @@ function keepShown(shown: StreakShown) {
 export function useStreakMoment(account: StreakAccount | undefined): {moment?: StreakMoment, dismiss: (moment: StreakMoment) => void} {
     const accountId = account?.accountId
     const progress = account?.progress
+    useFreezeSource(accountId, progress)
     const badgeStreak = useBadge(accountId ?? "")?.streak
     const known = useGuides((guides) => guides.known)
     const [moment, setMoment] = useState<StreakMoment>()

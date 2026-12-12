@@ -9,6 +9,7 @@ import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {useNow} from "../season/useNow.ts"
 import Money from "../shop/Money.tsx"
 import {planName, saleLeftOf, savingLine} from "../shop/prices.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import "../shop/Shop.css"
@@ -27,7 +28,8 @@ export default function SaleNudge({sale, onOpen, onClose}: SaleNudgeProps) {
     const headId = useId()
     const plans = useShop((store) => store.plans)
     const now = useNow()
-    const runs = saleRuns(sale, now)
+    const direct = useWallet((state) => state.mode === "direct")
+    const runs = direct && saleRuns(sale, now)
     const dialog = useShopDisplay<HTMLDivElement>("exposure", {entry: "flag", product: "flag", promo: true}, runs)
 
     useModalDialog(dialog, onClose)
@@ -35,6 +37,9 @@ export default function SaleNudge({sale, onOpen, onClose}: SaleNudgeProps) {
     useEffect(() => {
         if (!runs) onClose()
     }, [runs, onClose])
+
+    // A queued nudge can outlive a store mode change.
+    if (!direct) return null
 
     const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`} as CSSProperties
 

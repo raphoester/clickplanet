@@ -136,6 +136,10 @@ import {useFlagsFeed} from "../flags/flagsStore.ts";
 import {useFlagSubmissionsFeed} from "../flags/submissionsStore.ts";
 import FlagSubmissionPlace from "../flags/FlagSubmissionPlace.tsx";
 import {flagShooter} from "../flags/mapShot.ts";
+import type {Wallet} from "../../backends/wallet.ts";
+import WalletLayer from "../wallet/WalletLayer.tsx";
+import {useWalletFeed} from "../wallet/walletStore.ts";
+import type {WalletVisit} from "../wallet/walletReturn.ts";
 import {Shop} from "../../backends/shop.ts";
 import {useShopEligibility} from "../shop/useShopEligibility.ts";
 import {useShopFeed} from "../shop/shopStore.ts";
@@ -261,6 +265,7 @@ export type Backends = {
     takes: TakesReader
     // Time for a regional flag, paid on Stripe's page.
     shop: Shop
+    wallet: Wallet
     // Goes to Stripe's page.
     toCheckout: (url: string) => void
 }
@@ -272,6 +277,7 @@ export type PlayScreenProps = {
     front: Promise<FrontGuide>
     // Back from Stripe's page.
     shopReturn?: ShopVisit
+    walletVisit?: WalletVisit
     afterSignIn?: boolean
     // What a marketing mail's link opens: a flag's pay page, or the account's flags.
     mailOpens?: MailOpens
@@ -348,7 +354,8 @@ export default function PlayScreen(props: PlayScreenProps) {
     useFlagsFeed(backends.flags)
     useFlagSubmissionsFeed(backends.flagSubmissions, backends.account)
     useShopFeed(backends.shop, backends.account)
-    const flagSignIn = props.afterSignIn && !props.shopReturn?.fromAddress && !props.cosmeticVisit
+    useWalletFeed(backends.wallet, backends.account, backends.toCheckout, props.walletVisit)
+    const flagSignIn = props.afterSignIn && !props.walletVisit && !props.shopReturn?.fromAddress && !props.cosmeticVisit
     useShopReturn(props.shopReturn, backends.shop, backends.account, flagSignIn)
     useMailVisit(props.mailOpens, undefined, flagSignIn)
     useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
@@ -701,6 +708,8 @@ export default function PlayScreen(props: PlayScreenProps) {
                                         shooter={flagShots}
                                         shop={backends.shop}
                                         toCheckout={backends.toCheckout}/>}
+
+        {ready && <WalletLayer account={backends.account}/>}
 
         <HolderCardPlace holders={backends.tileHolders}
                          players={backends.playerInfo}

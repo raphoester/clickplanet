@@ -10,6 +10,8 @@ import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {CoinAmount} from "../coins/Coins.tsx"
 import {BOUGHT_MS, CoinsBackend, COINS_READ_AGAIN_MS, Refusal, useCoins} from "../coins/coinsStore.ts"
+import {ShekelAmount} from "../wallet/ShekelAmount.tsx"
+import {FLAG_TERMS, useFlagOffers} from "./flagOffers.ts"
 import Money from "./Money.tsx"
 import {cadenceOf, pricePartsOf, saleCadenceOf} from "./prices.ts"
 import {REFUSALS} from "./refusals.ts"
@@ -18,28 +20,25 @@ import {makeFlag, useShopPanel} from "./shopPanelStore.ts"
 import {useShopDisplay} from "./useShopDisplay.ts"
 
 const DAYS: Record<Plan, number> = {week: 7, month: 30, year: 365}
-const PERIODS: readonly Plan[] = ["week", "month", "year"]
 
 type FlagTimeTabProps = {
     backend: CoinsBackend
-    // The shop closes as a flag's page opens: the time held is used there, and a payment in euros is made there.
+    // The shop closes as a flag's page opens: a purchase or credit needs a specific flag.
     onUse: () => void
     name?: string
     coinOffers?: boolean
 }
 
-// Flag time: the time held on top, then a row per length, its buttons priced: red in coins from a number of days
-// played, blue in euros.
+// Buying a credit with earned coins is independent of the flag offer and its payment method.
 export default function FlagTimeTab({backend, onUse, name = "", coinOffers = true}: FlagTimeTabProps) {
     const balance = useCoins((coins) => coins.balance)
     const daysPlayed = useCoins((coins) => coins.daysPlayed ?? 0)
     const who = useFlagSubmissions((store) => store.who)
     const credits = useFlagSubmissions((store) => store.credits)
     const openShop = useFlagForm((form) => form.openShop)
-    const plans = useShop((shop) => shop.plans)
-    const euroSale = useShop((shop) => shop.sale)
+    const {plans, shekels, sale: euroSale, selling} = useFlagOffers()
     const entry = useShopPanel((panel) => panel.entry)
-    const list = useShopDisplay<HTMLUListElement>("detail", {entry, product: "flag"}, plans.length > 0)
+    const list = useShopDisplay<HTMLUListElement>("detail", {entry, product: "flag"}, selling)
     const [sale, setSale] = useState<FlagTimeSale>()
     const [failed, setFailed] = useState(false)
     const [attempt, retry] = useState(0)
@@ -66,11 +65,12 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
 
     const offers = coinOffers ? sale?.offers ?? [] : []
     const locked = offers.length > 0 && daysPlayed < (sale?.daysPlayed ?? 0)
-    // A coin comparison cannot label an entire row when the cash plans may have a different best price.
-    const best = plans.length ? undefined : bestValueOf(offers)
+    // A coin comparison cannot label an entire row when the other offers may have a different best price.
+    const best = selling ? undefined : bestValueOf(offers)
     const held = creditsByPeriod(credits)
-    const lengths = PERIODS.filter((period) =>
-        offers.some((offer) => offer.period === period) || plans.some(({plan}) => plan === period))
+    const lengths = FLAG_TERMS.filter((period) =>
+        offers.some((offer) => offer.period === period) || plans.some(({plan}) => plan === period)
+        || shekels.some(({plan}) => plan === period))
 
     const press = async (offer: FlagTimeOffer) => {
         if (useCoins.getState().buying) return
@@ -99,8 +99,8 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
         openShop(entry)
     }
 
-    // A payment in euros needs a flag: the account's only one to pay for, with the plan picked, else its flags to pick.
-    const payInEuros = (plan: Plan) => {
+    // Pick the flag first. Only the resulting review can stage a purchase.
+    const chooseTime = (plan: Plan) => {
         onUse()
         if (who === "guest" || name.trim()) {
             makeFlag(name, plan, entry)
@@ -148,16 +148,17 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                 const time = t(`shop.plan.${period}`)
                 const offer = offers.find((on) => on.period === period)
                 const classes = ["shop-ticket", period === best && "shop-ticket--best", offer && locked && "shop-ticket--locked"]
+                const tokens = shekels.find(({plan}) => plan === period)
                 const euros = plans.find(({plan}) => plan === period)
-                const paid = euros && (euroSale ? salePriceOf(euros, euroSale) : euros)
+                const paid = tokens ?? (euros && euroSale ? salePriceOf(euros, euroSale) : euros)
                 return <li key={period} className={classes.filter(Boolean).join(" ")}>
                     <span className="shop-ticket-flag" aria-hidden="true"><FlagIcon size={20}/></span>
                     <span className="shop-ticket-name">
                         {time}
                         {period === best && <span className="shop-ticket-best">{t("shop.bestValue")}</span>}
                     </span>
-                    {euros
-                        ? <span className="shop-ticket-daily">{euroSale ? saleCadenceOf(euros) : cadenceOf(euros)}</span>
+                    {tokens ? <span className="shop-ticket-daily">{t("shop.cadence.once")}</span>
+                        : euros ? <span className="shop-ticket-daily">{euroSale ? saleCadenceOf(euros) : cadenceOf(euros)}</span>
                         : offer && <span className="shop-ticket-daily"
                                          role="img"
                                          aria-label={t("shop.price.day", {price: t("coin.count", {count: perDayOf(offer)})})}>
@@ -172,12 +173,14 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                             {bought?.period === period ? t("shop.bought") : <CoinAmount count={offer.price}/>}
                         </button>}
                         {paid && <button type="button"
-                                         className="button button-mini button-secondary shop-ticket-euros"
-                                         aria-label={t("shop.buyFlagTime", {time, price: moneyText(paid)})}
+                                         className={tokens ? "button button-mini button-secondary"
+                                             : "button button-mini button-secondary shop-ticket-euros"}
+                                         aria-label={t("shop.buyFlagTime", {time, price: "cost" in paid
+                                             ? t("wallet.count", {count: paid.cost}) : moneyText(paid)})}
                                          aria-haspopup="dialog"
                                          disabled={who === "nobody" && balance === undefined}
-                                         onClick={() => payInEuros(period)}>
-                            <Money price={paid} className="shop-ticket-money"/>
+                                         onClick={() => chooseTime(period)}>
+                            {"cost" in paid ? <ShekelAmount amount={paid.cost}/> : <Money price={paid} className="shop-ticket-money"/>}
                         </button>}
                     </span>
                     {refused?.offer.period === period

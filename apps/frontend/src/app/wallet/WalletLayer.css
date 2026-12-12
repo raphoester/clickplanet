@@ -1,0 +1,319 @@
+.modal.wallet-backdrop {
+    z-index: 384;
+    padding: var(--space-3);
+}
+
+.modal-content.wallet-panel {
+    container-type: inline-size;
+    max-width: 424px;
+    padding: 0;
+    overflow: hidden;
+    text-align: start;
+    overflow-wrap: anywhere;
+    outline: none;
+}
+
+.modal-content.wallet-panel--shop {
+    max-width: 812px;
+}
+
+.wallet-panel :is(button, input, a):focus-visible {
+    outline: var(--outline-thin) solid var(--cream);
+    outline-offset: 2px;
+}
+
+.wallet-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--outline) solid var(--ink);
+}
+
+.wallet-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.wallet-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding-top: var(--space-1);
+    color: var(--gold);
+    line-height: 1.1;
+    text-shadow: var(--text-outline);
+}
+
+.wallet-heading .shekel-icon {
+    margin-top: -4px;
+}
+
+.wallet-test {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--text-s);
+    font-weight: 600;
+    color: var(--gold-light);
+}
+
+.wallet-total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    background: var(--panel-sunk);
+    font-size: var(--text-s);
+    color: var(--text-soft);
+}
+
+.wallet-total .shekel-amount {
+    font-size: var(--display-m);
+    font-weight: 700;
+    color: var(--prism-1);
+}
+
+.wallet-back:dir(rtl) svg {
+    transform: scaleX(-1);
+}
+
+.wallet-scroll {
+    overscroll-behavior: contain;
+}
+
+.wallet-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    text-align: center;
+}
+
+.wallet-body > p {
+    margin: 0;
+    text-wrap: balance;
+}
+
+.wallet-body .shop-consent {
+    align-items: center;
+    min-height: 40px;
+    text-align: start;
+}
+
+.wallet-body > .button {
+    margin-bottom: var(--space-1);
+}
+
+.wallet-foot,
+.wallet-history-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wallet-foot {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+}
+
+.wallet-foot p {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: var(--text-s);
+    text-wrap: balance;
+}
+
+.wallet-history-button {
+    gap: var(--space-1);
+    margin-inline: auto;
+    min-height: 36px;
+    padding: 0;
+    border: none;
+    color: var(--text);
+    background: transparent;
+    font: 600 var(--text-m)/1.2 var(--font-text);
+    cursor: pointer;
+}
+
+.wallet-history-button:hover {
+    text-decoration: underline;
+}
+
+.wallet-status {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--prism-1);
+    font-size: var(--display-l);
+    line-height: 1.15;
+}
+
+.wallet-receipt-id {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.wallet-log {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: start;
+    font-size: var(--text-m);
+}
+
+.wallet-log li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+}
+
+.wallet-log li > div {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.wallet-log time {
+    font-size: var(--text-xs);
+    color: var(--text-soft);
+}
+
+.wallet-log-amount {
+    justify-items: end;
+    font-weight: 700;
+}
+
+.wallet-log-amount .shekel-amount {
+    color: var(--prism-1);
+    font-size: var(--text-l);
+}
+
+.wallet-net {
+    font: 600 var(--text-s)/1.2 var(--font-text);
+    color: var(--text-soft);
+}
+
+.wallet-order:has(.wallet-net) {
+    flex-wrap: wrap;
+}
+
+.wallet-review-item {
+    min-height: max-content;
+}
+
+.wallet-review-item > bdi {
+    font: 700 var(--text-m)/1.25 var(--font-text);
+    overflow-wrap: anywhere;
+    padding-block: var(--space-1);
+}
+
+.wallet-log button {
+    grid-column: 1 / -1;
+}
+
+.wallet-refund {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: var(--text-s);
+}
+
+.wallet-refund > span:first-child {
+    margin-inline-end: auto;
+}
+
+@container (max-width: 624px) {
+    .wallet-foot {
+        justify-content: center;
+        row-gap: 0;
+    }
+}
+
+@container (max-width: 400px) {
+    .wallet-header {
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .wallet-total {
+        padding-inline: var(--space-2);
+    }
+
+    .wallet-total > span:first-child,
+    .wallet-heading .shekel-icon {
+        display: none;
+    }
+
+    .wallet-test {
+        font-size: var(--text-xs);
+    }
+
+    .wallet-body {
+        gap: var(--space-2);
+        padding: var(--space-3);
+    }
+}
+
+@media (max-width: 400px), (max-height: 460px) {
+    .modal.wallet-backdrop {
+        padding: var(--space-1);
+    }
+
+    .wallet-header {
+        padding: var(--space-2);
+    }
+
+    .wallet-heading h2 {
+        font-size: var(--display-m);
+    }
+
+    .wallet-body {
+        gap: var(--space-2);
+        padding: var(--space-2);
+    }
+}
+
+@media (min-width: 540px) and (max-height: 460px) {
+    .wallet-header {
+        padding-block: var(--space-1);
+    }
+
+    .wallet-heading {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0 var(--space-3);
+    }
+
+    .wallet-panel[data-view="result"] .wallet-body {
+        row-gap: var(--space-1);
+    }
+
+    .wallet-foot {
+        flex-wrap: nowrap;
+    }
+
+    .wallet-foot p {
+        font-size: var(--text-xs);
+    }
+
+    .wallet-foot .wallet-history-button {
+        flex-shrink: 0;
+    }
+}

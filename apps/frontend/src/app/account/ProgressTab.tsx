@@ -13,6 +13,9 @@ import {useOwnStreak} from "../badges/badgesStore.ts"
 import {takenCount} from "../../domain/standings.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useOwnTakes} from "../clicks/useAcceptedClicks.ts"
+import FreezeOffer from "../streak/FreezeOffer.tsx"
+import {sellsFreeze, useFreezeRevision} from "../streak/freezeStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {AccountStore} from "./accountStore.ts"
 import {useTakesByCountry, useTitles} from "./useProgress.ts"
 import {t} from "../../i18n/page.ts"
@@ -30,6 +33,7 @@ export default function ProgressTab({store, me, stats, listenForClicks}: Progres
     const taken = useTakesByCountry(store, me, listenForClicks)
     const [wearing, setWearing] = useState<string>()
     const labelId = useId()
+    const revision = useFreezeRevision()
 
     if (titles.kind === "loading") return <p className="account-text" role="status">{t("common.loading")}</p>
     if (titles.kind === "failed") return <p className="account-failure" role="alert">{t("profile.titlesFailed")}</p>
@@ -72,7 +76,7 @@ export default function ProgressTab({store, me, stats, listenForClicks}: Progres
 
         <LevelProgress/>
 
-        {stats && <OwnStats {...stats} listenForClicks={listenForClicks}/>}
+        {stats && <OwnStats key={stats.accountId + revision} {...stats} listenForClicks={listenForClicks}/>}
 
         <Fold title={t("profile.titles")} startOpen>{titlesBody}</Fold>
 
@@ -87,9 +91,14 @@ type OwnStatsProps = {
 }
 
 function OwnStats({backend, accountId, listenForClicks}: OwnStatsProps) {
-    const state = usePlayerInfo(backend, {accountId, guest: false})
+    const freeze = useWallet(sellsFreeze)
+    const state = usePlayerInfo(backend, {accountId, guest: false}, freeze)
     const takes = useOwnTakes(listenForClicks)
     useOwnStreak(accountId, state.kind === "ready" ? state.info.streakCurrent : undefined)
     if (state.kind !== "ready") return null
-    return <PlayerStats info={{...state.info, tilesTaken: state.info.tilesTaken + takenCount(takes)}} freezes={state.info.freezesHeld}/>
+    const info = state.info
+    return <>
+        <PlayerStats info={{...info, tilesTaken: info.tilesTaken + takenCount(takes)}} freezes={freeze ? undefined : info.freezesHeld}/>
+        {freeze && <FreezeOffer stock={info}/>}
+    </>
 }

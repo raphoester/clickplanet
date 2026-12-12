@@ -29,7 +29,7 @@ const UPLOAD_STEPS = 8
 export type UploadPainter = (upload: Blob) => Promise<FlagPicture>
 
 // paidDays: the time paid while it waited, held until its approval opens it.
-type Kept = {submission: Submission, upload?: Blob, paidDays?: number}
+type Kept = {submission: Submission, upload?: Blob, paidDays?: number, onRejected?: () => void}
 
 // The fake's judge rejects, until its player asks a person: the operator's rejection after is final.
 type Rejecter = "judge" | "operator"
@@ -149,10 +149,11 @@ export class FakeFlagSubmissions implements FlagSubmitter {
     }
 
     // As the shop's payment for a flag that waits: its time is held until the approval.
-    public hold(id: string, days: number): boolean {
+    public hold(id: string, days: number, onRejected?: () => void): boolean {
         const kept = this.kept.find(({submission}) => submission.id === id)
         if (!kept || kept.submission.state !== "waiting" || kept.paidDays !== undefined) return false
         kept.paidDays = days
+        kept.onRejected = onRejected
         return true
     }
 
@@ -176,6 +177,8 @@ export class FakeFlagSubmissions implements FlagSubmitter {
         const refunded = kept.paidDays !== undefined
         const by: Rejecter = kept.submission.appealed ? "operator" : "judge"
         kept.paidDays = undefined
+        kept.onRejected?.()
+        kept.onRejected = undefined
         this.decide(kept, {state: "rejected", rejection: {reason, note}, rejectedByJudge: by === "judge"})
         this.flags.reopen()
         return `${kept.submission.name} is rejected by the ${by}: ${reason}${refunded ? ", and its payment refunded" : ""}`
@@ -212,6 +215,7 @@ export class FakeFlagSubmissions implements FlagSubmitter {
         const opened = await this.flags.open(name, days, {picture, pin, held: true, anthem})
         if ("refused" in opened) return opened
         kept.paidDays = undefined
+        kept.onRejected = undefined
         this.decide(kept, {state: "opened", flag: opened.code})
         this.flags.reopen()
         return opened

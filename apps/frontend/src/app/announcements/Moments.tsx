@@ -33,7 +33,7 @@ import {wonTheDay} from "../../domain/roundReveal.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useCountry} from "../countryStore.ts"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
-import {useShop} from "../shop/shopStore.ts"
+import {useFlagSale} from "../shop/flagOffers.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
 import {useMomentsAcrossTabs} from "./useMomentsAcrossTabs.ts"
 
@@ -83,7 +83,7 @@ export default function Moments(props: MomentsProps) {
     const streak = useStreakMoment(props.streak)
     const scene = {guided: held, battlePlays: battle !== undefined}
     const sale = useSaleNudge(scene, now)
-    const saleRuns = useShop((store) => store.sale !== undefined)
+    const saleRuns = useFlagSale() !== undefined
     const asks = useAsk({...scene, saleRuns}, battleTeaser.teased, now)
     const laneOpen = useNudgeLane(props.shown)
 

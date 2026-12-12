@@ -279,6 +279,8 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
             streakCurrent: player === YOU ? this.ownStreak : player.streak,
             streakBest: career.streakBest,
             freezesHeld: player === YOU ? this.ownFreezes : 0,
+            freezeLimit: FAKE_FREEZES_HELD,
+            freezeSlots: player === YOU ? Math.max(0, FAKE_FREEZES_HELD - this.ownFreezes) : undefined,
             frozenDays: player === YOU ? [...this.ownFrozen] : [],
             lastPlayedDay: career.lastPlayedDay,
             titles: career.titles,

@@ -8,12 +8,13 @@ import {
 } from "../../domain/cosmetics.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {
     CosmeticCheck, CosmeticReturn, CosmeticVisit, forgetCosmeticReturn, hasSavedCosmeticChecks, MAX_COSMETIC_CHECKS,
     newCosmeticCheck, OrderFailure, rememberCosmeticVisit, saveCosmeticChecks, savedCosmeticChecks, visitForReturn,
     watchCosmeticOrder,
 } from "./cosmeticReturn.ts"
-import {available} from "./offers.ts"
+import {available, journeyProduct} from "./offers.ts"
 import {useWorn} from "./wornStore.ts"
 
 type Account = Pick<AccountStore, "state" | "subscribe" | "load">
@@ -35,6 +36,8 @@ export type CosmeticsStore = CosmeticCollection & {
     order?: CosmeticOrder
     // Independent of the one order being polled. Only buyer reads populate the in-memory snapshots.
     checks: readonly Check[]
+    // A verified wallet delivery may arrive before the collection read that contains its pieces.
+    awaitingItems: readonly string[]
     checking: boolean
     orderError?: OrderFailure
     busy?: "purchase" | "equip"
@@ -45,6 +48,7 @@ export type CosmeticsStore = CosmeticCollection & {
     forgetIntent: () => void
     consumeEntry: () => void
     retryInventory: () => void
+    walletDelivered: (productId: string) => void
     refresh: () => void
     purchase: (request: CosmeticPurchase, beforeRedirect?: () => boolean) => Promise<void>
     equip: (slot: CosmeticSlot, itemId?: string) => Promise<boolean>
@@ -56,7 +60,7 @@ export type CosmeticsStore = CosmeticCollection & {
 
 const EMPTY = {
     owned: [], worn: {}, pendingOrders: [], orderId: undefined, order: undefined, checking: false,
-    orderError: undefined, busy: undefined, error: undefined, inventory: undefined, checks: [],
+    orderError: undefined, busy: undefined, error: undefined, inventory: undefined, checks: [], awaitingItems: [],
 }
 
 function selectionFor({offer}: CosmeticOrder, {productId, itemId}: CosmeticVisit) {
@@ -65,8 +69,8 @@ function selectionFor({offer}: CosmeticOrder, {productId, itemId}: CosmeticVisit
     return {selectedProductId: offer.productId, selectedItemId: matches ? piece : undefined}
 }
 
-function delivered(order: CosmeticOrder, owned: CosmeticCollection["owned"]) {
-    return expectedGrants(order.offer).every(piece => owned.some(item => item.itemId === piece.itemId && item.slot === piece.slot))
+function delivered({offer}: Pick<CosmeticOrder, "offer">, owned: CosmeticCollection["owned"]) {
+    return expectedGrants(offer).every(piece => owned.some(item => item.itemId === piece.itemId && item.slot === piece.slot))
 }
 
 export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
@@ -108,6 +112,14 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
     }
 
     function publish() {
+        const {awaitingItems, offers, owned} = get()
+        if (awaitingItems.length) {
+            const waiting = awaitingItems.filter(id => {
+                const offer = offers.find(value => value.productId === id)
+                return !offer || !delivered({offer}, owned)
+            })
+            if (waiting.length !== awaitingItems.length) set({awaitingItems: waiting})
+        }
         if (accountId && get().collection === "ready") useWorn.getState().learn(accountId, get().worn)
     }
 
@@ -328,6 +340,14 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         },
         consumeEntry: () => set({entry: undefined}),
         retryInventory: () => retryProfile ? retryProfile() : void readMine(),
+        walletDelivered: productId => {
+            if (!session) return
+            const {awaitingItems, offers, owned} = get()
+            const offer = offers.find(value => value.productId === productId)
+            if (awaitingItems.includes(productId) || offer && delivered({offer}, owned)) return
+            set({awaitingItems: [...awaitingItems, productId]})
+            void readMine()
+        },
         refresh: () => {
             void readCatalog()
             void readMine()
@@ -335,7 +355,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             if (orderId && !checking) check(orderId)
         },
         purchase: async (quote, beforeRedirect) => {
-            if (get().busy || retryProfile) return
+            if (useWallet.getState().mode !== "direct" || get().busy || retryProfile) return
             const {productId, startsNow, liveMode, amount, currency} = quote
             if (!session) {
                 get().rememberForSignIn(productId)
@@ -361,7 +381,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
                 const {orderId, url} = await backend.createCosmeticCheckout(request, signal)
                 if (signal.aborted) return
                 if (!url) get().check(orderId)
-                else if (!beforeRedirect || beforeRedirect()) {
+                else if (useWallet.getState().mode === "direct" && (!beforeRedirect || beforeRedirect())) {
                     rememberCosmeticVisit({accountId, productId, itemId}, orderId)
                     navigate(url)
                 } else void readMine() // The page closed. Retain the reservation without dragging the buyer away.
@@ -443,10 +463,25 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             useWorn.getState().serve(from)
             void readCatalog()
             const stop = account.subscribe(() => follow(account))
+            // An activity check can complete with the original dialog and its callback long gone.
+            const stopWallet = useWallet.subscribe(({spend, activity}, previous) => {
+                if (spend !== previous.spend && spend?.state === "delivered" && journeyProduct(spend.sku)) {
+                    get().walletDelivered(spend.sku)
+                }
+                // A spend in another tab can be visible only in the next balance read.
+                if (activity === previous.activity || get().collection !== "ready") return
+                for (const item of activity) {
+                    if (item.state !== "delivered" || !journeyProduct(item.sku)) continue
+                    if (!previous.activity.some(old => old.id === item.id && old.state === "delivered")) {
+                        get().walletDelivered(item.sku)
+                    }
+                }
+            })
             follow(account)
             if (visit && !buyer) set({entry: visit, selectedProductId: visit.back ? undefined : visit.productId})
             return () => {
                 stop()
+                stopWallet()
                 resetBuyer()
                 intent = undefined
                 catalogRead++

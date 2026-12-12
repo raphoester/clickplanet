@@ -9,6 +9,9 @@ import {CoinAmount} from "../coins/Coins.tsx"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {usePanelSound} from "../sound/interfaceSounds.ts"
+import {ShekelAmount} from "../wallet/ShekelAmount.tsx"
+import {ShekelIcon} from "../wallet/ShekelArt.tsx"
+import {useWallet} from "../wallet/walletStore.ts"
 import FlagWorld from "./FlagWorld.tsx"
 import OfferShelf from "./OfferShelf.tsx"
 import {ShopTab, useShopPanel} from "./shopPanelStore.ts"
@@ -43,6 +46,31 @@ function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
     const button = buttons[(next + buttons.length) % buttons.length]
     button.focus()
     button.click()
+}
+
+function WalletButton() {
+    const mode = useWallet(state => state.mode)
+    const balance = useWallet(state => state.balance)
+    const busy = useWallet(state => state.busy)
+    if (mode === "direct") return null
+    if (mode !== "shekels") return <button type="button" className="chip shop-wallet"
+                                           disabled={mode === "loading"}
+                                           title={mode === "error" ? t("wallet.loadError") : undefined}
+                                           onClick={() => useWallet.getState().refresh()}>
+        {t(mode === "loading" ? "common.loading" : "common.retry")}
+    </button>
+    return <button type="button" className="chip shop-wallet" title={t("wallet.open")} disabled={busy}
+                   aria-label={balance === undefined ? t("wallet.open") : undefined}
+                   onClick={event => {
+                       event.currentTarget.focus({preventScroll: true})
+                       useWallet.getState().open()
+                   }}>
+        {balance === undefined ? <><ShekelIcon/>{t("wallet.title")}</> : <>
+            <span className="sr-only">{t("wallet.open")}</span>
+            <ShekelAmount amount={balance}/>
+        </>}
+        <span className="shop-wallet-plus" aria-hidden="true">+</span>
+    </button>
 }
 
 // Keep the category switcher beside the title, outside the scrolling stage. The balance belongs to a player,
@@ -93,7 +121,7 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
                 <div className="shop-panel-head">
                     <h2 id={tabsId}>
                         <img src="/static/logo.svg" width={36} height={36} alt=""/>
-                        {t("shop.title")}
+                        <span>{t("shop.title")}</span>
                     </h2>
                     <div className="shop-panel-tabs" role="tablist" tabIndex={-1} aria-label={t("shop.title")} onKeyDown={navigateTabs}>
                         {tabButton("flagTime", t("flagSubmission.yours"),
@@ -103,6 +131,7 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
                             <span className="shop-panel-tab-icon" aria-hidden="true"><BonusIcon kind="bomb"/></span>)}
                     </div>
                     {balance !== undefined && <CoinAmount count={balance} className="chip shop-panel-balance"/>}
+                    <WalletButton/>
                     <button className="icon-button shop-panel-close" type="button" aria-label={t("common.close")} onClick={onClose}>
                         <CloseIcon/>
                     </button>

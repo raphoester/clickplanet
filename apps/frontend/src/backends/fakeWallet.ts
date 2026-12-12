@@ -1,0 +1,167 @@
+import {sameTarget} from "../domain/shopReturn.ts"
+import {samePack, shortfall, validSelection, WALLET_ID, type TopUp, type WalletBalance, type WalletCatalog, type WalletSpend} from "../domain/wallet.ts"
+import {type BuyGood, type BuyPack, type Wallet, WalletRefused} from "./wallet.ts"
+
+const CATALOG: WalletCatalog = {
+    referenceUnitCents: 4,
+    packs: [
+        {quantity: 50, cents: 200}, {quantity: 250, cents: 950}, {quantity: 500, cents: 1800},
+        {quantity: 1000, cents: 3400}, {quantity: 1875, cents: 6000},
+    ],
+    prices: {
+        "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
+        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "flag.week": 100, "flag.month": 250, "flag.year": 1875, freeze: 5,
+    },
+}
+
+type Payment = "pending" | "processing" | "failed" | "expired" | "paid"
+type Delivery = "processing" | "delivered" | "refunded"
+type Entry = {at: number, receipt: TopUp | WalletSpend, delivering?: boolean}
+type Ledger = {balance: number, entries: Map<string, Entry>}
+type Grant = (buyer: string, spend: WalletSpend, onRejected: () => void) => boolean | Promise<boolean>
+
+// All state lasts only for this fake game. The two next responses are independent of each other and
+// of legacy checkout. A delayed grant is always resolved against the original buyer's ledger.
+export class FakeWallet implements Wallet {
+    private readonly books = new Map<string, Ledger>()
+    private payment: Payment = "paid"
+    private delivery: Delivery = "delivered"
+
+    constructor(
+        public readonly demo: boolean,
+        private readonly account: () => string | undefined,
+        private readonly grant: Grant,
+        private readonly changed?: () => void,
+    ) {}
+
+    public respondTopUp(state: Payment) { this.payment = state }
+    public respondSpend(state: Delivery) { this.delivery = state }
+
+    public async catalog() {
+        return this.demo ? structuredClone(CATALOG) : undefined
+    }
+
+    private current() {
+        const buyer = this.account()
+        if (!buyer || !this.demo) throw new WalletRefused()
+        const ledger = this.books.get(buyer) ?? {balance: 0, entries: new Map<string, Entry>()}
+        this.books.set(buyer, ledger)
+        return {buyer, ledger}
+    }
+
+    public async mine(): Promise<WalletBalance> {
+        const {ledger} = this.current()
+        const activity = [...ledger.entries.values()].reverse().map(({at, receipt}) => {
+            const {id, operationId, sku, state} = receipt
+            const returnedShekels = "cost" in receipt && state === "refunded" ? receipt.cost : 0
+            const base = {id, operationId, sku, state, at, returnedShekels}
+            if ("cost" in receipt) return {...base, cents: 0, delta: returnedShekels - receipt.cost}
+            const {refundedCents = 0, revokedShekels = 0} = receipt
+            const delta = state === "paid" ? receipt.quantity - revokedShekels : 0
+            return {...base, cents: receipt.cents - refundedCents, delta, refundedCents, revokedShekels}
+        })
+        return {balance: ledger.balance, activity}
+    }
+
+    public async create(request: BuyPack): Promise<TopUp> {
+        const {operationId, quantity, cents, sku = "", startsNow} = request
+        const {ledger} = this.current()
+        if (!startsNow || !WALLET_ID.test(operationId)) throw new WalletRefused()
+        const kept = ledger.entries.get(operationId)?.receipt
+        if (kept) {
+            if (!("quantity" in kept) || !samePack(request, kept) || sku !== kept.sku) throw new WalletRefused()
+            return {...kept, balance: ledger.balance}
+        }
+        const valid = sku ? samePack(request, shortfall(CATALOG, CATALOG.prices[sku], ledger.balance))
+            : CATALOG.packs.some(pack => samePack(pack, request))
+        if (!valid) throw new WalletRefused()
+        const state = this.payment
+        this.payment = "paid"
+        if (state === "paid") ledger.balance += quantity
+        const receipt = {id: crypto.randomUUID(), operationId, quantity, cents, sku, state, balance: ledger.balance}
+        ledger.entries.set(operationId, {at: Date.now(), receipt})
+        return {...receipt}
+    }
+
+    public async topUp(id: string): Promise<TopUp> {
+        const {ledger} = this.current()
+        const order = [...ledger.entries.values()].find(e => e.receipt.id === id)?.receipt
+        if (!order || !("quantity" in order)) throw new WalletRefused("not-found")
+        return {...order, balance: ledger.balance}
+    }
+
+    public settleTopUp(state: "paid" | "failed" | "expired" | "reversed", id?: string, cumulativeCents?: number): void {
+        const {ledger} = this.current()
+        const order = [...ledger.entries.values()].reverse().find(e => "quantity" in e.receipt && (!id || e.receipt.id === id))?.receipt
+        if (!order || !("quantity" in order)) throw new WalletRefused("not-found")
+        if (state === "reversed" ? order.state !== "paid" : !["pending", "processing"].includes(order.state)) return
+        if (state === "reversed") {
+            const refunded = cumulativeCents ?? order.cents
+            if (!Number.isSafeInteger(refunded) || refunded < 0 || refunded > order.cents) throw new WalletRefused()
+            if (refunded <= (order.refundedCents ?? 0)) return
+            const revoked = Math.floor(order.quantity * refunded / order.cents)
+            ledger.balance -= revoked - (order.revokedShekels ?? 0)
+            order.refundedCents = refunded
+            order.revokedShekels = revoked
+            if (refunded === order.cents) order.state = "reversed"
+        } else {
+            order.state = state
+            if (state === "paid") ledger.balance += order.quantity
+        }
+        this.changed?.()
+    }
+
+    public async spend({sku, cost, target, startsNow, operationId}: BuyGood): Promise<WalletSpend> {
+        const {ledger} = this.current()
+        if (!startsNow || !WALLET_ID.test(operationId) || !validSelection(sku, target)) throw new WalletRefused()
+        const kept = ledger.entries.get(operationId)?.receipt
+        if (kept) {
+            if (!("cost" in kept) || kept.sku !== sku || kept.cost !== cost ||
+                (target && (!kept.target || !sameTarget(target, kept.target)))) throw new WalletRefused()
+            return structuredClone({...kept, balance: ledger.balance})
+        }
+        if (CATALOG.prices[sku] !== cost || ledger.balance < cost) throw new WalletRefused()
+        for (const {receipt} of ledger.entries.values()) {
+            if (!("cost" in receipt) || receipt.state !== "processing") continue
+            if (target ? receipt.target && sameTarget(target, receipt.target) : receipt.sku === sku) throw new WalletRefused()
+        }
+        ledger.balance -= cost
+        const receipt: WalletSpend = {
+            id: crypto.randomUUID(), operationId, sku, cost, target: structuredClone(target), state: "processing", balance: ledger.balance,
+        }
+        ledger.entries.set(operationId, {at: Date.now(), receipt})
+        const state = this.delivery
+        this.delivery = "delivered"
+        if (state !== "processing") await this.settleSpend(state, operationId)
+        return structuredClone({...receipt, balance: ledger.balance})
+    }
+
+    public async settleSpend(state: "delivered" | "refunded", operationId?: string): Promise<void> {
+        const {buyer, ledger} = this.current()
+        const entry = operationId ? ledger.entries.get(operationId) : [...ledger.entries.values()].reverse().find(e => "cost" in e.receipt)
+        if (!entry || !("cost" in entry.receipt)) throw new WalletRefused("not-found")
+        const receipt = entry.receipt
+        if (entry.delivering || receipt.state !== "processing") return
+        entry.delivering = true
+        try {
+            const onRejected = () => {
+                if (receipt.target?.kind !== "submission" || receipt.state !== "delivered") return
+                receipt.state = "refunded"
+                ledger.balance += receipt.cost
+                if (buyer === this.account()) this.changed?.()
+            }
+            const granted = state === "delivered" && await this.grant(buyer, structuredClone(receipt), onRejected)
+            receipt.state = granted ? "delivered" : "refunded"
+            if (!granted) ledger.balance += receipt.cost
+        } finally {
+            entry.delivering = false
+        }
+    }
+
+    public async receipt(operationId: string): Promise<WalletSpend> {
+        const {ledger} = this.current()
+        const spend = ledger.entries.get(operationId)?.receipt
+        if (!spend || !("cost" in spend)) throw new WalletRefused("not-found")
+        return structuredClone({...spend, balance: ledger.balance})
+    }
+}

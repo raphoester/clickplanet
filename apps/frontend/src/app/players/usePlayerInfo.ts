@@ -11,6 +11,7 @@ export type PlayerInfoState =
 export function usePlayerInfo(
     backend: PlayerInfoBackend,
     {accountId, guest}: Pick<PlayerLine, "accountId" | "guest">,
+    fresh = false,
 ): PlayerInfoState {
     const [state, setState] = useState<PlayerInfoState>(() => unasked(accountId, guest) ?? {kind: "loading"})
 
@@ -23,7 +24,8 @@ export function usePlayerInfo(
 
         let stale = false
         setState({kind: "loading"})
-        backend.playerInfo(accountId).then(
+        const read = fresh ? backend.playerInfo(accountId, true) : backend.playerInfo(accountId)
+        read.then(
             (info) => {
                 if (!stale) setState(info ? {kind: "ready", info} : {kind: "missing"})
             },
@@ -36,7 +38,7 @@ export function usePlayerInfo(
         return () => {
             stale = true
         }
-    }, [backend, accountId, guest])
+    }, [backend, accountId, guest, fresh])
 
     return state
 }

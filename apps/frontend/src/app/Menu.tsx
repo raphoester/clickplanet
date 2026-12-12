@@ -38,7 +38,7 @@ import {HallOfFameButton, HallOfFameSeasons} from "./season/HallOfFame.tsx"
 import {MenuTab, useScreen} from "./hud/screenStore.ts"
 import SaleTag from "./shop/SaleTag.tsx"
 import {openShopDoor} from "./shop/shopPanelStore.ts"
-import {useShop} from "./shop/shopStore.ts"
+import {useShopDoor} from "./shop/flagOffers.ts"
 import {useShopDisplay} from "./shop/useShopDisplay.ts"
 import {useRace} from "./standings/raceStore.ts"
 import {t, translator} from "../i18n/page.ts"
@@ -90,8 +90,7 @@ export default function Menu(props: MenuProps) {
     const open = chosen ?? !small
     usePanelSound(open)
     const [profileOpen, setProfileOpen] = useState(false)
-    const selling = useShop((store) => store.plans.length > 0)
-    const promo = useShop((store) => store.sale !== undefined)
+    const {selling, promo} = useShopDoor()
     const shopDoor = useShopDisplay<HTMLSpanElement>("exposure", {entry: "menu", promo}, selling)
     const picker = usePicker()
     const [shell, setShell] = useState<HTMLElement | null>(null)

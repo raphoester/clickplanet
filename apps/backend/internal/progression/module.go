@@ -248,13 +248,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, runners...)))
 
+	freezeRules := cprules.Reader(inForce, stats.Part)
 	progressionService := progressionv1controller.ProgressionService{
 		GetTitlesHandler:         get_titles_handler.New(titles_query.NewPostgresQuery(db, titleCards, clock)),
 		WearTitleHandler:         wear_title_handler.New(wear_title_usecase.New(wardrobe, clock)),
 		GetTakesByCountryHandler: get_takes_by_country_handler.New(takesByCountryRead),
 		GetBadgesHandler:         get_badges_handler.New(badges_query.NewPostgresQuery(db, titleCards, clock)),
 		GetProgressHandler: get_progress_handler.New(progress_query.NewPostgresQuery(
-			db, titleCards, levelBars, takesByCountryRead, clock,
+			db, titleCards, levelBars, takesByCountryRead, func() uint32 { return freezeRules().Held }, clock,
 		)),
 		GetLevelHandler: get_level_handler.New(level_query.NewPostgresQuery(db, levelBars)),
 		GetStatsHandler: get_stats_handler.New(stats_query.NewPostgresQuery(db, clock)),
@@ -292,7 +293,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			grant_season_top_usecase.New(accounts, titleStore, titleFeed, clock), props.Logger,
 		)),
 		GrantFreezesHandler: grant_freezes_handler.New(audit_grant_freezes.New(
-			grant_freezes_usecase.New(statsStore, recordStats, cprules.Reader(inForce, stats.Part)), props.Logger,
+			grant_freezes_usecase.New(statsStore, recordStats, freezeRules), props.Logger,
 		)),
 		GetRulesHandler: get_rules_handler.New(rule_sets_query.NewPostgresQuery(db), inForce),
 		SaveRuleSetHandler: save_rule_set_handler.New(
@@ -308,7 +309,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	internalService := progressionv1controller.InternalService{
 		GetDaysPlayedHandler: internal_get_days_played_handler.New(days_played_query.NewPostgresQuery(db)),
 		GrantFreezesHandler: internal_grant_freezes_handler.New(
-			grant_freezes_usecase.New(statsStore, recordStats, cprules.Reader(inForce, stats.Part))),
+			grant_freezes_usecase.New(statsStore, recordStats, freezeRules).WithPaidGrants(statsStore)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return progressionv1connect.NewInternalServiceHandler(internalService, options...)

@@ -1,14 +1,17 @@
-import {useEffect, useId, useMemo, useState} from "react"
+import {type ReactNode, useEffect, useId, useMemo, useState} from "react"
 import {Offer, sameItem, ShopItem} from "../../backends/coins.ts"
 import {ladderLockedAt, Ladder, NO_LEVEL} from "../../domain/bonus.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {kindName} from "../bonus/kindName.ts"
 import {CoinAmount} from "../coins/Coins.tsx"
-import {BOUGHT_MS, buy, CoinsBackend, readOffers, Refusal, useCoins} from "../coins/coinsStore.ts"
+import {BOUGHT_MS, buy, CoinsBackend, readOffers, useCoins} from "../coins/coinsStore.ts"
 import BonusIcon from "@clickplanet/ui/BonusIcon.tsx"
 import {LockIcon} from "@clickplanet/ui/icons.tsx"
 import {useLevel} from "../level/levelStore.ts"
 import FreezeIcon from "../streak/FreezeIcon.tsx"
+import FreezeOffer from "../streak/FreezeOffer.tsx"
+import {buyFreeze, fits, sellsFreeze, useFreezeControls, useShopFreezes} from "../streak/freezeStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {REFUSALS} from "./refusals.ts"
 
 type Shelf = "bonuses" | "streakFreezes"
@@ -22,8 +25,7 @@ function shelfOf(item: ShopItem): Shelf {
     }
 }
 
-// The items on sale for coins, a card each in the server's order: the bonuses, then the streak freezes under their
-// title. A shelf with no offer is not shown.
+// The one-freeze offer can have two prices. Larger packs and all gameplay bonuses stay coin-only.
 export default function OfferShelf({backend}: {backend: CoinsBackend}) {
     const balance = useCoins((coins) => coins.balance)
     const offers = useCoins((coins) => coins.offers)
@@ -36,6 +38,9 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
     const freezesTitle = useId()
     const [failed, setFailed] = useState(false)
     const [attempt, retry] = useState(0)
+    const walletFreeze = useWallet(sellsFreeze)
+    const {busy: freezeBusy} = useFreezeControls()
+    const {source, stock, retry: retryStock} = useShopFreezes()
 
     useEffect(() => {
         let live = true
@@ -55,37 +60,56 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
         return () => clearTimeout(timer)
     }, [bought])
 
-    if (offers === undefined && failed) return <div className="shop-panel-loading" role="alert">
-        {t("shop.world.failure")}
-        <button type="button" className="button button-mini button-secondary" onClick={() => retry(attempt + 1)}>
-            {t("common.retry")}
-        </button>
-    </div>
-    if (offers === undefined) return <p className="shop-panel-loading" role="status">{t("common.loading")}</p>
-
     const press = async (offer: Offer) => {
         setBought(undefined)
-        if (await buy(backend, offer)) setBought(offer)
+        if (walletFreeze && offer.item.kind === "streakFreezes") {
+            if (source && fits(stock, offer.item.quantity)) await buyFreeze(source, backend, offer)
+        } else if (await buy(backend, offer)) setBought(offer)
     }
 
-    const card = (offer: Offer) => <OfferCard key={itemKey(offer.item)}
-                                              offer={offer}
-                                              lockedAt={lockedAt(offer.item, ladder)}
-                                              affordable={balance !== undefined && balance >= offer.price.coins}
-                                              busy={buying !== undefined}
-                                              bought={bought !== undefined && sameItem(bought.item, offer.item)}
-                                              refusal={refused && sameItem(refused.offer.item, offer.item) ? refused.why : undefined}
-                                              onBuy={() => void press(offer)}/>
-    const bonuses = offers.filter((offer) => shelfOf(offer.item) === "bonuses")
-    const freezes = offers.filter((offer) => shelfOf(offer.item) === "streakFreezes")
+    const wasBought = (offer: Offer) => bought !== undefined && sameItem(bought.item, offer.item)
+    const coinButton = (offer: Offer) => {
+        const {item, price} = offer
+        const blocked = item.kind === "streakFreezes" && walletFreeze && (freezeBusy || !fits(stock, item.quantity))
+        const refusal = refused && sameItem(refused.offer.item, item) ? refused.why : undefined
+        const label = t("shop.buyOffer", {
+            name: itemName(item), quantity: t("shop.quantity", {count: item.quantity}), price: t("coin.count", {count: price.coins}),
+        })
+        return <>
+            <button type="button" className="button button-mini button-action shop-card-buy" aria-label={label}
+                    disabled={blocked || buying !== undefined || balance === undefined || balance < price.coins}
+                    onClick={() => void press(offer)}>
+                {wasBought(offer) ? t("shop.bought") : <CoinAmount count={price.coins}/>}
+            </button>
+            {refusal && <p className="shop-panel-refusal" role="alert">{t(REFUSALS[refusal])}</p>}
+        </>
+    }
+    const card = (offer: Offer) => <OfferCard key={itemKey(offer.item)} item={offer.item}
+                                             lockedAt={lockedAt(offer.item, ladder)} bought={wasBought(offer)}>
+        {coinButton(offer)}
+    </OfferCard>
+    const bonuses = offers?.filter((offer) => shelfOf(offer.item) === "bonuses") ?? []
+    const freezes = offers?.filter((offer) => shelfOf(offer.item) === "streakFreezes") ?? []
+    const single = walletFreeze ? freezes.find(offer => offer.item.quantity === 1) : undefined
 
     return <>
+        {offers === undefined && (failed ? <div className="shop-panel-loading" role="alert">
+            {t("shop.world.failure")}
+            <button type="button" className="button button-mini button-secondary" onClick={() => retry(attempt + 1)}>
+                {t("common.retry")}
+            </button>
+        </div> : <p className="shop-panel-loading" role="status">{t("common.loading")}</p>)}
         {bonuses.length > 0 && <section className="shop-panel-shelf" aria-label={t("shop.section.bonuses")}>
             <ul className="shop-panel-grid">{bonuses.map(card)}</ul>
         </section>}
-        {freezes.length > 0 && <section className="shop-panel-shelf" aria-labelledby={freezesTitle}>
+        {(freezes.length > 0 || walletFreeze) && <section className="shop-panel-shelf" aria-labelledby={freezesTitle}>
             <h3 className="menu-section-title shop-panel-shelf-title" id={freezesTitle}>{t("shop.section.streakFreezes")}</h3>
-            <ul className="shop-panel-grid">{freezes.map(card)}</ul>
+            <ul className="shop-panel-grid">
+                {walletFreeze && <li className="shop-freeze-offer">
+                    <FreezeOffer stock={stock} retry={retryStock}>{single && coinButton(single)}</FreezeOffer>
+                </li>}
+                {freezes.filter(offer => offer !== single).map(card)}
+            </ul>
         </section>}
     </>
 }
@@ -128,38 +152,26 @@ function ItemArt({item}: {item: ShopItem}) {
 }
 
 type OfferCardProps = {
-    offer: Offer
+    item: ShopItem
     lockedAt?: number
-    affordable: boolean
-    busy: boolean
     bought: boolean
-    refusal?: Refusal
-    onBuy: () => void
+    children: ReactNode
 }
 
-function OfferCard({offer, lockedAt, affordable, busy, bought, refusal, onBuy}: OfferCardProps) {
-    const quantity = t("shop.quantity", {count: offer.item.quantity})
-    const name = itemName(offer.item)
-    const classes = ["panel-box", "shop-card", artClass(offer.item), lockedAt !== undefined && "shop-card--locked",
+function OfferCard({item, lockedAt, bought, children}: OfferCardProps) {
+    const classes = ["panel-box", "shop-card", artClass(item), lockedAt !== undefined && "shop-card--locked",
         bought && "shop-card--bought"]
 
     return <li className={classes.filter(Boolean).join(" ")}>
         <span className="shop-card-art" aria-hidden="true">
-            <ItemArt item={offer.item}/>
-            <span className="shop-card-quantity">{quantity}</span>
+            <ItemArt item={item}/>
+            <span className="shop-card-quantity">{t("shop.quantity", {count: item.quantity})}</span>
         </span>
-        <span className="shop-card-name">{name}</span>
+        <span className="shop-card-name">{itemName(item)}</span>
         {lockedAt === undefined
-            ? <button type="button"
-                      className="button button-mini button-action shop-card-buy"
-                      aria-label={t("shop.buyOffer", {name, quantity, price: t("coin.count", {count: offer.price.coins})})}
-                      disabled={!affordable || busy}
-                      onClick={onBuy}>
-                {bought ? t("shop.bought") : <CoinAmount count={offer.price.coins}/>}
-            </button>
+            ? children
             : <span className="level-chip shop-card-lock" role="img" aria-label={t("inventory.locked", {level: lockedAt})}>
                 <LockIcon size={10}/>{translator().number(lockedAt)}
             </span>}
-        {refusal && <p className="shop-panel-refusal" role="alert">{t(REFUSALS[refusal])}</p>}
     </li>
 }

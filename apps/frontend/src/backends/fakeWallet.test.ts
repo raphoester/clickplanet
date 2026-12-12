@@ -1,0 +1,145 @@
+import {describe, expect, it, vi} from "vitest"
+import {FAKE_YOU} from "./fakeAccounts.ts"
+import {FakeCosmetics} from "./fakeCosmetics.ts"
+import {FakeFlagsBackend} from "./fakeFlagsBackend.ts"
+import {FakeFlagSubmissions} from "./fakeFlagSubmissions.ts"
+import {FakePresenceBackend} from "./fakePresenceBackend.ts"
+import {FakeShop} from "./fakeShop.ts"
+import {FakeWallet} from "./fakeWallet.ts"
+import {WalletRefused} from "./wallet.ts"
+
+const pack = () => ({operationId: crypto.randomUUID(), quantity: 250, cents: 950, startsNow: true})
+const freeze = () => ({operationId: crypto.randomUUID(), sku: "freeze", cost: 5, startsNow: true})
+const picture = {url: "blob:fake", width: 600, height: 400, stretch: false, focusX: 0.5, focusY: 0.5}
+const origin = "https://game.test"
+
+describe("the development wallet", () => {
+    it("scopes each operation to its buyer and never changes the reviewed terms on replay", async () => {
+        let buyer: string | undefined
+        const grant = vi.fn(() => true)
+        const wallet = new FakeWallet(true, () => buyer, grant)
+        const catalog = await wallet.catalog()
+        expect(catalog?.packs).toHaveLength(5)
+        expect(catalog?.prices).toEqual({
+            "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75, "emotes.rivals": 50,
+            "pack.pl": 125, "pack.pw": 125, "flag.week": 100, "flag.month": 250, "flag.year": 1875, freeze: 5,
+        })
+        await expect(wallet.mine()).rejects.toBeInstanceOf(WalletRefused)
+        buyer = "a"
+        expect(await new FakeWallet(false, () => buyer, grant).catalog()).toBeUndefined()
+        const request = pack()
+        await expect(wallet.create({...request, startsNow: false})).rejects.toBeInstanceOf(WalletRefused)
+        await expect(wallet.create({...request, cents: 949})).rejects.toBeInstanceOf(WalletRefused)
+        await expect(wallet.create({...request, quantity: 15, cents: 60})).rejects.toBeInstanceOf(WalletRefused)
+        const order = await wallet.create(request)
+        expect(await wallet.create(request)).toEqual(order)
+        await expect(wallet.create({...request, quantity: 500, cents: 1800})).rejects.toBeInstanceOf(WalletRefused)
+        await expect(wallet.spend({...freeze(), operationId: request.operationId})).rejects.toBeInstanceOf(WalletRefused)
+        const item = freeze()
+        const [first, second] = await Promise.all([wallet.spend(item), wallet.spend(item)])
+        expect(first.id).toBe(second.id)
+        expect(grant).toHaveBeenCalledOnce()
+        expect((await wallet.mine()).balance).toBe(245)
+        await expect(wallet.spend({...item, sku: "pack.pl", cost: 125})).rejects.toBeInstanceOf(WalletRefused)
+        await expect(wallet.spend({...freeze(), sku: "bonus"})).rejects.toBeInstanceOf(WalletRefused)
+        buyer = "b"
+        await expect(wallet.topUp(order.id)).rejects.toMatchObject({reason: "not-found"})
+        await expect(wallet.receipt(item.operationId)).rejects.toMatchObject({reason: "not-found"})
+        expect(await wallet.mine()).toEqual({balance: 0, activity: []})
+        expect((await wallet.create(request)).id).not.toBe(order.id)
+        buyer = "a"
+        expect((await wallet.mine()).balance).toBe(245)
+    })
+
+    it("settles payments and delivery independently, with cumulative refunds and a negative balance", async () => {
+        const grant = vi.fn(() => true)
+        const wallet = new FakeWallet(true, () => "a", grant)
+        wallet.respondSpend("processing")
+        wallet.respondTopUp("processing")
+        const terms = {...pack(), sku: "freeze", quantity: 15, cents: 60}
+        await expect(wallet.create({...terms, quantity: 20, cents: 80})).rejects.toBeInstanceOf(WalletRefused)
+        const order = await wallet.create(terms)
+        expect(order.balance).toBe(0)
+        wallet.settleTopUp("paid")
+        wallet.settleTopUp("paid")
+        expect((await wallet.topUp(order.id)).balance).toBe(15)
+        expect(grant).not.toHaveBeenCalled()
+        const spend = await wallet.spend(freeze())
+        expect(spend).toMatchObject({state: "processing", balance: 10})
+        await expect(wallet.spend(freeze())).rejects.toBeInstanceOf(WalletRefused)
+        await Promise.all([wallet.settleSpend("delivered"), wallet.settleSpend("delivered")])
+        expect(grant).toHaveBeenCalledOnce()
+        wallet.settleTopUp("reversed", order.id, 21)
+        wallet.settleTopUp("reversed", order.id, 10)
+        expect(await wallet.topUp(order.id)).toMatchObject({
+            quantity: 15, cents: 60, balance: 5, refundedCents: 21, revokedShekels: 5, state: "paid",
+        })
+        expect((await wallet.mine()).activity[1]).toMatchObject({delta: 10, cents: 39, refundedCents: 21, revokedShekels: 5})
+        wallet.settleTopUp("reversed")
+        wallet.settleTopUp("reversed")
+        expect((await wallet.mine()).balance).toBe(-5)
+        await expect(wallet.spend(freeze())).rejects.toBeInstanceOf(WalletRefused)
+    })
+
+    it("grants the actual wearable set to its buyer only and respects the freeze cap", async () => {
+        let buyer = FAKE_YOU
+        const pieces = new FakeCosmetics(() => buyer, origin, {bookId: "s7", number: 7, startsAt: 0, endsAt: 10_000})
+        const progression = new FakePresenceBackend()
+        const wallet = new FakeWallet(true, () => buyer, (id, spend) =>
+            spend.sku === "freeze" ? progression.grantFreezes(1) === 1 : pieces.grant(id, spend.sku))
+        await wallet.create(pack())
+        const pl = {...freeze(), sku: "pack.pl", cost: 125}
+        expect(await wallet.spend(pl)).toMatchObject({state: "delivered", balance: 125})
+        expect((await pieces.getMyCosmetics()).owned.map(item => item.itemId)).toEqual(["frame.pl", "emotes.pl", "effect.pl"])
+        await pieces.equipCosmetic("frame", "frame.pl")
+        expect((await pieces.getMyCosmetics()).worn.frame).toBe("frame.pl")
+        expect(pieces.sources).toEqual([])
+        expect(await wallet.spend({...pl, operationId: crypto.randomUUID()})).toMatchObject({state: "refunded", balance: 125})
+        expect((await wallet.spend(freeze())).state).toBe("delivered")
+        expect(await wallet.spend(freeze())).toMatchObject({state: "refunded", balance: 120})
+        expect((await progression.progress(FAKE_YOU))?.freezesHeld).toBe(2)
+        buyer = "b"
+        expect((await pieces.getMyCosmetics()).owned).toEqual([])
+        expect(pieces.grant(FAKE_YOU, "frame.orbit")).toBe(false)
+    })
+
+    it("grants one-time flag time and refunds only the original buyer once when a paid submission is rejected", async () => {
+        let buyer = "a"
+        const flags = new FakeFlagsBackend(async () => picture)
+        const submissions = new FakeFlagSubmissions(flags, async () => true, async () => picture, 0)
+        const shop = new FakeShop(flags, submissions, async () => true, origin, 0, 0)
+        const changed = vi.fn()
+        const wallet = new FakeWallet(true, () => buyer, (id, spend, onRejected) =>
+            shop.grantTime("month", spend.target!, () => buyer === id, onRejected), changed)
+        const submit = async (name: string) => submissions.submitFlag({
+            uploadId: await submissions.uploadPicture(new Blob(["png"], {type: "image/png"})), name,
+            pin: {latitude: 20, longitude: 30},
+        })
+        const sent = await submit("New City")
+        const purchase = {...freeze(), sku: "flag.month", cost: 250, target: {kind: "submission" as const, id: sent.id}}
+        await wallet.create(pack())
+        expect(await wallet.spend(purchase)).toMatchObject({state: "delivered", balance: 0})
+        expect((await submissions.myFlags()).submissions[0].paid).toBe(true)
+        submissions.reject()
+        submissions.reject()
+        expect(changed).toHaveBeenCalledOnce()
+        expect(await wallet.receipt(purchase.operationId)).toMatchObject({state: "refunded", balance: 250})
+        expect((await wallet.mine()).activity[0]).toMatchObject({state: "refunded", delta: 0, returnedShekels: 250, cents: 0})
+        expect(await wallet.spend(purchase)).toMatchObject({state: "refunded", balance: 250})
+        const again = await submit("Next City")
+        await wallet.spend({...purchase, operationId: crypto.randomUUID(), target: {...purchase.target, id: again.id}})
+        buyer = "b"
+        submissions.reject()
+        expect((await wallet.mine()).balance).toBe(0)
+        expect(changed).toHaveBeenCalledOnce()
+        buyer = "a"
+        expect((await wallet.mine()).balance).toBe(250)
+        flags.end("xb")
+        const now = Date.now()
+        await wallet.spend({...purchase, operationId: crypto.randomUUID(), target: {kind: "flag", flag: "xb"}})
+        expect(flags.holds("xb")).toBe(true)
+        expect((await flags.listFlags()).find(f => f.code === "xb")?.sold?.endsAt).toBeGreaterThanOrEqual(now + 30 * 86_400_000)
+        expect(await shop.myRenewals()).toEqual([])
+        expect(shop.sources).toEqual([])
+    })
+})

@@ -857,6 +857,28 @@
       "ms": "rekrut",
       "zh-Hans": "招募",
       "ja": "招待"
+    },
+    {
+      "en": "Shekels",
+      "means": "the game tokens bought in packs, distinct from earned coins. Use the local singular and plural as needed",
+      "fr": "Shekels",
+      "de": "Shekels",
+      "tr": "Shekel'ler",
+      "pt-BR": "Shekels",
+      "pl": "Shekele",
+      "id": "Shekel",
+      "es": "Shekels",
+      "cs": "Shekely",
+      "ru": "Шекели",
+      "bg": "Шекели",
+      "sv": "Shekels",
+      "hu": "Shekelek",
+      "ar": "الشيكلات",
+      "hi": "शेकेल",
+      "vi": "Shekel",
+      "ms": "Shekel",
+      "zh-Hans": "谢克尔",
+      "ja": "シェケル"
     }
   ]
 }

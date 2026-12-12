@@ -10,12 +10,18 @@ import (
 
 	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/journeys/sales_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler"
 )
 
-type PostgresQuery struct{ db cppg.Conn }
+type PostgresQuery struct {
+	db     cppg.Conn
+	wallet bool
+}
 
-func NewPostgresQuery(db cppg.Conn) PostgresQuery { return PostgresQuery{db: db} }
+func NewPostgresQuery(db cppg.Conn, wallet bool) PostgresQuery {
+	return PostgresQuery{db: db, wallet: wallet}
+}
 
 const maxCharges = 50_000
 
@@ -85,7 +91,35 @@ const report = `
 	ORDER BY currency`
 
 func (q PostgresQuery) Report(ctx context.Context, start time.Time) (*shopv1.GetCommerceReportResponse, error) {
-	rows, err := q.db.On(ctx).QueryContext(ctx, report, start, start.AddDate(0, 1, 0), start.Format(time.DateOnly), maxCharges+1)
+	end := start.AddDate(0, 1, 0)
+	if !q.wallet {
+		return charges(ctx, q.db.On(ctx), start, end)
+	}
+	var answer *shopv1.GetCommerceReportResponse
+	err := q.db.InTx(ctx, func(ctx context.Context) error {
+		db := q.db.On(ctx)
+		if _, err := db.ExecContext(ctx, "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"); err != nil {
+			return fmt.Errorf("start monthly report: %w", err)
+		}
+		var err error
+		answer, err = charges(ctx, db, start, end)
+		if err != nil {
+			return err
+		}
+		answer.TestWallet, err = sales_query.Wallet(ctx, db, start, end, "", "")
+		if err != nil {
+			return fmt.Errorf("read monthly wallet: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read monthly report: %w", err)
+	}
+	return answer, nil
+}
+
+func charges(ctx context.Context, db cppg.Querier, start, end time.Time) (*shopv1.GetCommerceReportResponse, error) {
+	rows, err := db.QueryContext(ctx, report, start, end, start.Format(time.DateOnly), maxCharges+1)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read monthly charges: %w", err)
 	}

@@ -41,8 +41,8 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
     // The account deleteAccount() asked to delete: the next sign-in brings it back, as the server would within 30 days.
     private leaving?: {linked: Provider[], name: string, color: NameColor, language?: KeptLanguage}
 
-    public offerSignIn(): void {
-        this.offered = ["google", "discord", "email"]
+    public offerSignIn(providers: Provider[] = ["google", "discord", "email"]): void {
+        this.offered = providers
     }
 
     public async signInOptions(): Promise<Provider[]> {

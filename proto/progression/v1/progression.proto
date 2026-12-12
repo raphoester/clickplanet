@@ -48,6 +48,10 @@ message Stats {
   uint32 freezes_held = 5;
   // The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
   repeated string frozen_days = 6;
+  // GetProgress reports the current maximum number of streak freezes an account may hold.
+  optional uint32 freeze_limit = 7;
+  // The number of additional freezes that can be stored before the next take.
+  optional uint32 freeze_slots = 8;
 }
 
 message CountryTiles {

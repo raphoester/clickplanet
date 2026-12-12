@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, renderHook, screen} from "@testing-library/react"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {FakeCosmetics} from "../../backends/fakeCosmetics.ts"
+import {FakeWallet} from "../../backends/fakeWallet.ts"
 import type {ShopReport} from "../../backends/journeyBackend.ts"
 import type {CosmeticCollection} from "../../domain/cosmetics.ts"
 import type {AccountState, AccountStore} from "../account/accountStore.ts"
 import type {CoinsBackend} from "../coins/coinsStore.ts"
 import {reportShopTo} from "../shop/journey.ts"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
+import WalletLayer from "../wallet/WalletLayer.tsx"
+import {useWallet, useWalletFeed, type WalletSelection} from "../wallet/walletStore.ts"
 import CollectionShop from "./CollectionShop.tsx"
 import {CHECK_FOR_MS, cosmeticReturnOf, type CosmeticVisit, visitFromCosmetics} from "./cosmeticReturn.ts"
 import {useCosmetics} from "./cosmeticsStore.ts"
@@ -73,7 +76,7 @@ async function setup(id?: string, visit?: CosmeticVisit) {
         await start(visitFromCosmetics(page))
     }
     await start(visit)
-    return {change, reports, fake, checkout, navigate, reload, profile, load}
+    return {account, change, reports, fake, checkout, navigate, reload, profile, load}
 }
 
 beforeEach(() => vi.useFakeTimers())
@@ -81,10 +84,220 @@ afterEach(() => {
     cleanup()
     stop?.()
     useShopPanel.setState(useShopPanel.getInitialState(), true)
+    useWallet.setState(useWallet.getInitialState(), true)
     sessionStorage.clear()
     reportShopTo(undefined)
     vi.restoreAllMocks()
     vi.useRealTimers()
+})
+
+describe("collection purchases with Shekels", () => {
+    const catalog = {referenceUnitCents: 0, packs: [], prices: {
+        "nameplate.solar": 77, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
+        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 130,
+    }}
+    const receipt = {sku: "pack.pw", id: "receipt", operationId: "operation", cost: 130, balance: 20}
+    const noCash = () => {
+        expect(document.querySelector(".collection")?.textContent).not.toMatch(/€|EUR|Return to checkout|Pay /)
+        expect(screen.queryByRole("checkbox")).toBeNull()
+    }
+
+    beforeEach(() => {
+        useWallet.setState({mode: "shekels", linked: true, balance: 150, catalog})
+    })
+
+    it("tops up separately, spends once and equips the selected piece through the fake wallet", async () => {
+        useWallet.setState(useWallet.getInitialState(), true)
+        const {account, fake, checkout, navigate} = await setup("Mira")
+        const wallet = new FakeWallet(true, () => "Mira", (buyer, spend) => fake.grant(buyer, spend.sku))
+        const spend = vi.spyOn(wallet, "spend")
+        renderHook(() => useWalletFeed(wallet, account, navigate))
+        render(<WalletLayer account={account}/>)
+        await settle()
+        act(() => { discover("effect.pw", "profile") })
+        click("Buy Palau set for 125 Shekels")
+        await settle()
+        expect(document.querySelector(".wallet-panel")?.textContent).not.toMatch(/€|EUR/)
+        click("Top up 125 Shekels")
+        fireEvent.click(screen.getByRole("checkbox"))
+        click(/^Pay €/)
+        await settle()
+        expect(useWallet.getState().balance).toBe(125)
+        expect(spend).not.toHaveBeenCalled()
+        expect(store().owned).toEqual([])
+        click("Palau set 125 Shekels")
+        await settle()
+        expect(document.querySelector(".wallet-panel")?.textContent).not.toMatch(/€|EUR/)
+        expect(button("Spend 125 Shekels")).toHaveProperty("disabled", true)
+        fireEvent.click(screen.getByRole("checkbox"))
+        click("Spend 125 Shekels")
+        await settle()
+        expect(spend).toHaveBeenCalledOnce()
+        expect(useWallet.getState().balance).toBe(0)
+        expect(store().owned).toHaveLength(3)
+        act(() => useWallet.getState().close())
+        click("Equip Capture effect")
+        await settle()
+        expect(store().worn.effect).toBe("effect.pw")
+        expect(checkout).not.toHaveBeenCalled()
+        expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it("uses the wallet's current numbers for all four frames, sets and emotes, without a direct fallback", async () => {
+        const {checkout, fake} = await setup("Mira")
+        act(() => { discover("nameplate.solar", "tag") })
+        expect(button("Buy Sunwing for 77 Shekels")).toBeTruthy()
+        for (const [name, cost] of [["Sunwing", 77], ["Polar ice", 75], ["Tidal", 75], ["Orbit", 75]]) {
+            click(`${name} ${cost} Shekels`)
+            expect(button(`Buy ${name} for ${cost} Shekels`)).toBeTruthy()
+            noCash()
+        }
+        click("Emotes")
+        expect(button("Buy Rivals for 50 Shekels")).toBeTruthy()
+        noCash()
+        click("Sets")
+        const buy = button("Buy Poland set for 125 Shekels")
+        click("Capture effect")
+        click("Replay")
+        expect(button("Buy Poland set for 125 Shekels")).toBe(buy)
+        click("Palau")
+        expect(button("Buy Palau set for 130 Shekels")).toBeTruthy()
+        noCash()
+        act(() => useWallet.setState({catalog: {...catalog, prices: {}}}))
+        expect(screen.getByText(/no longer available/)).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /^Buy /})).toBeNull()
+        noCash()
+        await act(async () => store().purchase({...fake.offers[3], startsNow: true}))
+        expect(checkout).not.toHaveBeenCalled()
+    })
+
+    it("restores the guest's exact piece, stages only the whole set, then waits for verified inventory", async () => {
+        const select = vi.fn((selection: WalletSelection) => useWallet.setState({selection, dialog: "spend"}))
+        useWallet.setState({select, linked: false, balance: undefined})
+        const {fake, checkout, change, reload, reports} = await setup()
+        act(() => { discover("effect.pw", "profile") })
+        expect(screen.getByRole("img", {name: "130 Shekels"})).toBeTruthy()
+        noCash()
+        click("Sign in to buy")
+        expect(button("Sign in with Google")).toBeTruthy()
+        await reload()
+        act(() => {
+            useWallet.setState({linked: true, balance: 150})
+            change("Mira")
+        })
+        await settle()
+        expect(screen.getByRole("img", {name: "Moonlit lagoon"})).toBeTruthy()
+        expect(select).not.toHaveBeenCalled()
+        click("Buy Palau set for 130 Shekels")
+        expect(select).toHaveBeenCalledOnce()
+        expect(select.mock.calls[0][0]).toMatchObject({sku: "pack.pw", label: "Palau set"})
+        expect(reports.filter(r => r.event === "intent").map(r => r.product)).toEqual(["pack.pw", "pack.pw"])
+        const mine = vi.spyOn(fake, "getMyCosmetics").mockResolvedValue(empty)
+        act(() => {
+            useWallet.setState({dialog: "result", spend: {...receipt, state: "delivered"}, balance: 20})
+            select.mock.calls[0][0].onDelivered?.()
+            useWallet.setState({dialog: undefined, selection: undefined, spend: undefined})
+        })
+        await settle()
+        expect(mine).toHaveBeenCalledOnce()
+        expect(screen.getByText(/Payment confirmed/)).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /^(Buy|Equip) /})).toBeNull()
+        const pack = fake.offers.find(offer => offer.productId === receipt.sku)!
+        mine.mockResolvedValue({...empty, owned: pack.items})
+        click("Check status")
+        await settle()
+        expect(button("Equip Capture effect")).toBeTruthy()
+        expect(checkout).not.toHaveBeenCalled()
+        expect(select).toHaveBeenCalledOnce()
+    })
+
+    it("protects pending legacy orders and checks them without resuming the payment page", async () => {
+        const {fake, checkout, reload} = await setup("Mira")
+        fake.respond("cancelled")
+        const {url, orderId} = await fake.createCosmeticCheckout({...fake.offers[3], startsNow: true})
+        await reload(new URL(url))
+        expect(button("Check status")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /^Buy /})).toBeNull()
+        noCash()
+        fake.settle("paid", orderId)
+        click("Check status")
+        await settle()
+        expect(button(equipFrame)).toBeTruthy()
+        expect(checkout).toHaveBeenCalledOnce()
+    })
+
+    it("distinguishes an exact top-up from a pending debit and recovers delivery after dismissal", async () => {
+        const check = vi.fn()
+        const item = {...receipt, cents: 0, delta: -130, at: Date.now(), state: "processing" as const}
+        useWallet.setState({check, activity: [{...item, cents: 500, delta: 0}]})
+        const {fake, checkout} = await setup("Mira")
+        act(() => { discover("effect.pw", "profile") })
+        expect(button("Buy Palau set for 130 Shekels")).toBeTruthy()
+        act(() => useWallet.setState({activity: [item]}))
+        expect(screen.queryByRole("button", {name: /^Buy /})).toBeNull()
+        click("Check status")
+        expect(check).toHaveBeenCalledWith(item)
+        const pack = fake.offers.find(offer => offer.productId === receipt.sku)!
+        vi.spyOn(fake, "getMyCosmetics").mockResolvedValue({...empty, owned: pack.items})
+        act(() => useWallet.setState({spend: {...receipt, state: "delivered"}}))
+        await settle()
+        expect(button("Equip Capture effect")).toBeTruthy()
+        expect(checkout).not.toHaveBeenCalled()
+    })
+
+    it("rechecks an uncertain spend without staging a second one or hiding unrelated products", async () => {
+        const retry = vi.fn()
+        const select = vi.fn()
+        useWallet.setState({pendingSku: "pack.pw", retry, select})
+        const {checkout} = await setup("Mira")
+        act(() => { discover("effect.pw", "profile") })
+        expect(screen.queryByRole("button", {name: /^Buy /})).toBeNull()
+        click("Check status")
+        expect(retry).toHaveBeenCalledOnce()
+        click("Poland")
+        expect(button("Buy Poland set for 125 Shekels")).toBeTruthy()
+        click("Palau")
+        expect(button("Check status")).toBeTruthy()
+        act(() => useWallet.setState({pendingSku: undefined, spend: {...receipt, state: "refunded"}}))
+        expect(button("Buy Palau set for 130 Shekels")).toBeTruthy()
+        expect(select).not.toHaveBeenCalled()
+        expect(checkout).not.toHaveBeenCalled()
+    })
+
+    it("retires an open review when a balance read finds delivery from another tab", async () => {
+        const {fake, checkout} = await setup("Mira")
+        act(() => { discover("effect.pw", "profile") })
+        act(() => useWallet.setState({dialog: "spend", selection: {sku: "pack.pw", label: "Palau set"}}))
+        expect(useWallet.getState().dialog).toBe("spend")
+        expect(fake.grant("Mira", "pack.pw")).toBe(true)
+        const item = {...receipt, cents: 0, delta: -130, at: Date.now(), state: "delivered" as const}
+        act(() => useWallet.setState({activity: [item]}))
+        await settle()
+        expect(useWallet.getState().dialog).toBeUndefined()
+        expect(button("Equip Capture effect")).toBeTruthy()
+        expect(checkout).not.toHaveBeenCalled()
+    })
+
+    it("drops stale direct reviews and redirects while store mode is unresolved", async () => {
+        useWallet.setState({mode: "direct"})
+        const {fake, checkout, navigate} = await setup("Mira")
+        act(() => { discover("frame.pl", "profile") })
+        let finish!: () => void
+        checkout.mockImplementationOnce(() => new Promise(resolve => {
+            finish = () => resolve({orderId: "late", url: "https://example.test/late"})
+        }))
+        await pay("€5.00")
+        for (const mode of ["loading", "error", "shekels"] as const) {
+            act(() => useWallet.setState({mode}))
+            noCash()
+            await act(async () => store().purchase({...fake.offers[3], startsNow: true}))
+        }
+        finish()
+        await settle()
+        expect(checkout).toHaveBeenCalledOnce()
+        expect(navigate).not.toHaveBeenCalled()
+        expect(button("Buy Poland set for 125 Shekels")).toBeTruthy()
+    })
 })
 
 describe("the live collection", () => {

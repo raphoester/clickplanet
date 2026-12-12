@@ -1,0 +1,138 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Shekels are account-bound, separate from earned Coins. A top-up never buys an item.
+service WalletService {
+  // Public. An empty, disabled catalog leaves the direct checkout flow in place.
+  rpc GetWalletCatalog(GetWalletCatalogRequest) returns (GetWalletCatalogResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The remaining calls require a linked account.
+  rpc GetMyWallet(GetMyWalletRequest) returns (GetMyWalletResponse);
+  // Return the same order for the same buyer, operation UUID and terms.
+  rpc CreateTopUp(CreateTopUpRequest) returns (WalletTopUp);
+  // Verify a pending payment with the provider. The redirect alone grants nothing.
+  rpc GetMyTopUp(GetMyTopUpRequest) returns (WalletTopUp);
+  // One explicit purchase. A flag duration is paid once, without renewal.
+  rpc SpendShekels(SpendShekelsRequest) returns (WalletSpend);
+  // Read a receipt even if the purchase response was lost.
+  rpc GetMySpend(GetMySpendRequest) returns (WalletSpend);
+}
+
+message GetWalletCatalogRequest {}
+
+message GetWalletCatalogResponse {
+  bool enabled = 1;
+  uint32 reference_unit_cents = 2;
+  repeated ShekelPack packs = 3;
+  repeated ShekelOffer offers = 4;
+}
+
+message ShekelPack {
+  uint32 quantity = 1;
+  // EUR cents.
+  uint32 cents = 2;
+}
+
+message ShekelOffer {
+  string sku = 1;
+  uint32 cost = 2;
+}
+
+message GetMyWalletRequest {}
+
+message GetMyWalletResponse {
+  // A reversal can leave the account in debt.
+  int64 balance = 1;
+  repeated WalletActivity activity = 2;
+}
+
+message WalletActivity {
+  string id = 1;
+  string operation_id = 2;
+  string sku = 3;
+  int64 delta = 4;
+  uint32 cents = 5;
+  WalletState state = 6;
+  google.protobuf.Timestamp at = 7;
+  // The activity delta and cents are net of these cumulative adjustments.
+  uint32 refunded_cents = 8;
+  uint32 revoked_shekels = 9;
+  // A refunded spend has a zero net delta. Keep the actual amount returned to the buyer.
+  uint32 returned_shekels = 10;
+}
+
+enum WalletState {
+  WALLET_STATE_UNSPECIFIED = 0;
+  WALLET_STATE_PENDING = 1;
+  WALLET_STATE_PROCESSING = 2;
+  WALLET_STATE_PAID = 3;
+  WALLET_STATE_EXPIRED = 4;
+  WALLET_STATE_FAILED = 5;
+  WALLET_STATE_REVERSED = 6;
+  WALLET_STATE_DELIVERED = 7;
+  WALLET_STATE_REFUNDED = 8;
+}
+
+message CreateTopUpRequest {
+  uint32 quantity = 1;
+  uint32 expected_cents = 2;
+  // A fresh UUID per buyer decision, reused if the response is lost.
+  string operation_id = 3;
+  // Explicit acceptance of immediate supply.
+  bool starts_now = 4;
+  // Empty for a pack. Otherwise the server verifies the shortfall for this offer.
+  string sku = 5;
+  string source = 6;
+}
+
+message GetMyTopUpRequest {
+  string id = 1;
+}
+
+message WalletTopUp {
+  string id = 1;
+  string operation_id = 2;
+  uint32 quantity = 3;
+  uint32 cents = 4;
+  string sku = 5;
+  WalletState state = 6;
+  // Only for CreateTopUp when the session can be paid.
+  string url = 7;
+  int64 balance = 8;
+  // The original quote stays unchanged after a partial or full reversal.
+  uint32 refunded_cents = 9;
+  uint32 revoked_shekels = 10;
+}
+
+message SpendShekelsRequest {
+  string sku = 1;
+  uint32 expected_shekels = 2;
+  string operation_id = 3;
+  bool starts_now = 4;
+  // Exactly one for flag time, absent for every other purchase.
+  oneof target {
+    string submission_id = 5;
+    string flag = 6;
+  }
+}
+
+message GetMySpendRequest {
+  string operation_id = 1;
+}
+
+message WalletSpend {
+  string id = 1;
+  string operation_id = 2;
+  string sku = 3;
+  uint32 cost = 4;
+  WalletState state = 5;
+  int64 balance = 6;
+  oneof target {
+    string submission_id = 7;
+    string flag = 8;
+  }
+}

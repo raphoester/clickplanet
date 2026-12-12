@@ -14,6 +14,7 @@ import (
 	"github.com/stripe/stripe-go/v87"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1/flagsv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1/progressionv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1/shopv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
@@ -73,6 +74,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/rejected_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/taken_back_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/taken_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet/fulfillment"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet/postgres_wallet"
 )
 
 const moduleName = "shop"
@@ -96,6 +100,7 @@ func NewModule(config Config) cpbootstrap.Module {
 // Stripe's API, in the shop's words.
 type gateway interface {
 	cosmetics.Gateway
+	wallet.Gateway
 	create_checkout_usecase.Pages
 	stop_renewal_usecase.Subscriptions
 	pay_usecase.Intents
@@ -104,7 +109,7 @@ type gateway interface {
 
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	clock := cptime.SystemClock{}
-	catalog, err := config.Stripe.catalog()
+	catalog, err := config.directPlans()
 	if err != nil {
 		return fmt.Errorf("shop.stripe: %w", err)
 	}
@@ -120,12 +125,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		}
 		stripeAPI = stripe_gateway.New(stripe.NewClient(config.Stripe.SecretKey, stripe.WithBackends(
 			stripe.NewBackendsWithConfig(&stripe.BackendConfig{HTTPClient: &http.Client{Timeout: stripeTimeout}}),
-		)), returnURL).WithCosmeticMode(config.Cosmetics.LiveMode)
+		)), returnURL).WithCosmeticMode(config.Cosmetics.LiveMode).WithTestTopUps(config.Stripe.SecretKey)
 	}
 
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
-		return fmt.Errorf("the shop asks the flags module: %w", err)
+		return fmt.Errorf("dial the shop's internal services: %w", err)
 	}
 	flags := flagsv1connect.NewInternalServiceClient(internal, baseURL)
 
@@ -141,6 +146,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := collection.CheckMode(ctx); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("shop.cosmetics: %w", err)
+	}
+	walletStore := postgres_wallet.New(db)
+	needsWallet, err := config.needsWallet(ctx, walletStore)
+	if err != nil {
+		_ = db.Close()
+		return fmt.Errorf("shop.wallet: %w", err)
 	}
 	streams := cpredis.New(config.Redis, props.Metrics)
 	if err := streams.ConnectCtx(ctx); err != nil {
@@ -181,11 +192,33 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe to shop.v1.PaymentRefused: %w", err)
 	}
-	sales := cosmetics.New(clock, decorationCatalog, collection, stripeAPI)
+	checkout := create_checkout_usecase.New(clock, catalog, rpc_payables.New(flags),
+		create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI)
+	sales := cosmetics.New(clock, config.directCosmetics(decorationCatalog), collection, stripeAPI)
 	reports := postgres_journey_store.New(db, clock, props.Logger)
+	subscribers := []cpbootstrap.Runner{rejected, granted, takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger)}
+	var shekels *wallet.Service
+	if needsWallet {
+		checkout.CheckPendingWith(walletStore)
+		delivery := fulfillment.New(checkout, flags, progressionv1connect.NewInternalServiceClient(internal, baseURL))
+		var topUps wallet.Gateway
+		if config.Stripe.on() {
+			topUps = stripeAPI
+		}
+		shekels = wallet.New(clock, decorationCatalog, walletStore, topUps, delivery)
+		restore, err := cpredis.Subscribe(ctx, streams, "shop-restore-shekels", fulfillment.Rejected(shekels))
+		if err != nil {
+			_ = streams.Close()
+			_ = db.Close()
+			return fmt.Errorf("subscribe to rejected flag purchases: %w", err)
+		}
+		subscribers = append(subscribers, restore)
+	}
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
-	runners := []cpbootstrap.Runner{reports, cpredis.CloseAfter(streams, props.Logger, rejected, granted,
-		takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger))}
+	runners := []cpbootstrap.Runner{reports, cpredis.CloseAfter(streams, props.Logger, subscribers...)}
+	if shekels != nil {
+		runners = append(runners, wallet.Recovery{Service: shekels, Logger: props.Logger})
+	}
 	if config.acceptsCosmetics() {
 		runners = append(runners, cosmetics.Recovery{Sales: sales, Logger: props.Logger})
 	}
@@ -194,12 +227,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := mountCosmetics(props, clock, db, decorationCatalog, sales); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.CosmeticService: %w", err)
 	}
+	if err := mountWallet(props, clock, config.Wallet.Enabled, shekels); err != nil {
+		return fmt.Errorf("failed to mount shop.v1.WalletService: %w", err)
+	}
 	if err := mountJourneys(props, clock, config.Sells(), reports); err != nil {
 		return err
 	}
 	plansListed := list_plans_handler.New(catalog, clock)
-	checkout := create_checkout_usecase.New(clock, catalog, rpc_payables.New(flags),
-		create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI)
 	receipts := checkout_query.NewPostgresQuery(db)
 	if config.Stripe.on() {
 		probes := cpratelimit.New("shop-checkout-expiry", cpratelimit.Config{Burst: 1, PerSecond: 1.0 / 15}, clock)
@@ -234,8 +268,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(commerceLimiter)
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return shopv1connect.NewAdminServiceHandler(shopv1controller.AdminService{
-			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db), clock),
-			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock)),
+			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db, needsWallet), clock),
+			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock, needsWallet)),
 			SaveCommerceInputsHandler: save_commerce_inputs_handler.New(save_inputs_usecase.New(postgres_inputs.New(db), clock)),
 		}, append(options, connect.WithReadMaxBytes(16<<10))...)
 	}, shopv1controller.NewOperatorInterceptor(), shopv1controller.NewAdminRateLimitInterceptor(commerceLimiter)); err != nil {
@@ -254,6 +288,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		var receiver log_receive_notice.Executor = planNotices
 		if config.acceptsCosmetics() {
 			receiver = receive_notice_usecase.WithCosmetics{Sales: sales, Plans: planNotices}
+		}
+		if shekels != nil {
+			receiver = receive_notice_usecase.WithWallet{Next: receiver, Wallet: shekels}
 		}
 		receive := log_receive_notice.New(receiver, props.Logger)
 		reader := stripe_gateway.NewReader(config.Stripe.WebhookSecret)
@@ -278,6 +315,7 @@ type Config struct {
 	Redis     cpredis.Config
 	Stripe    StripeConfig
 	Cosmetics CosmeticsConfig
+	Wallet    WalletConfig
 }
 
 // The shop is off with no key or no webhook secret: no plan is on sale and no Stripe event is read.
@@ -389,6 +427,9 @@ func (c Config) Validate() error {
 	if _, err := c.cosmeticCatalog(); err != nil {
 		errs = append(errs, fmt.Errorf("shop.cosmetics: %w", err))
 	}
+	if _, err := c.directPlans(); err != nil {
+		errs = append(errs, fmt.Errorf("shop.stripe: %w", err))
+	}
 	stripeConfig := c.Stripe
 	if (stripeConfig.SecretKey == "") != (stripeConfig.WebhookSecret == "") {
 		errs = append(errs, errors.New("shop.stripe: give both secretKey and webhookSecret, or neither to keep the "+
@@ -407,9 +448,6 @@ func (c Config) Validate() error {
 		(back.Scheme != "https" && back.Hostname() != "localhost") {
 		errs = append(errs, fmt.Errorf("shop.stripe.returnURL is %q, and must be the game's page, such as "+
 			"https://clickplanet.lol/play", stripeConfig.ReturnURL))
-	}
-	if _, err := stripeConfig.catalog(); err != nil {
-		errs = append(errs, fmt.Errorf("shop.stripe: %w", err))
 	}
 	return errors.Join(errs...)
 }

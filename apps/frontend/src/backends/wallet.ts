@@ -1,0 +1,24 @@
+import type {CheckoutTarget} from "../domain/shop.ts"
+import type {Pack, TopUp, WalletBalance, WalletCatalog, WalletSpend} from "../domain/wallet.ts"
+
+type Decision = {operationId: string, startsNow: boolean}
+export type BuyPack = Decision & Pack & {sku?: string, source?: string}
+export type BuyGood = Decision & {sku: string, cost: number, target?: CheckoutTarget}
+
+export interface Wallet {
+    readonly demo?: boolean
+    // A disabled or absent service leaves direct checkout in place. A failed read does not.
+    catalog(): Promise<WalletCatalog | undefined>
+    mine(signal?: AbortSignal): Promise<WalletBalance>
+    create(request: BuyPack, signal?: AbortSignal): Promise<TopUp>
+    topUp(id: string, signal?: AbortSignal): Promise<TopUp>
+    spend(request: BuyGood, signal?: AbortSignal): Promise<WalletSpend>
+    receipt(operationId: string, signal?: AbortSignal): Promise<WalletSpend>
+}
+
+// All other errors are ambiguous. A missing response does not imply a failed charge.
+export class WalletRefused extends Error {
+    constructor(public readonly reason: "unavailable" | "not-found" = "unavailable", options?: ErrorOptions) {
+        super(reason, options)
+    }
+}

@@ -2,7 +2,7 @@ import {useCallback, useState} from "react"
 import {ShopAdmin} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
-import {ShopFunnel} from "../shop/ShopFunnel.tsx"
+import {ShopFunnel, WalletReport} from "../shop/ShopFunnel.tsx"
 import {useCall} from "../useCall.ts"
 import {breakEven, decimal, digitsOf, lastMonth, total, validCurrency} from "./figures.ts"
 import {InputsEditor} from "./InputsEditor.tsx"
@@ -97,6 +97,7 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
                         inferred from earlier invoices for the same order. Other subscription invoices stay unclassified.</p>
                 </details>
             </section>
+            <WalletReport wallet={report.testWallet} period={month}/>
             {(extra ? [...rows, new CommerceCurrency({currency: editing})] : rows).map(row => {
                 const code = row.currency
                 return (

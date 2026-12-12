@@ -2,7 +2,7 @@
 import {Timestamp} from "@bufbuild/protobuf"
 import {cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {GetJourneyFunnelResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {GetJourneyFunnelResponse, TestWalletReport} from "../gen/grpc/shop/v1/admin_pb.ts"
 import {ShopFunnel} from "./ShopFunnel.tsx"
 
 afterEach(cleanup)
@@ -54,7 +54,7 @@ describe("ShopFunnel", () => {
         for (const [name, id] of [
             ["Sunwing frame", "nameplate.solar"], ["Polar ice frame", "nameplate.aurora"],
             ["Tidal frame", "nameplate.tidal"], ["Orbit frame", "frame.orbit"],
-            ["Poland set", "pack.pl"], ["Palau set", "pack.pw"],
+            ["Poland set", "pack.pl"], ["Palau set", "pack.pw"], ["Shekel top-ups", "shekels"], ["Streak freeze", "freeze"],
         ]) {
             expect(screen.getByRole<HTMLOptionElement>("option", {name}).value).toBe(id)
         }
@@ -62,6 +62,40 @@ describe("ShopFunnel", () => {
         fireEvent.click(screen.getByRole("button", {name: "Apply filters"}))
         await screen.findByText(/product = pack.pw/)
         expect(getJourneyFunnel).toHaveBeenLastCalledWith(expect.objectContaining({product: "pack.pw"}), expect.anything())
+    })
+
+    it("keeps test funding and game purchases separate from direct receipts and active-account metrics", async () => {
+        const data = report.clone()
+        data.testWallet = new TestWalletReport({
+            funding: {checkouts: 5, topUps: 3, funders: 2, grossEurCents: 1201n, reversedEurCents: 20n,
+                creditedShekels: 300n, revokedShekels: 5n},
+            products: [{product: "freeze", buyers: 1, delivered: 2, processing: 1, refunded: 1, spentShekels: 10n, returnedShekels: 5n}],
+        })
+        render(<ShopFunnel client={{getJourneyFunnel: async () => data}}/>)
+        const panel = within(await screen.findByRole("region", {name: "Recent · Test wallet"}))
+        expect(panel.getByText(/Sandbox only/)).toBeTruthy()
+        expect(panel.getByText("Test charges").nextSibling?.textContent).toBe("€12.01")
+        expect(panel.getByText("Reversed").nextSibling?.textContent).toBe("€0.20")
+        expect(panel.getByText("Shekels credited").nextSibling?.textContent).toBe("300")
+        const freeze = within(panel.getByText("Streak freeze").parentElement!)
+        expect(freeze.getByText("Shekels spent").nextSibling?.textContent).toBe("10")
+        expect(freeze.getByText("Shekels returned").nextSibling?.textContent).toBe("5")
+        expect(freeze.queryByText(/€/)).toBeNull()
+        expect(screen.getByText("Payments").nextSibling?.textContent).toBe("6")
+        expect(screen.getByText("Gross per active").nextSibling?.textContent).toBe("€0.80")
+    })
+
+    it("distinguishes no matching purchases from a filter the wallet cannot support", async () => {
+        render(<ShopFunnel client={{getJourneyFunnel: async () => new GetJourneyFunnelResponse({testWallet: {}})}}/>)
+        await screen.findByText("All segments")
+        fireEvent.change(screen.getByLabelText("Product"), {target: {value: "freeze"}})
+        fireEvent.click(screen.getByRole("button", {name: "Apply filters"}))
+        await screen.findByText(/No matching purchases/)
+        fireEvent.change(screen.getByLabelText("Source"), {target: {value: "mail"}})
+        fireEvent.click(screen.getByRole("button", {name: "Apply filters"}))
+        await screen.findByText(/Clear the source filter/)
+        expect(screen.queryByText(/No matching purchases/)).toBeNull()
+        expect(screen.queryByText("Direct payments")).toBeNull()
     })
 
     it("applies the selected season and omits unavailable sales", async () => {

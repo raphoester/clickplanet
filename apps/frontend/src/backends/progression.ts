@@ -91,6 +91,8 @@ export type Progress = {
     // The streak freezes held as of today, and the days a freeze kept on the streak, as YYYY-MM-DD in order: the days
     // missed since its last day too.
     freezesHeld: number
+    freezeLimit?: number
+    freezeSlots?: number
     frozenDays: string[]
     // The UTC day of the last tile taken, as YYYY-MM-DD: unset when none was.
     lastPlayedDay?: string
@@ -105,7 +107,7 @@ export const NO_PROGRESS: Progress = {
 
 export interface ProgressReader {
     // Undefined for an account the other players do not see: a guest, one asked deleted, one never named.
-    progress(accountId: string): Promise<Progress | undefined>
+    progress(accountId: string, fresh?: boolean): Promise<Progress | undefined>
 }
 
 // The tiles the page's own account took, a guest's too: what the page tells a newcomer from. None while it has no

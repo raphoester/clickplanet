@@ -70,6 +70,7 @@ type UseCase struct {
 	stores   Stores
 	pages    Pages
 	choices  choices
+	pending  PendingSpends
 }
 
 var (
@@ -147,9 +148,12 @@ func (u *UseCase) reserve(ctx context.Context, candidate checkouts.Attempt, prev
 		}
 		return checkouts.Attempt{}, fmt.Errorf("the flags module refused the order: %w", err)
 	}
-	// A credit might just have opened this flag under its submission id.
-	if u.choices.crediting(order.Buyer, same) {
+	// A credit or a wallet spend might have opened this flag under its submission id.
+	if u.choices.heldExclusively(order.Buyer, same) {
 		return checkouts.Attempt{}, ErrChoosing
+	}
+	if err := u.checkPending(ctx, order.Buyer, same); err != nil {
+		return checkouts.Attempt{}, err
 	}
 	var attempt checkouts.Attempt
 	err = u.stores.DB.InTx(ctx, func(ctx context.Context) error {
@@ -164,17 +168,11 @@ func (u *UseCase) reserve(ctx context.Context, candidate checkouts.Attempt, prev
 		if kept.Processing {
 			return &InProgress{ID: id}
 		}
-		for _, target := range same {
-			subs, err := u.stores.Renewals.OfTarget(ctx, target)
-			if err != nil {
-				return fmt.Errorf("read renewal: %w", err)
+		if err := u.checkRenewals(ctx, same); err != nil {
+			if previous != "" && errors.Is(err, renewals.ErrRenewing) {
+				return &InProgress{ID: previous}
 			}
-			if err := renewals.NoneRenewing(subs); err != nil {
-				if previous != "" {
-					return &InProgress{ID: previous}
-				}
-				return err //nolint:wrapcheck // the renewals name it.
-			}
+			return err
 		}
 		if id != "" {
 			attempt = kept
@@ -190,6 +188,19 @@ func (u *UseCase) reserve(ctx context.Context, candidate checkouts.Attempt, prev
 		return checkouts.Attempt{}, fmt.Errorf("check outstanding orders: %w", err)
 	}
 	return attempt, nil
+}
+
+func (u *UseCase) checkRenewals(ctx context.Context, same []orders.Target) error {
+	for _, target := range same {
+		subs, err := u.stores.Renewals.OfTarget(ctx, target)
+		if err != nil {
+			return fmt.Errorf("read renewal: %w", err)
+		}
+		if err := renewals.NoneRenewing(subs); err != nil {
+			return err //nolint:wrapcheck // the renewals name it.
+		}
+	}
+	return nil
 }
 
 func (u *UseCase) open(ctx context.Context, a checkouts.Attempt, offer plans.Offer) (Result, error) {
