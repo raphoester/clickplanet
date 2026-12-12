@@ -23,7 +23,7 @@ import type {PinnedPlace} from "../flags/flagFormStore.ts";
 import {pinAt, pointOfPin} from "../../domain/flagSubmissions.ts";
 import type {Pin} from "../../domain/flags.ts";
 import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts";
-import {groundAround} from "../../domain/flagShot.ts";
+import {groundAround, seaZoom} from "../../domain/flagShot.ts";
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts";
 import {BoardScale, scaleOf} from "@clickplanet/globe/domain/boardScale.ts";
 import {Capitals, loadCapitals, withSeats} from "@clickplanet/globe/capitals.ts";
@@ -342,7 +342,7 @@ export type Globe = {
 }
 
 // The frame, and the capital's pixel in it.
-export type FlagShot = {frame: CapturedFrame, at: {x: number, y: number}}
+export type FlagShot = {frame: CapturedFrame, at: {x: number, y: number}, atSea?: boolean}
 
 type CaptureRequest = {
     resolve: (frame: CapturedFrame) => void
@@ -2250,7 +2250,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // meanwhile: the badges of the players' shields there covered the new flag (the owner, 2026-11-26, at Bavaria). The
     // capital wears the game's crown and no other mark, nor does any tile of its ground: a crown drawn on the card at the
     // pin floated between the tiles (the owner, 2026-11-27, at Sardinia), and the rings of the flag played showed on it.
-    type Preview = {code: string, direction: GlobePoint, resolve: (shot: FlagShot) => void, reject: (reason: Error) => void, ground?: number[], marks?: number[]}
+    type Preview = {code: string, direction: GlobePoint, resolve: (shot: FlagShot) => void, reject: (reason: Error) => void, ground?: number[], marks?: number[], atSea?: boolean}
     const previewCodes = new Map<string, string>()
     let preview: Preview | undefined
 
@@ -2265,9 +2265,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         repaint(ground)
     }
 
-    const flyToPreview = (direction: GlobePoint) => {
+    const flyToPreview = (direction: GlobePoint, atSea = false) => {
         const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
-        fly({direction, zoom: Math.min(most, maxZoom)})
+        fly({direction, zoom: atSea ? seaZoom(renderer.domElement) : Math.min(most, maxZoom)})
     }
 
     // Once the flight ended and the picture is in the atlas: the capital is the tile under the pin.
@@ -2276,7 +2276,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (!job || job.ground || flight || moving || !shownPictures.has(job.code)) return
         const facing = camera.position.clone().normalize().dot(new THREE.Vector3(job.direction.x, job.direction.y, job.direction.z))
         if (facing < 0.99) {
-            flyToPreview(job.direction)
+            flyToPreview(job.direction, job.atSea)
             return
         }
         const {width, height} = renderer.domElement
@@ -2285,7 +2285,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             return {x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height}
         }
         const pinned = pixelOf(new THREE.Vector3(job.direction.x, job.direction.y, job.direction.z))
-        const capital = picker.pick(camera, pinned.x, pinned.y)
+        const capital = job.atSea ? undefined : picker.pick(camera, pinned.x, pinned.y)
+        if (capital === undefined && !job.atSea) {
+            // Pull back once, keeping the actual pin. A distant pick could mistake a nearby coast for the capital.
+            job.atSea = true
+            flyToPreview(job.direction, true)
+            return
+        }
         // The shot is centred on the capital's tile, or on the pin at sea.
         const at = capital === undefined ? pinned : pixelOf(pointAt(capital))
         job.ground = capital === undefined ? [] : groundAround(capital, PREVIEW_RINGS, (tile) => neighbourhood().of(tile))
@@ -2298,7 +2304,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         captureRequests.push({
             resolve: (frame) => {
                 if (preview === job) endPreview()
-                job.resolve({frame, at})
+                job.resolve({frame, at, atSea: job.atSea})
             },
             reject: (reason) => {
                 if (preview === job) endPreview()

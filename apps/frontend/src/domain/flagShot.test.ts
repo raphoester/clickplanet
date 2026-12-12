@@ -1,5 +1,13 @@
 import {describe, expect, it} from "vitest"
-import {cropAround, groundAround} from "./flagShot.ts"
+import {cropAround, groundAround, seaZoom} from "./flagShot.ts"
+
+describe("seaZoom", () => {
+    it("keeps the globe in frame in both orientations at the camera's permitted zoom", () => {
+        expect(seaZoom({width: 1280, height: 720})).toBeCloseTo(0.94)
+        expect(seaZoom({width: 320, height: 568}) * 568).toBeCloseTo(0.94 * 320)
+        expect(seaZoom({width: 390, height: 844})).toBe(0.5)
+    })
+})
 
 // A line of tiles, each touching the one before and the one after.
 const line = (tile: number) => [tile - 1, tile + 1].filter((t) => t >= 1 && t <= 20)

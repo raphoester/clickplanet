@@ -1,3 +1,11 @@
+import {MIN_ZOOM} from "@clickplanet/globe/zoom.ts"
+
+// At sea there's no tile to paint. Frame the globe around the original pin, with a little room at the limb.
+// For this camera the globe's diameter in pixels is the frame height times its zoom.
+export function seaZoom({width, height}: {width: number, height: number}): number {
+    return Math.max(MIN_ZOOM, 0.94 * Math.min(width, height) / height)
+}
+
 // The capital and the tiles around it, ring by ring: the ground a new flag is shown on before it is in the game.
 export function groundAround(capital: number, rings: number, neighboursOf: (tile: number) => readonly number[]): number[] {
     const ground = [capital]

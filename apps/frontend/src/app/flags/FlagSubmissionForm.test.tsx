@@ -149,6 +149,19 @@ describe("FlagSubmissionForm", () => {
         expect(shot.style.width).toBe("560px")
     })
 
+    it("keeps the actual picture beside a globe framed on a pin at sea", async () => {
+        const file = png()
+        const shooter = vi.fn(async () => ({url: "blob:sea", width: 320, height: 320, atSea: true}))
+        const pin = {latitude: -1.22, longitude: 156.49}
+        useFlagForm.getState().compose({name: "Pacific", file, pinned: {pin}})
+        render(<FlagSubmissionForm submitter={bucket().submitter} shooter={shooter}/>)
+        await vi.waitFor(() => expect(document.querySelector(".flag-card-map--sea")).toBeTruthy())
+        expect(document.querySelector(".flag-card-shot")?.getAttribute("src")).toBe("blob:sea")
+        expect(document.querySelector(".flag-card-picture")?.getAttribute("src")).toBe("blob:preview")
+        expect(shooter).toHaveBeenCalledWith(pin, file)
+        expect(useFlagForm.getState().draft.pinned?.pin).toEqual(pin)
+    })
+
     it("shoots no map before the capital is put", () => {
         const shooter = vi.fn(NEVER_SHOT)
         useFlagForm.getState().compose({name: "Bavaria", file: png()})

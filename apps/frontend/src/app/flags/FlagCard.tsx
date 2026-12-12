@@ -23,10 +23,10 @@ export default function FlagCard({name, shot, picture, capital, chip}: FlagCardP
     const entry = useFlagForm((form) => form.entry)
     const preview = useShopDisplay<HTMLImageElement>("preview", {entry, product: "flag"}, making && !!shot)
     return <div className="panel-box flag-card">
-        {(shot || picture) && <span className="flag-card-map" aria-hidden="true">
-            {shot
-                ? <img ref={preview} className="flag-card-shot" src={shot.url} alt="" style={{width: shot.width, height: shot.height}}/>
-                : <img className="flag-card-picture" src={picture} alt=""/>}
+        {(shot || picture) && <span className={shot?.atSea ? "flag-card-map flag-card-map--sea" : "flag-card-map"} aria-hidden="true">
+            {shot && <img ref={preview} className="flag-card-shot" src={shot.url} alt=""
+                          style={shot.atSea ? undefined : {width: shot.width, height: shot.height}}/>}
+            {(!shot || shot.atSea) && picture && <img className="flag-card-picture" src={picture} alt=""/>}
         </span>}
         <span className="flag-card-text">
             <span className={name ? "flag-card-name" : "flag-card-name flag-card-name--empty"}>

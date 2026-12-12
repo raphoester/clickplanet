@@ -1,4 +1,5 @@
 import {useLayoutEffect, useRef, useState} from "react"
+import {createPortal} from "react-dom"
 import {CheckoutInProgressError, PayFailure, Shop, ShopRefusal, ShopRefusedError} from "../../backends/shop.ts"
 import {CheckoutTarget, pickedOf, Plan, PlanPrice, salePriceOf} from "../../domain/shop.ts"
 import {sameTarget} from "../../domain/shopReturn.ts"
@@ -20,6 +21,8 @@ import "./Shop.css"
 
 export type PlanOfferProps = {
     shop: Shop
+    // On compact screens the flag review keeps this one action row in its footer.
+    actionsIn?: HTMLElement | null
     // None: no plan and no pay button.
     plans: readonly PlanPrice[]
     target: CheckoutTarget
@@ -60,7 +63,7 @@ export default function PlanOffer(props: PlanOfferProps) {
     </>
 }
 
-function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resume}:
+function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resume, actionsIn}:
     PlanOfferProps & {resume?: {id: string, plan: Plan}}) {
     const chosen = useShop((store) => store.chosen)
     const choose = useShop((store) => store.choose)
@@ -139,6 +142,20 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
         }
     }
 
+    const actions = <div className="shop-actions">
+        {onBack && <button type="button" className="button button-secondary" disabled={paying} onClick={onBack}>
+            {t("common.back")}
+        </button>}
+        <button type="button"
+                className="button button-action shop-pay"
+                disabled={!agreed || !!opening || applying}
+                onClick={() => void pay()}>
+            {paying ? t("common.loading")
+                : resume ? t(resume.plan === picked.plan ? "shop.resumeCheckout" : "shop.replaceCheckout")
+                    : rich("shop.payPrice", {price: <Money price={sale ? salePriceOf(picked, sale) : picked}/>})}
+        </button>
+    </div>
+
     return <div ref={detail} className="shop-offer" aria-busy={paying}>
         {sale && <SaleClock sale={sale}/>}
         <PlanCards plans={plans}
@@ -151,19 +168,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
                        setFailure(undefined)
                    }}/>
         <Consent starts={starts} agreed={agreed} disabled={paying || applying} onAgree={setAgreed}/>
-        <div className="shop-actions">
-            {onBack && <button type="button" className="button button-secondary" disabled={paying} onClick={onBack}>
-                {t("common.back")}
-            </button>}
-            <button type="button"
-                    className="button button-action shop-pay"
-                    disabled={!agreed || !!opening || applying}
-                    onClick={() => void pay()}>
-                {paying ? t("common.loading")
-                    : resume ? t(resume.plan === picked.plan ? "shop.resumeCheckout" : "shop.replaceCheckout")
-                        : rich("shop.payPrice", {price: <Money price={sale ? salePriceOf(picked, sale) : picked}/>})}
-            </button>
-        </div>
+        {actionsIn ? createPortal(actions, actionsIn) : actions}
         {failure && <p className="support-notice" role="alert">{t(FAILURES[failure])}</p>}
         <FinePrint renews={picked.renews}/>
     </div>

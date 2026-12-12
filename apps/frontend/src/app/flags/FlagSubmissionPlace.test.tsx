@@ -12,6 +12,7 @@ import {FlagCatalog} from "../../domain/flags.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
+import {COMPACT} from "../compact.ts"
 import {AccountStore} from "../account/accountStore.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 import {useFlags} from "./flagsStore.ts"
@@ -95,6 +96,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
     useFlagForm.setState(useFlagForm.getInitialState(), true)
     useFlagSubmissions.getState().serve(undefined)
     useFlagSubmissions.setState({who: "nobody"})
@@ -300,6 +302,25 @@ describe("the paywall", () => {
         expect(screen.getByText(/Buying a flag never adds a move/)).toBeTruthy()
         act(() => read([submission({paid: true})]))
         expect(screen.queryByText(/Buying a flag never adds a move/)).toBeNull()
+    })
+
+    it("keeps one price and Pay action in the compact footer while terms and consent scroll", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({matches: query === COMPACT}))
+        const sells = shop()
+        useShop.getState().choose("week")
+        await paywall(submission(), sells)
+        const pay = screen.getByRole("button", {name: "Pay €4"}) as HTMLButtonElement
+        const consent = screen.getByRole("checkbox")
+        expect(pay.closest(".modal-footer")).toBeTruthy()
+        expect(consent.closest(".modal-body")).toBeTruthy()
+        expect(pay.disabled).toBe(true)
+        fireEvent.click(screen.getByRole("radio", {name: /1 month/}))
+        expect(screen.getByRole("button", {name: "Pay €10"})).toBe(pay)
+        expect(pay.disabled).toBe(true)
+        fireEvent.click(consent)
+        expect(pay.disabled).toBe(false)
+        fireEvent.click(pay)
+        expect(sells.checkout).toHaveBeenCalledOnce()
     })
 
     it("shows the flag made, the plans once, and pays before the verdict", async () => {

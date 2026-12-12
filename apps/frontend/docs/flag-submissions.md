@@ -69,7 +69,8 @@ card.
 - **That frame shows no shield and no other mark** (rings, another capital's crown, a mine, a trap), but the game's own
   capital crown. Shields' badges covered the new flag, and a crown drawn by the card floated between the tiles.
 - **It is paint only, a ghost**: no count, version or read sees it, and the tiles go back at once.
-- **The shot is cropped so a tile on the card is a tile's size in the game**, on every screen.
+- **Land previews** keep each tile at its playing size. A pin at sea has no tile to paint. For that pin the camera
+  pulls back once to frame the globe and the card shows the chosen flag alongside it. The original pin stays put.
 - **One shot per picture and capital for the visit.**
 
 ## Aiming the capital
@@ -80,6 +81,9 @@ card.
 
 ## Step 2: the paywall
 
+- On a compact screen the card places the picture beside the flag details. The single set of payment actions lives
+  in the dialog footer. Scroll the body to compare terms and give consent. A pending check can remove the Pay action
+  entirely. The [storefront](storefront.md) and review share the current territory move disclosure.
 - **Pay never waits for the verdict.** While the flag waits, the page reads `ListMySubmissions` every 3 seconds for 2
   minutes at most, and a newer read of the flag wins over the one sent.
 - **A flag whose name another flag took shows no plan and no Pay**, and offers "Send it under another name" (the server's
