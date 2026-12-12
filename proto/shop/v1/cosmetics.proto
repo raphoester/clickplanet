@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Permanent decorations only. Turning off sales leaves ownership and past orders intact.
+service CosmeticService {
+  // Offers available by the server's clock, empty while sales are off.
+  rpc ListCosmetics(ListCosmeticsRequest) returns (ListCosmeticsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The signed-in caller's collection and outstanding orders.
+  rpc GetMyCosmetics(GetMyCosmeticsRequest) returns (GetMyCosmeticsResponse);
+  // Public appearance only, at most 100 accounts. Accounts wearing nothing are omitted.
+  rpc GetWornCosmetics(GetWornCosmeticsRequest) returns (GetWornCosmeticsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Set or clear one slot of the signed-in caller.
+  rpc EquipCosmetic(EquipCosmeticRequest) returns (EquipCosmeticResponse);
+  // Resumes an outstanding order for this product. AlreadyExists if any item is owned,
+  // FailedPrecondition if another order reserves an item or the offer is unavailable.
+  rpc CreateCosmeticCheckout(CreateCosmeticCheckoutRequest) returns (CreateCosmeticCheckoutResponse);
+  // NotFound for unknown orders and orders belonging to anyone else.
+  rpc GetMyCosmeticOrder(GetMyCosmeticOrderRequest) returns (GetMyCosmeticOrderResponse);
+}
+
+enum CosmeticSlot {
+  COSMETIC_SLOT_UNSPECIFIED = 0;
+  COSMETIC_SLOT_NAMEPLATE = 1;
+  COSMETIC_SLOT_FRAME = 2;
+  COSMETIC_SLOT_EMOTE_PACK = 3;
+  COSMETIC_SLOT_BADGE = 4;
+}
+
+message CosmeticItem {
+  string item_id = 1;
+  CosmeticSlot slot = 2;
+}
+
+message CosmeticOffer {
+  string product_id = 1;
+  repeated CosmeticItem items = 2;
+  // Smallest currency unit, taxes included.
+  uint32 amount = 3;
+  // Lowercase ISO 4217.
+  string currency = 4;
+  // Optional display metadata. Neither limits use of an owned item.
+  string country = 5;
+  string season = 6;
+  google.protobuf.Timestamp starts_at = 7;
+  // End of sale, excluded.
+  google.protobuf.Timestamp ends_at = 8;
+}
+
+message ListCosmeticsRequest {}
+
+message ListCosmeticsResponse {
+  repeated CosmeticOffer offers = 1;
+}
+
+message GetMyCosmeticsRequest {}
+
+message GetMyCosmeticsResponse {
+  repeated CosmeticItem owned = 1;
+  repeated CosmeticItem worn = 2;
+  repeated CosmeticOrder pending_orders = 3;
+}
+
+message GetWornCosmeticsRequest {
+  repeated string account_ids = 1;
+}
+
+message WornCosmetics {
+  string account_id = 1;
+  repeated CosmeticItem items = 2;
+}
+
+message GetWornCosmeticsResponse {
+  repeated WornCosmetics worn = 1;
+}
+
+message EquipCosmeticRequest {
+  CosmeticSlot slot = 1;
+  // Empty to unequip. Otherwise the caller must own this item for this slot.
+  string item_id = 2;
+}
+
+message EquipCosmeticResponse {}
+
+message CreateCosmeticCheckoutRequest {
+  string product_id = 1;
+  // Explicit consent to immediate supply as for CreateCheckout.
+  bool starts_now = 2;
+  // Same optional attribution tag as CreateCheckout.
+  string source = 3;
+}
+
+message CreateCosmeticCheckoutResponse {
+  string order_id = 1;
+  // Empty when a payment is already being confirmed. Read the order for its state.
+  string url = 2;
+}
+
+enum CosmeticOrderState {
+  COSMETIC_ORDER_STATE_UNSPECIFIED = 0;
+  COSMETIC_ORDER_STATE_PENDING = 1;
+  // Checkout completed, awaiting payment confirmation.
+  COSMETIC_ORDER_STATE_PROCESSING = 2;
+  // All items granted.
+  COSMETIC_ORDER_STATE_PAID = 3;
+  COSMETIC_ORDER_STATE_FAILED = 4;
+  COSMETIC_ORDER_STATE_EXPIRED = 5;
+  // Full refund or lost dispute.
+  COSMETIC_ORDER_STATE_REVERSED = 6;
+}
+
+message CosmeticOrder {
+  string order_id = 1;
+  CosmeticOrderState state = 2;
+  // Snapshot at checkout, independent of today's offers.
+  CosmeticOffer offer = 3;
+}
+
+message GetMyCosmeticOrderRequest {
+  string order_id = 1;
+}
+
+message GetMyCosmeticOrderResponse {
+  CosmeticOrder order = 1;
+}
