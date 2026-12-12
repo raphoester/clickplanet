@@ -3,14 +3,13 @@ import {readFileSync} from "node:fs"
 import {URL} from "node:url"
 import {cleanup, render, screen} from "@testing-library/react"
 import {afterEach, describe, expect, it} from "vitest"
-import {EmoteArt, NameplateArt, ProfileArt, SupporterPin} from "./index.ts"
+import {EmoteArt, NameplateArt, SupporterPin} from "./index.ts"
 
 const styles = ["Enamel.css", "NameplateArt.css"]
     .map(file => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n")
 
 const motifs = ["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.pl", "frame.orbit", "frame.demo"]
 const designs = [...motifs, "nameplate.pl", "frame.season-2"]
-const legacyFrames = ["frame.orbit", "frame.pl", "frame.season-2", "frame.demo"]
 const reactions = [0, 1, 2, 3] as const
 const name = "أميرةالعالمالواسعالواسع"
 const identity = <>
@@ -106,13 +105,6 @@ describe("cosmetic art", () => {
         expect(container.querySelector("text, title, foreignObject, button, [tabindex]")).toBeNull()
     })
 
-    it.each(legacyFrames)("still wraps a live identity for older ProfileArt callers using %s", design => {
-        const {container} = render(<ProfileArt design={design}>{identity}</ProfileArt>)
-        expect(screen.getByText(name).closest("[aria-hidden]")).toBeNull()
-        expect(screen.getAllByRole("img")).toHaveLength(2)
-        expect(container.querySelectorAll('.cosmetic-frame[aria-hidden="true"] > svg[focusable="false"]')).toHaveLength(2)
-    })
-
     it.each(["tag", "showcase"] as const)("keeps the original Polish artwork under both ids at %s size", size => {
         const {container, rerender} = render(<NameplateArt design="frame.pl" size={size}>{identity}</NameplateArt>)
         expect(container.querySelector(".cosmetic-pl svg path")).not.toBeNull()
@@ -146,13 +138,12 @@ describe("cosmetic art", () => {
         const {container} = render(<>
             <NameplateArt design={design} size="showcase">Mira</NameplateArt>
             <NameplateArt design={design} size="tag">Mira</NameplateArt>
-            <ProfileArt design={design}>Mira</ProfileArt>
             <SupporterPin season={season}/>
         </>)
         const pin = container.querySelector("svg.cosmetic-pin")!
         expect(pin.getAttribute("aria-hidden")).toBe("true")
         expect(pin.textContent).toBe("")
-        for (const part of ["pin", "frame", "illustration", "trim"]) {
+        for (const part of ["pin", "illustration", "trim"]) {
             expect(container.querySelector(`.cosmetic-${part}.cosmetic-${finish} path`)).not.toBeNull()
         }
     })
@@ -173,18 +164,16 @@ describe("cosmetic art", () => {
         const {container} = render(<>
             <NameplateArt design={design} size="showcase">Ana</NameplateArt>
             <NameplateArt design={design} size="tag">Bo</NameplateArt>
-            <ProfileArt design={design}>Mira</ProfileArt>
             <SupporterPin season={design}/>
             <EmoteArt design={design} reaction={0}/>
             <EmoteArt design="emotes.pl" reaction={4 as 0}/>
         </>)
-        expect(container.innerHTML).toBe("AnaBoMira")
+        expect(container.innerHTML).toBe("AnaBo")
     })
 
     it("resolves every paint and mirrored shape within its own copy, even across React roots", () => {
         const copies = <>
             {designs.map(design => <NameplateArt key={design} design={design} size="showcase">Ana</NameplateArt>)}
-            {legacyFrames.map(design => <ProfileArt key={design} design={design}>Bo</ProfileArt>)}
             <SupporterPin season="season-2"/>
             <EmoteArt design="emotes.pl" reaction={1}/>
         </>

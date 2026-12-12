@@ -10,7 +10,6 @@ import pills from "@clickplanet/globe/clickPlates.css?raw"
 import tags from "../../tags/PlayerTag.css?raw"
 import enamel from "./Enamel.css?raw"
 import plates from "./NameplateArt.css?raw"
-import frames from "./ProfileArt.css?raw"
 import fixture from "./fixture.css?raw"
 
 const designs = [
@@ -83,7 +82,7 @@ export function Fixture() {
                 {renderArt({itemId: "nameplate.aurora", size: "showcase", player: {displayName: "أميرةالعالمالواسعالواسع", flag: <Flag/>}})}
             </figure>
             <figure>
-                {renderArt({itemId: "nameplate.pl", size: "showcase", player: {displayName: "AleksandraZnadBałtyku", flag: <Flag/>}})}
+                {renderArt({itemId: "frame.pl", size: "showcase", player: {displayName: "AleksandraZnadBałtyku", flag: <Flag/>}})}
             </figure>
             <figure dir="rtl">
                 <NameplateArt design="frame.orbit" size="showcase"><Flag/><bdi>أميرةالعالمالواسعالواسع</bdi></NameplateArt>
@@ -94,5 +93,5 @@ export function Fixture() {
 
 process.stdout.write(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Planet collection</title><style>${[tokens, pills, tags, titles, enamel, frames, plates, renderer, fixture].join("\n")}</style>
+<title>Planet collection</title><style>${[tokens, pills, tags, titles, enamel, plates, renderer, fixture].join("\n")}</style>
 <body>${renderToStaticMarkup(<Fixture/>)}</body></html>\n`)

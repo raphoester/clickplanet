@@ -17,42 +17,44 @@ afterEach(() => {
     useWorn.getState().serve()
 })
 
-it("keeps Poland's shipped product, slots and names", () => {
-    const {pack, nameplate, frame, emotes} = countrySets.pl
+it("offers the Poland frame and emotes together for €4.00", () => {
+    const {pack, frame, emotes} = countrySets.pl
     const fake = new FakeCosmetics(() => undefined, "", {number: 1, bookId: "season-1", startsAt: 0, endsAt: 1})
-    const offer = fake.offers.find(offer => offer.productId === "pack.pl")!
-    expect(pack.id).toBe(offer.productId)
+    const offer = fake.offers.find(offer => offer.productId === pack.id)!
+    expect([pack.id, frame.id, emotes.id]).toEqual(["pack.pl", "frame.pl", "emotes.pl"])
+    expect(offer).toMatchObject({country: "pl", amount: 400, currency: "eur"})
     expect(offer.items).toEqual([
-        {slot: "nameplate", itemId: nameplate.id},
         {slot: "frame", itemId: frame.id},
         {slot: "emotes", itemId: emotes.id},
     ])
-    expect([pack, nameplate, frame, emotes].map(piece => nameOf(piece.id))).toEqual([
-        "Poland set", "Poland nameplate", "Poland frame", "Poland emotes",
+    expect([pack, frame, emotes].map(piece => nameOf(piece.id))).toEqual([
+        "Poland set", "Poland frame", "Poland emotes",
     ])
     expect(poland.id).toBe(emotes.id)
 })
 
-it.each(Object.values(countrySets))("names, wears and draws every piece of $pack.id", set => {
-    const {pack, nameplate, frame, emotes, finish} = set
-    const worn = {nameplate: nameplate.id, frame: frame.id, emotes: emotes.id}
+it.each(Object.values(countrySets))("wears one $pack.id frame on the map and profile alongside four chat emotes", set => {
+    const {pack, frame, emotes, finish} = set
+    const worn = {frame: frame.id, emotes: emotes.id}
     expect(knownItem(pack.id)).toBe(false)
     expect(supported({productId: pack.id, itemIds: Object.values(worn), amount: 100, liveMode: false, currency: "eur"})).toBe(true)
-    for (const piece of [pack, nameplate, frame, emotes]) expect(nameOf(piece.id)).toBe(t(piece.name))
+    for (const piece of [pack, frame, emotes]) expect(nameOf(piece.id)).toBe(t(piece.name))
 
     useWorn.getState().learn("ana", worn)
     const {result} = renderHook(() => ({...useWornIdentity("ana"), emotes: useEmotePack("ana")}))
-    expect(result.current).toEqual(worn)
+    expect(result.current).toStrictEqual({...worn, badge: undefined})
 
     const player = {displayName: "Ana", flag: null}
     const {container} = render(<>
-        {renderArt({player, itemId: nameplate.id, size: "tag"})}
-        {renderArt({player, itemId: nameplate.id, size: "showcase"})}
+        {renderArt({player, itemId: frame.id, size: "tag"})}
         {renderArt({player, itemId: frame.id, size: "showcase"})}
         {renderArt({player, itemId: emotes.id, size: "showcase"})}
     </>)
-    for (const kind of ["trim", "illustration", "frame"]) {
-        expect(container.querySelector(`.cosmetic-${kind}.cosmetic-${finish} svg path`)).not.toBeNull()
+    for (const selector of [".player-tag .cosmetic-trim", ".cosmetic-showcase .cosmetic-illustration"]) {
+        const art = container.querySelectorAll(selector)
+        expect(art).toHaveLength(1)
+        expect(art[0].classList.contains(`cosmetic-${finish}`)).toBe(true)
+        expect(art[0].querySelector("svg path")).not.toBeNull()
     }
     expect(container.querySelectorAll(`svg.cosmetic-emote.cosmetic-${finish}`)).toHaveLength(4)
     expect(emotePacks.find(pack => pack.id === emotes.id)?.emotes.map(emote => emote.text)).toEqual(emotes.lines)
@@ -76,7 +78,7 @@ it("rejects unregistered IDs and pieces in the wrong slot", () => {
     for (const id of ["pack.pl", "nameplate.unknown", "frame.unknown", "emotes.unknown", "toString"]) {
         expect(supported({...offer, itemIds: [id]})).toBe(false)
     }
-    useWorn.getState().learn("ana", {nameplate: "frame.pl", frame: "nameplate.pl", emotes: "emotes.unknown"})
+    useWorn.getState().learn("ana", {frame: "emotes.pl", emotes: "frame.pl", badge: "frame.pl"})
     const {result} = renderHook(() => ({...useWornIdentity("ana"), emotes: useEmotePack("ana")}))
-    expect(result.current).toEqual({nameplate: undefined, frame: undefined, badge: undefined, emotes: undefined})
+    expect(result.current).toStrictEqual({frame: undefined, badge: undefined, emotes: undefined})
 })

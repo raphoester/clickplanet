@@ -10,9 +10,9 @@ technology and ignores pointers. A pin or reaction needs a label on its host. No
 | `SupporterPin` | `season` such as `season-2`, `2` or `demo` | A postage stamp, paired with the season's localized name or date. |
 | `EmoteArt` | `emotes.rivals`, `emotes.pl` | The reaction indices in order are 0 celebration, 1 defeat, 2 diplomacy and 3 betrayal. |
 
-Pass the same design ID to both sizes. Published IDs use two prefixes, so changing a prefix to match the surface
-can lose the design. The historical `nameplate.pl` alias draws the same eagle and wings as `frame.pl`.
-`ProfileArt` remains exported for older callers. Do not wrap the showcase in a second frame.
+Pass the same frame ID to both sizes. Sunwing, Polar ice and Tidal keep their published `nameplate.*` IDs
+in the `frame` slot. [canonicalFrameId](../src/app/cosmetics/frameItems.ts) maps the historical
+`nameplate.pl` alias to `frame.pl` so older appearances use the same eagle crest and feathered wings.
 
 A numbered season selects the same enamel on the frame and pin even after another season starts. The local demo
 catalogue uses `frame.demo` and `badge.demo`. A new season naming scheme needs a matching entry in
@@ -43,14 +43,16 @@ Unknown designs leave the identity intact. A missing pin or unsupported reaction
 
 ## Adding a country set
 
-Use the existing collection, checkout, inventory and player surfaces. The Poland set is a working example.
+Use the existing collection, checkout, inventory and player surfaces. The Poland set (`pack.pl`, €4.00)
+grants one frame (`frame.pl`) for the map and profile and one pack of four chat reactions (`emotes.pl`).
 
-1. Pick a stable two-letter lowercase country code. Keep product and item ids distinct and never reassign a
-   published item or its slot. The [server catalog](../../backend/docs/cosmetics.md) uses `emote_pack` for the
+1. Pick a stable two-letter lowercase country code. Use `pack.<code>` for the product, `frame.<code>` for the
+   shared frame and `emotes.<code>` for the reactions. Keep published IDs stable.
+   The [server catalog](../../backend/docs/cosmetics.md) uses `emote_pack` for the
    client’s `emotes` slot. Use a unique test price reference. For a local sample follow
    [fakeCosmetics.ts](../src/backends/fakeCosmetics.ts), where amounts are in minor units.
 2. Register the product and pieces in [countrySets.ts](../src/app/cosmetics/countrySets.ts). Supply the name
-   keys, finish, crest, frame ends and reaction face. The collection, equipped look and chat picker share this
+   keys, finish, frame sides and crest, and reaction face. The collection, equipped look and chat picker share this
    entry. Localize the names in every language. Only the server can put a product on sale or grant it.
 3. Give each set a distinctive combination of motifs. For a new motif, extend the relevant helper in
    [art](../src/app/cosmetics/art) and the typed options. Reuse the material, pose and motion helpers.
@@ -75,4 +77,5 @@ From `apps/frontend`, run the following to write an offline sheet with the actua
 
 Open the file locally. Compare each plain map tag with its decorated twin. Check the narrowest preview with a long
 name and an RTL name, then enable reduced motion. The sheet uses sample identities and installed fonts. It is
-outside the app's entry points. Run the focused suite with `npm test -- src/app/cosmetics/art`.
+outside the app's entry points. Run the focused suite with
+`npm test -- src/app/cosmetics/art src/app/cosmetics/countrySets.test.tsx src/app/cosmetics/renderArt.test.tsx`.

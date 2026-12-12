@@ -1,5 +1,6 @@
 import {type ReactNode, useId} from "react"
 import {countrySets} from "../countrySets.ts"
+import {canonicalFrameId} from "../frameItems.ts"
 import {edition} from "./edition.ts"
 import {Enamel, Glint, Jewel, Mirror, Stamp} from "./Enamel.tsx"
 import {OrbitEnds, Star, Trails} from "./Orbit.tsx"
@@ -18,10 +19,8 @@ const plates = new Map<string, Plate>([
     ["frame.orbit", {finish: "orbit", side: "orbit", crest: "star"}],
 ])
 
-for (const {finish, frame, nameplate} of Object.values(countrySets)) {
-    const plate: Plate = {finish, side: "feathers", crest: nameplate.crest}
-    plates.set(frame.id, plate)
-    plates.set(nameplate.id, plate) // Historical country nameplates have the same wings.
+for (const {finish, frame} of Object.values(countrySets)) {
+    plates.set(frame.id, {finish, side: frame.side, crest: frame.crest})
 }
 
 function plateFor(design: string): Plate | undefined {
@@ -34,7 +33,7 @@ function plateFor(design: string): Plate | undefined {
 type Props = {design: string, size: "showcase" | "tag", children: ReactNode}
 
 export function NameplateArt({design, size, children}: Props) {
-    const plate = plateFor(design)
+    const plate = plateFor(canonicalFrameId(design))
     if (!plate) return <>{children}</>
     if (size === "tag") return <><TagTrim {...plate}/>{children}</>
     return <span className="cosmetic-showcase">

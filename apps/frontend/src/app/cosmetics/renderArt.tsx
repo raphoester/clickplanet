@@ -4,7 +4,6 @@ import "../tags/PlayerTag.css"
 import {EmoteArt, NameplateArt, SupporterPin} from "./art/index.ts"
 import type {Emote} from "../chat/emotes.ts"
 import type {CollectionArt, CollectionPlayer} from "./collection/index.ts"
-import {canonicalFrameId} from "./frameItems.ts"
 import "./renderArt.css"
 
 const reactions = [0, 1, 2, 3] as const
@@ -15,15 +14,14 @@ export type StageArt = CollectionArt & {reaction?: Emote["reaction"]}
 export function renderArt({player, itemId, size, reaction}: StageArt) {
     const small = size === "thumbnail"
     if (itemId.startsWith("frame.") || itemId.startsWith("nameplate.")) {
-        const design = canonicalFrameId(itemId)
         if (size === "tag") return <span className="click-plate player-tag collection-tag">
-            <NameplateArt design={design} size="tag">
+            <NameplateArt design={itemId} size="tag">
                 <span className="player-tag-flag">{player.flag}</span>
                 {player.earnedTitle}
                 <bdi className="player-tag-name" style={player.nameStyle}>{player.displayName}</bdi>
             </NameplateArt>
         </span>
-        return <NameplateArt design={design} size="showcase">
+        return <NameplateArt design={itemId} size="showcase">
             {small ? player.flag : wearer(player)}
         </NameplateArt>
     }

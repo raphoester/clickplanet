@@ -27,7 +27,7 @@ export function OrbitEnds({id}: {id: string}) {
     </>
 }
 
-export function Comet({id}: {id: string}) {
+function Comet({id}: {id: string}) {
     return <g strokeLinejoin="round">
         <path d="M75 10Q74 37 59 55L74 44Q67 70 48 86L55 84Q44 102 19 96L7 78Q4 56 26 34L22 48Q48 35 75 10Z"
               fill={`url(#${id}-glass)`} stroke="var(--ink)" strokeWidth="4"/>

@@ -69,6 +69,12 @@
     56% { opacity: 1; transform: scale(1.13); }
 }
 
+.cosmetic-pin {
+    display: inline-block;
+    flex: none;
+    vertical-align: middle;
+}
+
 .cosmetic-emote {
     display: inline-block;
     max-inline-size: 100%;

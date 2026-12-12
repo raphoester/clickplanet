@@ -1,14 +1,15 @@
 import {useId} from "react"
-import {countrySetFor} from "../countrySets.ts"
+import {countrySets} from "../countrySets.ts"
 import {Enamel, Glint} from "./Enamel.tsx"
 
 type Reaction = 0 | 1 | 2 | 3
+const countries = Object.values(countrySets)
 const expressions = [Joy, Tears, Truce, Betrayal]
 const poses = ["rotate(-8 64 66)", "translate(0 14) scale(1 .9)", "rotate(6 64 66)", "translate(3 4) rotate(9 64 66)"]
 
 export function EmoteArt({design, reaction}: {design: string, reaction: Reaction}) {
     const id = useId()
-    const country = countrySetFor("emotes", design)
+    const country = countries.find(set => set.emotes.id === design)
     if (!country && design !== "emotes.rivals") return null
     if (!Number.isInteger(reaction) || !expressions[reaction]) return null
 
