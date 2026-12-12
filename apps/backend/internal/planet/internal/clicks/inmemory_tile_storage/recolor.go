@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"time"
 
@@ -39,9 +40,11 @@ func (s *Storage) HeldFor(account cpsession.AccountID) (int, string, bool) {
 	return held, s.board.nameOf(all), true
 }
 
-// The large tile write runs before the world lock. Once locked we have this
-// long for the recheck, pending placements, ledger and commit.
-const recolorTimeout = 500 * time.Millisecond
+// Leave room after cancellation for the one-second commit check and publication.
+const (
+	recolorTimeout = 500 * time.Millisecond
+	recolorLimit   = 2 * time.Second
+)
 
 func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag string, until time.Time, commit clicks.CommitRecolor) (int, error) {
 	if !s.moving.TryLock() {
@@ -133,7 +136,15 @@ func (s *Storage) tryLockWorld(cancel context.CancelFunc) func() {
 	}
 	started := time.Now()
 	timer := time.AfterFunc(recolorTimeout, cancel)
+	// COMMIT and even the check of its outcome can ignore cancellation. As for
+	// an unknown commit, never unlock or flush stale memory in that case.
+	stop := func() { os.Exit(1) }
+	watchdog := time.AfterFunc(recolorLimit, stop)
 	return func() {
+		if !watchdog.Stop() {
+			// The callback already won. Don't return success ahead of its exit.
+			stop()
+		}
 		timer.Stop()
 		s.mu.Unlock()
 		s.flushing.Unlock()

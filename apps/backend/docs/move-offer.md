@@ -50,9 +50,10 @@ ledger tail and single `move` event commit together. The ledger takes its locks 
 the map has been rechecked, so intervening plays keep their positions. Publication follows commit. A stream
 receives one group, expanded to contiguous map versions.
 
-The write has at most four seconds and ends sooner at the scoring cutoff or plan expiry. PostgreSQL gets
+The write context expires after four seconds or sooner at the scoring cutoff or plan expiry. PostgreSQL gets
 25 ms per lock wait and 500 ms per statement. Once the world is locked, a 500 ms timer cancels the transaction.
-These budgets allow for cancellation, commit resolution and in-memory publication to finish after the timer.
+COMMIT can ignore cancellation. An independent watchdog stops the process without flushing if the exclusive
+phase reaches two seconds, including commit resolution and in-memory publication. Only release disarms it.
 A busy or slow world can require another attempt, especially for a large holding. There is no tile limit or
 partial spend. `planet_move_world_lock_seconds` measures exclusive hold time through release, including aborts.
 `BenchmarkSeasonMove` measures it alongside end-to-end move time on earth-1 with PostgreSQL.

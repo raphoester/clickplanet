@@ -2,14 +2,68 @@ package inmemory_tile_storage_test
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
+
+func TestRecolorCommitWatchdog(t *testing.T) {
+	// Run the actual fail-stop in a child. Virtual time makes a hung commit
+	// deterministic and a missing watchdog a deadlock failure, not a hung test.
+	stall := os.Getenv("CP_STALL_COMMIT") == "1"
+	if !stall {
+		binary, err := os.Executable()
+		require.NoError(t, err)
+		cmd := exec.CommandContext(t.Context(), binary, "-test.run=^TestRecolorCommitWatchdog$") //nolint:gosec // only this test binary and a fixed test name.
+		cmd.Env = append(os.Environ(), "CP_STALL_COMMIT=1")
+		output, err := cmd.CombinedOutput()
+		var exit *exec.ExitError
+		require.ErrorAs(t, err, &exit, "%s", output)
+		require.Equal(t, 1, exit.ExitCode(), "%s", output)
+		require.Equal(t, "still committing", string(output))
+	}
+
+	synctest.Test(t, func(t *testing.T) {
+		account := cpsession.AccountID{15: 1}
+		rows := inmemory_tile_storage.NewMemoryPersistence(map[uint32]string{1: "de"})
+		rows.Hold(1, account)
+		tiles := inmemory_tile_storage.New(clicks.OneGround{Ground: clicks.GroundOf(clicks.BordersOf(1))},
+			clicks.NewPlayed(), clicks.NoCapitals(), inmemory_tile_storage.Config{}, rows,
+			cpatomic.FakeTransactioner{}, &inmemory_tile_storage.RecordedPlacements{}, cptime.SystemClock{}, nil)
+		require.NoError(t, tiles.Load(t.Context(), clicks.WorldStage))
+		commit := func(ctx context.Context, _ clicks.Stage, _ []clicks.Recolored, save func(context.Context) error) error {
+			start := time.Now()
+			require.NoError(t, save(ctx))
+			<-ctx.Done()
+			require.Equal(t, 500*time.Millisecond, time.Since(start))
+			time.Sleep(1500*time.Millisecond - time.Nanosecond)
+			if stall {
+				fmt.Print("still committing")
+				select {}
+			}
+			return nil
+		}
+		n, err := tiles.Recolor(t.Context(), account, "fr", time.Now().Add(time.Minute), commit)
+		require.NoError(t, err)
+		require.Equal(t, 1, n)
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		owner, _ := tiles.Owner(1)
+		require.Equal(t, "fr", owner)
+	})
+}
 
 func (s *testSuite) TestARecolorMovesEveryTileTheAccountHoldsToTheFlagWithItsShieldsAndItsHolder() {
 	ctx, cancel := context.WithCancel(context.Background())
