@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1/shopv1connect"
@@ -36,10 +37,19 @@ func testOffers() []cosmetics.Offer {
 			Items: []cosmetics.Item{{ItemID: "nameplate.tidal", Slot: cosmetics.Frame}},
 		},
 		{
-			ProductID: "pack.pl", PriceID: "price_testPoland", Amount: 400, Currency: "eur", Country: "pl",
+			ProductID: "pack.pl", PriceID: "price_testPoland", Amount: 500, Currency: "eur", Country: "pl",
 			Items: []cosmetics.Item{
 				{ItemID: "frame.pl", Slot: cosmetics.Frame},
 				{ItemID: "emotes.pl", Slot: cosmetics.EmotePack},
+				{ItemID: "effect.pl", Slot: cosmetics.Effect},
+			},
+		},
+		{
+			ProductID: "pack.pw", PriceID: "price_testPalau", Amount: 500, Currency: "eur", Country: "pw",
+			Items: []cosmetics.Item{
+				{ItemID: "frame.pw", Slot: cosmetics.Frame},
+				{ItemID: "emotes.pw", Slot: cosmetics.EmotePack},
+				{ItemID: "effect.pw", Slot: cosmetics.Effect},
 			},
 		},
 		{
@@ -73,7 +83,7 @@ func TestCosmeticSalesRequireAnExplicitCatalogAndDefaultToTestMode(t *testing.T)
 	c.Stripe.SecretKey = "rk_test_fake"
 	catalog, err = c.cosmeticCatalog()
 	require.NoError(t, err)
-	assert.Len(t, catalog.Offers(time.Now()), 7)
+	assert.Len(t, catalog.Offers(time.Now()), 8)
 	c.Cosmetics.Offers = nil
 	_, err = c.cosmeticCatalog()
 	require.Error(t, err)
@@ -127,7 +137,7 @@ func TestCosmeticRPCMountLeavesOnlyOffersAndWornItemsPublic(t *testing.T) {
 	now := time.Now().UTC()
 	clock := cptime.NewFixedClock(now)
 	offers := testOffers()
-	offers[6].StartsAt, offers[6].EndsAt = now, now.Add(time.Hour)
+	offers[7].StartsAt, offers[7].EndsAt = now, now.Add(time.Hour)
 	catalog, err := cosmetics.NewCatalog(offers)
 	require.NoError(t, err)
 	catalog.LiveMode = true
@@ -139,19 +149,27 @@ func TestCosmeticRPCMountLeavesOnlyOffersAndWornItemsPublic(t *testing.T) {
 	ctx := t.Context()
 	listed, err := client.ListCosmetics(ctx, connect.NewRequest(&shopv1.ListCosmeticsRequest{}))
 	require.NoError(t, err)
-	require.Len(t, listed.Msg.GetOffers(), 7)
-	assert.Equal(t, "demo", listed.Msg.GetOffers()[6].GetSeason())
-	assert.Equal(t, "pl", listed.Msg.GetOffers()[3].GetCountry())
-	assert.True(t, listed.Msg.GetOffers()[3].GetLiveMode())
-	for _, offer := range listed.Msg.GetOffers()[:4] {
+	require.Len(t, listed.Msg.GetOffers(), 8)
+	assert.Equal(t, "demo", listed.Msg.GetOffers()[7].GetSeason())
+	for _, offer := range listed.Msg.GetOffers()[:3] {
 		assert.Equal(t, shopv1.CosmeticSlot_COSMETIC_SLOT_FRAME, offer.GetItems()[0].GetSlot())
 	}
-	require.Len(t, listed.Msg.GetOffers()[3].GetItems(), 2)
-	assert.Equal(t, shopv1.CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK, listed.Msg.GetOffers()[3].GetItems()[1].GetSlot())
+	for i, country := range []string{"pl", "pw"} {
+		pack := listed.Msg.GetOffers()[3+i]
+		want := &shopv1.CosmeticOffer{
+			ProductId: "pack." + country, Country: country, LiveMode: true, Amount: 500, Currency: "eur",
+			Items: []*shopv1.CosmeticItem{
+				{ItemId: "frame." + country, Slot: shopv1.CosmeticSlot_COSMETIC_SLOT_FRAME},
+				{ItemId: "emotes." + country, Slot: shopv1.CosmeticSlot_COSMETIC_SLOT_EMOTE_PACK},
+				{ItemId: "effect." + country, Slot: shopv1.CosmeticSlot_COSMETIC_SLOT_EFFECT},
+			},
+		}
+		assert.True(t, proto.Equal(want, pack), "got %v", pack)
+	}
 	clock.Advance(time.Hour)
 	listed, err = client.ListCosmetics(ctx, connect.NewRequest(&shopv1.ListCosmeticsRequest{}))
 	require.NoError(t, err)
-	assert.Len(t, listed.Msg.GetOffers(), 6)
+	assert.Len(t, listed.Msg.GetOffers(), 7)
 	_, err = client.GetWornCosmetics(ctx, connect.NewRequest(&shopv1.GetWornCosmeticsRequest{AccountIds: []string{"invalid"}}))
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	_, err = client.GetMyCosmetics(ctx, connect.NewRequest(&shopv1.GetMyCosmeticsRequest{}))
@@ -182,7 +200,7 @@ func TestCosmeticOffersRejectInconsistentProductsAndAmbiguousItems(t *testing.T)
 		func(o []cosmetics.Offer) { o[1].Items = append(o[1].Items, o[1].Items...) },
 		func(o []cosmetics.Offer) { o[1].Items[0].Slot = "power" },
 		func(o []cosmetics.Offer) { o[1].Items[0].Slot = cosmetics.Nameplate },
-		func(o []cosmetics.Offer) { o[1].Items[0].ItemID = o[4].Items[0].ItemID },
+		func(o []cosmetics.Offer) { o[1].Items[0].ItemID = "effect.pw" },
 		func(o []cosmetics.Offer) { o[1].Amount = 0 },
 		func(o []cosmetics.Offer) { o[1].Currency = "EUR" },
 		func(o []cosmetics.Offer) { o[1].EndsAt = time.Now(); o[1].StartsAt = o[1].EndsAt },

@@ -12,7 +12,7 @@ The server chooses the environment with `shop.cosmetics.liveMode`.
 
 - **Sandbox** is the default. Use a test key and a separate database. The example and local configs keep sales off.
 - **Live** requires `liveMode: true`, a live Stripe key and live one-time prices. The production config test
-  checks the six approved products and their EUR amounts. The client must echo the offer's `live_mode`,
+  checks the seven approved products, their items and their EUR amounts. The client must echo the offer's `live_mode`,
   `amount` and `currency` when creating a live checkout. An older client or a changed price fails before
   reservation. The server still chooses every order term from the catalog.
 - **Pause** by setting only `enabled: false`. Keep the current mode, key and webhook secret. Removing the
@@ -26,8 +26,8 @@ Use a fresh database for the other environment. The down migration refuses to di
 Keep the migration and a compatible server when rolling back a catalog change.
 
 Each offer has a stable `productID`, one Stripe `priceID`, tax-inclusive `amount` in minor units, lowercase
-`currency` and nonempty `items`. Each item names its stable `itemID` and `slot` (`frame`, `emote_pack` or
-`badge`). Bundles can share items with other offers. Never reuse an item ID for another design. A slot change
+`currency` and nonempty `items`. Each item names its stable `itemID` and `slot` (`frame`, `emote_pack`,
+`effect` or `badge`). Bundles can share items with other offers. Never reuse an item ID for another design. A slot change
 requires migrating ownership and reservations. Country and season identify the theme. Optional `startsAt`
 and `endsAt` bound the time to start checkout, including the start and excluding the end, by the server's clock.
 An existing payment can finish after the sale ends.
@@ -35,11 +35,12 @@ An existing payment can finish after the sale ends.
 Collection, order and appearance RPCs are always mounted. Only a signed-in buyer can read their
 collection and order, or change a slot. The public batch returns only worn items for at most 100 accounts.
 
-## One frame on the map and profile
+## One frame per player
 
-The `frame` slot controls both surfaces. The standalone frames keep their product and item IDs
-(`nameplate.solar`, `nameplate.aurora`, `nameplate.tidal` and `frame.orbit`) at €2.99 each. Poland
-(`pack.pl`, €4.00) grants `frame.pl` and `emotes.pl`. Rivals (`emotes.rivals`, €1.99) stays independent.
+The map, profile, chat and active player list share the public `frame` slot.
+The standalone frames keep their product and item IDs
+(`nameplate.solar`, `nameplate.aurora`, `nameplate.tidal` and `frame.orbit`) at €2.99 each.
+Rivals (`emotes.rivals`, €1.99) stays independent.
 Older clients can set and clear the frame through the `nameplate` slot. Their `nameplate.pl` selects `frame.pl`.
 
 The collection reads paid grants from `cosmetic_items`. Order status and pending orders always show the
@@ -48,10 +49,29 @@ so a delayed payment grants the current items. It keeps a worn frame in a confli
 becomes the frame. Only a Poland plate paired with `frame.pl` on the same order is folded into that item.
 The existing reservation still blocks a new checkout until the old payment settles or safely expires.
 
-Stop the old writer before migrating. Deploy the matching client and catalog with a verified €4.00 Stripe
-price for Poland. Retain the old price on existing orders for recovery. To pause, keep the migration and
-disable sales. The down migration restores the original slots of surviving grants and reservations from
+Stop the old writer before migrating. Deploy the matching client and catalog with verified €5.00 Stripe
+prices for both packs. Retain the old prices on existing orders for recovery. To pause, keep the migration and
+disable sales. The frame down migration restores the original slots of surviving grants and reservations from
 their orders. It cannot recover a second worn choice or make new purchases compatible with an old client.
+
+## Country packs and capture effects
+
+The €5.00 Poland and Palau packs have no season or sale window. Each grants a frame, emotes and a capture
+effect, in that order. The player chooses each slot independently. Only the client draws the effect. Equipping
+one needs no call to Planet and changes no game rules.
+
+| Product | Country | Frame | Emote pack | Effect |
+|---|---|---|---|---|
+| `pack.pl` | `pl` | `frame.pl` | `emotes.pl` | `effect.pl` |
+| `pack.pw` | `pw` | `frame.pw` | `emotes.pw` | `effect.pw` |
+
+With the old writer stopped, the effects migration adds an unworn `effect.pl` to each surviving Poland
+pack grant or reservation at no charge. The original order still owns all three items. A delayed payment
+unlocks the effect, a failure releases it and a refund revokes it with the other items. The checkout snapshot,
+receipt and existing worn choices stay intact. An earlier €4.00 or €4.99 order still awaiting payment
+blocks a new checkout. Keep the migration and a compatible server when pausing sales.
+The down migration refuses to run once any checkout snapshot includes an effect, even after a reversal,
+because an older server cannot read that order.
 
 ## What makes a purchase unique
 

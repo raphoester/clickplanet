@@ -21,10 +21,11 @@ const (
 	Frame     Slot = "frame"
 	EmotePack Slot = "emote_pack"
 	Badge     Slot = "badge"
+	Effect    Slot = "effect"
 )
 
 func (s Slot) Valid() bool {
-	return s == Frame || s == EmotePack || s == Badge
+	return s == Frame || s == EmotePack || s == Badge || s == Effect
 }
 
 type Item struct {
