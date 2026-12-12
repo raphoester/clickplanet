@@ -13,7 +13,10 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
   player per season to any playable flag, equally available for free. Normal allegiance timer applies. No move in
   battle or in the last hour before scoring. A purchase never refreshes it. Show availability before purchase.
   Preserve past plays and existing flag rights. No new take, XP or mission credit.
-- **Proposed**. Guests browse and preview with their own identity. Sign in at intent. Restore the item after login
+- **Confirmed**. Use the World stage globe and oversized flag as the storefront, with the Collector’s case enamel
+  craftsmanship for each item. Use ClickPlanet's type, outlines and interaction colors. Show the real scale of a
+  worn item as well as a close-up. No purchase should be needed to see either.
+- **Journey**. Guests browse and preview with their own identity. Sign in at intent. Restore the item after login
   or Stripe, never resubmit a payment automatically. Confirm money from the server and distinguish review from access.
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.
 - **Proposed permanent collection**. Animated nameplates €2.99, themed country sets €4.99, emote packs €1.99,
@@ -28,13 +31,13 @@ and commissions a separate review before each release.
 
 | Slice | Owner and state | Acceptance gate and dependency |
 |---|---|---|
-| Baseline and direction | Lead, experience, insights. Investigation complete, art selection open | Two original responsive previews. No current production totals available. |
-| Verified flag returns | Commerce and experience, in progress | Buyer-only confirmation, delayed, cancelled, failed, reversed and out-of-order events tested. A URL alone never claims success. |
-| Commercial reporting | Ledger and journey owners, in parallel | Operator-only monthly report, maintained costs, settlement coverage, event and unique-account funnel. Missing inputs remain unknown. |
+| Baseline and direction | Lead, experience, insights. Direction approved | Both prototypes checked at 370 and 728 pixels. No current production totals available. |
+| Verified flag returns | Commerce and experience, local changes committed | Buyer-only confirmation, reservations, stale-page guards and opt-in checkout recovery. Delayed and reversed payments tested. Still needs provider testing. |
+| Commercial reporting | Commerce integrated the ledger. Insights connecting events | Operator-only monthly report, costs and net settlement. Mount and exercise the unique-account funnel. Missing inputs remain unknown. |
 | Free seasonal move | Territory owner, in progress | Server enforces timing and one move across purchases and tabs. A player can keep playing when ineligible. Surface the same facts in the shop. |
-| Store and flag preview | Experience, after visual decision | Guest and signed-in paths independent of coin loading. Restore intent. Preserve coin goods, flag management and mail attribution. |
-| Permanent collection | Cosmetics backend owner, in progress. Client follows API | Off by default. Server prices, reserved item IDs across bundles, durable retries, reversals, inventory and equip. Public reads reveal worn pieces only. |
-| Wear and discover | Art and gameplay owners, after direction | First nameplate on own identity and other players' real tags. Preserve hit areas, crowd speed, fade and idle. Then packs, moderated chat, profiles and season. |
+| Store and flag preview | Insights and experience, local QA passed | Name restored after simulated OAuth. Revised portrait 320 and landscape 568 display price and action. German and Arabic checked. Coin-spend lock survives a remount. |
+| Permanent collection | Shop and artwork integrated. Client and collection wiring in progress | Server prices, bundle reservations, reversal and retry tests. Live keys rejected. Recheck conflicting notices, changed terms and recovery independently. |
+| Wear and discover | Experience integrating the collection. Separate chat and profile owners | First nameplate on own identity and other players' real tags. Preserve hit areas, crowd speed, fade and idle. Verify moderated chat and seasonal recognition. |
 | Release review | Independent engineering and design reviewers, pending | Local database and app suites, localization including RTL, desktop, portrait and landscape, reduced motion and failure cases. Review payment terms and rollout. |
 
 ## How we will judge it
@@ -51,5 +54,14 @@ cost and settlement inputs in one currency. No verified current sales, costs or 
 
 ## Decisions and release
 
-Open decisions are art direction, pricing and contents, and recurring cost inputs. No production changes,
-publication, paid services or live activation authorized. Local development only. No release candidate yet.
+Replace the old blocking offer and special allegiance path inside Planet. Stick to a single availability rule
+beside the actual transfer so a separate service never needs to reconcile a second allowance. Gamemaster supplies
+expiring phase boundaries in the existing direction. The client can read availability. A purchase can only prompt.
+Require a generated context-map comparison and dependency tests. Check concurrent pledges, schedule edits, stale
+resets, partial transfer recovery and no new tiles on retry. Scoring reads the map as before.
+
+Use provisional pricing for development. Defer pricing decisions until tangible products are ready. Cost and
+settlement inputs remain unknown. No production changes, publication, paid services or live activation authorized.
+Keep test orders isolated from live reporting. Review webhook expiry delivery, provider compatibility and payment
+terms before activation. Local development only. No configured test events or sample revenue represent sales.
+Run full checks centrally after integration. The initial local lint hook exceeded ten minutes under concurrent load.
