@@ -15,14 +15,14 @@ export default function DockTag() {
 function OwnTag({accountId}: {accountId: string}) {
     const player = useNameplates(store => store.nameplates[accountId])
     const countryId = useCountry(store => store.country.code)
-    const {nameplate} = useWornIdentity(accountId)
-    const available = useDiscoverable(nameplate)
-    if (!player || player.guest || !nameplate) return null
+    const {frame} = useWornIdentity(accountId)
+    const available = useDiscoverable(frame)
+    if (!player || player.guest || !frame) return null
 
-    const tag = <TagContents accountId={accountId} countryId={countryId} player={player} design={nameplate}/>
-    const label = t("player.viewItem", {item: nameOf(nameplate)})
+    const tag = <TagContents accountId={accountId} countryId={countryId} player={player} design={frame}/>
+    const label = t("player.viewItem", {item: nameOf(frame)})
     return available
         ? <button type="button" className="click-plate player-tag dock-tag" aria-haspopup="dialog"
-                  aria-label={label} title={label} onClick={() => discover(nameplate, "profile")}>{tag}</button>
+                  aria-label={label} title={label} onClick={() => discover(frame, "profile")}>{tag}</button>
         : <span className="click-plate player-tag dock-tag">{tag}</span>
 }

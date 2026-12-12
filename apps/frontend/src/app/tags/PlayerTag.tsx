@@ -10,10 +10,10 @@ type TagProps = {accountId: string, countryId: string}
 
 export default function PlayerTag({accountId, countryId}: TagProps) {
     const player = useNameplate(accountId)
-    const {nameplate} = useWornIdentity(player && !player.guest ? accountId : undefined)
+    const {frame} = useWornIdentity(player && !player.guest ? accountId : undefined)
     if (!player) return null
 
-    return <TagContents accountId={accountId} countryId={countryId} player={player} design={nameplate}/>
+    return <TagContents accountId={accountId} countryId={countryId} player={player} design={frame}/>
 }
 
 type Contents = TagProps & {player: Painted & {name: string}, design?: string}

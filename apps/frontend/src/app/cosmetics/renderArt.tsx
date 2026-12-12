@@ -1,37 +1,31 @@
 import type {CSSProperties} from "react"
 import "@clickplanet/globe/clickPlates.css"
 import "../tags/PlayerTag.css"
-import {EmoteArt, NameplateArt, ProfileArt, SupporterPin} from "./art/index.ts"
+import {EmoteArt, NameplateArt, SupporterPin} from "./art/index.ts"
 import type {Emote} from "../chat/emotes.ts"
 import type {CollectionArt, CollectionPlayer} from "./collection/index.ts"
+import {canonicalFrameId} from "./frameItems.ts"
 import "./renderArt.css"
 
 const reactions = [0, 1, 2, 3] as const
 
-export type StageArt = CollectionArt & {companionPlate?: string, reaction?: Emote["reaction"]}
+export type StageArt = CollectionArt & {reaction?: Emote["reaction"]}
 
 // The map pill must have the same direct flex children and width limit as PlayerTag.
-export function renderArt({player, itemId, size, companionPlate, reaction}: StageArt) {
+export function renderArt({player, itemId, size, reaction}: StageArt) {
     const small = size === "thumbnail"
-    if (itemId.startsWith("nameplate.")) {
+    if (itemId.startsWith("frame.") || itemId.startsWith("nameplate.")) {
+        const design = canonicalFrameId(itemId)
         if (size === "tag") return <span className="click-plate player-tag collection-tag">
-            <NameplateArt design={itemId} size="tag">
+            <NameplateArt design={design} size="tag">
                 <span className="player-tag-flag">{player.flag}</span>
                 {player.earnedTitle}
                 <bdi className="player-tag-name" style={player.nameStyle}>{player.displayName}</bdi>
             </NameplateArt>
         </span>
-        return <NameplateArt design={itemId} size="showcase">
+        return <NameplateArt design={design} size="showcase">
             {small ? player.flag : wearer(player)}
         </NameplateArt>
-    }
-    if (itemId.startsWith("frame.")) {
-        if (companionPlate && !small) return <span className="framed-plate" style={player.nameStyle}>
-            <ProfileArt design={itemId}>
-                <NameplateArt design={companionPlate} size="showcase">{wearer(player)}</NameplateArt>
-            </ProfileArt>
-        </span>
-        return <ProfileArt design={itemId}>{small ? player.flag : wearer(player)}</ProfileArt>
     }
     if (itemId.startsWith("emotes.")) {
         if (small) return <EmoteArt design={itemId} reaction={0}/>
@@ -61,11 +55,11 @@ function chatSample(design: string, reaction: Emote["reaction"], player: Collect
     </span>
 }
 
-function wearer({displayName, flag, earnedTitle}: CollectionPlayer) {
+function wearer({displayName, flag, earnedTitle, nameStyle}: CollectionPlayer) {
     const length = Array.from(displayName).length
     return <span className="collection-wearer" data-length={length > 14 ? "long" : length > 7 ? "medium" : "short"}
                  style={{"--wearer-length": length} as CSSProperties}>
         <span className="collection-insignia">{flag}{earnedTitle}</span>
-        <bdi>{displayName}</bdi>
+        <bdi style={nameStyle}>{displayName}</bdi>
     </span>
 }

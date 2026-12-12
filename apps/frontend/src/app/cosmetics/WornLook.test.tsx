@@ -23,6 +23,7 @@ import {usePlayerCard} from "../players/playerCardStore.ts"
 import SeasonChip, {SeasonDetails} from "../season/SeasonChip.tsx"
 import PlayerTag from "../tags/PlayerTag.tsx"
 import {playerTagWriter} from "../tags/playerTagWriter.tsx"
+import {nameOf} from "./collection/catalog.ts"
 import {useCosmetics} from "./cosmeticsStore.ts"
 import {useWorn} from "./wornStore.ts"
 
@@ -39,7 +40,7 @@ const info = {name: ana.name, color: ana.color, guest: false, admin: true, tiles
 const button = (name: string) => screen.getByRole("button", {name})
 const countrySet = {
     productId: "pack.pl", country: "pl", liveMode: false, currency: "eur", amount: 499,
-    items: [{slot: "frame", itemId: "frame.pl"}, {slot: "nameplate", itemId: "nameplate.pl"}],
+    items: [{slot: "emotes", itemId: "emotes.pl"}, {slot: "frame", itemId: "frame.pl"}],
 } as const
 
 afterEach(() => {
@@ -61,9 +62,9 @@ describe("a public look", () => {
         useWorn.getState().learn("ana", {nameplate: "nameplate.aurora", frame: "frame.orbit", badge: "badge.3"})
         useBadges.getState().wear("ana", title)
         const {container} = render(<WornLook accountId="ana" countryId="pl" name={name} onClose={vi.fn()}/>)
-        expect(container.querySelector(".cosmetic-orbit")).not.toBeNull()
-        expect(container.querySelector(".cosmetic-profile .cosmetic-showcase bdi")?.textContent).toBe(name)
-        expect(container.querySelector(".click-plate")).toBeNull()
+        expect(container.querySelector(".cosmetic-showcase .cosmetic-orbit")).not.toBeNull()
+        expect(container.querySelector(".cosmetic-showcase bdi")?.textContent).toBe(name)
+        expect(container.querySelector(".cosmetic-profile, .cosmetic-aurora, .click-plate")).toBeNull()
         expect(screen.getAllByText(name)).toHaveLength(1)
         expect(screen.getByRole("img", {name: "Settler"})).toBeTruthy()
         expect(screen.getByText("Season 3 supporter")).toBeTruthy()
@@ -84,6 +85,10 @@ describe("a public look", () => {
             .map(element => [element.tagName, element.className, element.textContent])
         const children = measured()
         act(() => useWorn.getState().learn("ana", {nameplate: "nameplate.solar", frame: "frame.orbit", badge: "badge.3"}))
+        expect(pill.firstElementChild?.matches(".cosmetic-trim.cosmetic-orbit[aria-hidden=true]")).toBe(true)
+        expect(pill.querySelectorAll(".cosmetic-trim")).toHaveLength(1)
+        expect(measured()).toEqual(children)
+        act(() => useWorn.getState().learn("ana", {frame: "nameplate.solar"}))
         expect(pill.firstElementChild?.matches(".cosmetic-trim.cosmetic-solar[aria-hidden=true]")).toBe(true)
         expect(measured()).toEqual(children)
         expect(pill.querySelector("button, .cosmetic-frame, .cosmetic-pin, .cosmetic-showcase")).toBeNull()
@@ -112,8 +117,9 @@ describe("a public look", () => {
         const card = screen.getByRole("dialog")
         expect(within(card).getByRole("img", {name: "Germany"})).toBeDefined()
         expect(within(card).getByRole("img", {name: "Admin"})).toBeDefined()
-        expect(within(card).getByRole("group", {name: "Wearing Sunwing and Orbit"})).toBeDefined()
-        expect(card.querySelector(".cosmetic-profile .cosmetic-showcase .cosmetic-solar")).not.toBeNull()
+        expect(within(card).getByRole("group", {name: "Wearing Orbit"})).toBeDefined()
+        expect(card.querySelectorAll(".worn-links button")).toHaveLength(1)
+        expect(card.querySelector(".cosmetic-solar")).toBeNull()
         expect(card.querySelector(".worn-identity .click-plate")).toBeNull()
         expect(card.querySelector(".worn-identity bdi")?.textContent).toBe(ana.name)
         expect(card.querySelector(".cosmetic-orbit")).not.toBeNull()
@@ -122,8 +128,8 @@ describe("a public look", () => {
         expect(discover).not.toHaveBeenCalled()
 
         discover.mockReturnValueOnce(false)
-        fireEvent.click(button("Try on Sunwing"))
-        expect(discover).toHaveBeenLastCalledWith("nameplate.solar", "tag")
+        fireEvent.click(button("Try on Orbit"))
+        expect(discover).toHaveBeenLastCalledWith("frame.orbit", "tag")
         expect(screen.getByRole("dialog")).toBe(card)
         fireEvent.click(button("Try on Orbit"))
         expect(discover).toHaveBeenLastCalledWith("frame.orbit", "tag")
@@ -142,21 +148,22 @@ describe("a public look", () => {
         useWorn.getState().learn("ana", {frame: "frame.pl"})
         usePlayerCard.getState().open(ana)
         render(<PlayerCardPlace backend={{playerInfo: async () => info}} reporter={new FakeSupportBackend()}/>)
-        expect(screen.getByRole("group", {name: "Wearing Poland frame"})).toBeDefined()
+        expect(screen.getByRole("group", {name: `Wearing ${nameOf("frame.pl")}`})).toBeDefined()
         await screen.findByRole("group", {name: "Wearing Orbit"})
         expect(getWornCosmetics.mock.calls).toEqual([[["ana"]]])
         expect(screen.queryByText(/Rivals/)).toBeNull()
     })
 
     it("shows neither unknown designs nor other slots, and drops wear when a player is gone", async () => {
-        useWorn.getState().learn("ana", {nameplate: "nameplate.next", frame: "frame.unknown", badge: "emotes.rivals"})
-        offered.add("nameplate.next")
+        useWorn.getState().learn("ana", {nameplate: "nameplate.solar", frame: "frame.unknown", badge: "emotes.rivals"})
         offered.add("nameplate.solar")
         usePlayerCard.getState().open(ana)
         render(<PlayerCardPlace backend={{playerInfo: async () => undefined}} reporter={new FakeSupportBackend()}/>)
         expect(document.querySelector(".worn-look")).toBeNull()
+        act(() => useWorn.getState().learn("ana", {frame: "badge.3"}))
+        expect(document.querySelector(".worn-look")).toBeNull()
         act(() => useWorn.getState().learn("ana", {nameplate: "nameplate.solar"}))
-        expect(document.querySelector(".worn-look")).not.toBeNull()
+        expect(button("Try on Sunwing")).toBeDefined()
         await screen.findByText("This player is gone.")
         expect(document.querySelector(".worn-look")).toBeNull()
     })
@@ -175,9 +182,20 @@ async function ownProfile(name = "Mira") {
 }
 
 describe("the player's own look", () => {
+    it("opens a legacy Poland design as one frame without a second country link", () => {
+        useCosmetics.setState({offers: [countrySet]})
+        useWorn.setState({byAccount: new Map([[FAKE_YOU, {nameplate: "nameplate.pl"}]])})
+        offered.add("frame.pl")
+        offered.add("nameplate.pl")
+        render(<WornLook accountId={FAKE_YOU} countryId="pl" name="Mira" own onClose={vi.fn()}/>)
+        expect(screen.getAllByRole("button")).toHaveLength(1)
+        fireEvent.click(button(`View ${nameOf("frame.pl")}`))
+        expect(discover).toHaveBeenCalledWith("frame.pl", "profile")
+    })
+
     it("shows the named buyer in the dock and clears the sample at sign-out even with a cached name", () => {
         useClickBudget.setState({budget: {capacity: 10, tokens: 10, perSecond: 1, readAt: performance.now()}})
-        useWorn.getState().learn(FAKE_YOU, {nameplate: "nameplate.aurora"})
+        useWorn.getState().learn(FAKE_YOU, {frame: "nameplate.aurora"})
         offered.add("nameplate.aurora")
         function Dock({name}: {name?: string}) {
             useOwnNameplate(name ? FAKE_YOU : undefined, name, NameColor.PINK)
@@ -186,10 +204,17 @@ describe("the player's own look", () => {
         const {rerender} = render(<Dock name="Mira"/>)
         const preview = button("View Polar ice")
         expect(within(preview).getByText("Mira")).toBeDefined()
-        expect(preview.querySelector(".cosmetic-aurora")).not.toBeNull()
+        expect(preview.querySelector(".cosmetic-trim.cosmetic-aurora")).not.toBeNull()
         expect(discover).not.toHaveBeenCalled()
         fireEvent.click(preview)
         expect(discover).toHaveBeenCalledWith("nameplate.aurora", "profile")
+        offered.add("frame.orbit")
+        act(() => useWorn.getState().learn(FAKE_YOU, {frame: "frame.orbit", nameplate: "nameplate.aurora"}))
+        const orbit = button("View Orbit")
+        expect(orbit.querySelector(".cosmetic-trim.cosmetic-orbit")).not.toBeNull()
+        expect(orbit.querySelector(".cosmetic-aurora")).toBeNull()
+        fireEvent.click(orbit)
+        expect(discover).toHaveBeenLastCalledWith("frame.orbit", "profile")
         offered.clear()
         rerender(<Dock name="Nina"/>)
         expect(screen.getByText("Nina").closest("button")).toBeNull()
@@ -198,13 +223,13 @@ describe("the player's own look", () => {
         expect(useNameplates.getState().nameplates[FAKE_YOU]?.name).toBe("Nina")
     })
 
-    it("updates the owner's frame and tag live inside You, including before a name is chosen", async () => {
+    it("updates a single design live inside You, including before a name is chosen", async () => {
         render(<ProfileModal {...await ownProfile("")} country={{code: "pl"}} onClose={vi.fn()}/>)
         await screen.findByRole("region", {name: "Account"})
         act(() => useWorn.getState().learn(FAKE_YOU, {frame: "frame.pl", nameplate: "nameplate.pl"}))
-        const look = await screen.findByRole("group", {name: "Wearing Poland nameplate and Poland frame"})
-        expect(look.querySelector(".cosmetic-frame.cosmetic-pl")).not.toBeNull()
-        expect(look.querySelector(".cosmetic-showcase .cosmetic-illustration.cosmetic-pl")).not.toBeNull()
+        const look = await screen.findByRole("group", {name: `Wearing ${nameOf("frame.pl")}`})
+        expect(look.querySelectorAll(".cosmetic-showcase .cosmetic-illustration.cosmetic-pl")).toHaveLength(1)
+        expect(look.querySelector(".cosmetic-profile")).toBeNull()
         expect(within(look).getByText("You")).toBeDefined()
         expect(screen.queryByRole("button", {name: /View|Try on/})).toBeNull()
         act(() => useWorn.getState().learn(FAKE_YOU, {}))
@@ -212,9 +237,9 @@ describe("the player's own look", () => {
     })
 
     it("opens the exact piece from desktop You and keeps unavailable art visible", async () => {
-        useWorn.getState().learn(FAKE_YOU, {nameplate: "nameplate.tidal", badge: "badge.0"})
+        useWorn.getState().learn(FAKE_YOU, {frame: "nameplate.tidal", badge: "badge.0"})
         offered.add("nameplate.tidal")
-        offered.add("nameplate.pl")
+        offered.add("frame.pl")
         const onClose = vi.fn()
         render(<ProfileModal {...await ownProfile()} country={{code: "fr"}} onClose={onClose}/>)
         const view = await screen.findByRole("button", {name: "View Tidal"})
@@ -231,22 +256,22 @@ describe("the player's own look", () => {
         useCountry.getState().choose({code: "pl"})
         useScreen.getState().openSheet("you")
         useWorn.getState().learn(FAKE_YOU, {frame: "frame.orbit"})
-        offered.add("nameplate.pl")
+        offered.add("frame.pl")
         offered.add("frame.orbit")
         render(<YouPlace {...await ownProfile()}/>)
         await screen.findByRole("button", {name: "View Orbit"})
         fireEvent.click(screen.getByRole("tab", {name: "Account"}))
-        expect(document.querySelector(".cosmetic-profile bdi")?.textContent).toBe("Mira")
+        expect(document.querySelector(".cosmetic-showcase bdi")?.textContent).toBe("Mira")
         discover.mockReturnValueOnce(false)
         fireEvent.click(button("View Orbit"))
         expect(useScreen.getState().sheet).toBe("you")
-        fireEvent.click(button("Try on Poland nameplate"))
-        expect(discover).toHaveBeenLastCalledWith("nameplate.pl", "country")
+        fireEvent.click(button(`Try on ${nameOf("frame.pl")}`))
+        expect(discover).toHaveBeenLastCalledWith("frame.pl", "country")
         expect(useScreen.getState().sheet).toBeUndefined()
     })
 
     it("uses the current offer's country and actual pieces, never an expired or already worn set", () => {
-        const item = {slot: "nameplate", itemId: "nameplate.tidal"} as const
+        const item = {slot: "frame", itemId: "nameplate.tidal"} as const
         const set = {...countrySet, country: "fr", items: [countrySet.items[0], item]}
         offered.add(item.itemId)
         useCosmetics.setState({offers: [countrySet, {...set, endsAt: Date.now() - 10}]})
@@ -256,8 +281,9 @@ describe("the player's own look", () => {
         expect(button("Try on Tidal")).toBeDefined()
         act(() => useCosmetics.setState({collection: "ready", owned: [item]}))
         expect(button("View Tidal")).toBeDefined()
-        act(() => useWorn.getState().learn(FAKE_YOU, {frame: "frame.pl"}))
-        expect(screen.queryByRole("button")).toBeNull()
+        act(() => useWorn.getState().learn(FAKE_YOU, {frame: item.itemId}))
+        fireEvent.click(button("View Tidal"))
+        expect(discover).toHaveBeenCalledWith(item.itemId, "profile")
     })
 })
 

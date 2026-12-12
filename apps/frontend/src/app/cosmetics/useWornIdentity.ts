@@ -1,4 +1,5 @@
 import {knownItem} from "./collection/catalog.ts"
+import {canonicalFrameId} from "./frameItems.ts"
 import {useWorn, useWornCosmetics} from "./wornStore.ts"
 
 export function refreshWornIdentity(accountId: string) {
@@ -7,9 +8,12 @@ export function refreshWornIdentity(accountId: string) {
 
 export function useWornIdentity(accountId?: string) {
     const {nameplate, frame, badge} = useWornCosmetics(accountId)
+    // Older appearances can carry both slots. A current frame always wins, even on the map.
+    const item = frame || nameplate
+    const design = item && canonicalFrameId(item)
     return {
-        nameplate: nameplate?.startsWith("nameplate.") && knownItem(nameplate) ? nameplate : undefined,
-        frame: frame?.startsWith("frame.") && knownItem(frame) ? frame : undefined,
+        frame: design && (design.startsWith("frame.") || design.startsWith("nameplate.")) && knownItem(design)
+            ? design : undefined,
         badge: badge?.startsWith("badge.") && knownItem(badge) ? badge : undefined,
     }
 }
