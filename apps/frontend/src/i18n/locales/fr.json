@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Le monde s'est agrandi : {times}× plus de terres. Chaque pays a gardé ses terres.",
   "announcement.bombedEmptyLand": "{country} a bombardé un terrain vide",
   "announcement.bombedTiles": "{country} a bombardé {count, plural, one {# case} many {# de cases} other {# cases}}",
+  "moveOffer.choose": "Déplacer aussi mes {tiles, plural, one {# case} many {# cases} other {# cases}}",
+  "moveOffer.until": "Gratuit une fois par saison. Disponible jusqu’à {time}.",
+  "moveOffer.rules": "Tes cases gardent leurs boucliers. Cela utilise ton unique déplacement gratuit de la saison et bloque ton drapeau pendant une heure.",
+  "moveOffer.used": "Tu as déjà utilisé ton déplacement de cases cette saison.",
+  "moveOffer.paused": "Les déplacements de cases sont en pause pour le moment.",
+  "moveOffer.empty": "Prends une case pour débloquer ton déplacement gratuit de la saison.",
   "moveOffer.question": "Déplacer tes {tiles, plural, one {# case} many {# de cases} other {# cases}} vers {flag} ?",
   "moveOffer.move": "Déplacer",
   "moveOffer.keep": "Les garder",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Parcourir la collection",
   "collection.noOffers": "Rien en vente pour l’instant.",
   "collection.unavailable": "Cette offre n’est plus disponible.",
-  "collection.readError": "Impossible de charger la collection."
+  "collection.readError": "Impossible de charger la collection.",
+  "collection.title": "Collection",
+  "collection.saveError": "Impossible de mettre ta collection à jour. Vérifie tes objets et réessaie.",
+  "collection.checkoutError": "Impossible d’ouvrir le paiement. Vérifie tes commandes avant de réessayer.",
+  "shop.move.bring": "Apporte tes {tiles, plural, one {# case} many {# cases} other {# cases}}",
+  "shop.move.rule": "Un déplacement gratuit par saison vers tout drapeau jouable. Acheter un drapeau n’ajoute jamais de déplacement.",
+  "shop.move.change": "Prochain changement de drapeau à {time}.",
+  "shop.move.close": "Les déplacements ferment à {time}."
 }

@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Världen växte: {times}× mer mark. Varje land behöll sin mark.",
   "announcement.bombedEmptyLand": "{country} bombade tom mark",
   "announcement.bombedTiles": "{country} bombade {count, plural, one {# ruta} other {# rutor}}",
+  "moveOffer.choose": "Flytta också mina {tiles, plural, one {# ruta} other {# rutor}}",
+  "moveOffer.until": "Gratis en gång per säsong. Tillgänglig till {time}.",
+  "moveOffer.rules": "Dina rutor behåller sina sköldar. Detta använder din gratis flytt för säsongen och låser din flagga i en timme.",
+  "moveOffer.used": "Du har använt din flytt för säsongen.",
+  "moveOffer.paused": "Flyttar är pausade just nu.",
+  "moveOffer.empty": "Ta en ruta för att låsa upp din gratis flytt för säsongen.",
   "moveOffer.question": "{tiles, plural, one {Flytta din ruta till {flag}?} other {Flytta dina # rutor till {flag}?}}",
   "moveOffer.move": "Flytta",
   "moveOffer.keep": "Behåll",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Bläddra i samlingen",
   "collection.noOffers": "Det finns inget till salu just nu.",
   "collection.unavailable": "Erbjudandet finns inte längre.",
-  "collection.readError": "Vi kunde inte ladda samlingen."
+  "collection.readError": "Vi kunde inte ladda samlingen.",
+  "collection.title": "Samling",
+  "collection.saveError": "Kunde inte uppdatera din samling. Kontrollera dina föremål och försök igen.",
+  "collection.checkoutError": "Kunde inte öppna kassan. Kontrollera dina beställningar innan du försöker igen.",
+  "shop.move.bring": "Ta med dina {tiles, plural, one {# ruta} other {# rutor}}",
+  "shop.move.rule": "En gratis flytt per säsong till valfri spelbar flagga. Att köpa en flagga ger aldrig en flytt.",
+  "shop.move.change": "Nästa flaggbyte vid {time}.",
+  "shop.move.close": "Flyttar stänger vid {time}."
 }

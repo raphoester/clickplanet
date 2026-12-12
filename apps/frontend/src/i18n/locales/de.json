@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Die Welt ist gewachsen: {times}× mehr Land. Jedes Land hat sein Gebiet behalten.",
   "announcement.bombedEmptyLand": "{country} hat leeres Land bombardiert",
   "announcement.bombedTiles": "{country} hat {count, plural, one {# Feld} other {# Felder}} bombardiert",
+  "moveOffer.choose": "Auch meine {tiles, plural, one {# Feld} other {# Felder}} verschieben",
+  "moveOffer.until": "Einmal pro Saison kostenlos. Verfügbar bis {time}.",
+  "moveOffer.rules": "Deine Felder behalten ihre Schilde. Das nutzt deinen einen kostenlosen Umzug in dieser Saison und sperrt deine Flagge für eine Stunde.",
+  "moveOffer.used": "Du hast deinen Umzug in dieser Saison schon genutzt.",
+  "moveOffer.paused": "Umzüge sind gerade pausiert.",
+  "moveOffer.empty": "Nimm ein Feld, um deinen kostenlosen Umzug in dieser Saison freizuschalten.",
   "moveOffer.question": "Deine {tiles, plural, one {# Feld} other {# Felder}} zu {flag} verschieben?",
   "moveOffer.move": "Verschieben",
   "moveOffer.keep": "Behalten",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Sammlung durchsuchen",
   "collection.noOffers": "Gerade gibt es nichts zu kaufen.",
   "collection.unavailable": "Dieses Angebot gibt es nicht mehr.",
-  "collection.readError": "Wir konnten die Sammlung nicht laden."
+  "collection.readError": "Wir konnten die Sammlung nicht laden.",
+  "collection.title": "Sammlung",
+  "collection.saveError": "Deine Sammlung konnte nicht aktualisiert werden. Prüfe deine Gegenstände und versuch es erneut.",
+  "collection.checkoutError": "Die Kasse konnte nicht geöffnet werden. Prüfe deine Bestellungen, bevor du es erneut versuchst.",
+  "shop.move.bring": "Bring deine {tiles, plural, one {# Feld} other {# Felder}} mit",
+  "shop.move.rule": "Ein kostenloser Umzug pro Saison auf jede spielbare Flagge. Eine Flagge zu kaufen gibt nie einen Umzug.",
+  "shop.move.change": "Nächster Flaggenwechsel um {time}.",
+  "shop.move.close": "Umzüge schließen um {time}."
 }

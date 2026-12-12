@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Светът порасна: {times}× повече земя. Всяка държава запази земята си.",
   "announcement.bombedEmptyLand": "{country} бомбардира празна земя",
   "announcement.bombedTiles": "{country} бомбардира {count, plural, one {# клетка} other {# клетки}}",
+  "moveOffer.choose": "Премести и моите {tiles, plural, one {# клетка} other {# клетки}}",
+  "moveOffer.until": "Безплатно веднъж на сезон. Налично до {time}.",
+  "moveOffer.rules": "Клетките ти запазват щитовете си. Това използва безплатното ти преместване за сезона и заключва знамето ти за един час.",
+  "moveOffer.used": "Преместването ти за този сезон е използвано.",
+  "moveOffer.paused": "Преместванията са на пауза точно сега.",
+  "moveOffer.empty": "Вземи клетка, за да отключиш безплатното си преместване за този сезон.",
   "moveOffer.question": "Да преместиш ли {tiles, plural, one {# клетка} other {# клетки}} към {flag}?",
   "moveOffer.move": "Премести",
   "moveOffer.keep": "Запази ги",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Разгледай колекцията",
   "collection.noOffers": "Няма нищо за продажба в момента.",
   "collection.unavailable": "Тази оферта вече не е налична.",
-  "collection.readError": "Не можахме да заредим колекцията."
+  "collection.readError": "Не можахме да заредим колекцията.",
+  "collection.title": "Колекция",
+  "collection.saveError": "Не успяхме да обновим колекцията ти. Провери предметите си и опитай пак.",
+  "collection.checkoutError": "Не успяхме да отворим плащането. Провери поръчките си и опитай пак.",
+  "shop.move.bring": "Доведи {tiles, plural, one {# клетка} other {# клетки}}",
+  "shop.move.rule": "Едно безплатно преместване на сезон към всяко знаме, за което може да се играе. Покупката на знаме никога не добавя преместване.",
+  "shop.move.change": "Следваща смяна на знаме в {time}.",
+  "shop.move.close": "Преместванията затварят в {time}."
 }

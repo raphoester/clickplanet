@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Dünya büyüdü: {times} kat daha fazla toprak. Her ülke kendi topraklarını korudu.",
   "announcement.bombedEmptyLand": "{country} boş araziyi bombaladı",
   "announcement.bombedTiles": "{country} {count, plural, one {# kareyi} other {# kareyi}} bombaladı",
+  "moveOffer.choose": "Ayrıca {tiles, plural, one {# karemi} other {# karemi}} taşı",
+  "moveOffer.until": "Sezonda bir kez ücretsiz. {time} kadar geçerli.",
+  "moveOffer.rules": "Karelerin kalkanları kalır. Bu, sezondaki tek ücretsiz taşıma hakkını kullanır ve bayrağını bir saat kilitler.",
+  "moveOffer.used": "Bu sezon kare taşıma hakkını kullandın.",
+  "moveOffer.paused": "Kare taşımalar şu an durduruldu.",
+  "moveOffer.empty": "Bu sezon ücretsiz kare taşımanı açmak için bir kare al.",
   "moveOffer.question": "{tiles, plural, one {# karen} other {# karen}} {flag} bayrağına taşıyalım mı?",
   "moveOffer.move": "Taşı",
   "moveOffer.keep": "Kalsınlar",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Koleksiyona göz at",
   "collection.noOffers": "Şu an satışta bir şey yok.",
   "collection.unavailable": "Bu teklif artık yok.",
-  "collection.readError": "Koleksiyon yüklenemedi."
+  "collection.readError": "Koleksiyon yüklenemedi.",
+  "collection.title": "Koleksiyon",
+  "collection.saveError": "Koleksiyonun güncellenemedi. Eşyalarını kontrol edip tekrar dene.",
+  "collection.checkoutError": "Ödeme açılamadı. Tekrar denemeden önce siparişlerini kontrol et.",
+  "shop.move.bring": "{tiles, plural, one {# kareni} other {# kareni}} yanında götür",
+  "shop.move.rule": "Sezonda bir ücretsiz taşıma, oynanabilir her bayrağa. Bayrak almak taşıma hakkı vermez.",
+  "shop.move.change": "Sonraki bayrak değişikliği: {time}.",
+  "shop.move.close": "Taşımalar {time} itibarıyla kapanır."
 }

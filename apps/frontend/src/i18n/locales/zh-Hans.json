@@ -760,6 +760,12 @@
   "announcement.worldGrew": "世界变大了：地面增加到 {times}× 倍。每个国家都保留了自己的土地。",
   "announcement.bombedEmptyLand": "{country}炸了一片空地",
   "announcement.bombedTiles": "{country}炸掉了 {count, plural, other {# 个格子}}",
+  "moveOffer.choose": "也移动我的{tiles}个格子",
+  "moveOffer.until": "每季免费一次。可用至{time}。",
+  "moveOffer.rules": "你的格子保留护盾。这会用掉你本季唯一一次免费移动，并把你的国旗锁定一小时。",
+  "moveOffer.used": "你本季的格子移动已用完。",
+  "moveOffer.paused": "格子移动目前已暂停。",
+  "moveOffer.empty": "占领一个格子，即可解锁本季的免费格子移动。",
   "moveOffer.question": "要把你的 {tiles, plural, other {# 个格子}} 移到 {flag} 吗？",
   "moveOffer.move": "移动",
   "moveOffer.keep": "保留",
@@ -1136,5 +1142,12 @@
   "collection.browse": "浏览收藏",
   "collection.noOffers": "目前没有可售物品。",
   "collection.unavailable": "此优惠已不再可用。",
-  "collection.readError": "无法加载收藏。"
+  "collection.readError": "无法加载收藏。",
+  "collection.title": "收藏",
+  "collection.saveError": "无法更新你的收藏。请检查你的物品后重试。",
+  "collection.checkoutError": "无法打开结账页面。请先检查你的订单再重试。",
+  "shop.move.bring": "带上你的{tiles}个格子",
+  "shop.move.rule": "每季可免费移动一次，可移到任何可玩的国旗。购买国旗永远不会增加移动次数。",
+  "shop.move.change": "下次更换国旗：{time}。",
+  "shop.move.close": "移动将于{time}结束。"
 }

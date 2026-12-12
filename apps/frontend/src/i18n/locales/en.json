@@ -1142,5 +1142,12 @@
   "collection.browse": "Browse the collection",
   "collection.noOffers": "There’s nothing for sale right now.",
   "collection.unavailable": "This offer is no longer available.",
-  "collection.readError": "We couldn’t load the collection."
+  "collection.readError": "We couldn’t load the collection.",
+  "collection.title": "Collection",
+  "collection.saveError": "Couldn’t update your collection. Check your items and try again.",
+  "collection.checkoutError": "Couldn’t open checkout. Check your orders before trying again.",
+  "shop.move.bring": "Bring your {tiles, plural, one {# tile} other {# tiles}}",
+  "shop.move.rule": "One free move per season to any playable flag. Buying a flag never adds a move.",
+  "shop.move.change": "Next flag change at {time}.",
+  "shop.move.close": "Moves close at {time}."
 }

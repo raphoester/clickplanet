@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Dunia bertambah besar: {times}× lebih banyak daratan. Setiap negara tetap memegang wilayahnya.",
   "announcement.bombedEmptyLand": "{country} mengebom lahan kosong",
   "announcement.bombedTiles": "{country} mengebom {count} petak",
+  "moveOffer.choose": "Pindahkan juga {tiles} petakku",
+  "moveOffer.until": "Gratis sekali per musim. Tersedia sampai {time}.",
+  "moveOffer.rules": "Petakmu tetap punya perisai. Ini memakai satu perpindahan gratismu musim ini dan mengunci benderamu selama satu jam.",
+  "moveOffer.used": "Kamu sudah memakai perpindahan petakmu musim ini.",
+  "moveOffer.paused": "Perpindahan petak sedang dijeda.",
+  "moveOffer.empty": "Ambil satu petak untuk membuka perpindahan petak gratismu musim ini.",
   "moveOffer.question": "Pindahkan {tiles, plural, other {# petak}} milikmu ke {flag}?",
   "moveOffer.move": "Pindahkan",
   "moveOffer.keep": "Biarkan",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Lihat koleksi",
   "collection.noOffers": "Tidak ada yang dijual sekarang.",
   "collection.unavailable": "Penawaran ini sudah tidak tersedia.",
-  "collection.readError": "Kami tidak bisa memuat koleksi."
+  "collection.readError": "Kami tidak bisa memuat koleksi.",
+  "collection.title": "Koleksi",
+  "collection.saveError": "Gagal memperbarui koleksimu. Cek barangmu lalu coba lagi.",
+  "collection.checkoutError": "Gagal membuka pembayaran. Cek pesananmu sebelum mencoba lagi.",
+  "shop.move.bring": "Bawa {tiles} petakmu",
+  "shop.move.rule": "Satu perpindahan gratis per musim ke bendera mana pun yang bisa dimainkan. Membeli bendera tidak pernah menambah perpindahan.",
+  "shop.move.change": "Perubahan bendera berikutnya pada {time}.",
+  "shop.move.close": "Perpindahan ditutup pada {time}."
 }

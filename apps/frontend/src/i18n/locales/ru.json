@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Мир вырос: в {times}× больше земли. Каждая страна сохранила свою землю.",
   "announcement.bombedEmptyLand": "{country} бросил бомбу в пустую землю",
   "announcement.bombedTiles": "{country} бросил бомбу: {count, plural, one {# клетка} few {# клетки} many {# клеток} other {# клетки}}",
+  "moveOffer.choose": "Перенести мои {tiles, plural, one {# клетку} few {# клетки} many {# клеток} other {# клетки}} тоже",
+  "moveOffer.until": "Бесплатно раз в сезон. Доступно до {time}.",
+  "moveOffer.rules": "Твои клетки сохранят свои щиты. Это использует твой единственный бесплатный перенос в этом сезоне и блокирует флаг на час.",
+  "moveOffer.used": "Перенос территории в этом сезоне уже использован.",
+  "moveOffer.paused": "Переносы клеток сейчас на паузе.",
+  "moveOffer.empty": "Захвати клетку, чтобы открыть бесплатный перенос в этом сезоне.",
   "moveOffer.question": "Переместить {tiles, plural, one {# клетку} few {# клетки} many {# клеток} other {# клетки}} на флаг {flag}?",
   "moveOffer.move": "Переместить",
   "moveOffer.keep": "Оставить",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Смотреть коллекцию",
   "collection.noOffers": "Сейчас ничего не продаётся.",
   "collection.unavailable": "Это предложение больше недоступно.",
-  "collection.readError": "Не удалось загрузить коллекцию."
+  "collection.readError": "Не удалось загрузить коллекцию.",
+  "collection.title": "Коллекция",
+  "collection.saveError": "Не удалось обновить коллекцию. Проверь предметы и попробуй снова.",
+  "collection.checkoutError": "Не удалось открыть оплату. Проверь заказы и попробуй снова.",
+  "shop.move.bring": "Возьми свои {tiles, plural, one {# клетку} few {# клетки} many {# клеток} other {# клетки}}",
+  "shop.move.rule": "Один бесплатный перенос в сезон на любой доступный флаг. Покупка флага никогда не добавляет перенос.",
+  "shop.move.change": "Следующая смена флага в {time}.",
+  "shop.move.close": "Переносы закроются в {time}."
 }

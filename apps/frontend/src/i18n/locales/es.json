@@ -760,6 +760,12 @@
   "announcement.worldGrew": "El mundo creció: {times}× más tierra. Cada país conservó sus tierras.",
   "announcement.bombedEmptyLand": "{country} bombardeó tierra vacía",
   "announcement.bombedTiles": "{country} bombardeó {count, plural, one {# casilla} many {# de casillas} other {# casillas}}",
+  "moveOffer.choose": "Mover también mis {tiles, plural, one {# casilla} many {# casillas} other {# casillas}}",
+  "moveOffer.until": "Gratis una vez por temporada. Disponible hasta {time}.",
+  "moveOffer.rules": "Tus casillas conservan sus escudos. Usa tu único movimiento gratis de esta temporada y bloquea tu bandera durante una hora.",
+  "moveOffer.used": "Ya usaste tu movimiento de casillas esta temporada.",
+  "moveOffer.paused": "Los movimientos de casillas están pausados ahora mismo.",
+  "moveOffer.empty": "Toma una casilla para desbloquear tu movimiento gratis de esta temporada.",
   "moveOffer.question": "¿Mover tus {tiles, plural, one {# casilla} many {# de casillas} other {# casillas}} a {flag}?",
   "moveOffer.move": "Mover",
   "moveOffer.keep": "Mantenerlas",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Ver la colección",
   "collection.noOffers": "No hay nada a la venta ahora mismo.",
   "collection.unavailable": "Esta oferta ya no está disponible.",
-  "collection.readError": "No hemos podido cargar la colección."
+  "collection.readError": "No hemos podido cargar la colección.",
+  "collection.title": "Colección",
+  "collection.saveError": "No se pudo actualizar tu colección. Revisa tus objetos e inténtalo de nuevo.",
+  "collection.checkoutError": "No se pudo abrir el pago. Revisa tus pedidos antes de volver a intentarlo.",
+  "shop.move.bring": "Trae tus {tiles, plural, one {# casilla} many {# casillas} other {# casillas}}",
+  "shop.move.rule": "Un movimiento gratis por temporada a cualquier bandera jugable. Comprar una bandera nunca añade un movimiento.",
+  "shop.move.change": "Próximo cambio de bandera: {time}.",
+  "shop.move.close": "Los movimientos cierran {time}."
 }

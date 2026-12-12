@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Thế giới lớn hơn: đất gấp {times} lần. Mọi quốc gia giữ lại đất của mình.",
   "announcement.bombedEmptyLand": "{country} ném bom đất trống",
   "announcement.bombedTiles": "{country} ném bom {count, plural, other {# ô}}",
+  "moveOffer.choose": "Cũng di chuyển {tiles} ô của tôi",
+  "moveOffer.until": "Miễn phí một lần mỗi mùa. Còn dùng được đến {time}.",
+  "moveOffer.rules": "Ô của bạn vẫn giữ khiên. Dùng lượt miễn phí của mùa này và khóa cờ trong một giờ.",
+  "moveOffer.used": "Bạn đã dùng lượt di chuyển lãnh thổ trong mùa này.",
+  "moveOffer.paused": "Hiện đang tạm dừng việc di chuyển lãnh thổ.",
+  "moveOffer.empty": "Chiếm một ô để mở lượt di chuyển lãnh thổ miễn phí của mùa này.",
   "moveOffer.question": "Chuyển {tiles, plural, other {# ô}} của bạn sang {flag}?",
   "moveOffer.move": "Chuyển",
   "moveOffer.keep": "Giữ nguyên",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Xem bộ sưu tập",
   "collection.noOffers": "Hiện không có gì để bán.",
   "collection.unavailable": "Ưu đãi này không còn nữa.",
-  "collection.readError": "Chúng tôi không tải được bộ sưu tập."
+  "collection.readError": "Chúng tôi không tải được bộ sưu tập.",
+  "collection.title": "Bộ sưu tập",
+  "collection.saveError": "Không thể cập nhật bộ sưu tập. Kiểm tra vật phẩm rồi thử lại.",
+  "collection.checkoutError": "Không mở được thanh toán. Kiểm tra đơn hàng rồi thử lại.",
+  "shop.move.bring": "Mang theo {tiles} ô của bạn",
+  "shop.move.rule": "Mỗi mùa được một lượt di chuyển miễn phí tới cờ nào cũng được. Mua cờ không bao giờ thêm lượt.",
+  "shop.move.change": "Lần đổi cờ tiếp theo lúc {time}.",
+  "shop.move.close": "Lượt di chuyển đóng lúc {time}."
 }

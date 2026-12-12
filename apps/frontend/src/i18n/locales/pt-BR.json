@@ -760,6 +760,12 @@
   "announcement.worldGrew": "O mundo cresceu: {times}× mais terra. Cada país manteve suas terras.",
   "announcement.bombedEmptyLand": "{country} bombardeou um terreno vazio",
   "announcement.bombedTiles": "{country} bombardeou {count, plural, one {# casa} many {# de casas} other {# casas}}",
+  "moveOffer.choose": "Mover também minhas {tiles, plural, one {# casa} many {# casas} other {# casas}}",
+  "moveOffer.until": "Grátis uma vez por temporada. Disponível até {time}.",
+  "moveOffer.rules": "Suas casas mantêm os escudos. Isso usa seu movimento grátis desta temporada e trava sua bandeira por uma hora.",
+  "moveOffer.used": "Você já usou seu movimento de casas desta temporada.",
+  "moveOffer.paused": "Os movimentos de casas estão pausados agora.",
+  "moveOffer.empty": "Tome uma casa para desbloquear seu movimento grátis desta temporada.",
   "moveOffer.question": "{tiles, plural, one {Mover sua casa para {flag}?} many {Mover suas # casas para {flag}?} other {Mover suas # casas para {flag}?}}",
   "moveOffer.move": "Mover",
   "moveOffer.keep": "Manter",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Ver a coleção",
   "collection.noOffers": "Não há nada à venda agora.",
   "collection.unavailable": "Esta oferta não está mais disponível.",
-  "collection.readError": "Não conseguimos carregar a coleção."
+  "collection.readError": "Não conseguimos carregar a coleção.",
+  "collection.title": "Coleção",
+  "collection.saveError": "Não foi possível atualizar sua coleção. Confira seus itens e tente de novo.",
+  "collection.checkoutError": "Não foi possível abrir o pagamento. Confira seus pedidos antes de tentar de novo.",
+  "shop.move.bring": "Traga suas {tiles, plural, one {# casa} many {# casas} other {# casas}}",
+  "shop.move.rule": "Um movimento grátis por temporada para qualquer bandeira jogável. Comprar uma bandeira nunca dá movimento.",
+  "shop.move.change": "Próxima troca de bandeira às {time}.",
+  "shop.move.close": "Movimentos fecham às {time}."
 }

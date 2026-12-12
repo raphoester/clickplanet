@@ -760,6 +760,12 @@
   "announcement.worldGrew": "Świat się powiększył: {times}× więcej lądu. Każdy kraj zachował swoje ziemie.",
   "announcement.bombedEmptyLand": "{country} bombarduje pusty ląd",
   "announcement.bombedTiles": "{country} bombarduje {count, plural, one {# pole} few {# pola} many {# pól} other {# pola}}",
+  "moveOffer.choose": "Przenieś też moje {tiles, plural, one {# pole} few {# pola} many {# pól} other {# pól}}",
+  "moveOffer.until": "Darmowe raz na sezon. Dostępne do {time}.",
+  "moveOffer.rules": "Twoje pola zachowują tarcze. To zużywa twój jeden darmowy ruch w tym sezonie i blokuje twoją flagę na godzinę.",
+  "moveOffer.used": "Przeniesienie terytorium w tym sezonie zostało już wykorzystane.",
+  "moveOffer.paused": "Przesuwanie pól jest teraz wstrzymane.",
+  "moveOffer.empty": "Zajmij pole, aby odblokować darmowe przesunięcie pól w tym sezonie.",
   "moveOffer.question": "Przenieść {tiles, plural, one {# pole} few {# pola} many {# pól} other {# pola}} na flagę {flag}?",
   "moveOffer.move": "Przenieś",
   "moveOffer.keep": "Zostaw je",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Przeglądaj kolekcję",
   "collection.noOffers": "Nic teraz nie jest na sprzedaż.",
   "collection.unavailable": "Ta oferta nie jest już dostępna.",
-  "collection.readError": "Nie udało się wczytać kolekcji."
+  "collection.readError": "Nie udało się wczytać kolekcji.",
+  "collection.title": "Kolekcja",
+  "collection.saveError": "Nie udało się zapisać kolekcji. Sprawdź swoje przedmioty i spróbuj ponownie.",
+  "collection.checkoutError": "Nie udało się otworzyć płatności. Sprawdź swoje zamówienia i spróbuj ponownie.",
+  "shop.move.bring": "Zabierz swoje {tiles, plural, one {# pole} few {# pola} many {# pól} other {# pól}}",
+  "shop.move.rule": "Jeden darmowy ruch na sezon na dowolną grywalną flagę. Kupno flagi nigdy nie dodaje ruchu.",
+  "shop.move.change": "Następna zmiana flagi o {time}.",
+  "shop.move.close": "Ruchy kończą się o {time}."
 }

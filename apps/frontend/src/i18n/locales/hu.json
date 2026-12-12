@@ -760,6 +760,12 @@
   "announcement.worldGrew": "A világ nőtt: {times}× több terület. Minden ország megtartotta a földjét.",
   "announcement.bombedEmptyLand": "{country} üres területet bombázott",
   "announcement.bombedTiles": "{country} {count, plural, one {# mezőt} other {# mezőt}} bombázott",
+  "moveOffer.choose": "Áthelyezem a {tiles, plural, one {# mezőmet} other {# mezőmet}} is",
+  "moveOffer.until": "Szezononként egyszer ingyenes. Elérhető eddig: {time}.",
+  "moveOffer.rules": "A mezőid megtartják a pajzsukat. Ezzel felhasználod az idei ingyenes áthelyezésedet, és a zászlód egy órára zárolódik.",
+  "moveOffer.used": "Az idei területáthelyezésedet már felhasználtad.",
+  "moveOffer.paused": "A területáthelyezések most szünetelnek.",
+  "moveOffer.empty": "Foglalj egy mezőt, hogy feloldd az idei ingyenes területáthelyezésedet.",
   "moveOffer.question": "Átviszed a(z) {tiles, plural, one {# meződ} other {# meződ}} a(z) {flag} zászlóra?",
   "moveOffer.move": "Vidd át",
   "moveOffer.keep": "Hagyd meg őket",
@@ -1136,5 +1142,12 @@
   "collection.browse": "Gyűjtemény böngészése",
   "collection.noOffers": "Most nincs eladó tárgy.",
   "collection.unavailable": "Ez az ajánlat már nem elérhető.",
-  "collection.readError": "Nem tudtuk betölteni a gyűjteményt."
+  "collection.readError": "Nem tudtuk betölteni a gyűjteményt.",
+  "collection.title": "Gyűjtemény",
+  "collection.saveError": "Nem sikerült frissíteni a gyűjteményedet. Nézd meg a tárgyaidat, és próbáld újra.",
+  "collection.checkoutError": "Nem sikerült megnyitni a fizetést. Nézd meg a rendeléseidet, mielőtt újra próbálod.",
+  "shop.move.bring": "Vidd magaddal: {tiles, plural, one {# meződ} other {# meződ}}",
+  "shop.move.rule": "Szezononként egy ingyenes áthelyezés bármely játszható zászlóra. Zászló vásárlása sosem ad új áthelyezést.",
+  "shop.move.change": "A következő zászlóváltás: {time}.",
+  "shop.move.close": "Az áthelyezések ekkor zárnak: {time}."
 }
