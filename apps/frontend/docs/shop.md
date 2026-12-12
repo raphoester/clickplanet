@@ -72,6 +72,8 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
 - **The server names the plan and the target to restore on a cancellation.** Only a submission still payable by
   this account, a flag still held or a claim still open can be restored. A pending payment or refund blocks
   another purchase for that target, including spending a credit. A confirmed failure or expiry releases the offer.
+- **Applying a credit also blocks cash checkout for that target** until the call settles. This survives reopening
+  the page within the game. The player must give fresh consent before starting a cash checkout.
 - **Consent starts unchecked on return.** A cancelled but still pending session offers Return to checkout for
   that exact session. Switching plans clears consent and requires a separate press. Both send the previous checkout
   ID so the server can verify the old session before resuming it or replacing it. An in-progress refusal from the

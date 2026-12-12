@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {cleanup, render, screen} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {CreditRefusedError, FlagSubmitter} from "../../backends/flags.ts"
+import type {Shop} from "../../backends/shop.ts"
+import PlanOffer from "../shop/PlanOffer.tsx"
+import {useShop} from "../shop/shopStore.ts"
 import CreditOffer from "./CreditOffer.tsx"
 import {useFlagSubmissions} from "./submissionsStore.ts"
 
@@ -15,6 +18,7 @@ const TARGET = {kind: "flag", flag: "r-k3p9x2ma0b"} as const
 
 afterEach(() => {
     cleanup()
+    useShop.setState(useShop.getInitialState(), true)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
 })
 
@@ -36,6 +40,39 @@ describe("the flag time held", () => {
 
         expect(useCredit).toHaveBeenCalledWith("coins:2", TARGET)
         expect(screen.queryByRole("alert")).toBeNull()
+    })
+
+    it("blocks a cash checkout and another credit while applying a credit, even after reopening", async () => {
+        let finish!: () => void
+        const useCredit = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
+        const shop: Shop = {
+            catalog: vi.fn(), myCheckout: vi.fn(), myRenewals: vi.fn(), stopRenewal: vi.fn(), checkout: vi.fn(),
+        }
+        useFlagSubmissions.setState({credits: [{id: "coins:1", period: "week"}]})
+        const paywall = () => render(<>
+            <CreditOffer submitter={submitter(useCredit)} target={TARGET}/>
+            <PlanOffer shop={shop} target={{...TARGET}} starts="added" toCheckout={vi.fn()}
+                       plans={[{plan: "week", amount: 400, currency: "eur", renews: false}]}/>
+        </>)
+        const pay = () => screen.getByRole("button", {name: "Pay €4"})
+        const credit = () => screen.getByRole("button", {name: "Use 1 week"})
+        const view = paywall()
+        fireEvent.click(screen.getByRole("checkbox"))
+        expect(pay()).toHaveProperty("disabled", false)
+        fireEvent.click(credit())
+        expect(pay()).toHaveProperty("disabled", true)
+        expect(screen.getByRole("checkbox")).toHaveProperty("checked", false)
+        fireEvent.click(pay())
+        view.unmount()
+        paywall()
+        expect(credit()).toHaveProperty("disabled", true)
+        expect(screen.getByRole("checkbox")).toHaveProperty("disabled", true)
+        fireEvent.click(credit())
+        expect(useCredit).toHaveBeenCalledOnce()
+        expect(shop.checkout).not.toHaveBeenCalled()
+        await act(async () => finish())
+        expect(screen.getByRole("checkbox")).toHaveProperty("disabled", false)
+        expect(pay()).toHaveProperty("disabled", true)
     })
 
     it("says a refusal", async () => {

@@ -25,6 +25,8 @@ type ShopStore = {
     review?: (checkout: string, target: CheckoutTarget) => void
     // A credit may not be spent on a target while Stripe's page for it is opening.
     opening?: CheckoutTarget
+    // A credit may still be in flight after leaving the paywall. It and Stripe cannot pay for the same target.
+    applyingCredit?: CheckoutTarget
     // Invalidate a slow checkout when the account changes, even before React unmounts the offer.
     generation: number
     // The account's renewals; none for a guest.
@@ -71,7 +73,7 @@ export const useShop = create<ShopStore>()((set) => {
             shop = next
             signedIn = linked
             served += 1
-            set({plans: [], renewals: [], awaiting: undefined, opening: undefined, generation: served})
+            set({plans: [], renewals: [], awaiting: undefined, opening: undefined, applyingCredit: undefined, generation: served})
             keepSale(undefined)
             if (next !== undefined) void readPlans(next, served)
         },

@@ -8,7 +8,7 @@ import {t} from "../../i18n/page.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
 import "./FlagSubmission.css"
 
-type Using = "idle" | "sending" | "refused" | "failed"
+type Using = "idle" | "refused" | "failed"
 
 const USING_LINES = {
     refused: "credit.refused",
@@ -20,27 +20,37 @@ export default function CreditOffer({submitter, target}: {submitter: FlagSubmitt
     const credits = useFlagSubmissions((store) => store.credits)
     const pending = useShop(({awaiting, opening}) =>
         !!(awaiting && sameTarget(awaiting.target, target) || opening && sameTarget(opening, target)))
+    const applying = useShop((state) => !!state.applyingCredit)
     const [using, setUsing] = useState<Using>("idle")
     const held = creditsByPeriod(credits)
     if (pending || held.length === 0) return null
 
-    const use = (credit: string) => {
-        setUsing("sending")
-        submitter.useCredit(credit, target).then(
-            () => setUsing("idle"),
-            (e: unknown) => {
-                if (!(e instanceof CreditRefusedError)) console.error("could not use the flag time held", e)
-                setUsing(e instanceof CreditRefusedError ? "refused" : "failed")
-            },
-        ).finally(() => useFlagSubmissions.getState().refresh())
+    const apply = async (credit: string) => {
+        const {opening, awaiting, applyingCredit} = useShop.getState()
+        if (applyingCredit || opening && sameTarget(opening, target) || awaiting && sameTarget(awaiting.target, target)) return
+        const request = {...target}
+        useShop.setState({applyingCredit: request})
+        setUsing("idle")
+        try {
+            await submitter.useCredit(credit, target)
+        } catch (e) {
+            if (useShop.getState().applyingCredit !== request) return
+            if (!(e instanceof CreditRefusedError)) console.error("could not use the flag time held", e)
+            setUsing(e instanceof CreditRefusedError ? "refused" : "failed")
+        } finally {
+            if (useShop.getState().applyingCredit === request) {
+                useShop.setState({applyingCredit: undefined})
+                useFlagSubmissions.getState().refresh()
+            }
+        }
     }
 
     return <div className="flag-credits">
         {held.map(({period, first}) => <button key={period}
                                                 type="button"
                                                 className="button button-action support-wide"
-                                                disabled={using === "sending"}
-                                                onClick={() => use(first)}>
+                                                disabled={applying}
+                                                onClick={() => void apply(first)}>
             {t("credit.use", {time: t(`shop.plan.${period}`)})}
         </button>)}
         {(using === "refused" || using === "failed") && <p className="support-notice" role="alert">{t(USING_LINES[using])}</p>}

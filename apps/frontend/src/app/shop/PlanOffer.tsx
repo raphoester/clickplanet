@@ -65,6 +65,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
     const chosen = useShop((store) => store.chosen)
     const choose = useShop((store) => store.choose)
     const sale = useShop((store) => store.sale)
+    const applying = useShop(({applyingCredit}) => !!applyingCredit && sameTarget(applyingCredit, target))
     const [agreed, setAgreed] = useState(false)
     const [paying, setPaying] = useState(false)
     const [failure, setFailure] = useState<PayFailure>()
@@ -74,6 +75,11 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
     const context: ShopContext = {entry, product: picked && `flag.${picked.plan}`, promo: !!sale}
     const detail = useShopDisplay<HTMLDivElement>("detail", context, !!picked)
 
+    // If a player chose their credit, a cash checkout needs fresh consent even if they return to this offer.
+    useLayoutEffect(() => {
+        if (applying) setAgreed(false)
+    }, [applying])
+
     useLayoutEffect(() => () => {
         if (sending.current && useShop.getState().opening === sending.current) useShop.setState({opening: undefined})
         sending.current = undefined
@@ -82,8 +88,8 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
     if (picked === undefined) return null
 
     const pay = async () => {
-        if (!agreed || sending.current) return
-        const {generation} = useShop.getState()
+        const {generation, applyingCredit} = useShop.getState()
+        if (!agreed || sending.current || applyingCredit && sameTarget(applyingCredit, target)) return
         const current = () => sending.current === target && useShop.getState().generation === generation
         sending.current = target
         trackShop("intent", context)
@@ -129,14 +135,14 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
                        if (resume) setAgreed(false)
                        setFailure(undefined)
                    }}/>
-        <Consent starts={starts} agreed={agreed} disabled={paying} onAgree={setAgreed}/>
+        <Consent starts={starts} agreed={agreed} disabled={paying || applying} onAgree={setAgreed}/>
         <div className="shop-actions">
             {onBack && <button type="button" className="button button-secondary" disabled={paying} onClick={onBack}>
                 {t("common.back")}
             </button>}
             <button type="button"
                     className="button button-action shop-pay"
-                    disabled={!agreed || paying}
+                    disabled={!agreed || paying || applying}
                     onClick={() => void pay()}>
                 {paying ? t("common.loading")
                     : resume ? t(resume.plan === picked.plan ? "shop.resumeCheckout" : "shop.replaceCheckout")
