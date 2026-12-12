@@ -21,7 +21,8 @@ func (q PostgresQuery) Worn(ctx context.Context, accounts []orders.AccountID) (*
 		ids = append(ids, a.String())
 	}
 	rows, err := q.DB.On(ctx).QueryContext(ctx, `SELECT i.account_id,i.item_id,i.slot FROM cosmetic_items i
-  JOIN cosmetic_orders o ON o.id=i.order_id WHERE i.worn AND o.state='paid' AND i.account_id=ANY($1)
+  LEFT JOIN cosmetic_orders o ON o.id=i.order_id
+  WHERE i.worn AND (i.order_id IS NULL OR o.state='paid') AND i.account_id=ANY($1)
   ORDER BY i.account_id,i.slot`, pq.Array(ids))
 	if err != nil {
 		return nil, fmt.Errorf("read worn cosmetics: %w", err)
