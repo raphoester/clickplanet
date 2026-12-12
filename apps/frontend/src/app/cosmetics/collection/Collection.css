@@ -278,6 +278,11 @@
     font-size: var(--text-xs);
 }
 
+/* Centre small pieces beside the taller frame and align the labels underneath. */
+.collection-lining .collection-sample:has(> .cosmetic-emote, > .cosmetic-pin) {
+    flex-grow: 1;
+}
+
 .collection-choice-detail {
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
