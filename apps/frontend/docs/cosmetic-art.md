@@ -52,15 +52,16 @@ Use the existing collection, checkout, inventory and player surfaces. The Poland
    }
    ```
 
-2. In [art](../src/app/cosmetics/art), add a finish to `Enamel.css` using game colour tokens. Give the set
-   an original silhouette in `Plumage.tsx`, a crest and compact tip in `NameplateArt.tsx`, a matching frame end
-   in `ProfileArt.tsx` and a character in `EmoteArt.tsx`. Reuse the material, pose and motion helpers.
-3. Register localized set and piece names in [catalog.ts](../src/app/cosmetics/collection/catalog.ts).
-   Check that `knownItem` accepts only pieces, `useWornIdentity` accepts the frame and the display case pairs
-   pieces from the same offer. Verify country discovery, each individual preview and the owned view after sale.
-4. In [emotes.ts](../src/app/chat/emotes.ts) register four unique, stable plain-text messages in reaction order.
-   Include them in `emoteByText`, the chat picker and the display case. Keep message text readable in moderation,
-   quotes and older clients. Localize the accessible labels separately.
+2. Register the product and pieces in [countrySets.ts](../src/app/cosmetics/countrySets.ts). Supply the name
+   keys, finish, crest, frame ends and reaction face. The collection, equipped look and chat picker share this
+   entry. Localize the names in every language. Only the server can put a product on sale or grant it.
+3. Give each set a distinctive combination of motifs. For a new motif, extend the relevant helper in
+   [art](../src/app/cosmetics/art) and the typed options. Reuse the material, pose and motion helpers.
+   Check the combined preview against the worn profile. Verify the plate at map size and the owned view
+   after the set leaves the catalog.
+4. Provide four unique, stable plain-text fallback lines on the same entry in victory, defeat, truce and
+   betrayal order. Keep the text readable in moderation, quotes and older clients. Localize accessible labels
+   separately. Test the mapping in [countrySets.test.tsx](../src/app/cosmetics/countrySets.test.tsx).
 5. Add the product to `ShopProduct`, `journeyProduct`, the server’s
    [product allowlist](../../backend/internal/shop/internal/journeys/journeys.go) and the
    [backoffice filter](../../backoffice/src/shop/ShopFunnel.tsx). Report the set id for a purchase.
