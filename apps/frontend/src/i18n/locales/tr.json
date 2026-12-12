@@ -178,6 +178,8 @@
   "clicks.refill": "Dolum",
   "clicks.under": "{share} altı",
   "clicks.plainRate": "Normal hız",
+  "player.tryOn": "{item} dene",
+  "player.viewItem": "{item} görüntüle",
   "player.report": "Bildir",
   "player.gone": "Bu oyuncu artık yok.",
   "player.statsFailed": "İstatistikler yüklenemedi.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} boş araziyi bombaladı",
   "announcement.bombedTiles": "{country} {count, plural, one {# kareyi} other {# kareyi}} bombaladı",
   "moveOffer.choose": "Ayrıca {tiles, plural, one {# karemi} other {# karemi}} taşı",
+  "moveOffer.chooseMixed": "Diğer bayraklar için tuttuğum karelerimi taşı",
   "moveOffer.until": "Sezonda bir kez ücretsiz. {time} kadar geçerli.",
   "moveOffer.rules": "Karelerin kalkanları kalır. Bu, sezondaki tek ücretsiz taşıma hakkını kullanır ve bayrağını bir saat kilitler.",
   "moveOffer.used": "Bu sezon kare taşıma hakkını kullandın.",
   "moveOffer.paused": "Kare taşımalar şu an durduruldu.",
   "moveOffer.empty": "Bu sezon ücretsiz kare taşımanı açmak için bir kare al.",
   "moveOffer.question": "{tiles, plural, one {# karen} other {# karen}} {flag} bayrağına taşıyalım mı?",
+  "moveOffer.questionMixed": "Diğer bayraklar için tuttuğun kareleri {flag} bayrağına taşımak ister misin?",
   "moveOffer.move": "Taşı",
   "moveOffer.keep": "Kalsınlar",
   "moveOffer.sure": "Emin misin? Bunu sonra değiştiremezsin.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "{tiles, plural, one {# kareni} other {# kareni}} yanında götür",
   "shop.move.rule": "Sezonda bir ücretsiz taşıma, oynanabilir her bayrağa. Bayrak almak taşıma hakkı vermez.",
   "shop.move.change": "Sonraki bayrak değişikliği: {time}.",
-  "shop.move.close": "Taşımalar {time} itibarıyla kapanır."
+  "shop.move.close": "Taşımalar {time} itibarıyla kapanır.",
+  "collection.equipItem": "{item} tak",
+  "collection.unequipItem": "{item} çıkar"
 }

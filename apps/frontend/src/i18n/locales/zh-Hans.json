@@ -178,6 +178,8 @@
   "clicks.refill": "恢复速度",
   "clicks.under": "低于 {share}",
   "clicks.plainRate": "正常速度",
+  "player.tryOn": "试戴{item}",
+  "player.viewItem": "查看{item}",
   "player.report": "举报",
   "player.gone": "该玩家已不存在。",
   "player.statsFailed": "无法加载统计数据。",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country}炸了一片空地",
   "announcement.bombedTiles": "{country}炸掉了 {count, plural, other {# 个格子}}",
   "moveOffer.choose": "也移动我的{tiles}个格子",
+  "moveOffer.chooseMixed": "把我在其他国旗上的格子移过来",
   "moveOffer.until": "每季免费一次。可用至{time}。",
   "moveOffer.rules": "你的格子保留护盾。这会用掉你本季唯一一次免费移动，并把你的国旗锁定一小时。",
   "moveOffer.used": "你本季的格子移动已用完。",
   "moveOffer.paused": "格子移动目前已暂停。",
   "moveOffer.empty": "占领一个格子，即可解锁本季的免费格子移动。",
   "moveOffer.question": "要把你的 {tiles, plural, other {# 个格子}} 移到 {flag} 吗？",
+  "moveOffer.questionMixed": "要把你在其他国旗上的格子移到{flag}吗？",
   "moveOffer.move": "移动",
   "moveOffer.keep": "保留",
   "moveOffer.sure": "确定吗？之后不能更改。",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "带上你的{tiles}个格子",
   "shop.move.rule": "每季可免费移动一次，可移到任何可玩的国旗。购买国旗永远不会增加移动次数。",
   "shop.move.change": "下次更换国旗：{time}。",
-  "shop.move.close": "移动将于{time}结束。"
+  "shop.move.close": "移动将于{time}结束。",
+  "collection.equipItem": "佩戴{item}",
+  "collection.unequipItem": "取下{item}"
 }

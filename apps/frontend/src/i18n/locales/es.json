@@ -178,6 +178,8 @@
   "clicks.refill": "Recarga",
   "clicks.under": "Menos del {share}",
   "clicks.plainRate": "Ritmo normal",
+  "player.tryOn": "Probar {item}",
+  "player.viewItem": "Ver {item}",
   "player.report": "Reportar",
   "player.gone": "Este jugador ya no está.",
   "player.statsFailed": "No se pudieron cargar las estadísticas.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} bombardeó tierra vacía",
   "announcement.bombedTiles": "{country} bombardeó {count, plural, one {# casilla} many {# de casillas} other {# casillas}}",
   "moveOffer.choose": "Mover también mis {tiles, plural, one {# casilla} many {# casillas} other {# casillas}}",
+  "moveOffer.chooseMixed": "Mover mis casillas de otras banderas",
   "moveOffer.until": "Gratis una vez por temporada. Disponible hasta {time}.",
   "moveOffer.rules": "Tus casillas conservan sus escudos. Usa tu único movimiento gratis de esta temporada y bloquea tu bandera durante una hora.",
   "moveOffer.used": "Ya usaste tu movimiento de casillas esta temporada.",
   "moveOffer.paused": "Los movimientos de casillas están pausados ahora mismo.",
   "moveOffer.empty": "Toma una casilla para desbloquear tu movimiento gratis de esta temporada.",
   "moveOffer.question": "¿Mover tus {tiles, plural, one {# casilla} many {# de casillas} other {# casillas}} a {flag}?",
+  "moveOffer.questionMixed": "¿Mover las casillas que tienes de otras banderas a {flag}?",
   "moveOffer.move": "Mover",
   "moveOffer.keep": "Mantenerlas",
   "moveOffer.sure": "¿Seguro? No podrás cambiarlo después.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Trae tus {tiles, plural, one {# casilla} many {# casillas} other {# casillas}}",
   "shop.move.rule": "Un movimiento gratis por temporada a cualquier bandera jugable. Comprar una bandera nunca añade un movimiento.",
   "shop.move.change": "Próximo cambio de bandera: {time}.",
-  "shop.move.close": "Los movimientos cierran {time}."
+  "shop.move.close": "Los movimientos cierran {time}.",
+  "collection.equipItem": "Equipar {item}",
+  "collection.unequipItem": "Quitar {item}"
 }

@@ -178,6 +178,8 @@
   "clicks.refill": "Recarga",
   "clicks.under": "Abaixo de {share}",
   "clicks.plainRate": "Normal",
+  "player.tryOn": "Experimentar {item}",
+  "player.viewItem": "Ver {item}",
   "player.report": "Denunciar",
   "player.gone": "Este jogador não existe mais.",
   "player.statsFailed": "Não deu para carregar as estatísticas.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} bombardeou um terreno vazio",
   "announcement.bombedTiles": "{country} bombardeou {count, plural, one {# casa} many {# de casas} other {# casas}}",
   "moveOffer.choose": "Mover também minhas {tiles, plural, one {# casa} many {# casas} other {# casas}}",
+  "moveOffer.chooseMixed": "Mover minhas casas de outras bandeiras",
   "moveOffer.until": "Grátis uma vez por temporada. Disponível até {time}.",
   "moveOffer.rules": "Suas casas mantêm os escudos. Isso usa seu movimento grátis desta temporada e trava sua bandeira por uma hora.",
   "moveOffer.used": "Você já usou seu movimento de casas desta temporada.",
   "moveOffer.paused": "Os movimentos de casas estão pausados agora.",
   "moveOffer.empty": "Tome uma casa para desbloquear seu movimento grátis desta temporada.",
   "moveOffer.question": "{tiles, plural, one {Mover sua casa para {flag}?} many {Mover suas # casas para {flag}?} other {Mover suas # casas para {flag}?}}",
+  "moveOffer.questionMixed": "Mover as casas que você tem por outras bandeiras para {flag}?",
   "moveOffer.move": "Mover",
   "moveOffer.keep": "Manter",
   "moveOffer.sure": "Tem certeza? Não dá para mudar depois.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Traga suas {tiles, plural, one {# casa} many {# casas} other {# casas}}",
   "shop.move.rule": "Um movimento grátis por temporada para qualquer bandeira jogável. Comprar uma bandeira nunca dá movimento.",
   "shop.move.change": "Próxima troca de bandeira às {time}.",
-  "shop.move.close": "Movimentos fecham às {time}."
+  "shop.move.close": "Movimentos fecham às {time}.",
+  "collection.equipItem": "Equipar {item}",
+  "collection.unequipItem": "Desequipar {item}"
 }

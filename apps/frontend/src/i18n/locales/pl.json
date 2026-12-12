@@ -178,6 +178,8 @@
   "clicks.refill": "Odnawianie",
   "clicks.under": "Poniżej {share}",
   "clicks.plainRate": "Normalne tempo",
+  "player.tryOn": "Przymierz {item}",
+  "player.viewItem": "Zobacz {item}",
   "player.report": "Zgłoś",
   "player.gone": "Tego gracza już nie ma.",
   "player.statsFailed": "Nie udało się załadować statystyk.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} bombarduje pusty ląd",
   "announcement.bombedTiles": "{country} bombarduje {count, plural, one {# pole} few {# pola} many {# pól} other {# pola}}",
   "moveOffer.choose": "Przenieś też moje {tiles, plural, one {# pole} few {# pola} many {# pól} other {# pól}}",
+  "moveOffer.chooseMixed": "Przenieś moje pola z innych flag",
   "moveOffer.until": "Darmowe raz na sezon. Dostępne do {time}.",
   "moveOffer.rules": "Twoje pola zachowują tarcze. To zużywa twój jeden darmowy ruch w tym sezonie i blokuje twoją flagę na godzinę.",
   "moveOffer.used": "Przeniesienie terytorium w tym sezonie zostało już wykorzystane.",
   "moveOffer.paused": "Przesuwanie pól jest teraz wstrzymane.",
   "moveOffer.empty": "Zajmij pole, aby odblokować darmowe przesunięcie pól w tym sezonie.",
   "moveOffer.question": "Przenieść {tiles, plural, one {# pole} few {# pola} many {# pól} other {# pola}} na flagę {flag}?",
+  "moveOffer.questionMixed": "Przenieść pola z innych flag do {flag}?",
   "moveOffer.move": "Przenieś",
   "moveOffer.keep": "Zostaw je",
   "moveOffer.sure": "Na pewno? Później nie zmienisz.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Zabierz swoje {tiles, plural, one {# pole} few {# pola} many {# pól} other {# pól}}",
   "shop.move.rule": "Jeden darmowy ruch na sezon na dowolną grywalną flagę. Kupno flagi nigdy nie dodaje ruchu.",
   "shop.move.change": "Następna zmiana flagi o {time}.",
-  "shop.move.close": "Ruchy kończą się o {time}."
+  "shop.move.close": "Ruchy kończą się o {time}.",
+  "collection.equipItem": "Załóż {item}",
+  "collection.unequipItem": "Zdejmij {item}"
 }

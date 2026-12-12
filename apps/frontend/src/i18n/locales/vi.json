@@ -178,6 +178,8 @@
   "clicks.refill": "Nạp lại",
   "clicks.under": "Dưới {share}",
   "clicks.plainRate": "Nạp lại bình thường",
+  "player.tryOn": "Thử {item}",
+  "player.viewItem": "Xem {item}",
   "player.report": "Báo cáo",
   "player.gone": "Người chơi này đã rời đi.",
   "player.statsFailed": "Không tải được thống kê.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} ném bom đất trống",
   "announcement.bombedTiles": "{country} ném bom {count, plural, other {# ô}}",
   "moveOffer.choose": "Cũng di chuyển {tiles} ô của tôi",
+  "moveOffer.chooseMixed": "Chuyển ô của tôi từ cờ khác",
   "moveOffer.until": "Miễn phí một lần mỗi mùa. Còn dùng được đến {time}.",
   "moveOffer.rules": "Ô của bạn vẫn giữ khiên. Dùng lượt miễn phí của mùa này và khóa cờ trong một giờ.",
   "moveOffer.used": "Bạn đã dùng lượt di chuyển lãnh thổ trong mùa này.",
   "moveOffer.paused": "Hiện đang tạm dừng việc di chuyển lãnh thổ.",
   "moveOffer.empty": "Chiếm một ô để mở lượt di chuyển lãnh thổ miễn phí của mùa này.",
   "moveOffer.question": "Chuyển {tiles, plural, other {# ô}} của bạn sang {flag}?",
+  "moveOffer.questionMixed": "Chuyển các ô bạn đang giữ cho cờ khác sang {flag}?",
   "moveOffer.move": "Chuyển",
   "moveOffer.keep": "Giữ nguyên",
   "moveOffer.sure": "Chắc chứ? Sau này không đổi được nữa.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Mang theo {tiles} ô của bạn",
   "shop.move.rule": "Mỗi mùa được một lượt di chuyển miễn phí tới cờ nào cũng được. Mua cờ không bao giờ thêm lượt.",
   "shop.move.change": "Lần đổi cờ tiếp theo lúc {time}.",
-  "shop.move.close": "Lượt di chuyển đóng lúc {time}."
+  "shop.move.close": "Lượt di chuyển đóng lúc {time}.",
+  "collection.equipItem": "Dùng {item}",
+  "collection.unequipItem": "Bỏ dùng {item}"
 }

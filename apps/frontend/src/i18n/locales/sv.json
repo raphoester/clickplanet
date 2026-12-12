@@ -178,6 +178,8 @@
   "clicks.refill": "Påfyllnad",
   "clicks.under": "Under {share}",
   "clicks.plainRate": "Vanlig takt",
+  "player.tryOn": "Prova {item}",
+  "player.viewItem": "Visa {item}",
   "player.report": "Anmäl",
   "player.gone": "Den här spelaren är borta.",
   "player.statsFailed": "Statistiken kunde inte laddas.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} bombade tom mark",
   "announcement.bombedTiles": "{country} bombade {count, plural, one {# ruta} other {# rutor}}",
   "moveOffer.choose": "Flytta också mina {tiles, plural, one {# ruta} other {# rutor}}",
+  "moveOffer.chooseMixed": "Flytta mina rutor från andra flaggor",
   "moveOffer.until": "Gratis en gång per säsong. Tillgänglig till {time}.",
   "moveOffer.rules": "Dina rutor behåller sina sköldar. Detta använder din gratis flytt för säsongen och låser din flagga i en timme.",
   "moveOffer.used": "Du har använt din flytt för säsongen.",
   "moveOffer.paused": "Flyttar är pausade just nu.",
   "moveOffer.empty": "Ta en ruta för att låsa upp din gratis flytt för säsongen.",
   "moveOffer.question": "{tiles, plural, one {Flytta din ruta till {flag}?} other {Flytta dina # rutor till {flag}?}}",
+  "moveOffer.questionMixed": "Flytta rutorna du har för andra flaggor till {flag}?",
   "moveOffer.move": "Flytta",
   "moveOffer.keep": "Behåll",
   "moveOffer.sure": "Är du säker? Du kan inte ändra det senare.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Ta med dina {tiles, plural, one {# ruta} other {# rutor}}",
   "shop.move.rule": "En gratis flytt per säsong till valfri spelbar flagga. Att köpa en flagga ger aldrig en flytt.",
   "shop.move.change": "Nästa flaggbyte vid {time}.",
-  "shop.move.close": "Flyttar stänger vid {time}."
+  "shop.move.close": "Flyttar stänger vid {time}.",
+  "collection.equipItem": "Utrusta {item}",
+  "collection.unequipItem": "Ta av {item}"
 }

@@ -178,6 +178,8 @@
   "clicks.refill": "Töltés",
   "clicks.under": "{share} alatt",
   "clicks.plainRate": "Normál sebesség",
+  "player.tryOn": "{item} kipróbálása",
+  "player.viewItem": "{item} megtekintése",
   "player.report": "Jelentés",
   "player.gone": "Ez a játékos már nincs itt.",
   "player.statsFailed": "A statisztikákat nem sikerült betölteni.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} üres területet bombázott",
   "announcement.bombedTiles": "{country} {count, plural, one {# mezőt} other {# mezőt}} bombázott",
   "moveOffer.choose": "Áthelyezem a {tiles, plural, one {# mezőmet} other {# mezőmet}} is",
+  "moveOffer.chooseMixed": "Mezőim átvitele más zászlókról",
   "moveOffer.until": "Szezononként egyszer ingyenes. Elérhető eddig: {time}.",
   "moveOffer.rules": "A mezőid megtartják a pajzsukat. Ezzel felhasználod az idei ingyenes áthelyezésedet, és a zászlód egy órára zárolódik.",
   "moveOffer.used": "Az idei területáthelyezésedet már felhasználtad.",
   "moveOffer.paused": "A területáthelyezések most szünetelnek.",
   "moveOffer.empty": "Foglalj egy mezőt, hogy feloldd az idei ingyenes területáthelyezésedet.",
   "moveOffer.question": "Átviszed a(z) {tiles, plural, one {# meződ} other {# meződ}} a(z) {flag} zászlóra?",
+  "moveOffer.questionMixed": "Átviszed a más zászlókért tartott mezőidet ide: {flag}?",
   "moveOffer.move": "Vidd át",
   "moveOffer.keep": "Hagyd meg őket",
   "moveOffer.sure": "Biztos? Ezt később nem lehet megváltoztatni.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Vidd magaddal: {tiles, plural, one {# meződ} other {# meződ}}",
   "shop.move.rule": "Szezononként egy ingyenes áthelyezés bármely játszható zászlóra. Zászló vásárlása sosem ad új áthelyezést.",
   "shop.move.change": "A következő zászlóváltás: {time}.",
-  "shop.move.close": "Az áthelyezések ekkor zárnak: {time}."
+  "shop.move.close": "Az áthelyezések ekkor zárnak: {time}.",
+  "collection.equipItem": "{item} felszerelése",
+  "collection.unequipItem": "{item} levétele"
 }

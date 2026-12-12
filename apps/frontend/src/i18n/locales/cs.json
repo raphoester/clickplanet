@@ -178,6 +178,8 @@
   "clicks.refill": "Dobíjení",
   "clicks.under": "Pod {share}",
   "clicks.plainRate": "Běžná rychlost",
+  "player.tryOn": "Vyzkoušet {item}",
+  "player.viewItem": "Zobrazit {item}",
   "player.report": "Nahlásit",
   "player.gone": "Tenhle hráč už tu není.",
   "player.statsFailed": "Statistiky se nepodařilo načíst.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country}: bomba spadla na prázdnou zem",
   "announcement.bombedTiles": "{country}: bomba zasáhla {count, plural, one {# pole} few {# pole} many {# pole} other {# polí}}",
   "moveOffer.choose": "Přesunout i {tiles, plural, one {# pole} few {# pole} many {# polí} other {# polí}}",
+  "moveOffer.chooseMixed": "Přesunout moje pole z jiných vlajek",
   "moveOffer.until": "Zdarma jednou za sezónu. Dostupné do {time}.",
   "moveOffer.rules": "Tvoje pole si ponechají štíty. Použiješ tím svůj jeden volný přesun v této sezóně a vlajka se na hodinu zamkne.",
   "moveOffer.used": "Svůj přesun pole jsi v této sezóně už použil.",
   "moveOffer.paused": "Přesuny pole jsou teď pozastavené.",
   "moveOffer.empty": "Obsaď pole a odemkneš si svůj volný přesun pole v této sezóně.",
   "moveOffer.question": "Přesunout {tiles, plural, one {# pole} few {# pole} many {# polí} other {# polí}} do {flag}?",
+  "moveOffer.questionMixed": "Přesunout pole, která držíš pro jiné vlajky, na {flag}?",
   "moveOffer.move": "Přesunout",
   "moveOffer.keep": "Nechat je",
   "moveOffer.sure": "Jistě? Později to nepůjde změnit.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Přesuň {tiles, plural, one {# pole} few {# pole} many {# polí} other {# polí}}",
   "shop.move.rule": "Jeden volný přesun za sezónu na libovolnou hratelnou vlajku. Koupě vlajky přesun nikdy nepřidá.",
   "shop.move.change": "Další změna vlajky v {time}.",
-  "shop.move.close": "Přesuny se uzavřou v {time}."
+  "shop.move.close": "Přesuny se uzavřou v {time}.",
+  "collection.equipItem": "Nasadit {item}",
+  "collection.unequipItem": "Sundat {item}"
 }

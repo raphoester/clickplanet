@@ -54,6 +54,8 @@
   "clicks.refill": "Column heading: how fast the clicks refill at each share of the map.",
   "clicks.plainRate": "In the refill column: no slowdown at this share of the map.",
   "clicks.under": "In the share column: a share of the map below this percent.",
+  "player.tryOn": "Short button to preview a cosmetic with your own name and flag. {item} is the localized name of a nameplate, frame or supporter pin.",
+  "player.viewItem": "Short button to open the cosmetic you are wearing in your collection. {item} is the localized name of the piece.",
   "player.report": "Button on a player's card: report this player to the moderators.",
   "player.streak": "Days in a row the player played.",
   "player.lastActive": "Tooltip of the clock beside the flag on a player's card: the day the player last took a tile.",

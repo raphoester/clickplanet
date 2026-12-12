@@ -178,6 +178,8 @@
   "clicks.refill": "Refill",
   "clicks.under": "Under {share}",
   "clicks.plainRate": "Plain rate",
+  "player.tryOn": "Try on {item}",
+  "player.viewItem": "View {item}",
   "player.report": "Report",
   "player.gone": "This player is gone.",
   "player.statsFailed": "The stats could not be loaded.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} bombed empty land",
   "announcement.bombedTiles": "{country} bombed {count, plural, one {# tile} other {# tiles}}",
   "moveOffer.choose": "Move my {tiles, plural, one {# tile} other {# tiles}} too",
+  "moveOffer.chooseMixed": "Move my tiles from other flags",
   "moveOffer.until": "Free once per season. Available until {time}.",
   "moveOffer.rules": "Your tiles keep their shields. This uses your one free move this season and locks your flag for an hour.",
   "moveOffer.used": "You’ve used your territory move this season.",
   "moveOffer.paused": "Territory moves are paused right now.",
   "moveOffer.empty": "Take a tile to unlock your free territory move this season.",
   "moveOffer.question": "Move your {tiles, plural, one {# tile} other {# tiles}} to {flag}?",
+  "moveOffer.questionMixed": "Move the tiles you hold for other flags to {flag}?",
   "moveOffer.move": "Move",
   "moveOffer.keep": "Keep them",
   "moveOffer.sure": "Sure? You can't change this later.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Bring your {tiles, plural, one {# tile} other {# tiles}}",
   "shop.move.rule": "One free move per season to any playable flag. Buying a flag never adds a move.",
   "shop.move.change": "Next flag change at {time}.",
-  "shop.move.close": "Moves close at {time}."
+  "shop.move.close": "Moves close at {time}.",
+  "collection.equipItem": "Equip {item}",
+  "collection.unequipItem": "Unequip {item}"
 }

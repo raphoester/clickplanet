@@ -178,6 +178,8 @@
   "clicks.refill": "Пополнение",
   "clicks.under": "Меньше {share}",
   "clicks.plainRate": "Обычная скорость",
+  "player.tryOn": "Примерить {item}",
+  "player.viewItem": "Посмотреть {item}",
   "player.report": "Пожаловаться",
   "player.gone": "Этот игрок ушёл.",
   "player.statsFailed": "Не удалось загрузить статистику.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} бросил бомбу в пустую землю",
   "announcement.bombedTiles": "{country} бросил бомбу: {count, plural, one {# клетка} few {# клетки} many {# клеток} other {# клетки}}",
   "moveOffer.choose": "Перенести мои {tiles, plural, one {# клетку} few {# клетки} many {# клеток} other {# клетки}} тоже",
+  "moveOffer.chooseMixed": "Перенести мои клетки с других флагов",
   "moveOffer.until": "Бесплатно раз в сезон. Доступно до {time}.",
   "moveOffer.rules": "Твои клетки сохранят свои щиты. Это использует твой единственный бесплатный перенос в этом сезоне и блокирует флаг на час.",
   "moveOffer.used": "Перенос территории в этом сезоне уже использован.",
   "moveOffer.paused": "Переносы клеток сейчас на паузе.",
   "moveOffer.empty": "Захвати клетку, чтобы открыть бесплатный перенос в этом сезоне.",
   "moveOffer.question": "Переместить {tiles, plural, one {# клетку} few {# клетки} many {# клеток} other {# клетки}} на флаг {flag}?",
+  "moveOffer.questionMixed": "Перенести клетки, которые ты держишь за другие флаги, на {flag}?",
   "moveOffer.move": "Переместить",
   "moveOffer.keep": "Оставить",
   "moveOffer.sure": "Точно? Потом уже не поменять.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Возьми свои {tiles, plural, one {# клетку} few {# клетки} many {# клеток} other {# клетки}}",
   "shop.move.rule": "Один бесплатный перенос в сезон на любой доступный флаг. Покупка флага никогда не добавляет перенос.",
   "shop.move.change": "Следующая смена флага в {time}.",
-  "shop.move.close": "Переносы закроются в {time}."
+  "shop.move.close": "Переносы закроются в {time}.",
+  "collection.equipItem": "Надеть {item}",
+  "collection.unequipItem": "Снять {item}"
 }

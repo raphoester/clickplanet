@@ -178,6 +178,8 @@
   "clicks.refill": "Презареждане",
   "clicks.under": "Под {share}",
   "clicks.plainRate": "Обикновено",
+  "player.tryOn": "Пробвай {item}",
+  "player.viewItem": "Виж {item}",
   "player.report": "Докладвай",
   "player.gone": "Този играч го няма.",
   "player.statsFailed": "Статистиката не можа да се зареди.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} бомбардира празна земя",
   "announcement.bombedTiles": "{country} бомбардира {count, plural, one {# клетка} other {# клетки}}",
   "moveOffer.choose": "Премести и моите {tiles, plural, one {# клетка} other {# клетки}}",
+  "moveOffer.chooseMixed": "Премести моите клетки от други знамена",
   "moveOffer.until": "Безплатно веднъж на сезон. Налично до {time}.",
   "moveOffer.rules": "Клетките ти запазват щитовете си. Това използва безплатното ти преместване за сезона и заключва знамето ти за един час.",
   "moveOffer.used": "Преместването ти за този сезон е използвано.",
   "moveOffer.paused": "Преместванията са на пауза точно сега.",
   "moveOffer.empty": "Вземи клетка, за да отключиш безплатното си преместване за този сезон.",
   "moveOffer.question": "Да преместиш ли {tiles, plural, one {# клетка} other {# клетки}} към {flag}?",
+  "moveOffer.questionMixed": "Да преместя клетките, които държиш за други знамена, към {flag}?",
   "moveOffer.move": "Премести",
   "moveOffer.keep": "Запази ги",
   "moveOffer.sure": "Сигурен ли си? Не можеш да промениш това по-късно.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Доведи {tiles, plural, one {# клетка} other {# клетки}}",
   "shop.move.rule": "Едно безплатно преместване на сезон към всяко знаме, за което може да се играе. Покупката на знаме никога не добавя преместване.",
   "shop.move.change": "Следваща смяна на знаме в {time}.",
-  "shop.move.close": "Преместванията затварят в {time}."
+  "shop.move.close": "Преместванията затварят в {time}.",
+  "collection.equipItem": "Сложи {item}",
+  "collection.unequipItem": "Свали {item}"
 }

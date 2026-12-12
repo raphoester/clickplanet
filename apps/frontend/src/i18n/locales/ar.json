@@ -178,6 +178,8 @@
   "clicks.refill": "التعبئة",
   "clicks.under": "أقل من {share}",
   "clicks.plainRate": "معدل عادي",
+  "player.tryOn": "جرّب {item}",
+  "player.viewItem": "عرض {item}",
   "player.report": "إبلاغ",
   "player.gone": "هذا اللاعب غير موجود.",
   "player.statsFailed": "تعذّر تحميل الإحصائيات.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "قصف {country} أرضًا فارغة",
   "announcement.bombedTiles": "قصف {country} {count, plural, zero {# مربع} one {مربعًا واحدًا} two {مربعين} few {# مربعات} many {# مربعًا} other {# مربع}}",
   "moveOffer.choose": "انقل {tiles, plural, zero {# مربعًا} one {مربعًا واحدًا} two {مربعين} few {# مربعات} many {# مربعًا} other {# مربع}} أيضًا",
+  "moveOffer.chooseMixed": "انقل مربعاتي من أعلام أخرى",
   "moveOffer.until": "مجانًا مرة واحدة في الموسم. متاح حتى {time}.",
   "moveOffer.rules": "تبقى دروعك على مربعاتك. تستهلك هذه النقلة المجانية الوحيدة لهذا الموسم، وتقفل علمك لمدة ساعة.",
   "moveOffer.used": "لقد استخدمت نقلة المربعات لهذا الموسم.",
   "moveOffer.paused": "نقل المربعات متوقف الآن.",
   "moveOffer.empty": "احتل مربعًا لفتح نقلتك المجانية لهذا الموسم.",
   "moveOffer.question": "هل تنقل {tiles, plural, zero {# من مربعاتك} one {مربعك الوحيد} two {مربعيك} few {# من مربعاتك} many {# من مربعاتك} other {# من مربعاتك}} إلى {flag}؟",
+  "moveOffer.questionMixed": "هل تنقل المربعات التي تملكها لأعلام أخرى إلى {flag}؟",
   "moveOffer.move": "انقل",
   "moveOffer.keep": "احتفظ بها",
   "moveOffer.sure": "متأكد؟ لا يمكنك تغيير هذا لاحقًا.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "أحضر {tiles, plural, zero {# مربعًا} one {مربعًا واحدًا} two {مربعين} few {# مربعات} many {# مربعًا} other {# مربع}}",
   "shop.move.rule": "نقلة مجانية واحدة لكل موسم إلى أي علم متاح للعب. شراء علم لا يمنحك أي نقلة أبدًا.",
   "shop.move.change": "تغيير العلم التالي في {time}.",
-  "shop.move.close": "تُغلق النقلات في {time}."
+  "shop.move.close": "تُغلق النقلات في {time}.",
+  "collection.equipItem": "ارتدِ {item}",
+  "collection.unequipItem": "اخلع {item}"
 }

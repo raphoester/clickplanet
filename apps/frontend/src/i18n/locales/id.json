@@ -178,6 +178,8 @@
   "clicks.refill": "Isi ulang",
   "clicks.under": "Di bawah {share}",
   "clicks.plainRate": "Normal",
+  "player.tryOn": "Coba {item}",
+  "player.viewItem": "Lihat {item}",
   "player.report": "Laporkan",
   "player.gone": "Pemain ini udah nggak ada.",
   "player.statsFailed": "Statistik gagal dimuat.",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} mengebom lahan kosong",
   "announcement.bombedTiles": "{country} mengebom {count} petak",
   "moveOffer.choose": "Pindahkan juga {tiles} petakku",
+  "moveOffer.chooseMixed": "Pindahkan petakku dari bendera lain",
   "moveOffer.until": "Gratis sekali per musim. Tersedia sampai {time}.",
   "moveOffer.rules": "Petakmu tetap punya perisai. Ini memakai satu perpindahan gratismu musim ini dan mengunci benderamu selama satu jam.",
   "moveOffer.used": "Kamu sudah memakai perpindahan petakmu musim ini.",
   "moveOffer.paused": "Perpindahan petak sedang dijeda.",
   "moveOffer.empty": "Ambil satu petak untuk membuka perpindahan petak gratismu musim ini.",
   "moveOffer.question": "Pindahkan {tiles, plural, other {# petak}} milikmu ke {flag}?",
+  "moveOffer.questionMixed": "Pindahkan petak yang kamu kuasai untuk bendera lain ke {flag}?",
   "moveOffer.move": "Pindahkan",
   "moveOffer.keep": "Biarkan",
   "moveOffer.sure": "Yakin? Kamu tidak bisa mengubah ini nanti.",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "Bawa {tiles} petakmu",
   "shop.move.rule": "Satu perpindahan gratis per musim ke bendera mana pun yang bisa dimainkan. Membeli bendera tidak pernah menambah perpindahan.",
   "shop.move.change": "Perubahan bendera berikutnya pada {time}.",
-  "shop.move.close": "Perpindahan ditutup pada {time}."
+  "shop.move.close": "Perpindahan ditutup pada {time}.",
+  "collection.equipItem": "Pakai {item}",
+  "collection.unequipItem": "Lepas {item}"
 }

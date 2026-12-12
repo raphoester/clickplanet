@@ -178,6 +178,8 @@
   "clicks.refill": "भरना",
   "clicks.under": "{share} से कम",
   "clicks.plainRate": "सामान्य रफ़्तार",
+  "player.tryOn": "{item} आज़माओ",
+  "player.viewItem": "{item} देखो",
   "player.report": "रिपोर्ट करो",
   "player.gone": "यह खिलाड़ी जा चुका है।",
   "player.statsFailed": "आँकड़े लोड नहीं हो सके।",
@@ -770,12 +772,14 @@
   "announcement.bombedEmptyLand": "{country} ने खाली ज़मीन पर बम गिराया",
   "announcement.bombedTiles": "{country} ने {count, plural, one {# टाइल} other {# टाइलें}} पर बम गिराया",
   "moveOffer.choose": "मेरी {tiles, plural, one {# टाइल} other {# टाइल}} भी मूव करो",
+  "moveOffer.chooseMixed": "दूसरे झंडों से मेरी टाइलें ले जाओ",
   "moveOffer.until": "हर सीज़न में एक बार मुफ़्त। {time} तक उपलब्ध।",
   "moveOffer.rules": "तुम्हारी टाइलों की ढाल बनी रहेगी। इससे इस सीज़न की तुम्हारी एक मुफ़्त मूव लगेगी और तुम्हारा झंडा एक घंटे के लिए लॉक हो जाएगा।",
   "moveOffer.used": "तुमने इस सीज़न की अपने इलाके की मूव इस्तेमाल कर ली है।",
   "moveOffer.paused": "अभी अपने इलाके की मूव रुकी हुई हैं।",
   "moveOffer.empty": "इस सीज़न की मुफ़्त इलाके की मूव खोलने के लिए एक टाइल कब्ज़ा करो।",
   "moveOffer.question": "अपने {tiles, plural, one {# टाइल} other {# टाइल}} {flag} पर ले जाएँ?",
+  "moveOffer.questionMixed": "दूसरे झंडों की टाइलें {flag} में ले जाओ?",
   "moveOffer.move": "ले जाओ",
   "moveOffer.keep": "रहने दो",
   "moveOffer.sure": "पक्का? इसे बाद में बदल नहीं सकते।",
@@ -1158,5 +1162,7 @@
   "shop.move.bring": "अपनी {tiles, plural, one {# टाइल} other {# टाइल}} लाओ",
   "shop.move.rule": "किसी भी खेलने लायक झंडे पर हर सीज़न एक मुफ़्त मूव। झंडा खरीदने से कभी मूव नहीं मिलती।",
   "shop.move.change": "अगला झंडा बदलाव {time} पर।",
-  "shop.move.close": "मूव {time} पर बंद होंगी।"
+  "shop.move.close": "मूव {time} पर बंद होंगी।",
+  "collection.equipItem": "{item} पहनो",
+  "collection.unequipItem": "{item} उतारो"
 }
