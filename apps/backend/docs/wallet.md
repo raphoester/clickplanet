@@ -19,9 +19,12 @@ and serves private receipts. Removing the key interrupts provider verification. 
 receipts block the sandbox. An old receipt with no recorded mode cannot establish that a database is safe.
 Use a fresh database for a different environment.
 
-Keep migration `20261212232016_shekels` and a compatible server when switching back. The down migration
-refuses to discard wallet orders or reversal evidence. A direct-only server checks for wallet history once
-at startup and skips the additional workers when there is none.
+After the first deployment, any rollback image must include both Shop migration
+`20261212232016_shekels` and Progression migration `20261212232408_paid_freeze_decisions`. The server
+checks each recorded version at startup, even when the wallet is off. Retain the freeze decisions so a
+retried delivery cannot grant a second freeze. The Shop down migration refuses to discard wallet orders
+or reversal evidence. A direct-only server checks for wallet history once at startup and skips the
+additional workers when there is none.
 
 ## Prices and retries
 

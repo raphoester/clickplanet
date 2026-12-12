@@ -8,6 +8,17 @@ The shop keeps the same frame and header across tabs. The active tab scrolls bel
 the top on each switch. Check the frame, tab row and close button against the same screen coordinates when
 switching between a short inventory, a long offer and the flag preview.
 
+## Testing Shekels
+
+With the [fake backend](commands.md), open `/play?shekelsDemo=1`. The usual `/play` exercises direct
+purchases. Use the same signed-in account across all tabs. The Shekel balance opens the five packs and
+recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels-in-the-test-store).
+
+Start at zero, add the largest pack and check the balance before spending it on one year of flag time.
+Verify that the purchase uses all 1,875 Shekels and creates no renewal. Change accounts while a request
+is pending. The next player must see only their own activity. After a payment redirect, trust the order
+read for the signed-in buyer. A successful top-up still needs a separate item confirmation.
+
 ## The flag on the globe
 
 - `FlagWorld` layers an original animated flag, capital and optional name over the board image from the home page.
@@ -19,8 +30,7 @@ switching between a short inventory, a long offer and the flag preview.
   term stays selected on the payment page if still sold. A returning player choosing a term without entering a place
   can go straight to their only payable flag. **Your flags** opens their existing flags and credits.
 - The hero never sends a submission, spends coins or starts checkout. The payment page still requires the player's
-  consent. Charges and streak freezes are only available for [earned coins](coins.md). There is no cash purchase
-  of coins or gameplay bonuses.
+  consent. Only [earned coins](coins.md) buy bonus charges. Both stores retain the earned-coin freeze option.
 - A guest can browse cash offers without a coin read. A signed-in player's coin prices and day gate load separately
   from cash plans. The coin list can be retried if the read fails.
 - `ShopMove` shows the current territory move allowance next to the flag preview and before paying for a new flag.

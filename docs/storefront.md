@@ -32,6 +32,51 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
   The numbered supporter edition remains a local demo. Its pin and frame would remain after a season ends.
   No season, sales window or price has been approved for that edition.
 
+## Shekels in the test store
+
+The direct store above remains the production default. In the test store a buyer funds an account once,
+then confirms each item in Shekels. There is no automatic spend, recurring top-up, conversion to Coins,
+cash withdrawal, transfer or expiry. The two balances have separate icons and histories. The five funding
+offers use the smallest pack's unit price as the basis for quantity savings.
+
+| Shekels | One payment | Saving per Shekel |
+|---:|---:|---:|
+| 50 | €2.00 | 0% |
+| 250 | €9.50 | 5% |
+| 500 | €18.00 | 10% |
+| 1,000 | €34.00 | 15% |
+| 1,875 | €60.00 | 20% |
+
+| Purchase | Shekels |
+|---|---:|
+| One streak freeze | 5 |
+| Rivals emotes | 50 |
+| Any standalone frame | 75 |
+| Poland or Palau set | 125 |
+| Flag week | 100 |
+| Flag month | 250 |
+| Flag year | 1,875 |
+
+The largest pack covers a year from an empty balance. If a buyer is short, offer a single top-up for the
+gap, rounded up to the next five units with a minimum of 15. Interpolate between adjacent packs and round
+the total up once to a whole cent. Show the actual euro charge and resulting balance before payment.
+Show the item cost and balance after spending before committing a purchase. Funding can complete without
+the buyer ever confirming that item.
+
+Shop owns the balance and permanent grants. Flags still owns time and approval. A rejected flag returns
+the Shekels once. Progression still decides whether it can accept a freeze. Refusal restores the debit.
+Bonuses remain available for earned Coins only. No new subscription or direct item checkout can start in
+wallet mode. Existing flag rights, credits, receipts, pending grants and cancellation remain valid.
+
+Use the [local test store](../apps/frontend/docs/storefront.md#testing-shekels) or an isolated database
+with test keys. Standard Checkout handles test top-ups. The existing [Managed Payments terms](https://stripe.com/en-bg/legal/ssa-service-terms)
+exclude virtual currency. Do not enable live funding with the existing merchant setup. A live release needs
+a confirmed seller and tax process, payment provider approval, consumer disclosures, refund handling for
+unused balances and sign-off on prices and regional price presentation. Review the
+[CPC guidance on virtual currencies](https://commission.europa.eu/document/download/8af13e88-6540-436c-b137-9853e7fe866a_en?filename=Key+principles+on+in-game+virtual+currencies.pdf)
+on showing the undiscounted real-money price alongside an item. The test store shows item costs in Shekels.
+Report test funding separately from live receipts. A debit for an item never creates another cash sale.
+
 ## Season winners
 
 Each winning country gets one permanent set. Palau won Season 0 and Poland won Season 1. For a new season,
@@ -109,8 +154,8 @@ previews use simulated data and are independent of each other.
 The [territory policy](../apps/backend/docs/move-offer.md) replaces the old blocking offer and special allegiance
 path. Keeping its allowance with the tile write means no second service reconciles a spend. Gamemaster owns the
 calendar. A purchase can only prompt. Shop owns the choice between cash and credit. Flags owns redemption and flag
-time. The [generated map](../apps/backend/docs/context-map-arrows.md) preserves the existing module pairs. Only
-Gamemaster → Planet and Shop → Flags gain calls. Cosmetics remain entirely in Shop.
+time. On the [generated map](../apps/backend/docs/context-map-arrows.md), Shop calls Progression to grant
+freezes through its existing interface. Cosmetics and the Shekel ledger remain entirely in Shop.
 
 1. **Local candidate.** Test the [store](../apps/frontend/docs/storefront.md) and [collection](../apps/frontend/docs/cosmetics.md)
    using simulated orders. Check the [operator report](../apps/backoffice/docs/commerce.md) against known fixtures.

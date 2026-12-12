@@ -8,10 +8,10 @@ export class PlayerCards implements PlayerInfoBackend {
     ) {
     }
 
-    public async playerInfo(accountId: string): Promise<PlayerInfo | undefined> {
+    public async playerInfo(accountId: string, fresh = false): Promise<PlayerInfo | undefined> {
         const [player, progress] = await Promise.all([
             this.players.player(accountId),
-            this.progression.progress(accountId),
+            fresh ? this.progression.progress(accountId, true) : this.progression.progress(accountId),
         ])
         if (!player) return undefined
         if (player.guest) return {...player, ...NO_PROGRESS}

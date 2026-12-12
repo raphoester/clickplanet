@@ -24,6 +24,7 @@ import {PromoService} from "../gen/grpc/promo/v1/promo_connect.ts"
 import {QuizService} from "../gen/grpc/quizzes/v1/quizzes_connect.ts"
 import {ScoringService} from "../gen/grpc/scoring/v1/scoring_connect.ts"
 import {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
+import {WalletService} from "../gen/grpc/shop/v1/wallet_connect.ts"
 import {SupportService} from "../gen/grpc/support/v1/support_connect.ts"
 
 // The game shares one client per service and one transport per request policy.
@@ -51,8 +52,10 @@ export function gameClients(config: Config) {
         quizzes: createPromiseClient(QuizService, standard),
         scoring: createPromiseClient(ScoringService, standard),
         shop: createPromiseClient(ShopService, standard),
+        wallet: createPromiseClient(WalletService, standard),
         antibot: createPromiseClient(AntibotService, post),
         flagMissions: createPromiseClient(FlagMissionService, post),
+        freshProgression: createPromiseClient(ProgressionService, post),
         missions: createPromiseClient(MissionService, post),
         support: createPromiseClient(SupportService, post),
         keepaliveChat: createPromiseClient(ChatService, keepalive),

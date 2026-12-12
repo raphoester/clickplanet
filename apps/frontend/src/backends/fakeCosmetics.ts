@@ -4,6 +4,7 @@ import {
 } from "../domain/cosmetics.ts"
 import {CosmeticCheckout, CosmeticPurchase, CosmeticRefusedError, Cosmetics, MAX_WORN_ASKED} from "./cosmetics.ts"
 import type {Season} from "./season.ts"
+import {WALLET_GOODS} from "../domain/wallet.ts"
 
 function samples({number, startsAt, endsAt}: Season): CosmeticOffer[] {
     const season = String(number)
@@ -40,8 +41,10 @@ type Purchase = {accountId: string, order: CosmeticOrder, timer?: ReturnType<typ
 export class FakeCosmetics implements Cosmetics {
     public offers: CosmeticOffer[]
     public on = true
+    public directCheckout = true
     public readonly sources: (string | undefined)[] = []
     private readonly purchases = new Map<string, Purchase>()
+    private readonly grants = new Map<string, CosmeticItem[]>()
     private readonly worn = new Map<string, WornCosmetics>()
     private next?: {outcome: Outcome, delay: number}
 
@@ -73,9 +76,27 @@ export class FakeCosmetics implements Cosmetics {
         this.worn.set(accountId, worn)
     }
 
+    // A wallet grant adds pieces directly to inventory, with no euro checkout or payment record.
+    public grant(buyer: string, productId: string): boolean {
+        if (buyer !== this.account() || !this.on) return false
+        const offer = this.offers.find(item => item.productId === productId)
+        if (!offer || offer.liveMode) return false
+        const items = expectedGrants(offer)
+        const reserved = this.ordersOf(buyer).filter(outstanding).flatMap(order => expectedGrants(order.offer))
+        const held = [...this.owned(buyer), ...reserved]
+        if (items.some(item => held.some(piece => piece.itemId === item.itemId))) return false
+        this.grants.set(buyer, [...this.grants.get(buyer) ?? [], ...items])
+        return true
+    }
+
+    private owned(buyer: string) {
+        return [...owned(this.ordersOf(buyer)), ...this.grants.get(buyer) ?? []]
+    }
+
     public async listCosmetics(): Promise<CosmeticOffer[]> {
         const now = Date.now()
-        return this.on ? this.offers.filter(({startsAt, endsAt}) =>
+        return this.on ? this.offers.filter(({productId, startsAt, endsAt}) =>
+            (this.directCheckout || WALLET_GOODS.some(sku => sku === productId)) &&
             (startsAt === undefined || startsAt <= now) && (endsAt === undefined || now < endsAt)) : []
     }
 
@@ -83,7 +104,7 @@ export class FakeCosmetics implements Cosmetics {
         const accountId = this.buyer()
         const orders = this.ordersOf(accountId)
         return {
-            owned: owned(orders),
+            owned: this.owned(accountId),
             worn: this.worn.get(accountId) ?? {},
             pendingOrders: orders.filter(outstanding),
         }
@@ -103,7 +124,7 @@ export class FakeCosmetics implements Cosmetics {
         const buyer = this.buyer()
         slot = equipSlot(slot)
         if (itemId) itemId = canonicalFrameId(itemId)
-        if (itemId && !owned(this.ordersOf(buyer)).some((item) => item.slot === slot && item.itemId === itemId)) {
+        if (itemId && !this.owned(buyer).some((item) => item.slot === slot && item.itemId === itemId)) {
             throw new CosmeticRefusedError("unavailable")
         }
         this.worn.set(buyer, wearing(this.worn.get(buyer) ?? {}, slot, itemId))
@@ -113,6 +134,7 @@ export class FakeCosmetics implements Cosmetics {
         {productId, startsNow, liveMode, amount, currency, source}: CosmeticPurchase & {source?: string}, signal?: AbortSignal,
     ): Promise<CosmeticCheckout> {
         const accountId = this.buyer()
+        if (!this.directCheckout) throw new CosmeticRefusedError("unavailable")
         if (!startsNow || (source && !/^[A-Za-z0-9:-]{1,64}$/.test(source))) throw new CosmeticRefusedError("invalid")
         const offer = (await this.listCosmetics()).find((o) => o.productId === productId)
         signal?.throwIfAborted()
@@ -130,7 +152,7 @@ export class FakeCosmetics implements Cosmetics {
         if (!reserved) {
             const ids = new Set(expectedGrants(offer).map(item => item.itemId))
             const overlaps = ({itemId}: CosmeticItem) => ids.has(itemId)
-            if (owned(orders).some(overlaps)) throw new CosmeticRefusedError("owned")
+            if (this.owned(accountId).some(overlaps)) throw new CosmeticRefusedError("owned")
             if (pending.some(o => expectedGrants(o.offer).some(overlaps))) throw new CosmeticRefusedError("unavailable")
             const order: CosmeticOrder = {orderId, state: "pending", offer: structuredClone(offer)}
             this.purchases.set(orderId, {accountId, order})

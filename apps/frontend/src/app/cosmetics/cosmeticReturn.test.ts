@@ -39,6 +39,7 @@ describe("cosmetic returns", () => {
         expect(cosmeticReturnOf(flag)).toBeUndefined()
         for (const query of [
             `shop=paid&checkout=${id}&cosmeticOrder=${id}`, `shop=paid&cosmeticOrder=${id}&cosmeticOrder=${id}`,
+            `shop=paid&cosmeticOrder=${id}&shekels=paid&order=${id}`,
             `shop=paid&shop=cancelled&cosmeticOrder=${id}`, "shop=paid&cosmeticOrder=no", `cosmeticOrder=${id}`,
         ]) expect(cosmeticReturnOf(page(query))).toBeUndefined()
     })
@@ -47,6 +48,7 @@ describe("cosmetic returns", () => {
         vi.useFakeTimers()
         tabStorage()
         rememberCosmeticVisit({productId: "nameplate.solar"})
+        expect(visitFromCosmetics(page(`shekels=paid&order=${id}`))).toBeUndefined()
         expect(visitFromCosmetics(page(""))).toEqual({productId: "nameplate.solar"})
         vi.advanceTimersByTime(15 * 60_000)
         expect(visitFromCosmetics(page(""))).toBeUndefined()

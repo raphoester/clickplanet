@@ -44,6 +44,7 @@ export class ConnectProgressionBackend implements ProgressionBackend, ProgressRe
     constructor(
         private readonly client: PromiseClient<typeof ProgressionService>,
         private readonly session: SessionProvider,
+        private readonly fresh: Pick<PromiseClient<typeof ProgressionService>, "getProgress"> = client,
     ) {
     }
 
@@ -91,9 +92,11 @@ export class ConnectProgressionBackend implements ProgressionBackend, ProgressRe
         return Number(res.stats?.tilesTaken ?? 0)
     }
 
-    public async progress(accountId: string): Promise<Progress | undefined> {
+    public async progress(accountId: string, fresh = false): Promise<Progress | undefined> {
+        // A public card can be ten seconds old. A purchase must read the available slots again.
+        const reader = fresh ? this.fresh : this.client
         try {
-            const res = await retrying(() => this.client.getProgress({accountId}), "GetProgress")
+            const res = await retrying(() => reader.getProgress({accountId}), "GetProgress")
             return progressOf(res.progress)
         } catch (e) {
             if (e instanceof ConnectError && e.code === Code.NotFound) return undefined
@@ -225,6 +228,8 @@ function progressOf(progress: ProgressPb | undefined): Progress {
         streakCurrent: progress?.stats?.streakCurrent ?? 0,
         streakBest: progress?.stats?.streakBest ?? 0,
         freezesHeld: progress?.stats?.freezesHeld ?? 0,
+        freezeLimit: progress?.stats?.freezeLimit,
+        freezeSlots: progress?.stats?.freezeSlots,
         frozenDays: progress?.stats?.frozenDays ?? [],
         lastPlayedDay: progress?.stats?.streakLastDay || undefined,
         titles: (progress?.titles ?? []).flatMap((title) => titleOf(title) ?? []),

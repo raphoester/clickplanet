@@ -4,13 +4,15 @@ import {rich} from "../../../i18n/rich.tsx"
 import type {Key} from "../../../i18n/translator.ts"
 import {useShopPanel} from "../../shop/shopPanelStore.ts"
 import {useShopDisplay} from "../../shop/useShopDisplay.ts"
+import {ShekelAmount, SpendButton} from "../../wallet/ShekelAmount.tsx"
+import {useWallet} from "../../wallet/walletStore.ts"
 import {journeyProduct} from "../offers.ts"
-import {categoryOf, kindOf, nameOf, priceOf, type Product} from "./catalog.ts"
+import {categoryOf, kindOf, nameOf, type Product} from "./catalog.ts"
 import type {CollectionProps} from "./collectionTypes.ts"
 import {Purchase} from "./Purchase.tsx"
 
 type DetailsProps = Pick<CollectionProps, "state" | "busy" | "ownedItemIds" | "onSignIn" | "onBuy" |
-    "onEquip" | "onUnequip" | "onRetry" | "onIntent" | "signInUnavailable"> & {
+    "onEquip" | "onUnequip" | "onRetry" | "onIntent" | "onDelivered" | "signInUnavailable"> & {
     product?: Product
     shelf: readonly Product[]
     itemId: string
@@ -49,6 +51,7 @@ export function Details(props: DetailsProps) {
 
 const orderMessage = {
     "awaiting-payment": "collection.awaiting",
+    processing: "wallet.processing",
     confirmed: "collection.syncing",
     refunded: "collection.reversed",
     failed: "collection.failed",
@@ -57,11 +60,12 @@ const orderMessage = {
 
 function Action(props: DetailsProps) {
     const {itemId, product, collected, owned, equipped, busy, onRetry} = props
+    const mode = useWallet(state => state.mode)
     if (product?.order && !collected) return <>
         <p role="status">{t(orderMessage[product.order])}</p>
         <Retry onRetry={onRetry} busy={busy} order/>
-        {product.resumable && product.order === "awaiting-payment" && priceOf(product.offer) &&
-            <Purchase offer={product.offer} price={priceOf(product.offer)!}
+        {product.resumable && product.order === "awaiting-payment" && product.price && "cash" in product.price &&
+            <Purchase offer={product.offer} price={product.price.cash}
                       busy={busy} onBuy={props.onBuy} onIntent={props.onIntent} resume/>}
     </>
     if (owned) return <button type="button" className={equipped ? "button button-secondary" : "button button-gold"}
@@ -75,14 +79,14 @@ function Action(props: DetailsProps) {
         <p role="status">{t("collection.reserved")}</p>
         <Retry onRetry={onRetry} busy={busy} order/>
     </>
-    const {offer} = product
+    const {offer, price} = product
     if (offer.itemIds.some(id => props.ownedItemIds.includes(id))) {
         return <p role="status">{t("collection.partial")}</p>
     }
-    const price = priceOf(offer)
+    if (mode === "loading") return <p role="status">{t("common.loading")}</p>
     if (!price) return <>
-        <p role="status">{t("collection.unavailable")}</p>
-        <Retry onRetry={onRetry} busy={busy}/>
+        <p role="status">{t(mode === "error" ? "wallet.loadError" : "collection.unavailable")}</p>
+        <Retry onRetry={mode === "direct" ? onRetry : () => useWallet.getState().refresh()} busy={busy}/>
     </>
     return <>
         {categoryOf(offer.productId) === "supporter" && (offer.endsAt !== undefined ? <p className="collection-limited">
@@ -92,9 +96,13 @@ function Action(props: DetailsProps) {
             {props.signInUnavailable ? <p>{t("auth.notOffered")}</p> :
                 <button type="button" className="button button-action" disabled={busy}
                         onClick={() => props.onSignIn(offer.productId)}>{t("collection.signInToBuy")}</button>}
-            <p>{rich("collection.priceOnce", {price: <bdi>{price}</bdi>})}</p>
+            <p>{rich("collection.priceOnce", {price: "cash" in price
+                ? <bdi>{price.cash}</bdi> : <ShekelAmount amount={price.shekels}/>})}</p>
         </> : <>
-            <Purchase offer={offer} price={price} busy={busy} onBuy={props.onBuy} onIntent={props.onIntent}/>
+            {"shekels" in price
+                ? <SpendButton sku={offer.productId} label={nameOf(offer.productId, offer.season)} disabled={busy}
+                               onDelivered={() => props.onDelivered?.(offer.productId)}/>
+                : <Purchase offer={offer} price={price.cash} busy={busy} onBuy={props.onBuy} onIntent={props.onIntent}/>}
             <p>{t("collection.once")}</p>
         </>}
     </>

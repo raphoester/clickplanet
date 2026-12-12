@@ -6,7 +6,7 @@ import {useEdge} from "../components/useEdge.ts"
 import {useCountry} from "../countryStore.ts"
 import SaleTag from "../shop/SaleTag.tsx"
 import {openShopDoor} from "../shop/shopPanelStore.ts"
-import {useShop} from "../shop/shopStore.ts"
+import {useShopDoor} from "../shop/flagOffers.ts"
 import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import {useScreen} from "./screenStore.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -25,8 +25,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
     useEdge(bar, STATUS_BOTTOM, "bottom")
     const boardOpen = useScreen((screen) => screen.sheet === "board")
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
-    const selling = useShop((store) => store.plans.length > 0)
-    const promo = useShop((store) => store.sale !== undefined)
+    const {selling, promo} = useShopDoor()
     const shopDoor = useShopDisplay<HTMLSpanElement>("exposure", {entry: "menu", promo}, selling)
 
     const name = translator().country(country.code)

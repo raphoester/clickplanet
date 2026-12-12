@@ -6,12 +6,18 @@ import {sameTarget} from "../../domain/shopReturn.ts"
 import {t} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
+import {useFlags} from "../flags/flagsStore.ts"
+import {useFlagSubmissions} from "../flags/submissionsStore.ts"
+import {SpendButton} from "../wallet/ShekelAmount.tsx"
+import {useWallet} from "../wallet/walletStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
 import {rich} from "../../i18n/rich.tsx"
 import "../support/Support.css"
 import Money from "./Money.tsx"
 import {Consent, FinePrint, Start} from "./PayTerms.tsx"
-import PlanCards from "./PlanCards.tsx"
+import {pickedShekelPlan, useFlagOffers, useFlagPayments} from "./flagOffers.ts"
+import PlanCards, {ShekelPlanCards} from "./PlanCards.tsx"
+import {planName} from "./prices.ts"
 import SaleClock from "./SaleClock.tsx"
 import {ShopContext, trackShop} from "./journey.ts"
 import {useShopDisplay} from "./useShopDisplay.ts"
@@ -23,8 +29,11 @@ export type PlanOfferProps = {
     shop: Shop
     // On compact screens the flag review keeps this one action row in its footer.
     actionsIn?: HTMLElement | null
-    // None: no plan and no pay button.
+    // Direct prices only. Wallet prices come from the public wallet catalog.
     plans: readonly PlanPrice[]
+    flagName?: string
+    waiting?: boolean
+    renewing?: boolean
     target: CheckoutTarget
     starts: Start
     // Stripe's page.
@@ -43,13 +52,15 @@ const FAILURES: Record<PayFailure, Key> = {
     "failed": "shop.refusal.failed",
 }
 
-// The plans, the buyer's consent that the time starts once the flag is approved or at once, and Pay, to Stripe's page,
-// with the source of the visit a mail's link started.
+// Even when new purchases are paused or the store changes mode, an earlier payment needs its own
+// status check. Only a direct offer may resume a hosted checkout.
 export default function PlanOffer(props: PlanOfferProps) {
     const {target, starts} = props
+    const paymentFor = useFlagPayments()
+    const {mode, pending, awaiting} = paymentFor(target)
     const generation = useShop((store) => store.generation)
-    const awaiting = useShop(({awaiting}) => awaiting && sameTarget(awaiting.target, target) ? awaiting : undefined)
     const key = target.kind === "submission" ? `submission:${target.id}` : `flag:${target.flag}`
+    const available = !props.renewing && !pending
     // A changed target, account or previous checkout always gets fresh, unchecked consent.
     return <>
         {awaiting && <div className="shop-offer">
@@ -58,9 +69,61 @@ export default function PlanOffer(props: PlanOfferProps) {
                 {t("shop.checkPayment")}
             </button>}
         </div>}
-        {props.plans.length > 0 && (!awaiting || awaiting.resume) &&
+        {pending && <div className="shop-offer">
+            <p className="flag-status-line" role="status">{t("news.shop.pending")}</p>
+            <button type="button" className="button button-secondary" onClick={() => useWallet.getState().retry()}>
+                {t("shop.checkPayment")}
+            </button>
+        </div>}
+        {available && mode === "direct" && props.plans.length > 0 && (!awaiting || awaiting.resume) &&
             <Offer key={`${key}:${starts}:${generation}:${awaiting?.resume?.id ?? ""}`} {...props} resume={awaiting?.resume}/>}
+        {available && !awaiting && mode === "shekels" &&
+            <ShekelOffer key={`${key}:${generation}`} {...props}/>}
+        {available && !awaiting && mode === "loading" &&
+            <p className="flag-status-line" role="status">{t("common.loading")}</p>}
+        {available && !awaiting && mode === "error" && <div className="shop-offer">
+            <p className="flag-status-line" role="alert">{t("wallet.loadError")}</p>
+            <button type="button" className="button button-secondary" onClick={() => useWallet.getState().refresh()}>
+                {t("common.retry")}
+            </button>
+        </div>}
     </>
+}
+
+function ShekelOffer({target, flagName, waiting, onBack, actionsIn}: PlanOfferProps) {
+    const {shekels} = useFlagOffers()
+    const chosen = useShop((store) => store.chosen)
+    const choose = useShop((store) => store.choose)
+    const blocked = useShop(({opening, applyingCredit}) =>
+        !!(opening && sameTarget(opening, target) || applyingCredit && sameTarget(applyingCredit, target)))
+    const picked = pickedShekelPlan(shekels, chosen)
+    const entry = useFlagForm((form) => form.entry)
+    const detail = useShopDisplay<HTMLDivElement>("detail", {entry, product: picked?.sku, promo: false}, !!picked)
+    if (!picked) return null
+
+    const time = planName(picked.plan)
+    const label = flagName ? t("shop.flag.timeFor", {time, flag: flagName}) : t("credit.held", {count: 1, time})
+    const delivered = () => {
+        void useFlags.getState().refresh()
+        void useFlagSubmissions.getState().refresh()
+        useShop.getState().refresh()
+        // Leave the review visible for a new submission. Another extension needs a fresh visit to that flag.
+        const {step, toHub} = useFlagForm.getState()
+        if (target.kind === "flag" && step.kind === "flag" && step.flag === target.flag) toHub()
+    }
+    const actions = <div className="shop-actions">
+        {onBack && <button type="button" className="button button-mini button-secondary" onClick={onBack}>
+            {t("common.back")}
+        </button>}
+        <SpendButton sku={picked.sku} label={label} target={target} disabled={blocked}
+                     className="shop-pay" onDelivered={delivered}/>
+    </div>
+
+    return <div ref={detail} className="shop-offer">
+        <ShekelPlanCards plans={shekels} picked={picked.plan} onPick={choose}/>
+        {waiting && <p className="flag-status-line">{t("shop.flag.review")}</p>}
+        {actionsIn ? createPortal(actions, actionsIn) : actions}
+    </div>
 }
 
 function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resume, actionsIn}:
@@ -93,6 +156,8 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
 
     const pay = async () => {
         const {opening, applyingCredit} = useShop.getState()
+        const {mode, pendingTarget} = useWallet.getState()
+        if (mode !== "direct" || pendingTarget && sameTarget(pendingTarget, target)) return
         if (!agreed || opening || applyingCredit && sameTarget(applyingCredit, target)) return
         const request = {...target}
         sending.current = request
@@ -106,7 +171,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
                 ...(resume ? {previousCheckoutId: resume.id} : {}),
             })
             if (useShop.getState().opening !== request) return
-            if (sending.current !== request) {
+            if (sending.current !== request || useWallet.getState().mode !== "direct") {
                 // A payable page exists, but the buyer left. Never reopen the form or navigate on their behalf.
                 leaveOffer(target, page.checkoutId, picked.plan)
                 return

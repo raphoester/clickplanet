@@ -69,8 +69,8 @@ export default function ProfileAccount({state, store, clips, emails, onDelete}: 
             {linkingEmail && toLink.includes("email") && <EmailSignIn state={state} store={store} intent="link"/>}
         </div>
 
-        {state.username !== undefined && <ClipsSwitch key={state.accountId} clips={clips}/>}
-        {state.me.hasEmail === true && <EmailsSwitch key={state.accountId} emails={emails}/>}
+        {state.username !== undefined && <ClipsSwitch key={`clips:${state.accountId}`} clips={clips}/>}
+        {state.me.hasEmail === true && <EmailsSwitch key={`emails:${state.accountId}`} emails={emails}/>}
 
         {state.failure && <p className="account-failure" role="alert">{messageOf(state.failure)}</p>}
 

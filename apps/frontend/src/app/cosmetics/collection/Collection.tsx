@@ -1,7 +1,10 @@
-import {useState} from "react"
+import {useEffect, useState} from "react"
 import {UserIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
-import {categories, categoryOf, kindKey, kindOf, knownItem, nameOf, priceOf, type Product, productsOf} from "./catalog.ts"
+import {ShekelAmount} from "../../wallet/ShekelAmount.tsx"
+import {useWallet} from "../../wallet/walletStore.ts"
+import {journeyProduct} from "../offers.ts"
+import {categories, categoryOf, kindKey, kindOf, knownItem, nameOf, type Product, productsOf} from "./catalog.ts"
 import type {CollectionProps} from "./collectionTypes.ts"
 import {DisplayCase, Tray} from "./DisplayCase.tsx"
 import {Details, Retry} from "./Details.tsx"
@@ -9,6 +12,8 @@ import {SetPicker} from "./SetPicker.tsx"
 import "./Collection.css"
 
 export function Collection(props: CollectionProps) {
+    const mode = useWallet(state => state.mode)
+    const prices = useWallet(state => state.catalog?.prices)
     if (props.state === "loading") return <p role="status">{t("common.loading")}</p>
     if (props.state === "error") return <div className="collection-empty">
         <p role="alert">{t("collection.readError")}</p>
@@ -18,7 +23,7 @@ export function Collection(props: CollectionProps) {
     // A guest can try on everything, even while the parent is dropping a previous player's inventory.
     const guest = props.state === "guest"
     const orders = guest ? [] : props.orders ?? []
-    const products = productsOf(props.catalog, orders)
+    const products = productsOf(props.catalog, orders, mode, prices)
     const owned = guest ? [] : props.ownedItemIds.filter(knownItem)
     return <Gallery key={props.state} {...props} products={products} ownedItemIds={owned}/>
 }
@@ -41,6 +46,18 @@ function Gallery(props: GalleryProps) {
     const equipped = owned && equippedItemIds.includes(itemId)
     const collected = selected?.order === "confirmed" && pieces.every(id => ownedItemIds.includes(id))
     const art = {player, renderArt}
+
+    // The wallet refreshes its ledger when opening a review. Another tab may already have bought
+    // this item. Leave explicit retries of the original operation to the wallet.
+    const reviewing = useWallet(wallet => wallet.dialog === "spend" && !wallet.pendingSku
+        ? journeyProduct(wallet.selection?.sku) : undefined)
+    useEffect(() => {
+        if (!reviewing) return
+        const current = products.find(p => p.offer.productId === reviewing)
+        if (!current?.price || current.order || current.reserved || current.offer.itemIds.some(id => ownedItemIds.includes(id))) {
+            useWallet.getState().close()
+        }
+    }, [reviewing, products, ownedItemIds])
 
     function select(id: string) {
         setInventory(undefined)
@@ -125,10 +142,12 @@ function Gallery(props: GalleryProps) {
 
 function shelfDetail(product: Product, owned: readonly string[], equipped: readonly string[]) {
     const {order, offer} = product
-    if (order === "awaiting-payment" || product.reserved) return t("collection.pending")
+    if (order === "awaiting-payment" || order === "processing" || product.reserved) return t("collection.pending")
     if (order === "refunded") return t("collection.refunded")
     if (offer.itemIds.every(id => owned.includes(id))) {
         return t(offer.itemIds.every(id => equipped.includes(id)) ? "collection.equipped" : "collection.owned")
     }
-    return order ? undefined : priceOf(offer)
+    const price = product.price
+    if (order || !price) return
+    return "cash" in price ? price.cash : <ShekelAmount amount={price.shekels}/>
 }

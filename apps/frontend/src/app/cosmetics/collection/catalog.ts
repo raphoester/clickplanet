@@ -1,5 +1,6 @@
 import {t, translator} from "../../../i18n/page.ts"
 import type {Key} from "../../../i18n/translator.ts"
+import type {WalletStore} from "../../wallet/walletStore.ts"
 import {countrySets} from "../countrySets.ts"
 import type {CollectionOffer, CollectionOrder} from "./collectionTypes.ts"
 
@@ -68,25 +69,38 @@ export type Product = {
     order?: CollectionOrder["state"]
     reserved: boolean
     resumable?: boolean
+    price?: {cash: string} | {shekels: number}
 }
 
 // Returning to an order must work after the sale closes. New purchases only ever use a current offer.
-export function productsOf(catalog: readonly CollectionOffer[], orders: readonly CollectionOrder[]): Product[] {
+export function productsOf(catalog: readonly CollectionOffer[], orders: readonly CollectionOrder[],
+                           mode: WalletStore["mode"], prices?: Record<string, number>): Product[] {
     const products = new Map<string, Product>()
-    const reserved = new Set(orders.filter(o => o.state === "awaiting-payment").flatMap(o => o.offer.itemIds))
+    const reserved = new Set(orders.filter(o => o.state === "awaiting-payment" || o.state === "processing"
+        || mode !== "direct" && o.state === "confirmed").flatMap(o => o.offer.itemIds))
     for (const offer of catalog) {
-        products.set(offer.productId, {offer, reserved: offer.itemIds.some(id => reserved.has(id))})
+        const price = priceOf(offer, mode, prices)
+        products.set(offer.productId, {offer, price, reserved: offer.itemIds.some(id => reserved.has(id))})
     }
     for (const {offer, state, resumable} of orders) {
-        products.set(offer.productId, {offer, order: state, reserved: false, resumable})
+        const price = resumable && mode === "direct" ? priceOf(offer, mode) : undefined
+        products.set(offer.productId, {offer, price, order: state, reserved: false, resumable})
     }
     return [...products.values()].filter(product => supported(product.offer))
 }
 
-// Offers use the currency's smallest unit, including currencies without cents.
-export function priceOf({amount, currency}: CollectionOffer): string | undefined {
+// A missing wallet quote must never fall back to the cash terms carried by the cosmetic catalog.
+function priceOf({productId, amount, currency}: CollectionOffer, mode: WalletStore["mode"],
+                 prices?: Record<string, number>): Product["price"] {
+    if (mode === "shekels") {
+        const shekels = prices?.[productId]
+        if (shekels && Number.isSafeInteger(shekels) && shekels > 0) return {shekels}
+        return
+    }
+    if (mode !== "direct") return
+    // Direct offers use the currency's smallest unit, including currencies without cents.
     if (!Number.isSafeInteger(amount) || amount <= 0 || !/^[a-z]{3}$/i.test(currency)) return undefined
     const options = {style: "currency", currency} as const
     const {maximumFractionDigits} = new Intl.NumberFormat(translator().locale, options).resolvedOptions()
-    return translator().number(amount / 10 ** (maximumFractionDigits ?? 2), options)
+    return {cash: translator().number(amount / 10 ** (maximumFractionDigits ?? 2), options)}
 }

@@ -1,0 +1,23 @@
+.shekel-art {
+    --shekel-face: color-mix(in srgb, var(--prism-1) 32%, var(--chatter));
+    --shekel-glint: color-mix(in srgb, var(--prism-1) 68%, var(--chatter));
+    --shekel-edge: color-mix(in srgb, var(--rally) 75%, var(--secondary));
+    --shekel-sea: color-mix(in srgb, var(--ground) 74%, var(--rally));
+
+    display: block;
+    flex-shrink: 0;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.shekel-icon {
+    width: 1.28em;
+    height: 1.28em;
+    min-width: 18px;
+    min-height: 18px;
+}
+
+.shekel-pile {
+    width: 100%;
+    max-width: 160px;
+}

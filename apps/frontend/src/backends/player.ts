@@ -146,5 +146,5 @@ export interface PlayerReader {
 export type PlayerInfo = Player & Progress
 
 export interface PlayerInfoBackend {
-    playerInfo(accountId: string): Promise<PlayerInfo | undefined>
+    playerInfo(accountId: string, fresh?: boolean): Promise<PlayerInfo | undefined>
 }

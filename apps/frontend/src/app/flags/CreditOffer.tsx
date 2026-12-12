@@ -4,6 +4,8 @@ import {CreditRefusedError, FlagSubmitter} from "../../backends/flags.ts"
 import {creditsByPeriod} from "../../domain/flagSubmissions.ts"
 import {CheckoutTarget} from "../../domain/shop.ts"
 import {sameTarget} from "../../domain/shopReturn.ts"
+import {useFlagPayments} from "../shop/flagOffers.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {CreditUse, useShop} from "../shop/shopStore.ts"
 import {t} from "../../i18n/page.ts"
 import {useFlagForm} from "./flagFormStore.ts"
@@ -52,12 +54,13 @@ function reconcile(request: CreditUse, endsAt: number | undefined) {
 // The flag time the account holds, one button per length: its time goes to the flag at once.
 export default function CreditOffer({submitter, target}: {submitter: FlagSubmitter, target: CheckoutTarget}) {
     const credits = useFlagSubmissions((store) => store.credits)
-    const pending = useShop(({awaiting, opening}) =>
-        !!(awaiting && sameTarget(awaiting.target, target) || opening && sameTarget(opening, target)))
+    const paymentFor = useFlagPayments()
+    const {pending, awaiting} = paymentFor(target)
+    const starting = useShop(({opening}) => !!opening && sameTarget(opening, target))
     const applying = useShop((state) => state.applyingCredit)
     const [refused, setRefused] = useState(false)
     const held = creditsByPeriod(credits)
-    if (pending) return null
+    if (pending || awaiting || starting) return null
     if (applying?.checking || applying?.check) return <div className="flag-credits">
         <p className="flag-status-line" role="status">{t(applying.checking ? "news.shop.checking" : "news.shop.unconfirmed")}</p>
         {applying.check && <button type="button" className="button button-secondary" onClick={applying.check}>
@@ -68,6 +71,8 @@ export default function CreditOffer({submitter, target}: {submitter: FlagSubmitt
 
     const apply = async (creditId: string) => {
         const {opening, awaiting, applyingCredit} = useShop.getState()
+        const {pendingTarget} = useWallet.getState()
+        if (pendingTarget && sameTarget(pendingTarget, target)) return
         if (applyingCredit || opening && sameTarget(opening, target) || awaiting && sameTarget(awaiting.target, target)) return
         if (!useFlagSubmissions.getState().credits.some(({id}) => id === creditId)) return
         const request = {...target, creditId}

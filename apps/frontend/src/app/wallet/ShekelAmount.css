@@ -1,0 +1,21 @@
+.shekel-amount {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+}
+
+.shekel-buy {
+    max-width: 100%;
+    gap: var(--space-1);
+}
+
+.shekel-buy .shekel-icon {
+    margin-top: -3px;
+}
+
+.shekel-buy-label {
+    overflow-wrap: anywhere;
+}

@@ -1,0 +1,121 @@
+import {useState} from "react"
+import {samePack, shortfall, type Pack, type WalletCatalog} from "../../domain/wallet.ts"
+import {t, translator} from "../../i18n/page.ts"
+import {rich} from "../../i18n/rich.tsx"
+import {useFlagSubmissions} from "../flags/submissionsStore.ts"
+import "../shop/Shop.css"
+import {ShekelAmount} from "./ShekelAmount.tsx"
+import {ShekelPile} from "./ShekelArt.tsx"
+import {useWallet} from "./walletStore.ts"
+import {euros} from "./walletLabels.ts"
+import "./WalletReview.css"
+
+type CatalogProps = {catalog: WalletCatalog}
+
+export function WalletPacks({catalog}: CatalogProps) {
+    const {choose, busy, loading} = useWallet()
+    return <div className="wallet-packs">
+        {catalog.packs.map((pack, tier) => {
+            const {quantity, cents} = pack
+            const saving = 1 - cents / (catalog.referenceUnitCents * quantity)
+            return <button type="button" className="wallet-pack" key={quantity} disabled={busy || loading}
+                           aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
+                           onClick={() => choose(pack)}>
+                <ShekelPile tier={tier}/>
+                <span className="wallet-pack-count">
+                    <bdi>{translator().number(quantity)}</bdi>
+                    {saving > 0 && <bdi className="wallet-pack-cut">{translator().number(-saving, {style: "percent"})}</bdi>}
+                </span>
+                <bdi className="wallet-pack-price">{euros(cents)}</bdi>
+            </button>
+        })}
+    </div>
+}
+
+export function WalletReview({catalog}: CatalogProps) {
+    const {dialog, quote, exact, selection, balance, linked, back, choose, busy, loading} = useWallet()
+    const {target, sku, label} = selection ?? {}
+    const cost = sku ? catalog.prices[sku] : undefined
+    const waiting = useFlagSubmissions(state => target?.kind === "submission"
+        && state.submissions.some(item => item.id === target.id && item.state === "waiting"))
+    if (balance === undefined || !linked) return <p role="status">{t("common.loading")}</p>
+    const disabled = busy || loading
+
+    if (dialog === "topUp" && quote) {
+        const current = exact ? cost && samePack(quote, shortfall(catalog, cost, balance))
+            : catalog.packs.some(pack => samePack(pack, quote))
+        if (!current) return <p role="alert">{t("shop.refusal.priceChanged")}</p>
+        const after = balance + quote.quantity
+        const tier = catalog.packs.filter(pack => pack.quantity < quote.quantity).length
+        return <>
+            <div className="wallet-order">
+                <ShekelPile tier={tier}/>
+                <strong className="wallet-order-price">
+                    <ShekelAmount amount={quote.quantity} signed/>
+                    <bdi>{euros(quote.cents)}</bdi>
+                </strong>
+            </div>
+            <Balance now={balance} after={after}/>
+            {exact && cost !== undefined && label && <p className="wallet-left">
+                <span>{t("wallet.left", {item: label})}</span>
+                <ShekelAmount amount={after - cost}/>
+            </p>}
+            <p>{t("wallet.separate")}</p>
+            <Confirm key={JSON.stringify([balance, quote, sku, exact, cost])} pack={quote} disabled={disabled}/>
+        </>
+    }
+
+    if (!cost || !label) return <p role="alert">{t("collection.unavailable")}</p>
+    const missing = cost - balance
+    const pack = shortfall(catalog, cost, balance)
+    return <>
+        <div className="wallet-order">
+            <strong className="wallet-product"><bdi>{label}</bdi></strong>
+            <strong className="wallet-order-price"><ShekelAmount amount={cost}/></strong>
+        </div>
+        <Balance now={balance} after={missing <= 0 ? balance - cost : undefined}/>
+        {missing > 0 ? <>
+            <p className="wallet-short">{rich("wallet.short", {amount: <ShekelAmount amount={missing}/>})}</p>
+            {pack && <button type="button" className="button button-action" disabled={disabled}
+                             onClick={() => choose(pack, true)}>
+                {t("wallet.topUp")} <ShekelAmount amount={pack.quantity}/>
+            </button>}
+            <button type="button" className="wallet-history-button" disabled={disabled} onClick={back}>
+                {t("wallet.packs")}
+            </button>
+        </> : <>
+            <p>{t(waiting ? "shop.flag.review" : "collection.once")}</p>
+            <Confirm key={JSON.stringify([balance, cost, sku, target, waiting])} cost={cost} disabled={disabled}/>
+        </>}
+    </>
+}
+
+function Balance({now, after}: {now: number, after?: number}) {
+    return <div className="wallet-math">
+        <div>{t("wallet.balance")}<ShekelAmount amount={now}/></div>
+        {after !== undefined && <div>{t("wallet.after")}<ShekelAmount amount={after}/></div>}
+    </div>
+}
+
+type Terms = {pack: Pack, cost?: never} | {pack?: never, cost: number}
+
+// Consent belongs to the reviewed terms only. Reopening, a change in price, a different
+// target or even a change in when flag time starts remounts this control unchecked.
+function Confirm({pack, cost, disabled}: Terms & {disabled: boolean}) {
+    const [agreed, setAgreed] = useState(false)
+    return <>
+        <label className="shop-consent">
+            <input type="checkbox" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
+            <span>{t(pack ? "wallet.addNow" : "wallet.spendNow")}</span>
+        </label>
+        <button type="button" className="button button-action" disabled={disabled || !agreed}
+                onClick={() => {
+                    if (disabled || !agreed) return
+                    setAgreed(false)
+                    useWallet.getState().confirm()
+                }}>
+            {pack ? rich("shop.payPrice", {price: <bdi className="shop-currency">{euros(pack.cents)}</bdi>})
+                : rich("wallet.spend", {amount: <ShekelAmount amount={cost}/>})}
+        </button>
+    </>
+}

@@ -22,3 +22,21 @@ app or a package. What `package.json` does not say:
 - **`npm run dBuild` builds the image from the repo root**, for `packages/`. The image is for the
   [local full stack](../../../docs/local-stack.md) alone. Its `nginx.conf` copies what the Worker does (the cache rules
   of `public/_headers`, `/play`, `/auth/callback`, the fallback to the home page): keep the two in step.
+
+## Testing the wallet
+
+In fake mode, open `/play?shekelsDemo=1`. The [storefront](storefront.md#testing-shekels) starts signed out.
+The Google button simulates sign-in in place. The normal `/play` still uses direct checkout. No simulated
+order goes to a provider. Reloading discards this page's fake ledger, flags and inventory.
+
+- Inspect `wallet()` in the console. To test a delayed payment, run `fakeWallet.respondTopUp("processing")`
+  before confirming a pack. Run `fakeWallet.settleTopUp("paid")` to finish the latest payment. The other
+  initial replies are `"pending"`, `"failed"`, `"expired"` and the default `"paid"`.
+- Run `fakeWallet.settleTopUp("reversed", id, 100)` to refund a cumulative €1.00 on that order. Omit the
+  last argument for a full refund. Repeating an earlier amount leaves the balance unchanged.
+- For a delayed delivery, run `fakeWallet.respondSpend("processing")` before confirming a purchase, then
+  `await fakeWallet.settleSpend("delivered")` or `await fakeWallet.settleSpend("refunded")`. Pass the
+  operation ID as a second argument to select an earlier spend. Check status in the game to read the receipt.
+  The two response controls operate independently.
+- Try `rejectSubmission()` after paying for a new flag awaiting approval. The fake returns the Shekels
+  to the original buyer once. A purchased freeze uses the same inventory limit as an earned one.

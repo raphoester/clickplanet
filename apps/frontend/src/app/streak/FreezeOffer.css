@@ -1,0 +1,73 @@
+.freeze-offer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: color-mix(in srgb, var(--freeze-light) 14%, var(--panel-raised));
+    text-align: start;
+}
+
+.freeze-offer-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.freeze-offer-item .freeze-icon {
+    flex-shrink: 0;
+}
+
+.freeze-offer-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    color: var(--text-soft);
+    font-size: var(--text-s);
+    overflow-wrap: anywhere;
+}
+
+.freeze-offer-copy strong {
+    color: var(--text);
+    font-size: var(--text-m);
+}
+
+.freeze-offer-actions,
+.freeze-offer-prices {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: var(--space-2);
+}
+
+.freeze-offer-actions {
+    color: var(--freeze-light);
+    font-size: var(--text-s);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.freeze-offer-actions .shop-card-buy {
+    width: auto;
+    margin: 0;
+}
+
+.shop-freeze-offer {
+    grid-column: 1 / -1;
+}
+
+.profile-freezes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+@media only screen and (max-width: 1100px) {
+    .profile-freezes {
+        width: 100%;
+    }
+}

@@ -22,6 +22,7 @@
 }
 
 .shop-panel-head h2 {
+    grid-area: title;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -40,6 +41,7 @@
 }
 
 .shop-panel-balance {
+    grid-area: coins;
     flex-shrink: 0;
     font-size: var(--text-m);
 }
@@ -47,6 +49,119 @@
 .shop-panel-balance .coin-icon {
     width: 16px;
     height: 16px;
+}
+
+.chip.shop-wallet {
+    grid-area: wallet;
+    gap: var(--space-2);
+    min-height: 36px;
+    padding-inline: var(--space-2) var(--space-1);
+    background: var(--panel-sunk);
+    color: var(--prism-1);
+    box-shadow: var(--drop-xs);
+    font-size: var(--text-m);
+    cursor: pointer;
+}
+
+.shop-wallet .shekel-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.shop-wallet-plus {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    background: var(--secondary);
+    color: var(--text);
+    border-radius: var(--radius-xs);
+    box-shadow: inset 0 2px var(--secondary-light), inset 0 -3px var(--sheen);
+    font: 700 var(--display-l)/1 var(--font-text);
+}
+
+.shop-wallet:hover:not(:disabled) .shop-wallet-plus {
+    filter: brightness(1.2);
+}
+
+.shop-wallet:disabled {
+    cursor: progress;
+}
+
+/* Keep the close button in its own column when a sign-in swaps the guest label for two balances. */
+.shop-panel-head:has(.shop-wallet) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "title tabs coins wallet close";
+}
+
+.shop-panel-close {
+    grid-area: close;
+}
+
+.shop-panel-head:has(.shop-wallet) .shop-panel-tabs {
+    grid-area: tabs;
+    justify-self: end;
+}
+
+@container (max-width: 890px) {
+    .shop-panel-head:has(.shop-wallet) .shop-panel-tab {
+        padding-inline: var(--space-2);
+    }
+}
+
+@container (max-width: 820px) {
+    .shop-panel-head:has(.shop-wallet) {
+        grid-template-columns: minmax(0, 1fr) auto auto auto;
+        grid-template-areas: "title coins wallet close" "tabs tabs tabs tabs";
+    }
+
+    .shop-panel-head:has(.shop-wallet) .shop-panel-tabs {
+        width: 100%;
+    }
+}
+
+@container (max-width: 440px) {
+    .shop-panel-head:has(.shop-wallet) {
+        gap: var(--space-1);
+        padding-inline: var(--space-2);
+    }
+
+    .shop-panel-head:has(.shop-wallet) h2 {
+        container: shop-title / inline-size;
+        margin-inline-end: 0;
+    }
+
+    .shop-panel-head:has(.shop-wallet) h2 span {
+        font-size: clamp(var(--text-xs), 20cqi, var(--display-m));
+    }
+
+    .shop-panel-head:has(.shop-wallet) h2 img {
+        display: none;
+    }
+
+    .chip.shop-wallet {
+        gap: var(--space-1);
+        padding-inline: var(--space-1);
+        font-size: var(--text-s);
+    }
+
+    .shop-wallet .shekel-icon {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+@container shop-title (max-width: 60px) {
+    .shop-panel-head:has(.shop-wallet) h2 img {
+        display: block;
+        max-width: 100%;
+    }
+
+    .shop-panel-head h2 span {
+        position: absolute;
+        clip-path: inset(50%);
+    }
 }
 
 .shop-panel-tabs {
@@ -645,7 +760,7 @@
             display: none;
         }
 
-        .shop-panel-head:not(:has(.shop-panel-balance, .shop-panel-tab:nth-child(3))) .shop-panel-tabs {
+        .shop-panel-head:not(:has(.shop-panel-balance, .shop-wallet, .shop-panel-tab:nth-child(3))) .shop-panel-tabs {
             order: 0;
             width: auto;
         }

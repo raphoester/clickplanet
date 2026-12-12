@@ -9,8 +9,16 @@ by account. The shell owns the dialog, focus trap, scroll area, reads and writes
 - Feed `onSelect` back into `selectedProductId`. Omit the selection for the first supported offer. Save the ID
   on sign-in or checkout and restore it on return. The preview mode, the piece within a set, My items and the
   unchecked consent step are local. Check `reviewOpen()` before redirecting, even if the same product is selected
-  again. Only `onBuy({productId, liveMode, amount, currency, startsNow: true}, reviewOpen)` requests
-  checkout. Always echo the terms of the offer shown to the buyer. A different mode requires a fresh review.
+  again. In direct mode, only `onBuy({productId, liveMode, amount, currency, startsNow: true}, reviewOpen)`
+  requests checkout. Always echo the terms shown to the buyer. A different mode requires a fresh review.
+- In Shekels mode the cosmetic catalog still supplies the pieces. Only the wallet catalog supplies prices,
+  keyed by product ID. `SpendButton` opens the shared review. A missing quote, loading state or read error
+  must never reveal the direct price or let a player resume an old cash checkout. Preserve the player's
+  product and selected piece through sign-in without starting a purchase.
+- Keep checking old orders and reserving their pieces. A pending wallet spend also reserves its pieces.
+  An exact top-up can carry the same product ID and grants no items. Use `onDelivered` to refresh inventory
+  after a verified spend. The collection feed also listens for later receipts after the review closes.
+  Wait for every piece in the buyer's inventory before offering equipment or releasing the reservation.
 - Use `state="guest"` for browsing or `"ready"` after an account read. Supply pending orders and the latest
   relevant return per product in `orders`, each with the server's offer snapshot. Map pending or processing to
   `awaiting-payment`, verified paid to `confirmed`, and reversed to `refunded`. Clear terminal notices after

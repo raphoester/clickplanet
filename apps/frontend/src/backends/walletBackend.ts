@@ -1,0 +1,145 @@
+import {Code, ConnectError, type PromiseClient} from "@connectrpc/connect"
+import {retrying} from "@clickplanet/net/transport.ts"
+import type {WalletService} from "../gen/grpc/shop/v1/wallet_connect.ts"
+import {WalletState as State, type WalletSpend as SpendPb, type WalletTopUp as TopUpPb} from "../gen/grpc/shop/v1/wallet_pb.ts"
+import type {CheckoutTarget} from "../domain/shop.ts"
+import {sameTarget} from "../domain/shopReturn.ts"
+import {samePack, validSelection, WALLET_GOODS, WALLET_ID, type TopUp, type WalletBalance, type WalletCatalog,
+    type WalletSpend, type WalletState} from "../domain/wallet.ts"
+import {absent} from "./clientTransport.ts"
+import {SESSION_HEADER, type SessionProvider} from "./session.ts"
+import {type BuyGood, type BuyPack, type Wallet, WalletRefused} from "./wallet.ts"
+
+const STATES: Record<State, WalletState> = {
+    [State.UNSPECIFIED]: "unknown",
+    [State.PENDING]: "pending",
+    [State.PROCESSING]: "processing",
+    [State.PAID]: "paid",
+    [State.EXPIRED]: "expired",
+    [State.FAILED]: "failed",
+    [State.REVERSED]: "reversed",
+    [State.DELIVERED]: "delivered",
+    [State.REFUNDED]: "refunded",
+}
+
+function amount(value: bigint): number {
+    const n = Number(value)
+    if (!Number.isSafeInteger(n)) throw new Error("invalid wallet amount")
+    return n
+}
+
+function orderOf({id, operationId, sku, quantity, cents, state, balance, url, refundedCents, revokedShekels}: TopUpPb): TopUp {
+    if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !quantity || !cents) throw new Error("invalid top-up")
+    const known = STATES[state]
+    return {
+        id, operationId, sku, quantity, cents, balance: amount(balance), url: url || undefined, refundedCents, revokedShekels,
+        state: known === "delivered" || known === "refunded" ? "unknown" : known ?? "unknown",
+    }
+}
+
+function receiptOf({id, operationId, sku, cost, target, state, balance}: SpendPb): WalletSpend {
+    const where: CheckoutTarget | undefined = target.case === "submissionId" ? {kind: "submission", id: target.value}
+        : target.case === "flag" ? {kind: "flag", flag: target.value} : undefined
+    if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !cost || !validSelection(sku, where)) {
+        throw new Error("invalid spend receipt")
+    }
+    const known = STATES[state]
+    return {
+        id, operationId, sku, cost, target: where, balance: amount(balance),
+        state: known === "delivered" || known === "refunded" || known === "processing" ? known : "unknown",
+    }
+}
+
+export class ConnectWallet implements Wallet {
+    constructor(private readonly client: PromiseClient<typeof WalletService>, private readonly session: SessionProvider) {}
+
+    public async catalog(): Promise<WalletCatalog | undefined> {
+        try {
+            const result = await retrying(() => this.client.getWalletCatalog({}), "GetWalletCatalog")
+            if (!result.enabled) return
+            const packs = result.packs.map(({quantity, cents}) => ({quantity, cents})).sort((a, b) => a.quantity - b.quantity)
+            const sizes = [50, 250, 500, 1000, 1875]
+            if (packs.length !== sizes.length || packs.some(({quantity, cents}, i) =>
+                quantity !== sizes[i] || cents <= (packs[i - 1]?.cents ?? 0))) throw new Error("invalid pack tiers")
+            const prices: Record<string, number> = Object.create(null)
+            for (const {sku, cost} of result.offers) {
+                if (!WALLET_GOODS.some(good => good === sku)) continue
+                if (!cost || sku in prices) throw new Error("invalid wallet offer")
+                prices[sku] = cost
+            }
+            return {referenceUnitCents: result.referenceUnitCents, packs, prices}
+        } catch (e) {
+            if (absent(e)) return
+            throw e
+        }
+    }
+
+    public mine(signal?: AbortSignal): Promise<WalletBalance> {
+        return this.buyer(signal, async options => {
+            const {balance, activity} = await this.client.getMyWallet({}, options)
+            return {
+                balance: amount(balance),
+                activity: activity.map(({id, operationId, sku, delta, cents, state, at, refundedCents, revokedShekels, returnedShekels}) => ({
+                    refundedCents, revokedShekels, returnedShekels,
+                    id, operationId, sku, delta: amount(delta), cents, state: STATES[state] ?? "unknown", at: at?.toDate().getTime() ?? 0,
+                })),
+            }
+        })
+    }
+
+    public create({operationId, quantity, cents, startsNow, sku, source}: BuyPack, signal?: AbortSignal): Promise<TopUp> {
+        return this.buyer(signal, async options => {
+            const order = orderOf(await this.client.createTopUp({operationId, quantity, expectedCents: cents, startsNow, sku, source}, options))
+            if (order.operationId !== operationId || order.sku !== (sku ?? "") || !samePack(order, {quantity, cents})) {
+                throw new Error("different top-up")
+            }
+            return order
+        })
+    }
+
+    public topUp(id: string, signal?: AbortSignal): Promise<TopUp> {
+        return this.buyer(signal, async options => {
+            const order = orderOf(await this.client.getMyTopUp({id}, options))
+            if (order.id !== id) throw new Error("different top-up")
+            return {...order, url: undefined}
+        })
+    }
+
+    public spend({operationId, sku, cost, startsNow, target}: BuyGood, signal?: AbortSignal): Promise<WalletSpend> {
+        return this.buyer(signal, async options => {
+            const spend = receiptOf(await this.client.spendShekels({
+                operationId, sku, expectedShekels: cost, startsNow,
+                target: target?.kind === "submission" ? {case: "submissionId", value: target.id}
+                    : target && {case: "flag", value: target.flag},
+            }, options))
+            if (spend.operationId !== operationId || spend.sku !== sku || spend.cost !== cost ||
+                (target && (!spend.target || !sameTarget(target, spend.target)))) throw new Error("different spend")
+            return spend
+        })
+    }
+
+    public receipt(operationId: string, signal?: AbortSignal): Promise<WalletSpend> {
+        return this.buyer(signal, async options => {
+            const receipt = receiptOf(await this.client.getMySpend({operationId}, options))
+            if (receipt.operationId !== operationId) throw new Error("different spend")
+            return receipt
+        })
+    }
+
+    private async buyer<T>(signal: AbortSignal | undefined, send: (options: {headers: Headers, signal?: AbortSignal}) => Promise<T>): Promise<T> {
+        const token = await this.session.identity()
+        signal?.throwIfAborted()
+        if (!token) throw new WalletRefused()
+        try {
+            return await send({headers: new Headers({[SESSION_HEADER]: token}), signal})
+        } catch (e) {
+            if (e instanceof ConnectError) {
+                if (e.code === Code.NotFound) throw new WalletRefused("not-found", {cause: e})
+                if ([Code.Unauthenticated, Code.PermissionDenied, Code.InvalidArgument, Code.FailedPrecondition, Code.AlreadyExists].includes(e.code)) {
+                    throw new WalletRefused("unavailable", {cause: e})
+                }
+            }
+            throw e
+        }
+    }
+}

@@ -101,8 +101,8 @@ export function AccountSettings({state, store, onDelete, linkedMultiplier, clips
 
         {linked.length > 0 && <UsernameForm key={state.username ?? ""} state={state} store={store}/>}
         {linked.length > 0 && state.username !== undefined && <ColorPicker name={state.username} state={state} store={store}/>}
-        {linked.length > 0 && state.username !== undefined && <ClipsSwitch key={state.accountId} clips={clips}/>}
-        {linked.length > 0 && state.me.hasEmail === true && <EmailsSwitch key={state.accountId} emails={emails}/>}
+        {linked.length > 0 && state.username !== undefined && <ClipsSwitch key={`clips:${state.accountId}`} clips={clips}/>}
+        {linked.length > 0 && state.me.hasEmail === true && <EmailsSwitch key={`emails:${state.accountId}`} emails={emails}/>}
 
         {buttons.map((provider) => <ProviderButton key={provider}
                                                    provider={provider}

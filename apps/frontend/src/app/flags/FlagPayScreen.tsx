@@ -7,6 +7,7 @@ import Modal from "../components/Modal.tsx"
 import {flagTimeLine} from "../shop/flagTime.ts"
 import PlanOffer from "../shop/PlanOffer.tsx"
 import ShopMove from "../shop/ShopMove.tsx"
+import {useFlagOffers, useFlagPayments} from "../shop/flagOffers.ts"
 import {useShop} from "../shop/shopStore.ts"
 import AnthemPicker from "./AnthemPicker.tsx"
 import {coordinatesOf} from "./coordinates.ts"
@@ -41,7 +42,7 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
     const catalog = useFlags((store) => store.catalog)
     const held = useFlagSubmissions((store) => store.held.find(({code}) => code === flag))
     const submissions = useFlagSubmissions((store) => store.submissions)
-    const plans = useShop((store) => store.plans)
+    const {plans, selling} = useFlagOffers()
     const renewals = useShop((store) => store.renewals)
     const renewed = useShop((store) => store.renewed)
     const toHub = useFlagForm((form) => form.toHub)
@@ -55,10 +56,11 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
     const holds = held !== undefined
     const time = flagTimeOf(sold, closed, flagRenewal(renewals, flag, submissions))
     const line = holds ? flagTimeLine(time) : undefined
-    const selling = plans.length > 0
     const renewing = holds && time.kind === "renews"
     const creditable = sold !== undefined && !sold.removed && (holds || closed)
-    const offered = selling && creditable && !renewing
+    const target = {kind: "flag", flag} as const
+    const paymentFor = useFlagPayments()
+    const offered = selling && creditable && !renewing && !paymentFor(target).notice
     const actions = useReviewActions(offered)
     const back = fromHub ? toHub : undefined
     // A box ticked under one line is no consent to another: the offer starts again when its line changes.
@@ -105,13 +107,15 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
                 && <HeldAnthem flag={flag} anthem={sold.anthem} submitter={submitter}/>}
             {stopFailed && <p className="support-notice" role="alert">{t("shop.stopFailed")}</p>}
             {offered && closed && <ShopMove/>}
-            {creditable && <CreditOffer submitter={submitter} target={{kind: "flag", flag}}/>}
+            {creditable && <CreditOffer submitter={submitter} target={target}/>}
             {/* A credit can encounter an outstanding payment even when no cash plans are on sale. */}
             {creditable && <PlanOffer key={`${flag}-${starts}`}
                                       actionsIn={actions.slot}
                                       shop={shop}
-                                      plans={offered ? plans : []}
-                                      target={{kind: "flag", flag}}
+                                      plans={plans}
+                                      flagName={name}
+                                      renewing={renewing}
+                                      target={target}
                                       starts={starts}
                                       toCheckout={toCheckout}
                                       onBack={back}/>}

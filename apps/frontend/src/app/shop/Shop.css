@@ -54,6 +54,33 @@
     padding-top: var(--space-3);
 }
 
+.shop-plans--shekels {
+    padding-top: var(--space-1);
+}
+
+.shop-plans--shekels .shop-plan {
+    padding-block: var(--space-2);
+    overflow-wrap: anywhere;
+}
+
+.shop-plans--shekels .shekel-amount {
+    margin-top: auto;
+    font-size: var(--display-m);
+    font-weight: 700;
+}
+
+.shop-plans--shekels .shop-plan-cadence {
+    flex-grow: 1;
+}
+
+@media (max-width: 380px) {
+    /* Keep a localized four-digit price and the token together inside the narrowest card. */
+    .shop-plans--shekels .shekel-amount {
+        flex-direction: column;
+        font-size: var(--text-l);
+    }
+}
+
 .shop-plan {
     position: relative;
     display: flex;

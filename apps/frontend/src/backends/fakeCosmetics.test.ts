@@ -17,6 +17,16 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe("FakeCosmetics", () => {
+    it("lists only wallet goods while preserving earlier supporter orders", async () => {
+        const {fake} = setup()
+        const {orderId} = await fake.createCosmeticCheckout({...request, productId: "supporter.7", amount: 599})
+        fake.directCheckout = false
+        const offers = await fake.listCosmetics()
+        expect(offers).toHaveLength(7)
+        expect(offers.some(offer => offer.productId === "supporter.7")).toBe(false)
+        expect((await fake.getMyCosmetics()).pendingOrders.map(order => order.orderId)).toContain(orderId)
+    })
+
     it("shows guests the samples, refuses private actions, consent omissions and bad attribution", async () => {
         const {account, fake} = setup()
         account.id = undefined

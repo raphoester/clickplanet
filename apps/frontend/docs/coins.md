@@ -19,14 +19,16 @@ coins. The rules are the backend's [Coins](../../backend/docs/coins.md).
 
 ## The shop page
 
-The [storefront](storefront.md) has two categories. The coin chip opens Bonuses. Your flag shows flag time for
-coins and cash together. Players can buy the same lengths for either currency when the server offers both.
+The [storefront](storefront.md) keeps the coin chip as the entrance to Bonuses. Your flag shows earned
+credits alongside the current purchase method. In the test store Shekels buy flag time, cosmetics or one
+freeze. Players cannot buy Coins or turn a paid purchase into bonus charges.
 
-- **Red price buttons spend coins and blue price buttons show cash offers.** A cash offer needs no days played or coins.
+- Coin availability and the days-played requirement do not determine the wallet price.
 - **A kind shows locked by the ladder alone, not by the bonus gates**: the server's shop refuses what the account has
   not unlocked, gates on or off.
-- **A streak freeze at the cap is not turned off**: the page does not know the cap (`streak.freezesHeld` is in
-  progression's admin rules alone). A freeze bought past it is paid back a moment later.
+- **The server decides freeze capacity.** Progression returns the current limit with the number held.
+  The page can use this to avoid an unnecessary purchase. A concurrent grant can still fill the last
+  place, so a refused purchase returns the same currency the player spent.
 - **One purchase at a time, a new request id per press of Buy**; the adapter's retries send the same id, so the server
   spends the coins once.
 - **A refusal is one code for three causes.** The page puts the price back and reads the offers and the balance again to
