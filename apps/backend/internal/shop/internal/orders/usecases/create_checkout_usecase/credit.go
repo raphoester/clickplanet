@@ -37,6 +37,12 @@ func (u *UseCase) UseCredit(ctx context.Context, in Credit) error {
 		return fmt.Errorf("check the credit's target: %w", err)
 	}
 	// Keep a cash request from waiting on the flags transaction under another name and proceeding just after it.
+	var aliases []func()
+	defer func() {
+		for _, releaseAlias := range aliases {
+			releaseAlias()
+		}
+	}()
 	for _, alias := range same {
 		if alias == in.Target {
 			continue
@@ -45,7 +51,7 @@ func (u *UseCase) UseCredit(ctx context.Context, in Credit) error {
 		if err != nil {
 			return err
 		}
-		defer releaseAlias()
+		aliases = append(aliases, releaseAlias)
 	}
 	if err := u.checkPayment(ctx, buyer, same); err != nil {
 		return err

@@ -2,6 +2,7 @@ package shop_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -162,7 +163,10 @@ func TestASettledCheckoutWaitsForItsGrantAndRenewal(t *testing.T) {
 				var err error
 				order := c.order.TakeSnapshot()
 				a, err = store.PendingPayment(ctx, order.Buyer, []orders.Target{order.Target})
-				return err
+				if err != nil {
+					return fmt.Errorf("read pending flag payment: %w", err)
+				}
+				return nil
 			}))
 			return a.Order.Checkout()
 		}
