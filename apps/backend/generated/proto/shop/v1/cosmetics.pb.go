@@ -206,7 +206,9 @@ type CosmeticOffer struct {
 	Season   string                 `protobuf:"bytes,6,opt,name=season,proto3" json:"season,omitempty"`
 	StartsAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	// End of sale, excluded.
-	EndsAt        *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	EndsAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// True only when checkout will charge real money.
+	LiveMode      bool `protobuf:"varint,9,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -295,6 +297,13 @@ func (x *CosmeticOffer) GetEndsAt() *timestamppb.Timestamp {
 		return x.EndsAt
 	}
 	return nil
+}
+
+func (x *CosmeticOffer) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
 }
 
 type ListCosmeticsRequest struct {
@@ -708,7 +717,11 @@ type CreateCosmeticCheckoutRequest struct {
 	// Explicit consent to immediate supply as for CreateCheckout.
 	StartsNow bool `protobuf:"varint,2,opt,name=starts_now,json=startsNow,proto3" json:"starts_now,omitempty"`
 	// Same optional attribution tag as CreateCheckout.
-	Source        string `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	Source string `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	// Acknowledge the displayed terms. Live checkout requires an exact match.
+	LiveMode      bool   `protobuf:"varint,4,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	Amount        uint32 `protobuf:"varint,5,opt,name=amount,proto3" json:"amount,omitempty"`
+	Currency      string `protobuf:"bytes,6,opt,name=currency,proto3" json:"currency,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -760,6 +773,27 @@ func (x *CreateCosmeticCheckoutRequest) GetStartsNow() bool {
 func (x *CreateCosmeticCheckoutRequest) GetSource() string {
 	if x != nil {
 		return x.Source
+	}
+	return ""
+}
+
+func (x *CreateCosmeticCheckoutRequest) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
+}
+
+func (x *CreateCosmeticCheckoutRequest) GetAmount() uint32 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *CreateCosmeticCheckoutRequest) GetCurrency() string {
+	if x != nil {
+		return x.Currency
 	}
 	return ""
 }
@@ -973,7 +1007,7 @@ const file_shop_v1_cosmetics_proto_rawDesc = "" +
 	"\x17shop/v1/cosmetics.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"R\n" +
 	"\fCosmeticItem\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12)\n" +
-	"\x04slot\x18\x02 \x01(\x0e2\x15.shop.v1.CosmeticSlotR\x04slot\"\xaf\x02\n" +
+	"\x04slot\x18\x02 \x01(\x0e2\x15.shop.v1.CosmeticSlotR\x04slot\"\xcc\x02\n" +
 	"\rCosmeticOffer\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12+\n" +
@@ -983,7 +1017,8 @@ const file_shop_v1_cosmetics_proto_rawDesc = "" +
 	"\acountry\x18\x05 \x01(\tR\acountry\x12\x16\n" +
 	"\x06season\x18\x06 \x01(\tR\x06season\x127\n" +
 	"\tstarts_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
-	"\aends_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\"\x16\n" +
+	"\aends_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x1b\n" +
+	"\tlive_mode\x18\t \x01(\bR\bliveMode\"\x16\n" +
 	"\x14ListCosmeticsRequest\"G\n" +
 	"\x15ListCosmeticsResponse\x12.\n" +
 	"\x06offers\x18\x01 \x03(\v2\x16.shop.v1.CosmeticOfferR\x06offers\"\x17\n" +
@@ -1004,13 +1039,16 @@ const file_shop_v1_cosmetics_proto_rawDesc = "" +
 	"\x14EquipCosmeticRequest\x12)\n" +
 	"\x04slot\x18\x01 \x01(\x0e2\x15.shop.v1.CosmeticSlotR\x04slot\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\"\x17\n" +
-	"\x15EquipCosmeticResponse\"u\n" +
+	"\x15EquipCosmeticResponse\"\xc6\x01\n" +
 	"\x1dCreateCosmeticCheckoutRequest\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1d\n" +
 	"\n" +
 	"starts_now\x18\x02 \x01(\bR\tstartsNow\x12\x16\n" +
-	"\x06source\x18\x03 \x01(\tR\x06source\"M\n" +
+	"\x06source\x18\x03 \x01(\tR\x06source\x12\x1b\n" +
+	"\tlive_mode\x18\x04 \x01(\bR\bliveMode\x12\x16\n" +
+	"\x06amount\x18\x05 \x01(\rR\x06amount\x12\x1a\n" +
+	"\bcurrency\x18\x06 \x01(\tR\bcurrency\"M\n" +
 	"\x1eCreateCosmeticCheckoutResponse\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\"\x8b\x01\n" +

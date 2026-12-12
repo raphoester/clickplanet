@@ -195,6 +195,13 @@ export class CosmeticOffer extends Message<CosmeticOffer> {
    */
   endsAt?: Timestamp;
 
+  /**
+   * True only when checkout will charge real money.
+   *
+   * @generated from field: bool live_mode = 9;
+   */
+  liveMode = false;
+
   constructor(data?: PartialMessage<CosmeticOffer>) {
     super();
     proto3.util.initPartial(data, this);
@@ -211,6 +218,7 @@ export class CosmeticOffer extends Message<CosmeticOffer> {
     { no: 6, name: "season", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "starts_at", kind: "message", T: Timestamp },
     { no: 8, name: "ends_at", kind: "message", T: Timestamp },
+    { no: 9, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CosmeticOffer {
@@ -594,6 +602,23 @@ export class CreateCosmeticCheckoutRequest extends Message<CreateCosmeticCheckou
    */
   source = "";
 
+  /**
+   * Acknowledge the displayed terms. Live checkout requires an exact match.
+   *
+   * @generated from field: bool live_mode = 4;
+   */
+  liveMode = false;
+
+  /**
+   * @generated from field: uint32 amount = 5;
+   */
+  amount = 0;
+
+  /**
+   * @generated from field: string currency = 6;
+   */
+  currency = "";
+
   constructor(data?: PartialMessage<CreateCosmeticCheckoutRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -605,6 +630,9 @@ export class CreateCosmeticCheckoutRequest extends Message<CreateCosmeticCheckou
     { no: 1, name: "product_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "starts_now", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 3, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "amount", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "currency", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateCosmeticCheckoutRequest {
