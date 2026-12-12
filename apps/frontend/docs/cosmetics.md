@@ -30,8 +30,11 @@ A guest has `collection === "guest"` and can preview `offers` without coins, a p
   inventory and catalog reads. `busy` identifies the action in flight and `error` its
   refusal or transport failure. Use the page translator for all messages and prices.
 - Use `equip(item.slot, item.itemId)` to wear an owned item and `equip(item.slot)` to clear that slot.
-  The server must acknowledge the change first. The collection follows the linked account immediately, even
-  while the profile id is loading. Account changes invalidate previous reads, writes, redirects and order checks.
+  The server must acknowledge the change first. The collection follows the linked account immediately unless
+  the tab has saved checks or a buyer-specific return. In that case wait for the profile ID and reconcile the
+  matching buyer's orders before offering payment or resumption. If no profile arrives within eight seconds,
+  Try again reloads the account. Guest browsing remains available after sign-out. Account changes invalidate
+  previous reads, writes, redirects and order checks.
 
 ## Returning and checking
 

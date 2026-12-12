@@ -6,12 +6,13 @@ import {CosmeticCollection, CosmeticOffer, CosmeticOrder, CosmeticSlot, outstand
 import type {AccountStore} from "../account/accountStore.ts"
 import {visitSource} from "../flags/mailVisit.ts"
 import {
-    CosmeticCheck, CosmeticReturn, CosmeticVisit, forgetCosmeticReturn, MAX_COSMETIC_CHECKS, newCosmeticCheck,
-    OrderFailure, rememberCosmeticVisit, saveCosmeticChecks, savedCosmeticChecks, visitForReturn, watchCosmeticOrder,
+    CosmeticCheck, CosmeticReturn, CosmeticVisit, forgetCosmeticReturn, hasSavedCosmeticChecks, MAX_COSMETIC_CHECKS,
+    newCosmeticCheck, OrderFailure, rememberCosmeticVisit, saveCosmeticChecks, savedCosmeticChecks, visitForReturn,
+    watchCosmeticOrder,
 } from "./cosmeticReturn.ts"
 import {useWorn} from "./wornStore.ts"
 
-type Account = Pick<AccountStore, "state" | "subscribe">
+type Account = Pick<AccountStore, "state" | "subscribe" | "load">
 type Navigate = (url: string) => void
 type Read = "loading" | "ready" | "error"
 type ReturnVisit = CosmeticVisit & {back: CosmeticReturn}
@@ -76,6 +77,8 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
     let stopChecking: (() => void) | undefined
     let saleEnd: ReturnType<typeof setTimeout> | undefined
     let checkEnd: ReturnType<typeof setTimeout> | undefined
+    let profileWait: ReturnType<typeof setTimeout> | undefined
+    let retryProfile: (() => void) | undefined
 
     function keepOffers(offers: readonly CosmeticOffer[]) {
         clearTimeout(saleEnd)
@@ -219,6 +222,8 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
     }
 
     function resetBuyer() {
+        clearTimeout(profileWait)
+        retryProfile = undefined
         clearTimeout(checkEnd)
         session?.abort()
         session = undefined
@@ -245,7 +250,18 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
         get().check(back.orderId)
     }
 
-    // Follow the same Me object as the account store. The profile's id can arrive later or fail to load.
+    // AccountStore announces a linked Me before the profile, and a failed profile read emits no event.
+    // Until we can scope saved checks to this buyer, show a bounded loading state with an explicit retry.
+    function awaitProfile(account: Account) {
+        clearTimeout(profileWait)
+        set({collection: "loading"})
+        profileWait = setTimeout(() => set({collection: "error"}), 8_000)
+        retryProfile = () => {
+            awaitProfile(account)
+            void account.load()
+        }
+    }
+
     function follow(account: Account) {
         const state = account.state()
         const next = state.kind === "ready" && state.me.linked.length ? state.me : undefined
@@ -265,6 +281,12 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             get().forgetIntent()
             set({...EMPTY, selectedProductId: undefined, selectedItemId: undefined, entry: undefined})
         }
+        if (next && !id && (hasSavedCosmeticChecks() || intent?.back && intent.accountId)) {
+            if (!retryProfile) awaitProfile(account)
+            return
+        }
+        clearTimeout(profileWait)
+        retryProfile = undefined
         if (!next) {
             set({collection: state.kind === "loading" ? "loading" : "guest"})
             return
@@ -298,7 +320,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             rememberCosmeticVisit()
         },
         consumeEntry: () => set({entry: undefined}),
-        retryInventory: () => void readMine(),
+        retryInventory: () => retryProfile ? retryProfile() : void readMine(),
         refresh: () => {
             void readCatalog()
             void readMine()
@@ -306,7 +328,7 @@ export const useCosmetics = create<CosmeticsStore>()((set, get, api) => {
             if (orderId && !checking) check(orderId)
         },
         purchase: async ({productId, startsNow}, beforeRedirect) => {
-            if (get().busy) return
+            if (get().busy || retryProfile || (get().checks.length && get().collection !== "ready")) return
             if (!session) {
                 get().rememberForSignIn(productId)
                 set({error: "not-yours"})

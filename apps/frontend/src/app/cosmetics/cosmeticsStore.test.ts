@@ -22,6 +22,7 @@ function setup(id?: string) {
     let current: AccountState = {kind: "loading"}
     const listeners = new Set<() => void>()
     const account = {
+        load: async () => profile(),
         state: () => current,
         subscribe: (fn: () => void) => {
             listeners.add(fn)
@@ -249,8 +250,9 @@ describe("the collection feed", () => {
         vi.spyOn(fake, "getMyCosmetics").mockImplementationOnce(() => new Promise((resolve) => { mine = resolve }))
         vi.spyOn(fake, "getMyCosmeticOrder").mockImplementationOnce(() => new Promise((resolve) => { checked = resolve }))
         vi.spyOn(fake, "createCosmeticCheckout").mockImplementationOnce(() => new Promise((resolve) => { checkout = resolve }))
-        serve({back: {route: "paid", orderId: mail}})
+        serve()
         const paying = store().purchase(buy)
+        store().returnFromCheckout({route: "paid", orderId: mail})
         change("b")
         mine({...empty, owned: fake.offers[0].items})
         checked({orderId: mail, state: "paid", offer: fake.offers[0]})

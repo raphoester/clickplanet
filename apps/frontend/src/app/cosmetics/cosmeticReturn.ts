@@ -105,11 +105,21 @@ export function newCosmeticCheck(orderId: string): CosmeticCheck {
 }
 
 export function savedCosmeticChecks(accountId: string): CosmeticCheck[] {
+    return storedChecks(accountId)
+}
+
+// Before the profile arrives the only safe question is whether checkout needs to wait.
+export function hasSavedCosmeticChecks(): boolean {
+    return storedChecks().length > 0
+}
+
+function storedChecks(accountId?: string): CosmeticCheck[] {
     try {
         const raw = window.sessionStorage.getItem(CHECKS_KEY)
         if (!raw || raw.length > 4096) return []
         const saved = JSON.parse(raw)
-        if (saved?.accountId !== accountId || !Array.isArray(saved.checks)) return []
+        if (typeof saved?.accountId !== "string" || !saved.accountId || !Array.isArray(saved.checks)) return []
+        if (accountId !== undefined && saved.accountId !== accountId) return []
         const now = Date.now()
         const checks = new Map<string, CosmeticCheck>()
         for (const entry of saved.checks.slice(-MAX_COSMETIC_CHECKS)) {
@@ -119,7 +129,7 @@ export function savedCosmeticChecks(accountId: string): CosmeticCheck[] {
         }
         const valid = [...checks.values()]
         // A far-future deadline must not become valid as the tab ages.
-        if (valid.length !== saved.checks.length) saveCosmeticChecks(accountId, valid)
+        if (accountId && valid.length !== saved.checks.length) saveCosmeticChecks(accountId, valid)
         return valid
     } catch {
         return []

@@ -38,7 +38,13 @@ async function setup(id?: string, visit?: CosmeticVisit) {
         current = {kind: "ready", offered: ["google"], accountId: next, me: {linked: next ? ["google"] : []}, username: next}
         listeners.forEach(fn => fn())
     }
+    const profile = () => {
+        if (current.kind === "ready") current = {...current, accountId: identity, username: identity}
+        listeners.forEach(fn => fn())
+    }
+    const load = vi.fn(async () => profile())
     const account = {
+        load: () => load(),
         state: () => current,
         subscribe: (fn: () => void) => {
             listeners.add(fn)
@@ -58,14 +64,15 @@ async function setup(id?: string, visit?: CosmeticVisit) {
         render(<CollectionShop backend={{} as CoinsBackend} account={account} country="pl"/>)
         await settle()
     }
-    async function reload(page = new URL(origin)) {
+    async function reload(page = new URL(origin), delayProfile = false) {
         cleanup()
         stop()
         useShopPanel.setState(useShopPanel.getInitialState(), true)
+        if (delayProfile && current.kind === "ready") current = {...current, accountId: undefined, username: undefined}
         await start(visitFromCosmetics(page))
     }
     await start(visit)
-    return {change, reports, fake, checkout, navigate, reload}
+    return {change, reports, fake, checkout, navigate, reload, profile, load}
 }
 
 beforeEach(() => vi.useFakeTimers())
@@ -121,7 +128,7 @@ describe("the live collection", () => {
     })
 
     it("keeps A's paid receipt when checking B while delivery lags, including after reload", async () => {
-        const {fake, checkout, reload} = await setup("Mira")
+        const {fake, checkout, reload, profile} = await setup("Mira")
         const read = fake.getMyCosmetics.bind(fake)
         const mine = vi.spyOn(fake, "getMyCosmetics").mockImplementation(async () => ({...await read(), owned: []}))
         act(() => { discover("frame.pl", "profile") })
@@ -134,13 +141,21 @@ describe("the live collection", () => {
         click("Check status")
         await settle()
         expect(button("Return to checkout")).toBeTruthy()
-        for (const refresh of [false, true]) {
-            if (refresh) await reload()
-            act(() => { discover("frame.pl", "profile") })
-            expect(screen.queryByText(/Buy for/)).toBeNull()
-            expect(screen.getByText(/Payment confirmed/)).toBeTruthy()
-            expect(screen.queryByText(/Equip /)).toBeNull()
-        }
+        act(() => { discover("frame.pl", "profile") })
+        expect(screen.getByText(/Payment confirmed/)).toBeTruthy()
+        await reload(undefined, true)
+        act(() => { discover("frame.pl", "profile") })
+        expect(screen.queryByText(/Buy for/)).toBeNull()
+        expect(screen.queryByText(/Payment confirmed/)).toBeNull()
+        let deliver!: (collection: CosmeticCollection) => void
+        mine.mockImplementationOnce(() => new Promise(resolve => { deliver = resolve }))
+        act(profile)
+        await settle()
+        expect(screen.queryByText(/Buy for/)).toBeNull()
+        deliver(empty)
+        await settle()
+        expect(screen.getByText(/Payment confirmed/)).toBeTruthy()
+        expect(screen.queryByText(/Equip /)).toBeNull()
         mine.mockRestore()
         click("Check status")
         await settle()
@@ -149,7 +164,7 @@ describe("the live collection", () => {
     })
 
     it("does not resume pending paid return A after a cancellation for B and reload", async () => {
-        const {fake, checkout, reload} = await setup("Mira")
+        const {fake, checkout, reload, profile} = await setup("Mira")
         fake.respond("pending")
         act(() => { discover("frame.pl", "profile") })
         await pay("€4.99")
@@ -157,14 +172,59 @@ describe("the live collection", () => {
         act(() => { discover("frame.orbit", "profile") })
         await pay("€2.99")
         expect(button("Return to checkout")).toBeTruthy()
-        await reload()
+        await reload(undefined, true)
         act(() => { discover("frame.pl", "profile") })
+        expect(screen.queryByText("Return to checkout")).toBeNull()
+        expect(screen.queryByText(/Buy for/)).toBeNull()
+        expect(store().pendingOrders).toEqual([])
+        act(profile)
+        await settle()
         expect(button("Check status")).toBeTruthy()
         expect(screen.queryByText("Return to checkout")).toBeNull()
         expect(screen.queryByText(/Buy for/)).toBeNull()
         act(() => { discover("frame.orbit", "profile") })
         expect(button("Return to checkout")).toBeTruthy()
         expect(checkout).toHaveBeenCalledTimes(2)
+    })
+
+    it("retries a missing profile without reading saved orders or paying before identification", async () => {
+        const {fake, checkout, reload, load} = await setup("Mira")
+        fake.respond("pending")
+        act(() => { discover("frame.pl", "profile") })
+        await pay("€4.99")
+        const check = vi.spyOn(fake, "getMyCosmeticOrder")
+        await reload(undefined, true)
+        act(() => { discover("frame.pl", "profile") })
+        await settle(10_000)
+        expect(check).not.toHaveBeenCalled()
+        expect(screen.queryByText("Return to checkout")).toBeNull()
+        await store().purchase({productId: "pack.pl", startsNow: true})
+        expect(checkout).toHaveBeenCalledOnce()
+        click("Try again")
+        await settle()
+        expect(load).toHaveBeenCalledOnce()
+        expect(check).toHaveBeenCalledOnce()
+        expect(button("Check status")).toBeTruthy()
+        expect(screen.queryByText("Return to checkout")).toBeNull()
+    })
+
+    it("releases a profile wait to guests and never reads the former buyer's order under a different profile", async () => {
+        const {fake, checkout, reload, change} = await setup("Mira")
+        fake.respond("pending")
+        act(() => { discover("frame.pl", "profile") })
+        await pay("€4.99")
+        const check = vi.spyOn(fake, "getMyCosmeticOrder")
+        await reload(undefined, true)
+        act(() => change())
+        await settle(10_000)
+        expect(store().collection).toBe("guest")
+        expect(store().checks).toEqual([])
+        act(() => change("Ana"))
+        await settle()
+        act(() => { discover("frame.pl", "profile") })
+        expect(button("Buy for €4.99")).toBeTruthy()
+        expect(check).not.toHaveBeenCalled()
+        expect(checkout).toHaveBeenCalledOnce()
     })
 
     it("retries a failed inventory read even when the payment is still pending", async () => {
