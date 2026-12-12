@@ -611,16 +611,17 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         giveFreezes: (freezes = 1) => `${fakePresence.giveFreezes(freezes)} freezes held: missDays() uses them`,
     })
 
-    const fakeChat = new FakeChatBackend()
+    const linkedAccount = () => {
+        const state = account.state()
+        return state.kind === "ready" && state.me.linked.length ? FAKE_YOU : undefined
+    }
+    const fakeChat = new FakeChatBackend({linkedAccount})
     const fakeSupport = new FakeSupportBackend()
     const fakeAntibot = new FakeAntibotBackend()
     Object.assign(window, {fakeChat, fakeSupport, fakePromo, fakeAntibot})
     const season = seasonRunningAt(Date.now())
     const fakeTurn = new FakeTurnBackend(season)
-    const fakeCosmetics = new FakeCosmetics(() => {
-        const state = account.state()
-        return state.kind === "ready" && state.me.linked.length ? FAKE_YOU : undefined
-    }, window.location.origin, season)
+    const fakeCosmetics = new FakeCosmetics(linkedAccount, window.location.origin, season)
     Object.assign(window, {fakeCosmetics, cosmetics: useCosmetics.getState})
     Object.assign(window, battleCommands(fakeTurn))
     const fakeStandings = new FakeStandingsBackend(undefined, undefined, undefined, played.tiles)

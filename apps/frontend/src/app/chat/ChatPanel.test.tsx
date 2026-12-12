@@ -32,6 +32,11 @@ import {useNameplates} from "../nameplates/nameplatesStore.ts"
 import * as emotePack from "./emotePack.ts"
 import * as discovery from "../cosmetics/discover.ts"
 import {FakeSupportBackend} from "../../backends/fakeSupportBackend.ts"
+import {FakeChatBackend} from "../../backends/fakeChatBackend.ts"
+import {FakeCosmetics} from "../../backends/fakeCosmetics.ts"
+import {FAKE_YOU} from "../../backends/fakeAccounts.ts"
+import {useWorn} from "../cosmetics/wornStore.ts"
+import {useCosmetics} from "../cosmetics/cosmeticsStore.ts"
 import {translator} from "../../i18n/page.ts"
 import {EARTH_1, englishLandmassNamesOf} from "../../testdata/boards.ts"
 
@@ -1667,6 +1672,47 @@ describe("ChatPanel's flag room", () => {
         expect(unreadCount()).toBe(0)
         expect(playSound).not.toHaveBeenCalled()
     })
+})
+
+it("draws the linked player's real worn pack only after equip and falls back on a refund", async () => {
+    const linkedAccount = () => FAKE_YOU
+    const chat = new FakeChatBackend({linkedAccount})
+    const fake = new FakeCosmetics(linkedAccount, "https://game.test", {
+        bookId: "s7", number: 7, startsAt: 10_000, endsAt: 100_000,
+    })
+    const fallback = "[Globe offers a truce]"
+    const previous = useCosmetics.getState()
+    try {
+        useNameplates.getState().learn([{accountId: FAKE_YOU, ...plate("Nova")}])
+        useWorn.getState().serve(fake)
+        useCosmetics.setState({offers: await fake.listCosmetics()})
+        await chat.sendMessage({text: fallback, countryCode: "fr"})
+        const {user} = setup(chat, "Nova", FAKE_YOU)
+        await screen.findByText(fallback)
+        await waitFor(() => expect(useWorn.getState().byAccount.has(FAKE_YOU)).toBe(true))
+        expect(screen.queryByRole("button", {name: /Truce.*Preview Rivals/})).toBeNull()
+        await fake.createCosmeticCheckout({productId: "emotes.rivals", startsNow: true})
+        fake.settle("paid")
+        expect((await fake.getMyCosmetics()).worn.emotes).toBeUndefined()
+        expect(screen.getByText(fallback)).toBeDefined()
+        await fake.equipCosmetic("emotes", "emotes.rivals")
+        useWorn.getState().expire(FAKE_YOU)
+        await screen.findByRole("button", {name: /Truce.*Preview Rivals/})
+        await user.click(screen.getByRole("button", {name: "Emotes"}))
+        await user.click(screen.getByRole("button", {name: "Send “Victory!”"}))
+        await screen.findByRole("button", {name: /Victory.*Preview Rivals/})
+        const sent = (await chat.getHistory()).messages.find(message => message.text === "[Globe celebrates!]")
+        expect(sent?.authorAccountId).toBe(FAKE_YOU)
+        fake.settle("reversed")
+        useWorn.getState().expire(FAKE_YOU)
+        await screen.findByText("[Globe celebrates!]")
+        expect(screen.getByText(fallback)).toBeDefined()
+    } finally {
+        cleanup()
+        chat.close()
+        useWorn.getState().serve()
+        useCosmetics.setState(previous, true)
+    }
 })
 
 describe("ChatPanel emotes", () => {

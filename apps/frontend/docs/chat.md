@@ -83,6 +83,8 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
 - **Only the signed-in account's worn pack gets send buttons.** A guest can browse. An unworn pack appears only
   when the collection can preview it. The same check makes a verified picture in the log open its pack, so missing
   offers leave worn art usable without advertising a sale. The ordinary reaction chips below a message are separate.
+- **Local verification.** In [fake mode](commands.md), chat and cosmetics read the same linked account at send time.
+  Messages and reactions keep the author they had when sent. Signing in leaves earlier guest lines as text.
 
 ## Reactions
 
