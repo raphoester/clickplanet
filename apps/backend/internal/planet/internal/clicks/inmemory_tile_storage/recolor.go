@@ -46,13 +46,35 @@ const (
 	recolorLimit   = 2 * time.Second
 )
 
+// BeginPlay spans the allegiance read through the last ledger write, including
+// a spread or enclosure. Recording takes During itself, so no lock spans play.
+// A play arriving during a commit starts after the new flag is visible.
+func (s *Storage) BeginPlay(account string) func() {
+	s.mu.Lock()
+	s.playing[account]++
+	s.mu.Unlock()
+	return func() {
+		s.mu.Lock()
+		s.playing[account]--
+		if s.playing[account] == 0 {
+			delete(s.playing, account)
+		}
+		s.mu.Unlock()
+	}
+}
+
 func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag string, until time.Time, commit clicks.CommitRecolor) (int, error) {
 	if !s.moving.TryLock() {
 		return 0, clicks.ErrWorldBusy
 	}
 	defer s.moving.Unlock()
 
+	player := account.String()
 	if !s.mu.TryRLock() {
+		return 0, clicks.ErrWorldBusy
+	}
+	if s.playing[player] != 0 {
+		s.mu.RUnlock()
 		return 0, clicks.ErrWorldBusy
 	}
 	on, epoch := s.stage, s.version.Epoch
@@ -88,7 +110,7 @@ func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag
 		if unlock == nil {
 			return clicks.ErrWorldBusy
 		}
-		if ctx.Err() != nil || !s.clock.Now().Before(until) || s.version.Epoch != epoch ||
+		if s.playing[player] != 0 || ctx.Err() != nil || !s.clock.Now().Before(until) || s.version.Epoch != epoch ||
 			!slices.Equal(moved, s.selectedLocked(account, flag)) {
 			return clicks.ErrWorldBusy
 		}

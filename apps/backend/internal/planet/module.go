@@ -626,7 +626,8 @@ func NewModule(config Config) cpbootstrap.Module {
 			if config.Auth.Enabled {
 				interceptors = append(interceptors,
 					planetv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
-					planetv1controller.NewSessionReaderInterceptor(props.Sessions, clock))
+					planetv1controller.NewSessionReaderInterceptor(props.Sessions, clock),
+					planetv1controller.NewPlayInterceptor(tilesStorage.BeginPlay))
 			}
 
 			dropBomb := prom_drop_bomb.New(

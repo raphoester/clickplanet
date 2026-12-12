@@ -20,6 +20,10 @@
   playable until the lock lifts.
 - **A [seasonal move](move-offer.md) requires the full wait to have elapsed and starts a fresh hour.** Dismissing an
   acquisition prompt leaves the wait unchanged.
+- **A move cannot split a play from its flag read.** After session verification, Planet counts active plays by
+  account through the last ledger write, including a spread or enclosure. A move checks its own account's count
+  under the map lock. A play arriving during commit reads the new flag after release. Holding the stage read lock
+  across a play would deadlock when recording takes it again behind a waiting map swap.
 - **A pledge is one transaction under an advisory lock on the account**, so two tabs pledging two flags at once cannot
   both change it.
 - **A flag that cannot be read refuses nothing.** Postgres down lets an account play the flag its page names, rather

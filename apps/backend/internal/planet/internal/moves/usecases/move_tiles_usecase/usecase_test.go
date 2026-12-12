@@ -449,11 +449,16 @@ func BenchmarkSeasonMove(b *testing.B) {
 func TestChangedHoldingsCancelTheWholeBatchButUnrelatedPlayCanProceed(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
+	var finish func()
+	f.move.Tx = duringPreparation{f.store, func() { finish = f.tiles.BeginPlay(ada.String()) }}
+	_, err := f.request(ctx, "it")
+	require.ErrorIs(t, err, moves.ErrUnavailable, "the player's click can still be carrying the old flag")
+	finish()
 	f.move.Tx = duringPreparation{f.store, func() {
 		_, err := f.tiles.Shield(ctx, 1, "de", 10, clicks.PlacementID{15: 1})
 		require.NoError(t, err)
 	}}
-	_, err := f.request(ctx, "it")
+	_, err = f.request(ctx, "it")
 	require.ErrorIs(t, err, moves.ErrUnavailable)
 	require.Equal(t, moves.Available, f.status(t, window).State)
 	require.Equal(t, 4, f.tiles.Shields(1))

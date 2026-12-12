@@ -1,7 +1,9 @@
 package planetv1controller
 
 import (
+	"context"
 	"errors"
+	"slices"
 
 	"connectrpc.com/connect"
 	"github.com/prometheus/client_golang/prometheus"
@@ -9,12 +11,25 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 var ErrNoSession = errors.New("clicks require a session; call auth.v1.AuthService/CreateSession first")
 
 type ClickSessionVerifier = cpconnect.SessionVerifier
+
+// After session verification, cover every play that can read an allegiance.
+func NewPlayInterceptor(begin func(account string) func()) connect.Interceptor {
+	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			if account := cpctx.GetAccount(ctx); account != "" && slices.Contains(playProcedures, req.Spec().Procedure) {
+				defer begin(account)()
+			}
+			return next(ctx, req)
+		}
+	})
+}
 
 func NewSessionInterceptor(
 	verifier ClickSessionVerifier,
