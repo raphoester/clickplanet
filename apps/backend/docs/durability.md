@@ -77,7 +77,9 @@ the type does not hold. So:
 - **The boot loads from the head** (`ledger_head`), so memory and the boot time stay bounded by the window, however long
   the table grows. A failed load refuses the boot.
 - **A flush appends and never rewrites a take.** It first deletes any row at or past the first new position, so a
-  flush whose commit answer was lost writes again with no conflict.
+  flush whose commit answer was lost writes again with no conflict. A seasonal move adds a new event *inside*
+  its transaction. The writer must [resolve a lost commit reply](move-offer.md#commit-and-recovery) before a
+  flush can reuse that position.
 - **The address does not outlive the retention.** A scope is personal data: every row behind the head has none, and
   every row from it on has one. **Trap**: the blanking runs at ~100k rows a second, so a cut of `ledger.retention`
   that drops a million takes at once passes the 10 s flush timeout, on every retry.

@@ -47,6 +47,13 @@ A crash before commit rolls the transaction back. A crash after commit restores 
 A retry encounters the spent allowance and cannot rescan newly acquired tiles into the move. No worker resumes a
 partial repaint. The existing [single-instance requirement](durability.md) applies.
 
+A missing commit reply leaves both locks held. A fresh connection waits for the insert into `season_moves`
+to settle, then checks the exact transaction ID with PostgreSQL's `pg_xact_status`. A commit publishes the
+prepared event and map once. A rollback publishes neither. A spent allowance alone cannot identify the writer.
+If the outcome cannot be established within one second, Planet stops the process without a shutdown flush.
+Flushing old memory could erase a committed event. Boot also waits out any outstanding insert before loading
+the map and ledger. As for a hard kill, other unflushed play can be lost.
+
 ## Effects
 
 The [holder](tile-holders.md) and shields stay with each tile, including capitals. A province made whole changes

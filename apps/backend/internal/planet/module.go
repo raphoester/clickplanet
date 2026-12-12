@@ -300,6 +300,11 @@ func NewModule(config Config) cpbootstrap.Module {
 				_ = db.Close()
 			}
 
+			moveStore := postgres_move_store.New(db)
+			if err := moveStore.Settle(ctx); err != nil {
+				closeStores()
+				return fmt.Errorf("failed to settle moves before loading the world: %w", err)
+			}
 			arenaStore := postgres_arena_store.New(db)
 			playing, err := arenaStore.Playing(ctx)
 			if err != nil {
@@ -390,7 +395,6 @@ func NewModule(config Config) cpbootstrap.Module {
 			refusalBook := refusals.NewBook(postgres_refusal_store.New(db), clock)
 			refusing := log_refusals.New(refusalBook, props.Logger)
 
-			moveStore := postgres_move_store.New(db)
 			moveTeller := move_streams.New(board)
 			prompts := offer_move_usecase.New(moveStore, moveTeller)
 			flagsOpened, err := cpredis.Subscribe(ctx, streams, "planet-flags-opened",
@@ -556,7 +560,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			internalService := planetv1controller.InternalService{
 				GetMoveOfferHandler: get_move_offer_handler.New(movePolicy),
 				MoveTilesHandler: move_tiles_handler.New(move_tiles_usecase.UseCase{
-					Policy: movePolicy, Tiles: tilesStorage, Events: takings, Tx: db,
+					Policy: movePolicy, Tiles: tilesStorage, Events: takings, Tx: moveStore,
 					Allegiances: allegianceStore, Pledges: pledges, Teller: moveTeller,
 				}),
 				PlayRuleSetHandler: play_rule_set_handler.New(playRules),

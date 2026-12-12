@@ -2,6 +2,7 @@ package move_tiles_usecase_test
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -87,7 +88,7 @@ func (f *fixture) boot(t *testing.T) {
 	f.book = allegiances.NewBook(a, f.flags, func() allegiances.Lock { return false }, f.tiles, f.clock, told)
 	f.move = move_tiles_usecase.UseCase{
 		Policy: moves.Policy{Store: f.store, Flags: f.flags, Map: f.tiles, Allegiances: a, Clock: f.clock, Locked: func() bool { return false }},
-		Tiles:  f.tiles, Events: f.events, Tx: f.db, Allegiances: a, Pledges: told, Teller: notices{},
+		Tiles:  f.tiles, Events: f.events, Tx: f.store, Allegiances: a, Pledges: told, Teller: notices{},
 	}
 }
 
@@ -323,6 +324,78 @@ func TestWindowExpiresAfterPreflight(t *testing.T) {
 	fresh := window
 	fresh.ExpiresAt = f.clock.Now().Add(time.Second)
 	require.Equal(t, moves.Available, f.status(t, fresh).State)
+	owner, _ := f.tiles.Owner(1)
+	require.Equal(t, "de", owner)
+}
+
+// The driver lost its answer after sending COMMIT. The server may have applied
+// the transaction or discarded it. In both cases the caller sees the same error.
+type lostReply struct {
+	cppg.Conn
+	rollback bool
+	lost     bool
+}
+
+var errLostReply = errors.New("connection lost during commit")
+
+func (db *lostReply) InTx(ctx context.Context, do func(context.Context) error) error {
+	if db.lost {
+		return db.Conn.InTx(ctx, do)
+	}
+	db.lost = true
+	err := db.Conn.InTx(ctx, func(ctx context.Context) error {
+		if err := do(ctx); err != nil {
+			return err
+		}
+		if db.rollback {
+			return errLostReply
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return errLostReply
+}
+
+func TestLostCommitReplySurvivesAnotherWriteFlushAndRestart(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	before := ledger.Taking{Tile: 1, Country: "de", Account: ada.String(), Scope: "127.0.0.1", At: now.Add(-time.Second)}
+	after := ledger.Taking{Tile: 3, Country: "fr", Account: bob.String(), Scope: "127.0.0.2", At: now.Add(time.Second)}
+	f.events.Append(clicks.WorldStage, before)
+	f.move.Tx = postgres_move_store.New(&lostReply{Conn: f.db})
+	n, err := f.request(ctx, "it")
+	require.NoError(t, err)
+	require.Equal(t, 2, n)
+	require.Equal(t, "it", f.status(t, window).AllHeldFor)
+	_, err = f.tiles.Shield(ctx, 1, "it", 10, clicks.PlacementID{15: 1})
+	require.NoError(t, err)
+	f.events.Append(clicks.WorldStage, after)
+	require.NoError(t, f.tiles.Flush(ctx))
+	require.NoError(t, f.events.Flush(ctx))
+	f.boot(t)
+	status := f.status(t, window)
+	require.Equal(t, moves.Used, status.State)
+	require.Equal(t, "it", status.AllHeldFor)
+	require.Equal(t, now.Add(time.Hour), status.ChangeableAt)
+	require.Equal(t, 4, f.tiles.Shields(1))
+	var events []ledger.Event
+	end := f.events.Replay(func(_ clicks.Stage, event ledger.Event) { events = append(events, event) })
+	require.Equal(t, ledger.Position(3), end)
+	require.Equal(t, []ledger.Event{before, ledger.Moving{
+		Account: ada.String(), Scope: "127.0.0.1", Country: "it", At: now,
+		Moved: []clicks.Recolored{{Tile: 1, Previous: "de", Shields: 3}, {Tile: 2, Previous: "fr"}},
+	}, after}, events)
+}
+
+func TestLostReplyForAnAbortedTransactionNeverPublishesIt(t *testing.T) {
+	f := newFixture(t)
+	f.move.Tx = postgres_move_store.New(&lostReply{Conn: f.db, rollback: true})
+	_, err := f.request(t.Context(), "it")
+	require.ErrorIs(t, err, errLostReply)
+	require.Equal(t, moves.Available, f.status(t, window).State)
+	require.Zero(t, f.events.Replay(func(clicks.Stage, ledger.Event) {}))
 	owner, _ := f.tiles.Owner(1)
 	require.Equal(t, "de", owner)
 }
