@@ -1,4 +1,4 @@
-import {useEffect} from "react"
+import {useEffect, useLayoutEffect, useRef} from "react"
 import {FlagIcon, InfoIcon} from "@clickplanet/ui/icons.tsx"
 import type {MoveStatus} from "../../backends/backend.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -15,13 +15,23 @@ export default function ShopMove() {
         void refresh().catch(() => {})
     }, [refresh])
 
-    return status && <MoveLine status={status}/>
+    const now = useNow()
+    if (!status || (status.roundEndsAt !== undefined && status.roundEndsAt <= now)) return null
+    return <MoveLine status={status} now={now}/>
 }
 
-function MoveLine({status}: {status: MoveStatus}) {
-    const now = useNow()
-    const {state, tiles, changeableAt, closesAt, roundEndsAt} = status
-    if (roundEndsAt !== undefined && roundEndsAt <= now) return null
+function MoveLine({status, now}: {status: MoveStatus, now: number}) {
+    const {state, tiles, changeableAt, closesAt} = status
+    const details = useRef<HTMLDetailsElement>(null)
+    // The server can withdraw the offer while the player is reading the rules.
+    useLayoutEffect(() => {
+        const line = details.current
+        return () => {
+            if (line?.contains(document.activeElement)) {
+                line.closest<HTMLElement>('[role="dialog"]')?.focus({preventScroll: true})
+            }
+        }
+    }, [])
 
     const waiting = changeableAt !== undefined && changeableAt > now
     const closed = closesAt !== undefined && closesAt <= now
@@ -32,7 +42,7 @@ function MoveLine({status}: {status: MoveStatus}) {
             : state === "empty" && !closed && !waiting ? t("moveOffer.empty")
                 : t("moveOffer.paused")
 
-    return <details className="shop-move" onToggle={({currentTarget}) => {
+    return <details ref={details} className="shop-move" onToggle={({currentTarget}) => {
         if (currentTarget.open) currentTarget.scrollIntoView?.({block: "nearest"})
     }}>
         {/* Include the native disclosure in the dialog's Tab loop even when it is the last control. */}
