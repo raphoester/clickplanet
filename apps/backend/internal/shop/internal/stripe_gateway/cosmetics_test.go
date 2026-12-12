@@ -50,7 +50,7 @@ func TestCosmeticCheckoutUsesTheSnapshotAndSameStripeKeyForEveryRetry(t *testing
 		assert.Equal(t, "/v1/checkout/sessions", req.path)
 		assert.Equal(t, "cosmetic-"+string(o.ID), req.header.Get("Idempotency-Key"))
 		for key, want := range map[string]string{
-			"mode": "payment", "managed_payments[enabled]": "true", "adaptive_pricing[enabled]": "false",
+			"mode": "payment", "managed_payments[enabled]": "true",
 			"line_items[0][price]": "price_test", "line_items[0][quantity]": "1", "client_reference_id": account,
 			"metadata[cosmetic_order_id]": string(o.ID), "payment_intent_data[metadata][cosmetic_order_id]": string(o.ID),
 			"metadata[source]": "shop", "metadata[starts_now_agreed_at]": o.AgreedAt.Format(time.RFC3339),
@@ -61,6 +61,7 @@ func TestCosmeticCheckoutUsesTheSnapshotAndSameStripeKeyForEveryRetry(t *testing
 			assert.Equal(t, want, req.form.Get(key), key)
 		}
 		assert.False(t, req.form.Has("metadata[plan]"))
+		assert.False(t, req.form.Has("adaptive_pricing[enabled]"), "Managed Payments controls Adaptive Pricing")
 	}
 }
 
@@ -133,6 +134,27 @@ func TestCosmeticFulfillmentRequiresOneMatchingPaidStripeLineAndSucceededIntent(
 		_, err := g.CosmeticResult(t.Context(), o)
 		require.ErrorIs(t, err, cosmetics.ErrMismatch, change[0])
 	}
+}
+
+func TestCosmeticPaymentUsesTheCatalogPriceWhenStripeShowsLocalCurrency(t *testing.T) {
+	var session map[string]any
+	require.NoError(t, json.Unmarshal([]byte(paidSession(t)), &session))
+	intent, ok := session["payment_intent"].(map[string]any)
+	require.True(t, ok)
+	local := map[string]any{"presentment_amount": 1299, "presentment_currency": "pln"}
+	session["presentment_details"], intent["presentment_details"] = local, local
+	body, err := json.Marshal(session)
+	require.NoError(t, err)
+
+	o := cosmeticOrder(t)
+	g, _, _ := cosmeticGateway(t, string(body), cosmeticPayment)
+	result, err := g.CosmeticResult(t.Context(), o)
+	require.NoError(t, err)
+	assert.Equal(t, cosmetics.Paid, result.State)
+
+	o.Offer.Amount, o.Offer.Currency = 1299, "pln"
+	_, err = g.CosmeticResult(t.Context(), o)
+	require.ErrorIs(t, err, cosmetics.ErrMismatch)
 }
 
 func TestCosmeticPaymentTimeRequiresTheExactPaidInvoicePayment(t *testing.T) {

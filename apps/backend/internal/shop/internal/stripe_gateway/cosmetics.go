@@ -43,7 +43,6 @@ func (g Gateway) OpenCosmetic(ctx context.Context, o cosmetics.Order) (checkouts
 	params := &stripe.CheckoutSessionCreateParams{
 		Mode:              stripe.String(string(stripe.CheckoutSessionModePayment)),
 		ManagedPayments:   &stripe.CheckoutSessionCreateManagedPaymentsParams{Enabled: stripe.Bool(true)},
-		AdaptivePricing:   &stripe.CheckoutSessionCreateAdaptivePricingParams{Enabled: stripe.Bool(false)},
 		LineItems:         []*stripe.CheckoutSessionCreateLineItemParams{{Price: stripe.String(o.Offer.PriceID.String()), Quantity: stripe.Int64(1)}},
 		ClientReferenceID: stripe.String(o.Buyer.String()), Metadata: metadata,
 		PaymentIntentData: &stripe.CheckoutSessionCreatePaymentIntentDataParams{Metadata: metadata},

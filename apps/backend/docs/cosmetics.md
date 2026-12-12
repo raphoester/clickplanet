@@ -49,6 +49,13 @@ about payment.
 
 ## Confirmation, recovery and reversals
 
+Managed Payments rejects attempts to disable [Adaptive Pricing][adaptive]. The shop leaves that setting to
+Stripe. When the buyer pays in local currency, Stripe reports the conversion in `presentment_details`. The
+shop verifies the session, line item, PaymentIntent and InvoicePayment against the original catalog amount
+and currency saved on the order.
+
+[adaptive]: https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing?payment-ui=stripe-hosted
+
 The existing signed webhook needs `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
 `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` and
 `charge.dispute.closed`. Use the shop's existing API version. The test key needs permission to create and
