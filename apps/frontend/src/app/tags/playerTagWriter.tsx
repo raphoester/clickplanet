@@ -23,7 +23,7 @@ export function playerTagWriter(own: () => string | undefined): PlayerTagWriter 
                 // The card's flag is the one the tag wears, as the holder card's is its take's.
                 open() {
                     const player = lineOf(accountId, shown, useNameplates.getState().nameplates[accountId])
-                    if (player) usePlayerCard.getState().open(player)
+                    if (player) usePlayerCard.getState().open(player, "tag")
                 },
                 // Not in the frame that asked: React refuses an unmount while it renders.
                 erase: () => queueMicrotask(() => root.unmount()),

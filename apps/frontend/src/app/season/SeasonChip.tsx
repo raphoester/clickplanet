@@ -6,6 +6,9 @@ import {Champion} from "../../domain/champion.ts"
 import {countdownsOf, SeasonCountdown} from "../../domain/seasonClock.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {BattleRulesButton, NextBattleDetails} from "../battle/NextBattle.tsx"
+import {SupporterPin} from "../cosmetics/art"
+import {useDiscoverable} from "../cosmetics/discover.ts"
+import ItemLink from "../cosmetics/ItemLink.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
 import {ChevronIcon, ClockIcon} from "@clickplanet/ui/icons.tsx"
 import {useEdge} from "../components/useEdge.ts"
@@ -34,6 +37,7 @@ export default function SeasonChip({season, nextBattle, finale, dayEndsAt, compa
     const open = useScreen((screen) => compact ? screen.sheet === "season" : screen.popovers.season)
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
     const togglePopover = useScreen((screen) => screen.togglePopover)
+    const closePopover = useScreen((screen) => screen.closePopover)
     const toggle = () => compact ? toggleSheet("season") : togglePopover("season")
 
     const now = useNow()
@@ -71,7 +75,8 @@ export default function SeasonChip({season, nextBattle, finale, dayEndsAt, compa
             <Faces countdowns={countdowns} shown={shown} compact={false}/>
             <span className="season-chip-chevron"><ChevronIcon size={16}/></span>
         </button>
-        {open && <SeasonPopover nextBattle={nextBattle} finale={finale} onClose={toggle}/>}
+        {open && <SeasonPopover season={season} nextBattle={nextBattle} finale={finale}
+                                onClose={() => closePopover("season")}/>}
     </section>
 }
 
@@ -116,12 +121,13 @@ function faceClassOf(countdown: SeasonCountdown, shown: boolean): string {
     return `season-chip-face${final}${shown ? "" : " season-chip-face--away"}`
 }
 
-function SeasonPopover({nextBattle, finale, onClose}: {nextBattle?: BattleToCome, finale?: Finale, onClose: () => void}) {
+function SeasonPopover({season, nextBattle, finale, onClose}: SeasonDetailsProps & {onClose: () => void}) {
     useEscape(onClose)
     return <div className="season-chip-body">
         {nextBattle && !nextBattle.endsSeason && <NextBattleDetails battle={nextBattle}/>}
         {finale && !finale.live && <FinaleDetails finale={finale}><FinaleRules nextBattle={nextBattle}/></FinaleDetails>}
         <SeasonFacts/>
+        <SeasonPin season={season} onClose={onClose}/>
     </div>
 }
 
@@ -138,6 +144,7 @@ export type SeasonDetailsProps = {
 }
 
 export function SeasonDetails({season, nextBattle, finale, dayEndsAt}: SeasonDetailsProps) {
+    const closeSheet = useScreen((screen) => screen.closeSheet)
     const countdowns = countdownsOf(season, useNow(), nextBattle, dayEndsAt)
     if (countdowns.length === 0) return null
 
@@ -151,8 +158,23 @@ export function SeasonDetails({season, nextBattle, finale, dayEndsAt}: SeasonDet
         {finale && !finale.live && <div className="panel-box season-details-facts">
             <FinaleDetails finale={finale}><FinaleRules nextBattle={nextBattle}/></FinaleDetails>
         </div>}
-        <div className="panel-box season-details-facts"><SeasonFacts/></div>
+        <div className="panel-box season-details-facts">
+            <SeasonFacts/>
+            <SeasonPin season={season} onClose={closeSheet}/>
+        </div>
     </>
+}
+
+// Supporter items can use a season number or the schedule's season-N identifier.
+function SeasonPin({season, onClose}: {season: Season, onClose: () => void}) {
+    const numbered = `badge.${season.number}`
+    const byNumber = useDiscoverable(numbered)
+    const byBook = season.bookId === `season-${season.number}`
+    if (!byNumber && !byBook) return null
+
+    return <ItemLink itemId={byNumber ? numbered : `badge.${season.bookId}`} entry="season" onClose={onClose}>
+        <SupporterPin season={String(season.number)}/>
+    </ItemLink>
 }
 
 function DetailsCountdown({countdown}: {countdown: SeasonCountdown}) {

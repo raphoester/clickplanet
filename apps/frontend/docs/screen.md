@@ -30,6 +30,10 @@ alone (so a turn keeps the open sheet):
   between the phone and the desktop form closes the sheet and the popovers.
 - **What stacks on the dock follows its drawn height**, `--dock-drawn-height` (`useEdge`), which the level's line grows,
   so no piece covers another.
+- **The dock previews the player's own worn nameplate** on the level and coin line, outside the globe's tag
+  system. On a narrow line the level takes priority and the [preview stays in You](player-tags.md#trying-on-a-piece).
+  The dock gets the active account from `useOwnNameplate`. Signing out clears that reference even while the old
+  name remains fresh in the public cache.
 - **One sheet at a time on a phone.** A sheet covers the dock: a sheet is for reading, the dock for playing. A tab
   pressed again closes it.
 - **A tab opens a place; no tab is an action.** The camera is a tile in Share, not a tab.

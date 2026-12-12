@@ -25,8 +25,9 @@ Country Clicker shows a seat's name the same way: both games draw it with `creat
   use: 38 bytes more on a clicked update). The name and the title come from the [nameplates](nameplates.md) and
   [badges](badges.md) stores, which batch and keep, so a player who clicks 100 times is read once. The pill stays hidden
   until the name is read.
-- **`PlayerTag` is a component of its own on purpose**: a later frame or cosmetic changes it alone. Each plate is a
-  React root, so the globe's code stays plain DOM.
+- **Each plate is a React root.** `PlayerTag` reads the [worn nameplate](cosmetic-art.md) by account from the
+  public cosmetics store. The trim sits inside the existing padding. The flag, earned title and name stay direct
+  children so an equip changes neither the measured size nor the tiles covered. The trim stays still.
 - **A whole tag needs no frame**: it is placed when the globe draws or on the idle tick. Only a fading tag asks for
   ticks, for its 2 s (see [Drawing only when something changed](render-on-demand.md)).
 - **"Player names on the map" in Settings**, on by default.
@@ -46,6 +47,17 @@ holder card shows its take's flag. It takes no tile: a tag covers the tiles unde
   and the hand on the globe's box. The tile under it gets no hover light and no holder card. A finger has no hover.
 - **The cost: a tag hides the tiles under it from a tap.** Tags stand where players fight, so a tap meant for one of
   those tiles opens a card. A hidden tag (behind the globe, or held back by an older one) covers nothing.
+
+## Trying on a piece
+
+The card remembers which clicks came from a tag so the collection knows where the player found the piece.
+A tag still opens the card first. A separate press on the card previews the chosen piece on the viewer.
+The card refreshes the public worn slots on opening. The earned title, official crown and streak keep their own sources.
+A season supporter pin keeps its original season even after that offer ends.
+
+The same look appears in You on desktop and phone. A matching country nameplate can be tried there, and a
+current season pin in the season details. The collection decides which pieces can be opened. If an offer disappears
+before the press, the current panel stays open.
 
 ## The fake
 

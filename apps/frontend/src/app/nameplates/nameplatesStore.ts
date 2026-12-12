@@ -16,6 +16,8 @@ export const NAMEPLATE_WAIT_MS = 2_000
 export type Unnamed = null
 
 type NameplatesStore = {
+    // The dock follows the page's named account, never the last account left in the public cache.
+    ownAccountId?: string
     // By account id, what the last read or the page's own knowledge said. An account never read is absent.
     nameplates: Readonly<Record<string, Nameplate | Unnamed>>
     // Reads the account's nameplate, with every other account asked in the same frame, unless it is fresh or being read.
@@ -133,7 +135,7 @@ export const useNameplates = create<NameplatesStore>()((set, get, store) => {
             reading.clear()
             if (!next) {
                 asked.clear()
-                set({nameplates: {}})
+                set({nameplates: {}, ownAccountId: undefined})
                 return
             }
             if (asked.size > 0) schedule()
@@ -177,6 +179,8 @@ export function useOwnNameplate(accountId: string | undefined, name: string | un
     useEffect(() => {
         if (accountId !== undefined && name !== undefined) {
             useNameplates.getState().own(accountId, name, color ?? NameColor.UNSPECIFIED)
+            useNameplates.setState({ownAccountId: accountId})
+            return () => useNameplates.setState({ownAccountId: undefined})
         }
     }, [accountId, name, color])
 }

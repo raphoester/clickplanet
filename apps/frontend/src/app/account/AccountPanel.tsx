@@ -12,6 +12,9 @@ import {colorMessageOf, messageOf, providerList, providerName, usernameMessageOf
 import {factor} from "../../domain/clickPrice.ts"
 import {NAME_COLORS, PickedColor} from "../../domain/authorColor.ts"
 import {authorStyle} from "../chat/authorStyle.ts"
+import WornLook from "../cosmetics/WornLook.tsx"
+import {useCountry} from "../countryStore.ts"
+import {useScreen} from "../hud/screenStore.ts"
 import Tabs, {TabPanel} from "@clickplanet/ui/Tabs.tsx"
 import ProviderButton from "./ProviderButton.tsx"
 import EmailSignIn from "./EmailSignIn.tsx"
@@ -44,14 +47,22 @@ type Tab = "progress" | "settings"
 export default function AccountPanel(props: AccountPanelProps) {
     const [tab, setTab] = useState<Tab>("progress")
     const tabsId = useId()
+    const countryId = useCountry(store => store.country.code)
+    const closeSheet = useScreen(screen => screen.closeSheet)
 
     if (props.state.me.linked.length === 0) return <AccountSettings {...props}/>
 
-    const name = props.state.username
+    const {username, accountId, color} = props.state
+    const name = username && <p className="account-who" style={authorStyle({color, guest: false})}>
+        <bdi>{username}</bdi>
+    </p>
     return <div className="account-tabbed">
-        {name && <p className="account-who" style={authorStyle({color: props.state.color, guest: false})}>
-            {name}
-        </p>}
+        {accountId
+            ? <WornLook accountId={accountId} countryId={countryId} name={username ?? t("menu.you")}
+                        color={color} own onClose={closeSheet}>
+                {name}
+            </WornLook>
+            : name}
         <Tabs label={t("account.title")}
               id={tabsId}
               tabs={[{value: "progress", label: t("account.progressTab")}, {value: "settings", label: t("account.title")}]}
@@ -61,8 +72,8 @@ export default function AccountPanel(props: AccountPanelProps) {
             {tab === "progress"
                 ? <ProgressTab store={props.store}
                                me={props.state.me}
-                               stats={name && props.state.accountId
-                                   ? {backend: props.playerInfo, accountId: props.state.accountId}
+                               stats={username && accountId
+                                   ? {backend: props.playerInfo, accountId}
                                    : undefined}
                                listenForClicks={props.listenForClicks}/>
                 : <AccountSettings {...props}/>}

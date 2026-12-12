@@ -5,6 +5,7 @@ import {Reaction} from "../../backends/chat.ts"
 import {Country} from "../../domain/countries.ts"
 import {takenCount} from "../../domain/standings.ts"
 import Modal from "../components/Modal.tsx"
+import WornLook from "../cosmetics/WornLook.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
 import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
 import {authorStyle} from "../chat/authorStyle.ts"
@@ -72,13 +73,14 @@ export default function ProfileModal({account: store, linkedMultiplier, playerIn
 
     const name = account.username
     const title = name
-        ? <span className="profile-modal-name" style={authorStyle({color: account.color, guest: false})}>{name}</span>
+        ? <span className="profile-modal-name" style={authorStyle({color: account.color, guest: false})}><bdi>{name}</bdi></span>
         : youLabel(true)
 
     return <Modal title={title} className="profile-modal" onClose={onClose}>
         <Profile account={account}
                  store={store}
                  country={country}
+                 onClose={onClose}
                  stats={name && account.accountId ? {backend: playerInfo, accountId: account.accountId} : undefined}
                  listenForClicks={listenForClicks}
                  aside={<ProfileAccount state={account}
@@ -95,10 +97,11 @@ type ProfileProps = {
     country?: Country
     stats?: {backend: PlayerInfoBackend, accountId: string}
     listenForClicks?: ListenForClicks
+    onClose: () => void
     aside: React.ReactNode
 }
 
-function Profile({account, store, country, stats, listenForClicks, aside}: ProfileProps) {
+function Profile({account, store, country, stats, listenForClicks, onClose, aside}: ProfileProps) {
     const [titles, reread] = useTitles(store, account.me, listenForClicks)
     const taken = useTakesByCountry(store, account.me, listenForClicks)
     const dashboard = titles.kind === "ready" ? titles.dashboard : undefined
@@ -118,6 +121,11 @@ function Profile({account, store, country, stats, listenForClicks, aside}: Profi
 
         <div className="profile-columns">
             <div className="profile-main">
+                {account.accountId && <WornLook accountId={account.accountId}
+                                                countryId={country?.code ?? ""}
+                                                name={account.username ?? youLabel(true)}
+                                                color={account.color}
+                                                own onClose={onClose}/>}
                 {titles.kind === "loading" && <p className="account-text" role="status">{t("common.loading")}</p>}
                 {titles.kind === "failed" && <p className="account-failure" role="alert">{t("profile.titlesFailed")}</p>}
                 {dashboard && <Medals worn={dashboard.worn} wearable={dashboard.wearable} store={store} onWorn={reread}/>}

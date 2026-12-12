@@ -31,6 +31,9 @@ as no season.
   always true of a finale** (nothing scores after it, and it crowns the champion), so no battle is promised. They show
   only while the schedule lists the finale.
 
+A current supporter pin can be tried from the details on either screen size. Only a discoverable item matching
+the season number or its `season-N` book gets a link. The pin is separate from the titles earned by playing.
+
 ## The home page
 
 - **The home page imports no CSS**: a stylesheet shared with `play.html` becomes its own file, linked before

@@ -11,11 +11,13 @@ export type PlayerCardPlaceProps = {
 
 export default function PlayerCardPlace({backend, accountId, reporter}: PlayerCardPlaceProps) {
     const player = usePlayerCard((card) => card.player)
+    const entry = usePlayerCard((card) => card.entry)
     const close = usePlayerCard((card) => card.close)
 
     if (!player) return null
     return <PlayerCard key={player.accountId}
                        player={player}
+                       entry={entry}
                        backend={backend}
                        reporter={player.accountId === accountId ? undefined : reporter}
                        onClose={close}/>

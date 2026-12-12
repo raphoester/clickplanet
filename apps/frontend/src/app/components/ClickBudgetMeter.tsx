@@ -23,6 +23,7 @@ import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import {useNarrowDock} from "../compact.ts"
 import {useEdge} from "./useEdge.ts"
+import DockTag from "../tags/DockTag.tsx"
 import {DockTray} from "./dockTray.ts"
 import "./ClickBudgetMeter.css"
 
@@ -166,7 +167,7 @@ export default function ClickBudgetMeter({
         <DockTray.Provider value={tray}>{children}</DockTray.Provider>
         <div ref={setTray} className="click-budget-tray panel"/>
 
-        {footer && <div className="click-budget-footer">{footer}</div>}
+        {footer && <div className="click-budget-footer"><DockTag/>{footer}</div>}
 
         {lockedOut && <Bubble key={lockedOut.id} anchor={root}>{heldLine(lockedOut.allegiance, Date.now())}</Bubble>}
 
