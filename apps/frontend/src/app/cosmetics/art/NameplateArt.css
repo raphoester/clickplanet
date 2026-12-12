@@ -34,6 +34,18 @@
     --trim-bottom: linear-gradient(var(--trim-rim), var(--trim-rim));
 }
 
+.cosmetic-trim.cosmetic-orbit {
+    --trim-rim: color-mix(in srgb, var(--secondary-light) 60%, var(--art-flash));
+    --trim-top: repeating-linear-gradient(90deg, var(--art-lit) 0 3px, var(--art-edge) 3px 6px);
+    --trim-bottom: linear-gradient(90deg, var(--art-deep), var(--art-flash) 42% 58%, var(--art-deep));
+}
+
+.cosmetic-trim:is(.cosmetic-dawn, .cosmetic-dusk, .cosmetic-polar) {
+    --trim-rim: color-mix(in srgb, var(--art-stone) 75%, var(--art-flash));
+    --trim-top: repeating-linear-gradient(120deg, var(--cream) 0 5px, var(--art-stone) 5px 10px);
+    --trim-bottom: linear-gradient(var(--art-lit) 50%, var(--art-edge) 50%);
+}
+
 .cosmetic-rails {
     position: absolute;
     inset: 6px 22px;
@@ -163,6 +175,17 @@
     inline-size: 100cqi;
     block-size: 36.67cqi;
     inset-block-start: calc(50% - 18.335cqi);
+}
+
+.cosmetic-illustration > .cosmetic-orbit-end {
+    inline-size: calc(50cqi - 50%);
+    inset-inline-start: calc(50% - 50cqi);
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+}
+
+.cosmetic-orbit-end + .cosmetic-orbit-end {
+    inset-inline-start: 100%;
 }
 
 .cosmetic-crest {

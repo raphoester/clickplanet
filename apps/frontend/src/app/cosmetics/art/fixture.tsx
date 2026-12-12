@@ -1,6 +1,6 @@
 // Standalone, offline review sheet. Run with vite-node as documented in docs/cosmetic-art.md.
 import {renderToStaticMarkup} from "react-dom/server"
-import {NameplateArt, ProfileArt, EmoteArt, SupporterPin} from "./index.ts"
+import {NameplateArt, EmoteArt, SupporterPin} from "./index.ts"
 import {renderArt} from "../renderArt.tsx"
 import TitleBadge from "../../titles/TitleBadge.tsx"
 import titles from "../../titles/Titles.css?raw"
@@ -14,10 +14,14 @@ import frames from "./ProfileArt.css?raw"
 import fixture from "./fixture.css?raw"
 
 const designs = [
-    ["solar", "Sunwing"],
-    ["aurora", "Polar ice"],
-    ["tidal", "Tidal"],
-    ["pl", "Poland"],
+    ["frame.orbit", "Orbit", "Mira"],
+    ["frame.pl", "Poland", "AleksandraZnadBałtyku"],
+    ["nameplate.solar", "Sunwing", "Raphaël"],
+    ["nameplate.aurora", "Polar ice", "Krzysztof"],
+    ["nameplate.tidal", "Tidal", "أميرةالعالمالواسعالواسع", "rtl"],
+    ["frame.demo", "Demo", "Mira"],
+    ["frame.season-0", "Season 0", "A"],
+    ["frame.season-2", "Season 2", "Anastasia"],
 ]
 
 function Flag() {
@@ -48,29 +52,16 @@ export function Fixture() {
     return <main>
         <h1>Planet collection</h1>
         <section>
-            {designs.map(([id, name]) => <figure key={id}>
-                <NameplateArt design={`nameplate.${id}`} size="showcase"><Identity/></NameplateArt>
-                <figcaption>{name}</figcaption>
+            {designs.map(([id, label, name, dir]) => <figure key={id}>
+                <NameplateArt design={id} size="showcase"><Identity/></NameplateArt>
+                <div className="fixture-row" dir={dir}>
+                    <Tag name={name} design=""/>
+                    <Tag name={name} design={id}/>
+                </div>
+                <figcaption>{label}</figcaption>
             </figure>)}
         </section>
-        <h2>Map tags</h2>
-        <section>
-            {designs.map(([id, label], index) => {
-                const name = ["Raphaël", "Krzysztof", "أميرةالعالمالواسعالواسع", "AleksandraZnadBałtyku"][index]
-                return <article key={id}>
-                    <h3>{label}</h3>
-                    <div className="fixture-row" dir={index === 2 ? "rtl" : "ltr"}>
-                        <Tag name={name} design=""/>
-                        <Tag name={name} design={`nameplate.${id}`}/>
-                    </div>
-                </article>
-            })}
-        </section>
-        <h2>Profile frames and season pins</h2>
-        <div className="fixture-row">
-            {["orbit", "pl", "season-2"].map(id =>
-                <ProfileArt key={id} design={`frame.${id}`}><Flag/><bdi>Mira</bdi></ProfileArt>)}
-        </div>
+        <h2>Season pins</h2>
         <div className="fixture-row">
             {[0, 1, 2].map(n => <span key={n}><SupporterPin season={`season-${n}`}/> Season {n}</span>)}
         </div>
@@ -93,6 +84,9 @@ export function Fixture() {
             </figure>
             <figure>
                 {renderArt({itemId: "nameplate.pl", size: "showcase", player: {displayName: "AleksandraZnadBałtyku", flag: <Flag/>}})}
+            </figure>
+            <figure dir="rtl">
+                <NameplateArt design="frame.orbit" size="showcase"><Flag/><bdi>أميرةالعالمالواسعالواسع</bdi></NameplateArt>
             </figure>
         </section>
     </main>

@@ -67,15 +67,3 @@
     flex: none;
     vertical-align: middle;
 }
-
-.cosmetic-enamel.cosmetic-dusk {
-    --art-stone: color-mix(in srgb, var(--secondary) 55%, var(--action-light));
-    --art-flash: color-mix(in srgb, var(--art-stone) 35%, var(--text));
-    --art-sky: color-mix(in srgb, var(--art-stone) 55%, var(--ground));
-}
-
-.cosmetic-enamel.cosmetic-polar {
-    --art-stone: color-mix(in srgb, var(--freeze-shade) 55%, var(--online));
-    --art-flash: var(--freeze-light);
-    --art-sky: color-mix(in srgb, var(--art-stone) 42%, var(--ground));
-}

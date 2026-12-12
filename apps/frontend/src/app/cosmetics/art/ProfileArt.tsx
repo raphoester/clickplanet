@@ -1,15 +1,9 @@
 import {type ReactNode, useId} from "react"
 import {countrySetFor} from "../countrySets.ts"
-import {Enamel, Glint, Jewel, Planet} from "./Enamel.tsx"
+import {edition} from "./edition.ts"
+import {Enamel, Glint, Planet, Stamp} from "./Enamel.tsx"
+import {Comet} from "./Orbit.tsx"
 import "./ProfileArt.css"
-
-// The same season keeps its enamel after the sale ends. Its localized date belongs beside the pin.
-function edition(season: string) {
-    if (season === "demo") return "dusk"
-    const number = /^(?:season[._-]?|s)?(\d+)$/.exec(season)?.[1]
-    if (!number) return undefined
-    return ["dawn", "dusk", "polar"][Number(number) % 3]
-}
 
 export function ProfileArt({design, children}: {design: string, children: ReactNode}) {
     const id = useId()
@@ -58,17 +52,6 @@ function FrameEnd({id, end}: {id: string, end: "orbit" | "feather" | "stamp"}) {
     </g>
 }
 
-function Comet({id}: {id: string}) {
-    return <g strokeLinejoin="round">
-        <path d="M70 10Q66 37 51 58L70 43 47 88 13 76 16 53 25 36 27 49Z"
-              fill={`url(#${id}-glass)`} stroke="var(--ink)" strokeWidth="4"/>
-        <path d="M60 26 33 65 24 66ZM63 54 46 79 42 74Z" fill="var(--art-lit)"/>
-        <g transform="translate(29 72) rotate(25)"><Jewel id={id}/></g>
-        <circle cx="16" cy="26" r="4" fill="var(--text)"/>
-        <Glint x={54} y={90} scale={.8}/>
-    </g>
-}
-
 export function SupporterPin({season}: {season: string}) {
     const id = useId()
     const finish = edition(season)
@@ -79,20 +62,4 @@ export function SupporterPin({season}: {season: string}) {
         <g transform="rotate(-10)"><Stamp id={id}/></g>
         <Glint x={28} y={-33} scale={1.2}/>
     </svg>
-}
-
-// A perforated postage stamp with a heart in orbit. No ribbon, laurel, rank number or crown.
-function Stamp({id}: {id: string}) {
-    return <g strokeLinejoin="round" strokeLinecap="round">
-        <path d="M-39-43H-26q6 10 12 0H-6q6 10 12 0H14q6 10 12 0H39V-27q-10 6 0 12V-6q-10 6 0 12V15q-10 6 0 12V43
-                 H26q-6-10-12 0H6q-6-10-12 0H-14q-6-10-12 0H-39V27q10-6 0-12V6q10-6 0-12V-15q10-6 0-12Z"
-              fill={`url(#${id}-metal)`} stroke="var(--ink)" strokeWidth="5"/>
-        <rect x="-27" y="-31" width="54" height="62" rx="4" fill={`url(#${id}-sky)`} stroke="var(--ink)" strokeWidth="3"/>
-        <path d="M0-12C12-30 32-13 17 2L0 19-17 2C-32-13-12-30 0-12Z"
-              fill={`url(#${id}-glass)`} stroke="var(--art-lit)" strokeWidth="3"/>
-        <path d="M-16-9Q-14-15-9-13" fill="none" stroke="var(--text)" strokeWidth="4"/>
-        <path d="M-21 5C-43 30 30 5 23-8" fill="none" stroke="var(--ink)" strokeWidth="8"/>
-        <path d="M-21 5C-43 30 30 5 23-8" fill="none" stroke="var(--art-rim)" strokeWidth="4"/>
-        <Glint x={14} y={18} scale={.58}/>
-    </g>
 }

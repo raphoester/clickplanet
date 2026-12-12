@@ -1,18 +1,22 @@
 # Collectible art
 
-Import the four components from [art/index.ts](../src/app/cosmetics/art/index.ts). The caller supplies the real
+Import the components from [art/index.ts](../src/app/cosmetics/art/index.ts). The caller supplies the real
 flag, name, earned title, localized description and any interactive control. The illustration is hidden from assistive
 technology and ignores pointers. A pin or reaction needs a label on its host. No lettering is drawn into the SVGs.
 
 | Component | Designs | Placement |
 | --- | --- | --- |
-| `NameplateArt` | `nameplate.solar`, `nameplate.aurora`, `nameplate.tidal`, `nameplate.pl` | Wrap the identity. Use `size="showcase"` in a width-constrained preview or `size="tag"` directly inside a positioned `.click-plate.player-tag`. |
-| `ProfileArt` | `frame.orbit`, `frame.pl`, `frame.<season>` | Wrap the identity row. The frame grows with its contents and inherits their type size. |
+| `NameplateArt` | `nameplate.solar`, `nameplate.aurora`, `nameplate.tidal`, `frame.pl`, `frame.orbit`, `frame.<season>` | Wrap the identity once. Use `size="showcase"` in a width-constrained profile or preview and `size="tag"` directly inside a positioned `.click-plate.player-tag`. |
 | `SupporterPin` | `season` such as `season-2`, `2` or `demo` | A postage stamp, paired with the season's localized name or date. |
 | `EmoteArt` | `emotes.rivals`, `emotes.pl` | The reaction indices in order are 0 celebration, 1 defeat, 2 diplomacy and 3 betrayal. |
 
+Pass the same design ID to both sizes. Published IDs use two prefixes, so changing a prefix to match the surface
+can lose the design. The historical `nameplate.pl` alias draws the same eagle and wings as `frame.pl`.
+`ProfileArt` remains exported for older callers. Do not wrap the showcase in a second frame.
+
 A numbered season selects the same enamel on the frame and pin even after another season starts. The local demo
-catalogue uses `frame.demo` and `badge.demo`. A new season naming scheme needs a matching entry in `edition`.
+catalogue uses `frame.demo` and `badge.demo`. A new season naming scheme needs a matching entry in
+[edition](../src/app/cosmetics/art/edition.ts).
 Unknown designs leave the identity intact. A missing pin or unsupported reaction renders nothing.
 
 ## Layout and cost
@@ -26,8 +30,9 @@ Unknown designs leave the identity intact. A missing pin or unsupported reaction
   [PlayerTag.css](../src/app/tags/PlayerTag.css) in sync with [playerTags.ts](../src/app/viewer/playerTags.ts).
   When there is too little space between tags or at the map edge, the finish's `--trim-rim` colors the original pill.
 - Give the showcase a definite available width. Its wings follow the width of the preview up to 600px. Its center
-  grows vertically as the live name wraps. Leave height automatic and use `bdi` around a player name. Without
-  container units the identity falls back to a plain enamel plate.
+  grows vertically as the live name wraps. Orbit's streaks can run behind the center, but the planet and comet
+  each scale to the space left beside it so a long name keeps both in view. Leave height automatic and use
+  `bdi` around a player name. Without container units the identity falls back to a plain enamel plate.
 - All pieces are legible at rest. The showcase adds a moving reflection and glints when motion is allowed.
   The tag catches a glint on its two 2px rails when pointed at, in the owner's dock and in an actual-size
   preview. Other players' idle tags create no animation layer. Both effects use transform and opacity, respect
@@ -44,24 +49,12 @@ Use the existing collection, checkout, inventory and player surfaces. The Poland
    published item or its slot. The [server catalog](../../backend/docs/cosmetics.md) uses `emote_pack` for the
    client’s `emotes` slot. Use a unique test price reference. For a local sample follow
    [fakeCosmetics.ts](../src/backends/fakeCosmetics.ts), where amounts are in minor units.
-
-   ```ts
-   {
-       productId: "pack.pl", country: "pl", amount: 499, currency: "eur",
-       items: [
-           {itemId: "nameplate.pl", slot: "nameplate"},
-           {itemId: "frame.pl", slot: "frame"},
-           {itemId: "emotes.pl", slot: "emotes"},
-       ],
-   }
-   ```
-
 2. Register the product and pieces in [countrySets.ts](../src/app/cosmetics/countrySets.ts). Supply the name
    keys, finish, crest, frame ends and reaction face. The collection, equipped look and chat picker share this
    entry. Localize the names in every language. Only the server can put a product on sale or grant it.
 3. Give each set a distinctive combination of motifs. For a new motif, extend the relevant helper in
    [art](../src/app/cosmetics/art) and the typed options. Reuse the material, pose and motion helpers.
-   Check the combined preview against the worn profile. Verify the plate at map size and the owned view
+   Check the showcase against the worn profile. Verify the same frame at map size and in the owned view
    after the set leaves the catalog.
 4. Provide four unique, stable plain-text fallback lines on the same entry in victory, defeat, truce and
    betrayal order. Keep the text readable in moderation, quotes and older clients. Localize accessible labels

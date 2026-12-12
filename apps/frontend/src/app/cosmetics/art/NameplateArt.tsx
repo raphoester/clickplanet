@@ -1,29 +1,41 @@
 import {type ReactNode, useId} from "react"
 import {countrySets} from "../countrySets.ts"
-import {Enamel, Glint, Jewel, Mirror} from "./Enamel.tsx"
-import {Feathers, Ice, Sunwing, Wave} from "./Plumage.tsx"
+import {edition} from "./edition.ts"
+import {Enamel, Glint, Jewel, Mirror, Stamp} from "./Enamel.tsx"
+import {OrbitEnds, Star, Trails} from "./Orbit.tsx"
+import {AirMail, Feathers, Ice, Sunwing, Wave} from "./Plumage.tsx"
 import TagTrim from "./TagTrim.tsx"
 import "./NameplateArt.css"
 
-const sides = {sunwing: Sunwing, ice: Ice, wave: Wave, feathers: Feathers}
-const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell}
+const sides = {sunwing: Sunwing, ice: Ice, wave: Wave, feathers: Feathers, orbit: Trails, mail: AirMail}
+const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell, star: Star, stamp: Postmark}
 type Plate = {finish: string, side: keyof typeof sides, crest: keyof typeof crests}
 
-const plates: Record<string, Plate> = {
-    "nameplate.solar": {finish: "solar", side: "sunwing", crest: "sunrise"},
-    "nameplate.aurora": {finish: "aurora", side: "ice", crest: "north"},
-    "nameplate.tidal": {finish: "tidal", side: "wave", crest: "shell"},
+const plates = new Map<string, Plate>([
+    ["nameplate.solar", {finish: "solar", side: "sunwing", crest: "sunrise"}],
+    ["nameplate.aurora", {finish: "aurora", side: "ice", crest: "north"}],
+    ["nameplate.tidal", {finish: "tidal", side: "wave", crest: "shell"}],
+    ["frame.orbit", {finish: "orbit", side: "orbit", crest: "star"}],
+])
+
+for (const {finish, frame, nameplate} of Object.values(countrySets)) {
+    const plate: Plate = {finish, side: "feathers", crest: nameplate.crest}
+    plates.set(frame.id, plate)
+    plates.set(nameplate.id, plate) // Historical country nameplates have the same wings.
 }
 
-for (const {finish, nameplate} of Object.values(countrySets)) {
-    plates[nameplate.id] = {finish, side: "feathers", crest: nameplate.crest}
+function plateFor(design: string): Plate | undefined {
+    const plate = plates.get(design)
+    if (plate || !design.startsWith("frame.")) return plate
+    const finish = edition(design.slice("frame.".length))
+    if (finish) return {finish, side: "mail", crest: "stamp"}
 }
 
 type Props = {design: string, size: "showcase" | "tag", children: ReactNode}
 
 export function NameplateArt({design, size, children}: Props) {
-    if (!Object.hasOwn(plates, design)) return <>{children}</>
-    const plate = plates[design]
+    const plate = plateFor(design)
+    if (!plate) return <>{children}</>
     if (size === "tag") return <><TagTrim {...plate}/>{children}</>
     return <span className="cosmetic-showcase">
         <span className="cosmetic-plate">
@@ -42,10 +54,13 @@ function Illustration({plate}: {plate: Plate}) {
         <svg className="cosmetic-wings" viewBox="0 0 600 220" preserveAspectRatio="none" focusable="false">
             <Enamel id={id}/>
             <Mirror id={id + "-wing"} width={600}><Side id={id}/></Mirror>
-            <Glint x={88} y={55}/>
-            <Glint x={524} y={142} scale={.65}/>
-            <path fill="var(--art-lit)" d="M66 144h4v4h-4zM481 40h4v4h-4zM117 25h3v3h-3zM562 165h3v3h-3z"/>
+            {side !== "orbit" && <>
+                <Glint x={88} y={55}/>
+                <Glint x={524} y={142} scale={.65}/>
+                <path fill="var(--art-lit)" d="M66 144h4v4h-4zM481 40h4v4h-4zM117 25h3v3h-3zM562 165h3v3h-3z"/>
+            </>}
         </svg>
+        {side === "orbit" && <OrbitEnds id={id}/>}
         <svg className="cosmetic-keel" viewBox="0 0 280 60" focusable="false">
             <path d="M39 2 8 39 83 26 140 55 197 26 272 39 241 2Z" fill={`url(#${id}-metal)`}
                   stroke="var(--ink)" strokeWidth="5" strokeLinejoin="round"/>
@@ -126,5 +141,14 @@ function Eagle({id}: {id: string}) {
         <path d="M114 20Q140 16 134 39Q127 29 110 34Z" fill={`url(#${id}-metal)`} stroke="var(--ink)" strokeWidth="3"/>
         <path d="M91 17 111 22 107 28 102 28Z" fill="var(--ink)"/>
         <path d="M75 48 91 33 86 43 100 36 97 50 109 40 122 51 104 47 102 58 89 44Z" fill="var(--text-muted)"/>
+    </>
+}
+
+function Postmark({id}: {id: string}) {
+    return <>
+        <path d="M8 53Q22 35 48 39L32 25Q60 23 100 40Q140 23 168 25L152 39Q178 35 192 53Z"
+              fill={`url(#${id}-metal)`} stroke="var(--ink)" strokeWidth="4"/>
+        <path d="M32 48Q48 42 79 48L52 31 94 48H106L148 31 121 48Q152 42 168 48Z" fill="var(--art-stone)"/>
+        <g transform="translate(100 34) rotate(-8) scale(.65)"><Stamp id={id}/></g>
     </>
 }
