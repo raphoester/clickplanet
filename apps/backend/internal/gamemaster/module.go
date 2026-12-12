@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -172,8 +173,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to connect the gamemaster module to redis: %w", err)
 	}
 
-	entries := postgres_entry_store.New(db)
-	seasons := postgres_season_store.New(db)
+	// Every schedule change (including an arena finishing early) shares this lock.
+	edits := &sync.RWMutex{}
+	entries := postgres_entry_store.New(db, edits)
+	seasons := postgres_season_store.New(db, edits)
 	heard := postgres_moment_store.New(db)
 	judged := postgres_arena_store.New(db)
 	planner := moments.NewPlanner(seasons, entries, heard, judged, cutoff, clock)
@@ -247,7 +250,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	public := gamemasterv1controller.GamemasterService{
-		MovesHandler:           moves_handler.New(planner, planet, clock),
+		MovesHandler:           moves_handler.New(planner, planet, clock, edits),
 		GetTurnHandler:         get_turn_handler.New(turns),
 		ListenForEventsHandler: listen_for_events_handler.New(turnFeed, props.Server.StreamHeartbeat),
 		GetSeasonTotalsHandler: get_season_totals_handler.New(season_totals_query.NewPostgresQuery(db, seasons, planet, clock)),

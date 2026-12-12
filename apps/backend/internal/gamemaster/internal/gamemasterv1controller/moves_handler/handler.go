@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -18,6 +19,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipscope"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
+
+const windowLifetime = 5 * time.Second
 
 var errNoAccount = errors.New("a move requires an account")
 
@@ -41,10 +44,11 @@ type MovesHandler struct {
 	planner Planner
 	planet  Planet
 	clock   cptime.Clock
+	edits   *sync.RWMutex
 }
 
-func New(planner Planner, planet Planet, clock cptime.Clock) MovesHandler {
-	return MovesHandler{planner: planner, planet: planet, clock: clock}
+func New(planner Planner, planet Planet, clock cptime.Clock, edits *sync.RWMutex) MovesHandler {
+	return MovesHandler{planner: planner, planet: planet, clock: clock, edits: edits}
 }
 
 func (h MovesHandler) window(ctx context.Context) (*planetv1.MoveWindow, error) {
@@ -52,7 +56,7 @@ func (h MovesHandler) window(ctx context.Context) (*planetv1.MoveWindow, error) 
 		return nil, connect.NewError(connect.CodeUnauthenticated, errNoAccount)
 	}
 	// Bound even the time spent reading a schedule. Every request obtains a fresh plan.
-	expires := h.clock.Now().Add(5 * time.Second)
+	expires := h.clock.Now().Add(windowLifetime)
 	plan, err := h.planner.Plan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("could not plan the round: %w", err)
@@ -84,14 +88,27 @@ func (h MovesHandler) GetMoveOffer(ctx context.Context, _ *connect.Request[gamem
 }
 
 func (h MovesHandler) MoveTiles(ctx context.Context, req *connect.Request[gamemasterv1.MoveTilesRequest]) (*connect.Response[gamemasterv1.MoveTilesResponse], error) {
+	// The estimate may go stale. A command holds its schedule from before the
+	// first read until Planet answers or the permission expires, even if the
+	// caller disconnects and the loopback RPC loses its reply.
+	if !h.edits.TryRLock() {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("schedule changing"))
+	}
+	ctx, cancel := context.WithTimeout(ctx, windowLifetime)
+	defer cancel()
 	window, err := h.window(ctx)
 	if err != nil {
+		h.edits.RUnlock()
 		return nil, err
 	}
+	release := time.AfterFunc(window.GetExpiresAt().AsTime().Sub(h.clock.Now()), h.edits.RUnlock)
 	answer, err := h.planet.MoveTiles(ctx, connect.NewRequest(&planetv1.MoveTilesRequest{
 		AccountId: cpctx.GetAccount(ctx), Scope: cpipscope.Of(cpctx.GetSourceIP(ctx)), Window: window,
 		ExpectedSeasonId: req.Msg.GetSeasonId(), CountryId: req.Msg.GetCountryId(),
 	}))
+	if (err == nil || connect.CodeOf(err) == connect.CodeFailedPrecondition) && release.Stop() {
+		h.edits.RUnlock()
+	}
 	if err != nil {
 		if connect.CodeOf(err) == connect.CodeFailedPrecondition {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("move unavailable"))

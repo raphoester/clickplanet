@@ -1,6 +1,7 @@
 package postgres_totals_store_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -18,7 +19,7 @@ import (
 func TestASeasonsTotalsAreKeptOnceAndTheFirstStay(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenSchema(t, "gamemaster", migrations.FS)
 	store := postgres_totals_store.New(db)
-	require.NoError(t, postgres_season_store.New(db).Save(t.Context(),
+	require.NoError(t, postgres_season_store.New(db, &sync.Mutex{}).Save(t.Context(),
 		season.Snapshot{Number: 1, Break: 16 * time.Hour, Length: 28 * 24 * time.Hour}.Restore()))
 
 	require.NoError(t, store.Keep(t.Context(), 1, &planetv1.LedgerTotals{Takes: 3711260}))

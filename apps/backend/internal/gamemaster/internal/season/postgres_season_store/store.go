@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
@@ -13,12 +14,13 @@ import (
 
 var _ season.Store = (*Store)(nil)
 
-func New(db cppg.Conn) *Store {
-	return &Store{db: db}
+func New(db cppg.Conn, edits sync.Locker) *Store {
+	return &Store{db: db, edits: edits}
 }
 
 type Store struct {
-	db cppg.Conn
+	db    cppg.Conn
+	edits sync.Locker
 }
 
 const read = `
@@ -48,6 +50,9 @@ func (s *Store) Calendar(ctx context.Context) (season.Calendar, error) {
 }
 
 func (s *Store) Save(ctx context.Context, kept season.Season) error {
+	s.edits.Lock()
+	defer s.edits.Unlock()
+
 	snapshot := kept.TakeSnapshot()
 	finale := snapshot.Finale
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
@@ -70,6 +75,9 @@ func (s *Store) Save(ctx context.Context, kept season.Season) error {
 }
 
 func (s *Store) Delete(ctx context.Context, number season.Number) error {
+	s.edits.Lock()
+	defer s.edits.Unlock()
+
 	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM seasons WHERE number = $1`, int64(number)); err != nil {
 		return fmt.Errorf("failed to delete season %d: %w", number, err)
 	}
