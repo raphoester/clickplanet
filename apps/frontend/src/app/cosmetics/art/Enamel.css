@@ -1,0 +1,64 @@
+/* Painted materials shared by the SVGs. Inherited only by the decorative layer, never by the player's badges. */
+.cosmetic-enamel {
+    --art-lit: var(--gold-light);
+    --art-rim: var(--gold);
+    --art-edge: color-mix(in srgb, var(--gold-shade) 55%, var(--gold-ink));
+    --art-flash: color-mix(in srgb, var(--action-light) 60%, var(--cream));
+    --art-stone: color-mix(in srgb, var(--action) 90%, var(--secondary));
+    --art-deep: color-mix(in srgb, var(--art-stone) 40%, var(--ink));
+    --art-sky: color-mix(in srgb, var(--ground-glow) 70%, var(--secondary-light));
+    pointer-events: none;
+    user-select: none;
+}
+
+.cosmetic-enamel:is(.cosmetic-aurora, .cosmetic-tidal, .cosmetic-orbit, .cosmetic-rivals) {
+    --art-flash: color-mix(in srgb, var(--freeze-light) 72%, var(--online));
+    --art-stone: color-mix(in srgb, var(--freeze-shade) 72%, var(--online));
+    --art-deep: color-mix(in srgb, var(--secondary) 52%, var(--ground));
+    --art-sky: color-mix(in srgb, var(--art-stone) 45%, var(--ground));
+}
+
+.cosmetic-enamel.cosmetic-aurora {
+    --art-lit: var(--freeze-light);
+    --art-rim: var(--art-flash);
+    --art-edge: color-mix(in srgb, var(--art-stone) 66%, var(--ground-glow));
+    --art-deep: color-mix(in srgb, var(--secondary) 65%, var(--ground));
+}
+
+.cosmetic-enamel.cosmetic-pl {
+    --art-lit: var(--cream);
+    --art-rim: color-mix(in srgb, var(--gold-light) 65%, var(--text));
+    --art-edge: color-mix(in srgb, var(--gold-shade) 65%, var(--ink));
+    --art-stone: color-mix(in srgb, var(--action) 84%, var(--secondary));
+    --art-sky: color-mix(in srgb, var(--art-stone) 34%, var(--ground-glow));
+}
+
+.cosmetic-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cosmetic-showcase .cosmetic-glint {
+        animation: cosmetic-flash 4.8s ease-in-out infinite var(--endless, running);
+    }
+
+    .cosmetic-showcase .cosmetic-crest .cosmetic-glint {
+        animation-delay: -1.6s;
+    }
+
+    .cosmetic-showcase .cosmetic-bed .cosmetic-glint {
+        animation-delay: -3.2s;
+    }
+}
+
+@keyframes cosmetic-flash {
+    0%, 40%, 76%, 100% { opacity: .38; transform: scale(.6); }
+    56% { opacity: 1; transform: scale(1.13); }
+}
+
+.cosmetic-emote {
+    display: inline-block;
+    max-inline-size: 100%;
+    vertical-align: middle;
+}

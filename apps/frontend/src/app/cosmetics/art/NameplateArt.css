@@ -1,0 +1,130 @@
+/* The host is the positioned, isolated click plate. It already clips the two ends to the pill. */
+.cosmetic-trim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: flex;
+    justify-content: space-between;
+    direction: ltr;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--art-rim);
+    background: linear-gradient(var(--art-sky), var(--ground-glow) 42%, var(--ground) 85%, var(--art-edge));
+}
+
+.cosmetic-trim > svg {
+    display: block;
+    inline-size: var(--space-2);
+    block-size: 100%;
+}
+
+.cosmetic-trim > svg:last-child {
+    transform: scaleX(-1);
+}
+
+.cosmetic-showcase {
+    display: inline-grid;
+    inline-size: 100%;
+    max-inline-size: 600px;
+    min-inline-size: 0;
+    container-type: inline-size;
+    vertical-align: middle;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+}
+
+.cosmetic-plate {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .22em;
+    min-inline-size: 53.34cqi;
+    max-inline-size: 66.67cqi;
+    min-block-size: 18.34cqi;
+    margin-block: 9.2cqi;
+    padding: 4.4cqi 10.8cqi;
+    text-align: center;
+    font: 800 clamp(var(--text-xs), 7.6cqi, var(--display-xxl))/1.06 var(--font-text);
+    color: var(--text);
+    text-shadow: var(--text-drop);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.cosmetic-illustration {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    direction: ltr;
+}
+
+.cosmetic-illustration > svg {
+    position: absolute;
+    display: block;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+}
+
+.cosmetic-wings {
+    inline-size: 100cqi;
+    block-size: 36.67cqi;
+    inset-block-start: calc(50% - 18.335cqi);
+}
+
+.cosmetic-crest {
+    inline-size: 33.33cqi;
+    inset-block-end: calc(100% - 2.67cqi);
+}
+
+.cosmetic-keel {
+    inline-size: 46.67cqi;
+    inset-block-start: calc(100% - 3.33cqi);
+}
+
+.cosmetic-bed {
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cosmetic-reflection {
+        position: absolute;
+        inset: 3% 2% 8%;
+        overflow: hidden;
+        clip-path: polygon(10% 0, 90% 0, 100% 30%, 100% 70%, 90% 100%, 10% 100%, 0 70%, 0 30%);
+    }
+
+    .cosmetic-reflection::before {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background: linear-gradient(113deg, transparent 39%, var(--text) 48%, transparent 48% 50%, var(--text) 50% 52%, transparent 52%);
+        opacity: .21;
+        animation: cosmetic-sweep 5.2s ease-in-out infinite var(--endless, running);
+    }
+}
+
+@keyframes cosmetic-sweep {
+    0%, 19% { transform: translateX(-100%); }
+    57%, 100% { transform: translateX(100%); }
+}
+
+/* Without container units the SVG pieces have no common scale. Keep the identity on a static enamel slab. */
+@supports not (width: 1cqi) {
+    .cosmetic-plate {
+        max-inline-size: 100%;
+        padding: var(--space-3) var(--space-5);
+        background: var(--ground-glow);
+        border: var(--outline) solid var(--ink);
+        border-radius: var(--radius-m);
+        box-shadow: inset 0 0 0 var(--outline-thin) var(--gold), var(--drop-s);
+        font: 700 var(--text-l)/1.2 var(--font-text);
+    }
+
+    .cosmetic-illustration {
+        display: none;
+    }
+}

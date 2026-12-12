@@ -56,6 +56,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Flag submissions](docs/flag-submissions.md) — one flow from every door, the paywall, a taken name, Your flags.
 - [Move offer](docs/move-offer.md) — a hard window with a confirm; read at stream open and on a rules change.
 - [Storefront](docs/storefront.md) — the flag preview, categories, coin shelves and guest sign-in intent.
+- [Collectible art](docs/cosmetic-art.md) — nameplates, profile frames, season pins, emotes and map sizing.
 - [Shop](docs/shop.md) — plans on one page, the withdrawal waiver, no checkout retry, a mail's source.
 - [Coins](docs/coins.md) — the page computes no balance; no euro door; red coins, blue euros.
 - [Missions](docs/missions.md) — the page never decides done; one red per target.

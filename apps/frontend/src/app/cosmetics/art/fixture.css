@@ -1,0 +1,92 @@
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font: 600 var(--text-l)/1.2 var(--font-text);
+}
+
+main {
+    padding: var(--space-4);
+    max-width: 1240px;
+    margin: auto;
+}
+
+h1, h2, figcaption {
+    font-family: var(--font-display);
+    color: var(--gold-light);
+    text-shadow: var(--text-drop);
+    font-weight: normal;
+    text-align: center;
+}
+
+h1 { font-size: var(--display-xxl); }
+h2 { font-size: var(--display-l); margin-top: var(--space-6); }
+figcaption { font-size: var(--display-l); }
+h3 { font: inherit; margin: 0; color: var(--text-soft); }
+
+section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 414px), 1fr));
+    gap: var(--space-4);
+}
+
+figure, article {
+    text-align: center;
+    margin: 0;
+    background: radial-gradient(ellipse at 50% 40%, var(--panel-raised), var(--ground));
+    border: var(--outline) solid var(--ink);
+    box-shadow: inset 0 0 0 1px var(--text-faint), var(--drop-m);
+    border-radius: var(--radius-l);
+    padding-block: var(--space-4);
+}
+
+figure {
+    background:
+        repeating-conic-gradient(from 6deg at 50% 42%, var(--sheen) 0deg, transparent 3deg 18deg),
+        radial-gradient(ellipse at 50% 42%, var(--secondary-light), var(--ground-glow) 53%, var(--ground));
+}
+
+.fixture-flag {
+    display: inline-block;
+    width: 1.16em;
+    height: .8em;
+    background: linear-gradient(var(--text) 50%, var(--action) 50%);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: .13em;
+}
+
+small {
+    display: block;
+    font: 400 max(var(--text-xs), .42em)/1 var(--font-display);
+    color: var(--gold-light);
+}
+
+.fixture-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-4);
+    margin-block: var(--space-4);
+    font-size: var(--display-l);
+}
+
+.fixture-row .click-plate {
+    position: relative;
+    --author-hue: 43;
+}
+
+.fixture-reactions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-1);
+    padding: var(--space-2);
+}
+
+.fixture-reactions svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+}
