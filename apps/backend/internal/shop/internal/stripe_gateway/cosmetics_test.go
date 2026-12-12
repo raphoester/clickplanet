@@ -30,12 +30,12 @@ func cosmeticOrder(t *testing.T) cosmetics.Order {
 }
 
 const openSession = `{
- "id":"cs_test","mode":"payment","status":"open","payment_status":"unpaid","url":"https://checkout.invalid/page",
+ "id":"cs_test","livemode":false,"mode":"payment","status":"open","payment_status":"unpaid","url":"https://checkout.invalid/page",
  "managed_payments":{"enabled":true},"amount_total":299,"currency":"eur",
  "client_reference_id":"00000000-0000-0000-0000-00000000000a",
  "metadata":{"account_id":"00000000-0000-0000-0000-00000000000a","product_id":"nameplate.aurora",
   "cosmetic_order_id":"00000000-0000-4000-8000-000000000001"},
- "line_items":{"data":[{"price":{"id":"price_test"},"quantity":1,"amount_total":299,"currency":"eur"}]}}
+ "line_items":{"data":[{"price":{"id":"price_test","livemode":false},"quantity":1,"amount_total":299,"currency":"eur"}]}}
 `
 
 func TestCosmeticCheckoutUsesTheSnapshotAndSameStripeKeyForEveryRetry(t *testing.T) {
@@ -73,7 +73,7 @@ func paidSession(t *testing.T) string {
 	session["payment_status"] = "paid"
 	session["invoice"] = "in_test"
 	session["payment_intent"] = map[string]any{
-		"id": "pi_test", "amount": 299, "amount_received": 299,
+		"id": "pi_test", "livemode": false, "amount": 299, "amount_received": 299,
 		"currency": "eur", "status": "succeeded", "created": 1796083100,
 	}
 	data, err := json.Marshal(session)
@@ -123,7 +123,7 @@ func TestCosmeticFulfillmentRequiresOneMatchingPaidStripeLineAndSucceededIntent(
 		{account, submission},
 		{"nameplate.aurora", "frame.orbit"},
 		{`"enabled":true`, `"enabled":false`},
-		{`"status":"complete"`, `"status":"complete","livemode":true`},
+		{`"livemode":false`, `"livemode":true`},
 		{`"payment_status":"paid"`, `"payment_status":"no_payment_required"`},
 		{`"data":[`, `"has_more":true,"data":[`},
 		{"payment_intent", "missing"},
@@ -224,7 +224,7 @@ func TestCosmeticExpiryNeedsTheSameUnpaidIntentWithNoPaymentInFlight(t *testing.
 		{"payment_intent", "missing"},
 		{`"amount":299`, `"amount":1`},
 		{`"amount_received":0`, `"amount_received":299`},
-		{`"id":"pi_test"`, `"id":"pi_test","livemode":true`},
+		{`"id":"pi_test","livemode":false`, `"id":"pi_test","livemode":true`},
 		{"canceled", "succeeded"},
 		{"canceled", "requires_capture"},
 		{"canceled", "requires_action"},
@@ -246,12 +246,60 @@ func TestCosmeticEventsNeedASignatureAndDoNotCreateFlagPayments(t *testing.T) {
 		stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded, stripe.EventTypeCheckoutSessionAsyncPaymentFailed,
 	} {
 		payload, signature := stripe_gateway.Signed("evt_test", kind, map[string]any{
-			"id": o.Session, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)},
+			"id": o.Session, "livemode": false, "metadata": map[string]string{"cosmetic_order_id": string(o.ID)},
 		}, time.Now())
 		n := read(t, payload, signature)
 		assert.Equal(t, notices.Cosmetic, n.Kind)
 		assert.Equal(t, cosmetics.Notice{Order: o.ID, Session: o.Session}, n.Cosmetic)
 		_, err := stripe_gateway.NewReader(stripe_gateway.TestSecret).Read(payload, "bad")
 		require.ErrorIs(t, err, notices.ErrNotStripes)
+	}
+}
+
+func TestCosmeticCheckoutRequiresTheSameExplicitModeThroughout(t *testing.T) {
+	const testMode, liveMode = `"livemode":false`, `"livemode":true`
+	live := func(body string) string { return strings.ReplaceAll(body, testMode, liveMode) }
+	o := cosmeticOrder(t)
+	o.LiveMode = true
+	g, _ := gateway(t, live(openSession))
+	_, err := g.OpenCosmetic(t.Context(), o)
+	require.ErrorIs(t, err, cosmetics.ErrMismatch, "test gateway and live order")
+	_, err = g.WithCosmeticMode(true).OpenCosmetic(t.Context(), o)
+	require.NoError(t, err)
+	g, _ = gateway(t, openSession)
+	_, err = g.WithCosmeticMode(true).OpenCosmetic(t.Context(), o)
+	require.ErrorIs(t, err, cosmetics.ErrMismatch, "test session and live order")
+
+	paid, invoice := live(paidSession(t)), live(cosmeticPayment)
+	g, _, _ = cosmeticGateway(t, paid, invoice)
+	result, err := g.WithCosmeticMode(true).CosmeticResult(t.Context(), o)
+	require.NoError(t, err)
+	require.Equal(t, cosmetics.Paid, result.State)
+	assert.Equal(t, stripe.Bool(true), result.LiveMode)
+	for _, tc := range []struct {
+		name, session, receipt string
+	}{
+		{"missing session mode", strings.Replace(paid, liveMode+`,"managed_payments"`, `"managed_payments"`, 1), invoice},
+		{"test session", strings.Replace(paid, liveMode+`,"managed_payments"`, testMode+`,"managed_payments"`, 1), invoice},
+		{"test price", strings.Replace(paid, `"price_test",`+liveMode, `"price_test",`+testMode, 1), invoice},
+		{"test intent", strings.Replace(paid, `"pi_test",`+liveMode, `"pi_test",`+testMode, 1), invoice},
+		{"test receipt", paid, cosmeticPayment},
+		{"test receipt with outstanding session", openSession, cosmeticPayment},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g, _, _ := cosmeticGateway(t, tc.session, tc.receipt)
+			_, err := g.WithCosmeticMode(true).CosmeticResult(t.Context(), o)
+			require.ErrorIs(t, err, cosmetics.ErrMismatch)
+		})
+	}
+	o.LiveMode = false
+	for _, body := range []string{
+		strings.Replace(openSession, testMode+`,`, "", 1),
+		strings.Replace(openSession, `"price_test",`+testMode, `"price_test"`, 1),
+		strings.Replace(paidSession(t), `"pi_test",`+testMode, `"pi_test"`, 1),
+	} {
+		g, _, _ := cosmeticGateway(t, body, cosmeticPayment)
+		_, err := g.CosmeticResult(t.Context(), o)
+		require.ErrorIs(t, err, cosmetics.ErrMismatch, "missing evidence is never sandbox evidence")
 	}
 }

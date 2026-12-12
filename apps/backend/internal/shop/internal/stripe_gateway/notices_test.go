@@ -292,3 +292,20 @@ func TestANoticeOfAnotherAPIVersionIsNotRead(t *testing.T) {
 	require.ErrorIs(t, err, notices.ErrInvalidNote)
 	require.NotErrorIs(t, err, notices.ErrNotStripes)
 }
+
+func TestConfiguredStripeModeRejectsOppositeFlagPayments(t *testing.T) {
+	session := stripe_gateway.Session("cs_1", "pi_1", stripe_gateway.Metadata(account, submission, "week"))
+	reader := stripe_gateway.NewReader(stripe_gateway.TestSecret)
+	payload, sig := stripe_gateway.Signed("evt_wrong", stripe.EventTypeCheckoutSessionCompleted, session, time.Now())
+	_, err := reader.WithMode(true).Read(payload, sig)
+	require.ErrorIs(t, err, notices.ErrInvalidNote)
+	notice, err := reader.WithMode(false).Read(payload, sig)
+	require.NoError(t, err)
+	require.Equal(t, notices.Paid, notice.Kind)
+	require.Equal(t, stripe.Bool(false), notice.Payment.LiveMode)
+
+	session["livemode"] = true
+	payload, sig = stripe_gateway.Signed("evt_conflict", stripe.EventTypeCheckoutSessionCompleted, session, time.Now())
+	_, err = reader.WithMode(false).Read(payload, sig)
+	require.ErrorIs(t, err, notices.ErrInvalidNote)
+}

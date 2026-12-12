@@ -4,24 +4,36 @@ The [shop](shop.md) owns the sale, collection and appearance together. Cosmetics
 tiles, abilities or other gameplay benefits. They add no dependency between modules. An account keeps its items
 through a season change, a map reset, a price change and the removal of an offer.
 
-## Sales are off
+## Enabling and pausing sales
 
-All shipped configurations omit the catalog. Only a private test configuration can enable sales. It requires
-`shop.cosmetics.enabled`, nonempty `shop.cosmetics.offers` and the existing shop's complete Stripe test setup,
-including webhook signing. The backend rejects enabling with a live key and rejects live Checkout Sessions.
-Live activation would require explicit approval, a code change and separately reviewed offers and Stripe prices.
+Cosmetic sales default to off. To sell, set `shop.cosmetics.enabled` to true, supply the reviewed
+`shop.cosmetics.offers` and configure the shop's existing Stripe key, webhook secret and return URL.
+The server chooses the environment with `shop.cosmetics.liveMode`.
+
+- **Sandbox** is the default. Use a test key and a separate database. The example and local configs keep sales off.
+- **Live** requires `liveMode: true`, a live Stripe key and live one-time prices. The production config test
+  checks the six approved products and their EUR amounts. The client must echo the offer's `live_mode`,
+  `amount` and `currency` when creating a live checkout. An older client or a changed price fails before
+  reservation. The server still chooses every order term from the catalog.
+- **Pause** by setting only `enabled: false`. Keep the current mode, key and webhook secret. Removing the
+  offers is safe. Recovery, refunds, existing orders and the collection stay available.
+
+The `20261212194503_cosmetic_checkout_mode` migration records `checkout_live` at reservation, even
+before a session ID exists. Earlier orders were sandbox only. The separate `livemode` column remains
+evidence from the paid invoice. The server refuses to start if a database contains orders from another
+mode or contrary receipt evidence. Restore its original mode and corresponding Stripe configuration.
+Use a fresh database for the other environment. The down migration refuses to discard a live order's mode.
+Keep the migration and a compatible server when rolling back a catalog change.
 
 Each offer has a stable `productID`, one Stripe `priceID`, tax-inclusive `amount` in minor units, lowercase
 `currency` and nonempty `items`. Each item names its stable `itemID` and `slot` (`nameplate`, `frame`,
 `emote_pack` or `badge`). Bundles can share items with other offers. Never reuse an item ID for another design
 or change its slot. Country and season identify the theme. Optional `startsAt` and `endsAt` bound the time to
 start checkout, including the start and excluding the end, by the server's clock. An existing payment can
-finish after the sale ends. The illustrative catalog and prices live only in tests.
+finish after the sale ends.
 
-The sales switch hides the catalog and refuses checkout. Keeping the Stripe test setup in place lets the
-webhook and recovery finish existing orders while sales are off. Collection, order and appearance RPCs
-are always mounted. Only a signed-in buyer can read their collection and order, or change a slot. The public
-batch returns only worn items for at most 100 accounts.
+Collection, order and appearance RPCs are always mounted. Only a signed-in buyer can read their
+collection and order, or change a slot. The public batch returns only worn items for at most 100 accounts.
 
 ## What makes a purchase unique
 
@@ -58,11 +70,14 @@ and currency saved on the order.
 
 The existing signed webhook needs `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
 `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` and
-`charge.dispute.closed`. Use the shop's existing API version. The test key needs permission to create and
+`charge.dispute.closed`. Use the shop's existing API version. The Stripe key needs permission to create and
 retrieve Checkout Sessions with expanded line items and PaymentIntent, and to list Invoice Payments by
 PaymentIntent. A cosmetic session is marked with `cosmetic_order_id` and carries no flag plan.
 
-A notification triggers a fresh Stripe read. One line at quantity one must match the order's price ID, currency
+The signed event and its object must both state the configured mode for cosmetic sessions, full refunds
+and lost disputes. Reversal hashes are isolated by mode. A notification triggers a fresh Stripe read.
+The session, expanded price, any PaymentIntent and the InvoicePayment must each confirm that same mode.
+One line at quantity one must match the order's price ID, currency
 and total, and the session must match the order and buyer. Granting requires a complete paid session and a
 succeeded PaymentIntent for the same amount received. A completed unpaid checkout stays reserved while the
 payment processes, even if an expiry or failure notice arrives. An unpaid expired session without an intent
@@ -74,7 +89,7 @@ database transaction during a Stripe call.
 
 **The charge month follows payment success in UTC.** Managed Payments issues an invoice for a one-off.
 The shop reads `status_transitions.paid_at` on the [Invoice Payment](https://docs.stripe.com/api/invoice-payment/object).
-Exactly one paid test payment must match the PaymentIntent, currency, full amount and the session's invoice
+Exactly one paid invoice payment must match the PaymentIntent, currency, full amount and the session's invoice
 ID when supplied. Recovery retries until Stripe supplies this evidence. Intent creation, webhook delivery,
 reversal and recovery can all happen in different months and never determine the charge date. A late
 confirmation can change a past month's gross and the repeat-buyer count in a later month. Payouts and net

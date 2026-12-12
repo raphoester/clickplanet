@@ -21,11 +21,22 @@ func lockIntent(ctx context.Context, db cppg.Querier, intent payments.IntentID) 
 	return nil
 }
 
+// Preserve earlier sandbox hashes. Live refunds must never match those hashes.
+func (s Store) reversalKey(intent payments.IntentID) string {
+	if s.live {
+		return "live:" + intent.String()
+	}
+	return intent.String()
+}
+
 func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Result) error {
+	if s.live != o.LiveMode {
+		return cosmetics.ErrMismatch
+	}
 	// A reversal proves neither the original amount nor the time money changed hands.
 	var paid sql.NullTime
 	if result.State == cosmetics.Paid {
-		if result.Intent == "" || result.PaidAt.IsZero() {
+		if result.Intent == "" || result.PaidAt.IsZero() || result.LiveMode == nil || *result.LiveMode != s.live {
 			return cosmetics.ErrMismatch
 		}
 		paid = sql.NullTime{Time: result.PaidAt, Valid: true}
@@ -39,7 +50,7 @@ func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Re
 				return err
 			}
 			err := db.QueryRowContext(ctx, `SELECT reversed_at FROM cosmetic_reversals WHERE intent_hash=sha256($1::bytea)`,
-				result.Intent).Scan(&reversed)
+				s.reversalKey(result.Intent)).Scan(&reversed)
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return fmt.Errorf("check early cosmetic reversal: %w", err)
 			}
@@ -50,8 +61,8 @@ func (s Store) Apply(ctx context.Context, o cosmetics.Order, result cosmetics.Re
 		err := db.QueryRowContext(ctx, `UPDATE cosmetic_orders SET
    state=CASE WHEN state='reversed' THEN state ELSE $3 END, intent=NULLIF($4,''),
    paid_at=$5, reversed_at=COALESCE(reversed_at,$6), livemode=CASE WHEN $5::timestamptz IS NOT NULL THEN $7::boolean END
-   WHERE id=$1 AND COALESCE(session_id,'')=$2 AND `+needsConfirmation+`
-   AND (intent IS NULL OR intent=$4) RETURNING state`, o.ID, o.Session, state, result.Intent, paid, reversed, result.LiveMode).Scan(&state)
+   WHERE id=$1 AND checkout_live=$8 AND COALESCE(session_id,'')=$2 AND `+needsConfirmation+`
+   AND (intent IS NULL OR intent=$4) RETURNING state`, o.ID, o.Session, state, result.Intent, paid, reversed, result.LiveMode, s.live).Scan(&state)
 		if errors.Is(err, sql.ErrNoRows) {
 			var terminal bool
 			if err := db.QueryRowContext(ctx, `SELECT NOT `+needsConfirmation+` FROM cosmetic_orders WHERE id=$1`,
@@ -80,14 +91,14 @@ func (s Store) Reverse(ctx context.Context, intent payments.IntentID, at time.Ti
 			return err
 		}
 		if _, err := db.ExecContext(ctx, `INSERT INTO cosmetic_reversals(intent_hash,reversed_at)
-   VALUES (sha256($1::bytea),$2) ON CONFLICT DO NOTHING`, intent, at); err != nil {
+   VALUES (sha256($1::bytea),$2) ON CONFLICT DO NOTHING`, s.reversalKey(intent), at); err != nil {
 			return fmt.Errorf("keep cosmetic reversal: %w", err)
 		}
 		var id cosmetics.OrderID
 		// Expiry or failure can win the intent lock just before this notice. Keep the
 		// matching order recoverable even when its items have already been released.
 		err := db.QueryRowContext(ctx, `UPDATE cosmetic_orders SET state='reversed',reversed_at=$2
-   WHERE intent=$1 AND state<>'reversed' RETURNING id`, intent, at).Scan(&id)
+   WHERE intent=$1 AND checkout_live=$3 AND state<>'reversed' RETURNING id`, intent, at, s.live).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}

@@ -14,6 +14,9 @@ type WithCosmetics struct {
 }
 
 func (u WithCosmetics) Execute(ctx context.Context, n notices.Notice) error {
+	if (n.Kind == notices.Cosmetic || n.Kind == notices.TakenBack) && !u.Sales.AcceptsMode(n.LiveMode) {
+		return fmt.Errorf("%w: wrong Stripe mode", notices.ErrInvalidNote)
+	}
 	if n.Kind == notices.Cosmetic {
 		if err := u.Sales.Confirm(ctx, n.Cosmetic); err != nil {
 			return fmt.Errorf("confirm cosmetic order %s: %w", n.Cosmetic.Order, err)

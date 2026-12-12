@@ -225,9 +225,10 @@ func TestCheckoutOutcomesAreIndependentOfChargeDateAndBrowserReports(t *testing.
 	assert.Equal(t, uint32(4), read("flag.month").GetCreated(), "historical pages have no plan")
 	assert.Zero(t, read("flag.week").GetCreated())
 
-	collection := postgres_cosmetics.New(db)
+	collection := postgres_cosmetics.New(db).InMode(true)
 	o, err := collection.Reserve(ctx, cosmetics.Order{
-		ID: cosmetics.OrderID(uuid.NewString()), Buyer: buyer, AgreedAt: at,
+		LiveMode: true,
+		ID:       cosmetics.OrderID(uuid.NewString()), Buyer: buyer, AgreedAt: at,
 		Offer: cosmetics.Offer{
 			ProductID: "nameplate.aurora", PriceID: "price_plate", Amount: 299, Currency: "eur",
 			Items: []cosmetics.Item{{ItemID: "aurora", Slot: cosmetics.Nameplate}},

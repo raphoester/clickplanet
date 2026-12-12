@@ -69,7 +69,10 @@ var (
 	ErrUnavailable = errors.New("cosmetic is not on sale")
 )
 
-type Catalog struct{ offers []Offer }
+type Catalog struct {
+	LiveMode bool
+	offers   []Offer
+}
 
 func NewCatalog(offers []Offer) (Catalog, error) {
 	if len(offers) == 0 {

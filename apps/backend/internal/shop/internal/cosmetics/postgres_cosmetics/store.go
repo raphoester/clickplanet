@@ -17,14 +17,37 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 )
 
-type Store struct{ db cppg.Conn }
+type Store struct {
+	db   cppg.Conn
+	live bool
+}
 
 func New(db cppg.Conn) Store { return Store{db: db} }
+
+func (s Store) InMode(live bool) Store {
+	s.live = live
+	return s
+}
+
+// The collection, equipped slots and item reservations belong to one Stripe environment.
+// Check before mounting read endpoints, including when new sales are paused.
+func (s Store) CheckMode(ctx context.Context) error {
+	var mismatch bool
+	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (
+  SELECT FROM cosmetic_orders WHERE checkout_live <> $1 OR livemode <> checkout_live
+  OR (checkout_live AND paid_at IS NOT NULL AND livemode IS NOT TRUE))`, s.live).Scan(&mismatch); err != nil {
+		return fmt.Errorf("check cosmetic checkout mode: %w", err)
+	}
+	if mismatch {
+		return errors.New("cosmetic orders do not match liveMode: restore the original mode and Stripe keys or use an isolated database")
+	}
+	return nil
+}
 
 var _ cosmetics.Store = Store{}
 
 const orderColumns = `SELECT id, account_id, product_id, items, price_id, amount, currency, country, season,
- starts_at, ends_at, agreed_at, source, state, COALESCE(session_id, ''), COALESCE(intent, ''), paid_at FROM cosmetic_orders `
+ starts_at, ends_at, agreed_at, source, state, COALESCE(session_id, ''), COALESCE(intent, ''), paid_at, checkout_live FROM cosmetic_orders `
 
 func scanned(row *sql.Row) (cosmetics.Order, error) {
 	var o cosmetics.Order
@@ -33,7 +56,7 @@ func scanned(row *sql.Row) (cosmetics.Order, error) {
 	var starts, ends, paid sql.NullTime
 	p := &o.Offer
 	err := row.Scan(&o.ID, &buyer, &p.ProductID, &items, &p.PriceID, &p.Amount, &p.Currency, &p.Country, &p.Season,
-		&starts, &ends, &o.AgreedAt, &o.Source, &o.State, &o.Session, &o.Intent, &paid)
+		&starts, &ends, &o.AgreedAt, &o.Source, &o.State, &o.Session, &o.Intent, &paid, &o.LiveMode)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, cosmetics.ErrUnknown
 	}
@@ -50,7 +73,7 @@ func scanned(row *sql.Row) (cosmetics.Order, error) {
 }
 
 func (s Store) Order(ctx context.Context, id cosmetics.OrderID) (cosmetics.Order, error) {
-	return scanned(s.db.On(ctx).QueryRowContext(ctx, orderColumns+`WHERE id=$1`, id))
+	return scanned(s.db.On(ctx).QueryRowContext(ctx, orderColumns+`WHERE id=$1 AND checkout_live=$2`, id, s.live))
 }
 
 func (s Store) withBuyer(ctx context.Context, buyer orders.AccountID, do func(context.Context, cppg.Querier) error) error {
@@ -64,13 +87,16 @@ func (s Store) withBuyer(ctx context.Context, buyer orders.AccountID, do func(co
 }
 
 func (s Store) Reserve(ctx context.Context, proposed cosmetics.Order) (cosmetics.Order, error) {
+	if proposed.LiveMode != s.live {
+		return cosmetics.Order{}, cosmetics.ErrMismatch
+	}
 	var reserved cosmetics.Order
 	err := s.withBuyer(ctx, proposed.Buyer, func(ctx context.Context, db cppg.Querier) error {
 		buyer, p := proposed.Buyer.String(), proposed.Offer
 		open, err := scanned(db.QueryRowContext(ctx, orderColumns+`WHERE account_id=$1 AND product_id=$2
    AND state IN ('pending','processing')`, buyer, p.ProductID))
 		if err == nil {
-			if !open.Offer.SameTerms(p) {
+			if open.LiveMode != s.live || !open.Offer.SameTerms(p) {
 				return cosmetics.ErrReserved
 			}
 			reserved = open
@@ -102,11 +128,11 @@ func (s Store) Reserve(ctx context.Context, proposed cosmetics.Order) (cosmetics
 			return fmt.Errorf("encode cosmetic items: %w", err)
 		}
 		_, err = db.ExecContext(ctx, `INSERT INTO cosmetic_orders
-   (id,account_id,product_id,items,price_id,amount,currency,country,season,starts_at,ends_at,agreed_at,source,state,check_at)
-   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'pending',$14)`,
+   (id,account_id,product_id,items,price_id,amount,currency,country,season,starts_at,ends_at,agreed_at,source,state,check_at,checkout_live)
+   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'pending',$14,$15)`,
 			proposed.ID, buyer, p.ProductID, string(items), p.PriceID, p.Amount, p.Currency, p.Country, p.Season,
 			sql.NullTime{Time: p.StartsAt, Valid: !p.StartsAt.IsZero()}, sql.NullTime{Time: p.EndsAt, Valid: !p.EndsAt.IsZero()},
-			proposed.AgreedAt, proposed.Source, proposed.ExpiresAt())
+			proposed.AgreedAt, proposed.Source, proposed.ExpiresAt(), s.live)
 		if err != nil {
 			return fmt.Errorf("reserve cosmetic order: %w", err)
 		}
@@ -125,7 +151,7 @@ func (s Store) Bind(ctx context.Context, id cosmetics.OrderID, session checkouts
 	var bound string
 	err := s.db.On(ctx).QueryRowContext(ctx, `UPDATE cosmetic_orders SET session_id=$2,
   opened_at=COALESCE(opened_at,$3),check_at=$4 WHERE id=$1 AND state='pending'
-  AND (session_id IS NULL OR session_id=$2) RETURNING session_id`, id, session, at, at.Add(2*time.Minute)).Scan(&bound)
+  AND checkout_live=$5 AND (session_id IS NULL OR session_id=$2) RETURNING session_id`, id, session, at, at.Add(2*time.Minute), s.live).Scan(&bound)
 	if errors.Is(err, sql.ErrNoRows) {
 		return cosmetics.ErrMismatch
 	}
@@ -162,8 +188,8 @@ const needsConfirmation = `(state IN ('pending','processing') OR (state='reverse
 
 func (s Store) Due(ctx context.Context, at time.Time) ([]cosmetics.OrderID, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `UPDATE cosmetic_orders SET check_at=$2
-  WHERE id IN (SELECT id FROM cosmetic_orders WHERE `+needsConfirmation+` AND check_at<=$1
-  ORDER BY check_at LIMIT 32 FOR UPDATE SKIP LOCKED) RETURNING id`, at, at.Add(10*time.Minute))
+  WHERE id IN (SELECT id FROM cosmetic_orders WHERE `+needsConfirmation+` AND check_at<=$1 AND checkout_live=$3
+  ORDER BY check_at LIMIT 32 FOR UPDATE SKIP LOCKED) RETURNING id`, at, at.Add(10*time.Minute), s.live)
 	if err != nil {
 		return nil, fmt.Errorf("claim cosmetic orders for recovery: %w", err)
 	}

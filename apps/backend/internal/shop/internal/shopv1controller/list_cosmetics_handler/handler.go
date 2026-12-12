@@ -23,7 +23,7 @@ func (h ListCosmeticsHandler) ListCosmetics(
 ) (*connect.Response[shopv1.ListCosmeticsResponse], error) {
 	answer := &shopv1.ListCosmeticsResponse{}
 	for _, o := range h.Catalog.Offers(h.Clock.Now()) {
-		offer, err := cosmeticmessage.Offer(o)
+		offer, err := cosmeticmessage.Offer(o, h.Catalog.LiveMode)
 		if err != nil {
 			return nil, fmt.Errorf("list cosmetic offer: %w", err)
 		}

@@ -84,12 +84,12 @@ func Subscription(id, status string, cancelAtPeriodEnd bool, periodEnd time.Time
 // Charge is a charge of an intent, refunded in full or in part.
 func Charge(intent string, refunded bool) map[string]any {
 	return map[string]any{
-		"id": "ch_1", "object": "charge", "payment_intent": intent, "refunded": refunded, "amount": 400,
+		"id": "ch_1", "livemode": false, "object": "charge", "payment_intent": intent, "refunded": refunded, "amount": 400,
 		"amount_refunded": 400,
 	}
 }
 
 // Dispute is a dispute of an intent, closed with a status.
 func Dispute(intent, status string) map[string]any {
-	return map[string]any{"id": "dp_1", "object": "dispute", "payment_intent": intent, "charge": "ch_1", "status": status}
+	return map[string]any{"id": "dp_1", "livemode": false, "object": "dispute", "payment_intent": intent, "charge": "ch_1", "status": status}
 }

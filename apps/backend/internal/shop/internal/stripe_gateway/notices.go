@@ -27,6 +27,14 @@ func NewReader(secret string) Reader {
 
 type Reader struct {
 	secret string
+	live   *bool
+}
+
+// WithMode rejects a webhook signed for the wrong environment even if the
+// operator configured a working signing secret from that other environment.
+func (r Reader) WithMode(live bool) Reader {
+	r.live = &live
+	return r
 }
 
 var _ notices.Reader = Reader{}
@@ -46,9 +54,24 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 	if err != nil {
 		return notices.Notice{}, err //nolint:wrapcheck // the parse names it.
 	}
+	var envelope struct {
+		stripeMode
+		Data struct {
+			Object stripeMode `json:"object"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(payload, &envelope); err != nil {
+		return notices.Notice{}, fmt.Errorf("%w: payment mode: %w", notices.ErrInvalidNote, err)
+	}
+	mode, object := envelope.LiveMode, envelope.Data.Object.LiveMode
+	if r.live != nil && ((mode != nil && *mode != *r.live) || (object != nil && *object != *r.live)) {
+		return notices.Notice{}, fmt.Errorf("%w: Stripe event is from another environment", notices.ErrInvalidNote)
+	}
 	notice := notices.Notice{Event: id, At: time.Unix(event.Created, 0).UTC()}
-	if matched, err := cosmeticNotice(&notice, event); matched || err != nil {
+	if matched, err := cosmeticNotice(&notice, event); err != nil {
 		return notice, err
+	} else if matched {
+		return signedMode(notice, mode, envelope.Data.Object)
 	}
 	read, ok := readOf(event.Type)
 	if !ok {
@@ -60,18 +83,25 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 		}
 		return notices.Notice{}, fmt.Errorf("%w: %s %s: %w", notices.ErrInvalidNote, event.Type, event.ID, err)
 	}
+	if notice.Kind == notices.TakenBack {
+		return signedMode(notice, mode, envelope.Data.Object)
+	}
 	if notice.Kind == notices.Paid {
 		// The SDK's bool also reads missing fields as false. Only classify an explicit
 		// mode from the signed event, never an id prefix or a current configuration.
-		var envelope struct {
-			LiveMode *bool `json:"livemode"`
-		}
-		if err := json.Unmarshal(payload, &envelope); err != nil {
-			return notices.Notice{}, fmt.Errorf("%w: payment mode: %w", notices.ErrInvalidNote, err)
-		}
 		notice.Payment.LiveMode = envelope.LiveMode
 	}
 	return notice, nil
+}
+
+// A reversal can arrive before any order names its intent. Check both signed
+// modes before anything can create an early reversal or settle an order.
+func signedMode(n notices.Notice, live *bool, object stripeMode) (notices.Notice, error) {
+	if live == nil || !object.matches(*live) {
+		return notices.Notice{}, fmt.Errorf("%w: missing or conflicting Stripe modes", notices.ErrInvalidNote)
+	}
+	n.LiveMode = live
+	return n, nil
 }
 
 func ignored(notice notices.Notice, why string) notices.Notice {

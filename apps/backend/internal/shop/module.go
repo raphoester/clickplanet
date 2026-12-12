@@ -120,7 +120,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		}
 		stripeAPI = stripe_gateway.New(stripe.NewClient(config.Stripe.SecretKey, stripe.WithBackends(
 			stripe.NewBackendsWithConfig(&stripe.BackendConfig{HTTPClient: &http.Client{Timeout: stripeTimeout}}),
-		)), returnURL)
+		)), returnURL).WithCosmeticMode(config.Cosmetics.LiveMode)
 	}
 
 	internal, baseURL, err := props.Internal.Dial()
@@ -136,6 +136,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := db.Migrate(ctx, migrations.FS); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("failed to migrate the %s schema: %w", config.Database.Schema, err)
+	}
+	collection := postgres_cosmetics.New(db).InMode(config.Cosmetics.LiveMode)
+	if err := collection.CheckMode(ctx); err != nil {
+		_ = db.Close()
+		return fmt.Errorf("shop.cosmetics: %w", err)
 	}
 	streams := cpredis.New(config.Redis, props.Metrics)
 	if err := streams.ConnectCtx(ctx); err != nil {
@@ -176,12 +181,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe to shop.v1.PaymentRefused: %w", err)
 	}
-	sales := cosmetics.New(clock, decorationCatalog, postgres_cosmetics.New(db), stripeAPI)
+	sales := cosmetics.New(clock, decorationCatalog, collection, stripeAPI)
 	reports := postgres_journey_store.New(db, clock, props.Logger)
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
 	runners := []cpbootstrap.Runner{reports, cpredis.CloseAfter(streams, props.Logger, rejected, granted,
 		takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger))}
-	if config.Stripe.acceptsCosmetics() {
+	if config.acceptsCosmetics() {
 		runners = append(runners, cosmetics.Recovery{Sales: sales, Logger: props.Logger})
 	}
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
@@ -247,12 +252,16 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			inbox,
 		)
 		var receiver log_receive_notice.Executor = planNotices
-		if config.Stripe.acceptsCosmetics() {
+		if config.acceptsCosmetics() {
 			receiver = receive_notice_usecase.WithCosmetics{Sales: sales, Plans: planNotices}
 		}
 		receive := log_receive_notice.New(receiver, props.Logger)
+		reader := stripe_gateway.NewReader(config.Stripe.WebhookSecret)
+		if live, known := config.Stripe.keyMode(); known {
+			reader = reader.WithMode(live)
+		}
 		if err := props.AdminHTTP.Handle("POST "+receive_notice_handler.Path, receive_notice_handler.New(
-			stripe_gateway.NewReader(config.Stripe.WebhookSecret), receive, maxNoticeBytes,
+			reader, receive, maxNoticeBytes,
 		)); err != nil {
 			return fmt.Errorf("failed to mount Stripe's webhook endpoint: %w", err)
 		}
@@ -313,6 +322,18 @@ type PriceConfig struct {
 // Sells is true while the shop is on: a flag is then paid for before its review.
 func (c Config) Sells() bool {
 	return c.Stripe.on()
+}
+
+func (c StripeConfig) keyMode() (live, known bool) {
+	for _, prefix := range []string{"sk_", "rk_"} {
+		if strings.HasPrefix(c.SecretKey, prefix+"live_") && len(c.SecretKey) > len(prefix+"live_") {
+			return true, true
+		}
+		if strings.HasPrefix(c.SecretKey, prefix+"test_") && len(c.SecretKey) > len(prefix+"test_") {
+			return false, true
+		}
+	}
+	return false, false
 }
 
 func (c StripeConfig) on() bool {

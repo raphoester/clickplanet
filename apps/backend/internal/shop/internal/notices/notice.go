@@ -56,6 +56,8 @@ type Notice struct {
 	Event    EventID
 	Kind     Kind
 	Cosmetic cosmetics.Notice
+	// Signed event and object mode for cosmetic sessions, full refunds and lost disputes.
+	LiveMode *bool
 	// Paid. An invoice's intent is read from Stripe: its event does not name it.
 	Payment payments.Charged
 	Invoice bool
