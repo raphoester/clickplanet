@@ -422,5 +422,10 @@
   "collection.reversed": "A completed payment has been refunded or reversed.",
   "collection.nowWearing": "The selected cosmetic {item} is currently equipped.",
   "collection.equip": "Button to start wearing a cosmetic that the player already owns.",
-  "collection.unequip": "Button to take off this cosmetic while keeping it in the collection."
+  "collection.unequip": "Button to take off this cosmetic while keeping it in the collection.",
+  "shop.move.limit": "Compact label for the free tile transfer. One free move per season, for all players. Keep it very short. Use 1× or a natural equivalent.",
+  "shop.move.pauseRule": "In optional help only. The move is temporarily unavailable during battles and for the final hour of each scoring day. This is a recurring daily pause.",
+  "moveOffer.used": "Compact status. The player has already used the one free tile transfer for this season. Use a neutral phrase.",
+  "moveOffer.paused": "Compact status. Tile transfers are temporarily paused.",
+  "moveOffer.empty": "Compact status. The player has no tiles to transfer."
 }

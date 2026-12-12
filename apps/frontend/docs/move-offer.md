@@ -6,6 +6,10 @@ If every held tile already belongs to one flag, that destination disappears in m
 and confirmation name a count. Both `tiles` and `offer.tiles` count holdings, which can include land already under the
 chosen flag. With mixed holdings the question refers only to tiles under other flags.
 
+The picker and [shop](storefront.md) show the seasonal limit. The daily cutoff governs eligibility, but showing
+it as an expiry date would make a recurring pause look final. The separate flag change cooldown still shows
+the player's next switch time.
+
 An acquisition can prompt use of the same seasonal allowance. It grants no move. Move leads to the same
 confirmation, explaining shields, the seasonal limit and the one-hour wait. Keep, Escape or closing
 dismisses the acquisition through `KeepTiles`. Back cancels a manual selection locally. Ordinary play remains

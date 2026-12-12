@@ -33,6 +33,9 @@
     padding: var(--space-2);
     cursor: pointer;
     font-size: var(--text-m);
+    font-weight: 600;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
 }
 
 .country-picker-move input {
@@ -45,5 +48,6 @@
 .country-picker-move small {
     display: block;
     font-size: var(--text-s);
-    color: var(--text-soft);
+    font-weight: 500;
+    color: var(--gold);
 }

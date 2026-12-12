@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useId, useMemo, useState} from "react";
 import {Country} from "../domain/countries.ts";
 import {Allegiance, Lock, lockOf} from "../domain/allegiance.ts";
 import {describeEnd} from "./endTime.ts";
@@ -41,6 +41,8 @@ export default function CountryPicker(props: CountryPickerProps) {
     const choose = useMoveOffer(store => store.choose)
     const [moving, setMoving] = useState(false)
     const canMove = status?.state === "available" && !locked
+    const moveLabel = useId()
+    const moveLimit = useId()
 
     useEffect(() => { void refresh() }, [refresh, props.allegiance?.countryId, props.allegiance?.changeableAt])
     useEffect(() => { if (!canMove) setMoving(false) }, [canMove])
@@ -79,9 +81,11 @@ export default function CountryPicker(props: CountryPickerProps) {
     return <>
         <p className="country-picker-rule" role="status">{ruleLineOf(locked, now)}</p>
         {canMove && <label className="country-picker-move panel-box">
-            <input type="checkbox" checked={moving} onChange={event => setMoving(event.target.checked)}/>
-            <span>{status.allHeldFor ? t("moveOffer.choose", {tiles: status.tiles}) : t("moveOffer.chooseMixed")}
-                {status.closesAt && <small>{t("moveOffer.until", {time: describeEnd(status.closesAt, now)})}</small>}
+            <input type="checkbox" checked={moving} onChange={event => setMoving(event.target.checked)}
+                   aria-labelledby={moveLabel} aria-describedby={moveLimit}/>
+            <span>
+                <span id={moveLabel}>{status.allHeldFor ? t("moveOffer.choose", {tiles: status.tiles}) : t("moveOffer.chooseMixed")}</span>
+                <small id={moveLimit}>{t("shop.move.limit")}</small>
             </span>
         </label>}
         {status?.state === "used" && <p className="country-picker-rule">{t("moveOffer.used")}</p>}

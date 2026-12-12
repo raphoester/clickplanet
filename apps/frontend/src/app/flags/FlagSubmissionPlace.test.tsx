@@ -298,7 +298,10 @@ describe("the paywall", () => {
     it("shows the current move allowance before payment and removes it when the offer ends", async () => {
         useMoveOffer.getState().receive({state: "used", seasonId: "active", tiles: 8})
         await paywall(submission())
-        expect(screen.getByText("You’ve used your territory move this season.")).toBeTruthy()
+        const summary = screen.getByText("Move used this season").closest("summary")!
+        expect(summary.closest("details")?.open).toBe(false)
+        fireEvent.click(summary)
+        expect(summary.closest("details")?.open).toBe(true)
         expect(screen.getByText(/Buying a flag never adds a move/)).toBeTruthy()
         act(() => read([submission({paid: true})]))
         expect(screen.queryByText(/Buying a flag never adds a move/)).toBeNull()

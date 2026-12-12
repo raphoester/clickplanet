@@ -1,17 +1,10 @@
-/* A free action on the map, visually separate from plans and the payment buttons. */
+/* Only the rules unfold here. The checkbox lives in the flag picker. */
 .shop-move {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin-block: var(--space-1);
-    padding: var(--space-3);
+    container-type: inline-size;
     background: var(--panel-sunk);
     border-radius: var(--radius-m);
     border: var(--outline-thin) solid var(--ink);
     text-align: start;
-    color: var(--text-soft);
-    font-size: var(--text-s);
-    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
@@ -19,36 +12,101 @@
     margin: var(--space-3) var(--space-4);
 }
 
-.shop-move-tiles {
+.shop-move summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-1) var(--space-2);
+    cursor: pointer;
+    border-radius: inherit;
+    color: var(--text);
+    font-size: var(--text-s);
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+
+.shop-move summary::-webkit-details-marker {
+    display: none;
+}
+
+.shop-move summary:focus-visible {
+    outline: var(--outline-thin) solid var(--cream);
+    outline-offset: calc(-1 * var(--outline-thin));
+}
+
+.shop-move-art {
+    display: flex;
     flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--gold);
+    font-size: var(--text-l);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.shop-move-art > svg:only-child {
     color: var(--secondary-light);
 }
 
-.shop-move strong {
-    color: var(--text);
-    font-size: var(--text-m);
+.shop-move-arrow {
+    color: var(--text-soft);
 }
 
-.shop-move--available .shop-move-tiles,
-.shop-move--available strong {
-    color: var(--gold);
+.shop-move-arrow:dir(rtl) {
+    transform: scaleX(-1);
+}
+
+.shop-move summary > svg {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+.shop-move[open] summary > svg,
+.shop-move summary:hover > svg {
+    color: var(--text);
+}
+
+.shop-move small {
+    display: block;
+    font-size: var(--text-s);
+    color: var(--text-soft);
+    font-weight: 400;
 }
 
 .shop-move p {
-    margin: var(--space-1) 0 0;
-}
-
-.shop-move-times {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-2);
-    font-weight: 600;
+    max-width: 60ch;
+    margin: 0 auto;
+    padding: 0 var(--space-3) var(--space-3);
+    font-size: var(--text-s);
 }
 
 @container (max-width: 465px) {
     .shop-panel .shop-move {
         margin: var(--space-2);
-        padding: var(--space-2);
-        gap: var(--space-2);
+    }
+}
+
+/* Preserve room for translated limits beside large counts in a phone's payment dialog. */
+@container (max-width: 320px) {
+    .shop-move summary {
+        padding-inline: var(--space-1);
+        gap: var(--space-1);
+        font-size: var(--text-xs);
+    }
+
+    .shop-move-art {
+        gap: 0;
+    }
+
+    .shop-move-art bdi {
+        margin-inline: var(--space-1);
+    }
+
+    .shop-move-arrow {
+        width: var(--space-4);
     }
 }
