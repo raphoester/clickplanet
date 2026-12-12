@@ -1,3 +1,6 @@
+import type {ChatMessage} from "../../backends/chat.ts"
+import type {Nameplate} from "../../backends/nameplates.ts"
+
 // These lines are the entire message on the wire and in moderation, quotes and older clients.
 // Keep them stable across languages and independent of the collection's display names.
 const labels = ["chat.emote.victory", "chat.emote.defeat", "chat.emote.truce", "chat.emote.betrayal"] as const
@@ -26,4 +29,9 @@ export const poland = pack("emotes.pl", [
 export type Pack = ReturnType<typeof pack>
 export type Emote = Pack["emotes"][number]
 
-export const emoteByText = new Map([...rivals.emotes, ...poland.emotes].map(emote => [emote.text, emote]))
+const emoteByText = new Map([...rivals.emotes, ...poland.emotes].map(emote => [emote.text, emote]))
+
+export function emoteOf(message: ChatMessage, author: Nameplate | null | undefined): Emote | undefined {
+    if (message.removed || message.gif || !message.authorAccountId || author?.guest !== false) return
+    return emoteByText.get(message.text)
+}

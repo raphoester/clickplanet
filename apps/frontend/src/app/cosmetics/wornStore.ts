@@ -6,6 +6,7 @@ import type {WornCosmetics} from "../../domain/cosmetics.ts"
 export const WORN_BATCH_MS = 16
 export const WORN_FRESH_MS = 5 * 60_000
 export const WORN_RETRY_MS = 60_000
+export const EMOTE_RECHECK_MS = 30_000
 const NONE: WornCosmetics = {}
 
 type Reader = Pick<Cosmetics, "getWornCosmetics">
@@ -13,6 +14,7 @@ type WornStore = {
     byAccount: ReadonlyMap<string, WornCosmetics>
     serve: (reader?: Reader) => void
     ask: (accountId: string) => void
+    hintEmote: (accountId: string, pack: string) => void
     learn: (accountId: string, worn: WornCosmetics) => void
     expire: (accountId: string) => void
 }
@@ -22,6 +24,7 @@ export const useWorn = create<WornStore>()((set, get) => {
     let timer: ReturnType<typeof setTimeout> | undefined
     const asked = new Set<string>()
     const due = new Map<string, number>()
+    const emoteDue = new Map<string, number>()
     // An own change or new backend removes this batch's claim to answer for the account.
     const reading = new Map<string, readonly string[]>()
 
@@ -53,6 +56,7 @@ export const useWorn = create<WornStore>()((set, get) => {
             reading.delete(id)
             due.set(id, until)
             if (found) next.set(id, found.get(id) ?? NONE)
+            else emoteDue.set(id, until)
         }
         keep(next)
     }
@@ -76,6 +80,7 @@ export const useWorn = create<WornStore>()((set, get) => {
             clearTimeout(timer)
             timer = undefined
             due.clear()
+            emoteDue.clear()
             reading.clear()
             if (!reader) asked.clear()
             set({byAccount: new Map()})
@@ -85,6 +90,15 @@ export const useWorn = create<WornStore>()((set, get) => {
             if (!id || reading.has(id) || (due.get(id) ?? 0) > Date.now()) return
             asked.add(id)
             schedule()
+        },
+        hintEmote: (id, pack) => {
+            // Anyone can type the line. Let the next reader check early, at most once per author across packs.
+            const cached = get().byAccount.get(id)
+            if (!cached || cached.emotes === pack || reading.has(id)) return
+            const now = Date.now()
+            if ((due.get(id) ?? 0) <= now || (emoteDue.get(id) ?? 0) > now) return
+            emoteDue.set(id, now + EMOTE_RECHECK_MS)
+            due.delete(id)
         },
         learn: (id, worn) => {
             if (!id) return

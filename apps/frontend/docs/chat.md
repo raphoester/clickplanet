@@ -80,6 +80,12 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
   batched store about that author's account. Until the matching pack is confirmed the balloon shows the words.
   Unequipping or switching packs restores the words even in history. Chat has no record of what was worn at send
   time, so equipping can also illustrate a matching line typed earlier.
+- **A live emote can prompt an early appearance check.** Another player may have equipped the pack since the
+  viewer cached a different pack or none. Chat shortens that entry's five-minute lifetime only for a live message.
+  The next reader uses the usual batch, so reopening history never triggers an extra check on its own. Anyone can
+  type the words, so both rooms and all packs share one early check per author every 30 seconds. A failed read
+  keeps the last confirmed appearance and the usual one-minute wait. A matching line gives no signal of a refund
+  or removal. Those changes show on the next ordinary refresh.
 - **Only the signed-in account's worn pack gets send buttons.** A guest can browse. An unworn pack appears only
   when the collection can preview it. The same check makes a verified picture in the log open its pack, so missing
   offers leave worn art usable without advertising a sale. The ordinary reaction chips below a message are separate.

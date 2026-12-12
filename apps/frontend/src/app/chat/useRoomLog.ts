@@ -15,6 +15,8 @@ import {
 } from '../../backends/chat.ts';
 import {accountSentUnder, addAnnouncements, addMessages, newestAt, withRemoved} from '../../domain/chatLog.ts';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
+import {useWorn} from '../cosmetics/wornStore.ts';
+import {emoteOf} from './emotes.ts';
 import {
     applyReactionsAnswer,
     applyReactionsChange,
@@ -67,9 +69,16 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
     const room = useRef<AbortSignal>()
 
     // A message shows once its names are read, so none shows a blank name; a read that hangs holds it 2 s at most.
-    const receive = useCallback((incoming: ChatMessage[], signal: AbortSignal | undefined) =>
+    const receive = useCallback((incoming: ChatMessage[], signal: AbortSignal | undefined, source: 'stream' | 'history' | 'sent') =>
         useNameplates.getState().whenRead(authorsOf(incoming)).then(() => {
             if (signal?.aborted) return
+            if (source === 'stream') {
+                const {nameplates} = useNameplates.getState()
+                for (const message of incoming) {
+                    const emote = emoteOf(message, nameplates[message.authorAccountId])
+                    if (emote) useWorn.getState().hintEmote(message.authorAccountId, emote.design)
+                }
+            }
             setMessages(current => addMessages(current, incoming))
         }), [])
 
@@ -102,7 +111,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
             })
 
         const stopListening = backend.listenForMessages(
-            message => void receive([message], abort.signal),
+            message => void receive([message], abort.signal, 'stream'),
             change => setMessages(current => applyReactionsChange(current, change)),
             announcement => setAnnouncements(current => addAnnouncements(current, [announcement])),
             () => void catchUp(),
@@ -115,7 +124,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
         backend.getHistory(abort.signal)
             .then(async history => {
                 if (abort.signal.aborted) return
-                await receive(history.messages, abort.signal)
+                await receive(history.messages, abort.signal, 'history')
                 if (abort.signal.aborted) return
                 setAnnouncements(current => addAnnouncements(current, history.announcements))
                 setSeenAtLoad(history.seenUntil !== undefined
@@ -149,7 +158,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
             const sent = await backend.sendMessage(message)
             if (signal?.aborted) return undefined
             setMine(current => new Set(current).add(sent.id))
-            void receive([sent], signal)
+            void receive([sent], signal, 'sent')
             return undefined
         } catch (e) {
             console.error("The message could not be sent", e)
