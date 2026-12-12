@@ -2,6 +2,7 @@
 import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {afterEach, describe, expect, it, vi} from "vitest"
+import {emotePacks} from "../../chat/emotes.ts"
 import {renderArt} from "../renderArt.tsx"
 import {Collection} from "./Collection.tsx"
 import {DisplayCase} from "./DisplayCase.tsx"
@@ -42,7 +43,7 @@ describe("the display case", () => {
         expect(container.querySelector(".cosmetic-showcase")).toBeNull()
     })
 
-    it.each(["emotes.pl", "emotes.rivals"])("previews each %s reaction at both sizes without sending", async itemId => {
+    it.each(emotePacks)("previews each $id reaction at both sizes without sending", async ({id: itemId}) => {
         const user = userEvent.setup()
         render(<DisplayCase {...props} itemId={itemId}/>)
         const preview = screen.getByRole("img")

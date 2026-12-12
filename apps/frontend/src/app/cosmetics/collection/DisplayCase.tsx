@@ -1,6 +1,6 @@
 import {type ReactNode, useState} from "react"
 import {t} from "../../../i18n/page.ts"
-import {type Emote, poland, rivals} from "../../chat/emotes.ts"
+import {type Emote, emotePacks} from "../../chat/emotes.ts"
 import {useShopPanel} from "../../shop/shopPanelStore.ts"
 import {useShopDisplay} from "../../shop/useShopDisplay.ts"
 import {EmoteArt} from "../art/index.ts"
@@ -39,7 +39,7 @@ function Stage({player, renderArt, mapBackdrop, itemId, itemIds, productId, labe
     // The displayed offer may be a historical order. Never pair an unrelated inventory item with a frame.
     const companionPlate = itemId.startsWith("frame.") ? itemIds?.find(id => id.startsWith("nameplate.")) : undefined
     const [reaction, choose] = useState<Emote["reaction"]>(0)
-    const pack = itemId === poland.id ? poland : itemId === rivals.id ? rivals : undefined
+    const pack = emotePacks.find(value => value.id === itemId)
     const art: StageArt = {player, itemId, size: tag ? "tag" : "showcase", companionPlate, reaction: pack && reaction}
     return <div ref={impression} className="collection-stage" data-celebrate={celebrate}>
         {tag && mapBackdrop && <div className="collection-map" aria-hidden="true">{mapBackdrop}</div>}
