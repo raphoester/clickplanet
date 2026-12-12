@@ -68,6 +68,39 @@ describe("the flag time tab", () => {
         expect(screen.getByRole("button", {name: "Buy 1 week of flag time for 384 coins"})).toHaveProperty("disabled", true)
     })
 
+    it("keeps a pending spend locked across tab remounts until its answer arrives", async () => {
+        let answer: (balance: number) => void = () => {}
+        const backend = shop(() => new Promise((resolve) => answer = resolve))
+        useCoins.setState({balance: 1000, daysPlayed: 7})
+        const first = render(<FlagTimeTab backend={backend} onUse={vi.fn()}/>)
+        const week = {name: "Buy 1 week of flag time for 384 coins"}
+        fireEvent.click(await screen.findByRole("button", week))
+        first.unmount()
+
+        render(<FlagTimeTab backend={backend} onUse={vi.fn()}/>)
+        const again = await screen.findByRole("button", week)
+        expect(again).toHaveProperty("disabled", true)
+        fireEvent.click(again)
+        expect(backend.buyFlagTime).toHaveBeenCalledTimes(1)
+
+        await act(async () => answer(616))
+        expect(again).toHaveProperty("disabled", false)
+        expect(useCoins.getState()).toMatchObject({balance: 616, buying: undefined})
+    })
+
+    it("does not settle a delayed spend against a different player", async () => {
+        let answer: (balance: number) => void = () => {}
+        const backend = shop(() => new Promise((resolve) => answer = resolve))
+        useCoins.setState({balance: 1000, daysPlayed: 7})
+        const first = render(<FlagTimeTab backend={backend} onUse={vi.fn()}/>)
+        fireEvent.click(await screen.findByRole("button", {name: "Buy 1 week of flag time for 384 coins"}))
+        first.unmount()
+        useCoins.getState().forget()
+        useCoins.setState({balance: 55})
+        await act(async () => answer(616))
+        expect(useCoins.getState()).toMatchObject({balance: 55, buying: undefined})
+    })
+
     it("says why a purchase was refused", async () => {
         useCoins.setState({balance: 1000, daysPlayed: 7})
         render(<FlagTimeTab backend={shop(async () => {

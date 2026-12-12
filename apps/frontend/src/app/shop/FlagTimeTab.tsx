@@ -40,7 +40,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
     const [sale, setSale] = useState<FlagTimeSale>()
     const [failed, setFailed] = useState(false)
     const [attempt, retry] = useState(0)
-    const [buying, setBuying] = useState<FlagTimeOffer>()
+    const buying = useCoins((coins) => coins.buying)
     const [bought, setBought] = useState<FlagTimeOffer>()
     const [refused, setRefused] = useState<{offer: FlagTimeOffer, why: Refusal}>()
 
@@ -70,18 +70,24 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
         offers.some((offer) => offer.period === period) || plans.some(({plan}) => plan === period))
 
     const press = async (offer: FlagTimeOffer) => {
+        if (useCoins.getState().buying) return
+        const purchase = {...offer, requestId: UUIDv4()}
+        useCoins.setState({buying: purchase})
         setBought(undefined)
         setRefused(undefined)
-        setBuying(offer)
         try {
-            useCoins.getState().settle(await backend.buyFlagTime({...offer, requestId: UUIDv4()}))
+            const remaining = await backend.buyFlagTime(purchase)
+            if (useCoins.getState().buying !== purchase) return // The account changed during the request.
+            useCoins.getState().settle(remaining)
             setBought(offer)
             setTimeout(() => useFlagSubmissions.getState().refresh(), COINS_READ_AGAIN_MS)
         } catch (e) {
             if (!(e instanceof PurchaseRefusedError)) console.error("Could not buy flag time", e)
-            setRefused({offer, why: e instanceof PurchaseRefusedError ? await whyRefused(backend, offer) : "failed"})
+            if (useCoins.getState().buying !== purchase) return
+            const why = e instanceof PurchaseRefusedError ? await whyRefused(backend, offer) : "failed"
+            if (useCoins.getState().buying === purchase) setRefused({offer, why})
         } finally {
-            setBuying(undefined)
+            if (useCoins.getState().buying === purchase) useCoins.setState({buying: undefined})
         }
     }
 

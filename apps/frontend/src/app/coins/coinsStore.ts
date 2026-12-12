@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react"
 import {v4 as UUIDv4} from "uuid"
 import {create} from "zustand"
-import {CoinRates, CoinsRead, CoinsReader, CoinsShop, Offer, PurchaseRefusedError, sameItem} from "../../backends/coins.ts"
+import {CoinRates, CoinsRead, CoinsReader, CoinsShop, FlagTimePurchase, Offer, PurchaseRefusedError, sameItem} from "../../backends/coins.ts"
 import {coinsPaid} from "../../domain/coins.ts"
 import {newlyPaid} from "../../domain/missions.ts"
 import {useMissions} from "../missions/missionsStore.ts"
@@ -17,7 +17,8 @@ type CoinsStore = {
     daysPlayed?: number
     rates: CoinRates
     offers?: readonly Offer[]
-    buying?: Offer
+    // One spend across both shelves, even if the shop closes or switches tabs before its answer.
+    buying?: Offer | FlagTimePurchase
     refused?: {offer: Offer, why: Refusal}
     // `since` is the count of changes when the read was sent.
     read: (read: CoinsRead, since: number) => void
