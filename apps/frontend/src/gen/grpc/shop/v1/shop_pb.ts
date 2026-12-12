@@ -367,6 +367,14 @@ export class CreateCheckoutRequest extends Message<CreateCheckoutRequest> {
    */
   source = "";
 
+  /**
+   * Optional. Reopen this exact checkout for the same plan, or explicitly authorize replacing it for a different
+   * plan. A replacement needs Stripe's confirmation that the old session can no longer be paid.
+   *
+   * @generated from field: string previous_checkout_id = 6;
+   */
+  previousCheckoutId = "";
+
   constructor(data?: PartialMessage<CreateCheckoutRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -380,6 +388,7 @@ export class CreateCheckoutRequest extends Message<CreateCheckoutRequest> {
     { no: 3, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 4, name: "starts_now", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "previous_checkout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateCheckoutRequest {
@@ -410,6 +419,13 @@ export class CreateCheckoutResponse extends Message<CreateCheckoutResponse> {
    */
   url = "";
 
+  /**
+   * Save this reference in the tab before leaving for Stripe. A browser Back may skip both return URLs.
+   *
+   * @generated from field: string checkout_id = 2;
+   */
+  checkoutId = "";
+
   constructor(data?: PartialMessage<CreateCheckoutResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -419,6 +435,7 @@ export class CreateCheckoutResponse extends Message<CreateCheckoutResponse> {
   static readonly typeName = "shop.v1.CreateCheckoutResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "checkout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateCheckoutResponse {
@@ -435,6 +452,45 @@ export class CreateCheckoutResponse extends Message<CreateCheckoutResponse> {
 
   static equals(a: CreateCheckoutResponse | PlainMessage<CreateCheckoutResponse> | undefined, b: CreateCheckoutResponse | PlainMessage<CreateCheckoutResponse> | undefined): boolean {
     return proto3.util.equals(CreateCheckoutResponse, a, b);
+  }
+}
+
+/**
+ * An AlreadyExists detail. Read this checkout's state before offering to continue.
+ *
+ * @generated from message shop.v1.CheckoutInProgress
+ */
+export class CheckoutInProgress extends Message<CheckoutInProgress> {
+  /**
+   * @generated from field: string checkout_id = 1;
+   */
+  checkoutId = "";
+
+  constructor(data?: PartialMessage<CheckoutInProgress>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.CheckoutInProgress";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "checkout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CheckoutInProgress {
+    return new CheckoutInProgress().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CheckoutInProgress {
+    return new CheckoutInProgress().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CheckoutInProgress {
+    return new CheckoutInProgress().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CheckoutInProgress | PlainMessage<CheckoutInProgress> | undefined, b: CheckoutInProgress | PlainMessage<CheckoutInProgress> | undefined): boolean {
+    return proto3.util.equals(CheckoutInProgress, a, b);
   }
 }
 

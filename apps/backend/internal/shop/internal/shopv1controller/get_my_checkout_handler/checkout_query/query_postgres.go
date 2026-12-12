@@ -41,7 +41,7 @@ func (q PostgresQuery) Mine(
             (SELECT e.outcome FROM stripe_events e
              WHERE e.checkout_id = c.checkout_id AND e.session_id = c.session_id
              ORDER BY e.received_at DESC, e.id DESC LIMIT 1),
-            'pending')
+            CASE WHEN c.expired_at IS NOT NULL THEN 'expired' ELSE 'pending' END)
         FROM checkouts c WHERE c.account_id = $1 AND c.checkout_id = $2
     `, uuid.UUID(buyer), string(id)).Scan(&plan, &kind, &target, &state)
 	if errors.Is(err, sql.ErrNoRows) {

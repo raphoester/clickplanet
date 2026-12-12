@@ -31,6 +31,9 @@ type UseCase struct {
 // Execute asks for a payment's time: a refusal for good keeps it refused, told once, and answers ErrRefused.
 func (u *UseCase) Execute(ctx context.Context, taken payments.Taken) error {
 	refusal := u.paidTime.Grant(ctx, taken)
+	if refusal == nil {
+		return u.store.MarkGranted(ctx, taken.ID, u.clock.Now()) //nolint:wrapcheck // the store names it.
+	}
 	if !errors.Is(refusal, payments.ErrRefused) {
 		return refusal //nolint:wrapcheck // the adapter named it.
 	}

@@ -42,7 +42,7 @@ func (s *Store) OfTarget(ctx context.Context, target orders.Target) ([]checkouts
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT session_id, COALESCE(source, ''), opened_at, COALESCE(checkout_id::text, ''),
 			account_id, COALESCE(plan::text, '') FROM checkouts
-		WHERE target_kind = $1::target_kind AND target = $2
+		WHERE target_kind = $1::target_kind AND target = $2 AND session_id IS NOT NULL
 		ORDER BY opened_at, session_id
 	`, string(kind), id)
 	if err != nil {

@@ -17,7 +17,7 @@ import (
 )
 
 type UseCase interface {
-	Execute(ctx context.Context, in create_checkout_usecase.In) (string, error)
+	Execute(ctx context.Context, in create_checkout_usecase.In) (create_checkout_usecase.Result, error)
 }
 
 func New(useCase UseCase) CreateCheckoutHandler {
@@ -38,12 +38,19 @@ func (h CreateCheckoutHandler) CreateCheckout(
 	}
 	page, err := h.useCase.Execute(ctx, create_checkout_usecase.In{
 		Account: cpctx.GetAccount(ctx), Linked: cpctx.GetLinked(ctx), Plan: renewalmessage.PlanOf(req.Msg.GetPlan()),
-		Target: target, StartsNow: req.Msg.GetStartsNow(), Source: req.Msg.GetSource(),
+		Target: target, StartsNow: req.Msg.GetStartsNow(), Source: req.Msg.GetSource(), Previous: req.Msg.GetPreviousCheckoutId(),
 	})
+	var pending *create_checkout_usecase.InProgress
 	switch {
+	case errors.As(err, &pending):
+		refusal := connect.NewError(connect.CodeAlreadyExists, pending)
+		if detail, detailErr := connect.NewErrorDetail(&shopv1.CheckoutInProgress{CheckoutId: string(pending.ID)}); detailErr == nil {
+			refusal.AddDetail(detail)
+		}
+		return nil, refusal
 	case errors.Is(err, orders.ErrGuest), errors.Is(err, rpc_payables.ErrNotYours):
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, rpc_payables.ErrUnknown):
+	case errors.Is(err, rpc_payables.ErrUnknown), errors.Is(err, create_checkout_usecase.ErrPrevious):
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, plans.ErrOff), errors.Is(err, rpc_payables.ErrNotPayable), errors.Is(err, renewals.ErrRenewing):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
@@ -52,5 +59,5 @@ func (h CreateCheckoutHandler) CreateCheckout(
 	case err != nil:
 		return nil, err //nolint:wrapcheck // the error net answers it.
 	}
-	return connect.NewResponse(&shopv1.CreateCheckoutResponse{Url: page}), nil
+	return connect.NewResponse(&shopv1.CreateCheckoutResponse{Url: page.URL, CheckoutId: string(page.ID)}), nil
 }

@@ -87,3 +87,35 @@ func (s Snapshot) Restore() (Checkout, error) {
 	}
 	return Checkout{id: s.ID, buyer: s.Buyer, plan: s.Plan, session: s.Session, target: s.Target, source: s.Source, openedAt: s.OpenedAt}, nil
 }
+
+// Attempt precedes Stripe's answer. The original price and coupon must be replayed with the same checkout id.
+type Attempt struct {
+	Order   orders.Order
+	Price   plans.PriceID
+	Coupon  plans.CouponID
+	Session SessionID
+	// A payment is already recorded but delivery, a refund, or the subscription's state is outstanding.
+	Processing bool
+}
+
+func Reserved(order orders.Order, offer plans.Offer) Attempt {
+	a := Attempt{Order: order, Price: offer.Price.ID}
+	if len(offer.Coupons) > 0 {
+		a.Coupon = offer.Coupons[0]
+	}
+	return a
+}
+
+func (a Attempt) Offer() plans.Offer {
+	offer := plans.Offer{Price: plans.Price{Plan: a.Order.TakeSnapshot().Plan, ID: a.Price}, Coupons: []plans.CouponID{}}
+	if a.Coupon != "" {
+		offer.Coupons = append(offer.Coupons, a.Coupon)
+	}
+	return offer
+}
+
+// Live is what Stripe just confirmed. A completed page, including a delayed payment, is neither open nor expired.
+type Live struct {
+	URL     string
+	Expired bool
+}

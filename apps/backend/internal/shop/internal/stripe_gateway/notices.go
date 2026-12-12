@@ -181,6 +181,9 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	if invoice.BillingReason == stripe.InvoiceBillingReasonSubscriptionCreate {
 		notice.Payment.Source = orders.SourceOf(invoice.Parent.SubscriptionDetails.Metadata)
 		notice.Payment.Checkout = orders.CheckoutOf(invoice.Parent.SubscriptionDetails.Metadata)
+		if sub := invoice.Parent.SubscriptionDetails.Subscription; sub != nil && notice.Payment.Checkout != "" {
+			notice.Payment.Subscription = renewals.SubscriptionID(sub.ID)
+		}
 	}
 	return nil
 }
@@ -238,6 +241,12 @@ func subscription(deleted bool) read {
 		id, err := renewals.ParseSubscriptionID(subscription.ID)
 		if err != nil {
 			return err //nolint:wrapcheck // the parse names it.
+		}
+		// Its first invoice can arrive before the subscription turns active. An incomplete subscription cannot
+		// release that checkout, even if this notice arrives after the active one.
+		if !deleted && subscription.Status == stripe.SubscriptionStatusIncomplete && orders.CheckoutOf(subscription.Metadata) != "" {
+			*notice = ignored(*notice, "the first payment is still pending")
+			return nil
 		}
 		var periodEnd int64
 		if subscription.Items != nil {

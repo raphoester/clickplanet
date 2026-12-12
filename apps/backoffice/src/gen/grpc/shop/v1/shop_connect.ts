@@ -32,7 +32,7 @@ export const ShopService = {
      * alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
      * NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
      * flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
-     * for a source of another shape.
+     * for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
      *
      * @generated from rpc shop.v1.ShopService.CreateCheckout
      */

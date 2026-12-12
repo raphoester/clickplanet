@@ -243,3 +243,17 @@ func FromMetadata(metadata map[string]string) (Snapshot, error) {
 	}
 	return Snapshot{Buyer: buyer, Plan: plan, Target: target, AgreedAt: agreedAt.UTC()}, nil
 }
+
+// Resume restores the same consent time, source and idempotency key after a connection loss.
+func Resume(id CheckoutID, kept Snapshot, source Source) (Order, error) {
+	if ParseCheckoutID(string(id)) == "" || kept.Buyer == (AccountID{}) || kept.AgreedAt.IsZero() {
+		return Order{}, errors.New("invalid stored checkout")
+	}
+	if _, err := plans.ParsePlan(string(kept.Plan)); err != nil {
+		return Order{}, fmt.Errorf("stored checkout plan: %w", err)
+	}
+	if _, err := ParseSource(source.String()); err != nil {
+		return Order{}, err
+	}
+	return Order{checkout: id, buyer: kept.Buyer, plan: kept.Plan, target: kept.Target, agreedAt: kept.AgreedAt, source: source}, nil
+}

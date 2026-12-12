@@ -57,7 +57,7 @@ type ShopServiceClient interface {
 	// alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
 	// NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
 	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
-	// for a source of another shape.
+	// for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
 	// The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
 	// reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
@@ -157,7 +157,7 @@ type ShopServiceHandler interface {
 	// alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
 	// NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
 	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
-	// for a source of another shape.
+	// for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
 	// The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
 	// reference or another account's checkout. A payment alone says nothing about a flag's review or current access.

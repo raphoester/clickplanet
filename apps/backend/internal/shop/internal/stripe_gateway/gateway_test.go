@@ -1,6 +1,7 @@
 package stripe_gateway_test
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -108,6 +109,7 @@ func TestAWeekIsSoldOnStripesPageUnderManagedPayments(t *testing.T) {
 	assert.Equal(t, "/v1/checkout/sessions", sent.path)
 	ref := string(placed.Checkout())
 	require.NotEmpty(t, orders.ParseCheckoutID(ref))
+	assert.Equal(t, "flag-"+ref, sent.header.Get("Idempotency-Key"))
 	for key, value := range map[string]string{
 		"metadata[checkout_id]":                      ref,
 		"payment_intent_data[metadata][checkout_id]": ref,
@@ -293,4 +295,39 @@ func TestAPageNoLongerOpenIsNoError(t *testing.T) {
 	fake.status = http.StatusBadRequest
 
 	require.NoError(t, gate.Expire(t.Context(), "cs_1"), "paid or expired: nothing left to close")
+}
+
+func TestOnlyAnOpenUnpaidMatchingSessionCanBeResumed(t *testing.T) {
+	attempt := checkouts.Reserved(order(t, plans.Week), fullPrice(week))
+	attempt.Session = "cs_this"
+	const page = "https://checkout.stripe.com/c/pay/cs_this"
+	for _, tc := range []struct {
+		state   string
+		payment string
+		want    checkouts.Live
+	}{
+		{"open", "unpaid", checkouts.Live{URL: page}},
+		{"complete", "unpaid", checkouts.Live{}},
+		{"complete", "paid", checkouts.Live{}},
+		{"expired", "unpaid", checkouts.Live{Expired: true}},
+		{"expired", "paid", checkouts.Live{}},
+	} {
+		answer, err := json.Marshal(map[string]any{
+			"id": attempt.Session.String(), "metadata": attempt.Order.Metadata(), "status": tc.state, "payment_status": tc.payment, "url": page,
+		})
+		require.NoError(t, err)
+		gate, fake := gateway(t, string(answer))
+		live, err := gate.Inspect(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, live)
+		assert.Equal(t, "/v1/checkout/sessions/cs_this", fake.last().path)
+		assert.Equal(t, http.MethodGet, fake.last().method)
+		closed, err := gate.CloseUnpaid(t.Context(), attempt)
+		require.NoError(t, err)
+		assert.Equal(t, tc.want.Expired, closed)
+		assert.Equal(t, "/v1/checkout/sessions/cs_this/expire", fake.last().path)
+	}
+	gate, _ := gateway(t, `{"id":"cs_this","status":"open","payment_status":"unpaid","url":"https://checkout.stripe.com/c/pay/cs_this"}`)
+	_, err := gate.Inspect(t.Context(), attempt)
+	require.Error(t, err, "no matching metadata")
 }

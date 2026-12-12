@@ -17,12 +17,13 @@ import (
 var _ Store = (*MemoryStore)(nil)
 
 type MemoryStore struct {
-	mu   sync.Mutex
-	rows map[PaymentID]Snapshot
+	mu      sync.Mutex
+	rows    map[PaymentID]Snapshot
+	granted map[PaymentID]time.Time
 }
 
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{rows: map[PaymentID]Snapshot{}}
+	return &MemoryStore{rows: map[PaymentID]Snapshot{}, granted: map[PaymentID]time.Time{}}
 }
 
 func (m *MemoryStore) Payment(_ context.Context, id PaymentID) (Payment, error) {
@@ -99,4 +100,19 @@ func TestOrder(buyer orders.AccountID, plan plans.Plan, at time.Time) orders.Sna
 		panic(err)
 	}
 	return orders.Snapshot{Buyer: buyer, Plan: plan, Target: target, AgreedAt: at}
+}
+
+func (m *MemoryStore) MarkGranted(_ context.Context, id PaymentID, at time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.rows[id].State == Paid && m.granted[id].IsZero() {
+		m.granted[id] = at
+	}
+	return nil
+}
+
+func (m *MemoryStore) Granted(id PaymentID) time.Time {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.granted[id]
 }

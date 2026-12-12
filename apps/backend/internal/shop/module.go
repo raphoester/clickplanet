@@ -169,7 +169,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 				ListPlansHandler: plansListed,
 				CreateCheckoutHandler: create_checkout_handler.New(create_checkout_usecase.New(
 					clock, catalog, rpc_payables.New(flags),
-					create_checkout_usecase.Stores{Renewals: renewed, Checkouts: opened}, stripeAPI,
+					create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI,
 				)),
 				GetMyCheckoutHandler:  get_my_checkout_handler.New(checkout_query.NewPostgresQuery(db)),
 				ListMyRenewalsHandler: list_my_renewals_handler.New(renewals_query.NewPostgresQuery(db)),

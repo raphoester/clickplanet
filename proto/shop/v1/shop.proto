@@ -16,7 +16,7 @@ service ShopService {
   // alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
   // NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
   // flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
-  // for a source of another shape.
+  // for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
   rpc CreateCheckout(CreateCheckoutRequest) returns (CreateCheckoutResponse);
 
   // The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
@@ -82,11 +82,21 @@ message CreateCheckoutRequest {
   // digits, ':' and '-', empty for none. The shop keeps it on the checkout and in Stripe's metadata, counts the pages
   // opened and paid per source for the module that asks (InternalService/GetSourceFunnel), and never reads one.
   string source = 5;
+  // Optional. Reopen this exact checkout for the same plan, or explicitly authorize replacing it for a different
+  // plan. A replacement needs Stripe's confirmation that the old session can no longer be paid.
+  string previous_checkout_id = 6;
 }
 
 message CreateCheckoutResponse {
   // Stripe's page.
   string url = 1;
+  // Save this reference in the tab before leaving for Stripe. A browser Back may skip both return URLs.
+  string checkout_id = 2;
+}
+
+// An AlreadyExists detail. Read this checkout's state before offering to continue.
+message CheckoutInProgress {
+  string checkout_id = 1;
 }
 
 message GetMyCheckoutRequest {

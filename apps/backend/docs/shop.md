@@ -83,11 +83,37 @@ settles. A legacy return with no reference has no verifiable receipt.
   Checking the status never calls Stripe.
 - **Paid confirms a charge only.** The flags module decides review and access. A refusal awaiting refund has its own
   state. A full refund or lost dispute reads as reversed. Payment records take precedence over a delayed failure or
-  expiry notice. Only Stripe's signed events can confirm failure or expiry. Expiry depends on the operator enabling
+  expiry notice. Signed webhooks confirm failure and expiry. Automatic expiry updates require the operator to enable
   [the optional event](../../../deploy/vps/README.md#the-shop). With no confirmed outcome the checkout stays pending.
 - **A reversal can arrive before the payment.** An advisory lock serializes both transactions by PaymentIntent.
   The inbox keeps a digest of an unmatched intent since the same Stripe account handles other sales. If the payment
   follows, the shop records it as reversed and never requests a grant.
+
+## Resuming a flag checkout
+
+- **One payable page per buyer and flag.** A short transaction locks the buyer and checks both the submission and
+  its opened flag. It reserves a checkout before contacting Stripe. No transaction waits on Stripe. The shop binds
+  the session before giving out its URL and returns the checkout id for use after a browser Back or cancellation.
+  An abandoned page never reserves a flag against other players.
+- **A fresh request still needs consent.** The same plan, price and coupon can reopen the same page only after
+  Stripe confirms the order, an open session and an unpaid balance. A different offer requires the buyer's
+  `previous_checkout_id` and confirmation from Stripe that the old page expired. The shop checks again after
+  closing it. No clock or return URL retires a published page. A completed page awaiting its webhook stays blocked.
+- **An explicit retry of the same plan cannot start another checkout.** When a retry cannot proceed, the shop
+  returns `AlreadyExists` with a `CheckoutInProgress` detail. Read that checkout with `GetMyCheckout`. Another
+  account's reference or one belonging to a different target answers `NotFound`. A paid order blocks a fresh
+  purchase until flags acknowledges the grant. For a subscription the shop must also hear the renewal state.
+  An incomplete first payment cannot release that guard. A refused grant waits for its reversal.
+- **A lost response can be recovered.** The next request replays an unpublished reservation using the original
+  Stripe idempotency key, order, price and coupon. After 23 hours, or a failed replay, the shop retires it only if
+  no session was attached. A late response can no longer publish it. A failed replay returns an error so the buyer
+  can retry with the current offer.
+
+**Rollout.** Ship the compatible client, drain the previous shop writers, migrate, then start the new backend.
+Older readers expect every checkout to have a session id. For rollback, stop writers first and review unbound
+reservations before applying the down migration and restarting the previous version. The migration discards only
+unpublished reservations and the guard fields. It preserves hosted sessions and payment records. Sessions from
+before checkout references have no recorded buyer and cannot participate in resumption.
 
 ## A sale
 

@@ -64,6 +64,7 @@ func TestAPaymentsTimeGrantedLeavesItPaid(t *testing.T) {
 
 	assert.Equal(t, []payments.Taken{f.taken}, f.flags.asked)
 	assert.Equal(t, payments.Paid, f.store.Kept()[0].State)
+	assert.Equal(t, now, f.store.Granted(f.taken.ID))
 	assert.Empty(t, f.outbox.Recorded())
 }
 
