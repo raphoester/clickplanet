@@ -116,6 +116,20 @@ export class Stats extends Message<Stats> {
    */
   frozenDays: string[] = [];
 
+  /**
+   * GetProgress reports the current maximum number of streak freezes an account may hold.
+   *
+   * @generated from field: optional uint32 freeze_limit = 7;
+   */
+  freezeLimit?: number;
+
+  /**
+   * The number of additional freezes that can be stored before the next take.
+   *
+   * @generated from field: optional uint32 freeze_slots = 8;
+   */
+  freezeSlots?: number;
+
   constructor(data?: PartialMessage<Stats>) {
     super();
     proto3.util.initPartial(data, this);
@@ -130,6 +144,8 @@ export class Stats extends Message<Stats> {
     { no: 4, name: "streak_last_day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 5, name: "freezes_held", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "frozen_days", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 7, name: "freeze_limit", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 8, name: "freeze_slots", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Stats {

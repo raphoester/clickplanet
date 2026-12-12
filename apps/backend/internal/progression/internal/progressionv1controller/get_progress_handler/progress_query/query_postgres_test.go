@@ -52,6 +52,7 @@ type testSuite struct {
 	worn       *postgres_worn_title_store.Store
 	levels     *postgres_level_store.Store
 	taken      *fakeTakesByCountry
+	limit      uint32
 	clock      *cptime.FixedClock
 }
 
@@ -72,13 +73,15 @@ func (s *testSuite) SetupSuite() {
 func (s *testSuite) SetupTest() {
 	s.Require().NoError(s.db.Purge(s.T().Context()))
 	s.taken = &fakeTakesByCountry{answer: &progressionv1.GetTakesByCountryResponse{}}
+	s.limit = 2
 	s.clock = cptime.NewFixedClock(monday)
 	s.Require().NoError(s.nameplates.Keep(s.T().Context(), ada))
 }
 
 func (s *testSuite) query() *progress_query.PostgresQuery {
 	return progress_query.NewPostgresQuery(
-		s.db, inprocess_title_catalog.New(titles.NewCatalog()), inprocess_level_scale.New(levels.Scale{}), s.taken, s.clock,
+		s.db, inprocess_title_catalog.New(titles.NewCatalog()), inprocess_level_scale.New(levels.Scale{}),
+		s.taken, func() uint32 { return s.limit }, s.clock,
 	)
 }
 
@@ -93,13 +96,41 @@ func (s *testSuite) TestAPlayersProgressIsItsStatsAsOfToday() {
 	s.Require().NoError(s.stats.Record(s.T().Context(), ada, stats.TakeAt(1, 0, monday)))
 
 	s.True(proto.Equal(&progressionv1.Progress{
-		Stats:  &progressionv1.Stats{TilesTaken: 2, StreakCurrent: 2, StreakBest: 2, StreakLastDay: "2026-09-14"},
+		Stats: &progressionv1.Stats{
+			TilesTaken: 2, StreakCurrent: 2, StreakBest: 2, StreakLastDay: "2026-09-14",
+			FreezeLimit: proto.Uint32(2), FreezeSlots: proto.Uint32(2),
+		},
 		Titles: []*progressionv1.Title{},
 	}, s.progress(ada)), "%v", s.progress(ada))
 }
 
-func (s *testSuite) TestAPlayerThatTookNothingHasEmptyProgress() {
-	s.True(proto.Equal(&progressionv1.Progress{Stats: &progressionv1.Stats{}, Titles: []*progressionv1.Title{}}, s.progress(ada)))
+func (s *testSuite) TestAPlayerWithNoStatsHasNoFreezeSlots() {
+	s.True(proto.Equal(&progressionv1.Progress{
+		Stats:  &progressionv1.Stats{FreezeLimit: proto.Uint32(2), FreezeSlots: proto.Uint32(0)},
+		Titles: []*progressionv1.Title{},
+	}, s.progress(ada)))
+}
+
+func (s *testSuite) TestFreezeSlotsMatchTheGrantsAllowedUnderTheCurrentLimit() {
+	ctx := s.T().Context()
+	s.Require().NoError(s.stats.Record(ctx, ada, stats.FreezesGranted(
+		stats.FreezeGrant{ID: "operator:gift", Freezes: 2}, stats.FreezeRules{Held: 2})))
+	stored, err := s.stats.Stats(ctx, ada)
+	s.Require().NoError(err)
+	query := s.query()
+	for _, limit := range []uint32{4, 2, 1, 0} {
+		s.limit = limit
+		answer, err := query.Progress(ctx, ada)
+		s.Require().NoError(err)
+		got := answer.GetProgress().GetStats()
+		s.Equal(proto.Uint32(limit), got.FreezeLimit)
+		s.Equal(uint32(2), got.GetFreezesHeld())
+		s.Require().NotNil(got.FreezeSlots)
+		for count := uint32(1); count <= limit+1; count++ {
+			_, err := stored.WithFreezesGranted(stats.FreezeGrant{ID: "shekels:purchase", Freezes: count}, stats.FreezeRules{Held: limit})
+			s.Equal(err == nil, count <= got.GetFreezeSlots(), "limit %d, grant %d", limit, count)
+		}
+	}
 }
 
 func (s *testSuite) TestALevelKeptIsShownOnItsBarWithTheXPTheStatsGiveNow() {
@@ -150,8 +181,13 @@ func (s *testSuite) TestADayMissedThatAFreezeCoversKeepsTheStreakAndShowsTheFree
 
 	s.True(proto.Equal(&progressionv1.Stats{
 		TilesTaken: 1, StreakCurrent: 2, StreakBest: 1, StreakLastDay: "2026-09-14", FreezesHeld: 1,
-		FrozenDays: []string{"2026-09-15"},
+		FrozenDays: []string{"2026-09-15"}, FreezeLimit: proto.Uint32(2), FreezeSlots: proto.Uint32(0),
 	}, counted), "%v", counted)
+
+	s.Require().NoError(s.stats.Record(s.T().Context(), ada, stats.TakeAt(6, 0, s.clock.Now())))
+	after := s.progress(ada).GetStats()
+	s.Equal(uint32(1), after.GetFreezesHeld())
+	s.Equal(uint32(1), after.GetFreezeSlots(), "only the take frees the slot")
 }
 
 func (s *testSuite) TestAGuestOrAnAccountNeverNamedIsNotShown() {

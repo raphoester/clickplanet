@@ -45,6 +45,23 @@ func TestAGrantIsTheCoinsAndAnswersTheFreezesKept(t *testing.T) {
 	assert.Equal(t, []grant_freezes_usecase.In{{Account: ada, Grant: stats.FreezeGrant{ID: "coins:p1", Freezes: 1}}}, asked)
 }
 
+func TestAPaidGrantGivesOnlyOneFreezeAndKeepsItsNamespace(t *testing.T) {
+	var asked []grant_freezes_usecase.In
+	h := internal_grant_freezes_handler.New(stubUseCase{asked: &asked})
+	for _, quantity := range []uint32{0, 1, 2} {
+		res, err := h.GrantFreezes(t.Context(), connect.NewRequest(&progressionv1.InternalGrantFreezesRequest{
+			GrantId: "shekels:p1", AccountId: ada.String(), Freezes: quantity,
+		}))
+		if quantity != 1 {
+			assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+			continue
+		}
+		require.NoError(t, err)
+		assert.Equal(t, uint32(1), res.Msg.GetKept())
+	}
+	assert.Equal(t, []grant_freezes_usecase.In{{Account: ada, Grant: stats.FreezeGrant{ID: "shekels:p1", Freezes: 1}}}, asked)
+}
+
 func TestAGrantGivenBeforeAnswersTheSame(t *testing.T) {
 	res, _, err := grant(t, fmt.Errorf("refused: %w", stats.ErrGrantedAlready))
 

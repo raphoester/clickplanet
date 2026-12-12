@@ -4,16 +4,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v87"
 	"github.com/stripe/stripe-go/v87/webhook"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 )
 
 // Stripe's own default: a notice signed longer ago is refused, so a captured one cannot be sent again later.
@@ -54,6 +58,9 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 	if err != nil {
 		return notices.Notice{}, err //nolint:wrapcheck // the parse names it.
 	}
+	if event.Data == nil {
+		return notices.Notice{}, fmt.Errorf("%w: missing Stripe data", notices.ErrInvalidNote)
+	}
 	var envelope struct {
 		stripeMode
 		Data struct {
@@ -68,7 +75,7 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 		return notices.Notice{}, fmt.Errorf("%w: Stripe event is from another environment", notices.ErrInvalidNote)
 	}
 	notice := notices.Notice{Event: id, At: time.Unix(event.Created, 0).UTC()}
-	if matched, err := cosmeticNotice(&notice, event); err != nil {
+	if matched, err := oneOffNotice(&notice, event); err != nil {
 		return notice, err
 	} else if matched {
 		return signedMode(notice, mode, envelope.Data.Object)
@@ -83,7 +90,7 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 		}
 		return notices.Notice{}, fmt.Errorf("%w: %s %s: %w", notices.ErrInvalidNote, event.Type, event.ID, err)
 	}
-	if notice.Kind == notices.TakenBack {
+	if notice.Kind == notices.TakenBack || notice.Kind == notices.TopUpRefund {
 		return signedMode(notice, mode, envelope.Data.Object)
 	}
 	if notice.Kind == notices.Paid {
@@ -234,6 +241,9 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 		invoice.Parent.SubscriptionDetails == nil {
 		return orders.ErrNotOurs
 	}
+	if _, tagged := invoice.Parent.SubscriptionDetails.Metadata[topUpKey]; tagged {
+		return errors.New("a top-up cannot pay a subscription invoice")
+	}
 	order, err := orders.FromMetadata(invoice.Parent.SubscriptionDetails.Metadata)
 	if err != nil {
 		return err //nolint:wrapcheck // the order names it.
@@ -265,12 +275,41 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	return nil
 }
 
-// A refund in full takes the payment's time back. A refund in part takes nothing: the operator refunds the unused time
-// of a flag closed already.
+// The signed amount_refunded is the cumulative amount, never an increment.
+// Only top-ups respond to partial refunds. A legacy full refund still follows
+// the original path, including when its charge has no identifying metadata.
 func refund(notice *notices.Notice, raw json.RawMessage) error {
 	var charge stripe.Charge
 	if err := json.Unmarshal(raw, &charge); err != nil {
 		return fmt.Errorf("failed to read the charge: %w", err)
+	}
+	tagged, err := topUpTag(charge.Metadata)
+	if err != nil {
+		return err
+	}
+	if !charge.Livemode && charge.Currency == stripe.CurrencyEUR && charge.AmountRefunded > 0 &&
+		charge.AmountRefunded <= charge.Amount && charge.Amount <= math.MaxUint32 &&
+		charge.Refunded == (charge.AmountRefunded == charge.Amount) && charge.ID != "" && charge.PaymentIntent != nil &&
+		charge.Paid && charge.Captured && charge.Status == stripe.ChargeStatusSucceeded &&
+		charge.AmountCaptured == charge.Amount && notice.At.Unix() > 0 &&
+		charge.Metadata[cosmeticKey] == "" && charge.Metadata["plan"] == "" {
+		var proof struct {
+			Refunded *bool `json:"refunded"`
+		}
+		if json.Unmarshal(raw, &proof) != nil || proof.Refunded == nil || charge.PaymentIntent.Livemode {
+			return errors.New("ambiguous Stripe top-up refund")
+		}
+		if err := takenBack(notice, charge.PaymentIntent); err != nil {
+			return err
+		}
+		notice.Reversal = wallet.Reversal{Intent: notice.Intent, Cents: uint32(charge.AmountRefunded), At: notice.At}
+		if tagged || !charge.Refunded {
+			notice.Kind = notices.TopUpRefund
+		}
+		return nil
+	}
+	if tagged {
+		return errors.New("inconsistent Stripe top-up refund")
 	}
 	if !charge.Refunded {
 		*notice = ignored(*notice, "refunded in part")
@@ -289,7 +328,17 @@ func dispute(notice *notices.Notice, raw json.RawMessage) error {
 		*notice = ignored(*notice, "a dispute closed "+string(dispute.Status))
 		return nil
 	}
-	return takenBack(notice, dispute.PaymentIntent)
+	if err := takenBack(notice, dispute.PaymentIntent); err != nil {
+		return err
+	}
+	if !dispute.Livemode && dispute.Charge != nil && dispute.Charge.ID != "" && dispute.ID != "" && notice.At.Unix() > 0 {
+		if dispute.Charge.Livemode || dispute.PaymentIntent.Livemode ||
+			(dispute.Charge.PaymentIntent != nil && dispute.Charge.PaymentIntent.ID != dispute.PaymentIntent.ID) {
+			return errors.New("ambiguous Stripe dispute")
+		}
+		notice.Reversal = wallet.Reversal{Intent: notice.Intent, At: notice.At}
+	}
+	return nil
 }
 
 // Refunds and disputes of the account's other sales are no payment of the shop's: the pay step finds none.
@@ -310,6 +359,9 @@ func subscription(deleted bool) read {
 		var subscription stripe.Subscription
 		if err := json.Unmarshal(raw, &subscription); err != nil {
 			return fmt.Errorf("failed to read the subscription: %w", err)
+		}
+		if _, tagged := subscription.Metadata[topUpKey]; tagged {
+			return errors.New("a top-up cannot renew a subscription")
 		}
 		order, err := orders.FromMetadata(subscription.Metadata)
 		if err != nil {
@@ -355,4 +407,62 @@ func stateOf(subscription stripe.Subscription, deleted bool) renewals.State {
 		return renewals.Ended
 	}
 	return renewals.Ended
+}
+
+func topUpTag(metadata map[string]string) (bool, error) {
+	id, ok := metadata[topUpKey]
+	if !ok {
+		return false, nil
+	}
+	if orders.ParseCheckoutID(id) == "" || metadata[cosmeticKey] != "" || metadata["plan"] != "" ||
+		metadata["checkout_id"] != "" || metadata["product_id"] != "" ||
+		metadata["submission_id"] != "" || metadata["flag"] != "" {
+		return false, fmt.Errorf("%w: ambiguous top-up metadata", notices.ErrInvalidNote)
+	}
+	return true, nil
+}
+
+// A signed checkout event is only a reason to retrieve its exact session. It
+// must never be treated as both a top-up and a legacy purchase.
+func oneOffNotice(n *notices.Notice, e stripe.Event) (bool, error) {
+	switch e.Type {
+	case stripe.EventTypeCheckoutSessionCompleted, stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded,
+		stripe.EventTypeCheckoutSessionExpired, stripe.EventTypeCheckoutSessionAsyncPaymentFailed:
+	default:
+		return false, nil
+	}
+	var session struct {
+		ID       string            `json:"id"`
+		Metadata map[string]string `json:"metadata"`
+	}
+	if err := json.Unmarshal(e.Data.Raw, &session); err != nil {
+		return false, fmt.Errorf("%w: %w", notices.ErrInvalidNote, err)
+	}
+	tagged, err := topUpTag(session.Metadata)
+	if err != nil {
+		return false, err
+	}
+	if tagged {
+		sessionID, err := checkouts.ParseSessionID(session.ID)
+		if err != nil || e.Livemode || e.Created <= 0 {
+			return false, fmt.Errorf("%w: invalid test top-up session", notices.ErrInvalidNote)
+		}
+		n.Kind = notices.TopUp
+		n.TopUp = wallet.Notice{Order: wallet.ID(session.Metadata[topUpKey]), Session: sessionID}
+		return true, nil
+	}
+	id := session.Metadata[cosmeticKey]
+	if id == "" || session.Metadata["plan"] != "" {
+		return false, nil
+	}
+	if err := uuid.Validate(id); err != nil {
+		return false, fmt.Errorf("%w: %w", notices.ErrInvalidNote, err)
+	}
+	sessionID, err := checkouts.ParseSessionID(session.ID)
+	if err != nil {
+		return false, fmt.Errorf("%w: %w", notices.ErrInvalidNote, err)
+	}
+	n.Kind = notices.Cosmetic
+	n.Cosmetic = cosmetics.Notice{Order: cosmetics.OrderID(id), Session: sessionID}
+	return true, nil
 }

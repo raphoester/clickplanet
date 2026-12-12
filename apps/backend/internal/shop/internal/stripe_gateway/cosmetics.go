@@ -7,12 +7,10 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v87"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 )
@@ -211,34 +209,4 @@ func (g Gateway) paidCosmetic(ctx context.Context, s *stripe.CheckoutSession, in
 	return cosmetics.Result{
 		State: cosmetics.Paid, Intent: intent, PaidAt: time.Unix(p.StatusTransitions.PaidAt, 0).UTC(), LiveMode: receipt.LiveMode,
 	}, nil
-}
-
-func cosmeticNotice(n *notices.Notice, e stripe.Event) (bool, error) {
-	switch e.Type {
-	case stripe.EventTypeCheckoutSessionCompleted, stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded,
-		stripe.EventTypeCheckoutSessionExpired, stripe.EventTypeCheckoutSessionAsyncPaymentFailed:
-	default:
-		return false, nil
-	}
-	var session struct {
-		ID       string            `json:"id"`
-		Metadata map[string]string `json:"metadata"`
-	}
-	if err := json.Unmarshal(e.Data.Raw, &session); err != nil {
-		return false, fmt.Errorf("%w: %w", notices.ErrInvalidNote, err)
-	}
-	id := session.Metadata[cosmeticKey]
-	if id == "" || session.Metadata["plan"] != "" {
-		return false, nil
-	}
-	if err := uuid.Validate(id); err != nil {
-		return false, fmt.Errorf("%w: %w", notices.ErrInvalidNote, err)
-	}
-	sessionID, err := checkouts.ParseSessionID(session.ID)
-	if err != nil {
-		return false, fmt.Errorf("%w: %w", notices.ErrInvalidNote, err)
-	}
-	n.Kind = notices.Cosmetic
-	n.Cosmetic = cosmetics.Notice{Order: cosmetics.OrderID(id), Session: sessionID}
-	return true, nil
 }

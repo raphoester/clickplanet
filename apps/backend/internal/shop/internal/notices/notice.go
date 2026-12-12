@@ -12,6 +12,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 )
 
 var (
@@ -43,6 +44,9 @@ const (
 	Failed   Kind = "failed"
 	Expired  Kind = "expired"
 	Cosmetic Kind = "cosmetic"
+	TopUp    Kind = "top_up"
+	// A top-up refund or a partial refund that can only affect the wallet.
+	TopUpRefund Kind = "top_up_refund"
 	// A payment refunded in full, or a dispute lost: its time goes back.
 	TakenBack Kind = "taken_back"
 	// A subscription began, changed or ended.
@@ -56,7 +60,10 @@ type Notice struct {
 	Event    EventID
 	Kind     Kind
 	Cosmetic cosmetics.Notice
-	// Signed event and object mode for cosmetic sessions, full refunds and lost disputes.
+	TopUp    wallet.Notice
+	// A cumulative refund or lost dispute that could belong to a top-up.
+	Reversal wallet.Reversal
+	// Signed event and object mode for one-off sessions and reversals.
 	LiveMode *bool
 	// Paid. An invoice's intent is read from Stripe: its event does not name it.
 	Payment payments.Charged

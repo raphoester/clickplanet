@@ -493,6 +493,9 @@ shop:
   stripe:
     secretKey: ""
     webhookSecret: ""
+  # Sandbox only. Requires test Stripe keys, a return URL and a separate test database.
+  wallet:
+    enabled: false
 
 support:
   database:

@@ -3,6 +3,7 @@ package internal_grant_freezes_handler
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"connectrpc.com/connect"
 
@@ -16,7 +17,7 @@ func New(useCase grant_freezes_usecase.Executor) GrantFreezesHandler {
 	return GrantFreezesHandler{useCase: useCase}
 }
 
-// GrantFreezesHandler gives the freezes the coins' shop sold, and answers how many were kept: the same when asked again
+// GrantFreezesHandler gives the freezes sold, and answers how many were kept: the same when asked again
 // for a grant given, none at the most freezes held.
 type GrantFreezesHandler struct {
 	useCase grant_freezes_usecase.Executor
@@ -29,7 +30,15 @@ func (h GrantFreezesHandler) GrantFreezes(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	id, err := stats.FreezeGrantIDOf(stats.FromCoins, req.Msg.GetGrantId())
+	// Coins has always sent an unqualified purchase ID. Keep its grant IDs unchanged.
+	source, raw := stats.FromCoins, req.Msg.GetGrantId()
+	if paid, ok := strings.CutPrefix(raw, string(stats.FromShekels)+":"); ok {
+		if req.Msg.GetFreezes() != 1 {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("a paid grant gives one freeze"))
+		}
+		source, raw = stats.FromShekels, paid
+	}
+	id, err := stats.FreezeGrantIDOf(source, raw)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}

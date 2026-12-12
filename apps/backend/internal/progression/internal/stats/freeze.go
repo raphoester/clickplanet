@@ -32,12 +32,13 @@ func FreezeRulesOf(rules *progressionv1.Rules) FreezeRules {
 
 var Part = cprules.PartOf[*progressionv1.Rules, FreezeRules]{Key: "streak", Read: FreezeRulesOf}
 
-// FreezeSource is who gives an account freezes: the operator and the coins' shop now, the euros later.
+// FreezeSource keeps grants from different issuers separate.
 type FreezeSource string
 
 const (
 	FromOperator FreezeSource = "operator"
 	FromCoins    FreezeSource = "coins"
+	FromShekels  FreezeSource = "shekels"
 )
 
 // FreezeGrantID is a grant's id, its source's first, so no two sources' ids meet.

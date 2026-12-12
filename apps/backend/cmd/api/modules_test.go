@@ -173,13 +173,11 @@ func TestTheModulesThatPlayHearOrReadTheQuizzesSpeakTheirLanguage(t *testing.T) 
 	}
 }
 
-// The shop is downstream of the flags: it asks the flags module whether time may be bought, and calls it with each
-// payment's time in the flags' words. Promo alone asks the shop, the sale a mail shows: the shop never
-// learns what a mail is.
-func TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops(t *testing.T) {
+// Shop asks flags to grant time and progression to grant a freeze. Only promo asks shop about sales.
+func TestShopCallsFlagsAndProgressionAndOnlyPromoAsksShop(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t, []string{"flags"}, edges["shop"])
+	assert.ElementsMatch(t, []string{"flags", "progression"}, edges["shop"])
 	for module, upstream := range edges {
 		if module == "promo" {
 			assert.Contains(t, upstream, "shop", module)

@@ -1,0 +1,370 @@
+package postgres_wallet_test
+
+import (
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
+)
+
+func TestConcurrentTabsKeepOneCheckoutAndEveryRetryKey(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	const n = 10
+	var wg sync.WaitGroup
+	var requests [n]wallet.Checkout
+	var pages [n]wallet.Page
+	var errs [n]error
+	for i := range n {
+		requests[i] = f.checkout(t, 250)
+		wg.Go(func() { pages[i], errs[i] = f.restart().Create(ctx, requests[i]) })
+	}
+	wg.Wait()
+	for i, err := range errs {
+		require.NoError(t, err)
+		require.Equal(t, pages[0].Order.ID, pages[i].Order.ID)
+		require.Equal(t, pages[0].Order.Session, pages[i].Order.Session)
+		require.NotEmpty(t, pages[i].URL)
+	}
+	f.balance(t, 0)
+	o := pages[0].Order
+	other := orders.AccountID(uuid.New())
+	_, err := f.Order(ctx, other, o.ID)
+	require.ErrorIs(t, err, wallet.ErrUnknown)
+	require.ErrorIs(t, f.Confirm(ctx, wallet.Notice{Order: o.ID, Session: "cs_other"}), wallet.ErrMismatch)
+	f.gateway.result = f.paid()
+	notice := wallet.Notice{Order: o.ID, Session: o.Session}
+	for i := range n {
+		wg.Go(func() { errs[i] = f.Confirm(ctx, notice) })
+	}
+	wg.Wait()
+	for i, err := range errs {
+		require.NoError(t, err)
+		got, err := f.restart().Create(ctx, requests[i])
+		require.NoError(t, err)
+		require.Equal(t, wallet.Paid, got.Order.State)
+		require.Equal(t, o.ID, got.Order.ID)
+		require.Empty(t, got.URL)
+	}
+	f.balance(t, 250)
+	req := requests[0]
+	req.Quote = wallet.Packs()[0]
+	_, err = f.Create(ctx, req)
+	require.ErrorIs(t, err, wallet.ErrMismatch)
+	spend := f.purchase("freeze", 5)
+	spend.RequestID = req.RequestID
+	_, err = f.Spend(ctx, spend)
+	require.ErrorIs(t, err, wallet.ErrMismatch)
+	req.Buyer = other
+	page, err := f.Create(ctx, req)
+	require.NoError(t, err)
+	require.NotEqual(t, o.ID, page.Order.ID)
+	activity, err := f.Activity(ctx, f.buyer)
+	require.NoError(t, err)
+	require.Len(t, activity, 1)
+	require.Equal(t, int64(250), activity[0].Delta)
+	require.Equal(t, uint32(950), activity[0].Cents)
+}
+
+func TestCheckoutRequiresCurrentPackOrExactShortfallAndSeparateSpend(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	in := f.checkout(t, 75)
+	_, err := f.Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrInvalid)
+	in.SKU = "unknown"
+	_, err = f.Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrUnavailable)
+	in.SKU = "frame.pl"
+	in.Quote.Cents--
+	_, err = f.Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrUnavailable)
+	in.Quote.Cents++
+	in.StartsNow = false
+	_, err = f.Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrConsent)
+	in.StartsNow = true
+	page, err := f.Create(ctx, in)
+	require.NoError(t, err)
+	f.gateway.result = f.paid()
+	o, err := f.Order(ctx, f.buyer, page.Order.ID)
+	require.NoError(t, err)
+	require.Equal(t, wallet.Paid, o.State)
+	f.balance(t, 75)
+	old, err := f.Create(ctx, in)
+	require.NoError(t, err)
+	require.Equal(t, o.ID, old.Order.ID)
+	in.RequestID = uuid.NewString()
+	_, err = f.Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrUnavailable)
+	r, err := f.Spend(ctx, f.purchase("frame.pl", 75))
+	require.NoError(t, err)
+	require.Equal(t, wallet.Delivered, r.State)
+	f.balance(t, 0)
+}
+
+func TestUnpublishedOrderExpiresWithoutReopeningOrLosingABinding(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	req := f.checkout(t, 250)
+	f.gateway.openErr = errLost
+	_, err := f.Create(ctx, req)
+	require.ErrorIs(t, err, errLost)
+	activity, err := f.Activity(ctx, f.buyer)
+	require.NoError(t, err)
+	require.Len(t, activity, 1)
+	stale, err := f.Order(ctx, f.buyer, activity[0].ID)
+	require.NoError(t, err)
+	require.Empty(t, stale.Session)
+	f.gateway.openErr = nil
+	page, err := f.restart().Create(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, stale.ID, page.Order.ID)
+	require.ErrorIs(t, f.store.Apply(ctx, stale, wallet.Result{State: wallet.Expired}), wallet.ErrMismatch)
+	f.gateway.openErr = errLost
+	req = f.checkout(t, 50)
+	_, err = f.Create(ctx, req)
+	require.ErrorIs(t, err, errLost)
+	f.gateway.openErr = nil
+	f.clock.Advance(90 * time.Minute)
+	_, err = f.Create(ctx, req)
+	require.ErrorIs(t, err, wallet.ErrUnavailable)
+	f.clock.Advance(30 * time.Minute)
+	f.gateway.result = f.paid()
+	require.NoError(t, f.restart().Recover(ctx))
+	f.balance(t, 250)
+	expired, err := f.Create(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, wallet.Expired, expired.Order.State)
+	require.Empty(t, expired.URL)
+	expired.Order.Session = "cs_too_late"
+	require.ErrorIs(t, f.store.Bind(ctx, expired.Order, expired.Order.AgreedAt), wallet.ErrMismatch)
+}
+
+func TestPaidConfirmationNeedsModeAndOriginalIntent(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	o := f.open(t, 250)
+	paid := f.paid()
+	notice := wallet.Notice{Order: o.ID, Session: o.Session}
+	f.gateway.result = wallet.Result{State: wallet.Processing, Intent: paid.Intent}
+	require.NoError(t, f.Confirm(ctx, notice))
+	f.gateway.result = f.paid()
+	require.ErrorIs(t, f.Confirm(ctx, notice), wallet.ErrMismatch)
+	f.gateway.result = paid
+	f.gateway.result.LiveMode = nil
+	require.ErrorIs(t, f.Confirm(ctx, notice), wallet.ErrMismatch)
+	live := true
+	f.gateway.result.LiveMode = &live
+	require.ErrorIs(t, f.Confirm(ctx, notice), wallet.ErrMismatch)
+	f.balance(t, 0)
+	f.gateway.result = paid
+	f.gateway.result.RefundedCents = 190
+	f.clock.Advance(3 * time.Minute)
+	require.NoError(t, f.restart().Recover(ctx))
+	f.balance(t, 200)
+}
+
+func TestCumulativeRefundAndLostDisputeCompensateOnlyOnce(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	o := f.open(t, 250)
+	result := f.paid()
+	for _, cents := range []uint32{1, 100, 95} {
+		matched, err := f.Reverse(ctx, wallet.Reversal{Intent: result.Intent, Cents: cents, At: f.clock.Now()})
+		require.NoError(t, err)
+		require.False(t, matched)
+	}
+	f.balance(t, 0)
+	f.gateway.result = result
+	require.NoError(t, f.Confirm(ctx, wallet.Notice{Order: o.ID, Session: o.Session}))
+	f.balance(t, 224) // floor(250 * 100 / 950) = 26.
+	_, err := f.Spend(ctx, f.purchase("frame.pl", 75))
+	require.NoError(t, err)
+	for _, cents := range []uint32{101, 101, 190, 189, 190} {
+		matched, err := f.Reverse(ctx, wallet.Reversal{Intent: result.Intent, Cents: cents, At: f.clock.Now()})
+		require.NoError(t, err)
+		require.True(t, matched)
+	}
+	f.balance(t, 125)
+	for _, cents := range []uint32{0, 500, 950, 0} {
+		_, err := f.Reverse(ctx, wallet.Reversal{Intent: result.Intent, Cents: cents, At: f.clock.Now()})
+		require.NoError(t, err)
+	}
+	f.balance(t, -75)
+	got, err := f.Order(ctx, f.buyer, o.ID)
+	require.NoError(t, err)
+	require.Equal(t, wallet.Reversed, got.State)
+	require.Equal(t, o.Quote.Cents, got.RefundedCents)
+	_, err = f.Spend(ctx, f.purchase("freeze", 5))
+	require.ErrorIs(t, err, wallet.ErrInsufficient)
+	var entries int
+	require.NoError(t, f.db.On(ctx).QueryRowContext(ctx, `SELECT count(*) FROM wallet_entries WHERE order_id=$1`, o.ID).Scan(&entries))
+	require.Equal(t, 4, entries)
+	f.fund(t, 250)
+	f.balance(t, 175)
+}
+
+func TestReversalAndFirstConfirmationRace(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	for i := range 5 {
+		o := f.open(t, 50)
+		f.gateway.result = f.paid()
+		reversal := wallet.Reversal{Intent: f.gateway.result.Intent, Cents: o.Quote.Cents, At: f.clock.Now()}
+		var confirmErr, reverseErr error
+		var wg sync.WaitGroup
+		wg.Go(func() { confirmErr = f.Confirm(ctx, wallet.Notice{Order: o.ID, Session: o.Session}) })
+		wg.Go(func() { _, reverseErr = f.Reverse(ctx, reversal) })
+		wg.Wait()
+		require.NoError(t, confirmErr)
+		require.NoError(t, reverseErr)
+		f.balance(t, 0)
+		paid, err := f.Order(ctx, f.buyer, o.ID)
+		require.NoError(t, err)
+		require.Equal(t, wallet.Reversed, paid.State, "race %d", i)
+		require.False(t, paid.PaidAt.IsZero())
+	}
+}
+
+func TestConcurrentVerificationKeepsLargestRefundWithoutRepostingCredit(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	o := f.open(t, 250)
+	before := f.paid()
+	after := before
+	after.RefundedCents = 190
+	require.NoError(t, f.store.Apply(ctx, o, before))
+	require.NoError(t, f.store.Apply(ctx, o, after))
+	require.NoError(t, f.store.Apply(ctx, o, before))
+	f.balance(t, 200)
+	paid, err := f.Order(ctx, f.buyer, o.ID)
+	require.NoError(t, err)
+	require.Equal(t, uint32(200), paid.NetCredited())
+	activity, err := f.Activity(ctx, f.buyer)
+	require.NoError(t, err)
+	require.Len(t, activity, 1)
+	require.Equal(t, int64(paid.NetCredited()), activity[0].Delta)
+	require.Equal(t, uint32(760), activity[0].Cents)
+	require.Equal(t, uint32(190), activity[0].RefundedCents)
+	require.Equal(t, uint32(50), activity[0].RevokedShekels)
+	after.RefundedCents = 950
+	require.NoError(t, f.store.Apply(ctx, o, after))
+	require.NoError(t, f.store.Apply(ctx, o, before))
+	f.balance(t, 0)
+	paid, err = f.Order(ctx, f.buyer, o.ID)
+	require.NoError(t, err)
+	require.Equal(t, wallet.Reversed, paid.State)
+	require.Zero(t, paid.NetCredited())
+	var entries int
+	require.NoError(t, f.db.On(ctx).QueryRowContext(ctx, `SELECT count(*) FROM wallet_entries WHERE order_id=$1`, o.ID).Scan(&entries))
+	require.Equal(t, 3, entries)
+}
+
+func TestRecoveryFindsAMissedRefundAndDisputeOnAPaidOrder(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	o := f.fund(t, 250)
+	f.gateway.result.RefundedCents = 190
+	f.clock.Advance(24 * time.Hour)
+	require.NoError(t, f.restart().Recover(ctx))
+	f.balance(t, 200)
+	f.gateway.result.Disputed = true
+	require.NoError(t, f.Recover(ctx))
+	f.balance(t, 200)
+	f.clock.Advance(24 * time.Hour)
+	require.NoError(t, f.Recover(ctx))
+	f.balance(t, 0)
+	got, err := f.Order(ctx, f.buyer, o.ID)
+	require.NoError(t, err)
+	require.Equal(t, wallet.Reversed, got.State)
+}
+
+func TestRetryOfLostShortfallCannotSellAfterAnotherPurchase(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	in := f.checkout(t, 75)
+	in.SKU = "frame.pl"
+	f.gateway.openErr = errLost
+	_, err := f.Create(ctx, in)
+	require.ErrorIs(t, err, errLost)
+	f.gateway.openErr = nil
+	f.fund(t, 250)
+	_, err = f.Spend(ctx, f.purchase("frame.pl", 75))
+	require.NoError(t, err)
+	page, err := f.restart().Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrUnavailable)
+	require.Empty(t, page.URL)
+	// Once the other balance is spent, the shortfall would fit again.
+	// Ownership still forbids a second checkout.
+	_, err = f.Spend(ctx, f.purchase("emotes.rivals", 50))
+	require.NoError(t, err)
+	flag := f.purchase("flag.week", 100)
+	flag.Target, err = orders.ParseTarget("", "pl")
+	require.NoError(t, err)
+	_, err = f.Spend(ctx, flag)
+	require.NoError(t, err)
+	_, err = f.Reverse(ctx, wallet.Reversal{Intent: f.gateway.result.Intent, Cents: 95, At: f.clock.Now()})
+	require.NoError(t, err)
+	f.balance(t, 0)
+	page, err = f.Create(ctx, in)
+	require.ErrorIs(t, err, cosmetics.ErrOwned)
+	require.Empty(t, page.URL)
+}
+
+func TestSettledReplaySurvivesCatalogRemovalButTermsStayFixed(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	in := f.checkout(t, 75)
+	in.SKU = "frame.pl"
+	page, err := f.Create(ctx, in)
+	require.NoError(t, err)
+	f.gateway.result = f.paid()
+	paid, err := f.Order(ctx, f.buyer, page.Order.ID)
+	require.NoError(t, err)
+	require.Equal(t, wallet.Paid, paid.State)
+	f.catalog = cosmetics.Catalog{}
+	again, err := f.restart().Create(ctx, in)
+	require.NoError(t, err)
+	require.Equal(t, paid.ID, again.Order.ID)
+	require.Empty(t, again.URL)
+	in.Quote.Cents++
+	_, err = f.Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrMismatch)
+}
+
+func TestFundingDuringProviderCallStopsAnObsoleteShortfallRedirect(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	pack := f.open(t, 250)
+	f.gateway.onOpen = func() {
+		require.NoError(t, f.store.Apply(ctx, pack, f.paid()))
+	}
+	in := f.checkout(t, 75)
+	in.SKU = "frame.pl"
+	page, err := f.Create(ctx, in)
+	require.ErrorIs(t, err, wallet.ErrUnavailable)
+	require.Empty(t, page.URL)
+	f.balance(t, 250)
+}
+
+func TestTwoOrdersCannotCreditTheSameIntent(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	a := f.open(t, 250)
+	b := f.open(t, 500)
+	paid := f.paid()
+	require.NoError(t, f.store.Apply(ctx, a, paid))
+	require.Error(t, f.store.Apply(ctx, b, paid))
+	f.balance(t, 250)
+	order, err := f.store.Order(ctx, b.ID)
+	require.NoError(t, err)
+	require.Equal(t, wallet.Pending, order.State)
+	require.Empty(t, order.Intent)
+}

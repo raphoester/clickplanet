@@ -24,6 +24,15 @@ func New(catalog plans.Catalog, clock cptime.Clock) ListPlansHandler {
 	return ListPlansHandler{catalog: catalog, clock: clock, plans: listed}
 }
 
+// Wallet purchases use these durations once. GetWalletCatalog supplies all prices.
+func ForWallet(clock cptime.Clock) ListPlansHandler {
+	return ListPlansHandler{clock: clock, plans: []*shopv1.PlanPrice{
+		{Plan: shopv1.Plan_PLAN_WEEK},
+		{Plan: shopv1.Plan_PLAN_MONTH},
+		{Plan: shopv1.Plan_PLAN_YEAR},
+	}}
+}
+
 // The plans come from the config, read once at boot; the sale is told by the server's clock at each call.
 type ListPlansHandler struct {
 	catalog plans.Catalog

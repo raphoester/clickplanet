@@ -102,13 +102,20 @@ The count is a column of the stats row, so a take reads and uses it under the st
   reads apply it as of today, before that take** (`StreakNow`, `FreezesNow`, `FrozenNow`), so a player back after a
   covered gap sees its streak alive. No event of its own: the take's `StatsChanged` is enough.
 - **A frozen day is no take**, and it is never forgiven.
-- **A grant gives freezes once by its id, `<source>:<id>`** (`operator:gift-1`, `coins:<purchase>`), kept in the
+- **A grant gives freezes once by its id, `<source>:<id>`** (`operator:gift-1`, `coins:<purchase>`, `shekels:<spend>`), kept in the
   stats row, so a grant told twice gives nothing and no two sources' ids meet.
 - **A grant past the most freezes held is refused whole**, so a sale never pays for a freeze it would not keep. The
-  coins' internal call answers 0 kept rather than an error, and the coins pay the purchase back.
+  internal call answers 0 kept, and the caller restores the purchase.
+- **A paid freeze has a durable answer even when refused.** Shop may retry after a lost response and a freeze may
+  have been used by then. Progression records the outcome and the grant in one transaction. The decision itself
+  keeps only the opaque grant id and the outcome. An account with no stats stays without stats. A paid grant
+  changes only inventory, so it emits no level or title checks. Coins keeps its original grant ids and rules.
 - **The cap is `streak.freezesHeld` in progression's rule sets, and progression always plays `default`**: the schedule
   names none of its sets, since a cap held over days is no battle's knob. A lower cap takes no freeze back; it refuses
   grants until the account holds fewer.
+- **The public `GetProgress` card reports both `freeze_limit` and `freeze_slots`, including zero.** A grant checks the
+  stored count, so a missed day can lower the displayed `freezes_held` before the next take frees a slot. An account
+  without a stats row has zero slots. The card reserves nothing, so the grant checks capacity again under the lock.
 
 ## Titles
 

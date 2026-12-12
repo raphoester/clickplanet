@@ -10,7 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
 )
 
-// Off is Stripe with no key in the config: every call is plans.ErrOff.
+// Off refuses all provider calls when no key is configured.
 type Off struct{}
 
 func (Off) Checkout(context.Context, orders.Order, plans.Offer) (checkouts.Page, error) {

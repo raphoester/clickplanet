@@ -3,6 +3,7 @@ package rpc_paid_time
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -32,33 +33,43 @@ type PaidTime struct {
 }
 
 func (p PaidTime) Grant(ctx context.Context, taken payments.Taken) error {
+	return p.GrantOrder(ctx, grantOf(taken.ID), taken.Order, taken.At)
+}
+
+// GrantOrder sends a paid period under the funding source's own grant ID. Only a Stripe
+// payment has a Stripe receipt. Flags treats each source's paid time the same way.
+func (p PaidTime) GrantOrder(ctx context.Context, grant string, order orders.Snapshot, at time.Time) error {
 	target := &flagsv1.TimeTarget{}
-	if kind, id := taken.Order.Target.Kept(); kind == orders.SubmissionTarget {
+	if kind, id := order.Target.Kept(); kind == orders.SubmissionTarget {
 		target.Target = &flagsv1.TimeTarget_SubmissionId{SubmissionId: id}
 	} else {
 		target.Target = &flagsv1.TimeTarget_Flag{Flag: id}
 	}
 	_, err := p.flags.GrantTime(ctx, connect.NewRequest(&flagsv1.GrantTimeRequest{
-		GrantId: grantOf(taken.ID), Target: target, Period: periodOf(taken.Order.Plan),
-		PaidAt: timestamppb.New(taken.At), AccountId: taken.Order.Buyer.String(),
-		OrderedAt: timestamppb.New(taken.Order.AgreedAt),
+		GrantId: grant, Target: target, Period: periodOf(order.Plan),
+		PaidAt: timestamppb.New(at), AccountId: order.Buyer.String(),
+		OrderedAt: timestamppb.New(order.AgreedAt),
 	}))
 	if refused(err) {
 		return fmt.Errorf("%w: %w", payments.ErrRefused, err)
 	}
 	if err != nil {
-		return fmt.Errorf("the flags module did not grant the time of %s: %w", taken.ID, err)
+		return fmt.Errorf("the flags module did not grant the time of %s: %w", grant, err)
 	}
 	return nil
 }
 
 func (p PaidTime) TakeBack(ctx context.Context, id payments.PaymentID) error {
-	_, err := p.flags.TakeBackTime(ctx, connect.NewRequest(&flagsv1.TakeBackTimeRequest{GrantId: grantOf(id)}))
+	return p.Revoke(ctx, grantOf(id))
+}
+
+func (p PaidTime) Revoke(ctx context.Context, grant string) error {
+	_, err := p.flags.TakeBackTime(ctx, connect.NewRequest(&flagsv1.TakeBackTimeRequest{GrantId: grant}))
 	if refused(err) {
 		return fmt.Errorf("%w: %w", payments.ErrRefused, err)
 	}
 	if err != nil {
-		return fmt.Errorf("the flags module did not take back the time of %s: %w", id, err)
+		return fmt.Errorf("the flags module did not take back the time of %s: %w", grant, err)
 	}
 	return nil
 }

@@ -1,6 +1,49 @@
 # The shop
 
-[Permanent cosmetics](cosmetics.md) use a separate one-time catalog and the same signed webhook. The flag plans below keep their own payment flow.
+[Permanent cosmetics](cosmetics.md) and flag time share one checkout mode. Direct sales are the default.
+
+## Shekels sandbox
+
+Set `shop.wallet.enabled: true` only with a separate test database and Redis, a test Stripe key
+(`sk_test_` or `rk_test_`), its webhook secret and the game's return URL. Leave `shop.cosmetics.liveMode`
+false. Use `shop.cosmetics.enabled` and the existing offers to include the reviewed art. The direct Stripe
+price IDs for flag plans are optional in this mode. Top-ups use standard hosted Checkout with an inline
+EUR price. The Managed Payments setup below still applies to earlier direct orders.
+
+The public wallet catalog supplies the pack tiers and each available product's cost in Shekels. The
+smallest pack supplies a reference for comparing packs. There is no fixed conversion for a purchase.
+An exact shortfall is tied to one offer and the buyer's current balance. Shop rounds the quantity up
+to a multiple of five between 15 and 1,875, then rounds the interpolated pack price up to a whole cent.
+If the gap exceeds 1,875 the buyer can choose a standard pack instead. Funding and spending
+each require a linked buyer, a fresh decision with explicit consent and the expected amount. A retry
+keeps that decision's UUID. Two tabs can share a pending page for the same quote. Each receives its
+own request UUID, and both refer to the same order.
+
+**A redirect never grants anything.** A signed notice, recovery or a buyer's `GetMyTopUp` can verify
+the bound session. Keep the test key authorized to read expanded payment intents, charges and disputes.
+Subscribe the test webhook to Checkout completion, expiry, asynchronous success and failure, refunds and
+closed disputes. A verified payment credits the balance once. A reversal can take it below zero.
+A purchase requires a separate `SpendShekels` request. `GetMySpend` finds the buyer's receipt by operation
+UUID if the initial answer was lost. The top-up receipt keeps the original quantity and price alongside
+the cumulative refund and units revoked. Activity reports each recent order's net change and EUR amount.
+Sandbox funding and spend totals stay separate from live receipts in [Commerce](../../backoffice/docs/commerce.md).
+
+**Switching modes closes new and resumed direct checkouts** while the wallet is enabled. The flag list
+still identifies the three durations, each paid once, with no sale or renewal. Cosmetic previews keep the
+configured item metadata. Previously published Stripe pages can still settle. Their reservations, delivery,
+refunds and subscription cancellation remain in force. Earned Coins and flag credits remain separate.
+Cosmetic delivery shares the buyer lock and inventory with direct purchases. Flag time and streak freezes
+use a durable debit and a repeatable grant keyed by the server's receipt ID. A lost reply leaves delivery
+pending. A definitive refusal restores the debit. A rejected flag submission requires revoking the grant
+before restoring the balance.
+
+To switch back to direct sales, restore the direct test prices and set `shop.wallet.enabled: false`.
+Keep the same test key and webhook for outstanding orders. A database with wallet history keeps receipt
+reads, recovery, reversals and the guard against conflicting flag purchases. Shop refuses to mix wallet
+orders with live receipts or live keys. A direct-only installation checks for wallet history once at boot
+and skips the extra workers and purchase checks.
+
+## Direct flag sales
 
 **A player pays for a sold flag's time on Stripe's own page: a week paid once, or a month or a year that renews.**
 
@@ -24,8 +67,9 @@
 - **A refusal for good is the shop's own state.** `GrantTime` answers `FailedPrecondition` or `InvalidArgument` for a
   payment that bought nothing: in one transaction, the shop keeps the payment refused and tells `PaymentRefused`, once.
   A refused `TakeBackTime` is logged and acked. Any other error is no answer: the fact comes again.
-- **Promo alone asks the shop** (`GetSale`, `GetSourceFunnel`), and the shop never learns what a mail is.
-  `TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops` pins it.
+- **Shop asks progression to grant a purchased streak freeze.** Progression owns the cap and answers how
+  many were kept. Only promo asks the shop for `GetSale` and `GetSourceFunnel`.
+  `TestShopCallsFlagsAndProgressionAndOnlyPromoAsksShop` pins these dependencies.
 - **No time for a submission whose name another flag took**: its flag could never open, and the payment would be
   refunded.
 - **No second plan while a renewal of the flag runs, whoever bought it** (a `past_due` one too, while Stripe tries the
