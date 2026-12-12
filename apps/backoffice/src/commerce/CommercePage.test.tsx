@@ -35,6 +35,18 @@ const edit = async (currency: string) => {
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), {target: {value}})
 const click = (name: string) => fireEvent.click(screen.getByRole("button", {name}))
 
+it("loads recent journeys on demand and keeps the selected month visible", async () => {
+    const {shop} = setup()
+    await screen.findByRole("region", {name: "EUR"})
+    expect(shop.askedFor("getJourneyFunnel")).toEqual([])
+    click("Show recent funnel")
+    await screen.findByText(/No matching browser reports/)
+    expect(shop.askedFor("getJourneyFunnel")).toEqual([expect.objectContaining({days: 7})])
+    click("Hide recent funnel")
+    expect(screen.queryByRole("region", {name: "Shop funnel"})).toBeNull()
+    expect(screen.getByRole("region", {name: "EUR"})).toBeTruthy()
+})
+
 it("shows charges and limits by currency and never uses gross for coverage", async () => {
     const {shop, open} = setup()
     const eur = within(await screen.findByRole("region", {name: "EUR"}))

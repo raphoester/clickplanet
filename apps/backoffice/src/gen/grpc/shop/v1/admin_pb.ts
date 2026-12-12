@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 
 /**
  * @generated from message shop.v1.GetCommerceReportRequest
@@ -410,6 +410,466 @@ export class SaveCommerceInputsResponse extends Message<SaveCommerceInputsRespon
 
   static equals(a: SaveCommerceInputsResponse | PlainMessage<SaveCommerceInputsResponse> | undefined, b: SaveCommerceInputsResponse | PlainMessage<SaveCommerceInputsResponse> | undefined): boolean {
     return proto3.util.equals(SaveCommerceInputsResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.GetJourneyFunnelRequest
+ */
+export class GetJourneyFunnelRequest extends Message<GetJourneyFunnelRequest> {
+  /**
+   * UTC days including today, from 1 through 14. All other filters are optional and intersect.
+   *
+   * @generated from field: uint32 days = 1;
+   */
+  days = 0;
+
+  /**
+   * @generated from field: string product = 2;
+   */
+  product = "";
+
+  /**
+   * @generated from field: string entry = 3;
+   */
+  entry = "";
+
+  /**
+   * @generated from field: string device = 4;
+   */
+  device = "";
+
+  /**
+   * @generated from field: string source = 5;
+   */
+  source = "";
+
+  /**
+   * @generated from field: string experiment = 6;
+   */
+  experiment = "";
+
+  /**
+   * @generated from field: string tenure = 7;
+   */
+  tenure = "";
+
+  /**
+   * @generated from field: string account_type = 8;
+   */
+  accountType = "";
+
+  /**
+   * @generated from field: optional bool promo = 9;
+   */
+  promo?: boolean;
+
+  constructor(data?: PartialMessage<GetJourneyFunnelRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetJourneyFunnelRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "days", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "product", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "entry", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "device", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "experiment", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "tenure", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "account_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "promo", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetJourneyFunnelRequest {
+    return new GetJourneyFunnelRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetJourneyFunnelRequest {
+    return new GetJourneyFunnelRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetJourneyFunnelRequest {
+    return new GetJourneyFunnelRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetJourneyFunnelRequest | PlainMessage<GetJourneyFunnelRequest> | undefined, b: GetJourneyFunnelRequest | PlainMessage<GetJourneyFunnelRequest> | undefined): boolean {
+    return proto3.util.equals(GetJourneyFunnelRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.JourneyStep
+ */
+export class JourneyStep extends Message<JourneyStep> {
+  /**
+   * @generated from field: string event = 1;
+   */
+  event = "";
+
+  /**
+   * @generated from field: uint32 accounts = 2;
+   */
+  accounts = 0;
+
+  /**
+   * @generated from field: uint32 interactions = 3;
+   */
+  interactions = 0;
+
+  constructor(data?: PartialMessage<JourneyStep>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.JourneyStep";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "event", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "interactions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JourneyStep {
+    return new JourneyStep().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): JourneyStep {
+    return new JourneyStep().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): JourneyStep {
+    return new JourneyStep().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: JourneyStep | PlainMessage<JourneyStep> | undefined, b: JourneyStep | PlainMessage<JourneyStep> | undefined): boolean {
+    return proto3.util.equals(JourneyStep, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.JourneySales
+ */
+export class JourneySales extends Message<JourneySales> {
+  /**
+   * A checkout on its opening date. Older records lack a plan, buyer and final status.
+   *
+   * @generated from field: optional uint32 created = 1;
+   */
+  created?: number;
+
+  /**
+   * Payments by paid date, including subsequent renewals and reversals.
+   *
+   * @generated from field: uint32 payments = 2;
+   */
+  payments = 0;
+
+  /**
+   * @generated from field: uint32 payers = 3;
+   */
+  payers = 0;
+
+  /**
+   * Accounts with multiple payments in this window.
+   *
+   * @generated from field: uint32 repeat_payers = 4;
+   */
+  repeatPayers = 0;
+
+  /**
+   * Payments since refunded in full or lost in a dispute.
+   *
+   * @generated from field: uint32 taken_back = 5;
+   */
+  takenBack = 0;
+
+  /**
+   * @generated from field: uint32 refused = 6;
+   */
+  refused = 0;
+
+  /**
+   * Available only for the unfiltered population. Same account and period, no causal attribution.
+   *
+   * @generated from field: shop.v1.JourneyActiveSales active = 7;
+   */
+  active?: JourneyActiveSales;
+
+  /**
+   * Current outcomes of hosted pages opened in the window. An unbound reservation is never a checkout.
+   *
+   * @generated from field: shop.v1.JourneyCheckouts outcomes = 8;
+   */
+  outcomes?: JourneyCheckouts;
+
+  /**
+   * Cosmetic payments are a subset of payments. Currently test-only.
+   *
+   * @generated from field: uint32 cosmetic_payments = 9;
+   */
+  cosmeticPayments = 0;
+
+  constructor(data?: PartialMessage<JourneySales>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.JourneySales";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "created", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 2, name: "payments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "payers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "repeat_payers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "taken_back", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "refused", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "active", kind: "message", T: JourneyActiveSales },
+    { no: 8, name: "outcomes", kind: "message", T: JourneyCheckouts },
+    { no: 9, name: "cosmetic_payments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JourneySales {
+    return new JourneySales().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): JourneySales {
+    return new JourneySales().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): JourneySales {
+    return new JourneySales().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: JourneySales | PlainMessage<JourneySales> | undefined, b: JourneySales | PlainMessage<JourneySales> | undefined): boolean {
+    return proto3.util.equals(JourneySales, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.JourneyCheckouts
+ */
+export class JourneyCheckouts extends Message<JourneyCheckouts> {
+  /**
+   * Distinct recorded accounts. Some historical pages have no account.
+   *
+   * @generated from field: uint32 known_buyers = 1;
+   */
+  knownBuyers = 0;
+
+  /**
+   * @generated from field: uint32 paid = 2;
+   */
+  paid = 0;
+
+  /**
+   * @generated from field: uint32 pending = 3;
+   */
+  pending = 0;
+
+  /**
+   * @generated from field: uint32 failed = 4;
+   */
+  failed = 0;
+
+  /**
+   * @generated from field: uint32 expired = 5;
+   */
+  expired = 0;
+
+  /**
+   * @generated from field: uint32 reversed = 6;
+   */
+  reversed = 0;
+
+  /**
+   * @generated from field: uint32 refused = 7;
+   */
+  refused = 0;
+
+  /**
+   * @generated from field: uint32 unknown = 8;
+   */
+  unknown = 0;
+
+  constructor(data?: PartialMessage<JourneyCheckouts>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.JourneyCheckouts";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "known_buyers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "paid", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "pending", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "failed", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "expired", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "reversed", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "refused", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "unknown", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JourneyCheckouts {
+    return new JourneyCheckouts().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): JourneyCheckouts {
+    return new JourneyCheckouts().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): JourneyCheckouts {
+    return new JourneyCheckouts().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: JourneyCheckouts | PlainMessage<JourneyCheckouts> | undefined, b: JourneyCheckouts | PlainMessage<JourneyCheckouts> | undefined): boolean {
+    return proto3.util.equals(JourneyCheckouts, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.JourneyActiveSales
+ */
+export class JourneyActiveSales extends Message<JourneyActiveSales> {
+  /**
+   * @generated from field: uint32 accounts = 1;
+   */
+  accounts = 0;
+
+  /**
+   * @generated from field: uint32 payers = 2;
+   */
+  payers = 0;
+
+  /**
+   * Omitted if a payment used another currency.
+   *
+   * @generated from field: optional int64 gross_eur_cents = 3;
+   */
+  grossEurCents?: bigint;
+
+  constructor(data?: PartialMessage<JourneyActiveSales>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.JourneyActiveSales";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "payers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "gross_eur_cents", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JourneyActiveSales {
+    return new JourneyActiveSales().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): JourneyActiveSales {
+    return new JourneyActiveSales().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): JourneyActiveSales {
+    return new JourneyActiveSales().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: JourneyActiveSales | PlainMessage<JourneyActiveSales> | undefined, b: JourneyActiveSales | PlainMessage<JourneyActiveSales> | undefined): boolean {
+    return proto3.util.equals(JourneyActiveSales, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.GetJourneyFunnelResponse
+ */
+export class GetJourneyFunnelResponse extends Message<GetJourneyFunnelResponse> {
+  /**
+   * @generated from field: google.protobuf.Timestamp since = 1;
+   */
+  since?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp until = 2;
+   */
+  until?: Timestamp;
+
+  /**
+   * @generated from field: repeated shop.v1.JourneyStep steps = 3;
+   */
+  steps: JourneyStep[] = [];
+
+  /**
+   * Distinct journeys with a matching prompt. A later linked return can be on another account.
+   *
+   * @generated from field: uint32 prompted = 4;
+   */
+  prompted = 0;
+
+  /**
+   * @generated from field: uint32 returned = 5;
+   */
+  returned = 0;
+
+  /**
+   * Prompts with no return yet and less than 30 minutes observed.
+   *
+   * @generated from field: uint32 pending = 6;
+   */
+  pending = 0;
+
+  /**
+   * Absent when a browser filter cannot be applied to shop records.
+   *
+   * @generated from field: shop.v1.JourneySales sales = 7;
+   */
+  sales?: JourneySales;
+
+  /**
+   * @generated from field: bool capped = 8;
+   */
+  capped = false;
+
+  /**
+   * Earliest report received in this window before any filters. Absent for no observations.
+   *
+   * @generated from field: google.protobuf.Timestamp first_report = 9;
+   */
+  firstReport?: Timestamp;
+
+  constructor(data?: PartialMessage<GetJourneyFunnelResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetJourneyFunnelResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "since", kind: "message", T: Timestamp },
+    { no: 2, name: "until", kind: "message", T: Timestamp },
+    { no: 3, name: "steps", kind: "message", T: JourneyStep, repeated: true },
+    { no: 4, name: "prompted", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "returned", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "pending", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "sales", kind: "message", T: JourneySales },
+    { no: 8, name: "capped", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "first_report", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetJourneyFunnelResponse {
+    return new GetJourneyFunnelResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetJourneyFunnelResponse {
+    return new GetJourneyFunnelResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetJourneyFunnelResponse {
+    return new GetJourneyFunnelResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetJourneyFunnelResponse | PlainMessage<GetJourneyFunnelResponse> | undefined, b: GetJourneyFunnelResponse | PlainMessage<GetJourneyFunnelResponse> | undefined): boolean {
+    return proto3.util.equals(GetJourneyFunnelResponse, a, b);
   }
 }
 

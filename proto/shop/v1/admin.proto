@@ -2,8 +2,15 @@ syntax = "proto3";
 
 package shop.v1;
 
+import "google/protobuf/timestamp.proto";
+
 // Only a signed-in backoffice operator may read or record these figures.
 service AdminService {
+  // Count browser reports and distinct accounts by step, sign-in returns by journey and recorded shop outcomes.
+  rpc GetJourneyFunnel(GetJourneyFunnelRequest) returns (GetJourneyFunnelResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
   rpc GetCommerceReport(GetCommerceReportRequest) returns (GetCommerceReportResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -73,3 +80,76 @@ message SaveCommerceInputsRequest {
 }
 
 message SaveCommerceInputsResponse {}
+
+message GetJourneyFunnelRequest {
+  // UTC days including today, from 1 through 14. All other filters are optional and intersect.
+  uint32 days = 1;
+  string product = 2;
+  string entry = 3;
+  string device = 4;
+  string source = 5;
+  string experiment = 6;
+  string tenure = 7;
+  string account_type = 8;
+  optional bool promo = 9;
+}
+
+message JourneyStep {
+  string event = 1;
+  uint32 accounts = 2;
+  uint32 interactions = 3;
+}
+
+message JourneySales {
+  // A checkout on its opening date. Older records lack a plan, buyer and final status.
+  optional uint32 created = 1;
+  // Payments by paid date, including subsequent renewals and reversals.
+  uint32 payments = 2;
+  uint32 payers = 3;
+  // Accounts with multiple payments in this window.
+  uint32 repeat_payers = 4;
+  // Payments since refunded in full or lost in a dispute.
+  uint32 taken_back = 5;
+  uint32 refused = 6;
+  // Available only for the unfiltered population. Same account and period, no causal attribution.
+  JourneyActiveSales active = 7;
+  // Current outcomes of hosted pages opened in the window. An unbound reservation is never a checkout.
+  JourneyCheckouts outcomes = 8;
+  // Cosmetic payments are a subset of payments. Currently test-only.
+  uint32 cosmetic_payments = 9;
+}
+
+message JourneyCheckouts {
+  // Distinct recorded accounts. Some historical pages have no account.
+  uint32 known_buyers = 1;
+  uint32 paid = 2;
+  uint32 pending = 3;
+  uint32 failed = 4;
+  uint32 expired = 5;
+  uint32 reversed = 6;
+  uint32 refused = 7;
+  uint32 unknown = 8;
+}
+
+message JourneyActiveSales {
+  uint32 accounts = 1;
+  uint32 payers = 2;
+  // Omitted if a payment used another currency.
+  optional int64 gross_eur_cents = 3;
+}
+
+message GetJourneyFunnelResponse {
+  google.protobuf.Timestamp since = 1;
+  google.protobuf.Timestamp until = 2;
+  repeated JourneyStep steps = 3;
+  // Distinct journeys with a matching prompt. A later linked return can be on another account.
+  uint32 prompted = 4;
+  uint32 returned = 5;
+  // Prompts with no return yet and less than 30 minutes observed.
+  uint32 pending = 6;
+  // Absent when a browser filter cannot be applied to shop records.
+  JourneySales sales = 7;
+  bool capped = 8;
+  // Earliest report received in this window before any filters. Absent for no observations.
+  google.protobuf.Timestamp first_report = 9;
+}

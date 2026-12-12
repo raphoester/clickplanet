@@ -12,11 +12,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_journey_funnel_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/save_commerce_inputs_handler"
 )
 
 type AdminService struct {
 	get_commerce_report_handler.GetCommerceReportHandler
+	get_journey_funnel_handler.GetJourneyFunnelHandler
 	save_commerce_inputs_handler.SaveCommerceInputsHandler
 }
 
@@ -38,5 +40,6 @@ func NewOperatorInterceptor() connect.Interceptor {
 
 func NewAdminRateLimitInterceptor(limiter cpconnect.Limiter) connect.Interceptor {
 	return cpconnect.NewRateLimitInterceptor(limiter, errors.New("too many commerce calls, wait and try again"),
-		shopv1connect.AdminServiceGetCommerceReportProcedure, shopv1connect.AdminServiceSaveCommerceInputsProcedure)
+		shopv1connect.AdminServiceGetCommerceReportProcedure, shopv1connect.AdminServiceSaveCommerceInputsProcedure,
+		shopv1connect.AdminServiceGetJourneyFunnelProcedure)
 }

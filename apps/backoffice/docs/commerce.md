@@ -8,6 +8,18 @@ their limits](../../backend/docs/shop.md#monthly-commerce). Revenue is always se
 currently accepts test payments only. Gross and one-offs show the cosmetic share separately. Keep test activity
 in a separate database. Use the actual statement for settlement and break-even.
 
+## Recent funnel
+
+**Show recent funnel** opens a separate view of today or the last 7 or 14 UTC days. The selected complete month
+stays open underneath. Apply filters to read another segment. Refresh keeps the applied filters. The first observed
+report helps identify partial coverage. Demo mode has no browser measurements.
+
+Each browser step counts its own distinct accounts and received reports. Sign-in returns can cross accounts in a
+short-lived journey. The section on recorded checkouts shows current outcomes for pages opened in the window.
+Charges count by payment time, including renewals. A charge cannot be attributed to an individual browser
+visit. Unsupported sales breakdowns are unavailable. See [Shop journeys](../../backend/docs/shop.md#shop-journeys)
+for eligibility, retention and the active-account ratios.
+
 ## Recording a month
 
 Choose **Edit costs and net** or add a three-letter currency even if it had no charges. Enter the recurring operating

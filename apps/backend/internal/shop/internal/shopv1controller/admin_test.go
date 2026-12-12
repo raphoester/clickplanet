@@ -31,7 +31,10 @@ func (r request) Spec() connect.Spec { return connect.Spec{Procedure: r.procedur
 
 func TestOnlyTheBackofficeOperatorMaySpendTheCommerceBudget(t *testing.T) {
 	id := cpsession.AccountID{15: 1}
-	for _, procedure := range []string{shopv1connect.AdminServiceGetCommerceReportProcedure, shopv1connect.AdminServiceSaveCommerceInputsProcedure} {
+	for _, procedure := range []string{
+		shopv1connect.AdminServiceGetCommerceReportProcedure, shopv1connect.AdminServiceSaveCommerceInputsProcedure,
+		shopv1connect.AdminServiceGetJourneyFunnelProcedure,
+	} {
 		limiter := cpratelimit.New("commerce", cpratelimit.Config{Burst: 1}, cptime.NewFixedClock(time.Now()))
 		next := shopv1controller.NewAdminRateLimitInterceptor(limiter).WrapUnary(func(ctx context.Context, _ connect.AnyRequest) (connect.AnyResponse, error) {
 			_, ok := ctx.Deadline()

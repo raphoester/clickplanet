@@ -318,6 +318,7 @@ import {
 } from "./gen/grpc/flags/v1/admin_pb.ts"
 import {
     CommerceCurrency, CommerceInputs, GetCommerceReportRequest, GetCommerceReportResponse,
+    GetJourneyFunnelRequest, GetJourneyFunnelResponse,
     SaveCommerceInputsRequest, SaveCommerceInputsResponse,
 } from "./gen/grpc/shop/v1/admin_pb.ts"
 import {Credit, CreditSource} from "./gen/grpc/flags/v1/credits_pb.ts"
@@ -717,6 +718,11 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     }
 
     readonly commerce = new Map<string, GetCommerceReportResponse>()
+    readonly funnel = new GetJourneyFunnelResponse()
+
+    getJourneyFunnel(request: PartialMessage<GetJourneyFunnelRequest>): Promise<GetJourneyFunnelResponse> {
+        return this.answer("getJourneyFunnel", request, this.funnel.clone())
+    }
 
     getCommerceReport(request: PartialMessage<GetCommerceReportRequest>): Promise<GetCommerceReportResponse> {
         const report = this.commerce.get(request.month ?? "") ?? new GetCommerceReportResponse()

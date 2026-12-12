@@ -9,6 +9,7 @@ package shopv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -503,11 +504,569 @@ func (*SaveCommerceInputsResponse) Descriptor() ([]byte, []int) {
 	return file_shop_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
+type GetJourneyFunnelRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UTC days including today, from 1 through 14. All other filters are optional and intersect.
+	Days          uint32 `protobuf:"varint,1,opt,name=days,proto3" json:"days,omitempty"`
+	Product       string `protobuf:"bytes,2,opt,name=product,proto3" json:"product,omitempty"`
+	Entry         string `protobuf:"bytes,3,opt,name=entry,proto3" json:"entry,omitempty"`
+	Device        string `protobuf:"bytes,4,opt,name=device,proto3" json:"device,omitempty"`
+	Source        string `protobuf:"bytes,5,opt,name=source,proto3" json:"source,omitempty"`
+	Experiment    string `protobuf:"bytes,6,opt,name=experiment,proto3" json:"experiment,omitempty"`
+	Tenure        string `protobuf:"bytes,7,opt,name=tenure,proto3" json:"tenure,omitempty"`
+	AccountType   string `protobuf:"bytes,8,opt,name=account_type,json=accountType,proto3" json:"account_type,omitempty"`
+	Promo         *bool  `protobuf:"varint,9,opt,name=promo,proto3,oneof" json:"promo,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetJourneyFunnelRequest) Reset() {
+	*x = GetJourneyFunnelRequest{}
+	mi := &file_shop_v1_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetJourneyFunnelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetJourneyFunnelRequest) ProtoMessage() {}
+
+func (x *GetJourneyFunnelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetJourneyFunnelRequest.ProtoReflect.Descriptor instead.
+func (*GetJourneyFunnelRequest) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetJourneyFunnelRequest) GetDays() uint32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+func (x *GetJourneyFunnelRequest) GetProduct() string {
+	if x != nil {
+		return x.Product
+	}
+	return ""
+}
+
+func (x *GetJourneyFunnelRequest) GetEntry() string {
+	if x != nil {
+		return x.Entry
+	}
+	return ""
+}
+
+func (x *GetJourneyFunnelRequest) GetDevice() string {
+	if x != nil {
+		return x.Device
+	}
+	return ""
+}
+
+func (x *GetJourneyFunnelRequest) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *GetJourneyFunnelRequest) GetExperiment() string {
+	if x != nil {
+		return x.Experiment
+	}
+	return ""
+}
+
+func (x *GetJourneyFunnelRequest) GetTenure() string {
+	if x != nil {
+		return x.Tenure
+	}
+	return ""
+}
+
+func (x *GetJourneyFunnelRequest) GetAccountType() string {
+	if x != nil {
+		return x.AccountType
+	}
+	return ""
+}
+
+func (x *GetJourneyFunnelRequest) GetPromo() bool {
+	if x != nil && x.Promo != nil {
+		return *x.Promo
+	}
+	return false
+}
+
+type JourneyStep struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Event         string                 `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
+	Accounts      uint32                 `protobuf:"varint,2,opt,name=accounts,proto3" json:"accounts,omitempty"`
+	Interactions  uint32                 `protobuf:"varint,3,opt,name=interactions,proto3" json:"interactions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JourneyStep) Reset() {
+	*x = JourneyStep{}
+	mi := &file_shop_v1_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JourneyStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JourneyStep) ProtoMessage() {}
+
+func (x *JourneyStep) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JourneyStep.ProtoReflect.Descriptor instead.
+func (*JourneyStep) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *JourneyStep) GetEvent() string {
+	if x != nil {
+		return x.Event
+	}
+	return ""
+}
+
+func (x *JourneyStep) GetAccounts() uint32 {
+	if x != nil {
+		return x.Accounts
+	}
+	return 0
+}
+
+func (x *JourneyStep) GetInteractions() uint32 {
+	if x != nil {
+		return x.Interactions
+	}
+	return 0
+}
+
+type JourneySales struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A checkout on its opening date. Older records lack a plan, buyer and final status.
+	Created *uint32 `protobuf:"varint,1,opt,name=created,proto3,oneof" json:"created,omitempty"`
+	// Payments by paid date, including subsequent renewals and reversals.
+	Payments uint32 `protobuf:"varint,2,opt,name=payments,proto3" json:"payments,omitempty"`
+	Payers   uint32 `protobuf:"varint,3,opt,name=payers,proto3" json:"payers,omitempty"`
+	// Accounts with multiple payments in this window.
+	RepeatPayers uint32 `protobuf:"varint,4,opt,name=repeat_payers,json=repeatPayers,proto3" json:"repeat_payers,omitempty"`
+	// Payments since refunded in full or lost in a dispute.
+	TakenBack uint32 `protobuf:"varint,5,opt,name=taken_back,json=takenBack,proto3" json:"taken_back,omitempty"`
+	Refused   uint32 `protobuf:"varint,6,opt,name=refused,proto3" json:"refused,omitempty"`
+	// Available only for the unfiltered population. Same account and period, no causal attribution.
+	Active *JourneyActiveSales `protobuf:"bytes,7,opt,name=active,proto3" json:"active,omitempty"`
+	// Current outcomes of hosted pages opened in the window. An unbound reservation is never a checkout.
+	Outcomes *JourneyCheckouts `protobuf:"bytes,8,opt,name=outcomes,proto3" json:"outcomes,omitempty"`
+	// Cosmetic payments are a subset of payments. Currently test-only.
+	CosmeticPayments uint32 `protobuf:"varint,9,opt,name=cosmetic_payments,json=cosmeticPayments,proto3" json:"cosmetic_payments,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *JourneySales) Reset() {
+	*x = JourneySales{}
+	mi := &file_shop_v1_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JourneySales) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JourneySales) ProtoMessage() {}
+
+func (x *JourneySales) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JourneySales.ProtoReflect.Descriptor instead.
+func (*JourneySales) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *JourneySales) GetCreated() uint32 {
+	if x != nil && x.Created != nil {
+		return *x.Created
+	}
+	return 0
+}
+
+func (x *JourneySales) GetPayments() uint32 {
+	if x != nil {
+		return x.Payments
+	}
+	return 0
+}
+
+func (x *JourneySales) GetPayers() uint32 {
+	if x != nil {
+		return x.Payers
+	}
+	return 0
+}
+
+func (x *JourneySales) GetRepeatPayers() uint32 {
+	if x != nil {
+		return x.RepeatPayers
+	}
+	return 0
+}
+
+func (x *JourneySales) GetTakenBack() uint32 {
+	if x != nil {
+		return x.TakenBack
+	}
+	return 0
+}
+
+func (x *JourneySales) GetRefused() uint32 {
+	if x != nil {
+		return x.Refused
+	}
+	return 0
+}
+
+func (x *JourneySales) GetActive() *JourneyActiveSales {
+	if x != nil {
+		return x.Active
+	}
+	return nil
+}
+
+func (x *JourneySales) GetOutcomes() *JourneyCheckouts {
+	if x != nil {
+		return x.Outcomes
+	}
+	return nil
+}
+
+func (x *JourneySales) GetCosmeticPayments() uint32 {
+	if x != nil {
+		return x.CosmeticPayments
+	}
+	return 0
+}
+
+type JourneyCheckouts struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Distinct recorded accounts. Some historical pages have no account.
+	KnownBuyers   uint32 `protobuf:"varint,1,opt,name=known_buyers,json=knownBuyers,proto3" json:"known_buyers,omitempty"`
+	Paid          uint32 `protobuf:"varint,2,opt,name=paid,proto3" json:"paid,omitempty"`
+	Pending       uint32 `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	Failed        uint32 `protobuf:"varint,4,opt,name=failed,proto3" json:"failed,omitempty"`
+	Expired       uint32 `protobuf:"varint,5,opt,name=expired,proto3" json:"expired,omitempty"`
+	Reversed      uint32 `protobuf:"varint,6,opt,name=reversed,proto3" json:"reversed,omitempty"`
+	Refused       uint32 `protobuf:"varint,7,opt,name=refused,proto3" json:"refused,omitempty"`
+	Unknown       uint32 `protobuf:"varint,8,opt,name=unknown,proto3" json:"unknown,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JourneyCheckouts) Reset() {
+	*x = JourneyCheckouts{}
+	mi := &file_shop_v1_admin_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JourneyCheckouts) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JourneyCheckouts) ProtoMessage() {}
+
+func (x *JourneyCheckouts) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JourneyCheckouts.ProtoReflect.Descriptor instead.
+func (*JourneyCheckouts) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *JourneyCheckouts) GetKnownBuyers() uint32 {
+	if x != nil {
+		return x.KnownBuyers
+	}
+	return 0
+}
+
+func (x *JourneyCheckouts) GetPaid() uint32 {
+	if x != nil {
+		return x.Paid
+	}
+	return 0
+}
+
+func (x *JourneyCheckouts) GetPending() uint32 {
+	if x != nil {
+		return x.Pending
+	}
+	return 0
+}
+
+func (x *JourneyCheckouts) GetFailed() uint32 {
+	if x != nil {
+		return x.Failed
+	}
+	return 0
+}
+
+func (x *JourneyCheckouts) GetExpired() uint32 {
+	if x != nil {
+		return x.Expired
+	}
+	return 0
+}
+
+func (x *JourneyCheckouts) GetReversed() uint32 {
+	if x != nil {
+		return x.Reversed
+	}
+	return 0
+}
+
+func (x *JourneyCheckouts) GetRefused() uint32 {
+	if x != nil {
+		return x.Refused
+	}
+	return 0
+}
+
+func (x *JourneyCheckouts) GetUnknown() uint32 {
+	if x != nil {
+		return x.Unknown
+	}
+	return 0
+}
+
+type JourneyActiveSales struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Accounts uint32                 `protobuf:"varint,1,opt,name=accounts,proto3" json:"accounts,omitempty"`
+	Payers   uint32                 `protobuf:"varint,2,opt,name=payers,proto3" json:"payers,omitempty"`
+	// Omitted if a payment used another currency.
+	GrossEurCents *int64 `protobuf:"varint,3,opt,name=gross_eur_cents,json=grossEurCents,proto3,oneof" json:"gross_eur_cents,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JourneyActiveSales) Reset() {
+	*x = JourneyActiveSales{}
+	mi := &file_shop_v1_admin_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JourneyActiveSales) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JourneyActiveSales) ProtoMessage() {}
+
+func (x *JourneyActiveSales) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JourneyActiveSales.ProtoReflect.Descriptor instead.
+func (*JourneyActiveSales) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *JourneyActiveSales) GetAccounts() uint32 {
+	if x != nil {
+		return x.Accounts
+	}
+	return 0
+}
+
+func (x *JourneyActiveSales) GetPayers() uint32 {
+	if x != nil {
+		return x.Payers
+	}
+	return 0
+}
+
+func (x *JourneyActiveSales) GetGrossEurCents() int64 {
+	if x != nil && x.GrossEurCents != nil {
+		return *x.GrossEurCents
+	}
+	return 0
+}
+
+type GetJourneyFunnelResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Since *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3" json:"since,omitempty"`
+	Until *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=until,proto3" json:"until,omitempty"`
+	Steps []*JourneyStep         `protobuf:"bytes,3,rep,name=steps,proto3" json:"steps,omitempty"`
+	// Distinct journeys with a matching prompt. A later linked return can be on another account.
+	Prompted uint32 `protobuf:"varint,4,opt,name=prompted,proto3" json:"prompted,omitempty"`
+	Returned uint32 `protobuf:"varint,5,opt,name=returned,proto3" json:"returned,omitempty"`
+	// Prompts with no return yet and less than 30 minutes observed.
+	Pending uint32 `protobuf:"varint,6,opt,name=pending,proto3" json:"pending,omitempty"`
+	// Absent when a browser filter cannot be applied to shop records.
+	Sales  *JourneySales `protobuf:"bytes,7,opt,name=sales,proto3" json:"sales,omitempty"`
+	Capped bool          `protobuf:"varint,8,opt,name=capped,proto3" json:"capped,omitempty"`
+	// Earliest report received in this window before any filters. Absent for no observations.
+	FirstReport   *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=first_report,json=firstReport,proto3" json:"first_report,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetJourneyFunnelResponse) Reset() {
+	*x = GetJourneyFunnelResponse{}
+	mi := &file_shop_v1_admin_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetJourneyFunnelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetJourneyFunnelResponse) ProtoMessage() {}
+
+func (x *GetJourneyFunnelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetJourneyFunnelResponse.ProtoReflect.Descriptor instead.
+func (*GetJourneyFunnelResponse) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetJourneyFunnelResponse) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *GetJourneyFunnelResponse) GetUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Until
+	}
+	return nil
+}
+
+func (x *GetJourneyFunnelResponse) GetSteps() []*JourneyStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+func (x *GetJourneyFunnelResponse) GetPrompted() uint32 {
+	if x != nil {
+		return x.Prompted
+	}
+	return 0
+}
+
+func (x *GetJourneyFunnelResponse) GetReturned() uint32 {
+	if x != nil {
+		return x.Returned
+	}
+	return 0
+}
+
+func (x *GetJourneyFunnelResponse) GetPending() uint32 {
+	if x != nil {
+		return x.Pending
+	}
+	return 0
+}
+
+func (x *GetJourneyFunnelResponse) GetSales() *JourneySales {
+	if x != nil {
+		return x.Sales
+	}
+	return nil
+}
+
+func (x *GetJourneyFunnelResponse) GetCapped() bool {
+	if x != nil {
+		return x.Capped
+	}
+	return false
+}
+
+func (x *GetJourneyFunnelResponse) GetFirstReport() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FirstReport
+	}
+	return nil
+}
+
 var File_shop_v1_admin_proto protoreflect.FileDescriptor
 
 const file_shop_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x13shop/v1/admin.proto\x12\ashop.v1\"0\n" +
+	"\x13shop/v1/admin.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"0\n" +
 	"\x18GetCommerceReportRequest\x12\x14\n" +
 	"\x05month\x18\x01 \x01(\tR\x05month\"\x93\x01\n" +
 	"\x19GetCommerceReportResponse\x12\x16\n" +
@@ -546,8 +1105,63 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\x05month\x18\x01 \x01(\tR\x05month\x12\x1a\n" +
 	"\bcurrency\x18\x02 \x01(\tR\bcurrency\x12/\n" +
 	"\x06inputs\x18\x03 \x01(\v2\x17.shop.v1.CommerceInputsR\x06inputs\"\x1c\n" +
-	"\x1aSaveCommerceInputsResponse2\xce\x01\n" +
-	"\fAdminService\x12_\n" +
+	"\x1aSaveCommerceInputsResponse\"\x8d\x02\n" +
+	"\x17GetJourneyFunnelRequest\x12\x12\n" +
+	"\x04days\x18\x01 \x01(\rR\x04days\x12\x18\n" +
+	"\aproduct\x18\x02 \x01(\tR\aproduct\x12\x14\n" +
+	"\x05entry\x18\x03 \x01(\tR\x05entry\x12\x16\n" +
+	"\x06device\x18\x04 \x01(\tR\x06device\x12\x16\n" +
+	"\x06source\x18\x05 \x01(\tR\x06source\x12\x1e\n" +
+	"\n" +
+	"experiment\x18\x06 \x01(\tR\n" +
+	"experiment\x12\x16\n" +
+	"\x06tenure\x18\a \x01(\tR\x06tenure\x12!\n" +
+	"\faccount_type\x18\b \x01(\tR\vaccountType\x12\x19\n" +
+	"\x05promo\x18\t \x01(\bH\x00R\x05promo\x88\x01\x01B\b\n" +
+	"\x06_promo\"c\n" +
+	"\vJourneyStep\x12\x14\n" +
+	"\x05event\x18\x01 \x01(\tR\x05event\x12\x1a\n" +
+	"\baccounts\x18\x02 \x01(\rR\baccounts\x12\"\n" +
+	"\finteractions\x18\x03 \x01(\rR\finteractions\"\xe4\x02\n" +
+	"\fJourneySales\x12\x1d\n" +
+	"\acreated\x18\x01 \x01(\rH\x00R\acreated\x88\x01\x01\x12\x1a\n" +
+	"\bpayments\x18\x02 \x01(\rR\bpayments\x12\x16\n" +
+	"\x06payers\x18\x03 \x01(\rR\x06payers\x12#\n" +
+	"\rrepeat_payers\x18\x04 \x01(\rR\frepeatPayers\x12\x1d\n" +
+	"\n" +
+	"taken_back\x18\x05 \x01(\rR\ttakenBack\x12\x18\n" +
+	"\arefused\x18\x06 \x01(\rR\arefused\x123\n" +
+	"\x06active\x18\a \x01(\v2\x1b.shop.v1.JourneyActiveSalesR\x06active\x125\n" +
+	"\boutcomes\x18\b \x01(\v2\x19.shop.v1.JourneyCheckoutsR\boutcomes\x12+\n" +
+	"\x11cosmetic_payments\x18\t \x01(\rR\x10cosmeticPaymentsB\n" +
+	"\n" +
+	"\b_created\"\xe5\x01\n" +
+	"\x10JourneyCheckouts\x12!\n" +
+	"\fknown_buyers\x18\x01 \x01(\rR\vknownBuyers\x12\x12\n" +
+	"\x04paid\x18\x02 \x01(\rR\x04paid\x12\x18\n" +
+	"\apending\x18\x03 \x01(\rR\apending\x12\x16\n" +
+	"\x06failed\x18\x04 \x01(\rR\x06failed\x12\x18\n" +
+	"\aexpired\x18\x05 \x01(\rR\aexpired\x12\x1a\n" +
+	"\breversed\x18\x06 \x01(\rR\breversed\x12\x18\n" +
+	"\arefused\x18\a \x01(\rR\arefused\x12\x18\n" +
+	"\aunknown\x18\b \x01(\rR\aunknown\"\x89\x01\n" +
+	"\x12JourneyActiveSales\x12\x1a\n" +
+	"\baccounts\x18\x01 \x01(\rR\baccounts\x12\x16\n" +
+	"\x06payers\x18\x02 \x01(\rR\x06payers\x12+\n" +
+	"\x0fgross_eur_cents\x18\x03 \x01(\x03H\x00R\rgrossEurCents\x88\x01\x01B\x12\n" +
+	"\x10_gross_eur_cents\"\x80\x03\n" +
+	"\x18GetJourneyFunnelResponse\x120\n" +
+	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
+	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x12*\n" +
+	"\x05steps\x18\x03 \x03(\v2\x14.shop.v1.JourneyStepR\x05steps\x12\x1a\n" +
+	"\bprompted\x18\x04 \x01(\rR\bprompted\x12\x1a\n" +
+	"\breturned\x18\x05 \x01(\rR\breturned\x12\x18\n" +
+	"\apending\x18\x06 \x01(\rR\apending\x12+\n" +
+	"\x05sales\x18\a \x01(\v2\x15.shop.v1.JourneySalesR\x05sales\x12\x16\n" +
+	"\x06capped\x18\b \x01(\bR\x06capped\x12=\n" +
+	"\ffirst_report\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vfirstReport2\xac\x02\n" +
+	"\fAdminService\x12\\\n" +
+	"\x10GetJourneyFunnel\x12 .shop.v1.GetJourneyFunnelRequest\x1a!.shop.v1.GetJourneyFunnelResponse\"\x03\x90\x02\x01\x12_\n" +
 	"\x11GetCommerceReport\x12!.shop.v1.GetCommerceReportRequest\x1a\".shop.v1.GetCommerceReportResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x12SaveCommerceInputs\x12\".shop.v1.SaveCommerceInputsRequest\x1a#.shop.v1.SaveCommerceInputsResponseB\xa4\x01\n" +
 	"\vcom.shop.v1B\n" +
@@ -565,7 +1179,7 @@ func file_shop_v1_admin_proto_rawDescGZIP() []byte {
 	return file_shop_v1_admin_proto_rawDescData
 }
 
-var file_shop_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_shop_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_shop_v1_admin_proto_goTypes = []any{
 	(*GetCommerceReportRequest)(nil),   // 0: shop.v1.GetCommerceReportRequest
 	(*GetCommerceReportResponse)(nil),  // 1: shop.v1.GetCommerceReportResponse
@@ -574,21 +1188,37 @@ var file_shop_v1_admin_proto_goTypes = []any{
 	(*RecurringCost)(nil),              // 4: shop.v1.RecurringCost
 	(*SaveCommerceInputsRequest)(nil),  // 5: shop.v1.SaveCommerceInputsRequest
 	(*SaveCommerceInputsResponse)(nil), // 6: shop.v1.SaveCommerceInputsResponse
+	(*GetJourneyFunnelRequest)(nil),    // 7: shop.v1.GetJourneyFunnelRequest
+	(*JourneyStep)(nil),                // 8: shop.v1.JourneyStep
+	(*JourneySales)(nil),               // 9: shop.v1.JourneySales
+	(*JourneyCheckouts)(nil),           // 10: shop.v1.JourneyCheckouts
+	(*JourneyActiveSales)(nil),         // 11: shop.v1.JourneyActiveSales
+	(*GetJourneyFunnelResponse)(nil),   // 12: shop.v1.GetJourneyFunnelResponse
+	(*timestamppb.Timestamp)(nil),      // 13: google.protobuf.Timestamp
 }
 var file_shop_v1_admin_proto_depIdxs = []int32{
-	2, // 0: shop.v1.GetCommerceReportResponse.currencies:type_name -> shop.v1.CommerceCurrency
-	3, // 1: shop.v1.CommerceCurrency.inputs:type_name -> shop.v1.CommerceInputs
-	4, // 2: shop.v1.CommerceInputs.costs:type_name -> shop.v1.RecurringCost
-	3, // 3: shop.v1.SaveCommerceInputsRequest.inputs:type_name -> shop.v1.CommerceInputs
-	0, // 4: shop.v1.AdminService.GetCommerceReport:input_type -> shop.v1.GetCommerceReportRequest
-	5, // 5: shop.v1.AdminService.SaveCommerceInputs:input_type -> shop.v1.SaveCommerceInputsRequest
-	1, // 6: shop.v1.AdminService.GetCommerceReport:output_type -> shop.v1.GetCommerceReportResponse
-	6, // 7: shop.v1.AdminService.SaveCommerceInputs:output_type -> shop.v1.SaveCommerceInputsResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	2,  // 0: shop.v1.GetCommerceReportResponse.currencies:type_name -> shop.v1.CommerceCurrency
+	3,  // 1: shop.v1.CommerceCurrency.inputs:type_name -> shop.v1.CommerceInputs
+	4,  // 2: shop.v1.CommerceInputs.costs:type_name -> shop.v1.RecurringCost
+	3,  // 3: shop.v1.SaveCommerceInputsRequest.inputs:type_name -> shop.v1.CommerceInputs
+	11, // 4: shop.v1.JourneySales.active:type_name -> shop.v1.JourneyActiveSales
+	10, // 5: shop.v1.JourneySales.outcomes:type_name -> shop.v1.JourneyCheckouts
+	13, // 6: shop.v1.GetJourneyFunnelResponse.since:type_name -> google.protobuf.Timestamp
+	13, // 7: shop.v1.GetJourneyFunnelResponse.until:type_name -> google.protobuf.Timestamp
+	8,  // 8: shop.v1.GetJourneyFunnelResponse.steps:type_name -> shop.v1.JourneyStep
+	9,  // 9: shop.v1.GetJourneyFunnelResponse.sales:type_name -> shop.v1.JourneySales
+	13, // 10: shop.v1.GetJourneyFunnelResponse.first_report:type_name -> google.protobuf.Timestamp
+	7,  // 11: shop.v1.AdminService.GetJourneyFunnel:input_type -> shop.v1.GetJourneyFunnelRequest
+	0,  // 12: shop.v1.AdminService.GetCommerceReport:input_type -> shop.v1.GetCommerceReportRequest
+	5,  // 13: shop.v1.AdminService.SaveCommerceInputs:input_type -> shop.v1.SaveCommerceInputsRequest
+	12, // 14: shop.v1.AdminService.GetJourneyFunnel:output_type -> shop.v1.GetJourneyFunnelResponse
+	1,  // 15: shop.v1.AdminService.GetCommerceReport:output_type -> shop.v1.GetCommerceReportResponse
+	6,  // 16: shop.v1.AdminService.SaveCommerceInputs:output_type -> shop.v1.SaveCommerceInputsResponse
+	14, // [14:17] is the sub-list for method output_type
+	11, // [11:14] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_shop_v1_admin_proto_init() }
@@ -597,13 +1227,16 @@ func file_shop_v1_admin_proto_init() {
 		return
 	}
 	file_shop_v1_admin_proto_msgTypes[3].OneofWrappers = []any{}
+	file_shop_v1_admin_proto_msgTypes[7].OneofWrappers = []any{}
+	file_shop_v1_admin_proto_msgTypes[9].OneofWrappers = []any{}
+	file_shop_v1_admin_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_admin_proto_rawDesc), len(file_shop_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

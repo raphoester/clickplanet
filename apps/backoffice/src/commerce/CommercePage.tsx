@@ -2,6 +2,7 @@ import {useCallback, useState} from "react"
 import {ShopAdmin} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {ShopFunnel} from "../shop/ShopFunnel.tsx"
 import {useCall} from "../useCall.ts"
 import {breakEven, decimal, digitsOf, lastMonth, total} from "./figures.ts"
 import {InputsEditor} from "./InputsEditor.tsx"
@@ -9,6 +10,7 @@ import {InputsEditor} from "./InputsEditor.tsx"
 type Props = {shop: ShopAdmin, item: string, open: (month: string) => void}
 
 export function CommercePage({shop, item, open}: Props) {
+    const [funnel, setFunnel] = useState(false)
     const latest = lastMonth(new Date())
     const month = item || latest
     const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= "0001-01" && month <= latest
@@ -24,7 +26,11 @@ export function CommercePage({shop, item, open}: Props) {
                            placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])"/>
                 </label>
                 <button type="submit" className="button">Show month</button>
+                <button type="button" className="button" aria-expanded={funnel} onClick={() => setFunnel(!funnel)}>
+                    {funnel ? "Hide recent funnel" : "Show recent funnel"}
+                </button>
             </form>
+            {funnel && <ShopFunnel client={shop}/>}
             {valid ? <Month key={month} shop={shop} month={month}/> :
                 <p role="alert">Choose a complete month through {latest}.</p>}
         </div>

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetCommerceReportRequest, GetCommerceReportResponse, SaveCommerceInputsRequest, SaveCommerceInputsResponse } from "./admin_pb.js";
+import { GetCommerceReportRequest, GetCommerceReportResponse, GetJourneyFunnelRequest, GetJourneyFunnelResponse, SaveCommerceInputsRequest, SaveCommerceInputsResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,6 +14,18 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const AdminService = {
   typeName: "shop.v1.AdminService",
   methods: {
+    /**
+     * Count browser reports and distinct accounts by step, sign-in returns by journey and recorded shop outcomes.
+     *
+     * @generated from rpc shop.v1.AdminService.GetJourneyFunnel
+     */
+    getJourneyFunnel: {
+      name: "GetJourneyFunnel",
+      I: GetJourneyFunnelRequest,
+      O: GetJourneyFunnelResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
     /**
      * Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
      *

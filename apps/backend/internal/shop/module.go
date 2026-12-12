@@ -26,6 +26,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/usecases/save_inputs_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics/postgres_cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/journeys/postgres_journey_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/postgres_inbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/usecases/receive_notice_usecase"
@@ -52,6 +53,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_commerce_report_handler/report_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_journey_funnel_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_journey_funnel_handler/journey_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_checkout_handler/checkout_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_sale_handler"
@@ -172,8 +175,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe to shop.v1.PaymentRefused: %w", err)
 	}
 	sales := cosmetics.New(clock, decorationCatalog, postgres_cosmetics.New(db), stripeAPI)
+	reports := postgres_journey_store.New(db, clock, props.Logger)
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
-	runners := []cpbootstrap.Runner{cpredis.CloseAfter(streams, props.Logger, rejected, granted,
+	runners := []cpbootstrap.Runner{reports, cpredis.CloseAfter(streams, props.Logger, rejected, granted,
 		takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger))}
 	if config.Stripe.acceptsCosmetics() {
 		runners = append(runners, cosmetics.Recovery{Sales: sales, Logger: props.Logger})
@@ -182,6 +186,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	if err := mountCosmetics(props, clock, db, decorationCatalog, sales); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.CosmeticService: %w", err)
+	}
+	if err := mountJourneys(props, clock, config.Sells(), reports); err != nil {
+		return err
 	}
 	plansListed := list_plans_handler.New(catalog, clock)
 	if err := props.RPC.Mount(
@@ -215,6 +222,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return shopv1connect.NewAdminServiceHandler(shopv1controller.AdminService{
 			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db), clock),
+			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock)),
 			SaveCommerceInputsHandler: save_commerce_inputs_handler.New(save_inputs_usecase.New(postgres_inputs.New(db), clock)),
 		}, append(options, connect.WithReadMaxBytes(16<<10))...)
 	}, shopv1controller.NewOperatorInterceptor(), shopv1controller.NewAdminRateLimitInterceptor(commerceLimiter)); err != nil {

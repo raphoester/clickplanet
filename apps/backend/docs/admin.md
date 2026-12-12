@@ -29,7 +29,7 @@ Each module's operator calls are its `AdminService`, in its `admin.proto`, serve
   - **Who called reaches the module** as `cpctx.Operator` (the account, and the app's name for a token: `Claude`), so the
     chat and player keep who made each mute, removal and rename.
 
-**The [shop’s financial calls](shop.md#monthly-commerce) require an identified backoffice operator** even on the
+**The [shop’s financial calls](shop.md#monthly-commerce) and [funnel](shop.md#shop-journeys) require an identified backoffice operator** even on the
 console listener. The shop refuses calls without the operator account and calls made through a connected app.
 
 ## `GrantCharges`

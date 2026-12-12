@@ -62,7 +62,7 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 	assert.Equal(t, "/arbitration.v1.AdminService/GetCall", names["arbitration_get_call"])
 	assert.Equal(t, "/arbitration.v1.AdminService/EraseCall", names["arbitration_erase_call"])
 	for _, hidden := range []string{
-		"shop_get_commerce_report", "shop_save_commerce_inputs",
+		"shop_get_commerce_report", "shop_save_commerce_inputs", "shop_get_journey_funnel",
 		"planet_get_replay", "planet_get_ledger", "planet_get_territories",
 		"clips_keep_snapshot", "clips_make_cast", "clips_keep_appearance", "arbitration_get_call_picture",
 	} {

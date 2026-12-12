@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// AdminServiceGetJourneyFunnelProcedure is the fully-qualified name of the AdminService's
+	// GetJourneyFunnel RPC.
+	AdminServiceGetJourneyFunnelProcedure = "/shop.v1.AdminService/GetJourneyFunnel"
 	// AdminServiceGetCommerceReportProcedure is the fully-qualified name of the AdminService's
 	// GetCommerceReport RPC.
 	AdminServiceGetCommerceReportProcedure = "/shop.v1.AdminService/GetCommerceReport"
@@ -43,6 +46,8 @@ const (
 
 // AdminServiceClient is a client for the shop.v1.AdminService service.
 type AdminServiceClient interface {
+	// Count browser reports and distinct accounts by step, sign-in returns by journey and recorded shop outcomes.
+	GetJourneyFunnel(context.Context, *connect.Request[v1.GetJourneyFunnelRequest]) (*connect.Response[v1.GetJourneyFunnelResponse], error)
 	// Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
 	GetCommerceReport(context.Context, *connect.Request[v1.GetCommerceReportRequest]) (*connect.Response[v1.GetCommerceReportResponse], error)
 	// Replace one month's recurring costs and optional actual net settlement for one currency. Aborted on a stale revision.
@@ -60,6 +65,13 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminServiceMethods := v1.File_shop_v1_admin_proto.Services().ByName("AdminService").Methods()
 	return &adminServiceClient{
+		getJourneyFunnel: connect.NewClient[v1.GetJourneyFunnelRequest, v1.GetJourneyFunnelResponse](
+			httpClient,
+			baseURL+AdminServiceGetJourneyFunnelProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetJourneyFunnel")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		getCommerceReport: connect.NewClient[v1.GetCommerceReportRequest, v1.GetCommerceReportResponse](
 			httpClient,
 			baseURL+AdminServiceGetCommerceReportProcedure,
@@ -78,8 +90,14 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
+	getJourneyFunnel   *connect.Client[v1.GetJourneyFunnelRequest, v1.GetJourneyFunnelResponse]
 	getCommerceReport  *connect.Client[v1.GetCommerceReportRequest, v1.GetCommerceReportResponse]
 	saveCommerceInputs *connect.Client[v1.SaveCommerceInputsRequest, v1.SaveCommerceInputsResponse]
+}
+
+// GetJourneyFunnel calls shop.v1.AdminService.GetJourneyFunnel.
+func (c *adminServiceClient) GetJourneyFunnel(ctx context.Context, req *connect.Request[v1.GetJourneyFunnelRequest]) (*connect.Response[v1.GetJourneyFunnelResponse], error) {
+	return c.getJourneyFunnel.CallUnary(ctx, req)
 }
 
 // GetCommerceReport calls shop.v1.AdminService.GetCommerceReport.
@@ -94,6 +112,8 @@ func (c *adminServiceClient) SaveCommerceInputs(ctx context.Context, req *connec
 
 // AdminServiceHandler is an implementation of the shop.v1.AdminService service.
 type AdminServiceHandler interface {
+	// Count browser reports and distinct accounts by step, sign-in returns by journey and recorded shop outcomes.
+	GetJourneyFunnel(context.Context, *connect.Request[v1.GetJourneyFunnelRequest]) (*connect.Response[v1.GetJourneyFunnelResponse], error)
 	// Read one finished UTC month in this database, including any test activity. Keep amounts separate by currency.
 	GetCommerceReport(context.Context, *connect.Request[v1.GetCommerceReportRequest]) (*connect.Response[v1.GetCommerceReportResponse], error)
 	// Replace one month's recurring costs and optional actual net settlement for one currency. Aborted on a stale revision.
@@ -107,6 +127,13 @@ type AdminServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminServiceMethods := v1.File_shop_v1_admin_proto.Services().ByName("AdminService").Methods()
+	adminServiceGetJourneyFunnelHandler := connect.NewUnaryHandler(
+		AdminServiceGetJourneyFunnelProcedure,
+		svc.GetJourneyFunnel,
+		connect.WithSchema(adminServiceMethods.ByName("GetJourneyFunnel")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceGetCommerceReportHandler := connect.NewUnaryHandler(
 		AdminServiceGetCommerceReportProcedure,
 		svc.GetCommerceReport,
@@ -122,6 +149,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/shop.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case AdminServiceGetJourneyFunnelProcedure:
+			adminServiceGetJourneyFunnelHandler.ServeHTTP(w, r)
 		case AdminServiceGetCommerceReportProcedure:
 			adminServiceGetCommerceReportHandler.ServeHTTP(w, r)
 		case AdminServiceSaveCommerceInputsProcedure:
@@ -134,6 +163,10 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAdminServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminServiceHandler struct{}
+
+func (UnimplementedAdminServiceHandler) GetJourneyFunnel(context.Context, *connect.Request[v1.GetJourneyFunnelRequest]) (*connect.Response[v1.GetJourneyFunnelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.AdminService.GetJourneyFunnel is not implemented"))
+}
 
 func (UnimplementedAdminServiceHandler) GetCommerceReport(context.Context, *connect.Request[v1.GetCommerceReportRequest]) (*connect.Response[v1.GetCommerceReportResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.AdminService.GetCommerceReport is not implemented"))
