@@ -117,6 +117,29 @@ reservations before applying the down migration and restarting the previous vers
 unpublished reservations and the guard fields. It preserves hosted sessions and payment records. Sessions from
 before checkout references have no recorded buyer and cannot participate in resumption.
 
+## Choosing credit or cash
+
+The public, attested credit action is `shop.v1.ShopService/UseCredit`. Only shop knows whether a cash order can
+still charge. It checks the linked buyer and the aliases from `GetPayable`, then calls the flags module's internal
+`UseCredit` once. Flags still owns the credit and adds the time in the same transaction. This works with no catalog.
+Switch the client and backend together. The former public flags route is gone so no tab can bypass the check.
+
+- **While a request is running**, the [one API process](composite-layer.md#wiring) registers the buyer and target
+  before asking flags. A conflicting choice fails immediately. Concurrent cash requests can still share a session.
+  No mutex or database transaction spans a remote call. A disconnected browser cannot release a credit spend in
+  flight. The loopback call has seven seconds to hear back from the flags transaction, which has five seconds.
+- **Once a checkout exists**, the persisted order protects the buyer through payment, grant or refund. An abandoned
+  session only releases on confirmed failure or expiry. A credit request can verify expiry directly with Stripe
+  even if the notification was missed. It never closes an open page. An unpublished reservation left after an error
+  can retire immediately because the session comparison prevents a late URL from reaching the buyer.
+- **A later choice can extend time.** Once flags confirms delivery, the holder can add a credit even while a
+  subscription renews. A running renewal continues to bar another cash plan. Other buyers and flags are independent.
+
+This relies on a single API writer. Two live instances would need a common coordinator for the interval between
+checking the order and spending the credit. If the internal reply is lost, the spend may have committed. Refresh
+the buyer's credits before another deliberate choice. A later request carries no version of the offer the buyer
+saw, so a stale tab acting after settlement can still buy an extension.
+
 ## A sale
 
 **A sale takes a Stripe coupon off every plan's first payment, from one moment until another** (`shop.stripe.sale`: the

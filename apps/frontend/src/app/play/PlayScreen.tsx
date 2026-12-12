@@ -348,7 +348,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     useFlagsFeed(backends.flags)
     useFlagSubmissionsFeed(backends.flagSubmissions,
         account.kind !== 'ready' ? "nobody" : linked ? "player" : account.offered.length > 0 ? "guest" : "nobody")
-    useShopFeed(backends.shop, linked)
+    useShopFeed(backends.shop, backends.account)
     const flagSignIn = props.afterSignIn && !props.shopReturn?.fromAddress && !props.cosmeticVisit
     useShopReturn(props.shopReturn, backends.shop, backends.account, flagSignIn)
     useMailVisit(props.mailOpens, undefined, flagSignIn)

@@ -1057,6 +1057,132 @@ func (x *StopRenewalResponse) GetRenewal() *Renewal {
 	return nil
 }
 
+type UseCreditRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	CreditId string                 `protobuf:"bytes,1,opt,name=credit_id,json=creditId,proto3" json:"credit_id,omitempty"`
+	// Types that are valid to be assigned to Target:
+	//
+	//	*UseCreditRequest_SubmissionId
+	//	*UseCreditRequest_Flag
+	Target        isUseCreditRequest_Target `protobuf_oneof:"target"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseCreditRequest) Reset() {
+	*x = UseCreditRequest{}
+	mi := &file_shop_v1_shop_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseCreditRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseCreditRequest) ProtoMessage() {}
+
+func (x *UseCreditRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_shop_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseCreditRequest.ProtoReflect.Descriptor instead.
+func (*UseCreditRequest) Descriptor() ([]byte, []int) {
+	return file_shop_v1_shop_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UseCreditRequest) GetCreditId() string {
+	if x != nil {
+		return x.CreditId
+	}
+	return ""
+}
+
+func (x *UseCreditRequest) GetTarget() isUseCreditRequest_Target {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+func (x *UseCreditRequest) GetSubmissionId() string {
+	if x != nil {
+		if x, ok := x.Target.(*UseCreditRequest_SubmissionId); ok {
+			return x.SubmissionId
+		}
+	}
+	return ""
+}
+
+func (x *UseCreditRequest) GetFlag() string {
+	if x != nil {
+		if x, ok := x.Target.(*UseCreditRequest_Flag); ok {
+			return x.Flag
+		}
+	}
+	return ""
+}
+
+type isUseCreditRequest_Target interface {
+	isUseCreditRequest_Target()
+}
+
+type UseCreditRequest_SubmissionId struct {
+	SubmissionId string `protobuf:"bytes,2,opt,name=submission_id,json=submissionId,proto3,oneof"`
+}
+
+type UseCreditRequest_Flag struct {
+	Flag string `protobuf:"bytes,3,opt,name=flag,proto3,oneof"`
+}
+
+func (*UseCreditRequest_SubmissionId) isUseCreditRequest_Target() {}
+
+func (*UseCreditRequest_Flag) isUseCreditRequest_Target() {}
+
+type UseCreditResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseCreditResponse) Reset() {
+	*x = UseCreditResponse{}
+	mi := &file_shop_v1_shop_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseCreditResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseCreditResponse) ProtoMessage() {}
+
+func (x *UseCreditResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_shop_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseCreditResponse.ProtoReflect.Descriptor instead.
+func (*UseCreditResponse) Descriptor() ([]byte, []int) {
+	return file_shop_v1_shop_proto_rawDescGZIP(), []int{15}
+}
+
 var File_shop_v1_shop_proto protoreflect.FileDescriptor
 
 const file_shop_v1_shop_proto_rawDesc = "" +
@@ -1116,7 +1242,13 @@ const file_shop_v1_shop_proto_rawDesc = "" +
 	"\n" +
 	"renewal_id\x18\x01 \x01(\tR\trenewalId\"A\n" +
 	"\x13StopRenewalResponse\x12*\n" +
-	"\arenewal\x18\x01 \x01(\v2\x10.shop.v1.RenewalR\arenewal*J\n" +
+	"\arenewal\x18\x01 \x01(\v2\x10.shop.v1.RenewalR\arenewal\"v\n" +
+	"\x10UseCreditRequest\x12\x1b\n" +
+	"\tcredit_id\x18\x01 \x01(\tR\bcreditId\x12%\n" +
+	"\rsubmission_id\x18\x02 \x01(\tH\x00R\fsubmissionId\x12\x14\n" +
+	"\x04flag\x18\x03 \x01(\tH\x00R\x04flagB\b\n" +
+	"\x06target\"\x13\n" +
+	"\x11UseCreditResponse*J\n" +
 	"\x04Plan\x12\x14\n" +
 	"\x10PLAN_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tPLAN_WEEK\x10\x01\x12\x0e\n" +
@@ -1134,10 +1266,11 @@ const file_shop_v1_shop_proto_rawDesc = "" +
 	"\fRenewalState\x12\x1d\n" +
 	"\x19RENEWAL_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16RENEWAL_STATE_RENEWING\x10\x01\x12\x1a\n" +
-	"\x16RENEWAL_STATE_STOPPING\x10\x022\x96\x03\n" +
+	"\x16RENEWAL_STATE_STOPPING\x10\x022\xda\x03\n" +
 	"\vShopService\x12G\n" +
 	"\tListPlans\x12\x19.shop.v1.ListPlansRequest\x1a\x1a.shop.v1.ListPlansResponse\"\x03\x90\x02\x01\x12Q\n" +
-	"\x0eCreateCheckout\x12\x1e.shop.v1.CreateCheckoutRequest\x1a\x1f.shop.v1.CreateCheckoutResponse\x12N\n" +
+	"\x0eCreateCheckout\x12\x1e.shop.v1.CreateCheckoutRequest\x1a\x1f.shop.v1.CreateCheckoutResponse\x12B\n" +
+	"\tUseCredit\x12\x19.shop.v1.UseCreditRequest\x1a\x1a.shop.v1.UseCreditResponse\x12N\n" +
 	"\rGetMyCheckout\x12\x1d.shop.v1.GetMyCheckoutRequest\x1a\x1e.shop.v1.GetMyCheckoutResponse\x12Q\n" +
 	"\x0eListMyRenewals\x12\x1e.shop.v1.ListMyRenewalsRequest\x1a\x1f.shop.v1.ListMyRenewalsResponse\x12H\n" +
 	"\vStopRenewal\x12\x1b.shop.v1.StopRenewalRequest\x1a\x1c.shop.v1.StopRenewalResponseB\xa3\x01\n" +
@@ -1156,7 +1289,7 @@ func file_shop_v1_shop_proto_rawDescGZIP() []byte {
 }
 
 var file_shop_v1_shop_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_shop_v1_shop_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_shop_v1_shop_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_shop_v1_shop_proto_goTypes = []any{
 	(Plan)(0),                      // 0: shop.v1.Plan
 	(CheckoutState)(0),             // 1: shop.v1.CheckoutState
@@ -1175,12 +1308,14 @@ var file_shop_v1_shop_proto_goTypes = []any{
 	(*Renewal)(nil),                // 14: shop.v1.Renewal
 	(*StopRenewalRequest)(nil),     // 15: shop.v1.StopRenewalRequest
 	(*StopRenewalResponse)(nil),    // 16: shop.v1.StopRenewalResponse
-	(*timestamppb.Timestamp)(nil),  // 17: google.protobuf.Timestamp
+	(*UseCreditRequest)(nil),       // 17: shop.v1.UseCreditRequest
+	(*UseCreditResponse)(nil),      // 18: shop.v1.UseCreditResponse
+	(*timestamppb.Timestamp)(nil),  // 19: google.protobuf.Timestamp
 }
 var file_shop_v1_shop_proto_depIdxs = []int32{
 	6,  // 0: shop.v1.ListPlansResponse.plans:type_name -> shop.v1.PlanPrice
 	5,  // 1: shop.v1.ListPlansResponse.sale:type_name -> shop.v1.Sale
-	17, // 2: shop.v1.Sale.ends_at:type_name -> google.protobuf.Timestamp
+	19, // 2: shop.v1.Sale.ends_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: shop.v1.PlanPrice.plan:type_name -> shop.v1.Plan
 	0,  // 4: shop.v1.CreateCheckoutRequest.plan:type_name -> shop.v1.Plan
 	1,  // 5: shop.v1.GetMyCheckoutResponse.state:type_name -> shop.v1.CheckoutState
@@ -1188,20 +1323,22 @@ var file_shop_v1_shop_proto_depIdxs = []int32{
 	14, // 7: shop.v1.ListMyRenewalsResponse.renewals:type_name -> shop.v1.Renewal
 	0,  // 8: shop.v1.Renewal.plan:type_name -> shop.v1.Plan
 	2,  // 9: shop.v1.Renewal.state:type_name -> shop.v1.RenewalState
-	17, // 10: shop.v1.Renewal.period_ends_at:type_name -> google.protobuf.Timestamp
+	19, // 10: shop.v1.Renewal.period_ends_at:type_name -> google.protobuf.Timestamp
 	14, // 11: shop.v1.StopRenewalResponse.renewal:type_name -> shop.v1.Renewal
 	3,  // 12: shop.v1.ShopService.ListPlans:input_type -> shop.v1.ListPlansRequest
 	7,  // 13: shop.v1.ShopService.CreateCheckout:input_type -> shop.v1.CreateCheckoutRequest
-	10, // 14: shop.v1.ShopService.GetMyCheckout:input_type -> shop.v1.GetMyCheckoutRequest
-	12, // 15: shop.v1.ShopService.ListMyRenewals:input_type -> shop.v1.ListMyRenewalsRequest
-	15, // 16: shop.v1.ShopService.StopRenewal:input_type -> shop.v1.StopRenewalRequest
-	4,  // 17: shop.v1.ShopService.ListPlans:output_type -> shop.v1.ListPlansResponse
-	8,  // 18: shop.v1.ShopService.CreateCheckout:output_type -> shop.v1.CreateCheckoutResponse
-	11, // 19: shop.v1.ShopService.GetMyCheckout:output_type -> shop.v1.GetMyCheckoutResponse
-	13, // 20: shop.v1.ShopService.ListMyRenewals:output_type -> shop.v1.ListMyRenewalsResponse
-	16, // 21: shop.v1.ShopService.StopRenewal:output_type -> shop.v1.StopRenewalResponse
-	17, // [17:22] is the sub-list for method output_type
-	12, // [12:17] is the sub-list for method input_type
+	17, // 14: shop.v1.ShopService.UseCredit:input_type -> shop.v1.UseCreditRequest
+	10, // 15: shop.v1.ShopService.GetMyCheckout:input_type -> shop.v1.GetMyCheckoutRequest
+	12, // 16: shop.v1.ShopService.ListMyRenewals:input_type -> shop.v1.ListMyRenewalsRequest
+	15, // 17: shop.v1.ShopService.StopRenewal:input_type -> shop.v1.StopRenewalRequest
+	4,  // 18: shop.v1.ShopService.ListPlans:output_type -> shop.v1.ListPlansResponse
+	8,  // 19: shop.v1.ShopService.CreateCheckout:output_type -> shop.v1.CreateCheckoutResponse
+	18, // 20: shop.v1.ShopService.UseCredit:output_type -> shop.v1.UseCreditResponse
+	11, // 21: shop.v1.ShopService.GetMyCheckout:output_type -> shop.v1.GetMyCheckoutResponse
+	13, // 22: shop.v1.ShopService.ListMyRenewals:output_type -> shop.v1.ListMyRenewalsResponse
+	16, // 23: shop.v1.ShopService.StopRenewal:output_type -> shop.v1.StopRenewalResponse
+	18, // [18:24] is the sub-list for method output_type
+	12, // [12:18] is the sub-list for method input_type
 	12, // [12:12] is the sub-list for extension type_name
 	12, // [12:12] is the sub-list for extension extendee
 	0,  // [0:12] is the sub-list for field type_name
@@ -1225,13 +1362,17 @@ func file_shop_v1_shop_proto_init() {
 		(*Renewal_SubmissionId)(nil),
 		(*Renewal_Flag)(nil),
 	}
+	file_shop_v1_shop_proto_msgTypes[14].OneofWrappers = []any{
+		(*UseCreditRequest_SubmissionId)(nil),
+		(*UseCreditRequest_Flag)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_shop_proto_rawDesc), len(file_shop_v1_shop_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

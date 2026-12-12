@@ -595,6 +595,102 @@ func (x *GetPayableResponse) GetSameFlag() []*TimeTarget {
 	return nil
 }
 
+type UseCreditRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CreditId      string                 `protobuf:"bytes,1,opt,name=credit_id,json=creditId,proto3" json:"credit_id,omitempty"`
+	Target        *TimeTarget            `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseCreditRequest) Reset() {
+	*x = UseCreditRequest{}
+	mi := &file_flags_v1_internal_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseCreditRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseCreditRequest) ProtoMessage() {}
+
+func (x *UseCreditRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_internal_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseCreditRequest.ProtoReflect.Descriptor instead.
+func (*UseCreditRequest) Descriptor() ([]byte, []int) {
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UseCreditRequest) GetCreditId() string {
+	if x != nil {
+		return x.CreditId
+	}
+	return ""
+}
+
+func (x *UseCreditRequest) GetTarget() *TimeTarget {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+func (x *UseCreditRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type UseCreditResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseCreditResponse) Reset() {
+	*x = UseCreditResponse{}
+	mi := &file_flags_v1_internal_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseCreditResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseCreditResponse) ProtoMessage() {}
+
+func (x *UseCreditResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_internal_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseCreditResponse.ProtoReflect.Descriptor instead.
+func (*UseCreditResponse) Descriptor() ([]byte, []int) {
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{12}
+}
+
 var File_flags_v1_internal_proto protoreflect.FileDescriptor
 
 const file_flags_v1_internal_proto_rawDesc = "" +
@@ -638,12 +734,19 @@ const file_flags_v1_internal_proto_rawDesc = "" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12,\n" +
 	"\x06target\x18\x02 \x01(\v2\x14.flags.v1.TimeTargetR\x06target\"G\n" +
 	"\x12GetPayableResponse\x121\n" +
-	"\tsame_flag\x18\x01 \x03(\v2\x14.flags.v1.TimeTargetR\bsameFlag2\xbe\x03\n" +
+	"\tsame_flag\x18\x01 \x03(\v2\x14.flags.v1.TimeTargetR\bsameFlag\"|\n" +
+	"\x10UseCreditRequest\x12\x1b\n" +
+	"\tcredit_id\x18\x01 \x01(\tR\bcreditId\x12,\n" +
+	"\x06target\x18\x02 \x01(\v2\x14.flags.v1.TimeTargetR\x06target\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\"\x13\n" +
+	"\x11UseCreditResponse2\x84\x04\n" +
 	"\x0fInternalService\x12L\n" +
 	"\n" +
 	"GetPayable\x12\x1b.flags.v1.GetPayableRequest\x1a\x1c.flags.v1.GetPayableResponse\"\x03\x90\x02\x01\x12m\n" +
 	"\x15ListUnpaidSubmissions\x12&.flags.v1.ListUnpaidSubmissionsRequest\x1a'.flags.v1.ListUnpaidSubmissionsResponse\"\x03\x90\x02\x01\x12O\n" +
-	"\vGrantCredit\x12\x1c.flags.v1.GrantCreditRequest\x1a\x1d.flags.v1.GrantCreditResponse\"\x03\x90\x02\x02\x12I\n" +
+	"\vGrantCredit\x12\x1c.flags.v1.GrantCreditRequest\x1a\x1d.flags.v1.GrantCreditResponse\"\x03\x90\x02\x02\x12D\n" +
+	"\tUseCredit\x12\x1a.flags.v1.UseCreditRequest\x1a\x1b.flags.v1.UseCreditResponse\x12I\n" +
 	"\tGrantTime\x12\x1a.flags.v1.GrantTimeRequest\x1a\x1b.flags.v1.GrantTimeResponse\"\x03\x90\x02\x02\x12R\n" +
 	"\fTakeBackTime\x12\x1d.flags.v1.TakeBackTimeRequest\x1a\x1e.flags.v1.TakeBackTimeResponse\"\x03\x90\x02\x02B\xae\x01\n" +
 	"\fcom.flags.v1B\rInternalProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1;flagsv1\xa2\x02\x03FXX\xaa\x02\bFlags.V1\xca\x02\bFlags\\V1\xe2\x02\x14Flags\\V1\\GPBMetadata\xea\x02\tFlags::V1b\x06proto3"
@@ -660,7 +763,7 @@ func file_flags_v1_internal_proto_rawDescGZIP() []byte {
 	return file_flags_v1_internal_proto_rawDescData
 }
 
-var file_flags_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_flags_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_flags_v1_internal_proto_goTypes = []any{
 	(*GrantTimeRequest)(nil),              // 0: flags.v1.GrantTimeRequest
 	(*GrantTimeResponse)(nil),             // 1: flags.v1.GrantTimeResponse
@@ -673,38 +776,43 @@ var file_flags_v1_internal_proto_goTypes = []any{
 	(*UnpaidSubmission)(nil),              // 8: flags.v1.UnpaidSubmission
 	(*GetPayableRequest)(nil),             // 9: flags.v1.GetPayableRequest
 	(*GetPayableResponse)(nil),            // 10: flags.v1.GetPayableResponse
-	(*TimeTarget)(nil),                    // 11: flags.v1.TimeTarget
-	(TimePeriod)(0),                       // 12: flags.v1.TimePeriod
-	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
-	(CreditSource)(0),                     // 14: flags.v1.CreditSource
+	(*UseCreditRequest)(nil),              // 11: flags.v1.UseCreditRequest
+	(*UseCreditResponse)(nil),             // 12: flags.v1.UseCreditResponse
+	(*TimeTarget)(nil),                    // 13: flags.v1.TimeTarget
+	(TimePeriod)(0),                       // 14: flags.v1.TimePeriod
+	(*timestamppb.Timestamp)(nil),         // 15: google.protobuf.Timestamp
+	(CreditSource)(0),                     // 16: flags.v1.CreditSource
 }
 var file_flags_v1_internal_proto_depIdxs = []int32{
-	11, // 0: flags.v1.GrantTimeRequest.target:type_name -> flags.v1.TimeTarget
-	12, // 1: flags.v1.GrantTimeRequest.period:type_name -> flags.v1.TimePeriod
-	13, // 2: flags.v1.GrantTimeRequest.paid_at:type_name -> google.protobuf.Timestamp
-	13, // 3: flags.v1.GrantTimeRequest.ordered_at:type_name -> google.protobuf.Timestamp
-	12, // 4: flags.v1.GrantCreditRequest.period:type_name -> flags.v1.TimePeriod
-	14, // 5: flags.v1.GrantCreditRequest.source:type_name -> flags.v1.CreditSource
-	13, // 6: flags.v1.ListUnpaidSubmissionsRequest.approved_after:type_name -> google.protobuf.Timestamp
+	13, // 0: flags.v1.GrantTimeRequest.target:type_name -> flags.v1.TimeTarget
+	14, // 1: flags.v1.GrantTimeRequest.period:type_name -> flags.v1.TimePeriod
+	15, // 2: flags.v1.GrantTimeRequest.paid_at:type_name -> google.protobuf.Timestamp
+	15, // 3: flags.v1.GrantTimeRequest.ordered_at:type_name -> google.protobuf.Timestamp
+	14, // 4: flags.v1.GrantCreditRequest.period:type_name -> flags.v1.TimePeriod
+	16, // 5: flags.v1.GrantCreditRequest.source:type_name -> flags.v1.CreditSource
+	15, // 6: flags.v1.ListUnpaidSubmissionsRequest.approved_after:type_name -> google.protobuf.Timestamp
 	8,  // 7: flags.v1.ListUnpaidSubmissionsResponse.submissions:type_name -> flags.v1.UnpaidSubmission
-	13, // 8: flags.v1.UnpaidSubmission.approved_at:type_name -> google.protobuf.Timestamp
-	11, // 9: flags.v1.GetPayableRequest.target:type_name -> flags.v1.TimeTarget
-	11, // 10: flags.v1.GetPayableResponse.same_flag:type_name -> flags.v1.TimeTarget
-	9,  // 11: flags.v1.InternalService.GetPayable:input_type -> flags.v1.GetPayableRequest
-	6,  // 12: flags.v1.InternalService.ListUnpaidSubmissions:input_type -> flags.v1.ListUnpaidSubmissionsRequest
-	4,  // 13: flags.v1.InternalService.GrantCredit:input_type -> flags.v1.GrantCreditRequest
-	0,  // 14: flags.v1.InternalService.GrantTime:input_type -> flags.v1.GrantTimeRequest
-	2,  // 15: flags.v1.InternalService.TakeBackTime:input_type -> flags.v1.TakeBackTimeRequest
-	10, // 16: flags.v1.InternalService.GetPayable:output_type -> flags.v1.GetPayableResponse
-	7,  // 17: flags.v1.InternalService.ListUnpaidSubmissions:output_type -> flags.v1.ListUnpaidSubmissionsResponse
-	5,  // 18: flags.v1.InternalService.GrantCredit:output_type -> flags.v1.GrantCreditResponse
-	1,  // 19: flags.v1.InternalService.GrantTime:output_type -> flags.v1.GrantTimeResponse
-	3,  // 20: flags.v1.InternalService.TakeBackTime:output_type -> flags.v1.TakeBackTimeResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	15, // 8: flags.v1.UnpaidSubmission.approved_at:type_name -> google.protobuf.Timestamp
+	13, // 9: flags.v1.GetPayableRequest.target:type_name -> flags.v1.TimeTarget
+	13, // 10: flags.v1.GetPayableResponse.same_flag:type_name -> flags.v1.TimeTarget
+	13, // 11: flags.v1.UseCreditRequest.target:type_name -> flags.v1.TimeTarget
+	9,  // 12: flags.v1.InternalService.GetPayable:input_type -> flags.v1.GetPayableRequest
+	6,  // 13: flags.v1.InternalService.ListUnpaidSubmissions:input_type -> flags.v1.ListUnpaidSubmissionsRequest
+	4,  // 14: flags.v1.InternalService.GrantCredit:input_type -> flags.v1.GrantCreditRequest
+	11, // 15: flags.v1.InternalService.UseCredit:input_type -> flags.v1.UseCreditRequest
+	0,  // 16: flags.v1.InternalService.GrantTime:input_type -> flags.v1.GrantTimeRequest
+	2,  // 17: flags.v1.InternalService.TakeBackTime:input_type -> flags.v1.TakeBackTimeRequest
+	10, // 18: flags.v1.InternalService.GetPayable:output_type -> flags.v1.GetPayableResponse
+	7,  // 19: flags.v1.InternalService.ListUnpaidSubmissions:output_type -> flags.v1.ListUnpaidSubmissionsResponse
+	5,  // 20: flags.v1.InternalService.GrantCredit:output_type -> flags.v1.GrantCreditResponse
+	12, // 21: flags.v1.InternalService.UseCredit:output_type -> flags.v1.UseCreditResponse
+	1,  // 22: flags.v1.InternalService.GrantTime:output_type -> flags.v1.GrantTimeResponse
+	3,  // 23: flags.v1.InternalService.TakeBackTime:output_type -> flags.v1.TakeBackTimeResponse
+	18, // [18:24] is the sub-list for method output_type
+	12, // [12:18] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_flags_v1_internal_proto_init() }
@@ -720,7 +828,7 @@ func file_flags_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flags_v1_internal_proto_rawDesc), len(file_flags_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

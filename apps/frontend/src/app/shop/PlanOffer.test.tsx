@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {act, cleanup, render, screen} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {CheckoutInProgressError, CheckoutPage, Shop, ShopRefusedError} from "../../backends/shop.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
@@ -64,6 +64,32 @@ describe("PlanOffer", () => {
         await act(async () => finish({url: "https://checkout.stripe.com/c/pay/cs_1", checkoutId: "04c5a650-d54f-4f84-9640-5d4fb63f91b2"}))
         expect(toCheckout).not.toHaveBeenCalled()
         expect(visitFromShop(new URL("http://localhost/play"))).toBeUndefined()
+    })
+
+    it("never releases the next buyer's request when the old one fails for the same target", async () => {
+        let reject!: (e: Error) => void
+        let finish!: (page: CheckoutPage) => void
+        const checkout = vi.fn<Shop["checkout"]>()
+            .mockImplementationOnce(() => new Promise((_, fail) => { reject = fail }))
+            .mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+        const target = {kind: "flag", flag: "xb"} as const
+        const toCheckout = vi.fn()
+        render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={target} starts="added" toCheckout={toCheckout}/>)
+        const pay = () => {
+            fireEvent.click(screen.getByRole("checkbox"))
+            fireEvent.click(screen.getByRole("button", {name: "Pay €60.50"}))
+        }
+        pay()
+        act(() => useShop.getState().serve(undefined))
+        pay()
+        const current = useShop.getState().opening
+        expect(current).toEqual(target)
+        await act(async () => reject(new ShopRefusedError("unavailable")))
+        expect(useShop.getState().opening).toBe(current)
+        expect(screen.queryByRole("alert")).toBeNull()
+        await act(async () => finish({url: "https://checkout.invalid/b", checkoutId: "check-b"}))
+        expect(toCheckout).toHaveBeenCalledOnce()
+        expect(useShop.getState().awaiting).toMatchObject({target, state: "checking"})
     })
 
     it.each(["week", "month"] as const)("reopens or replaces only the named checkout, with fresh consent for %s", async (chosen) => {

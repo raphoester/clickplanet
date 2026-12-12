@@ -56,7 +56,7 @@ export const CoinService = {
     },
     /**
      * Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
-     * on a flag (flags.v1.FlagService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
+     * on a flag (shop.v1.ShopService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
      * Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or period,
      * FailedPrecondition for an offer not on sale at that price, too few days played, or too few coins.
      *

@@ -65,6 +65,10 @@ func (m *MemoryStore) Outstanding(_ context.Context, buyer orders.AccountID, sam
 	return Attempt{}, nil
 }
 
+func (m *MemoryStore) PendingPayment(ctx context.Context, buyer orders.AccountID, same []orders.Target) (Attempt, error) {
+	return m.Outstanding(ctx, buyer, same)
+}
+
 func (m *MemoryStore) Reserve(_ context.Context, a Attempt) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

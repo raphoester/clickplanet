@@ -17,7 +17,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/use_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
 
 type answering struct {
@@ -31,16 +30,15 @@ func (a *answering) Execute(_ context.Context, in use_credit_usecase.In) error {
 }
 
 func request(target *flagsv1.TimeTarget) *connect.Request[flagsv1.UseCreditRequest] {
-	return connect.NewRequest(&flagsv1.UseCreditRequest{CreditId: "coins:1", Target: target})
+	return connect.NewRequest(&flagsv1.UseCreditRequest{CreditId: "coins:1", Target: target, AccountId: "00000000-0000-0000-0000-000000000001"})
 }
 
 var onFlag = &flagsv1.TimeTarget{Target: &flagsv1.TimeTarget_Flag{Flag: "r-k3p9x2ma0b"}}
 
 func TestTheCallersCreditGoesToTheTarget(t *testing.T) {
 	useCase := &answering{}
-	ctx := cpctx.AddLinkedToContext(cpctx.AddAccountToContext(t.Context(), "00000000-0000-0000-0000-000000000001"))
 
-	_, err := use_credit_handler.New(useCase).UseCredit(ctx, request(onFlag))
+	_, err := use_credit_handler.New(useCase).UseCredit(t.Context(), request(onFlag))
 
 	require.NoError(t, err)
 	assert.Equal(t, use_credit_usecase.In{

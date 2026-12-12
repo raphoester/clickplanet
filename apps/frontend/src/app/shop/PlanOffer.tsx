@@ -67,7 +67,8 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
     const sale = useShop((store) => store.sale)
     const applying = useShop(({applyingCredit}) => !!applyingCredit && sameTarget(applyingCredit, target))
     const [agreed, setAgreed] = useState(false)
-    const [paying, setPaying] = useState(false)
+    const opening = useShop((state) => state.opening)
+    const paying = !!opening && sameTarget(opening, target)
     const [failure, setFailure] = useState<PayFailure>()
     const picked = pickedOf(plans, chosen)
     const sending = useRef<CheckoutTarget>()
@@ -81,20 +82,19 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
     }, [applying])
 
     useLayoutEffect(() => () => {
-        if (sending.current && useShop.getState().opening === sending.current) useShop.setState({opening: undefined})
+        // Dismissal cancels permission to redirect. The request still owns the buyer's choice until it answers.
         sending.current = undefined
     }, [shop])
 
     if (picked === undefined) return null
 
     const pay = async () => {
-        const {generation, applyingCredit} = useShop.getState()
-        if (!agreed || sending.current || applyingCredit && sameTarget(applyingCredit, target)) return
-        const current = () => sending.current === target && useShop.getState().generation === generation
-        sending.current = target
+        const {opening, applyingCredit} = useShop.getState()
+        if (!agreed || opening || applyingCredit && sameTarget(applyingCredit, target)) return
+        const request = {...target}
+        sending.current = request
+        useShop.setState({opening: request})
         trackShop("intent", context)
-        useShop.setState({opening: target})
-        setPaying(true)
         setFailure(undefined)
         try {
             const source = visitSource()
@@ -102,16 +102,31 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
                 plan: picked.plan, target, startsNow: true, ...(source ? {source} : {}),
                 ...(resume ? {previousCheckoutId: resume.id} : {}),
             })
-            if (!current()) return
+            if (useShop.getState().opening !== request) return
+            if (sending.current !== request) {
+                // A payable page exists, but the buyer left. Never reopen the form or navigate on their behalf.
+                leaveOffer(target, page.checkoutId, picked.plan)
+                return
+            }
             // Browser Back can bypass both of Stripe's return addresses.
             if (page.checkoutId) rememberDeparture(page.checkoutId)
             trackShop("checkout", context)
             toCheckout(page.url)
+            // A cached page can come back even with sessionStorage disabled. Keep a manual check in memory.
+            const {opening, review} = useShop.getState()
+            if (opening !== request) return
+            const id = page.checkoutId
+            useShop.setState({opening: undefined, awaiting: id ? {
+                target, state: "checking", check: review && (() => review(id, target)),
+            } : undefined})
         } catch (e) {
-            if (!current()) return
+            if (useShop.getState().opening !== request) return
+            if (sending.current !== request) {
+                leaveOffer(target, e instanceof CheckoutInProgressError ? e.checkoutId : undefined)
+                return
+            }
             sending.current = undefined
             useShop.setState({opening: undefined})
-            setPaying(false)
             const {review} = useShop.getState()
             if (e instanceof CheckoutInProgressError && review) {
                 setAgreed(false)
@@ -142,7 +157,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
             </button>}
             <button type="button"
                     className="button button-action shop-pay"
-                    disabled={!agreed || paying || applying}
+                    disabled={!agreed || !!opening || applying}
                     onClick={() => void pay()}>
                 {paying ? t("common.loading")
                     : resume ? t(resume.plan === picked.plan ? "shop.resumeCheckout" : "shop.replaceCheckout")
@@ -152,4 +167,17 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
         {failure && <p className="support-notice" role="alert">{t(FAILURES[failure])}</p>}
         <FinePrint renews={picked.renews}/>
     </div>
+}
+
+// Keep the buyer's checkout available for an explicit check or resume. An ordinary failure releases the offer.
+function leaveOffer(target: CheckoutTarget, id?: string, plan?: Plan) {
+    const {review, awaiting} = useShop.getState()
+    if (!id || awaiting && !sameTarget(awaiting.target, target)) {
+        useShop.setState({opening: undefined})
+        return
+    }
+    useShop.setState({opening: undefined, awaiting: {
+        target, state: "pending", check: review && (() => review(id, target)),
+        resume: plan && {id, plan},
+    }})
 }

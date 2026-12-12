@@ -1,4 +1,6 @@
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
+import type {ShopService} from "../gen/grpc/shop/v1/shop_connect.ts"
+import {pendingCheckout} from "./shopBackend.ts"
 import {FlagService} from "../gen/grpc/flags/v1/flags_connect.ts"
 import {Credit as CreditPb} from "../gen/grpc/flags/v1/credits_pb.ts"
 import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
@@ -77,11 +79,12 @@ export function submissionOf(submission: SubmissionPb): Submission | undefined {
     }
 }
 
-// The flags module's submissions, over the flags client: the two sends with the click token, the read with any token
-// that names the account.
+export type SubmissionClient = PromiseClient<typeof FlagService> & Pick<PromiseClient<typeof ShopService>, "useCredit">
+
+// Submissions go to flags. Credits go through the shop's checkout guard with the same click token.
 export class ConnectFlagSubmissions implements FlagSubmitter {
     constructor(
-        private readonly client: PromiseClient<typeof FlagService>,
+        private readonly client: SubmissionClient,
         private readonly session: SessionProvider,
         private readonly put: PutFile = putFile,
     ) {
@@ -131,12 +134,14 @@ export class ConnectFlagSubmissions implements FlagSubmitter {
         try {
             await this.authenticated((headers) => this.client.useCredit({
                 creditId: credit,
-                target: {target: target.kind === "flag"
+                target: target.kind === "flag"
                     ? {case: "flag", value: target.flag}
-                    : {case: "submissionId", value: target.id}},
+                    : {case: "submissionId", value: target.id},
             }, {headers}))
         } catch (e) {
             if (!(e instanceof ConnectError)) throw e
+            const pending = pendingCheckout(e)
+            if (pending) throw pending
             if ([Code.FailedPrecondition, Code.NotFound, Code.PermissionDenied].includes(e.code)) {
                 throw new CreditRefusedError({cause: e})
             }

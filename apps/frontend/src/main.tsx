@@ -795,7 +795,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shownNames: clips,
         landings: localLandingStore(),
         flags: new ConnectFlagsBackend(clients.flags, clients.freshFlags),
-        flagSubmissions: new ConnectFlagSubmissions(clients.flags, session),
+        flagSubmissions: new ConnectFlagSubmissions({...clients.flags, useCredit: clients.shop.useCredit}, session),
         guides: new ConnectGuidesBackend(clients.guides, session),
         takes: progression,
         shop: new ConnectShop(clients.shop, session),

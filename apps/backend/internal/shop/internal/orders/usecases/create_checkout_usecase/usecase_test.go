@@ -26,6 +26,7 @@ var (
 
 // payables answers the target asked, and the other targets of its flag.
 type payables struct {
+	spend   func(context.Context, orders.AccountID, orders.Target, string) error
 	refusal error
 	others  []orders.Target
 }
@@ -35,6 +36,10 @@ func (p payables) Payable(_ context.Context, _ orders.AccountID, target orders.T
 		return nil, p.refusal
 	}
 	return append([]orders.Target{target}, p.others...), nil
+}
+
+func (p payables) UseCredit(ctx context.Context, buyer orders.AccountID, target orders.Target, credit string) error {
+	return p.spend(ctx, buyer, target, credit)
 }
 
 type pages struct {
@@ -307,6 +312,9 @@ func TestNoCouponGoesToStripeOutsideTheSale(t *testing.T) {
 }
 
 func (p *pages) Inspect(_ context.Context, _ checkouts.Attempt) (checkouts.Live, error) {
+	if p.fail != nil {
+		return checkouts.Live{}, p.fail
+	}
 	if p.current != nil {
 		return *p.current, nil
 	}

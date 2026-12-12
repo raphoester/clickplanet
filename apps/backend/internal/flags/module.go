@@ -288,7 +288,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 					cpoutbox.New(db),
 				), reviews),
 				SetAnthemHandler: set_anthem_handler.New(set_anthem_usecase.New(clock, db, store, cpoutbox.New(db))),
-				UseCreditHandler: use_credit_handler.New(use_credit_usecase.New(clock, db, held, grantTime)),
 			}, options...)
 		},
 		flagsv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
@@ -298,6 +297,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return flagsv1connect.NewInternalServiceHandler(flagsv1controller.InternalService{
+			UseCreditHandler:             use_credit_handler.New(use_credit_usecase.New(clock, db, held, grantTime)),
 			GetPayableHandler:            get_payable_handler.New(get_payable_usecase.New(submitted, store)),
 			ListUnpaidSubmissionsHandler: list_unpaid_submissions_handler.New(submittedQuery),
 			GrantCreditHandler:           grant_credit_handler.New(grantCredit),

@@ -236,7 +236,9 @@ tables.
 - **The dependency runs one way**: the caller speaks the receiver's language, and the receiver never names the caller.
 - **A module that keeps nothing calls from its subscriber to the other module's fact**, which is then its to-do list.
   The announcements module does this with `chat.v1.InternalService/PostAnnouncement`, under the fact's own id.
-- **An exception needs its reason written here.** There is none yet.
+- **A synchronous credit choice is forwarded once.** [Shop](shop.md#choosing-credit-or-cash) checks the buyer's
+  outstanding checkouts and forwards the player's request to flags. Only flags commits the spend. There is no shop
+  purchase to deliver, and replaying the choice later could spend a credit after the buyer has chosen cash.
 
 **No command goes on Redis.** A command on Redis answers nothing. A sender that needs the outcome must then wait for a
 fact of the receiver, which is an answer shaped for one caller, and a command buried in `events:dead` is lost without a

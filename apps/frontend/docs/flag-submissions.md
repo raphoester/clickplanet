@@ -105,7 +105,8 @@ card.
 - **A credit is spent where a payment would be**: on an approved, unpaid flag whose name is free, never one that waits;
   and on a flag the account holds or whose time ended, never a removed one.
 - **No consent box**: no money moves.
-- **A use is not retried**: a second call would find the credit used.
+- **The [shop](shop.md#back-from-stripe) checks for an outstanding payment across tabs** before asking flags to
+  spend the credit. The call still takes the click token. A use is never retried because it may already have landed.
 
 ## A flag's pay page
 

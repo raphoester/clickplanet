@@ -1,4 +1,5 @@
 import {useState} from "react"
+import {CheckoutInProgressError} from "../../backends/shop.ts"
 import {CreditRefusedError, FlagSubmitter} from "../../backends/flags.ts"
 import {creditsByPeriod} from "../../domain/flagSubmissions.ts"
 import {CheckoutTarget} from "../../domain/shop.ts"
@@ -35,6 +36,11 @@ export default function CreditOffer({submitter, target}: {submitter: FlagSubmitt
             await submitter.useCredit(credit, target)
         } catch (e) {
             if (useShop.getState().applyingCredit !== request) return
+            const {review} = useShop.getState()
+            if (e instanceof CheckoutInProgressError && review) {
+                review(e.checkoutId, target)
+                return
+            }
             if (!(e instanceof CreditRefusedError)) console.error("could not use the flag time held", e)
             setUsing(e instanceof CreditRefusedError ? "refused" : "failed")
         } finally {

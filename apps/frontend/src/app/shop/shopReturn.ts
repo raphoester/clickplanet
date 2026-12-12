@@ -273,8 +273,6 @@ export function useShopReturn(back: ShopVisit | undefined, shop: Shop, account: 
             const visit = visitFromShop(new URL(window.location.href))
             if (!visit) return
             stop?.()
-            const {opening} = useShop.getState()
-            useShop.setState({opening: undefined, awaiting: opening && {target: opening, state: "checking"}})
             stop = returnFromShop(visit, shop, account)
         }
         useShop.setState({review})

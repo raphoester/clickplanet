@@ -145,6 +145,8 @@ would.
 - **Flag time lives in the flags module, never in coins.** The coins buy a credit by calling `GrantCredit` in the flags'
   words.
 - **A credit is granted once by its id**; its id given with another account, period or source is refused.
+- **Only the [shop](shop.md#choosing-credit-or-cash) asks to spend a credit**, over the internal listener after
+  checking its outstanding orders. Flags verifies ownership, approval and the target again in the spend transaction.
 - **A credit is never spent on a submission that waits.** A rejection refunds payments, not credits.
 - **A refused use keeps nothing.** The transaction rolls back and the credit stays held: nothing is refunded, so
   nothing is kept refused.

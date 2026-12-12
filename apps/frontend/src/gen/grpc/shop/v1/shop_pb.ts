@@ -813,3 +813,90 @@ export class StopRenewalResponse extends Message<StopRenewalResponse> {
   }
 }
 
+/**
+ * @generated from message shop.v1.UseCreditRequest
+ */
+export class UseCreditRequest extends Message<UseCreditRequest> {
+  /**
+   * @generated from field: string credit_id = 1;
+   */
+  creditId = "";
+
+  /**
+   * @generated from oneof shop.v1.UseCreditRequest.target
+   */
+  target: {
+    /**
+     * @generated from field: string submission_id = 2;
+     */
+    value: string;
+    case: "submissionId";
+  } | {
+    /**
+     * @generated from field: string flag = 3;
+     */
+    value: string;
+    case: "flag";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  constructor(data?: PartialMessage<UseCreditRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.UseCreditRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "credit_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+    { no: 3, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined, b: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined): boolean {
+    return proto3.util.equals(UseCreditRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.UseCreditResponse
+ */
+export class UseCreditResponse extends Message<UseCreditResponse> {
+  constructor(data?: PartialMessage<UseCreditResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.UseCreditResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined, b: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined): boolean {
+    return proto3.util.equals(UseCreditResponse, a, b);
+  }
+}
+

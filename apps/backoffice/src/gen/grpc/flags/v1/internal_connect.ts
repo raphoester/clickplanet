@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetPayableRequest, GetPayableResponse, GrantCreditRequest, GrantCreditResponse, GrantTimeRequest, GrantTimeResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse, TakeBackTimeRequest, TakeBackTimeResponse } from "./internal_pb.js";
+import { GetPayableRequest, GetPayableResponse, GrantCreditRequest, GrantCreditResponse, GrantTimeRequest, GrantTimeResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse, TakeBackTimeRequest, TakeBackTimeResponse, UseCreditRequest, UseCreditResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -44,7 +44,7 @@ export const InternalService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+     * Gives an account a credit of flag time it holds until it uses it on a flag. credit_id
      * names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
      * or source; InvalidArgument for an id, an account, a period or a source that does not read.
      *
@@ -56,6 +56,17 @@ export const InternalService = {
       O: GrantCreditResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Spends one credit belonging to this linked account, atomically with the time granted. A second use is refused.
+     *
+     * @generated from rpc flags.v1.InternalService.UseCredit
+     */
+    useCredit: {
+      name: "UseCredit",
+      I: UseCreditRequest,
+      O: UseCreditResponse,
+      kind: MethodKind.Unary,
     },
     /**
      * Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a

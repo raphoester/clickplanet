@@ -12,12 +12,16 @@ import (
 )
 
 var (
-	ErrUnknown    = errors.New("the flags module keeps no such submission or flag")
-	ErrNotYours   = errors.New("the submission or the flag is another account's")
-	ErrNotPayable = errors.New("no time is sold for it now")
+	ErrInvalidCredit = errors.New("invalid credit")
+	ErrUnknown       = errors.New("the flags module keeps no such submission or flag")
+	ErrNotYours      = errors.New("the submission or the flag is another account's")
+	ErrNotPayable    = errors.New("no time is sold for it now")
 )
 
 type Flags interface {
+	UseCredit(
+		ctx context.Context, req *connect.Request[flagsv1.UseCreditRequest],
+	) (*connect.Response[flagsv1.UseCreditResponse], error)
 	GetPayable(
 		ctx context.Context, req *connect.Request[flagsv1.GetPayableRequest],
 	) (*connect.Response[flagsv1.GetPayableResponse], error)
@@ -34,14 +38,8 @@ type Payables struct {
 
 // Payable is every target whose time goes to the same flag, when the buyer may pay for the target.
 func (p Payables) Payable(ctx context.Context, buyer orders.AccountID, target orders.Target) ([]orders.Target, error) {
-	asked := &flagsv1.TimeTarget{}
-	if kind, id := target.Kept(); kind == orders.SubmissionTarget {
-		asked.Target = &flagsv1.TimeTarget_SubmissionId{SubmissionId: id}
-	} else {
-		asked.Target = &flagsv1.TimeTarget_Flag{Flag: id}
-	}
 	answer, err := p.flags.GetPayable(ctx, connect.NewRequest(&flagsv1.GetPayableRequest{
-		AccountId: buyer.String(), Target: asked,
+		AccountId: buyer.String(), Target: targetOf(target),
 	}))
 	switch connect.CodeOf(err) {
 	case connect.CodeNotFound, connect.CodeInvalidArgument:
@@ -63,4 +61,35 @@ func (p Payables) Payable(ctx context.Context, buyer orders.AccountID, target or
 		same = append(same, kept)
 	}
 	return same, nil
+}
+
+func targetOf(target orders.Target) *flagsv1.TimeTarget {
+	asked := &flagsv1.TimeTarget{}
+	if kind, id := target.Kept(); kind == orders.SubmissionTarget {
+		asked.Target = &flagsv1.TimeTarget_SubmissionId{SubmissionId: id}
+	} else {
+		asked.Target = &flagsv1.TimeTarget_Flag{Flag: id}
+	}
+
+	return asked
+}
+
+func (p Payables) UseCredit(ctx context.Context, buyer orders.AccountID, target orders.Target, credit string) error {
+	_, err := p.flags.UseCredit(ctx, connect.NewRequest(&flagsv1.UseCreditRequest{
+		AccountId: buyer.String(), Target: targetOf(target), CreditId: credit,
+	}))
+	switch connect.CodeOf(err) {
+	case connect.CodeInvalidArgument:
+		return ErrInvalidCredit
+	case connect.CodeNotFound:
+		return ErrUnknown
+	case connect.CodePermissionDenied:
+		return ErrNotYours
+	case connect.CodeFailedPrecondition:
+		return ErrNotPayable
+	}
+	if err != nil {
+		return fmt.Errorf("the flags module did not confirm the credit: %w", err)
+	}
+	return nil
 }

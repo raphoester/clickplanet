@@ -28,7 +28,10 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
   is bought starts. The server refuses a checkout without `starts_now`, so Pay stays off until the box is checked. A
   flag that closes while its page shows changes the line and unticks the box.
 - **The page never retries a checkout.** Only a buyer's press can start or resume payment. Closing the offer,
-  changing its target or changing accounts discards a late redirect.
+  changing its target or changing accounts discards a late redirect. Closing the form leaves the request in the
+  shop store. Until it answers the tab can launch no other redirect and the same target offers no credit. A late
+  page can be checked or resumed with fresh consent. A failure releases the offer. Changing buyers clears both
+  choices immediately, including a direct switch between two signed-in accounts.
 - **The paywall reads the submissions again when a checkout is refused `unavailable`**: the server refuses a flag whose
   name another flag took, and the read says so.
 
@@ -73,7 +76,9 @@ The page's side of the Stripe payments for a sold flag's time (`shop.v1.ShopServ
   this account, a flag still held or a claim still open can be restored. A pending payment or refund blocks
   another purchase for that target, including spending a credit. A confirmed failure or expiry releases the offer.
 - **Applying a credit also blocks cash checkout for that target** until the call settles. This survives reopening
-  the page within the game. The player must give fresh consent before starting a cash checkout.
+  the page within the game. The player must give fresh consent before starting a cash checkout. If another tab
+  has already opened a checkout, the [shop](../../backend/docs/shop.md#choosing-credit-or-cash) keeps the credit
+  held and the page checks the existing payment.
 - **Consent starts unchecked on return.** A cancelled but still pending session offers Return to checkout for
   that exact session. Switching plans clears consent and requires a separate press. Both send the previous checkout
   ID so the server can verify the old session before resuming it or replacing it. An in-progress refusal from the

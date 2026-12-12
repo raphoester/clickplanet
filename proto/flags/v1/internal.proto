@@ -24,12 +24,15 @@ service InternalService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+  // Gives an account a credit of flag time it holds until it uses it on a flag. credit_id
   // names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
   // or source; InvalidArgument for an id, an account, a period or a source that does not read.
   rpc GrantCredit(GrantCreditRequest) returns (GrantCreditResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // Spends one credit belonging to this linked account, atomically with the time granted. A second use is refused.
+  rpc UseCredit(UseCreditRequest) returns (UseCreditResponse);
 
   // Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a
   // period later, a flag whose time ended opens again and its payer holds it when the order came after that end.
@@ -107,3 +110,11 @@ message GetPayableResponse {
   // renewal of any of them, whoever bought it, still pays for the flag: no second plan is sold while one runs.
   repeated TimeTarget same_flag = 1;
 }
+
+message UseCreditRequest {
+  string credit_id = 1;
+  TimeTarget target = 2;
+  string account_id = 3;
+}
+
+message UseCreditResponse {}

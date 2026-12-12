@@ -1,5 +1,6 @@
 import {useEffect} from "react"
 import {create} from "zustand"
+import type {AccountStore} from "../account/accountStore.ts"
 import {Shop} from "../../backends/shop.ts"
 import {CheckoutTarget, Plan, PlanPrice, Renewal, Sale, saleRuns} from "../../domain/shop.ts"
 
@@ -21,7 +22,7 @@ type ShopStore = {
         check?: () => void
         resume?: {id: string, plan: Plan}
     }
-    // A previous checkout found by CreateCheckout needs the same buyer-only read as a return from Stripe.
+    // A previous checkout found while paying or using a credit needs the same buyer-only read as a return from Stripe.
     review?: (checkout: string, target: CheckoutTarget) => void
     // A credit may not be spent on a target while Stripe's page for it is opening.
     opening?: CheckoutTarget
@@ -98,10 +99,25 @@ export const useShop = create<ShopStore>()((set) => {
 
 // The plans for every page, read at once (a GET: none while the shop is off), and a signed-in account's renewals, read
 // when the flag's place or the shop opens.
-export function useShopFeed(shop: Shop, signedIn: boolean): void {
+export function useShopFeed(shop: Shop, account: Pick<AccountStore, "state" | "subscribe">): void {
     useEffect(() => {
         const {serve} = useShop.getState()
-        serve(shop, signedIn)
-        return () => serve(undefined)
-    }, [shop, signedIn])
+        const buyer = () => {
+            const state = account.state()
+            return state.kind === "ready" && state.me.linked.length ? state.me : undefined
+        }
+        let current = buyer()
+        serve(shop, !!current)
+        // A linked account can replace another linked account. Invalidate the old request before its promise resumes.
+        const stop = account.subscribe(() => {
+            const next = buyer()
+            if (current === next) return
+            current = next
+            serve(shop, !!current)
+        })
+        return () => {
+            stop()
+            serve(undefined)
+        }
+    }, [shop, account])
 }

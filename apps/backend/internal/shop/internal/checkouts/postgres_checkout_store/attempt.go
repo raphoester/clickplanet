@@ -21,6 +21,15 @@ const buyerLock = 0x7368636f
 // Outstanding finds an unfinished checkout for any of the flag's aliases. A submitted name and a flag code have
 // disjoint shapes. A paid order remains occupied until flags acknowledges it and the subscription is accounted for.
 func (s *Store) Outstanding(ctx context.Context, buyer orders.AccountID, same []orders.Target) (checkouts.Attempt, error) {
+	return s.outstanding(ctx, buyer, same, true)
+}
+
+// PendingPayment excludes delivered subscriptions. A running renewal bars a second plan, but the holder may add time.
+func (s *Store) PendingPayment(ctx context.Context, buyer orders.AccountID, same []orders.Target) (checkouts.Attempt, error) {
+	return s.outstanding(ctx, buyer, same, false)
+}
+
+func (s *Store) outstanding(ctx context.Context, buyer orders.AccountID, same []orders.Target, includeRenewals bool) (checkouts.Attempt, error) {
 	db := s.db.On(ctx)
 	if _, err := db.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1, hashtext($2))`, buyerLock, buyer.String()); err != nil {
 		return checkouts.Attempt{}, fmt.Errorf("lock checkout buyer: %w", err)
@@ -48,9 +57,9 @@ func (s *Store) Outstanding(ctx context.Context, buyer orders.AccountID, same []
                     AND e.session_id = c.session_id AND e.outcome IN ('expired', 'failed')))
             OR p.state = 'refused'
             OR (p.state = 'paid' AND c.price_id IS NOT NULL AND (p.granted_at IS NULL OR
-                (c.plan <> 'week' AND (r.id IS NULL OR r.state = 'renewing')))))
+                ($3 AND c.plan <> 'week' AND (r.id IS NULL OR r.state = 'renewing')))))
         ORDER BY p.id IS NOT NULL DESC, c.opened_at DESC, c.checkout_id LIMIT 1
-    `, uuid.UUID(buyer), pq.Array(ids)).Scan(&id, &session, &kind, &target, &plan, &source, &at, &price, &coupon, &processing)
+    `, uuid.UUID(buyer), pq.Array(ids), includeRenewals).Scan(&id, &session, &kind, &target, &plan, &source, &at, &price, &coupon, &processing)
 	if errors.Is(err, sql.ErrNoRows) {
 		return checkouts.Attempt{}, nil
 	}

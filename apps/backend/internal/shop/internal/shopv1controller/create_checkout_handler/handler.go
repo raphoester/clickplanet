@@ -2,7 +2,6 @@ package create_checkout_handler
 
 import (
 	"context"
-	"errors"
 
 	"connectrpc.com/connect"
 
@@ -10,9 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders/usecases/create_checkout_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_payables"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/checkoutmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/renewalmessage"
 )
 
@@ -40,24 +37,8 @@ func (h CreateCheckoutHandler) CreateCheckout(
 		Account: cpctx.GetAccount(ctx), Linked: cpctx.GetLinked(ctx), Plan: renewalmessage.PlanOf(req.Msg.GetPlan()),
 		Target: target, StartsNow: req.Msg.GetStartsNow(), Source: req.Msg.GetSource(), Previous: req.Msg.GetPreviousCheckoutId(),
 	})
-	var pending *create_checkout_usecase.InProgress
-	switch {
-	case errors.As(err, &pending):
-		refusal := connect.NewError(connect.CodeAlreadyExists, pending)
-		if detail, detailErr := connect.NewErrorDetail(&shopv1.CheckoutInProgress{CheckoutId: string(pending.ID)}); detailErr == nil {
-			refusal.AddDetail(detail)
-		}
-		return nil, refusal
-	case errors.Is(err, orders.ErrGuest), errors.Is(err, rpc_payables.ErrNotYours):
-		return nil, connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, rpc_payables.ErrUnknown), errors.Is(err, create_checkout_usecase.ErrPrevious):
-		return nil, connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, plans.ErrOff), errors.Is(err, rpc_payables.ErrNotPayable), errors.Is(err, renewals.ErrRenewing):
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, plans.ErrInvalidPlan), errors.Is(err, orders.ErrNoAgreement), errors.Is(err, orders.ErrInvalidSource):
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	case err != nil:
-		return nil, err //nolint:wrapcheck // the error net answers it.
+	if err != nil {
+		return nil, checkoutmessage.Refusal(err) //nolint:wrapcheck // maps the refusal.
 	}
 	return connect.NewResponse(&shopv1.CreateCheckoutResponse{Url: page.URL, CheckoutId: string(page.ID)}), nil
 }

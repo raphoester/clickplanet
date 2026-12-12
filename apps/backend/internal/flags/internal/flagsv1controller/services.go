@@ -38,7 +38,6 @@ type FlagService struct {
 	list_my_submissions_handler.ListMySubmissionsHandler
 	appeal_submission_handler.AppealSubmissionHandler
 	set_anthem_handler.SetAnthemHandler
-	use_credit_handler.UseCreditHandler
 }
 
 var _ flagsv1connect.FlagServiceHandler = FlagService{}
@@ -63,6 +62,7 @@ type AdminService struct {
 var _ flagsv1connect.AdminServiceHandler = AdminService{}
 
 type InternalService struct {
+	use_credit_handler.UseCreditHandler
 	get_payable_handler.GetPayableHandler
 	list_unpaid_submissions_handler.ListUnpaidSubmissionsHandler
 	grant_credit_handler.GrantCreditHandler

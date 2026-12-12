@@ -65,6 +65,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_plans_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/save_commerce_inputs_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/stop_renewal_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/use_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripecontroller/receive_notice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/refused_subscriber"
@@ -191,14 +192,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return err
 	}
 	plansListed := list_plans_handler.New(catalog, clock)
+	checkout := create_checkout_usecase.New(clock, catalog, rpc_payables.New(flags),
+		create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI)
 	if err := props.RPC.Mount(
 		func(options ...connect.HandlerOption) (string, http.Handler) {
 			return shopv1connect.NewShopServiceHandler(shopv1controller.ShopService{
-				ListPlansHandler: plansListed,
-				CreateCheckoutHandler: create_checkout_handler.New(create_checkout_usecase.New(
-					clock, catalog, rpc_payables.New(flags),
-					create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI,
-				)),
+				ListPlansHandler:      plansListed,
+				CreateCheckoutHandler: create_checkout_handler.New(checkout),
+				UseCreditHandler:      use_credit_handler.New(checkout),
 				GetMyCheckoutHandler:  get_my_checkout_handler.New(checkout_query.NewPostgresQuery(db)),
 				ListMyRenewalsHandler: list_my_renewals_handler.New(renewals_query.NewPostgresQuery(db)),
 				StopRenewalHandler:    stop_renewal_handler.New(stop_renewal_usecase.New(clock, renewed, stripeAPI)),

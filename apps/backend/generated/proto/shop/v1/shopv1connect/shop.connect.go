@@ -38,6 +38,8 @@ const (
 	// ShopServiceCreateCheckoutProcedure is the fully-qualified name of the ShopService's
 	// CreateCheckout RPC.
 	ShopServiceCreateCheckoutProcedure = "/shop.v1.ShopService/CreateCheckout"
+	// ShopServiceUseCreditProcedure is the fully-qualified name of the ShopService's UseCredit RPC.
+	ShopServiceUseCreditProcedure = "/shop.v1.ShopService/UseCredit"
 	// ShopServiceGetMyCheckoutProcedure is the fully-qualified name of the ShopService's GetMyCheckout
 	// RPC.
 	ShopServiceGetMyCheckoutProcedure = "/shop.v1.ShopService/GetMyCheckout"
@@ -59,6 +61,15 @@ type ShopServiceClient interface {
 	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
 	// for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
+	// Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+	// submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+	// flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+	// never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+	// account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+	// was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+	// account's too), submission or flag. A conflicting checkout keeps the credit held. AlreadyExists with
+	// CheckoutInProgress names a previous page the buyer can check.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 	// The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
 	// reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
 	GetMyCheckout(context.Context, *connect.Request[v1.GetMyCheckoutRequest]) (*connect.Response[v1.GetMyCheckoutResponse], error)
@@ -93,6 +104,12 @@ func NewShopServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(shopServiceMethods.ByName("CreateCheckout")),
 			connect.WithClientOptions(opts...),
 		),
+		useCredit: connect.NewClient[v1.UseCreditRequest, v1.UseCreditResponse](
+			httpClient,
+			baseURL+ShopServiceUseCreditProcedure,
+			connect.WithSchema(shopServiceMethods.ByName("UseCredit")),
+			connect.WithClientOptions(opts...),
+		),
 		getMyCheckout: connect.NewClient[v1.GetMyCheckoutRequest, v1.GetMyCheckoutResponse](
 			httpClient,
 			baseURL+ShopServiceGetMyCheckoutProcedure,
@@ -118,6 +135,7 @@ func NewShopServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 type shopServiceClient struct {
 	listPlans      *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
 	createCheckout *connect.Client[v1.CreateCheckoutRequest, v1.CreateCheckoutResponse]
+	useCredit      *connect.Client[v1.UseCreditRequest, v1.UseCreditResponse]
 	getMyCheckout  *connect.Client[v1.GetMyCheckoutRequest, v1.GetMyCheckoutResponse]
 	listMyRenewals *connect.Client[v1.ListMyRenewalsRequest, v1.ListMyRenewalsResponse]
 	stopRenewal    *connect.Client[v1.StopRenewalRequest, v1.StopRenewalResponse]
@@ -131,6 +149,11 @@ func (c *shopServiceClient) ListPlans(ctx context.Context, req *connect.Request[
 // CreateCheckout calls shop.v1.ShopService.CreateCheckout.
 func (c *shopServiceClient) CreateCheckout(ctx context.Context, req *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error) {
 	return c.createCheckout.CallUnary(ctx, req)
+}
+
+// UseCredit calls shop.v1.ShopService.UseCredit.
+func (c *shopServiceClient) UseCredit(ctx context.Context, req *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return c.useCredit.CallUnary(ctx, req)
 }
 
 // GetMyCheckout calls shop.v1.ShopService.GetMyCheckout.
@@ -159,6 +182,15 @@ type ShopServiceHandler interface {
 	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
 	// for a source of another shape. AlreadyExists with CheckoutInProgress if an earlier checkout needs attention.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
+	// Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+	// submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+	// flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+	// never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+	// account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+	// was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+	// account's too), submission or flag. A conflicting checkout keeps the credit held. AlreadyExists with
+	// CheckoutInProgress names a previous page the buyer can check.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 	// The initial payment of the caller's checkout, from the shop's own records. NotFound for a guest, an unknown
 	// reference or another account's checkout. A payment alone says nothing about a flag's review or current access.
 	GetMyCheckout(context.Context, *connect.Request[v1.GetMyCheckoutRequest]) (*connect.Response[v1.GetMyCheckoutResponse], error)
@@ -189,6 +221,12 @@ func NewShopServiceHandler(svc ShopServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(shopServiceMethods.ByName("CreateCheckout")),
 		connect.WithHandlerOptions(opts...),
 	)
+	shopServiceUseCreditHandler := connect.NewUnaryHandler(
+		ShopServiceUseCreditProcedure,
+		svc.UseCredit,
+		connect.WithSchema(shopServiceMethods.ByName("UseCredit")),
+		connect.WithHandlerOptions(opts...),
+	)
 	shopServiceGetMyCheckoutHandler := connect.NewUnaryHandler(
 		ShopServiceGetMyCheckoutProcedure,
 		svc.GetMyCheckout,
@@ -213,6 +251,8 @@ func NewShopServiceHandler(svc ShopServiceHandler, opts ...connect.HandlerOption
 			shopServiceListPlansHandler.ServeHTTP(w, r)
 		case ShopServiceCreateCheckoutProcedure:
 			shopServiceCreateCheckoutHandler.ServeHTTP(w, r)
+		case ShopServiceUseCreditProcedure:
+			shopServiceUseCreditHandler.ServeHTTP(w, r)
 		case ShopServiceGetMyCheckoutProcedure:
 			shopServiceGetMyCheckoutHandler.ServeHTTP(w, r)
 		case ShopServiceListMyRenewalsProcedure:
@@ -234,6 +274,10 @@ func (UnimplementedShopServiceHandler) ListPlans(context.Context, *connect.Reque
 
 func (UnimplementedShopServiceHandler) CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.ShopService.CreateCheckout is not implemented"))
+}
+
+func (UnimplementedShopServiceHandler) UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.ShopService.UseCredit is not implemented"))
 }
 
 func (UnimplementedShopServiceHandler) GetMyCheckout(context.Context, *connect.Request[v1.GetMyCheckoutRequest]) (*connect.Response[v1.GetMyCheckoutResponse], error) {

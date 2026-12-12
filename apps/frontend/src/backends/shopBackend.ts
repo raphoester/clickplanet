@@ -102,11 +102,7 @@ export class ConnectShop implements Shop {
             if (res.url === "") throw new Error("the shop answered no page")
             return {url: res.url, checkoutId: res.checkoutId || undefined}
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.AlreadyExists) {
-                const reference = e.findDetails(CheckoutInProgress)[0]?.checkoutId
-                if (reference) throw new CheckoutInProgressError(reference)
-            }
-            throw refusalOf(e)
+            throw pendingCheckout(e) ?? refusalOf(e)
         }
     }
 
@@ -162,6 +158,12 @@ export class ConnectShop implements Shop {
         if (token) headers.set(SESSION_HEADER, token)
         return headers
     }
+}
+
+export function pendingCheckout(e: unknown): CheckoutInProgressError | undefined {
+    if (!(e instanceof ConnectError) || e.code !== Code.AlreadyExists) return
+    const reference = e.findDetails(CheckoutInProgress)[0]?.checkoutId
+    if (reference) return new CheckoutInProgressError(reference)
 }
 
 const REFUSALS: Partial<Record<Code, ShopRefusal>> = {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {act, cleanup, render} from "@testing-library/react"
+import {act, cleanup, render, renderHook} from "@testing-library/react"
+import type {AccountState} from "../account/accountStore.ts"
 import {Shop} from "../../backends/shop.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
 import {useShop, useShopFeed} from "./shopStore.ts"
@@ -27,7 +28,8 @@ afterEach(() => {
 
 describe("useShopFeed", () => {
     function Feed({from, signedIn}: {from: Shop, signedIn: boolean}) {
-        useShopFeed(from, signedIn)
+        const state: AccountState = {kind: "ready", offered: [], me: {linked: signedIn ? ["google"] : []}}
+        useShopFeed(from, {state: () => state, subscribe: () => () => {}})
         return null
     }
 
@@ -46,6 +48,27 @@ describe("useShopFeed", () => {
 
         act(() => useShop.getState().refresh())
         await vi.waitFor(() => expect(player.myRenewals).toHaveBeenCalledTimes(1))
+    })
+
+    it("releases both choices on a direct switch between linked buyers", () => {
+        let state: AccountState = {kind: "ready", offered: [], me: {linked: ["google"]}}
+        let notify!: () => void
+        const account = {state: () => state, subscribe: (listener: () => void) => {
+            notify = listener
+            return () => {}
+        }}
+        const from = shop()
+        renderHook(() => useShopFeed(from, account))
+        const generation = useShop.getState().generation
+        const opening = {kind: "flag", flag: "xb"} as const
+        useShop.setState({opening, applyingCredit: {kind: "submission", id: "s-1"}})
+        notify()
+        expect(useShop.getState().opening).toBe(opening)
+        state = {kind: "ready", offered: [], me: {linked: ["google"]}}
+        notify()
+        expect(useShop.getState().generation).not.toBe(generation)
+        expect(useShop.getState().opening).toBeUndefined()
+        expect(useShop.getState().applyingCredit).toBeUndefined()
     })
 
     it("shows no plan while the shop is off", async () => {

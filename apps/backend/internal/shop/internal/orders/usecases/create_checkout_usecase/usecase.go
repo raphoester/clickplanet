@@ -18,6 +18,7 @@ import (
 // the same flag.
 type Payables interface {
 	Payable(ctx context.Context, buyer orders.AccountID, target orders.Target) ([]orders.Target, error)
+	UseCredit(ctx context.Context, buyer orders.AccountID, target orders.Target, credit string) error
 }
 
 // Pages are Stripe's Checkout Sessions.
@@ -30,6 +31,7 @@ type Pages interface {
 type Attempts interface {
 	Owns(ctx context.Context, buyer orders.AccountID, target orders.Target, id orders.CheckoutID) (bool, error)
 	Outstanding(ctx context.Context, buyer orders.AccountID, same []orders.Target) (checkouts.Attempt, error)
+	PendingPayment(ctx context.Context, buyer orders.AccountID, same []orders.Target) (checkouts.Attempt, error)
 	Reserve(ctx context.Context, attempt checkouts.Attempt) error
 	Bind(ctx context.Context, id orders.CheckoutID, session checkouts.SessionID) error
 	Retire(ctx context.Context, attempt checkouts.Attempt, at time.Time) error
@@ -67,6 +69,7 @@ type UseCase struct {
 	payables Payables
 	stores   Stores
 	pages    Pages
+	choices  choices
 }
 
 var (
@@ -106,6 +109,11 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Result, error) {
 	if err != nil {
 		return Result{}, err //nolint:wrapcheck // the order names it.
 	}
+	release, err := u.choices.begin(buyer, in.Target, false)
+	if err != nil {
+		return Result{}, err
+	}
+	defer release()
 	previous := orders.ParseCheckoutID(in.Previous)
 	if in.Previous != "" {
 		if previous == "" {
@@ -138,6 +146,10 @@ func (u *UseCase) reserve(ctx context.Context, candidate checkouts.Attempt, prev
 			return checkouts.Attempt{}, &InProgress{ID: previous}
 		}
 		return checkouts.Attempt{}, fmt.Errorf("the flags module refused the order: %w", err)
+	}
+	// A credit might just have opened this flag under its submission id.
+	if u.choices.crediting(order.Buyer, same) {
+		return checkouts.Attempt{}, ErrChoosing
 	}
 	var attempt checkouts.Attempt
 	err = u.stores.DB.InTx(ctx, func(ctx context.Context) error {
