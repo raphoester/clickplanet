@@ -26,6 +26,7 @@ const SOURCE = /^[A-Za-z0-9:-]{1,64}$/
 // the console, refuseCheckouts(refusal), renewingElsewhere(code), another player's renewal that still runs on a flag,
 // startSale(minutes) and endSale().
 export class FakeShop implements Shop {
+    public directCheckout = true
     private on = true
     private refusal?: ShopRefusal
     private sale?: Sale
@@ -78,7 +79,7 @@ export class FakeShop implements Shop {
 
     public async catalog(): Promise<Catalog> {
         await this.wait(this.delayMs / 4)
-        if (!this.on) return {plans: []}
+        if (!this.on || !this.directCheckout) return {plans: []}
         const plans = PLANS.map((plan) => ({...plan}))
         return saleRuns(this.sale, this.now()) ? {plans, sale: {...this.sale}} : {plans}
     }
@@ -86,6 +87,7 @@ export class FakeShop implements Shop {
     public async checkout({plan, target, startsNow, source, previousCheckoutId}: CheckoutRequest): Promise<CheckoutPage> {
         await this.wait(this.delayMs)
         if (!await this.linked()) throw new ShopRefusedError("not-yours")
+        if (!this.directCheckout) throw new ShopRefusedError("unavailable")
         if (!startsNow) throw new ShopRefusedError("invalid")
         if (source !== undefined && !SOURCE.test(source)) throw new ShopRefusedError("invalid")
         if (!this.on) throw new ShopRefusedError("unavailable")
@@ -116,6 +118,24 @@ export class FakeShop implements Shop {
         return this.page(id)
     }
 
+    // Use the ordinary delivery checks, but create neither a payment page nor a renewal.
+    public async grantTime(plan: Plan, target: CheckoutTarget, stillBuyer: () => boolean, onRejected?: () => void): Promise<boolean> {
+        const key = keyOf(target)
+        if (!this.on || this.refusal || this.landing.has(key)) return false
+        this.landing.add(key)
+        try {
+            const days = DAYS[plan]
+            const grant = target.kind === "submission"
+                ? await this.forSubmission(target.id, days, onRejected) : await this.forFlag(target.flag, days)
+            return stillBuyer() && await grant()
+        } catch (e) {
+            if (e instanceof ShopRefusedError) return false
+            throw e
+        } finally {
+            this.landing.delete(key)
+        }
+    }
+
     private page(checkoutId: string): CheckoutPage {
         return {url: `${this.origin}/play?checkout=${checkoutId}&shop=paid`, checkoutId}
     }
@@ -143,23 +163,21 @@ export class FakeShop implements Shop {
         return copyOf(renewal)
     }
 
-    private async forSubmission(id: string, days: number): Promise<() => Promise<void>> {
+    private async forSubmission(id: string, days: number, onRejected?: () => void): Promise<() => Promise<boolean>> {
         const submission = (await this.submissions.myFlags()).submissions.find((mine) => mine.id === id)
         if (!submission) throw new ShopRefusedError("not-found")
         if (!payable(submission)) throw new ShopRefusedError("unavailable")
         if (submission.state === "waiting") {
-            return async () => {
-                if (!this.submissions.hold(id, days)) console.error(`the fake shop could not hold the time of ${submission.name}`)
-            }
+            return async () => this.submissions.hold(id, days, onRejected)
         }
         return async () => {
             const opened = await this.submissions.openApproved(id, days)
-            if ("refused" in opened) console.error(`the fake shop could not open ${submission.name}: ${opened.refused}`)
+            return !("refused" in opened)
         }
     }
 
     // Its holder's, or anyone's once its time ended, never a removed one, nor while a renewal of it runs.
-    private async forFlag(flag: string, days: number): Promise<() => Promise<void>> {
+    private async forFlag(flag: string, days: number): Promise<() => Promise<boolean>> {
         const {submissions} = await this.submissions.myFlags()
         const listed = (await this.flags.listFlags()).find(({code}) => code === flag)
         if (listed?.sold === undefined) throw new ShopRefusedError("not-found")
@@ -169,7 +187,7 @@ export class FakeShop implements Shop {
         if (renewing || this.renewedElsewhere.has(flag)) throw new ShopRefusedError("unavailable")
         return async () => {
             const paid = this.flags.pay(flag, days)
-            if (paid === "removed" || paid === "held" || paid === "unknown") console.error(`the fake shop could not pay for ${flag}: ${paid}`)
+            return paid !== "removed" && paid !== "held" && paid !== "unknown"
         }
     }
 

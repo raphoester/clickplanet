@@ -73,19 +73,15 @@ func TestWalletSwitchPreservesBrowsingButRefusesNewAndResumedDirectCheckouts(t *
 	ctx := cpctx.AddLinkedToContext(cpctx.AddAccountToContext(t.Context(), uuid.NewString()))
 	plans, err := c.directPlans()
 	require.NoError(t, err)
-	listed := list_plans_handler.ForWallet(clock)
+	listed := list_plans_handler.New(plans, clock)
 	page, err := listed.ListPlans(ctx, connect.NewRequest(&shopv1.ListPlansRequest{}))
 	require.NoError(t, err)
 	assert.Nil(t, page.Msg.GetSale())
-	require.Len(t, page.Msg.GetPlans(), 3)
-	for i, plan := range []shopv1.Plan{shopv1.Plan_PLAN_WEEK, shopv1.Plan_PLAN_MONTH, shopv1.Plan_PLAN_YEAR} {
-		assert.Equal(t, plan, page.Msg.GetPlans()[i].GetPlan())
-		assert.False(t, page.Msg.GetPlans()[i].GetRenews())
-		assert.Zero(t, page.Msg.GetPlans()[i].GetAmount())
-	}
+	assert.Empty(t, page.Msg.GetPlans())
 	promo, err := get_sale_handler.New(listed).GetSale(ctx, connect.NewRequest(&shopv1.GetSaleRequest{}))
 	require.NoError(t, err)
 	assert.Nil(t, promo.Msg.GetSale())
+	assert.Empty(t, promo.Msg.GetPlans())
 	checkout := create_checkout_handler.New(create_checkout_usecase.New(clock, plans, nil, create_checkout_usecase.Stores{}, nil))
 	for _, previous := range []string{"", uuid.NewString()} {
 		_, err := checkout.CreateCheckout(ctx, connect.NewRequest(&shopv1.CreateCheckoutRequest{

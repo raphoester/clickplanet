@@ -234,9 +234,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return err
 	}
 	plansListed := list_plans_handler.New(catalog, clock)
-	if config.Wallet.Enabled {
-		plansListed = list_plans_handler.ForWallet(clock)
-	}
 	receipts := checkout_query.NewPostgresQuery(db)
 	if config.Stripe.on() {
 		probes := cpratelimit.New("shop-checkout-expiry", cpratelimit.Config{Burst: 1, PerSecond: 1.0 / 15}, clock)

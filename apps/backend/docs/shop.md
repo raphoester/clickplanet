@@ -28,10 +28,13 @@ UUID if the initial answer was lost. The top-up receipt keeps the original quant
 the cumulative refund and units revoked. Activity reports each recent order's net change and EUR amount.
 Sandbox funding and spend totals stay separate from live receipts in [Commerce](../../backoffice/docs/commerce.md).
 
-**Switching modes closes new and resumed direct checkouts** while the wallet is enabled. The flag list
-still identifies the three durations, each paid once, with no sale or renewal. Cosmetic previews keep the
-configured item metadata. Previously published Stripe pages can still settle. Their reservations, delivery,
-refunds and subscription cancellation remain in force. Earned Coins and flag credits remain separate.
+**Switching modes closes new and resumed direct checkouts** while the wallet is enabled. `ListPlans`
+and `GetSale` return no plans or sale. Older clients format every plan as a cash price and require a
+currency. `GetWalletCatalog` lists all three flag durations as one-time purchases in Shekels. Cosmetic
+previews keep the configured item metadata. Previously published Stripe pages can still settle. Their
+reservations, delivery, refunds and subscription cancellation remain in force. Earned Coins and flag
+credits remain separate.
+
 Cosmetic delivery shares the buyer lock and inventory with direct purchases. Flag time and streak freezes
 use a durable debit and a repeatable grant keyed by the server's receipt ID. A lost reply leaves delivery
 pending. A definitive refusal restores the debit. A rejected flag submission requires revoking the grant

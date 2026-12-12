@@ -73,6 +73,10 @@ func TestWalletModuleDeliversAFreezeThroughProgressionOnce(t *testing.T) {
 	running(t, public.runners...)
 	ts := httptest.NewServer(&public.mux)
 	t.Cleanup(ts.Close)
+	plans, err := shopv1connect.NewShopServiceClient(ts.Client(), ts.URL).
+		ListPlans(ctx, connect.NewRequest(&shopv1.ListPlansRequest{}))
+	require.NoError(t, err)
+	assert.Empty(t, plans.Msg.GetPlans(), "older clients format each listed plan as a cash price")
 	client := shopv1connect.NewWalletServiceClient(ts.Client(), ts.URL)
 	purchase := &shopv1.SpendShekelsRequest{OperationId: uuid.NewString(), Sku: "freeze", ExpectedShekels: 5, StartsNow: true}
 	var receipt string
