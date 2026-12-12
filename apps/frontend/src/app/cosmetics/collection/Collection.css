@@ -10,6 +10,23 @@
     overflow-wrap: anywhere;
 }
 
+/* Keep the category row at the top and centre short prompts in the remaining space. */
+.shop-panel-body:has(.collection-empty, .collection-login) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+}
+
+.collection:has(> .collection-empty) {
+    flex: auto;
+    grid-template-rows: auto 1fr;
+}
+
+.collection-empty,
+.collection-login {
+    margin-block: auto;
+}
+
 .collection-login {
     max-inline-size: 480px;
     margin-inline: auto;

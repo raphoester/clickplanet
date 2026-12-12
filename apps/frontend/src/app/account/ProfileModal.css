@@ -5,6 +5,11 @@
     max-width: 1200px;
 }
 
+/* Tracks have different numbers of ranks. Keep the card centred in the same place as they change. */
+.modal-content.profile-modal:not(.profile-modal--guest) {
+    height: min(100%, 1080px);
+}
+
 .modal-content.profile-modal--guest {
     max-width: 440px;
 }

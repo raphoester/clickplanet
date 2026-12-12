@@ -28,12 +28,11 @@ export default function MissionsPlace({onSignIn, onGo}: MissionsPlaceProps) {
 
     if (state.kind === "loading") return <p className="missions-text" role="status">{t("common.loading")}</p>
     if (state.kind === "failed") return <p className="missions-text" role="alert">{t("mission.loadFailed")}</p>
-    if (state.day.missions.length === 0 && !state.day.flagMission) return onSignIn
-        ? <div className="missions">
-            <p className="missions-text">{t("mission.signInForMissions")}</p>
-            <button type="button" className="button missions-sign-in" onClick={onSignIn}>{t("common.signIn")}</button>
-        </div>
-        : <p className="missions-text">{t("mission.none")}</p>
+    if (state.day.missions.length === 0 && !state.day.flagMission) return <div className="missions missions-empty">
+        <TargetIcon size={48}/>
+        <p className="missions-text">{onSignIn ? t("mission.signInForMissions") : t("mission.none")}</p>
+        {onSignIn && <button type="button" className="button" onClick={onSignIn}>{t("common.signIn")}</button>}
+    </div>
 
     return <div className="missions">
         {state.day.paused && <p className="missions-left">{t("mission.paused")}</p>}

@@ -36,6 +36,9 @@ alone (so a turn keeps the open sheet):
   name remains fresh in the public cache.
 - **One sheet at a time on a phone.** A sheet covers the dock: a sheet is for reading, the dock for playing. A tab
   pressed again closes it.
+- **The phone's tabs share the space between the bars**, including the bottom safe area in the tab bar. Each place
+  mounts its own sheet, so the screen store distinguishes opening the first tab from switching places. Only the first
+  slides in. Season, Battle and Clicks still fit their contents when held upright.
 - **A tab opens a place; no tab is an action.** The camera is a tile in Share, not a tab.
 - **Settings' foot (Feedback and About) is sticky**: the switches are longer than a phone's sheet, and a foot that
   scrolled with them was under the fold.
@@ -59,7 +62,7 @@ alone (so a turn keeps the open sheet):
   menu, the chips sat right of the globe on a wide screen.
 - **The menu is `clamp(340px, 40vw, 540px)` wide**, so the board shows country names beside `earth-2`'s six-digit
   counts, and from 834 px wide the chip keeps its room right of the menu.
-- **The menu is as tall as what it holds**, up to the screen less the dock, at every width. It once ran under the dock
-  on a short, wide window.
-- **You is a modal on the desktop, not a place**: the player's own card, wide enough to read at a glance. The phone
-  keeps its You sheet with tabs and folds, which a narrow sheet needs.
+- **Every place keeps the same frame**, up to 752 px tall with room left for the dock. A new place starts at the top
+  of its own scrolling body. The cap keeps short places from covering the globe all the way down a tall screen.
+- **You opens a modal on the desktop.** The signed-in player's card keeps its height across title tracks with different
+  numbers of ranks. A guest's sign-in fits its contents. The phone keeps its You sheet with tabs and folds.

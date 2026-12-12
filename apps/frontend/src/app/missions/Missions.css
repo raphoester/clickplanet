@@ -8,8 +8,13 @@
     margin: 0;
 }
 
-.missions-sign-in {
-    align-self: flex-start;
+.missions-empty {
+    margin-block: auto;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--mission);
+    text-align: center;
+    text-wrap: balance;
 }
 
 .missions-left {

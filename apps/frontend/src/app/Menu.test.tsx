@@ -85,6 +85,20 @@ const button = (name: string | RegExp) => screen.getByRole("button", {name})
 const tab = (name: string) => screen.getByRole("tab", {name})
 
 describe("Menu", () => {
+    it("keeps the frame and starts the next place at the top after scrolling", async () => {
+        const {user} = setup()
+        const panel = screen.getByRole("complementary")
+        const hide = button("Hide the panel")
+
+        await user.click(tab("Settings"))
+        screen.getByRole("tabpanel", {name: "Settings"}).scrollTop = 120
+        await user.click(tab("Share"))
+
+        expect(screen.getByRole("complementary", {name: "Share"})).toBe(panel)
+        expect(button("Hide the panel")).toBe(hide)
+        expect(screen.getByRole("tabpanel", {name: "Share"}).scrollTop).toBe(0)
+    })
+
     it("folds the panel away on its hide button, and opens it again on a place", async () => {
         const {user} = setup([entry("fr", 500)])
 

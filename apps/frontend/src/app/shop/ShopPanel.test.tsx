@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import {readFileSync} from "node:fs"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import {CoinsRead, Offer, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
@@ -60,6 +61,31 @@ afterEach(() => {
 })
 
 describe("ShopPanel", () => {
+    it("keeps the dialog and tabs in place while each category starts at the top", async () => {
+        signedIn(75)
+        const panelStyles = readFileSync("src/app/shop/ShopPanel.css", "utf8")
+        render(<>
+            <style>{panelStyles}</style>
+            <ShopPanel backend={shop()} onClose={() => {}} collection={{label: "Collection", content: "My items"}}/>
+        </>)
+        await screen.findAllByRole("listitem")
+        const dialog = screen.getByRole("dialog")
+        const tabs = screen.getByRole("tablist")
+        const scroller = () => dialog.querySelector<HTMLElement>(".shop-panel-scroll")!
+        const height = getComputedStyle(dialog).height
+        expect(parseFloat(height)).toBeGreaterThan(0)
+
+        for (const name of ["Collection", "Your flag", "Bonuses"]) {
+            scroller().scrollTop = 100
+            fireEvent.click(within(tabs).getByRole("tab", {name}))
+            expect(screen.getByRole("dialog")).toBe(dialog)
+            expect(screen.getByRole("tablist")).toBe(tabs)
+            expect(getComputedStyle(dialog).height).toBe(height)
+            expect(scroller().contains(tabs)).toBe(false)
+            expect(scroller().scrollTop).toBe(0)
+        }
+    })
+
     it("shows the balance and a card per bonus, in the server's order: how many, the kind, the price", async () => {
         signedIn(75)
         render(<ShopPanel backend={shop()} onClose={() => {}}/>)

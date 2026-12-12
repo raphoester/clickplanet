@@ -107,8 +107,9 @@ phone and a desktop, and why: [The screen](docs/screen.md).
   a line inside one.
 - **A place holds one kind of thing, and there is no place for the rest.** A "More" drawer was tried: it filled with
   whatever had no home.
-- **A panel is as tall as what it holds**, up to the screen, and scrolls inside. Its bottom fades only while more is
-  below.
+- **Keep the frame still when switching tabs.** Size a tabbed menu to the available space so its tabs and close
+  button stay under the player's finger. Scroll long content inside the frame. A standalone prompt can fit its
+  contents. Show the bottom fade only when there is more to read.
 - **The cards beside the pointer are the one thing outside the zones**: the card on who holds a tile, and in orbit the
   card on a territory. Each is about what is under the pointer, and goes when the pointer leaves.
 - **A line holds two things at most.** A third goes where it fits, a place.

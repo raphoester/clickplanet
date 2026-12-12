@@ -71,6 +71,29 @@ describe("TabBar", () => {
 })
 
 describe("Sheet", () => {
+    it("slides the tab sheet in once and keeps it in place until closed", () => {
+        const {openSheet, toggleSheet} = useScreen.getState()
+        openSheet("board")
+        render(<Sheet title="Place" onClose={vi.fn()}><p>rows</p></Sheet>)
+        const transition = () => screen.getByRole("region").getAttribute("data-tab")
+        expect(transition()).toBe("open")
+
+        for (const tab of ["missions", "chat", "you", "share", "settings"] as const) {
+            act(() => toggleSheet(tab))
+            expect(transition()).toBe("switch")
+        }
+
+        act(() => toggleSheet("settings"))
+        act(() => toggleSheet("chat"))
+        expect(transition()).toBe("open")
+        for (const sheet of ["season", "battle", "clicks"] as const) {
+            act(() => openSheet(sheet))
+            expect(transition()).toBeNull()
+        }
+        act(() => openSheet("you"))
+        expect(transition()).toBe("open")
+    })
+
     it("is a region named by its title, with focus on it", () => {
         render(<Sheet title="Leaderboard" onClose={vi.fn()}><p>rows</p></Sheet>)
 
