@@ -1134,6 +1134,7 @@
   "collection.once": "一次性购买",
   "collection.priceOnce": "一次性支付{price}",
   "collection.consent": "这是测试，不会真的扣款。付款确认后，请立即添加我的物品。",
+  "collection.liveConsent": "我选择一次性购买。付款确认后，请立即将这些物品添加到我的账号。",
   "collection.pending": "待处理",
   "collection.awaiting": "等待付款确认。",
   "collection.checkStatus": "查看状态",

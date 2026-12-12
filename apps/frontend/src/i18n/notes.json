@@ -418,6 +418,7 @@
   "collection.priceOnce": "A single payment of {price}, with no renewal.",
   "collection.checkStatus": "Button to check the order and refresh inventory. It never submits payment.",
   "collection.consent": "Test checkout checkbox. No real money is charged. The player asks for immediate delivery once the simulated payment is confirmed.",
+  "collection.liveConsent": "Real purchase checkbox. The player agrees to a single charge and asks for delivery as soon as payment is confirmed. No renewal or waiver of cancellation rights.",
   "collection.reversed": "A completed payment has been refunded or reversed.",
   "collection.nowWearing": "The selected cosmetic {item} is currently equipped.",
   "collection.equip": "Button to start wearing a cosmetic that the player already owns.",

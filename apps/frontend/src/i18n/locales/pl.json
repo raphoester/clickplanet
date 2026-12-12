@@ -1134,6 +1134,7 @@
   "collection.once": "Jednorazowy zakup",
   "collection.priceOnce": "{price} jednorazowo",
   "collection.consent": "To jest test. Żadne prawdziwe pieniądze nie zostaną pobrane. Dodaj moje przedmioty, gdy tylko płatność zostanie potwierdzona.",
+  "collection.liveConsent": "Robię jednorazowy zakup. Dodaj te przedmioty do mojego konta, gdy tylko płatność zostanie potwierdzona.",
   "collection.pending": "Oczekuje",
   "collection.awaiting": "Czekamy na potwierdzenie płatności.",
   "collection.checkStatus": "Sprawdź status",

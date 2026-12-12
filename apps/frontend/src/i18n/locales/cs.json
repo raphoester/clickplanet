@@ -1134,6 +1134,7 @@
   "collection.once": "Jednorázový nákup",
   "collection.priceOnce": "{price} jednou",
   "collection.consent": "Toto je test. Nebudou se účtovat žádné skutečné peníze. Přidej mi moje věci hned, jakmile se platba potvrdí.",
+  "collection.liveConsent": "Potvrzuju jednorázový nákup. Přidej tyhle věci na můj účet, jakmile se platba potvrdí.",
   "collection.pending": "Čeká se",
   "collection.awaiting": "Čekáme na potvrzení platby.",
   "collection.checkStatus": "Zkontrolovat stav",

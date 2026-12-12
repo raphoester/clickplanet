@@ -1134,6 +1134,7 @@
   "collection.once": "Sekali bayar",
   "collection.priceOnce": "{price} sekali bayar",
   "collection.consent": "Ini tes. Tidak ada uang sungguhan yang ditagih. Tambahkan itemku begitu pembayaran dikonfirmasi.",
+  "collection.liveConsent": "Aku beli item ini dengan sekali bayar. Tambahkan ke akunku begitu pembayaran dikonfirmasi.",
   "collection.pending": "Menunggu",
   "collection.awaiting": "Menunggu konfirmasi pembayaran.",
   "collection.checkStatus": "Cek status",

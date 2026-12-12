@@ -1134,6 +1134,7 @@
   "collection.once": "Tek seferlik satın alma",
   "collection.priceOnce": "{price} tek seferlik",
   "collection.consent": "Bu bir test. Gerçek para alınmayacak. Ödeme onaylanınca eşyalarımı hemen ekle.",
+  "collection.liveConsent": "Tek seferlik bir satın alma yapıyorum. Ödeme onaylanır onaylanmaz bu eşyaları hesabıma ekle.",
   "collection.pending": "Beklemede",
   "collection.awaiting": "Ödeme onayı bekleniyor.",
   "collection.checkStatus": "Durumu kontrol et",

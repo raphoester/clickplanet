@@ -1134,6 +1134,7 @@
   "collection.once": "Pembelian sekali sahaja",
   "collection.priceOnce": "{price} sekali bayar",
   "collection.consent": "Ini ujian. Tiada wang sebenar akan dicaj. Tambah barang saya sebaik pembayaran disahkan.",
+  "collection.liveConsent": "Saya buat pembelian sekali sahaja. Tambah barang ini ke akaun saya sebaik sahaja pembayaran disahkan.",
   "collection.pending": "Menunggu",
   "collection.awaiting": "Menunggu pengesahan bayaran.",
   "collection.checkStatus": "Semak status",
