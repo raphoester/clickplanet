@@ -505,13 +505,23 @@ shop:
         items:
           - {itemID: nameplate.tidal, slot: frame}
       - productID: pack.pl
-        priceID: price_1UlxgVLHEylmuTbalY7X2bmN
-        amount: 400
+        priceID: price_1UlysfLHEylmuTba5iEf291l
+        amount: 500
         currency: eur
         country: pl
         items:
           - {itemID: frame.pl, slot: frame}
           - {itemID: emotes.pl, slot: emote_pack}
+          - {itemID: effect.pl, slot: effect}
+      - productID: pack.pw
+        priceID: price_1UlysgLHEylmuTba6tSVmdl8
+        amount: 500
+        currency: eur
+        country: pw
+        items:
+          - {itemID: frame.pw, slot: frame}
+          - {itemID: emotes.pw, slot: emote_pack}
+          - {itemID: effect.pw, slot: effect}
       - productID: frame.orbit
         priceID: price_1UlwJoLHEylmuTbaAYibJ0Cr
         amount: 299
