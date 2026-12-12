@@ -78,6 +78,42 @@ describe("ConnectCosmetics", () => {
         expect(client.createCosmeticCheckout).not.toHaveBeenCalled()
     })
 
+    it("unifies owned and worn frames while preserving the buyer's original order terms", async () => {
+        const plate = {slot: CosmeticSlot.NAMEPLATE, itemId: "nameplate.pl"}
+        const frame = {slot: CosmeticSlot.FRAME, itemId: "frame.pl"}
+        const sun = {slot: CosmeticSlot.NAMEPLATE, itemId: "nameplate.solar"}
+        const old = new CosmeticOrder({...order, offer: {...offer, amount: 499, items: [plate, frame, item]}})
+        const equipCosmetic = vi.fn()
+        const backend = adapter({
+            getMyCosmetics: async () => new GetMyCosmeticsResponse({
+                owned: [plate, frame, item, sun], worn: [frame, sun, item], pendingOrders: [old],
+            }),
+            getWornCosmetics: async () => new GetWornCosmeticsResponse({worn: [
+                {accountId: "a", items: [sun, frame]}, {accountId: "b", items: [plate]}, {accountId: "c", items: [sun]},
+            ]}),
+            getMyCosmeticOrder: async () => ({order: old}),
+            equipCosmetic,
+        })
+        const mine = await backend.getMyCosmetics()
+        expect(mine.owned).toEqual([
+            {slot: "frame", itemId: "frame.pl"}, {slot: "emotes", itemId: "emotes.pl"}, {slot: "frame", itemId: "nameplate.solar"},
+        ])
+        expect(mine.worn).toEqual({frame: "frame.pl", emotes: "emotes.pl"})
+        expect(await backend.getWornCosmetics(["a", "b", "c"])).toEqual(new Map([
+            ["a", {frame: "frame.pl"}], ["b", {frame: "frame.pl"}], ["c", {frame: "nameplate.solar"}],
+        ]))
+        expect(mine.pendingOrders[0].offer).toMatchObject({amount: 499, items: [
+            {slot: "nameplate", itemId: "nameplate.pl"}, {slot: "frame", itemId: "frame.pl"}, {slot: "emotes", itemId: "emotes.pl"},
+        ]})
+        expect(await backend.getMyCosmeticOrder(old.orderId)).toEqual(mine.pendingOrders[0])
+        await backend.equipCosmetic("nameplate", "nameplate.pl")
+        await backend.equipCosmetic("frame", "nameplate.solar")
+        await backend.equipCosmetic("frame")
+        expect(equipCosmetic.mock.calls.map(([request]) => request)).toEqual([
+            frame, {...frame, itemId: sun.itemId}, {...frame, itemId: ""},
+        ])
+    })
+
     it("sets and clears one slot, sends consent and attribution, and checks an order with no checkout URL", async () => {
         const equipCosmetic = vi.fn()
         const createCosmeticCheckout = vi.fn(async () => ({orderId: "abc", url: ""}))

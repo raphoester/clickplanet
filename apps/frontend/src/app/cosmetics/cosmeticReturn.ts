@@ -1,5 +1,6 @@
 import {cosmeticFailure, CosmeticFailure, Cosmetics} from "../../backends/cosmetics.ts"
 import {CosmeticOrder, outstanding} from "../../domain/cosmetics.ts"
+import {canonicalFrameId} from "./frameItems.ts"
 
 const ORDER_PARAM = "cosmeticOrder"
 const TAB_KEY = "clickplanet-cosmetic-visit"
@@ -75,7 +76,7 @@ function savedVisit(): {visit: CosmeticVisit, until: number, departure?: string}
         }
         if (typeof productId === "string" && PRODUCT.test(productId)) {
             visit.productId = productId
-            if (typeof itemId === "string" && PRODUCT.test(itemId)) visit.itemId = itemId
+            if (typeof itemId === "string" && PRODUCT.test(itemId)) visit.itemId = canonicalFrameId(itemId)
         } else if (!back && productId !== undefined) return
         else if (inventory === true && !back) visit.inventory = true
         return {visit, until, departure}

@@ -1,7 +1,7 @@
 import {useEffect} from "react"
 import {create} from "zustand"
 import {Cosmetics, MAX_WORN_ASKED} from "../../backends/cosmetics.ts"
-import type {WornCosmetics} from "../../domain/cosmetics.ts"
+import {currentWorn, WornCosmetics} from "../../domain/cosmetics.ts"
 
 export const WORN_BATCH_MS = 16
 export const WORN_FRESH_MS = 5 * 60_000
@@ -33,10 +33,10 @@ export const useWorn = create<WornStore>()((set, get) => {
     function keep(found: ReadonlyMap<string, WornCosmetics>) {
         const current = get().byAccount
         let changed: Map<string, WornCosmetics> | undefined
-        for (const [id, worn] of found) {
+        for (const [id, appearance] of found) {
+            const worn = currentWorn(appearance)
             const before = current.get(id)
-            if (before && before.nameplate === worn.nameplate && before.frame === worn.frame
-                && before.emotes === worn.emotes && before.badge === worn.badge) continue
+            if (before && before.frame === worn.frame && before.emotes === worn.emotes && before.badge === worn.badge) continue
             changed ??= new Map(current)
             changed.set(id, worn)
         }

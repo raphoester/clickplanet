@@ -28,6 +28,25 @@ afterEach(() => {
 })
 
 describe("public appearance", () => {
+    it("prefers a worn frame and falls back to the old nameplate without exposing a second slot", async () => {
+        const {finish} = pendingRead()
+        store().ask("a")
+        store().ask("b")
+        await frame()
+        finish(new Map<string, WornCosmetics>([
+            ["a", {nameplate: "nameplate.solar", frame: "frame.orbit", badge: "badge.3"}],
+            ["b", {nameplate: "nameplate.pl", emotes: "emotes.pl"}],
+        ]))
+        await frame()
+        expect(store().byAccount.get("a")).toEqual({frame: "frame.orbit", badge: "badge.3"})
+        const previous = store().byAccount.get("b")
+        expect(previous).toEqual({frame: "frame.pl", emotes: "emotes.pl"})
+        store().learn("b", {frame: "frame.pl", emotes: "emotes.pl"})
+        expect(store().byAccount.get("b")).toBe(previous)
+        store().learn("a", {nameplate: "nameplate.aurora"})
+        expect(store().byAccount.get("a")).toEqual({frame: "nameplate.aurora"})
+    })
+
     it("batches even before the feed starts, deduplicates, caps at 100 and keeps omitted accounts fresh", async () => {
         const getWornCosmetics = vi.fn<(ids: readonly string[]) => Promise<Map<string, WornCosmetics>>>()
             .mockResolvedValue(new Map())

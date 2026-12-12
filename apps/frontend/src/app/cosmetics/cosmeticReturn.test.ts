@@ -79,6 +79,16 @@ describe("cosmetic returns", () => {
         expect(visitFromCosmetics(page(""))).toEqual(newer)
     })
 
+    it("restores an old Poland selection as the same frame through sign-in and payment", () => {
+        tabStorage()
+        const old = {productId: "pack.pl", itemId: "nameplate.pl"}
+        const current = {...old, itemId: "frame.pl"}
+        rememberCosmeticVisit(old)
+        expect(visitFromCosmetics(page(""))).toEqual(current)
+        rememberCosmeticVisit(old, id)
+        expect(visitFromCosmetics(page(`shop=paid&cosmeticOrder=${id}`))).toEqual({...current, back: {route: "paid", orderId: id}})
+    })
+
     it("bounds buyer-only check references, drops expired entries and never accepts stored proof", () => {
         vi.useFakeTimers()
         tabStorage()

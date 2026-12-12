@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react"
-import {outstanding} from "../../domain/cosmetics.ts"
+import {outstanding, sameCosmeticOffer, sameCosmeticQuote} from "../../domain/cosmetics.ts"
 import {t} from "../../i18n/page.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import SignInButtons from "../account/SignInButtons.tsx"
@@ -164,15 +164,15 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
                     }}
                     onIntent={id => trackShop("intent", {entry, product: journeyProduct(id)})}
                     onBuy={request => {
+                        const reviewed = products.find(o => o.productId === request.productId)
                         setAction("purchase")
                         void state.purchase(request, () => {
                             const panel = useShopPanel.getState()
                             const current = useCosmetics.getState()
                             const offer = current.offers.find(o => o.productId === request.productId)
                             if (!active.current || !panel.shown || panel.tab !== "collection"
-                                || current.selectedProductId !== request.productId || !offer
-                                || offer.liveMode !== request.liveMode || offer.amount !== request.amount
-                                || offer.currency !== request.currency) return false
+                                || current.selectedProductId !== request.productId || !offer || !available(offer)
+                                || !reviewed || !sameCosmeticOffer(offer, reviewed) || !sameCosmeticQuote(offer, request)) return false
                             trackShop("checkout", {entry, product: journeyProduct(request.productId)})
                             return true
                         })
