@@ -2,6 +2,7 @@ import type {CSSProperties} from "react"
 import "@clickplanet/globe/clickPlates.css"
 import "../tags/PlayerTag.css"
 import {EmoteArt, NameplateArt, SupporterPin} from "./art/index.ts"
+import {CaptureEffectPreview} from "./effects/index.ts"
 import type {Emote} from "../chat/emotes.ts"
 import type {CollectionArt, CollectionPlayer} from "./collection/index.ts"
 import "./renderArt.css"
@@ -32,6 +33,7 @@ export function renderArt({player, itemId, size, reaction}: StageArt) {
             {reactions.map(index => <EmoteArt key={index} design={itemId} reaction={index}/>)}
         </span>
     }
+    if (itemId.startsWith("effect.")) return <CaptureEffectPreview design={itemId} size={size}/>
     if (itemId.startsWith("badge.")) return <SupporterPin season={itemId.slice("badge.".length)}/>
     return null
 }

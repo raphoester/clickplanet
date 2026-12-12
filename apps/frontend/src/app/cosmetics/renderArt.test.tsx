@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {cleanup, render, screen} from "@testing-library/react"
 import {afterEach, describe, expect, it} from "vitest"
+import {CaptureEffectPreview} from "./effects/index.ts"
 import {renderArt} from "./renderArt.tsx"
 
 const player = {
@@ -14,7 +15,7 @@ afterEach(cleanup)
 
 describe("an item's live artwork", () => {
     it.each([
-        "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl",
+        "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.pw",
         "nameplate.pl", "frame.3", "frame.season-2", "frame.demo",
     ])("shows %s once at close-up and at map size without changing the measured identity", itemId => {
         const {container, rerender} = render(renderArt({itemId, size: "showcase", player})!)
@@ -33,6 +34,14 @@ describe("an item's live artwork", () => {
         expect(name.tagName).toBe("BDI")
         expect(name.parentElement).toBe(pill)
         expect(name.style.color).toBe("yellow")
+    })
+
+    it.each(["effect.pl", "effect.pw"])("passes %s and its size to the noninteractive effect preview", itemId => {
+        for (const size of ["showcase", "thumbnail", "tag"] as const) {
+            const art = renderArt({itemId, size, player})!
+            expect(art.type).toBe(CaptureEffectPreview)
+            expect(art.props).toEqual({design: itemId, size})
+        }
     })
 
     it.each(["nameplate.tidal", "frame.pl"])("keeps a long name intact and directionally isolated on %s", itemId => {

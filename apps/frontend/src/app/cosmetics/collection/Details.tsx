@@ -24,7 +24,7 @@ export function Details(props: DetailsProps) {
     const offer = product?.offer
     const name = offer ? nameOf(offer.productId, offer.season) : nameOf(itemId)
     const set = offer && offer.itemIds.length > 1
-    const limited = offer?.endsAt !== undefined || !!offer?.season
+    const limited = offer && categoryOf(offer.productId) === "supporter" && (offer.endsAt !== undefined || !!offer.season)
     const entry = useShopPanel(panel => panel.entry) ?? "collection"
     const id = journeyProduct(offer?.productId)
     const detail = useShopDisplay<HTMLDivElement>("detail", {entry, product: id}, !!id)
@@ -34,8 +34,9 @@ export function Details(props: DetailsProps) {
             <h3>{name}</h3>
             {props.shelf.filter(p => p !== product).map(({offer}) =>
                 <h3 key={offer.productId} aria-hidden="true">{nameOf(offer.productId, offer.season)}</h3>)}
-            {set ? <p>{t("collection.includes", {pieces: translator().list(offer.itemIds.map(kindOf))})}</p>
-                : <p>{categoryOf(itemId) === "frame" ? t("collection.frameUse") : kindOf(itemId)}</p>}
+            {set ? <p className={props.owned ? "sr-only" : undefined}>
+                {t("collection.includes", {pieces: translator().list(offer.itemIds.map(kindOf))})}
+            </p> : <p>{categoryOf(itemId) === "frame" ? t("collection.frameUse") : kindOf(itemId)}</p>}
             {equipped || collected ? <p className="collection-reward" key={equipped ? "equipped" : "collected"}>
                 <CheckIcon/>{equipped ? t("collection.nowWearing", {item: nameOf(itemId)}) : t("collection.collected")}
             </p> : !product?.order && (!limited || props.owned) && <p>{t("collection.keep")}</p>}
@@ -84,9 +85,9 @@ function Action(props: DetailsProps) {
         <Retry onRetry={onRetry} busy={busy}/>
     </>
     return <>
-        {offer.endsAt !== undefined ? <p className="collection-limited">
+        {categoryOf(offer.productId) === "supporter" && (offer.endsAt !== undefined ? <p className="collection-limited">
             {t("collection.ends", {date: translator().dateTime(offer.endsAt, {dateStyle: "medium", timeStyle: "short"})})}
-        </p> : offer.season && <p className="collection-limited">{t("collection.seasonOnly")}</p>}
+        </p> : offer.season && <p className="collection-limited">{t("collection.seasonOnly")}</p>)}
         {props.state === "guest" ? <>
             {props.signInUnavailable ? <p>{t("auth.notOffered")}</p> :
                 <button type="button" className="button button-action" disabled={busy}

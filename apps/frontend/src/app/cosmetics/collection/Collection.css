@@ -43,6 +43,7 @@
 }
 
 .collection-categories,
+.collection-countries,
 .collection-size {
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
@@ -52,6 +53,7 @@
 }
 
 .collection-categories button,
+.collection-countries button,
 .collection-size button,
 .collection-choice {
     color: var(--text-soft);
@@ -62,6 +64,7 @@
 }
 
 .collection-categories button,
+.collection-countries button,
 .collection-size button {
     display: inline-flex;
     justify-content: center;
@@ -75,6 +78,7 @@
 }
 
 .collection-categories button[aria-pressed="true"],
+.collection-countries button[aria-pressed="true"],
 .collection-size button[aria-pressed="true"] {
     color: var(--text);
     background: var(--secondary);
@@ -105,6 +109,47 @@
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-m);
+}
+
+.collection-countries {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.collection-countries button {
+    flex: 1 1 0;
+    gap: var(--space-2);
+    padding-inline: var(--space-1);
+}
+
+.collection-countries .country-flag {
+    margin: 0;
+    font-size: var(--display-l);
+}
+
+.collection-countries select {
+    flex: auto;
+    min-inline-size: 0;
+    min-block-size: 36px;
+    padding-inline: var(--space-2);
+    font: 600 var(--text-l)/1.2 var(--font-text);
+    color: var(--text);
+    background: var(--panel-raised);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-s);
+    cursor: pointer;
+}
+
+/* At full width both selectors fit on the same line. */
+@media (min-width: 760px) and (min-height: 491px) {
+    .collection:has(> .collection-countries) {
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 30%);
+    }
+
+    .collection-countries ~ * {
+        grid-column: 1 / -1;
+    }
 }
 
 .collection-stage {
@@ -198,6 +243,7 @@
 }
 
 .collection-size,
+.collection-replay,
 .collection-reactions {
     margin-block-start: var(--space-1);
 }
@@ -241,7 +287,7 @@
     box-shadow: inset 0 2px var(--sheen);
 }
 
-/* Fit all four frames in one row. A set's two pieces share the same space equally. */
+/* One equal-width row for the four frames or the selected set's pieces. */
 .collection-lining > .collection-tray {
     grid-template-columns: repeat(auto-fit, minmax(20%, 1fr));
 }
@@ -278,9 +324,22 @@
     font-size: var(--text-xs);
 }
 
-/* Centre small pieces beside the taller frame and align the labels underneath. */
-.collection-lining .collection-sample:has(> .cosmetic-emote, > .cosmetic-pin) {
-    flex-grow: 1;
+/* Share the artwork and label rows even when only one translation wraps. */
+.collection-lining .collection-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    justify-items: center;
+    align-items: start;
+}
+
+.collection-lining .collection-tray:has(.collection-choice-detail) .collection-choice {
+    grid-row: span 3;
+}
+
+.collection-lining .collection-sample {
+    align-self: center;
 }
 
 .collection-choice-detail {
@@ -307,7 +366,7 @@
 /* Reserve just enough height for the longest translated title on this shelf. */
 .collection-details h3 {
     grid-area: 1 / 1;
-    align-self: center;
+    align-self: start;
     margin: 0 0 var(--space-1);
     text-align: inherit;
     font-size: var(--display-xl);
@@ -449,18 +508,13 @@
     }
 
     .collection-caption p {
-        font-size: var(--text-s);
-    }
-}
-
-@media (max-width: 480px) and (max-height: 680px) {
-    .collection-caption p {
         font-size: var(--text-xs);
         line-height: 1.16;
     }
 
-    .collection-details:has(.button-action):not(:has(.shop-consent, [role="status"])) {
+    .collection-details:has(.button):not(:has(.shop-consent, [role="status"])) {
         display: grid;
+        align-items: start;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
         text-align: start;
     }
@@ -473,10 +527,6 @@
         font-size: var(--text-m);
         padding-inline: var(--space-2);
     }
-
-    .collection-categories button {
-        min-block-size: 32px;
-    }
 }
 
 @media (max-height: 490px), (max-width: 480px) and (max-height: 680px) {
@@ -487,6 +537,12 @@
 
     .collection-art {
         max-inline-size: 300px;
+    }
+
+    .collection-categories button,
+    .collection-countries button {
+        min-block-size: 32px;
+        font-size: var(--text-xs);
     }
 
     .collection-size button {
@@ -505,6 +561,10 @@
         height: 26px;
     }
 
+    .collection-sample > .capture-preview {
+        inline-size: 40px;
+    }
+
     .collection-choice {
         padding-block: 2px var(--space-1);
         line-height: 1.1;
@@ -521,10 +581,18 @@
     .collection-tray {
         padding: var(--space-1);
     }
+}
 
-    .collection-categories button {
-        flex-basis: auto;
-        font-size: var(--text-xs);
+@media (max-width: 480px) and (max-height: 600px) {
+    .collection-countries + .collection-case .collection-stage {
+        block-size: 136px;
+    }
+}
+
+@media (max-height: 450px), (max-width: 480px) and (max-height: 600px) {
+    .collection:has(> .collection-countries) {
+        row-gap: var(--space-1);
+        padding-block: var(--space-1);
     }
 }
 
@@ -538,6 +606,19 @@
     .collection > .collection-tray,
     .collection-empty {
         grid-column: 1 / -1;
+    }
+
+    /* Put the country above the offer, leaving the full left column for the three choices. */
+    .collection-countries {
+        grid-area: 2 / 2;
+    }
+
+    .collection-countries + .collection-case {
+        grid-area: 2 / 1 / span 2;
+    }
+
+    .collection-countries + .collection-case .collection-stage {
+        block-size: clamp(112px, 100dvh - 218px, 176px);
     }
 
     .collection-details {
@@ -577,8 +658,20 @@
     }
 }
 
+@media (min-width: 550px) and (max-height: 360px) {
+    .collection-countries ~ .collection-details h3 {
+        font-size: var(--display-m);
+    }
+
+    .collection-countries ~ .collection-details .collection-caption p {
+        font-size: var(--text-xs);
+        line-height: 1.16;
+    }
+}
+
 @media (hover: hover) {
     .collection-choice:hover,
+    .collection-countries button[aria-pressed="false"]:hover,
     .collection-size button[aria-pressed="false"]:hover,
     .collection-categories button[aria-pressed="false"]:hover {
         background: var(--panel-raised);

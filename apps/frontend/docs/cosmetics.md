@@ -5,13 +5,17 @@ sales off, after a season ends and when the current catalog no longer contains t
 which offers are for sale and how much they cost. Sale timestamps are milliseconds in the page, and amounts are
 tax-inclusive minor units in the given currency. No piece confers a gameplay benefit.
 
-## One frame for the map and profile
+## Country sets and shared frames
 
-The map tag and profile share one `FRAME` slot (`frame` in the client). Equip or clear it once for both.
+The map tag, profile, chat author and Active Players list share one `FRAME` slot (`frame` in the client).
+Equip or clear it once for all four.
 Use the slot supplied with the item. The standalone frames keep their product and item ids
 `nameplate.solar`, `nameplate.aurora`, `nameplate.tidal` and `frame.orbit`, so a prefix cannot tell you the slot.
-The Poland set (`pack.pl`) grants only `frame.pl` and `emotes.pl`. The four emotes equip together, independently
-of the frame.
+
+The Poland and Palau sets (`pack.pl`, `pack.pw`) each grant a frame, four chat reactions worn together and a
+capture effect. The three slots are independent. [Country sets](../src/app/cosmetics/countrySets.ts) register
+the art and names. The offer or receipt supplies the actual pieces. The inventory includes any additional
+grants, such as the capture effect for earlier Poland buyers.
 
 Existing orders keep their original terms. Treat earlier references to `nameplate.pl` as `frame.pl` in the
 collection. If a player wore different designs on the map and profile, keep the profile frame equipped and
@@ -33,6 +37,10 @@ A guest has `collection === "guest"` and can preview `offers` without coins, a p
   Keep the changing stage out of scroll anchoring. Otherwise switching back from the map pill can move the
   whole shop even when the case stays the same height. On short phones the offer scrolls with the tray so it
   cannot cover a piece button.
+- Sets share one tray. Switching countries keeps the same kind of piece in view when the new offer contains it.
+  Two countries fit side by side. A longer list uses the device's picker so the display case stays in place.
+  Replay remounts only the effect inside the measured preview. This keeps focus and the original visibility
+  report and never sends a capture. Only supporter offers show seasonal dates.
 - Use `offer.productId` for selection and checkout. Each entry in `offer.items` and `owned` carries its own
   `itemId` and `slot`. Look up `worn[item.slot] === item.itemId` to show the equipped piece.
 - `select(productId, itemId)` can also pick a particular piece of a bundle. For a purchase prompt call
@@ -98,12 +106,12 @@ Checks run one at a time for up to two minutes, backing off on delays or network
 Use [discover.ts](../src/app/cosmetics/discover.ts) for a public item. `useDiscoverable(itemId)` tells a
 profile, tag or chat whether there is an active offer or an owned piece to show. On a press, call
 `discover(itemId, entry)` and close the original panel only when it returns true. The shop opens on that
-piece, including inside the Poland set. When a seasonal offer ends only owners can open it in My items.
+piece, including inside a country set. When a seasonal offer ends only owners can open it in My items.
 Neither discovery nor returning from sign-in starts a payment. Visible artwork and details report separately
 through [the shop journey](shop.md#measuring-the-shop). Only server-confirmed equipment changes count as equips.
 
 `useWornCosmetics(accountId)` from [`wornStore.ts`](../src/app/cosmetics/wornStore.ts) returns a stable map
-with optional `frame`, `emotes` and `badge` item ids. Missing ids and unread accounts draw the
+with optional `frame`, `emotes`, `effect` and `badge` item ids. Missing ids and unread accounts draw the
 ordinary player. The public feed follows [badges](badges.md), batching a frame of requests in groups of 100,
 keeping even empty results for five minutes and waiting a minute after errors. Own changes win over older
 batches. `useWorn.getState().expire(accountId)` requests a fresh appearance on opening a player card.
@@ -112,7 +120,8 @@ batches. `useWorn.getState().expire(accountId)` requests a fresh appearance on o
 
 In [fake mode](commands.md), run `signIn()` and wait for `cosmetics().collection === "ready"`. The console's
 `cosmetics()` returns the current store snapshot. For example, try
-`await cosmetics().purchase({productId: "pack.pl", liveMode: false, amount: 400, currency: "eur", startsNow: true})`.
+`await cosmetics().purchase({productId: "pack.pl", liveMode: false, amount: 500, currency: "eur", startsNow: true})`
+for the €5.00 test offer.
 The fake returns in the same page and confirms two seconds later. Try `await cosmetics().equip("frame", "frame.pl")`
 and then `await cosmetics().equip("frame")`. Check the map tag and profile after each change.
 

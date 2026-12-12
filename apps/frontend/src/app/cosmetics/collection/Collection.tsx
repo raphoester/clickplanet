@@ -1,10 +1,11 @@
 import {useState} from "react"
 import {UserIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
-import {categories, categoryOf, kindOf, knownItem, nameOf, priceOf, type Product, productsOf} from "./catalog.ts"
+import {categories, categoryOf, kindKey, kindOf, knownItem, nameOf, priceOf, type Product, productsOf} from "./catalog.ts"
 import type {CollectionProps} from "./collectionTypes.ts"
 import {DisplayCase, Tray} from "./DisplayCase.tsx"
 import {Details, Retry} from "./Details.tsx"
+import {SetPicker} from "./SetPicker.tsx"
 import "./Collection.css"
 
 export function Collection(props: CollectionProps) {
@@ -48,6 +49,16 @@ function Gallery(props: GalleryProps) {
         onSelect(id)
     }
 
+    function selectSet(id: string) {
+        if (id === offer?.productId) return
+        // Compare like pieces, but an older order may have fewer pieces than today's set.
+        const next = shelf.find(p => p.offer.productId === id)?.offer
+        const match = next?.itemIds.find(piece => kindKey(piece) === kindKey(itemId))
+        setPiece(match)
+        onSelect(id)
+        if (match) props.onPreview?.(match)
+    }
+
     return <div className="collection">
         <div className="collection-categories" role="group" aria-label={t("collection.categories")}>
             {Object.entries(categories).map(([key, label]) => {
@@ -68,9 +79,11 @@ function Gallery(props: GalleryProps) {
         </div>
 
         {itemId ? <>
+            {offer && category === "pack" && <SetPicker products={shelf.map(p => p.offer.productId)}
+                                                       selected={offer.productId} onChoose={selectSet}/>}
             <DisplayCase {...art} mapBackdrop={props.mapBackdrop} productId={offer?.productId}
                          itemId={itemId} label={nameOf(itemId, offer?.season)} celebrate={collected || equipped}>
-                {offer && category && <Tray {...art} label={t(categories[category])}
+                {offer && category && category !== "pack" && <Tray {...art} label={t(categories[category])}
                                             selected={offer.productId} onChoose={select}
                                             choices={shelf.map(p => ({
                                                 id: p.offer.productId,
