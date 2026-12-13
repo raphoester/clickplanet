@@ -1209,5 +1209,8 @@
   "freeze.item": "1 zmrazení série",
   "freeze.full": "Limit zmrazení dosažen",
   "freeze.protection": "Jedno zmrazení ti zachrání sérii, když vynecháš jeden den.",
-  "wallet.net": "Celkem netto"
+  "wallet.net": "Celkem netto",
+  "wallet.live": "Dobíjení stojí skutečné peníze",
+  "wallet.payNow": "Souhlasím, že zaplatím {price} jednorázově za {amount}. Ať se připíšou na můj účet, jakmile bude platba potvrzena.",
+  "wallet.paused": "Dobíjení je pozastaveno. Své Shekely můžeš dál utrácet a kontrolovat minulé objednávky."
 }

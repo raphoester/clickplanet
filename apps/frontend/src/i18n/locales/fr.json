@@ -1209,5 +1209,8 @@
   "freeze.item": "1 glaçon de série",
   "freeze.full": "Limite de glaçons atteinte",
   "freeze.protection": "Un glaçon protège ta série si tu manques une journée.",
-  "wallet.net": "Total net"
+  "wallet.net": "Total net",
+  "wallet.live": "Les recharges coûtent de l’argent réel",
+  "wallet.payNow": "J’accepte de payer {price} une seule fois pour {amount}. Ajoute-les à mon compte dès que le paiement est confirmé.",
+  "wallet.paused": "Les recharges sont en pause. Tu peux encore dépenser tes Shekels et voir tes commandes passées."
 }

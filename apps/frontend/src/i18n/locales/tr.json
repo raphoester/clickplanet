@@ -1209,5 +1209,8 @@
   "freeze.item": "1 seri buzu",
   "freeze.full": "Seri buzu sınırına ulaştın",
   "freeze.protection": "Bir gün kaçırırsan bir seri buzu serini korur.",
-  "wallet.net": "Net toplam"
+  "wallet.net": "Net toplam",
+  "wallet.live": "Yüklemeler gerçek paraya mal olur",
+  "wallet.payNow": "{amount} için {price} tek seferlik ödeme yapacağımı kabul ediyorum. Ödeme onaylanır onaylanmaz hesabıma eklensin.",
+  "wallet.paused": "Yüklemeler duraklatıldı. Yine de Shekel'lerini harcayabilir ve geçmiş siparişlerini kontrol edebilirsin."
 }

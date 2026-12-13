@@ -1,14 +1,22 @@
 import type {CheckoutTarget} from "./shop.ts"
 
 export type Pack = {quantity: number, cents: number}
-export type WalletCatalog = {referenceUnitCents: number, packs: Pack[], prices: Record<string, number>}
+export type WalletCatalog = {
+    enabled: boolean
+    liveMode: boolean
+    topUpsPaused: boolean
+    referenceUnitCents: number
+    packs: Pack[]
+    prices: Record<string, number>
+}
 export type WalletState = "pending" | "processing" | "paid" | "expired" | "failed" | "reversed" | "delivered" | "refunded" | "unknown"
 type Operation = {id: string, operationId: string, sku: string, state: WalletState}
 type Reversal = {refundedCents?: number, revokedShekels?: number}
 export type WalletActivity = Operation & Reversal & {delta: number, cents: number, at: number, returnedShekels?: number}
-export type TopUp = Operation & Reversal & Pack & {balance: number, url?: string}
-export type WalletSpend = Operation & {balance: number, cost: number, target?: CheckoutTarget}
-export type WalletBalance = {balance: number, activity: WalletActivity[]}
+type Balance = {liveMode: boolean, balance: number}
+export type TopUp = Operation & Reversal & Pack & Balance & {url?: string}
+export type WalletSpend = Operation & Balance & {cost: number, target?: CheckoutTarget}
+export type WalletBalance = Balance & {activity: WalletActivity[]}
 
 export const WALLET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -31,8 +39,8 @@ export function samePack(a: Pack, b?: Pack): boolean {
 
 // The first tier starts at zero. Round the shortfall up to a multiple of five and the interpolated
 // charge up to a whole cent. A debt can make the shortfall larger than any single top-up.
-export function shortfall({packs}: WalletCatalog, cost: number, balance: number): Pack | undefined {
-    if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(balance) || cost <= 0 || balance >= cost) return
+export function shortfall({enabled, topUpsPaused, packs}: WalletCatalog, cost: number, balance: number): Pack | undefined {
+    if (!enabled || topUpsPaused || !Number.isSafeInteger(cost) || !Number.isSafeInteger(balance) || cost <= 0 || balance >= cost) return
     const quantity = Math.max(15, Math.ceil((cost - balance) / 5) * 5)
     let low = {quantity: 0, cents: 0}
     for (const high of packs) {

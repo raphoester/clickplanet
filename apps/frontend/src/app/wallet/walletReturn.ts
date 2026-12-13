@@ -1,9 +1,13 @@
 import {type Pack, validSelection, WALLET_ID} from "../../domain/wallet.ts"
 import type {WalletSelection} from "./walletStore.ts"
 
-export type WalletVisit = {id?: string, cancelled?: boolean, reportCancel?: boolean, signIn?: boolean, quote?: Pack, selection?: WalletSelection}
-export type PendingSpend = {operationId: string, selection: WalletSelection, cost: number, known?: boolean}
-export type PendingTopUp = {operationId: string, quantity: number, cents: number, sku?: string, id?: string, selection?: WalletSelection}
+export type WalletVisit = {
+    id?: string, cancelled?: boolean, reportCancel?: boolean,
+    signIn?: boolean, liveMode?: boolean, quote?: Pack, selection?: WalletSelection,
+}
+type Pending = {operationId: string, liveMode: boolean}
+export type PendingSpend = Pending & {selection: WalletSelection, cost: number, known?: boolean}
+export type PendingTopUp = Pending & Pack & {sku?: string, id?: string, selection?: WalletSelection}
 type Recovery = {spend?: PendingSpend, payment?: PendingTopUp, retries?: PendingSpend[]}
 
 const VISIT = "clickplanet-wallet-visit"
@@ -56,8 +60,8 @@ export function visitFromWallet(page: URL, afterSignIn: boolean): WalletVisit | 
     }
     const saved = read<WalletVisit>(VISIT, INTENT_MS)
     if (saved?.id && WALLET_ID.test(saved.id)) return {id: saved.id, cancelled: saved.cancelled === true}
-    if (afterSignIn && saved?.signIn && (!saved.selection || validChoice(saved.selection))) {
-        return {signIn: true, selection: saved.selection, quote: saved.quote}
+    if (afterSignIn && saved?.signIn && typeof saved.liveMode === "boolean" && (!saved.selection || validChoice(saved.selection))) {
+        return {signIn: true, liveMode: saved.liveMode, selection: saved.selection, quote: saved.quote}
     }
 }
 
@@ -78,17 +82,18 @@ export function saveRecovery(buyer: string, {spend, payment, retries}: Recovery)
     keep(key(buyer), spend || payment || retries?.length ? {spend, payment, retries} : undefined, WINDOW_MS)
 }
 
-function validSpend(spend: PendingSpend) {
-    return spend && WALLET_ID.test(spend.operationId) && validChoice(spend.selection)
+export function savedRecovery(buyer: string, liveMode?: boolean): Recovery {
+    // Older tabs never recorded the mode of the prompt. Never turn one of their
+    // operation IDs into a new purchase. Returned order IDs still get a private read.
+    const valid = (item: Pending) => item && WALLET_ID.test(item.operationId)
+        && typeof item.liveMode === "boolean" && (liveMode === undefined || item.liveMode === liveMode)
+    const validSpend = (spend: PendingSpend) => valid(spend) && validChoice(spend.selection)
         && Number.isSafeInteger(spend.cost) && spend.cost > 0
-}
-
-export function savedRecovery(buyer: string): Recovery {
     const {spend, payment, retries} = read<Recovery>(key(buyer), WINDOW_MS) ?? {}
     const saved: Recovery = {}
     if (spend && validSpend(spend)) saved.spend = spend
     if (Array.isArray(retries)) saved.retries = retries.filter(validSpend)
-    if (payment && WALLET_ID.test(payment.operationId) && (!payment.id || WALLET_ID.test(payment.id))
+    if (payment && valid(payment) && (!payment.id || WALLET_ID.test(payment.id))
         && Number.isSafeInteger(payment.quantity) && Number.isSafeInteger(payment.cents)
         && (!payment.selection || validChoice(payment.selection))
         && (!payment.sku || payment.selection?.sku === payment.sku)) saved.payment = payment

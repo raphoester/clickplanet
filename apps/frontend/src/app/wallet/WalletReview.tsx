@@ -6,7 +6,7 @@ import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import "../shop/Shop.css"
 import {ShekelAmount} from "./ShekelAmount.tsx"
 import {ShekelPile} from "./ShekelArt.tsx"
-import {useWallet} from "./walletStore.ts"
+import {useWallet, type WalletStore} from "./walletStore.ts"
 import {euros} from "./walletLabels.ts"
 import "./WalletReview.css"
 
@@ -32,16 +32,18 @@ export function WalletPacks({catalog}: CatalogProps) {
     </div>
 }
 
-export function WalletReview({catalog}: CatalogProps) {
-    const {dialog, quote, exact, selection, balance, linked, back, choose, busy, loading} = useWallet()
+export function WalletReview() {
+    const review = useWallet()
+    const {catalog, dialog, quote, exact, selection, balance, linked, back, choose, busy, loading} = review
     const {target, sku, label} = selection ?? {}
-    const cost = sku ? catalog.prices[sku] : undefined
     const waiting = useFlagSubmissions(state => target?.kind === "submission"
         && state.submissions.some(item => item.id === target.id && item.state === "waiting"))
-    if (balance === undefined || !linked) return <p role="status">{t("common.loading")}</p>
+    if (!catalog || balance === undefined || !linked) return <p role="status">{t("common.loading")}</p>
+    const cost = sku ? catalog.prices[sku] : undefined
     const disabled = busy || loading
 
     if (dialog === "topUp" && quote) {
+        if (catalog.topUpsPaused) return <p role="status">{t("wallet.paused")}</p>
         const current = exact ? cost && samePack(quote, shortfall(catalog, cost, balance))
             : catalog.packs.some(pack => samePack(pack, quote))
         if (!current) return <p role="alert">{t("shop.refusal.priceChanged")}</p>
@@ -61,7 +63,8 @@ export function WalletReview({catalog}: CatalogProps) {
                 <ShekelAmount amount={after - cost}/>
             </p>}
             <p>{t("wallet.separate")}</p>
-            <Confirm key={JSON.stringify([balance, quote, sku, exact, cost])} pack={quote} disabled={disabled}/>
+            <Confirm key={JSON.stringify([catalog.liveMode, balance, quote, sku, target, exact, cost])}
+                     review={review} pack={quote} disabled={disabled}/>
         </>
     }
 
@@ -76,16 +79,19 @@ export function WalletReview({catalog}: CatalogProps) {
         <Balance now={balance} after={missing <= 0 ? balance - cost : undefined}/>
         {missing > 0 ? <>
             <p className="wallet-short">{rich("wallet.short", {amount: <ShekelAmount amount={missing}/>})}</p>
-            {pack && <button type="button" className="button button-action" disabled={disabled}
-                             onClick={() => choose(pack, true)}>
-                {t("wallet.topUp")} <ShekelAmount amount={pack.quantity}/>
-            </button>}
-            <button type="button" className="wallet-history-button" disabled={disabled} onClick={back}>
-                {t("wallet.packs")}
-            </button>
+            {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p> : <>
+                {pack && <button type="button" className="button button-action" disabled={disabled}
+                                 onClick={() => choose(pack, true)}>
+                    {t("wallet.topUp")} <ShekelAmount amount={pack.quantity}/>
+                </button>}
+                <button type="button" className="wallet-history-button" disabled={disabled} onClick={back}>
+                    {t("wallet.packs")}
+                </button>
+            </>}
         </> : <>
             <p>{t(waiting ? "shop.flag.review" : "collection.once")}</p>
-            <Confirm key={JSON.stringify([balance, cost, sku, target, waiting])} cost={cost} disabled={disabled}/>
+            <Confirm key={JSON.stringify([catalog.liveMode, balance, cost, sku, target, waiting])}
+                     review={review} cost={cost} disabled={disabled}/>
         </>}
     </>
 }
@@ -101,18 +107,26 @@ type Terms = {pack: Pack, cost?: never} | {pack?: never, cost: number}
 
 // Consent belongs to the reviewed terms only. Reopening, a change in price, a different
 // target or even a change in when flag time starts remounts this control unchecked.
-function Confirm({pack, cost, disabled}: Terms & {disabled: boolean}) {
+function Confirm({pack, cost, review, disabled}: Terms & {review: WalletStore, disabled: boolean}) {
     const [agreed, setAgreed] = useState(false)
+    const livePayment = pack && review.catalog?.liveMode
     return <>
+        {livePayment && <p className="shop-legal">
+            <a href="/sale#shekels" target="_blank" rel="noopener noreferrer">{t("shop.sale")}</a>
+            <a href="/refunds#shekels" target="_blank" rel="noopener noreferrer">{t("shop.refunds")}</a>
+        </p>}
         <label className="shop-consent">
             <input type="checkbox" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
-            <span>{t(pack ? "wallet.addNow" : "wallet.spendNow")}</span>
+            <span>{livePayment ? rich("wallet.payNow", {
+                price: <bdi>{euros(pack.cents)}</bdi>,
+                amount: <bdi>{t("wallet.count", {count: pack.quantity})}</bdi>,
+            }) : t(pack ? "wallet.addNow" : "wallet.spendNow")}</span>
         </label>
         <button type="button" className="button button-action" disabled={disabled || !agreed}
                 onClick={() => {
                     if (disabled || !agreed) return
                     setAgreed(false)
-                    useWallet.getState().confirm()
+                    review.confirm(review)
                 }}>
             {pack ? rich("shop.payPrice", {price: <bdi className="shop-currency">{euros(pack.cents)}</bdi>})
                 : rich("wallet.spend", {amount: <ShekelAmount amount={cost}/>})}

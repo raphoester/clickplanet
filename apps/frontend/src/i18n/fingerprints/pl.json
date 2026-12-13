@@ -1209,5 +1209,8 @@
   "freeze.item": "39a984154eb4e760",
   "freeze.full": "a5104c8a1fa0d29a",
   "freeze.protection": "a186ca86b34acc6f",
-  "wallet.net": "aa9a0b908862de58"
+  "wallet.net": "aa9a0b908862de58",
+  "wallet.live": "8c7feada89d61e75",
+  "wallet.payNow": "4e364b42625cefb6",
+  "wallet.paused": "4c3c389a2e0da911"
 }

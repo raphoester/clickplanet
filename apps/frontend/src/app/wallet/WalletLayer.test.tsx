@@ -21,7 +21,7 @@ afterEach(() => {
     useWallet.setState(useWallet.getInitialState(), true)
 })
 
-async function shop(linked = true) {
+async function shop(linked = true, {liveMode = false, topUpsPaused = false, balance = 0} = {}) {
     const backend = new FakeAccountBackend()
     backend.offerSignIn(["google"])
     if (linked) await backend.completeSignIn("Ana")
@@ -33,6 +33,10 @@ async function shop(linked = true) {
     const wallet = new FakeWallet(true, () => FAKE_YOU, grant)
     const charge = vi.spyOn(wallet, "create")
     const spend = vi.spyOn(wallet, "spend")
+    if (liveMode || topUpsPaused) {
+        vi.spyOn(wallet, "catalog").mockResolvedValue({...(await wallet.catalog())!, liveMode, topUpsPaused})
+        vi.spyOn(wallet, "mine").mockResolvedValue({liveMode, balance, activity: []})
+    }
     await act(async () => { stop = useWallet.getState().serve(wallet, account, vi.fn()) })
     render(<WalletLayer account={account}/>)
     return {account, wallet, charge, spend, grant, user: userEvent.setup()}
@@ -43,6 +47,103 @@ const agree = () => screen.getByRole("checkbox") as HTMLInputElement
 const open = () => act(async () => useWallet.getState().open())
 
 describe("Shekels", () => {
+    it("asks the signed-in buyer to approve both real amounts and links to the Shekel terms", async () => {
+        const {account, user, wallet, charge, spend} = await shop(false, {liveMode: true})
+        await open()
+        expect(screen.getByText("Top-ups cost real money")).toBeTruthy()
+        expect(screen.queryByText(/No real charge/)).toBeNull()
+        await user.click(button(/Add 1,875/))
+        expect(screen.queryByRole("checkbox", {name: /I agree to pay/})).toBeNull()
+        await act(async () => account.completeSignIn("Ana", "state"))
+        const consent = screen.getByRole("checkbox", {name: /I agree to pay €60.00 once for 1,875 Shekels/})
+        expect(button(/Pay.*€60.00/).disabled).toBe(true)
+        for (const [name, path] of [["Terms of sale", "/sale#shekels"], ["Refunds", "/refunds#shekels"]]) {
+            const link = screen.getByRole("link", {name})
+            expect(link.getAttribute("href")).toBe(path)
+            expect(link.getAttribute("target")).toBe("_blank")
+            expect(link.getAttribute("rel")).toBe("noopener noreferrer")
+        }
+        expect(charge).not.toHaveBeenCalled()
+        await user.click(consent)
+        charge.mockImplementationOnce(async ({operationId, quantity, cents}) => ({
+            operationId, id: crypto.randomUUID(), quantity, cents, sku: "", state: "paid", balance: quantity, liveMode: true,
+        }))
+        vi.mocked(wallet.mine).mockResolvedValue({liveMode: true, balance: 1875, activity: []})
+        await user.click(button(/Pay.*€60.00/))
+        expect(charge).toHaveBeenCalledOnce()
+        expect(charge.mock.calls[0][0]).toMatchObject({liveMode: true, startsNow: true, quantity: 1875, cents: 6000})
+        expect(screen.getByText("Shekels added")).toBeTruthy()
+        expect(screen.queryByText(/No real charge/)).toBeNull()
+        expect(spend).not.toHaveBeenCalled()
+    })
+
+    it("requires fresh consent for a real shortfall even if the earlier test quote was identical", async () => {
+        const {user, charge, spend} = await shop()
+        render(<SpendButton sku="nameplate.solar" label="Sunwing"/>)
+        await user.click(button("Buy Sunwing for 75 Shekels"))
+        await user.click(button("Top up 75 Shekels"))
+        await user.click(agree())
+        expect(button(/Pay.*€2.94/).disabled).toBe(false)
+        const previous = useWallet.getState()
+        act(() => useWallet.setState({catalog: {...previous.catalog!, liveMode: true}}))
+        expect(screen.queryByText(/No real charge/)).toBeNull()
+        expect(screen.getByRole("checkbox", {name: /I agree to pay €2.94 once for 75 Shekels/})).toHaveProperty("checked", false)
+        expect(button(/Pay.*€2.94/).disabled).toBe(true)
+        act(() => previous.confirm(previous))
+        expect(charge).not.toHaveBeenCalled()
+        expect(spend).not.toHaveBeenCalled()
+    })
+
+    it("keeps a paused live wallet readable, checks orders and allows only funded item purchases", async () => {
+        const {user, wallet, charge, spend} = await shop(true, {liveMode: true, topUpsPaused: true, balance: 20})
+        const payment = {id: crypto.randomUUID(), operationId: crypto.randomUUID(), sku: "", cents: 200}
+        vi.mocked(wallet.mine).mockResolvedValue({
+            liveMode: true, balance: 20, activity: [{...payment, state: "pending", at: 1, delta: 0}],
+        })
+        const check = vi.spyOn(wallet, "topUp").mockResolvedValue({...payment, quantity: 50, state: "expired", liveMode: true, balance: 20})
+        await open()
+        expect(screen.getByText(/Top-ups are paused/)).toBeTruthy()
+        expect(screen.getByRole("img", {name: "20 Shekels"})).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /^Add /})).toBeNull()
+        await user.click(button("Recent activity"))
+        await user.click(button("Check status"))
+        expect(check).toHaveBeenCalledOnce()
+        expect(screen.getByText("Expired")).toBeTruthy()
+        expect(screen.queryByText(/No real charge/)).toBeNull()
+        await user.click(button("OK"))
+        render(<><SpendButton sku="frame.orbit" label="Orbit"/><SpendButton sku="freeze" label="Streak freeze"/></>)
+        await user.click(button("Buy Orbit for 75 Shekels"))
+        expect(screen.getByText(/Top-ups are paused/)).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /Top up|See all packs/})).toBeNull()
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        await user.click(button("Close"))
+        await user.click(button("Buy Streak freeze for 5 Shekels"))
+        expect(screen.getByRole("dialog").textContent).not.toMatch(/€|No real charge/)
+        expect(agree().checked).toBe(false)
+        await user.click(agree())
+        spend.mockImplementationOnce(async request => ({
+            ...request, id: crypto.randomUUID(), state: "delivered", balance: 15,
+        }))
+        await user.click(button(/Spend.*5/))
+        expect(spend.mock.calls[0][0]).toMatchObject({liveMode: true, startsNow: true, cost: 5, sku: "freeze"})
+        expect(screen.getByText("Purchase complete")).toBeTruthy()
+        expect(charge).not.toHaveBeenCalled()
+    })
+
+    it("uses the receipt mode after the store closes and shows no test promise before verification", async () => {
+        await shop()
+        act(() => useWallet.setState({mode: "direct", catalog: undefined, dialog: "result", busy: true}))
+        expect(screen.queryByText(/No real charge/)).toBeNull()
+        act(() => useWallet.setState({
+            busy: false,
+            topUp: {liveMode: true, id: "receipt", operationId: "op", sku: "", state: "reversed",
+                balance: 0, quantity: 50, cents: 200, revokedShekels: 50, refundedCents: 200},
+        }))
+        expect(screen.getByText("Top-ups cost real money")).toBeTruthy()
+        expect(screen.getByText("Refunds")).toBeTruthy()
+        expect(screen.queryByText(/No real charge/)).toBeNull()
+    })
+
     it("lets a guest compare all the packs and sign in without agreeing to pay", async () => {
         const {user, account, charge, spend} = await shop(false)
         await open()
@@ -168,7 +269,7 @@ describe("Shekels", () => {
 
     it("resets consent when the balance changes and never quotes euros for flag time", async () => {
         const {user, wallet, spend} = await shop()
-        await wallet.create({quantity: 1875, cents: 6000, operationId: crypto.randomUUID(), startsNow: true})
+        await wallet.create({quantity: 1875, cents: 6000, operationId: crypto.randomUUID(), startsNow: true, liveMode: false})
         render(<SpendButton sku="flag.year" label="1 year for Bavaria" target={{kind: "submission", id: "bavaria"}}/>)
         await user.click(button("Buy 1 year for Bavaria for 1,875 Shekels"))
         expect(screen.getByRole("dialog").textContent).not.toContain("€")
@@ -186,7 +287,7 @@ describe("Shekels", () => {
         const retry = vi.fn()
         act(() => useWallet.setState({
             mode: "direct", dialog: "result", cancelled: true, retry, canRetry: true,
-            topUp: {id: "checkout", operationId: "op", sku: "", state: "pending", balance: 0, quantity: 50, cents: 200},
+            topUp: {liveMode: false, id: "checkout", operationId: "op", sku: "", state: "pending", balance: 0, quantity: 50, cents: 200},
         }))
         expect(screen.getByText(/You left checkout/)).toBeTruthy()
         expect(screen.queryByText("Shekels added")).toBeNull()
@@ -204,7 +305,7 @@ describe("Shekels", () => {
     ] as const)("shows the net top-up and a separate refund for a $state receipt and history", async row => {
         const {user} = await shop()
         const {state, revokedShekels, refundedCents, net, refund} = row
-        const order = {id: "receipt", operationId: "operation", sku: "flag.month", state, revokedShekels, refundedCents}
+        const order = {liveMode: false, id: "receipt", operationId: "operation", sku: "flag.month", state, revokedShekels, refundedCents}
         const check = () => {
             expect(screen.getByText("Net total")).toBeTruthy()
             expect(screen.getByText(net)).toBeTruthy()

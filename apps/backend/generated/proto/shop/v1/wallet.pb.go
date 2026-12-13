@@ -131,8 +131,12 @@ type GetWalletCatalogResponse struct {
 	ReferenceUnitCents uint32                 `protobuf:"varint,2,opt,name=reference_unit_cents,json=referenceUnitCents,proto3" json:"reference_unit_cents,omitempty"`
 	Packs              []*ShekelPack          `protobuf:"bytes,3,rep,name=packs,proto3" json:"packs,omitempty"`
 	Offers             []*ShekelOffer         `protobuf:"bytes,4,rep,name=offers,proto3" json:"offers,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Also identifies receipts when funding has stopped.
+	LiveMode bool `protobuf:"varint,5,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	// The balance is still available for purchases.
+	TopUpsPaused  bool `protobuf:"varint,6,opt,name=top_ups_paused,json=topUpsPaused,proto3" json:"top_ups_paused,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetWalletCatalogResponse) Reset() {
@@ -191,6 +195,20 @@ func (x *GetWalletCatalogResponse) GetOffers() []*ShekelOffer {
 		return x.Offers
 	}
 	return nil
+}
+
+func (x *GetWalletCatalogResponse) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
+}
+
+func (x *GetWalletCatalogResponse) GetTopUpsPaused() bool {
+	if x != nil {
+		return x.TopUpsPaused
+	}
+	return false
 }
 
 type ShekelPack struct {
@@ -339,6 +357,7 @@ type GetMyWalletResponse struct {
 	// A reversal can leave the account in debt.
 	Balance       int64             `protobuf:"varint,1,opt,name=balance,proto3" json:"balance,omitempty"`
 	Activity      []*WalletActivity `protobuf:"bytes,2,rep,name=activity,proto3" json:"activity,omitempty"`
+	LiveMode      bool              `protobuf:"varint,3,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -385,6 +404,13 @@ func (x *GetMyWalletResponse) GetActivity() []*WalletActivity {
 		return x.Activity
 	}
 	return nil
+}
+
+func (x *GetMyWalletResponse) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
 }
 
 type WalletActivity struct {
@@ -514,8 +540,10 @@ type CreateTopUpRequest struct {
 	// Explicit acceptance of immediate supply.
 	StartsNow bool `protobuf:"varint,4,opt,name=starts_now,json=startsNow,proto3" json:"starts_now,omitempty"`
 	// Empty for a pack. Otherwise the server verifies the shortfall for this offer.
-	Sku           string `protobuf:"bytes,5,opt,name=sku,proto3" json:"sku,omitempty"`
-	Source        string `protobuf:"bytes,6,opt,name=source,proto3" json:"source,omitempty"`
+	Sku    string `protobuf:"bytes,5,opt,name=sku,proto3" json:"sku,omitempty"`
+	Source string `protobuf:"bytes,6,opt,name=source,proto3" json:"source,omitempty"`
+	// Echo the mode presented to the buyer. A test screen cannot start a real payment.
+	LiveMode      bool `protobuf:"varint,7,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -592,6 +620,13 @@ func (x *CreateTopUpRequest) GetSource() string {
 	return ""
 }
 
+func (x *CreateTopUpRequest) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
+}
+
 type GetMyTopUpRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -650,6 +685,7 @@ type WalletTopUp struct {
 	// The original quote stays unchanged after a partial or full reversal.
 	RefundedCents  uint32 `protobuf:"varint,9,opt,name=refunded_cents,json=refundedCents,proto3" json:"refunded_cents,omitempty"`
 	RevokedShekels uint32 `protobuf:"varint,10,opt,name=revoked_shekels,json=revokedShekels,proto3" json:"revoked_shekels,omitempty"`
+	LiveMode       bool   `protobuf:"varint,11,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -754,6 +790,13 @@ func (x *WalletTopUp) GetRevokedShekels() uint32 {
 	return 0
 }
 
+func (x *WalletTopUp) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
+}
+
 type SpendShekelsRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Sku             string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
@@ -766,7 +809,9 @@ type SpendShekelsRequest struct {
 	//
 	//	*SpendShekelsRequest_SubmissionId
 	//	*SpendShekelsRequest_Flag
-	Target        isSpendShekelsRequest_Target `protobuf_oneof:"target"`
+	Target isSpendShekelsRequest_Target `protobuf_oneof:"target"`
+	// A test confirmation cannot spend a paid balance.
+	LiveMode      bool `protobuf:"varint,7,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -854,6 +899,13 @@ func (x *SpendShekelsRequest) GetFlag() string {
 	return ""
 }
 
+func (x *SpendShekelsRequest) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
+}
+
 type isSpendShekelsRequest_Target interface {
 	isSpendShekelsRequest_Target()
 }
@@ -927,6 +979,7 @@ type WalletSpend struct {
 	//	*WalletSpend_SubmissionId
 	//	*WalletSpend_Flag
 	Target        isWalletSpend_Target `protobuf_oneof:"target"`
+	LiveMode      bool                 `protobuf:"varint,9,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1028,6 +1081,13 @@ func (x *WalletSpend) GetFlag() string {
 	return ""
 }
 
+func (x *WalletSpend) GetLiveMode() bool {
+	if x != nil {
+		return x.LiveMode
+	}
+	return false
+}
+
 type isWalletSpend_Target interface {
 	isWalletSpend_Target()
 }
@@ -1049,12 +1109,14 @@ var File_shop_v1_wallet_proto protoreflect.FileDescriptor
 const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\n" +
 	"\x14shop/v1/wallet.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x19\n" +
-	"\x17GetWalletCatalogRequest\"\xbf\x01\n" +
+	"\x17GetWalletCatalogRequest\"\x82\x02\n" +
 	"\x18GetWalletCatalogResponse\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x120\n" +
 	"\x14reference_unit_cents\x18\x02 \x01(\rR\x12referenceUnitCents\x12)\n" +
 	"\x05packs\x18\x03 \x03(\v2\x13.shop.v1.ShekelPackR\x05packs\x12,\n" +
-	"\x06offers\x18\x04 \x03(\v2\x14.shop.v1.ShekelOfferR\x06offers\">\n" +
+	"\x06offers\x18\x04 \x03(\v2\x14.shop.v1.ShekelOfferR\x06offers\x12\x1b\n" +
+	"\tlive_mode\x18\x05 \x01(\bR\bliveMode\x12$\n" +
+	"\x0etop_ups_paused\x18\x06 \x01(\bR\ftopUpsPaused\">\n" +
 	"\n" +
 	"ShekelPack\x12\x1a\n" +
 	"\bquantity\x18\x01 \x01(\rR\bquantity\x12\x14\n" +
@@ -1062,10 +1124,11 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\vShekelOffer\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x12\n" +
 	"\x04cost\x18\x02 \x01(\rR\x04cost\"\x14\n" +
-	"\x12GetMyWalletRequest\"d\n" +
+	"\x12GetMyWalletRequest\"\x81\x01\n" +
 	"\x13GetMyWalletResponse\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x03R\abalance\x123\n" +
-	"\bactivity\x18\x02 \x03(\v2\x17.shop.v1.WalletActivityR\bactivity\"\xd4\x02\n" +
+	"\bactivity\x18\x02 \x03(\v2\x17.shop.v1.WalletActivityR\bactivity\x12\x1b\n" +
+	"\tlive_mode\x18\x03 \x01(\bR\bliveMode\"\xd4\x02\n" +
 	"\x0eWalletActivity\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x10\n" +
@@ -1077,7 +1140,7 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x0erefunded_cents\x18\b \x01(\rR\rrefundedCents\x12'\n" +
 	"\x0frevoked_shekels\x18\t \x01(\rR\x0erevokedShekels\x12)\n" +
 	"\x10returned_shekels\x18\n" +
-	" \x01(\rR\x0freturnedShekels\"\xc3\x01\n" +
+	" \x01(\rR\x0freturnedShekels\"\xe0\x01\n" +
 	"\x12CreateTopUpRequest\x12\x1a\n" +
 	"\bquantity\x18\x01 \x01(\rR\bquantity\x12%\n" +
 	"\x0eexpected_cents\x18\x02 \x01(\rR\rexpectedCents\x12!\n" +
@@ -1085,9 +1148,10 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\n" +
 	"starts_now\x18\x04 \x01(\bR\tstartsNow\x12\x10\n" +
 	"\x03sku\x18\x05 \x01(\tR\x03sku\x12\x16\n" +
-	"\x06source\x18\x06 \x01(\tR\x06source\"#\n" +
+	"\x06source\x18\x06 \x01(\tR\x06source\x12\x1b\n" +
+	"\tlive_mode\x18\a \x01(\bR\bliveMode\"#\n" +
 	"\x11GetMyTopUpRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xac\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xc9\x02\n" +
 	"\vWalletTopUp\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x1a\n" +
@@ -1099,7 +1163,8 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\abalance\x18\b \x01(\x03R\abalance\x12%\n" +
 	"\x0erefunded_cents\x18\t \x01(\rR\rrefundedCents\x12'\n" +
 	"\x0frevoked_shekels\x18\n" +
-	" \x01(\rR\x0erevokedShekels\"\xdb\x01\n" +
+	" \x01(\rR\x0erevokedShekels\x12\x1b\n" +
+	"\tlive_mode\x18\v \x01(\bR\bliveMode\"\xf8\x01\n" +
 	"\x13SpendShekelsRequest\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12)\n" +
 	"\x10expected_shekels\x18\x02 \x01(\rR\x0fexpectedShekels\x12!\n" +
@@ -1107,10 +1172,11 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\n" +
 	"starts_now\x18\x04 \x01(\bR\tstartsNow\x12%\n" +
 	"\rsubmission_id\x18\x05 \x01(\tH\x00R\fsubmissionId\x12\x14\n" +
-	"\x04flag\x18\x06 \x01(\tH\x00R\x04flagB\b\n" +
+	"\x04flag\x18\x06 \x01(\tH\x00R\x04flag\x12\x1b\n" +
+	"\tlive_mode\x18\a \x01(\bR\bliveModeB\b\n" +
 	"\x06target\"6\n" +
 	"\x11GetMySpendRequest\x12!\n" +
-	"\foperation_id\x18\x01 \x01(\tR\voperationId\"\xf3\x01\n" +
+	"\foperation_id\x18\x01 \x01(\tR\voperationId\"\x90\x02\n" +
 	"\vWalletSpend\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x10\n" +
@@ -1119,7 +1185,8 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x05state\x18\x05 \x01(\x0e2\x14.shop.v1.WalletStateR\x05state\x12\x18\n" +
 	"\abalance\x18\x06 \x01(\x03R\abalance\x12%\n" +
 	"\rsubmission_id\x18\a \x01(\tH\x00R\fsubmissionId\x12\x14\n" +
-	"\x04flag\x18\b \x01(\tH\x00R\x04flagB\b\n" +
+	"\x04flag\x18\b \x01(\tH\x00R\x04flag\x12\x1b\n" +
+	"\tlive_mode\x18\t \x01(\bR\bliveModeB\b\n" +
 	"\x06target*\xfe\x01\n" +
 	"\vWalletState\x12\x1c\n" +
 	"\x18WALLET_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +

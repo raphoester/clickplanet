@@ -1209,5 +1209,8 @@
   "freeze.item": "1 zamrożenie serii",
   "freeze.full": "Limit zamrożeń osiągnięty",
   "freeze.protection": "Jedno zamrożenie chroni twoją serię przez jeden opuszczony dzień.",
-  "wallet.net": "Razem netto"
+  "wallet.net": "Razem netto",
+  "wallet.live": "Doładowania kosztują prawdziwe pieniądze",
+  "wallet.payNow": "Zgadzam się zapłacić {price} jednorazowo za {amount}. Dodaj je do mojego konta, gdy tylko płatność zostanie potwierdzona.",
+  "wallet.paused": "Doładowania są wstrzymane. Nadal możesz wydawać swoje Shekele i sprawdzać poprzednie zamówienia."
 }

@@ -110,7 +110,8 @@ export function WalletResult() {
         {canRetry && <button type="button" className="button button-secondary" disabled={busy} onClick={retry}>
             {t("collection.checkStatus")}
         </button>}
-        {mode === "shekels" && !error && state === "paid" && topUp && selection && selection.sku === topUp.sku && !!cost &&
+        {mode === "shekels" && !error && state === "paid" && topUp && topUp.liveMode === catalog?.liveMode
+            && selection && selection.sku === topUp.sku && !!cost &&
             <button type="button" className="button button-secondary wallet-review-item" onClick={() => select(selection)}>
                 <bdi>{selection.label}</bdi> <ShekelAmount amount={cost}/>
             </button>}

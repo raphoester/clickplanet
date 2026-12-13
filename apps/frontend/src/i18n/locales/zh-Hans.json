@@ -1209,5 +1209,8 @@
   "freeze.item": "1 次连续冰冻",
   "freeze.full": "已达连续冰冻上限",
   "freeze.protection": "错过一天时，消耗一次连续冰冻即可保住连续记录。",
-  "wallet.net": "净额"
+  "wallet.net": "净额",
+  "wallet.live": "充值需要花真钱",
+  "wallet.payNow": "我同意一次性支付{price}，购买{amount}。付款确认后，立即把它们加入我的账户。",
+  "wallet.paused": "充值已暂停。你仍可花用谢克尔，也能查看过往订单。"
 }

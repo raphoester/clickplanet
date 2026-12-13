@@ -92,11 +92,11 @@ afterEach(() => {
 })
 
 describe("collection purchases with Shekels", () => {
-    const catalog = {referenceUnitCents: 0, packs: [], prices: {
+    const catalog = {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 0, packs: [], prices: {
         "nameplate.solar": 77, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
         "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 130,
     }}
-    const receipt = {sku: "pack.pw", id: "receipt", operationId: "operation", cost: 130, balance: 20}
+    const receipt = {liveMode: false, sku: "pack.pw", id: "receipt", operationId: "operation", cost: 130, balance: 20}
     const noCash = () => {
         expect(document.querySelector(".collection")?.textContent).not.toMatch(/€|EUR|Return to checkout|Pay /)
         expect(screen.queryByRole("checkbox")).toBeNull()

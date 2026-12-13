@@ -32,7 +32,7 @@ function wallet(linked = true) {
     const select = vi.fn(() => useWallet.setState({dialog: linked ? "spend" : "signIn"}))
     useWallet.setState({
         mode: "shekels", linked, select, balance: linked ? 20 : undefined,
-        catalog: {referenceUnitCents: 4, prices: {freeze: 5}, packs: []},
+        catalog: {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, prices: {freeze: 5}, packs: []},
     })
     return select
 }
@@ -73,7 +73,7 @@ async function profile(layout: string, initialWallet?: "empty" | "funded") {
         (buyer, spend) => buyer === FAKE_YOU && spend.sku === "freeze" && presence.grantFreezes(1) === 1)
     const navigate = vi.fn()
     if (initialWallet) {
-        if (initialWallet === "funded") await fake.create({operationId: crypto.randomUUID(), quantity: 50, cents: 200, startsNow: true})
+        if (initialWallet === "funded") await fake.create({operationId: crypto.randomUUID(), quantity: 50, cents: 200, startsNow: true, liveMode: false})
         renderHook(() => useWalletFeed(fake, account, navigate))
         await waitFor(() => expect(useWallet.getState().balance).toBeDefined())
     }
@@ -122,15 +122,15 @@ describe("streak freeze purchases", () => {
         const walletState = useWallet.getState
         expect(walletState().selection).toMatchObject({sku: "freeze"})
         act(() => walletState().choose({quantity: 15, cents: 60}, true))
-        await act(async () => walletState().confirm())
+        await act(async () => walletState().confirm(walletState()))
         expect(walletState().balance).toBe(15)
         expect(spend).not.toHaveBeenCalled()
         act(() => walletState().close())
         fake.respondSpend("processing")
         await act(async () => fireEvent.click(shekels()))
         await act(async () => {
-            walletState().confirm()
-            walletState().confirm()
+            walletState().confirm(walletState())
+            walletState().confirm(walletState())
         })
         expect(spend).toHaveBeenCalledTimes(1)
         expect(walletState().balance).toBe(10)
@@ -178,7 +178,7 @@ describe("streak freeze purchases", () => {
         await screen.findByText("1 streak freeze left")
         await act(async () => fireEvent.click(shekels()))
         presence.grantFreezes(1)
-        await act(async () => useWallet.getState().confirm())
+        await act(async () => useWallet.getState().confirm(useWallet.getState()))
         expect(useWallet.getState()).toMatchObject({balance: 50, deliveredFreeze: 0, spend: {state: "refunded"}})
         act(() => useWallet.getState().close())
         await screen.findByText("Freeze limit reached")

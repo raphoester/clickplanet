@@ -458,5 +458,8 @@
   "freeze.item": "Name of one streak freeze, shown in a purchase confirmation and in the buy button’s accessible label. A freeze protects a player’s daily streak.",
   "freeze.full": "The player holds the maximum number of streak freezes allowed. Keep this line short.",
   "freeze.protection": "A streak freeze is used automatically for a missed day if the player holds enough to cover the gap.",
-  "wallet.net": "Label for the amount remaining after cumulative refunds on one Shekel top-up. Applies to Shekels and euros. Keep short."
+  "wallet.net": "Label for the amount remaining after cumulative refunds on one Shekel top-up. Applies to Shekels and euros. Keep short.",
+  "wallet.live": "Short notice in the real-money wallet. Only adding Shekels costs money. Buying items uses existing Shekels.",
+  "wallet.payNow": "Unchecked consent for a real, one-time payment and immediate delivery once confirmed. {price} is the exact euro total, {amount} is a quantity with its unit, such as 250 Shekels. There is no subscription.",
+  "wallet.paused": "The store has temporarily stopped selling Shekels. Existing balances and order checks remain available."
 }

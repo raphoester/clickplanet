@@ -78,7 +78,11 @@ function WalletPanel({account, dialog}: Props & {dialog: Dialog}) {
     const wallet = useWallet()
     const {balance, busy, close, readError} = wallet
     const wide = view === "wallet"
-    const shortage = view === "spend" && wallet.selection && balance !== undefined
+    // A return page has no mode of its own. Wait for the buyer's verified receipt
+    // before describing a payment, including after the store has been disabled.
+    const liveMode = view === "result" ? (wallet.topUp ?? wallet.spend)?.liveMode
+        : readError ? undefined : wallet.catalog?.liveMode
+    const shortage = view === "spend" && !wallet.catalog?.topUpsPaused && wallet.selection && balance !== undefined
         && balance < (wallet.catalog?.prices[wallet.selection.sku] ?? 0)
     const back = view === "history" ? () => setHistory(false) : view === "topUp" ? wallet.back : undefined
     usePanelSound()
@@ -90,13 +94,15 @@ function WalletPanel({account, dialog}: Props & {dialog: Dialog}) {
         }}>
             <div className={`modal-content panel wallet-panel${wide ? " wallet-panel--shop" : ""}`}
                  role="dialog" aria-modal="true" tabIndex={-1} ref={panel} aria-labelledby={heading}
-                 aria-describedby={notice} data-view={view}>
+                 aria-describedby={liveMode === undefined ? undefined : notice} data-view={view}>
                 <div className="wallet-header">
                     {back && <button type="button" className="icon-button wallet-back" aria-label={t("common.back")}
                                      onClick={back} disabled={busy}><BackIcon/></button>}
                     <div className="wallet-heading">
                         <h2 id={heading}>{wide && <ShekelIcon/>}{t(shortage ? "wallet.open" : headings[view])}</h2>
-                        <span className="wallet-test" id={notice}>{t("wallet.test")}</span>
+                        {liveMode !== undefined && <span className="wallet-mode" id={notice}>
+                            {t(liveMode ? "wallet.live" : "wallet.test")}
+                        </span>}
                     </div>
                     {(wide || view === "history") && balance !== undefined && !readError &&
                         <span className="wallet-total">
@@ -132,10 +138,10 @@ function Content({account, view, onHistory}: Props & {view: Dialog | "history", 
         return <p role="status">{t("common.loading")}</p>
     }
     if (view === "history") return <WalletHistory/>
-    if (view !== "wallet") return <WalletReview catalog={catalog}/>
+    if (view !== "wallet") return <WalletReview/>
     return <>
-        {balance !== undefined && balance < 0 && <p role="alert">{t("wallet.debt")}</p>}
-        <WalletPacks catalog={catalog}/>
+        {!catalog.topUpsPaused && balance !== undefined && balance < 0 && <p role="alert">{t("wallet.debt")}</p>}
+        {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p> : <WalletPacks catalog={catalog}/>}
         <div className="wallet-foot">
             <p>{t("wallet.rules")}</p>
             {linked && <button type="button" className="wallet-history-button" onClick={onHistory}>
