@@ -36,10 +36,15 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
 
 ## Shekels
 
-[Production](../deploy/vps/README.md#the-shop) enables live top-ups. A buyer funds an account in euros,
+[Production](../deploy/vps/README.md#the-shop) enables live top-ups. A buyer accepts a quote in euros,
 then confirms each item in Shekels. There is no automatic spend, recurring top-up, conversion to Coins,
 cash withdrawal, transfer or expiry. The two balances have separate icons and histories. The five funding
 offers use the smallest pack's unit price as the basis for quantity savings.
+
+Stripe Checkout presents the available ways to pay. When local payments are enabled, a buyer can
+choose an eligible bank or wallet method there. The hosted page displays any conversion before
+payment. The shop keeps the original EUR quote and credits exactly the agreed quantity. A redirect
+from a bank cannot establish payment.
 
 | Shekels | One payment | Saving per Shekel |
 |---:|---:|---:|
