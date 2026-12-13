@@ -97,6 +97,7 @@ player of that country refills its `slowdown` times slower (`toll.steps`).
 - **`inmemory_tile_storage` keeps a tile count per country**, so the share is one read and no scan.
 - **Known risk, not handled**: a country on a step can cross it back and forth click to click.
 
-**Chat, auth and support have limiters of their own**, because what each call costs has nothing to do with a click:
-a chat message fans out to every client, a mint costs a call to Turnstile (see [Sessions](sessions.md)), a support
-note is a row the operator reads by hand.
+**Chat, auth, support and `GetHeldTiles` have limiters of their own**, because what each call costs has nothing to do
+with a click: a chat message fans out to every client, a mint costs a call to Turnstile (see [Sessions](sessions.md)),
+a support note is a row the operator reads by hand, and `GetHeldTiles` scans the board under the tiles' read lock (see
+[Tile stakes](stakes.md#reads)).

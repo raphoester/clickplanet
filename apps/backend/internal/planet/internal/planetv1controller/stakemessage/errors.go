@@ -17,6 +17,8 @@ func ToConnect(err error, offMap connect.Code) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, stakes.ErrOff), errors.Is(err, stakes.ErrClosed), errors.Is(err, clicks.ErrTooFewTiles):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, clicks.ErrWorldBusy):
+		return connect.NewError(connect.CodeUnavailable, err)
 	default:
 		return err
 	}

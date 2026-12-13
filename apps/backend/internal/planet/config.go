@@ -10,6 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipblock"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cps3"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
@@ -25,7 +26,8 @@ type Config struct {
 	LedgerStorage inmemory_ledger_storage.Config
 	LedgerArchive LedgerArchiveConfig
 
-	Stakes stakes.Config
+	Stakes           stakes.Config
+	HeldTilesLimiter cpratelimit.Config
 
 	Auth cpsession.VerifierConfig
 

@@ -48,14 +48,18 @@ stake field of `clicks.Tile`.
 
 ## What keeps it whole
 
-- **The three calls run one at a time** (one mutex in the module) and inside the stage lock, so a reset, an arena or a
-  board switch never comes between the map's change and its record.
-- **The order of writes is the map, then the rows, then the stake.** A bet flushes the tiles before it keeps the stake
-  row, and a settlement flushes the ledger, then the tiles, then the stake row. A crash between them leaves tiles that
-  carry the stake's mark, and the retried call adopts them as its own.
-- **Known gap**: the ledger and the tiles flush apart. A crash after the ledger and before the tiles keeps settle events
-  for tiles that never moved, and the retried call writes them again. A crash after a periodic tile flush and before
-  the ledger moves the tiles with no event: a revert then cannot give them back.
+- **The three calls run one at a time** (one mutex in the module). A bet and a release run inside the stage lock, so a
+  reset, an arena or a board switch never comes between the map's change and its record.
+- **A bet writes the map, then the rows, then the stake.** It flushes the tiles before it keeps the stake row. A crash
+  between them leaves tiles that carry the stake's mark, and the retried call adopts them as its own.
+- **A settlement commits as the [seasonal move](move-offer.md) does: one transaction** for the tile rows, the `settle`
+  events and the stake row (`AppendWith` and `Storage.Settle`, a copy of `Recolor`). It plans under the read lock,
+  stages the rows, then takes the world lock (`tryLockWorld`: 500 ms, a 2 s watchdog that exits) and plans again. A
+  change, an arena or a new epoch in between refuses it as busy (`Unavailable`, the caller retries). Memory changes only
+  after the commit.
+- **A lost COMMIT reply is resolved by the transaction's id** (`postgres_stake_store.InTx`, a copy of the move store's):
+  committed is kept, aborted is refused, unknown stops the process. The boot waits on `stakes` (`AwaitSettlements`),
+  as on `season_moves`, so it never loads the map under a commit still in flight.
 
 ## Arenas, resets and the switch
 
@@ -75,6 +79,8 @@ receiver's tiles.
 ## Reads
 
 - **`GetHeldTiles` is the caller's own tiles, nearest first**, for the bet's preview: tens of thousands of ids, about
-  5 bytes each on the wire. It scans the board under the read lock (a few ms on a million tiles).
+  5 bytes each on the wire. It scans the board under the read lock (a few ms on a million tiles), and it is public,
+  so a bucket per account (`heldTilesLimiter`, 1 a second, burst 2) bounds how often a player can hold that lock. The
+  picker calls it when it opens and when the epicentre stops moving. A refusal is `ResourceExhausted`.
 - **`GetProvinceHolders` (internal) is who holds a province's tiles, by account and flag**, from memory, as
   `GetLandmass`'s holders.

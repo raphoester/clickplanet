@@ -2,6 +2,7 @@ package clicks
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -83,5 +84,7 @@ func NearestFirst(positions Positions, epicentre uint32, tiles []uint32) ([]uint
 }
 
 type Divide func(positions Positions, losers []uint32) ([]Award, error)
+
+type CommitSettle func(ctx context.Context, on Stage, won []Won, save func(context.Context) error) error
 
 var ErrAwardsMismatch = errors.New("the awards do not give each lost tile once")

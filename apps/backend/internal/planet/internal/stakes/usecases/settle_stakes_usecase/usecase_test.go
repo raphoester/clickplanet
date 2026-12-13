@@ -2,6 +2,7 @@ package settle_stakes_usecase_test
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"testing"
@@ -35,27 +36,33 @@ func (openFlags) Playable(_ context.Context, flag string) (bool, error) {
 }
 
 type events struct {
-	steps    *[]string
 	appended []ledger.Event
 }
 
-func (e *events) Append(_ clicks.Stage, event ledger.Event) {
-	e.appended = append(e.appended, event)
-}
-
-func (e *events) Flush(context.Context) error {
-	*e.steps = append(*e.steps, "events")
+func (e *events) AppendWith(
+	ctx context.Context, _ clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) ([]ledger.Event, error),
+) error {
+	var kept []ledger.Event
+	if err := tx.InTx(ctx, func(ctx context.Context) error {
+		var err error
+		kept, err = keep(ctx)
+		return err
+	}); err != nil {
+		return err //nolint:wrapcheck // a test's fake.
+	}
+	e.appended = append(e.appended, kept...)
 	return nil
 }
 
-type flushing struct {
-	*inmemory_tile_storage.Storage
-	steps *[]string
-}
+type failingTx struct{}
 
-func (f flushing) Flush(ctx context.Context) error {
-	*f.steps = append(*f.steps, "tiles")
-	return f.Storage.Flush(ctx) //nolint:wrapcheck // a test's spy.
+var errLostCommit = errors.New("the commit failed")
+
+func (failingTx) InTx(ctx context.Context, do func(context.Context) error) error {
+	if err := do(ctx); err != nil {
+		return err
+	}
+	return errLostCommit
 }
 
 type world struct {
@@ -63,7 +70,6 @@ type world struct {
 	rows    *inmemory_tile_storage.MemoryPersistence
 	store   *stakes.MemoryStore
 	events  *events
-	steps   *[]string
 	useCase settle_stakes_usecase.UseCase
 }
 
@@ -86,12 +92,13 @@ func newWorld(t *testing.T) world {
 		cptime.SystemClock{}, slog.New(slog.DiscardHandler))
 	require.NoError(t, tiles.Load(t.Context(), clicks.WorldStage))
 	store := stakes.NewMemoryStore()
-	steps := &[]string{}
-	recorded := &events{steps: steps}
+	recorded := &events{}
 	desk := stakes.Desk{Config: stakes.Config{Enabled: true}, Lock: &sync.Mutex{}, Store: store, Clock: cptime.NewFixedClock(at)}
 	return world{
-		tiles: tiles, rows: rows, store: store, events: recorded, steps: steps,
-		useCase: settle_stakes_usecase.UseCase{Desk: desk, Tiles: flushing{Storage: tiles, steps: steps}, Events: recorded, Flags: openFlags{}},
+		tiles: tiles, rows: rows, store: store, events: recorded,
+		useCase: settle_stakes_usecase.UseCase{
+			Desk: desk, Tiles: tiles, Events: recorded, Tx: cpatomic.FakeTransactioner{}, Flags: openFlags{},
+		},
 	}
 }
 
@@ -131,7 +138,6 @@ func TestASettlementGivesTheLosersTilesByShareNearestEachReceiver(t *testing.T) 
 			{Tile: 1, Previous: "fr"},
 		}},
 	}, w.events.appended, "one event for each receiver")
-	assert.Equal(t, []string{"events", "tiles"}, *w.steps, "the events are kept before the tiles")
 	kept := w.store.Kept(pot)
 	assert.Equal(t, stakes.Settled, kept.State)
 	assert.Equal(t, "de", kept.Winner)
@@ -184,5 +190,20 @@ func TestASettlementWaitsWhileAnArenaPlays(t *testing.T) {
 
 	require.ErrorIs(t, err, clicks.ErrStakesOffMap)
 	assert.Equal(t, stakes.Open, w.store.Kept(pot).State)
+	assert.Empty(t, w.events.appended)
+}
+
+func TestASettlementWhoseCommitFailsMovesNoTileAndKeepsNoEvent(t *testing.T) {
+	w := newWorld(t)
+	w.bet(t, ana, 1, 3)
+	w.useCase.Tx = failingTx{}
+
+	_, err := w.useCase.Execute(t.Context(), settle_stakes_usecase.In{Stake: pot, Winner: "de", Receivers: receivers})
+
+	require.ErrorIs(t, err, errLostCommit)
+	for _, tile := range []uint32{1, 2, 3} {
+		owner, _ := w.tiles.Owner(tile)
+		assert.Equal(t, "fr", owner, "tile %d", tile)
+	}
 	assert.Empty(t, w.events.appended)
 }

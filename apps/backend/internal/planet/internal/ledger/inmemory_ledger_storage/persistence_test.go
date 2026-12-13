@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/inmemory_ledger_storage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
 // written is an event as the storage keeps it once appended on the world's map, on earth-1.
@@ -285,4 +286,24 @@ func TestReplaySavedTellsAtMostABatch(t *testing.T) {
 
 	assert.Equal(t, []ledger.Position{1, 2}, positions)
 	assert.Equal(t, ledger.Position(3), next)
+}
+
+func TestEventsKeptTogetherTakeTheNextPositionsInOneSave(t *testing.T) {
+	persistence := inmemory_ledger_storage.NewMemoryPersistence()
+	before := loaded(t, inmemory_ledger_storage.Config{}, persistence)
+	before.Append(clicks.WorldStage, take(1, "a", "fr", "", start))
+	first := ledger.Settling{Account: "b", Country: "de", At: start.Add(time.Second), Moved: []clicks.Recolored{{Tile: 1, Previous: "fr"}}}
+	second := ledger.Settling{Account: "c", Country: "de", At: start.Add(time.Second), Moved: []clicks.Recolored{{Tile: 2, Previous: "fr"}}}
+
+	require.NoError(t, before.AppendWith(t.Context(), clicks.WorldStage, cpatomic.FakeTransactioner{},
+		func(context.Context) ([]ledger.Event, error) { return []ledger.Event{first, second}, nil }))
+
+	assert.Equal(t, []inmemory_ledger_storage.Stored{
+		{Position: 0, Entry: written(t, take(1, "a", "fr", "", start))},
+		{Position: 1, Entry: written(t, first)},
+		{Position: 2, Entry: written(t, second)},
+	}, persistence.Stored())
+	after := loaded(t, inmemory_ledger_storage.Config{}, persistence)
+	assert.Equal(t, replay(before), replay(after))
+	assert.Equal(t, ledger.Position(3), after.Replay(func(clicks.Stage, ledger.Event) {}))
 }

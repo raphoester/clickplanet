@@ -1,6 +1,7 @@
 package inmemory_tile_storage
 
 import (
+	"context"
 	"fmt"
 	"slices"
 
@@ -96,65 +97,169 @@ func (s *Storage) Unstake(stake clicks.StakeID) ([]uint32, error) {
 	return tiles, nil
 }
 
-func (s *Storage) Settle(stake clicks.StakeID, country string, divide clicks.Divide) ([]clicks.Won, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *Storage) Settle(
+	ctx context.Context, stake clicks.StakeID, country string, divide clicks.Divide, commit clicks.CommitSettle,
+) ([]clicks.Won, error) {
+	if !s.moving.TryLock() {
+		return nil, clicks.ErrWorldBusy
+	}
+	defer s.moving.Unlock()
 
+	if !s.mu.TryRLock() {
+		return nil, clicks.ErrWorldBusy
+	}
+	on, epoch := s.stage, s.version.Epoch
+	plan, known, err := s.settlingLocked(stake, country, divide)
+	s.mu.RUnlock()
+	if err != nil || !known {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var (
+		unlock           func()
+		to               uint16
+		pending, changes unsaved
+	)
+	defer func() {
+		if unlock != nil {
+			unlock()
+		}
+	}()
+
+	err = commit(ctx, on, plan.won, func(ctx context.Context) error {
+		if err := s.persistence.Save(ctx, on, plan.rows, nil, nil); err != nil {
+			return fmt.Errorf("failed to prepare settled tiles: %w", err)
+		}
+		unlock = s.tryLockWorld(cancel)
+		if unlock == nil {
+			return clicks.ErrWorldBusy
+		}
+		if ctx.Err() != nil || s.version.Epoch != epoch || s.stage != on {
+			return clicks.ErrWorldBusy
+		}
+		again, known, err := s.settlingLocked(stake, country, divide)
+		if err != nil || !known || !plan.same(again) {
+			return clicks.ErrWorldBusy
+		}
+		to, err = s.board.intern(country)
+		if err != nil {
+			return fmt.Errorf("failed to settle tiles to %q: %w", country, err)
+		}
+		planned := make(map[uint32]Tile, len(plan.rows))
+		for _, row := range plan.rows {
+			planned[row.ID] = row
+		}
+		pending = s.drainLocked()
+		for i, tile := range pending.tiles {
+			if row, ok := planned[tile.ID]; ok {
+				pending.tiles[i] = row
+			}
+		}
+		if err := s.save(ctx, on, pending); err != nil {
+			return err
+		}
+		changes = s.recoloredLocked(country, to, plan.moved())
+		return s.save(ctx, on, changes)
+	})
+	if err != nil {
+		if unlock != nil {
+			s.markDirtyLocked(pending)
+		}
+		return nil, fmt.Errorf("could not commit settlement: %w", err)
+	}
+	s.publishSettledLocked(stake, country, to, plan, changes.provinces)
+	return plan.won, nil
+}
+
+type settling struct {
+	index  uint32
+	kept   []uint32
+	awards []clicks.Award
+	won    []clicks.Won
+	rows   []Tile
+}
+
+func (p settling) moved() []clicks.Recolored {
+	var moved []clicks.Recolored
+	for _, won := range p.won {
+		moved = append(moved, won.Tiles...)
+	}
+	return moved
+}
+
+func (p settling) same(other settling) bool {
+	return slices.Equal(p.rows, other.rows) && slices.EqualFunc(p.won, other.won, func(a, b clicks.Won) bool {
+		return a.Account == b.Account && slices.Equal(a.Tiles, b.Tiles)
+	})
+}
+
+func (s *Storage) settlingLocked(stake clicks.StakeID, country string, divide clicks.Divide) (settling, bool, error) {
 	if s.stage.Map != clicks.World {
-		return nil, clicks.ErrStakesOffMap
+		return settling{}, false, clicks.ErrStakesOffMap
 	}
 	index, known := s.board.stakes.idOf(stake)
 	if !known {
-		return nil, nil
+		return settling{}, false, nil
 	}
-	to, err := s.board.intern(country)
-	if err != nil {
-		return nil, err
-	}
-
-	var kept, losers []uint32
+	to, named := s.board.codeOf(country)
+	plan := settling{index: index}
+	var losers []uint32
 	for _, tile := range s.board.stakes.tilesOf(index) {
-		if s.board.tiles[tile].owner == to {
-			kept = append(kept, tile)
-		} else {
+		state := s.board.tiles[tile]
+		if !named || state.owner != to {
 			losers = append(losers, tile)
+			continue
 		}
+		plan.kept = append(plan.kept, tile)
+		plan.rows = append(plan.rows, Tile{
+			ID: tile, Owner: country, Shields: int(state.shields), Holder: s.board.holders.accountOf(state.holder),
+		})
 	}
 	awards, err := divide(s.played, losers)
 	if err != nil {
-		return nil, err
+		return settling{}, false, err
 	}
 	if err := checkAwards(losers, awards); err != nil {
-		return nil, err
+		return settling{}, false, err
 	}
-
-	for _, tile := range kept {
-		s.board.tiles[tile].stake = noStake
-		s.board.markDirty(tile)
-	}
-	won := make([]clicks.Won, 0, len(awards))
-	updates := make([]clicks.TileUpdate, 0, len(losers))
+	plan.awards = awards
 	for _, award := range awards {
-		holder := s.board.holders.intern(award.Account)
 		moved := make([]clicks.Recolored, 0, len(award.Tiles))
 		for _, tile := range award.Tiles {
-			before := s.board.tiles[tile]
-			previous := s.board.nameOf(before.owner)
-			s.putLocked(tile, tileState{owner: to, shields: before.shields, holder: holder})
-			moved = append(moved, clicks.Recolored{Tile: tile, Previous: previous, Shields: int(before.shields)})
-			updates = append(updates, clicks.TileUpdate{Tile: tile, Value: country, Previous: previous, Shields: int(before.shields)})
+			state := s.board.tiles[tile]
+			moved = append(moved, clicks.Recolored{Tile: tile, Previous: s.board.nameOf(state.owner), Shields: int(state.shields)})
+			plan.rows = append(plan.rows, Tile{ID: tile, Owner: country, Shields: int(state.shields), Holder: award.Account})
 		}
-		won = append(won, clicks.Won{Account: award.Account, Tiles: moved})
+		plan.won = append(plan.won, clicks.Won{Account: award.Account, Tiles: moved})
 	}
-	s.board.stakes.drop(index)
-	s.settleLocked(updates)
+	return plan, true, nil
+}
+
+func (s *Storage) publishSettledLocked(stake clicks.StakeID, country string, to uint16, plan settling, provinces []Province) {
+	for _, tile := range plan.kept {
+		s.board.tiles[tile].stake = noStake
+	}
+	var updates []clicks.TileUpdate
+	for _, won := range plan.won {
+		holder := s.board.holders.intern(won.Account)
+		for _, tile := range won.Tiles {
+			s.putLocked(tile.Tile, tileState{owner: to, shields: s.board.tiles[tile.Tile].shields, holder: holder})
+			updates = append(updates, clicks.TileUpdate{Tile: tile.Tile, Value: country, Previous: tile.Previous, Shields: tile.Shields})
+		}
+	}
+	for _, province := range provinces {
+		s.provinces.lock(province.ID, to)
+	}
+	clear(s.board.dirty)
+	s.drainLocked()
+	s.board.stakes.drop(plan.index)
 	if len(updates) > 0 {
 		s.version.Seq += uint64(len(updates))
 		s.feed.publish(clicks.Change{Version: s.version, Updates: updates})
 	}
-	s.publishLocked(clicks.Change{Settlement: &clicks.Settlement{Stake: stake, Country: country, Kept: kept, Awards: awards}})
-
-	return won, nil
+	s.publishLocked(clicks.Change{Settlement: &clicks.Settlement{Stake: stake, Country: country, Kept: plan.kept, Awards: plan.awards}})
 }
 
 func checkAwards(losers []uint32, awards []clicks.Award) error {

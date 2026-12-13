@@ -2,22 +2,22 @@ package settle_stakes_usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
 type Tiles interface {
-	During(write func(on clicks.Stage))
-	Settle(stake clicks.StakeID, country string, divide clicks.Divide) ([]clicks.Won, error)
-	Flush(ctx context.Context) error
+	Settle(ctx context.Context, stake clicks.StakeID, country string, divide clicks.Divide, commit clicks.CommitSettle) ([]clicks.Won, error)
 }
 
 type Events interface {
-	Append(on clicks.Stage, event ledger.Event)
-	Flush(ctx context.Context) error
+	AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) ([]ledger.Event, error)) error
 }
 
 type In struct {
@@ -30,6 +30,7 @@ type UseCase struct {
 	Desk   stakes.Desk
 	Tiles  Tiles
 	Events Events
+	Tx     cpatomic.Transactioner
 	Flags  clicks.Flags
 }
 
@@ -51,42 +52,66 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 			return err //nolint:wrapcheck // the stake names it.
 		}
 		var err error
-		u.Tiles.During(func(on clicks.Stage) {
-			moved, err = u.settle(ctx, on, in, settlement, stake)
-		})
+		moved, err = u.settle(ctx, in, settlement, stake)
 		return err
 	})
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return 0, fmt.Errorf("%w: %w", clicks.ErrWorldBusy, err)
+	}
 	if err != nil {
 		return 0, err //nolint:wrapcheck // the desk names it.
 	}
 	return moved, nil
 }
 
-func (u UseCase) settle(ctx context.Context, on clicks.Stage, in In, settlement stakes.Settlement, stake stakes.Stake) (int, error) {
-	won, err := u.Tiles.Settle(in.Stake, in.Winner, settlement.Divide)
-	if err != nil {
+func (u UseCase) settle(ctx context.Context, in In, settlement stakes.Settlement, stake stakes.Stake) (int, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
+	defer cancel()
+	at := u.Desk.Clock.Now()
+	moved, committed := 0, false
+	commit := func(ctx context.Context, on clicks.Stage, won []clicks.Won, save func(context.Context) error) error {
+		return u.Events.AppendWith(ctx, on, u.Tx, func(ctx context.Context) ([]ledger.Event, error) {
+			if err := save(ctx); err != nil {
+				return nil, err
+			}
+			events := settlingOf(in, won, at)
+			moved = 0
+			for _, award := range won {
+				moved += len(award.Tiles)
+			}
+			if err := u.keep(ctx, stake, in.Winner, moved, at); err != nil {
+				return nil, err
+			}
+			committed = true
+			return events, nil
+		})
+	}
+	if _, err := u.Tiles.Settle(ctx, in.Stake, in.Winner, settlement.Divide, commit); err != nil {
 		return 0, fmt.Errorf("could not settle the tiles: %w", err)
 	}
-	at := u.Desk.Clock.Now()
-	moved := 0
+	if committed {
+		return moved, nil
+	}
+	return 0, u.keep(ctx, stake, in.Winner, 0, at)
+}
+
+func (u UseCase) keep(ctx context.Context, stake stakes.Stake, winner string, moved int, at time.Time) error {
+	settled, err := stake.Settled(winner, moved, at)
+	if err != nil {
+		return err //nolint:wrapcheck // the stake names it.
+	}
+	return u.Desk.Keep(ctx, settled) //nolint:wrapcheck // the desk names it.
+}
+
+func settlingOf(in In, won []clicks.Won, at time.Time) []ledger.Event {
+	events := make([]ledger.Event, 0, len(won))
 	for _, award := range won {
 		if len(award.Tiles) == 0 {
 			continue
 		}
-		u.Events.Append(on, ledger.Settling{
+		events = append(events, ledger.Settling{
 			Stake: in.Stake, Account: award.Account.String(), Country: in.Winner, At: at, Moved: award.Tiles,
 		})
-		moved += len(award.Tiles)
 	}
-	if err := u.Events.Flush(ctx); err != nil {
-		return 0, fmt.Errorf("could not keep the settlement's events: %w", err)
-	}
-	if err := u.Tiles.Flush(ctx); err != nil {
-		return 0, fmt.Errorf("could not keep the settled tiles: %w", err)
-	}
-	settled, err := stake.Settled(in.Winner, moved, at)
-	if err != nil {
-		return 0, err //nolint:wrapcheck // the stake names it.
-	}
-	return moved, u.Desk.Keep(ctx, settled) //nolint:wrapcheck // the desk names it.
+	return events
 }

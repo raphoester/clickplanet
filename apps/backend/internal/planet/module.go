@@ -321,6 +321,11 @@ func NewModule(config Config) cpbootstrap.Module {
 				closeStores()
 				return fmt.Errorf("failed to settle moves before loading the world: %w", err)
 			}
+			stakeStore := postgres_stake_store.New(db)
+			if err := stakeStore.AwaitSettlements(ctx); err != nil {
+				closeStores()
+				return fmt.Errorf("failed to wait for settlements before loading the world: %w", err)
+			}
 			arenaStore := postgres_arena_store.New(db)
 			playing, err := arenaStore.Playing(ctx)
 			if err != nil {
@@ -386,7 +391,6 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to play the rules postgres keeps: %w", err)
 			}
 			resetStore := postgres_reset_store.New(db)
-			stakeStore := postgres_stake_store.New(db)
 			stakeDesk := stakes.Desk{Config: config.Stakes, Lock: &sync.Mutex{}, Store: stakeStore, Clock: clock}
 			throttle := cprules.Reader(inForce, clicks.ThrottlePart)
 			freeze := cprules.Reader(inForce, clicks.FreezePart)
@@ -594,7 +598,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				ReleaseStakesHandler: release_stakes_handler.New(log_release_stakes.New(
 					release_stakes_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage}, props.Logger)),
 				SettleStakesHandler: settle_stakes_handler.New(log_settle_stakes.New(
-					settle_stakes_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage, Events: takings, Flags: flagCatalog},
+					settle_stakes_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage, Events: takings, Tx: stakeStore, Flags: flagCatalog},
 					props.Logger)),
 				GetProvinceHoldersHandler: get_province_holders_handler.New(tilesStorage, grounds),
 				OpenArenaHandler: open_arena_handler.New(
@@ -641,6 +645,9 @@ func NewModule(config Config) cpbootstrap.Module {
 				props.Logger.Info("vpn blocklist enabled", slog.Any("ranges", sizes))
 			}
 
+			heldTilesLimiter := cpratelimit.New("held-tiles-limiter", config.HeldTilesLimiter, clock)
+			props.Runners.Add(heldTilesLimiter)
+
 			interceptors := []connect.Interceptor{
 				planetv1controller.NewCacheInterceptor(tilesStorage),
 				planetv1controller.NewVPNBlockInterceptor(blocklist, props.Metrics),
@@ -651,6 +658,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				interceptors = append(interceptors,
 					planetv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
 					planetv1controller.NewSessionReaderInterceptor(props.Sessions, clock),
+					planetv1controller.NewHeldTilesLimitInterceptor(heldTilesLimiter),
 					planetv1controller.NewPlayInterceptor(tilesStorage.BeginPlay))
 			}
 

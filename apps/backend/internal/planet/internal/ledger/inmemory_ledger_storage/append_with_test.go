@@ -16,8 +16,8 @@ func TestAMoveNeverQueuesBehindALedgerReadOrFlush(t *testing.T) {
 	s := New(Config{}, NewMemoryPersistence(), nil)
 	for _, busy := range []*sync.Mutex{&s.mu, &s.flushMu} {
 		busy.Lock()
-		err := s.AppendWith(t.Context(), clicks.WorldStage, cpatomic.FakeTransactioner{}, func(context.Context) (ledger.Event, error) {
-			return ledger.Moving{}, nil
+		err := s.AppendWith(t.Context(), clicks.WorldStage, cpatomic.FakeTransactioner{}, func(context.Context) ([]ledger.Event, error) {
+			return []ledger.Event{ledger.Moving{}}, nil
 		})
 		busy.Unlock()
 		require.ErrorIs(t, err, clicks.ErrWorldBusy)

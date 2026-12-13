@@ -144,7 +144,7 @@ func (s *testSuite) TestNoStakeIsTakenWhileAnArenaPlays() {
 	s.Require().ErrorIs(err, clicks.ErrStakesOffMap)
 	_, err = storage.Unstake(pot)
 	s.Require().ErrorIs(err, clicks.ErrStakesOffMap)
-	_, err = storage.Settle(pot, "de", func(clicks.Positions, []uint32) ([]clicks.Award, error) { return nil, nil })
+	_, err = storage.Settle(context.Background(), pot, "de", func(clicks.Positions, []uint32) ([]clicks.Award, error) { return nil, nil }, settleNow)
 	s.Require().ErrorIs(err, clicks.ErrStakesOffMap)
 }
 
@@ -350,7 +350,7 @@ func (s *testSuite) TestASettlementGivesTheLosersTilesToTheReceiversAndUnfreezes
 		return []clicks.Award{{Account: rival, Tiles: []uint32{3, 2}}, {Account: staker, Tiles: []uint32{1}}}, nil
 	}
 
-	won, err := storage.Settle(pot, "de", divide)
+	won, err := storage.Settle(context.Background(), pot, "de", divide, settleNow)
 
 	s.Require().NoError(err)
 	s.ElementsMatch([]uint32{1, 2, 3}, asked)
@@ -372,10 +372,9 @@ func (s *testSuite) TestASettlementGivesTheLosersTilesToTheReceiversAndUnfreezes
 	s.Equal("de", settled.Settlement.Country)
 	s.ElementsMatch([]uint32{7, 8}, settled.Settlement.Kept)
 
-	s.Require().NoError(storage.Flush(ctx))
-	s.Empty(persistence.StoredStakes())
+	s.Empty(persistence.StoredStakes(), "the rows are kept in the settlement's commit")
 	s.Equal("de", persistence.Stored()[3])
-	again, err := storage.Settle(pot, "de", divide)
+	again, err := storage.Settle(context.Background(), pot, "de", divide, settleNow)
 	s.Require().NoError(err)
 	s.Empty(again, "a stake settled is gone from the map")
 }
@@ -385,9 +384,9 @@ func (s *testSuite) TestASettlementWhoseAwardsDoNotMatchTheLosersChangesNothing(
 	_, err := storage.Stake(pot, staker, 1, 2)
 	s.Require().NoError(err)
 
-	_, err = storage.Settle(pot, "de", func(clicks.Positions, []uint32) ([]clicks.Award, error) {
+	_, err = storage.Settle(context.Background(), pot, "de", func(clicks.Positions, []uint32) ([]clicks.Award, error) {
 		return []clicks.Award{{Account: rival, Tiles: []uint32{1}}}, nil
-	})
+	}, settleNow)
 
 	s.Require().ErrorIs(err, clicks.ErrAwardsMismatch)
 	s.Equal(clicks.TileSnapshot{ID: 1, Owner: "fr", Holder: staker, Stake: pot}, s.tileOf(storage, 1))
@@ -405,4 +404,57 @@ func (s *testSuite) TestAProvinceSaysWhoHoldsItsTilesForWhichFlag() {
 	s.ElementsMatch([]clicks.Holding{{Account: staker, Flag: "fr", Tiles: 2}}, holdings)
 	_, _, known = storage.ProvinceHoldings(9)
 	s.False(known)
+}
+
+func settleNow(ctx context.Context, _ clicks.Stage, _ []clicks.Won, save func(context.Context) error) error {
+	return save(ctx)
+}
+
+func (s *testSuite) TestASettlementWhoseCommitFailsMovesNothingAndTellsNothing() {
+	ctx := context.Background()
+	persistence := heldBy(staker, "fr", 1, 2)
+	storage := s.onTheEquator(persistence)
+	_, err := storage.Stake(pot, staker, 1, 2)
+	s.Require().NoError(err)
+	s.Require().NoError(storage.Flush(ctx))
+	changes, before, err := storage.Subscribe(ctx)
+	s.Require().NoError(err)
+	divide := func(clicks.Positions, []uint32) ([]clicks.Award, error) {
+		return []clicks.Award{{Account: rival, Tiles: []uint32{1, 2}}}, nil
+	}
+	var asked []clicks.Won
+
+	_, err = storage.Settle(ctx, pot, "de", divide, func(ctx context.Context, _ clicks.Stage, won []clicks.Won, save func(context.Context) error) error {
+		asked = won
+		s.Require().NoError(save(ctx))
+		return context.Canceled
+	})
+
+	s.Require().ErrorIs(err, context.Canceled)
+	s.Equal([]clicks.Won{{Account: rival, Tiles: []clicks.Recolored{{Tile: 1, Previous: "fr"}, {Tile: 2, Previous: "fr"}}}}, asked)
+	s.Equal(clicks.TileSnapshot{ID: 1, Owner: "fr", Holder: staker, Stake: pot}, s.tileOf(storage, 1))
+	s.Equal(before, storage.Version())
+	s.Empty(changes)
+	won, err := storage.Settle(ctx, pot, "de", divide, settleNow)
+	s.Require().NoError(err)
+	s.Len(won, 1, "the stake is still open, so a retry settles it")
+}
+
+func (s *testSuite) TestASettlementWaitsWhileAMoveHoldsTheWorld() {
+	storage := s.onTheEquator(heldBy(staker, "fr", 1, 2, 3))
+	_, err := storage.Stake(pot, staker, 1, 2)
+	s.Require().NoError(err)
+	divide := func(clicks.Positions, []uint32) ([]clicks.Award, error) {
+		return []clicks.Award{{Account: rival, Tiles: []uint32{1, 2}}}, nil
+	}
+	var inner error
+	moving := func(ctx context.Context, _ clicks.Stage, _ []clicks.Recolored, save func(context.Context) error) error {
+		_, inner = storage.Settle(ctx, pot, "de", divide, settleNow)
+		return save(ctx)
+	}
+
+	_, err = storage.Recolor(context.Background(), staker, "de", time.Now().Add(time.Minute), moving)
+
+	s.Require().NoError(err)
+	s.Require().ErrorIs(inner, clicks.ErrWorldBusy)
 }
