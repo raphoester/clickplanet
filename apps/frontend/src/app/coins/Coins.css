@@ -1,14 +1,9 @@
-/* A coin: a flat gold disc, one hard light edge at the top left and one hard shadow edge at the bottom right. */
 .coin-icon {
     display: inline-block;
     flex-shrink: 0;
-    box-sizing: border-box;
     width: 1em;
     height: 1em;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: 50%;
-    background: var(--gold);
-    box-shadow: inset -2px -2px 0 var(--gold-shade), inset 2px 2px 0 var(--gold-light);
+    background: url("./coin.svg") center / contain no-repeat;
 }
 
 .coin-amount {
@@ -26,8 +21,8 @@
 }
 
 .coin-balance .coin-icon {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
 }
 
 /* The chip is the shop's door: a press shows it pressed, as a small button. */
