@@ -114,7 +114,7 @@ func TestTheHandsBehindOneNetworkOfOctober9AreNotBanned(t *testing.T) {
 	assert.NotContains(t, s.rises, "metronome suspect", "no hand of the six keeps a cadence")
 }
 
-func TestWithNoAccountTheSameHandsAreBannedAsOneCaller(t *testing.T) {
+func TestWithNoAccountTheSameHandsReadAsOneCallerWithoutABan(t *testing.T) {
 	s := newStack(t, withTheBoundsOfOctober9)
 
 	//nolint:gosec // seeded test PRNG
@@ -122,8 +122,8 @@ func TestWithNoAccountTheSameHandsAreBannedAsOneCaller(t *testing.T) {
 
 	dropped := s.fight(r, 3*time.Minute, households(false)...)
 
-	require.NotEmpty(t, dropped, "three hands on one stream make short gaps, and a short gap has a small spread")
-	require.NotEmpty(t, s.reports)
-	assert.Regexp(t, `^suspect cadence clicks=\d+ median=[12]\d\d\.\d+ms spread=3\d\d\.\d+ms sustained=\S+$`, s.reports[0].Opinions[2].String())
-	assert.Regexp(t, `^suspect defence `, s.reports[0].Opinions[3].String())
+	require.Empty(t, dropped)
+	assert.Empty(t, s.reports)
+	assert.Contains(t, s.rises, "metronome suspect", "three hands on one stream make short gaps")
+	assert.Contains(t, s.rises, "defender suspect")
 }
