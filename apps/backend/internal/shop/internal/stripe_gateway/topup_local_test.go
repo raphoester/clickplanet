@@ -34,10 +34,15 @@ func localPaidTopUp(method string) string {
 	case "card", "blik", "p24", "revolut_pay":
 		presentment = localPresentment + ","
 	}
+	sessionMethods := `["card"]`
+	if method != "card" {
+		sessionMethods = `["card","` + method + `"]`
+	}
+	intentMethods := `["` + method + `"]`
 	return strings.NewReplacer(
 		`"type":"card"`, `"type":"`+method+`"`,
-		`"status":"complete"`, presentment+`"payment_method_types":`+localMethods+`,"status":"complete"`,
-		`"amount_received":950`, presentment+`"payment_method_types":`+localMethods+`,"amount_received":950`,
+		`"status":"complete"`, presentment+`"payment_method_types":`+sessionMethods+`,"status":"complete"`,
+		`"amount_received":950`, presentment+`"payment_method_types":`+intentMethods+`,"amount_received":950`,
 		`"payment_method_details"`, presentment+localBalance+`,"payment_method_details"`,
 	).Replace(localSession(paidTopUp))
 }
@@ -98,8 +103,8 @@ func TestOnlyAnAllowedCapturedPaymentCanFundALocalTopUp(t *testing.T) {
 		{localAdaptive, `"adaptive_pricing":{"enabled":false}`},
 		{localMethods, `["card","blik","revolut_pay","p24","bancontact","eps","mb_way","blik"]`},
 		{localMethods, `["card","blik","revolut_pay","p24","bancontact","eps","mb_way","sepa_debit"]`},
-		{`"payment_method_types":` + localMethods + `,"status":"complete"`, `"payment_method_types":["card"],"status":"complete"`},
-		{`"payment_method_types":` + localMethods + `,"amount_received":950`, `"payment_method_types":["card"],"amount_received":950`},
+		{`"payment_method_types":["card","p24"],"status":"complete"`, `"payment_method_types":["card"],"status":"complete"`},
+		{`"payment_method_types":["p24"],"amount_received":950`, `"payment_method_types":["card"],"amount_received":950`},
 		{`"type":"p24"`, `"type":"sepa_debit"`},
 		{`"capture_method":"automatic"`, `"capture_method":"manual"`},
 		{`"captured":true`, `"captured":false`},
