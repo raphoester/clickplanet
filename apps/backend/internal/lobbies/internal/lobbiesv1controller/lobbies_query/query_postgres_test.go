@@ -47,7 +47,7 @@ func TestTheQueryReadsTheLobbiesAsTheStoreKeptThem(t *testing.T) {
 	open, err := lobby.Open(lobby.NewID(), ada, "fr", ohio, 1, 2, rules(t), now)
 	require.NoError(t, err)
 	require.NoError(t, open.Join(bob, "de", rules(t)))
-	require.NoError(t, open.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 1}, rules(t)))
+	require.NoError(t, open.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 1}, "earth-2", rules(t)))
 	require.NoError(t, open.MarkReady(bob))
 	require.NoError(t, store.Save(t.Context(), open))
 

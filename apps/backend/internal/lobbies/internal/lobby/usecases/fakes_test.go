@@ -32,9 +32,14 @@ type planet struct {
 	moved     *cpcolls.Set[lobby.ID]
 	// The next calls of each kind fail with no answer; lostLock makes the lock, then loses its answer.
 	failLock, failUnlock, failTransfer, lostLock int
-	// Tiles taken by someone else between the read and the lock.
-	stealOnLock bool
+	// A tile of this account's next lock is taken by someone else between the pick and the lock.
+	stealFrom lobby.AccountID
+	// The map takes no lock: an arena plays, or a reset runs.
+	busy bool
 }
+
+// tiles is the board's size: a tile past it is on no board.
+const tiles = 100_000
 
 func newPlanet() *planet {
 	return &planet{
@@ -131,8 +136,13 @@ func (p *planet) Lock(_ context.Context, board string, held lobby.BetLock) error
 		p.failLock--
 		return errAway
 	}
-	if p.stealOnLock {
-		return fmt.Errorf("%w: a tile was taken", lobby.ErrPlanetRefused)
+	if p.busy {
+		return fmt.Errorf("%w: the map takes no lock", lobby.ErrPlanetRefused)
+	}
+	if held.Account == p.stealFrom {
+		p.stealFrom = lobby.AccountID{}
+		p.holders[held.Tiles[0]], p.countries[held.Tiles[0]] = eve, "it"
+		return fmt.Errorf("%w: tile %d was taken", lobby.ErrPlanetRefused, held.Tiles[0])
 	}
 	if found, ok := p.locks[held.Lock]; ok {
 		if found.freed {
@@ -203,9 +213,14 @@ func (p *planet) Transfer(
 	return nil
 }
 
-func (p *planet) Positions(context.Context, []lobby.TileID) (string, lobby.Positions, error) {
+func (p *planet) Positions(_ context.Context, asked []lobby.TileID) (string, lobby.Positions, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	for _, tile := range asked {
+		if tile >= tiles {
+			return "", nil, fmt.Errorf("%w: tile %d is past the board", lobby.ErrPlanetRefused, tile)
+		}
+	}
 	return p.board, equator{}, nil
 }
 

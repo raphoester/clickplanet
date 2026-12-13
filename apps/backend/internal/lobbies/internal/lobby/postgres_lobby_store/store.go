@@ -223,6 +223,21 @@ func (s *Store) Waiting(ctx context.Context, account lobby.AccountID) (lobby.ID,
 	return lobby.ID(id), true, nil
 }
 
+// Hold locks the rows of the lobbies, in the order of their ids, until the transaction ends: two calls that each lock
+// two lobbies never wait on each other.
+func (s *Store) Hold(ctx context.Context, ids ...lobby.ID) error {
+	values := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		values = append(values, uuid.UUID(id))
+	}
+	if _, err := s.db.On(ctx).ExecContext(ctx, `
+		SELECT lobby_id FROM lobbies WHERE lobby_id = ANY($1) ORDER BY lobby_id FOR UPDATE
+	`, pq.Array(values)); err != nil {
+		return fmt.Errorf("failed to lock lobbies %v: %w", ids, err)
+	}
+	return nil
+}
+
 // Serialize holds the account's turn until the transaction ends: one call at a time moves it between lobbies.
 func (s *Store) Serialize(ctx context.Context, account lobby.AccountID) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
@@ -234,11 +249,23 @@ func (s *Store) Serialize(ctx context.Context, account lobby.AccountID) error {
 
 // Driven are the lobbies the reconciler moves on, the oldest first.
 func (s *Store) Driven(ctx context.Context) ([]lobby.ID, error) {
-	var ids []lobby.ID
-	err := scanAll(ctx, s.db.On(ctx), `
+	return s.ids(ctx, `
 		SELECT lobby_id FROM lobbies
 		WHERE phase IN ('locking', 'reopening', 'locked', 'playing', 'settling', 'cancelling') ORDER BY opened_at
-	`, func(rows *sql.Rows) error {
+	`)
+}
+
+// Cancellable are the lobbies a cancel ends: none over, none cancelling, none whose tiles are moving.
+func (s *Store) Cancellable(ctx context.Context) ([]lobby.ID, error) {
+	return s.ids(ctx, `
+		SELECT lobby_id FROM lobbies
+		WHERE phase IN ('open', 'locking', 'reopening', 'locked', 'playing') ORDER BY opened_at
+	`)
+}
+
+func (s *Store) ids(ctx context.Context, query string) ([]lobby.ID, error) {
+	var ids []lobby.ID
+	err := scanAll(ctx, s.db.On(ctx), query, func(rows *sql.Rows) error {
 		var id uuid.UUID
 		if err := rows.Scan(&id); err != nil {
 			return err //nolint:wrapcheck // wrapped by scanAll.

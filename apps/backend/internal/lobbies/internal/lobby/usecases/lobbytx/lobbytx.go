@@ -15,6 +15,7 @@ type Store interface {
 	Lobby(ctx context.Context, id lobby.ID) (*lobby.Lobby, error)
 	Save(ctx context.Context, l *lobby.Lobby) error
 	Waiting(ctx context.Context, account lobby.AccountID) (lobby.ID, bool, error)
+	Hold(ctx context.Context, ids ...lobby.ID) error
 	Serialize(ctx context.Context, account lobby.AccountID) error
 }
 
@@ -50,19 +51,29 @@ func (t *Tx) Keep(ctx context.Context, l *lobby.Lobby) error {
 	return nil
 }
 
-// Seat holds the account's turn, then takes it out of the open lobby it waits in, but for the lobby except. Copied
-// from Country Clicker's rooms: a player waits in one lobby at a time, and one who plays stays where it plays.
-func (t *Tx) Seat(ctx context.Context, account lobby.AccountID, except lobby.ID, now time.Time) error {
+// Seat holds the account's turn, locks the lobby it waits in and the lobby to in the order of their ids, then takes it
+// out of the one it waits in. Copied from Country Clicker's rooms: a player waits in one lobby at a time, and one who
+// plays stays where it plays.
+func (t *Tx) Seat(ctx context.Context, account lobby.AccountID, to lobby.ID, now time.Time) error {
 	if err := t.store.Serialize(ctx, account); err != nil {
 		return err //nolint:wrapcheck // the store names the account.
 	}
 	waiting, ok, err := t.store.Waiting(ctx, account)
-	if err != nil || !ok || waiting == except {
+	if err != nil {
 		return err //nolint:wrapcheck // the store names the account.
+	}
+	if !ok || waiting == to {
+		return t.store.Hold(ctx, to) //nolint:wrapcheck // the store names the lobby.
+	}
+	if err := t.store.Hold(ctx, waiting, to); err != nil {
+		return err //nolint:wrapcheck // the store names the lobbies.
 	}
 	before, err := t.store.Lobby(ctx, waiting)
 	if err != nil {
 		return err //nolint:wrapcheck // the store names the lobby.
+	}
+	if before.Snapshot().Phase.Over() || !before.Seats(account) {
+		return nil
 	}
 	if before.Snapshot().Phase != lobby.PhaseOpen {
 		return fmt.Errorf("%w: lobby %s", lobby.ErrBusy, waiting)

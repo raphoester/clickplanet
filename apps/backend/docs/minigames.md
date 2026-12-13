@@ -55,7 +55,10 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   a restart loses it and `GetMatch` answers `NotFound`: the caller cancels. The ranking is read from the records once
   the match ended.
 - **Booking is idempotent by the match id**: a match running or recorded answers as booked. A player already in a
-  match is refused (`FailedPrecondition`).
+  booked match is refused (`FailedPrecondition`).
+- **A booked match takes its players out of practice** (`Practice.Withdraw`): their seats are freed, and a practice
+  battle one of them flies stops, unrecorded and not logged as a failure. Practice must never void a battle that
+  counts. The booked match waits up to 5 s for those battles to stop before it starts.
 
 ## The practice room (`practice`)
 

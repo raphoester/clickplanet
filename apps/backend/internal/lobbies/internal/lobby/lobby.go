@@ -182,7 +182,7 @@ func (l *Lobby) Leave(account AccountID, now time.Time) error {
 		return ErrNotSeated
 	}
 	l.touch()
-	l.facts = append(l.facts, Left{Lobby: l.state.ID, Version: l.state.Version, Account: account})
+	l.facts = append(l.facts, Left{Lobby: l.state.ID, Version: l.state.Version, Account: account, Reason: LeftByChoice})
 	if account == l.state.Organiser {
 		return l.Cancel(OrganiserLeft, now)
 	}
@@ -190,7 +190,8 @@ func (l *Lobby) Leave(account AccountID, now time.Time) error {
 	return nil
 }
 
-func (l *Lobby) SetBet(account AccountID, bet Bet, rules Rules) error {
+// SetBet sets the player's bet; board is the one its epicentre is on.
+func (l *Lobby) SetBet(account AccountID, bet Bet, board string, rules Rules) error {
 	if l.state.Phase != PhaseOpen {
 		return ErrNotOpen
 	}
@@ -209,6 +210,9 @@ func (l *Lobby) SetBet(account AccountID, bet Bet, rules Rules) error {
 	}
 	if bet.Count > 0 && bet.Epicentre == 0 {
 		return fmt.Errorf("%w: a bet of tiles names its epicentre", ErrInvalidBet)
+	}
+	if bet.Epicentre != l.state.Centre && bet.Epicentre != 0 && board != l.state.Board {
+		return fmt.Errorf("%w: tile %d is not on the lobby's board %s", ErrInvalidBet, bet.Epicentre, l.state.Board)
 	}
 	player := &l.state.Players[at]
 	if player.Bet == bet && !player.Short {
@@ -327,7 +331,6 @@ func (l *Lobby) Hold(account AccountID, lock LockID, tiles []TileID) error {
 	if uint32(len(tiles)) != l.state.Players[at].Bet.Count { //nolint:gosec // at most a bet.
 		return fmt.Errorf("%w: %d tiles held for a bet of %d", ErrInvalidBet, len(tiles), l.state.Players[at].Bet.Count)
 	}
-	l.touch()
 	l.state.Locks = append(l.state.Locks, BetLock{
 		Lock: lock, Account: account, Round: l.state.Round, Tiles: slices.Clone(tiles),
 	})
@@ -341,7 +344,6 @@ func (l *Lobby) Confirm(lock LockID, now time.Time, rules Rules) error {
 	}
 	for i := range l.state.Locks {
 		if l.state.Locks[i].Lock == lock {
-			l.touch()
 			l.state.Locks[i].Locked = true
 		}
 	}
@@ -380,6 +382,62 @@ func (l *Lobby) FallShort(account AccountID, held uint32) error {
 	return nil
 }
 
+// Repick gives up the player's lock planet refused, its tiles changed hands since the pick, for the tiles held now.
+func (l *Lobby) Repick(account AccountID, lock LockID, tiles []TileID) error {
+	if l.state.Phase != PhaseLocking {
+		return ErrWrongPhase
+	}
+	if held, ok := l.lockOf(account); ok && !held.Locked {
+		held.Freed = true
+	}
+	return l.Hold(account, lock, tiles)
+}
+
+// Stop ends the locking: its locks given back, the lobby opens again.
+func (l *Lobby) Stop(reason StopReason) error {
+	if l.state.Phase != PhaseLocking {
+		return ErrWrongPhase
+	}
+	l.touch()
+	l.stop(reason)
+	return nil
+}
+
+// Unseat takes out, before the bets are locked, every player whose flag is no longer its seat's: a player plays for
+// its flag. flags holds every player's flag now.
+func (l *Lobby) Unseat(flags map[AccountID]Country, now time.Time) error {
+	if l.state.Phase != PhaseLocking {
+		return ErrWrongPhase
+	}
+	var gone []AccountID
+	for _, player := range l.state.Players {
+		if flags[player.Account] != player.Country {
+			gone = append(gone, player.Account)
+		}
+	}
+	if len(gone) == 0 {
+		return nil
+	}
+	l.touch()
+	for _, account := range gone {
+		l.facts = append(l.facts, Left{
+			Lobby: l.state.ID, Version: l.state.Version, Account: account, Reason: AllegianceChanged,
+		})
+	}
+	if slices.Contains(gone, l.state.Organiser) {
+		return l.Cancel(OrganiserLeft, now)
+	}
+	l.state.Players = slices.DeleteFunc(l.state.Players, func(p Player) bool { return slices.Contains(gone, p.Account) })
+	l.stop(StoppedAllegiance)
+	return nil
+}
+
+func (l *Lobby) stop(reason StopReason) {
+	l.state.Phase = PhaseReopening
+	l.facts = append(l.facts, LockingStopped{Lobby: l.state.ID, Version: l.state.Version, Reason: reason})
+	l.clearReady()
+}
+
 // Holding are the locks planet may hold: every lock kept and not given back.
 func (l *Lobby) Holding() []BetLock {
 	var holding []BetLock
@@ -395,8 +453,7 @@ func (l *Lobby) Holding() []BetLock {
 // Free marks a lock planet gave back.
 func (l *Lobby) Free(lock LockID) {
 	for i := range l.state.Locks {
-		if l.state.Locks[i].Lock == lock && !l.state.Locks[i].Freed {
-			l.touch()
+		if l.state.Locks[i].Lock == lock {
 			l.state.Locks[i].Freed = true
 		}
 	}
@@ -411,6 +468,7 @@ func (l *Lobby) Release(now time.Time) bool {
 	case PhaseReopening:
 		l.touch()
 		l.state.Phase = PhaseOpen
+		l.facts = append(l.facts, Reopened{Lobby: l.state.ID, Version: l.state.Version})
 		l.clearReady()
 		return true
 	case PhaseCancelling:
@@ -514,6 +572,7 @@ func (l *Lobby) Plan(ranking []Country, positions Positions) error {
 	l.state.Ranking = slices.Clone(ranking)
 	l.state.Awards = awards
 	l.state.Gifts = giftsOf(awards, owners, l.state.Players)
+	l.facts = append(l.facts, Settling{Lobby: l.state.ID, Version: l.state.Version, Ranking: slices.Clone(ranking)})
 	return nil
 }
 
@@ -572,6 +631,7 @@ func (l *Lobby) Cancel(reason CancelReason, now time.Time) error {
 	}
 	l.touch()
 	l.state.Phase = PhaseCancelling
+	l.facts = append(l.facts, Cancelling{Lobby: l.state.ID, Version: l.state.Version, Reason: reason})
 	return nil
 }
 
@@ -640,7 +700,8 @@ func (l *Lobby) countryOf(account AccountID) Country {
 
 func (l *Lobby) lockOf(account AccountID) (*BetLock, bool) {
 	for i := range l.state.Locks {
-		if l.state.Locks[i].Account == account && l.state.Locks[i].Round == l.state.Round {
+		held := &l.state.Locks[i]
+		if held.Account == account && held.Round == l.state.Round && !held.Freed {
 			return &l.state.Locks[i], true
 		}
 	}

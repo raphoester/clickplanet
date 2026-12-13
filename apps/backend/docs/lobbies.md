@@ -11,10 +11,16 @@ minigame only plays a match. The page's side: the frontend's [Lobbies](../../fro
   of the board with at least 200 tiles, of which it holds more than half. Its bet's epicentre is the region's centre.
 - **Each country seats the same number of players**, set by the organiser; at least two countries. A player plays for
   its own allegiance.
-- **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre. A bet of 0 needs none.
+- **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre. A bet of 0 needs none. The
+  epicentre must be a tile of the lobby's board (read from planet's `GetTiles` at each bet change), or the call is
+  `InvalidArgument`: a tile planet does not know would void the battle at the end. The organiser's is the region's
+  centre, from planet.
 - **Any join or bet change clears every ready mark**, and the stream says which bet changed. A kicked player never
   comes back into that lobby. A player waits in one open lobby at a time.
 - **The organiser locks once all are ready**; then no one joins or leaves. The battle starts 5 s after the lock.
+- **Each allegiance is read again while the bets lock.** A player who pledged another flag since it sat leaves, with a
+  `left` event that gives the reason; every ready mark clears and the lobby opens again (the organiser leaving
+  cancels it). Once every bet is locked, a seat's country is fixed for the battle and the award.
 - **The ranking is strict; the first country takes all.** Winners keep their own bets. The losers' tiles go to the
   winners by bet size with largest remainders, or equally when the winners bet 0 in all, each winner taking the tiles
   nearest its own epicentre. The split is copied from the stakes settlement of commit `60a2446b1`.
@@ -37,8 +43,10 @@ minigame only plays a match. The page's side: the frontend's [Lobbies](../../fro
   of its lock, and a step cut by a crash is taken again from the rows.
 - **Each step is idempotent on the other side**: a lock's id is kept before planet is asked, a transfer's id is the
   lobby's, a match's id is the lobby's. Asked again after a crash, each answers as the first time.
-- **The phases**: open → locking → locked → playing → settling → finished; a short bet goes locking → reopening →
-  open; a cancel goes through cancelling while locks are freed, then cancelled.
+- **The phases**: open → locking → locked → playing → settling → finished; a stopped locking goes locking →
+  reopening → open; a cancel goes through cancelling while locks are freed, then cancelled.
+- **Seat locks the lobby left and the lobby joined in one statement, in the order of their ids**, so two players
+  crossing between two lobbies never wait on each other.
 
 ## What cancels a battle
 
@@ -48,8 +56,25 @@ minigame only plays a match. The page's side: the frontend's [Lobbies](../../fro
   board: a season reset freed the locks, or the world switched board.
 - **The organiser left** an open lobby, or **the operator** called `CancelLobby`.
 
-A short bet does not cancel: the module unlocks what it locked, marks the bet short, clears every ready mark and opens
-the lobby again.
+## When planet refuses a lock
+
+The module reads the player's tiles again and decides:
+
+- **It holds fewer tiles than its bet**: the bet is short. Its locks are given back, every ready mark clears and the
+  lobby opens again.
+- **A picked tile changed hands since the pick**: the refused lock is dropped and the tiles held now are picked, in the
+  same round, at the next tick.
+- **The same tiles are refused again**: the map takes no lock for now (an arena plays, or a reset runs). The lobby
+  opens again with that reason (`STOP_REASON_MAP_BUSY`), and no bet is marked short. A reset that took the tiles
+  leaves the player holding fewer, which is short.
+
+## The switch off drains
+
+**With `lobbies.enabled` off and a database set, the module still runs its reconciler, and serves no call.** Each
+tick it cancels every lobby not over (`CANCEL_REASON_SWITCHED_OFF`), then steps them as usual, so every lock is given
+back. A battle whose tiles are moving ends as it would. Without it, turning the switch off while a battle is locked
+would freeze its bets' tiles until the switch came back. The cost is the module's two connections to postgres, and
+its schema created on a database that never had a lobby.
 
 ## Talking to the others
 
@@ -69,6 +94,11 @@ the lobby again.
   row.
 - **`GetLobbyRules` is public**, as the list and the stream are: the page reads who may organise and the most bet
   before it shows a door, and a refusal (the switch off) shows none.
+- **A lobby's facts come in the order of its versions, and every version tells at least one.** Two calls on one lobby
+  may commit in one order and tell in the other, so the feed holds a version told early until the one before comes,
+  and drops one older than what it told. The page applies each lobby's facts in order and reads the lobby again when a
+  version is missing. A gap can still happen: after a restart, the first version the feed hears of a lobby starts its
+  order, and a lobby waiting on 16 later versions stops waiting.
 - **Every change needs a signed-in player** and passes a rate limit per account and per address (copied from the
   flags' upload limit; `lobbies.calls`, cpratelimit's defaults when empty).
 - **Admin**: `ListBattles` (by ended time, a window of 7 days at most), `CancelLobby`, `GetRules`, `SaveRules`.

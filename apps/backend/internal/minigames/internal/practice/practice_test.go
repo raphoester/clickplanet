@@ -2,6 +2,7 @@ package practice_test
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -24,11 +25,16 @@ var (
 )
 
 type game struct {
-	played chan minigame.Setup
+	played  chan minigame.Setup
+	endless bool
 }
 
-func (g game) Play(_ context.Context, setup minigame.Setup) (minigame.Ranking, error) {
+func (g game) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranking, error) {
 	g.played <- setup
+	if g.endless {
+		<-ctx.Done()
+		return nil, fmt.Errorf("the battle stopped: %w", ctx.Err())
+	}
 	ranking := make(minigame.Ranking, 0, len(setup.Teams))
 	for _, team := range setup.Teams {
 		ranking = append(ranking, minigame.Standing{Country: team.Country})
@@ -63,16 +69,21 @@ type fixture struct {
 	played   chan minigame.Setup
 	book     *book
 	clock    *cptime.FixedClock
+	failed   chan error
 }
 
 func newFixture(enabled bool) fixture {
+	return newFixtureOf(enabled, false)
+}
+
+func newFixtureOf(enabled, endless bool) fixture {
 	played := make(chan minigame.Setup, 4)
 	clock := cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC))
 	shelf := &book{}
 	config := practice.Config{Enabled: enabled, Province: ohio, StartDelay: 5 * time.Second}
 	return fixture{
-		practice: practice.New(config, game{played: played}, records.Planes, shelf, hub{}, clock),
-		played:   played, book: shelf, clock: clock,
+		practice: practice.New(config, game{played: played, endless: endless}, records.Planes, shelf, hub{}, clock),
+		played:   played, book: shelf, clock: clock, failed: make(chan error, 4),
 	}
 }
 
@@ -81,7 +92,7 @@ func (f fixture) run(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() {
-		f.practice.Runner(func(error) {}).Run(ctx)
+		f.practice.Runner(func(err error) { f.failed <- err }).Run(ctx)
 		close(done)
 	}()
 	t.Cleanup(func() {
@@ -162,4 +173,32 @@ func TestASeatNamesItsCountry(t *testing.T) {
 	f := newFixture(true)
 
 	assert.ErrorIs(t, f.practice.Join(ada, ""), practice.ErrNoCountry)
+}
+
+func TestAWithdrawnPilotLeavesItsSeat(t *testing.T) {
+	f := newFixture(true)
+	require.NoError(t, f.practice.Join(ada, "fr"))
+	require.NoError(t, f.practice.Join(bob, "de"))
+
+	f.practice.Withdraw(bob, cleo)
+
+	assert.False(t, f.practice.State(bob).Seated)
+	assert.True(t, f.practice.State(ada).Seated)
+	assert.Nil(t, f.practice.State(ada).StartsAt)
+}
+
+func TestAWithdrawnPilotsBattleEndsUnrecorded(t *testing.T) {
+	f := newFixtureOf(true, true)
+	require.NoError(t, f.practice.Join(ada, "fr"))
+	require.NoError(t, f.practice.Join(bob, "de"))
+	f.clock.Advance(5 * time.Second)
+	f.run(t)
+	<-f.played
+
+	f.practice.Withdraw(bob)
+
+	assert.Eventually(t, func() bool { return f.practice.Join(ada, "fr") == nil }, time.Second, 10*time.Millisecond,
+		"the battle stopped: ada may sit again")
+	assert.Empty(t, f.book.records())
+	assert.Empty(t, f.failed, "a withdrawal is no failure")
 }
