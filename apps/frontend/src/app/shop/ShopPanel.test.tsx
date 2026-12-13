@@ -90,6 +90,11 @@ describe("ShopPanel", () => {
 
         fireEvent.click(plus)
         expect(open).toHaveBeenCalledOnce()
+
+        act(() => useWallet.setState({busy: true}))
+        expect((wallet as HTMLButtonElement).disabled).toBe(false)
+        await userEvent.click(plus)
+        expect(open).toHaveBeenCalledTimes(2)
     })
 
     it("keeps the dialog and tabs in place while each category starts at the top", async () => {

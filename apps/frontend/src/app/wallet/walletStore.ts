@@ -108,6 +108,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
     let profileWait: ReturnType<typeof setTimeout> | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     let until = 0
+    let dismissals = 0
     // A dismissed check must not release a flag, freeze or collection reservation. A top-up has
     // its own identity and can never be interpreted as a spend, even if it quotes the same SKU.
     let purchase: PendingSpend | undefined
@@ -439,6 +440,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
             payment = {...quote, liveMode, sku, operationId, selection}
             begin({kind: "topUp", liveMode})
             remember()
+            const dismissalsAtConfirmation = dismissals
             set({...CLOSED, dialog: "result", selection, busy: true})
             try {
                 const order = await backend.create({...quote, liveMode, sku, operationId, source: visitSource(), startsNow: true}, signal)
@@ -447,7 +449,8 @@ export const useWallet = create<WalletStore>()((set, get) => {
                 if (order.operationId !== operationId || !samePack(quote, order) || order.sku !== (sku ?? "")) throw new Error("different order")
                 begin({kind: "topUp", id: order.id, liveMode})
                 const current = get()
-                if (order.state === "pending" && order.url && current.dialog === "result" &&
+                // Reopening the pending result does not restore permission to redirect.
+                if (order.state === "pending" && order.url && dismissalsAtConfirmation === dismissals && current.dialog === "result" &&
                     current.mode === "shekels" && current.catalog?.enabled && !current.catalog.topUpsPaused) {
                     const page = new URL(order.url)
                     if (page.protocol !== "https:" || page.host !== "checkout.stripe.com") throw new Error("invalid checkout page")
@@ -483,11 +486,16 @@ export const useWallet = create<WalletStore>()((set, get) => {
 
     return {
         ...EMPTY, mode: "direct", demo: false,
-        open: () => stage(),
+        open: () => {
+            const {busy, dialog, mode} = get()
+            if (!busy) stage()
+            else if (!dialog && mode === "shekels") set({dialog: "result"})
+        },
         select: stage,
         choose: (pack, exact = false) => {
-            const {busy, loading, selection, catalog, mode, dialog, linked, balance} = get()
-            if (busy || loading || !catalog || catalog.topUpsPaused || mode !== "shekels") return
+            const {busy, loading, readError, selection, catalog, mode, dialog, linked, balance} = get()
+            if (busy || loading || readError || (linked && balance === undefined)) return
+            if (!catalog || catalog.topUpsPaused || mode !== "shekels") return
             if (exact ? dialog !== "spend" || !selection || balance === undefined ||
                 !samePack(pack, shortfall(catalog, catalog.prices[selection.sku], balance))
                 : dialog !== "wallet" || !catalog.packs.some(p => samePack(pack, p))) return
@@ -513,6 +521,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
             }
         },
         close: () => {
+            dismissals++
             forgetVisit()
             set(CLOSED)
         },

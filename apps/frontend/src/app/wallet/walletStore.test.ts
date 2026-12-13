@@ -309,6 +309,50 @@ describe("top-up reconciliation", () => {
         expect(wallet()).toMatchObject({topUp: undefined, error: "unconfirmed"})
     })
 
+    it("reopens a dismissed checkout as a result without redirecting when its reply arrives", async () => {
+        const {backend, start, navigate} = setup()
+        await start()
+        let answer!: (result: TopUp) => void
+        vi.mocked(backend.create).mockImplementationOnce(() => new Promise(resolve => { answer = resolve }))
+        wallet().open()
+        await tick()
+        wallet().choose(pack)
+        confirm()
+        const [{operationId}] = vi.mocked(backend.create).mock.calls[0]
+        wallet().close()
+        wallet().open()
+        expect(wallet()).toMatchObject({dialog: "result", busy: true, topUp: undefined, canRetry: false})
+        wallet().choose(pack)
+        confirm()
+        wallet().retry()
+        expect(backend.topUp).not.toHaveBeenCalled()
+        expect(backend.create).toHaveBeenCalledOnce()
+        expect(backend.spend).not.toHaveBeenCalled()
+        answer({...pack, id: crypto.randomUUID(), operationId, sku: "", state: "pending", balance: 0,
+            liveMode: false, url: "https://checkout.stripe.com/x"})
+        await tick()
+        expect(wallet()).toMatchObject({dialog: "result", busy: false, topUp: {state: "pending"}})
+        expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it("reopens a dismissed receipt verification without starting another request", async () => {
+        const {backend, start, navigate} = setup()
+        const id = crypto.randomUUID()
+        let answer!: (result: TopUp) => void
+        vi.mocked(backend.topUp).mockImplementationOnce(() => new Promise(resolve => { answer = resolve }))
+        await start({id})
+        wallet().close()
+        wallet().open()
+        expect(wallet()).toMatchObject({dialog: "result", busy: true, topUp: undefined, canRetry: false})
+        expect(backend.topUp).toHaveBeenCalledOnce()
+        expect(backend.create).not.toHaveBeenCalled()
+        expect(backend.spend).not.toHaveBeenCalled()
+        answer({...pack, id, operationId: crypto.randomUUID(), sku: "", state: "paid", balance: 350, liveMode: false})
+        await tick()
+        expect(wallet()).toMatchObject({dialog: "result", busy: false, topUp: {state: "paid"}})
+        expect(navigate).not.toHaveBeenCalled()
+    })
+
     it("checks a live return through delayed settlement and a refund while funding is paused", async () => {
         const {backend, start, live, navigate} = setup()
         await live()
