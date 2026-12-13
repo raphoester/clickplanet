@@ -79,15 +79,10 @@
 
 .wallet-pack .shekel-pile {
     z-index: 1;
-    transition: transform 160ms ease-out;
 }
 
 .wallet-pack:is(:hover, :focus-visible):enabled .wallet-pack-price {
     filter: brightness(1.2);
-}
-
-.wallet-pack:is(:hover, :focus-visible):enabled .shekel-pile {
-    transform: translateY(-4px) rotate(-4deg);
 }
 
 .wallet-pack:active:enabled .wallet-pack-price {
@@ -308,11 +303,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .wallet-pack .shekel-pile,
-    .wallet-pack:is(:hover, :focus-visible):enabled .shekel-pile,
     .wallet-pack:active:enabled .wallet-pack-price,
     .wallet-pack-cut {
         transform: none;
-        transition: none;
     }
 }

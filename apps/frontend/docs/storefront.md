@@ -14,6 +14,10 @@ With the [fake backend](commands.md), open `/play?shekelsDemo=1`. The usual `/pl
 purchases. Use the same signed-in account across all tabs. The Shekel balance opens the five packs and
 recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels-in-the-test-store).
 
+Check the turquoise portrait at the smallest balance size (18 px) and on all five packs. The portrait
+stays still on hover and keyboard focus. The price button shows the response. The amount and currency
+remain in the accessible label, so players do not need to recognize the portrait.
+
 Start at zero, add the largest pack and check the balance before spending it on one year of flag time.
 Verify that the purchase uses all 1,875 Shekels and creates no renewal. Change accounts while a request
 is pending. The next player must see only their own activity. After a payment redirect, trust the order
