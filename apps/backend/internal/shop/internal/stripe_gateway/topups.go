@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -88,6 +89,41 @@ func topUpMetadata(o wallet.TopUp) map[string]string {
 	return m
 }
 
+// The stored profile fixes both the method set and its request order for retries.
+var topUpMethods = [...]string{
+	string(stripe.PaymentMethodTypeCard),
+	string(stripe.PaymentMethodTypeBLIK),
+	string(stripe.PaymentMethodTypeRevolutPay),
+	string(stripe.PaymentMethodTypeP24),
+	string(stripe.PaymentMethodTypeBancontact),
+	string(stripe.PaymentMethodTypeEPS),
+	string(stripe.PaymentMethodTypeMbWay),
+	string(stripe.PaymentMethodTypeSatispay),
+}
+
+func allowedTopUpMethods(local bool) []string {
+	if local {
+		return topUpMethods[:]
+	}
+	return topUpMethods[:1]
+}
+
+func matchesTopUpMethods(local bool, s *stripe.CheckoutSession) bool {
+	allowed := allowedTopUpMethods(local)
+	if len(s.AllowedPaymentMethodTypes) != len(allowed) {
+		return false
+	}
+	for _, method := range allowed {
+		if !slices.Contains(s.AllowedPaymentMethodTypes, method) {
+			return false
+		}
+	}
+	if local {
+		return s.AdaptivePricing != nil && s.AdaptivePricing.Enabled
+	}
+	return s.AdaptivePricing == nil || !s.AdaptivePricing.Enabled
+}
+
 // OpenTopUp uses the stored quote even on an idempotent retry. Each line is a
 // single pack because its cost per Shekel need not be a whole cent.
 func (g Gateway) OpenTopUp(ctx context.Context, o wallet.TopUp) (checkouts.Page, error) {
@@ -104,12 +140,16 @@ func (g Gateway) OpenTopUp(ctx context.Context, o wallet.TopUp) (checkouts.Page,
 		return u.String()
 	}
 	metadata := topUpMetadata(o)
+	var methods []*string
+	for _, method := range allowedTopUpMethods(o.LocalPayments) {
+		methods = append(methods, stripe.String(method))
+	}
 	params := &stripe.CheckoutSessionCreateParams{
 		// The account can default to Managed Payments for legacy purchases.
 		ManagedPayments:           &stripe.CheckoutSessionCreateManagedPaymentsParams{Enabled: stripe.Bool(false)},
 		Mode:                      stripe.String(string(stripe.CheckoutSessionModePayment)),
-		AllowedPaymentMethodTypes: []*string{stripe.String(string(stripe.PaymentMethodTypeCard))},
-		AdaptivePricing:           &stripe.CheckoutSessionCreateAdaptivePricingParams{Enabled: stripe.Bool(false)},
+		AllowedPaymentMethodTypes: methods,
+		AdaptivePricing:           &stripe.CheckoutSessionCreateAdaptivePricingParams{Enabled: stripe.Bool(o.LocalPayments)},
 		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{{
 			Quantity: stripe.Int64(1),
 			PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
@@ -199,8 +239,7 @@ func topUpEvidence(o wallet.TopUp, s *stripe.CheckoutSession) bool {
 
 func matchesTopUp(o wallet.TopUp, s *stripe.CheckoutSession) bool {
 	if !topUpEvidence(o, s) || s.Mode != stripe.CheckoutSessionModePayment || s.Subscription != nil || s.Invoice != nil ||
-		len(s.AllowedPaymentMethodTypes) != 1 || s.AllowedPaymentMethodTypes[0] != string(stripe.PaymentMethodTypeCard) ||
-		(s.ManagedPayments != nil && s.ManagedPayments.Enabled) || (s.AdaptivePricing != nil && s.AdaptivePricing.Enabled) ||
+		!matchesTopUpMethods(o.LocalPayments, s) || (s.ManagedPayments != nil && s.ManagedPayments.Enabled) ||
 		s.ClientReferenceID != o.Buyer.String() || !maps.Equal(s.Metadata, topUpMetadata(o)) ||
 		s.AmountTotal != int64(o.Quote.Cents) || s.Currency != stripe.CurrencyEUR || s.LineItems == nil ||
 		len(s.LineItems.Data) != 1 {
@@ -250,6 +289,9 @@ func (g Gateway) TopUpResult(ctx context.Context, o wallet.TopUp) (wallet.Result
 	} else {
 		params.AddExpand("payment_intent.latest_charge.refunds")
 	}
+	if o.LocalPayments {
+		params.AddExpand("payment_intent.latest_charge.balance_transaction")
+	}
 	s, err := g.client.V1CheckoutSessions.Retrieve(ctx, o.Session.String(), params)
 	if err != nil {
 		return wallet.Result{}, fmt.Errorf("retrieve Stripe top-up: %w", err)
@@ -271,22 +313,28 @@ func (g Gateway) TopUpResult(ctx context.Context, o wallet.TopUp) (wallet.Result
 		return wallet.Result{}, wallet.ErrMismatch
 	}
 	if s.PaymentStatus == stripe.CheckoutSessionPaymentStatusUnpaid {
-		return unpaidTopUp(s, intent)
+		return unpaidTopUp(o.LocalPayments, s, intent)
 	}
 	if s.Status != stripe.CheckoutSessionStatusComplete || s.PaymentStatus != stripe.CheckoutSessionPaymentStatusPaid ||
 		pi == nil || pi.Status != stripe.PaymentIntentStatusSucceeded || pi.AmountReceived != s.AmountTotal {
 		return wallet.Result{}, wallet.ErrMismatch
 	}
-	return g.paidTopUp(ctx, pi, intent, o.RefundedCents > 0)
+	return g.paidTopUp(ctx, o, s, intent)
 }
 
-func unpaidTopUp(s *stripe.CheckoutSession, intent payments.IntentID) (wallet.Result, error) {
+func unpaidTopUp(local bool, s *stripe.CheckoutSession, intent payments.IntentID) (wallet.Result, error) {
 	if pi := s.PaymentIntent; pi != nil {
 		ch := pi.LatestCharge
 		if pi.AmountReceived != 0 || (ch != nil && (ch.Paid || ch.Captured || ch.AmountCaptured != 0 || ch.Status == stripe.ChargeStatusSucceeded)) {
 			return wallet.Result{}, wallet.ErrMismatch
 		}
 		if pi.Status == stripe.PaymentIntentStatusProcessing {
+			return wallet.Result{State: wallet.Processing, Intent: intent}, nil
+		}
+		if local && (pi.Status == stripe.PaymentIntentStatusRequiresAction || pi.Status == stripe.PaymentIntentStatusRequiresConfirmation) {
+			if s.Status == stripe.CheckoutSessionStatusOpen && s.URL != "" {
+				return wallet.Result{State: wallet.Pending, URL: s.URL}, nil
+			}
 			return wallet.Result{State: wallet.Processing, Intent: intent}, nil
 		}
 		if !noPaymentInFlight(pi) || (ch != nil && ch.Status != stripe.ChargeStatusFailed) {
@@ -308,25 +356,44 @@ func unpaidTopUp(s *stripe.CheckoutSession, intent payments.IntentID) (wallet.Re
 	return wallet.Result{}, wallet.ErrMismatch
 }
 
-// Only automatically captured cards use the successful charge's creation time.
-// Delayed methods would need their own settlement evidence. The cumulative
-// refund covers a missed or out-of-order notice.
-func (g Gateway) paidTopUp(ctx context.Context, pi *stripe.PaymentIntent, intent payments.IntentID, previouslyRefunded bool) (wallet.Result, error) {
+func (g Gateway) paidTopUp(ctx context.Context, o wallet.TopUp, s *stripe.CheckoutSession, intent payments.IntentID) (wallet.Result, error) {
+	pi := s.PaymentIntent
 	ch := pi.LatestCharge
+	// A local payment can be marked paid before the charge is available to expand.
+	if o.LocalPayments && ch == nil {
+		return wallet.Result{State: wallet.Processing, Intent: intent}, nil
+	}
 	if ch == nil || ch.ID == "" || ch.PaymentIntent == nil || ch.PaymentIntent.ID != pi.ID ||
-		ch.PaymentMethodDetails == nil || ch.PaymentMethodDetails.Type != stripe.ChargePaymentMethodDetailsTypeCard ||
+		!authorizedTopUpMethod(o.LocalPayments, s, ch.PaymentMethodDetails) ||
 		ch.Status != stripe.ChargeStatusSucceeded || !ch.Paid || !ch.Captured || ch.Created <= 0 || ch.Created < pi.Created ||
 		ch.Currency != pi.Currency || ch.Amount != pi.Amount || ch.AmountCaptured != pi.Amount ||
 		ch.AmountRefunded < 0 || ch.AmountRefunded > ch.Amount || ch.Refunded != (ch.AmountRefunded == ch.Amount) {
 		return wallet.Result{}, wallet.ErrMismatch
 	}
+	paidAt := ch.Created
+	if ch.PaymentMethodDetails.Type != stripe.ChargePaymentMethodDetailsTypeCard {
+		// A redirect can start the charge before the buyer approves it. Date
+		// the receipt from Stripe's balance entry for the successful payment.
+		balance := ch.BalanceTransaction
+		if balance == nil {
+			return wallet.Result{State: wallet.Processing, Intent: intent}, nil
+		}
+		if balance.ID == "" || balance.Source == nil || balance.Source.ID != ch.ID ||
+			balance.ReportingCategory != stripe.BalanceTransactionReportingCategoryCharge ||
+			(balance.Type != stripe.BalanceTransactionTypePayment && balance.Type != stripe.BalanceTransactionTypeCharge) ||
+			(balance.Status != stripe.BalanceTransactionStatusPending && balance.Status != stripe.BalanceTransactionStatusAvailable) ||
+			balance.Created < ch.Created || balance.Amount <= 0 {
+			return wallet.Result{}, wallet.ErrMismatch
+		}
+		paidAt = balance.Created
+	}
 	r := wallet.Result{
 		State: wallet.Paid, Intent: intent, LiveMode: stripe.Bool(ch.Livemode),
-		PaidAt: time.Unix(ch.Created, 0).UTC(),
+		PaidAt: time.Unix(paidAt, 0).UTC(),
 	}
 	// A refund initially reported as successful can later fail and disappear
 	// from amount_refunded. Its ID is still present in the refund history.
-	if ch.AmountRefunded > 0 || previouslyRefunded || (ch.Refunds != nil && (ch.Refunds.HasMore || len(ch.Refunds.Data) > 0)) {
+	if ch.AmountRefunded > 0 || o.RefundedCents > 0 || (ch.Refunds != nil && (ch.Refunds.HasMore || len(ch.Refunds.Data) > 0)) {
 		refunds, err := g.confirmedRefunds(ctx, ch)
 		if err != nil {
 			return wallet.Result{}, err
@@ -374,7 +441,22 @@ func (g Gateway) paidTopUp(ctx context.Context, pi *stripe.PaymentIntent, intent
 	return r, nil
 }
 
+func authorizedTopUpMethod(local bool, s *stripe.CheckoutSession, details *stripe.ChargePaymentMethodDetails) bool {
+	if details == nil {
+		return false
+	}
+	method := string(details.Type)
+	return slices.Contains(s.AllowedPaymentMethodTypes, method) && (!local ||
+		(slices.Contains(s.PaymentMethodTypes, method) && slices.Contains(s.PaymentIntent.PaymentMethodTypes, method)))
+}
+
 var chargeID = regexp.MustCompile(`^ch_[A-Za-z0-9_]+$`)
+
+func topUpRefundMethod(ch *stripe.Charge, tagged bool) bool {
+	// Legacy card refunds can still identify a wallet order by intent. Route a
+	// refund of a local method here only when Stripe copied the top-up metadata.
+	return ch.PaymentMethodDetails == nil || slices.Contains(allowedTopUpMethods(tagged), string(ch.PaymentMethodDetails.Type))
+}
 
 // TopUpRefund rechecks the charge named by a signed notice. The first notice
 // can precede both the payment receipt and the completion of a pending refund.
@@ -389,6 +471,7 @@ func (g Gateway) TopUpRefund(ctx context.Context, id string, intent payments.Int
 	if err != nil {
 		return nil, fmt.Errorf("retrieve Stripe top-up charge: %w", err)
 	}
+	tagged, tagErr := topUpTag(ch.Metadata)
 	var evidence struct {
 		Refunded       *bool  `json:"refunded"`
 		AmountRefunded *int64 `json:"amount_refunded"`
@@ -396,6 +479,7 @@ func (g Gateway) TopUpRefund(ctx context.Context, id string, intent payments.Int
 	if ch.LastResponse == nil || !matchingObject(ch.LastResponse.RawJSON, *g.topUpLive) ||
 		json.Unmarshal(ch.LastResponse.RawJSON, &evidence) != nil || evidence.Refunded == nil || evidence.AmountRefunded == nil ||
 		ch.ID != id || ch.PaymentIntent == nil || ch.PaymentIntent.ID != intent.String() ||
+		tagErr != nil || !topUpRefundMethod(ch, tagged) ||
 		ch.Currency != stripe.CurrencyEUR || !ch.Paid || !ch.Captured || ch.Status != stripe.ChargeStatusSucceeded ||
 		ch.Amount <= 0 || ch.Amount > math.MaxUint32 || ch.AmountCaptured != ch.Amount ||
 		ch.AmountRefunded < 0 || ch.AmountRefunded > ch.Amount || ch.Refunded != (ch.AmountRefunded == ch.Amount) {

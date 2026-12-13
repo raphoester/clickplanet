@@ -71,14 +71,15 @@ type Store interface {
 }
 
 type Service struct {
-	live     bool
-	taxCode  string
-	clock    cptime.Clock
-	catalog  cosmetics.Catalog
-	store    Store
-	gateway  Gateway
-	delivery Fulfillment
-	opening  singleflight.Group
+	live          bool
+	taxCode       string
+	localPayments bool
+	clock         cptime.Clock
+	catalog       cosmetics.Catalog
+	store         Store
+	gateway       Gateway
+	delivery      Fulfillment
+	opening       singleflight.Group
 }
 
 func New(clock cptime.Clock, catalog cosmetics.Catalog, store Store, gateway Gateway, delivery Fulfillment) *Service {
@@ -96,6 +97,12 @@ func (s *Service) LiveMode() bool { return s.live }
 
 func (s *Service) WithTaxCode(code string) *Service {
 	s.taxCode = code
+	return s
+}
+
+// WithLocalPayments sets the checkout options for new top-ups before the service starts.
+func (s *Service) WithLocalPayments(enabled bool) *Service {
+	s.localPayments = enabled
 	return s
 }
 

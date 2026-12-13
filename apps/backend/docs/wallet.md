@@ -15,7 +15,7 @@ in-process guard.
 For live funding, the operator sells game credits through standard Checkout. Confirm the
 [seller, product classification and registrations](../../../docs/storefront.md#shekels)
 before accepting money. Prices include any applicable tax. Check a test payment with the chosen code,
-including an address that incurs tax. The checkout total must equal the agreed euro amount.
+including an address that incurs tax. The Checkout Session total must equal the agreed euro amount.
 
 - Use the matching key, webhook, HTTPS return URL and cosmetics mode. Keep the direct prices for
   earlier hosted pages and subscriptions.
@@ -28,13 +28,31 @@ including an address that incurs tax. The checkout total must equal the agreed e
   Disabling the wallet stops spending and restores configured direct sales. Earlier orders still
   protect their flag targets.
 
-After migration, any rollback image must include Shop migrations through `20261213070945_wallet_quantity`
+After migration, any rollback image must include Shop migrations through `20261213151812_wallet_local_payments`
 and Progression migration `20261212232408_paid_freeze_decisions`. The server checks each recorded version
 at startup, even when the wallet is off. The quantity limit applies to both funding and spending.
 Restoring the old limit fails if any order exceeds 1,875 Shekels. Retain the freeze decisions so a
 retried delivery cannot grant a second freeze. The Shop down migration refuses to discard wallet orders
 or reversal evidence. A direct-only server checks for wallet history once at startup and skips the
 additional workers when there is none.
+
+## Local payment methods
+
+`shop.wallet.localPayments` defaults to false. When enabled for a new top-up, Stripe Checkout can
+offer cards, BLIK, Revolut Pay, Przelewy24, Bancontact, EPS, MB WAY and Satispay. Stripe filters that
+list by the merchant's settings, buyer, currency and amount. Keep card support enabled. No bank
+selection, account numbers or payment codes pass through the game.
+
+[Adaptive Pricing](https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing)
+lets the payer choose a local total, including PLN for BLIK. Stripe handles conversion. Match
+the Session, line, PaymentIntent and charge in EUR. The local amount never changes the number
+of Shekels, the EUR ledger or the refund calculation.
+
+The order records this switch before the first Stripe request. Retries reuse the original method
+list and currency settings even after a timeout, restart or rollback. Treat each list and its order
+as immutable. A future change needs a distinct stored version. Turn the switch off to return **new**
+orders to cards. Keep the matching gateway and schema for earlier orders. The down migration refuses
+to erase a local payment choice.
 
 ## Prices and retries
 
@@ -74,8 +92,10 @@ Every posting holds the same transaction-scoped buyer lock as [permanent cosmeti
 Payment and reversal also take the intent lock first. An early reversal leaves a digest of the unknown
 intent so a later verification can post the credit and compensation in one commit.
 
-Only a matching session, price, buyer, PaymentIntent and successful captured card charge can credit an
-order. Confirmation, a buyer's status check and recovery can race. Only the first successful verification
+Only a matching session, price, buyer, PaymentIntent and successful captured charge from an allowed
+method can credit an order. A redirect can start the charge before the buyer approves it. For these
+payments, use the Stripe balance transaction to date the receipt. Keep checking while that evidence
+is missing. Confirmation, a buyer's status check and recovery can race. Only the first successful verification
 adds funds. A refund notice triggers a check of the actual refunds for that charge. Shop records each
 refund by a digest of its ID and checks that its amount and payment match. Only successful refunds count.
 

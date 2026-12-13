@@ -422,7 +422,13 @@ func TestTheExampleConfigKeepsTheShopOff(t *testing.T) {
 
 	assert.Equal(t, "shop", config.Shop.Database.Schema)
 	assert.Empty(t, config.Shop.Stripe.SecretKey)
+	assert.False(t, config.Shop.Wallet.LocalPayments)
 	require.NoError(t, config.Shop.Validate())
+
+	t.Setenv("shop.wallet.localPayments", "true")
+	require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile("example.yaml")))
+	assert.True(t, config.Shop.Wallet.LocalPayments)
+	assert.False(t, config.Shop.Wallet.Enabled)
 }
 
 func TestTheProductionShopUsesLiveShekelTopUps(t *testing.T) {

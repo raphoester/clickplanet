@@ -208,7 +208,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			topUps = stripeAPI
 		}
 		shekels = wallet.New(clock, decorationCatalog, walletStore, topUps, delivery).
-			InMode(walletLive).WithTaxCode(config.Wallet.TaxCode)
+			InMode(walletLive).WithTaxCode(config.Wallet.TaxCode).WithLocalPayments(config.Wallet.LocalPayments)
 		restore, err := cpredis.Subscribe(ctx, streams, "shop-restore-shekels", fulfillment.Rejected(shekels))
 		if err != nil {
 			_ = streams.Close()

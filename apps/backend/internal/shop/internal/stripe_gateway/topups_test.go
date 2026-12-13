@@ -107,6 +107,7 @@ func TestShekelsRequireTheBoundSessionOneMatchingLineAndCapturedTestCardCharge(t
 	assert.Equal(t, "/v1/checkout/sessions/cs_test", req.path)
 	assert.Contains(t, req.query.Encode(), "payment_intent.latest_charge.refunds")
 	assert.Contains(t, req.query.Encode(), "line_items")
+	assert.NotContains(t, req.query.Encode(), "balance_transaction")
 	for _, change := range [][2]string{
 		{"cs_test", "cs_other"},
 		{`"livemode":false`, `"livemode":true`},
