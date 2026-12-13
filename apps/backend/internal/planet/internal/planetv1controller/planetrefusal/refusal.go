@@ -21,3 +21,15 @@ func Refusal(err error) (*connect.Error, bool) {
 	}
 	return refused, true
 }
+
+func Staked(err error) (*connect.Error, bool) {
+	if !errors.Is(err, clicks.ErrStaked) {
+		return nil, false
+	}
+
+	refused := connect.NewError(connect.CodeFailedPrecondition, clicks.ErrStaked)
+	if detail, detailErr := connect.NewErrorDetail(&planetv1.StakedRefusal{}); detailErr == nil {
+		refused.AddDetail(detail)
+	}
+	return refused, true
+}

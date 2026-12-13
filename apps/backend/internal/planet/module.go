@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -130,6 +131,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler/fortresses_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_freeze_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_held_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_holdings_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_holdings_handler/holdings_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_landmass_handler"
@@ -151,6 +153,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler/play_days_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_handler/province_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_holders_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rallies_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rallies_handler/rallies_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler"
@@ -190,9 +193,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/pledge_allegiance_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/refuse_caller_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/release_allegiance_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/release_stakes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/reset_map_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/revert_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/save_rule_set_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/settle_stakes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/stake_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/switch_board_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/top_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/use_refill_handler"
@@ -222,6 +228,14 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/uuid_revert_ids"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rules/parts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/seeds"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/postgres_stake_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/release_stakes_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/release_stakes_usecase/log_release_stakes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/settle_stakes_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/settle_stakes_usecase/log_settle_stakes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/stake_tiles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/stake_tiles_usecase/log_stake_tiles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_closed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_held_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_opened_subscriber"
@@ -372,6 +386,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to play the rules postgres keeps: %w", err)
 			}
 			resetStore := postgres_reset_store.New(db)
+			stakeStore := postgres_stake_store.New(db)
+			stakeDesk := stakes.Desk{Config: config.Stakes, Lock: &sync.Mutex{}, Store: stakeStore, Clock: clock}
 			throttle := cprules.Reader(inForce, clicks.ThrottlePart)
 			freeze := cprules.Reader(inForce, clicks.FreezePart)
 			lock := cprules.Reader(inForce, allegiances.LockPart)
@@ -572,7 +588,15 @@ func NewModule(config Config) cpbootstrap.Module {
 				}),
 				PlayRuleSetHandler: play_rule_set_handler.New(playRules),
 				ResetMapHandler: reset_map_handler.New(
-					log_reset_map.New(reset_map_usecase.New(tilesStorage, resetStore), props.Logger)),
+					log_reset_map.New(reset_map_usecase.New(tilesStorage, resetStore, stakeStore, clock), props.Logger)),
+				StakeTilesHandler: stake_tiles_handler.New(log_stake_tiles.New(
+					stake_tiles_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage}, props.Logger), grounds),
+				ReleaseStakesHandler: release_stakes_handler.New(log_release_stakes.New(
+					release_stakes_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage}, props.Logger)),
+				SettleStakesHandler: settle_stakes_handler.New(log_settle_stakes.New(
+					settle_stakes_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage, Events: takings, Flags: flagCatalog},
+					props.Logger)),
+				GetProvinceHoldersHandler: get_province_holders_handler.New(tilesStorage, grounds),
 				OpenArenaHandler: open_arena_handler.New(
 					log_open_arena.New(open_arena_usecase.New(tilesStorage, setups, arenaStore, eraStore, inPlay, clock), props.Logger)),
 				CloseArenaHandler: close_arena_handler.New(
@@ -683,6 +707,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
 				KeepTilesHandler:        keep_tiles_handler.New(keep_tiles_usecase.New(moveStore, clock, moveTeller)),
+				GetHeldTilesHandler:     get_held_tiles_handler.New(config.Stakes, tilesStorage, grounds),
 			}
 
 			return props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

@@ -17,6 +17,7 @@ var byHand = map[string]bool{
 	kindKnockOut:      false,
 	kindCutOff:        false,
 	kindMove:          false,
+	kindSettle:        false,
 	kindBoardSwitched: false,
 }
 

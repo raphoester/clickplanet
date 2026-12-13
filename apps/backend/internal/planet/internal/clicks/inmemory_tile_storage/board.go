@@ -11,6 +11,7 @@ type board struct {
 	tiles    []tileState
 	codes    *codebook
 	holders  *holderbook
+	stakes   *stakebook
 	held     []uint32
 	shielded []uint32
 	dirty    dirtySet
@@ -21,6 +22,7 @@ func newBoard(last uint32) *board {
 		tiles:   make([]tileState, int(last)+1),
 		codes:   newCodebook(),
 		holders: newHolderbook(),
+		stakes:  newStakebook(),
 		dirty:   newDirtySet(int(last) + 1),
 	}
 }
@@ -61,7 +63,12 @@ func (b *board) tile(id uint32) clicks.TileSnapshot {
 	state := b.tiles[id]
 	return clicks.TileSnapshot{
 		ID: id, Owner: b.codes.nameOf(state.owner), Shields: int(state.shields), Holder: b.holders.accountOf(state.holder),
+		Stake: b.stakes.stakeOf(state.stake),
 	}
+}
+
+func (b *board) staked(tile uint32) bool {
+	return b.tiles[tile].stake != noStake
 }
 
 func (b *board) put(tile uint32, state tileState) (from uint16) {
@@ -150,6 +157,7 @@ func (b *board) drainDirty() []Tile {
 		state := b.tiles[tile]
 		tiles = append(tiles, Tile{
 			ID: tile, Owner: b.codes.nameOf(state.owner), Shields: int(state.shields), Holder: b.holders.accountOf(state.holder),
+			Stake: b.stakes.stakeOf(state.stake),
 		})
 	})
 	return tiles

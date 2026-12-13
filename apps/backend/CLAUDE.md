@@ -45,6 +45,7 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [A shield's way to the tile](docs/placements.md) — the placement row between the hand and the flush; the boot gives back.
 - [Charges](docs/charges.md) — the wallet and each charge's invariants: spread, enclose, bomb, shields, fortify, virus,
   mine, trap, rally.
+- [Tile stakes](docs/stakes.md) — a battle's bet freezes own tiles nearest an epicentre; release; settle by shares.
 - [Capitals](docs/capitals.md) — seats for sold flags, fixed shields, knock-out and cut-off: locks, events, gaps.
 - [The reach](docs/reach.md) — why bridges and not the waters; refused before the throttle.
 - [Allegiance](docs/allegiance.md) — one change an hour, the battle lock, a free change when a flag falls.

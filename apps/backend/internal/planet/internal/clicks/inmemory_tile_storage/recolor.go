@@ -188,7 +188,7 @@ func (s *Storage) selectedLocked(account cpsession.AccountID, flag string) []cli
 	var moved []clicks.Recolored
 	for tile := uint32(1); tile <= s.board.last(); tile++ {
 		state := s.board.tiles[tile]
-		if state.holder == id && state.owner != unownedCode && state.owner != to {
+		if state.holder == id && state.owner != unownedCode && state.owner != to && state.stake == noStake {
 			moved = append(moved, clicks.Recolored{Tile: tile, Previous: s.board.nameOf(state.owner), Shields: int(state.shields)})
 		}
 	}

@@ -122,6 +122,7 @@ func everyKind() []ledger.Event {
 		ledger.Switching{From: "earth-1", To: "earth-2", FromTiles: 260503, ToTiles: 1004682, At: at},
 		// A move shows nothing: no take, and each reader of the ledger counts takes.
 		ledger.Moving{Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{{Tile: 1, Previous: "fr"}}},
+		ledger.Settling{Stake: clicks.StakeID{15: 1}, Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{{Tile: 2, Previous: "fr"}}},
 	}
 }
 
@@ -175,7 +176,7 @@ func (s *testSuite) TestTheQueryAnswersWhatEventShowShowsForEveryKind() {
 		entry, err := event.Entry()
 		s.Require().NoError(err)
 		kinds = append(kinds, entry.Kind)
-		if entry.Kind == "move" {
+		if entry.Kind == "move" || entry.Kind == "settle" {
 			continue
 		}
 		by := "scope:" + entry.Scope

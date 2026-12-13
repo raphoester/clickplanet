@@ -29,6 +29,7 @@ and every client reads the blank map again by the path it already takes after a 
   client has no reset code of its own.
 - **A reset is no new era**: the map keeps its board. An arena empties memory the same way (`Blank`), but keeps the
   world's rows and plays its own empty map (see [Arena battles](arenas.md)).
+- **Every open [stake](stakes.md) is voided** in the same transaction: its marks go with the rows, and nothing moves.
 - **What stays**: accounts, allegiances, charges in hand, titles, stats, bans, chat, missions, rallies (no map state) and
   the ledger.
 

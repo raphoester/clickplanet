@@ -99,6 +99,10 @@ service ClickService {
 
   // Dismisses an acquisition prompt without changing the map, the move allowance or allegiance.
   rpc KeepTiles(KeepTilesRequest) returns (KeepTilesResponse);
+
+  rpc GetHeldTiles(GetHeldTilesRequest) returns (GetHeldTilesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message MoveOffer {
@@ -249,6 +253,8 @@ message RallyRefusal {}
 
 // The detail of a PermissionDenied that Click, DropBomb, PlaceShield, UseVirus, LayMine, LayTrap and CallRally answer a
 // banned caller.
+message StakedRefusal {}
+
 message BanRefusal {
   int64 banned_until_unix_ms = 1;
 }
@@ -425,7 +431,39 @@ message PlanetEvent {
 
     // Only on the streams of the account: the flag it plays for now, pledged on this page or another, or moved to.
     AllegianceChanged allegiance_changed = 24;
+
+    TilesStaked tiles_staked = 25;
+
+    StakesReleased stakes_released = 26;
+
+    StakesSettled stakes_settled = 27;
   }
+}
+
+message TilesStaked {
+  string stake_id = 1;
+  string account_id = 2;
+  repeated uint32 tile_ids = 3;
+  MapVersion version = 4;
+}
+
+message StakesReleased {
+  string stake_id = 1;
+  repeated uint32 tile_ids = 2;
+  MapVersion version = 3;
+}
+
+message StakesSettled {
+  string stake_id = 1;
+  string country_id = 2;
+  repeated uint32 kept_tile_ids = 3;
+  repeated StakeAward awards = 4;
+  MapVersion version = 5;
+}
+
+message StakeAward {
+  string account_id = 1;
+  repeated uint32 tile_ids = 2;
 }
 
 // Every play of the account is for this flag from now on, whatever flag a page asks: a page open on another follows it.
@@ -599,6 +637,15 @@ message ChargeGained {
   BonusKind kind = 1;
 
   uint32 amount = 2;
+}
+
+message GetHeldTilesRequest {
+  uint32 epicentre_tile_id = 1;
+}
+
+message GetHeldTilesResponse {
+  string board = 1;
+  repeated uint32 tile_ids = 2;
 }
 
 message GetTileHolderRequest {

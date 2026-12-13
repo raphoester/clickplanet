@@ -71,7 +71,8 @@ the map and ledger. As for a hard kill, other unflushed play can be lost.
 
 ## Effects
 
-The [holder](tile-holders.md) and shields stay with each tile, including capitals. A province made whole changes
+The [holder](tile-holders.md) and shields stay with each tile, including capitals. A [staked](stakes.md) tile does
+not move: it keeps its flag until its stake is released or settled. A province made whole changes
 its lock unless a flag that lost no tile holds it. Mines, traps and infections leave as on other owner changes.
 Replays, history, clips, holder cards and standings see the changed land. The relay emits `TilesMoved` without
 `TilesTaken`. It grants no XP, mission progress, take credits or bonuses. Reverts still use the recorded previous

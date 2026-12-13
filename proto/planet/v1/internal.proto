@@ -15,6 +15,19 @@ service InternalService {
   rpc GetMoveOffer(GetMoveOfferRequest) returns (GetMoveOfferResponse);
   rpc MoveTiles(MoveTilesRequest) returns (MoveTilesResponse);
 
+  rpc StakeTiles(StakeTilesRequest) returns (StakeTilesResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc ReleaseStakes(ReleaseStakesRequest) returns (ReleaseStakesResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc SettleStakes(SettleStakesRequest) returns (SettleStakesResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc GetProvinceHolders(GetProvinceHoldersRequest) returns (GetProvinceHoldersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
   // newer one, changes nothing. A name it keeps no set of plays default,
   // which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
@@ -462,4 +475,47 @@ message MoveTilesRequest {
 
 message MoveTilesResponse {
   uint32 tiles = 1;
+}
+
+message StakeTilesRequest {
+  string stake_id = 1;
+  string account_id = 2;
+  uint32 epicentre_tile_id = 3;
+  uint32 count = 4;
+}
+
+message StakeTilesResponse {
+  string board = 1;
+  repeated uint32 tile_ids = 2;
+}
+
+message ReleaseStakesRequest {
+  string stake_id = 1;
+}
+
+message ReleaseStakesResponse {}
+
+message SettleStakesRequest {
+  string stake_id = 1;
+  string winner_country_id = 2;
+  repeated StakeReceiver receivers = 3;
+}
+
+message StakeReceiver {
+  string account_id = 1;
+  uint32 share = 2;
+  uint32 epicentre_tile_id = 3;
+}
+
+message SettleStakesResponse {
+  uint32 moved = 1;
+}
+
+message GetProvinceHoldersRequest {
+  uint32 province_id = 1;
+}
+
+message GetProvinceHoldersResponse {
+  string board = 1;
+  repeated LandmassHolder holders = 2;
 }

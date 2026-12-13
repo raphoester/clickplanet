@@ -57,7 +57,7 @@ func (s *Store) Boards(ctx context.Context, played clicks.MapID) ([]clicks.Board
 }
 
 func (s *Store) Load(ctx context.Context, played clicks.MapID, visit func(tile inmemory_tile_storage.Tile)) error {
-	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT id, country, shields, holder FROM tiles WHERE map = $1`, string(played))
+	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT id, country, shields, holder, stake FROM tiles WHERE map = $1`, string(played))
 	if err != nil {
 		return fmt.Errorf("failed to read tiles: %w", err)
 	}
@@ -65,14 +65,17 @@ func (s *Store) Load(ctx context.Context, played clicks.MapID, visit func(tile i
 
 	for rows.Next() {
 		var (
-			tile   inmemory_tile_storage.Tile
-			holder uuid.NullUUID
+			tile          inmemory_tile_storage.Tile
+			holder, stake uuid.NullUUID
 		)
-		if err := rows.Scan(&tile.ID, &tile.Owner, &tile.Shields, &holder); err != nil {
+		if err := rows.Scan(&tile.ID, &tile.Owner, &tile.Shields, &holder, &stake); err != nil {
 			return fmt.Errorf("failed to scan a tile: %w", err)
 		}
 		if holder.Valid {
 			tile.Holder = cpsession.AccountID(holder.UUID)
+		}
+		if stake.Valid {
+			tile.Stake = clicks.StakeID(stake.UUID)
 		}
 		visit(tile)
 	}
@@ -117,9 +120,9 @@ func (s *Store) Save(
 	out []clicks.OutFlag,
 ) error {
 	var (
-		taken, freed     []int64
-		takenBy, holders []string
-		shields          []int64
+		taken, freed             []int64
+		takenBy, holders, stakes []string
+		shields                  []int64
 	)
 	for _, tile := range tiles {
 		if tile.Owner == "" {
@@ -130,11 +133,12 @@ func (s *Store) Save(
 		takenBy = append(takenBy, tile.Owner)
 		shields = append(shields, int64(tile.Shields))
 		holders = append(holders, holderOf(tile.Holder))
+		stakes = append(stakes, stakeOf(tile.Stake))
 	}
 
 	return s.db.InTx(ctx, func(ctx context.Context) error {
 		tx := s.db.On(ctx)
-		if err := upsertTiles(ctx, tx, played, taken, takenBy, shields, holders); err != nil {
+		if err := upsertTiles(ctx, tx, played, taken, takenBy, shields, holders, stakes); err != nil {
 			return err
 		}
 
@@ -203,18 +207,19 @@ func (s *Store) LoadOutFlags(ctx context.Context, played clicks.MapID, visit fun
 
 func upsertTiles(
 	ctx context.Context, tx cppg.Querier, played clicks.Stage, taken []int64, takenBy []string, shields []int64,
-	holders []string,
+	holders, stakes []string,
 ) error {
 	for start := 0; start < len(taken); start += chunkSize {
 		end := min(start+chunkSize, len(taken))
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO tiles (map, board, id, country, shields, holder)
-			SELECT $1, $2, id, country, shields, NULLIF(holder, '')::uuid
-			FROM unnest($3::integer[], $4::text[], $5::smallint[], $6::text[]) AS t(id, country, shields, holder)
+			INSERT INTO tiles (map, board, id, country, shields, holder, stake)
+			SELECT $1, $2, id, country, shields, NULLIF(holder, '')::uuid, NULLIF(stake, '')::uuid
+			FROM unnest($3::integer[], $4::text[], $5::smallint[], $6::text[], $7::text[])
+				AS t(id, country, shields, holder, stake)
 			ON CONFLICT (map, id) DO UPDATE SET board = EXCLUDED.board, country = EXCLUDED.country,
-				shields = EXCLUDED.shields, holder = EXCLUDED.holder
+				shields = EXCLUDED.shields, holder = EXCLUDED.holder, stake = EXCLUDED.stake
 		`, string(played.Map), played.Board, pq.Array(taken[start:end]), pq.Array(takenBy[start:end]),
-			pq.Array(shields[start:end]), pq.Array(holders[start:end])); err != nil {
+			pq.Array(shields[start:end]), pq.Array(holders[start:end]), pq.Array(stakes[start:end])); err != nil {
 			return fmt.Errorf("failed to upsert tiles: %w", err)
 		}
 	}
@@ -230,12 +235,14 @@ func (s *Store) Open(
 	taken := make([]int64, 0, len(tiles))
 	takenBy := make([]string, 0, len(tiles))
 	holders := make([]string, 0, len(tiles))
+	stakes := make([]string, 0, len(tiles))
 	shields := make([]int64, 0, len(tiles))
 	for _, tile := range tiles {
 		taken = append(taken, int64(tile.ID))
 		takenBy = append(takenBy, tile.Owner)
 		shields = append(shields, int64(tile.Shields))
 		holders = append(holders, holderOf(tile.Holder))
+		stakes = append(stakes, stakeOf(tile.Stake))
 	}
 
 	opened := false
@@ -244,7 +251,7 @@ func (s *Store) Open(
 		if err != nil || !kept {
 			return err
 		}
-		if err := upsertTiles(ctx, s.db.On(ctx), played, taken, takenBy, shields, holders); err != nil {
+		if err := upsertTiles(ctx, s.db.On(ctx), played, taken, takenBy, shields, holders, stakes); err != nil {
 			return err
 		}
 		if err := insertSeats(ctx, s.db.On(ctx), played, seats); err != nil {
@@ -266,6 +273,13 @@ func holderOf(account cpsession.AccountID) string {
 		return ""
 	}
 	return account.String()
+}
+
+func stakeOf(stake clicks.StakeID) string {
+	if stake == clicks.NoStake {
+		return ""
+	}
+	return stake.String()
 }
 
 func saveProvinces(ctx context.Context, tx cppg.Querier, played clicks.Stage, provinces []inmemory_tile_storage.Province) error {
@@ -370,19 +384,22 @@ func (s *Store) Carry(
 }
 
 func copyTiles(ctx context.Context, tx cppg.Querier, onto clicks.Stage, tiles []inmemory_tile_storage.Tile) error {
-	stmt, err := tx.PrepareContext(ctx, pq.CopyIn("tiles", "map", "board", "id", "country", "shields", "holder"))
+	stmt, err := tx.PrepareContext(ctx, pq.CopyIn("tiles", "map", "board", "id", "country", "shields", "holder", "stake"))
 	if err != nil {
 		return fmt.Errorf("failed to start copying the tiles: %w", err)
 	}
 	defer func() { _ = stmt.Close() }()
 
 	for _, tile := range tiles {
-		var holder any
+		var holder, stake any
 		if tile.Holder != cpsession.NoAccount {
 			holder = tile.Holder.String()
 		}
+		if tile.Stake != clicks.NoStake {
+			stake = tile.Stake.String()
+		}
 		if _, err := stmt.ExecContext(ctx, string(onto.Map), int64(onto.Board), int64(tile.ID), tile.Owner,
-			int64(tile.Shields), holder); err != nil {
+			int64(tile.Shields), holder, stake); err != nil {
 			return fmt.Errorf("failed to copy tile %d: %w", tile.ID, err)
 		}
 	}

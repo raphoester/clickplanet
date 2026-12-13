@@ -55,6 +55,11 @@ const lastChange = `
 			AND payload @> jsonb_build_object('moved', jsonb_build_array(jsonb_build_object('tile', $1::integer)))
 		ORDER BY position DESC LIMIT 1)
 		UNION ALL
+		(SELECT position, account, country, taken_at FROM ledger_events e
+		WHERE kind = 'settle' AND NOT forgotten AND map = $2 AND board = $3
+			AND payload @> jsonb_build_object('moved', jsonb_build_array(jsonb_build_object('tile', $1::integer)))
+		ORDER BY position DESC LIMIT 1)
+		UNION ALL
 		(SELECT position, account, '', taken_at FROM ledger_events e
 		WHERE kind = 'bomb' AND NOT forgotten AND map = $2 AND board = $3
 			AND payload @> jsonb_build_object('cleared', jsonb_build_array(jsonb_build_object('tile', $1::integer)))

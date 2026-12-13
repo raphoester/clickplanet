@@ -25,6 +25,7 @@ type memoryMap struct {
 	rows      map[uint32]string
 	shields   map[uint32]int
 	holders   map[uint32]cpsession.AccountID
+	stakes    map[uint32]clicks.StakeID
 	provinces map[string]map[clicks.ProvinceID]string
 	out       map[string]clicks.OutFlag
 	seats     []clicks.Capital
@@ -37,7 +38,7 @@ func newMemoryMap() *memoryMap {
 	return &memoryMap{
 		board: clicks.TestBoard,
 		rows:  map[uint32]string{}, shields: map[uint32]int{}, holders: map[uint32]cpsession.AccountID{},
-		provinces: map[string]map[clicks.ProvinceID]string{}, out: map[string]clicks.OutFlag{},
+		stakes: map[uint32]clicks.StakeID{}, provinces: map[string]map[clicks.ProvinceID]string{}, out: map[string]clicks.OutFlag{},
 		mines: map[uint32]clicks.MineSnapshot{}, traps: map[uint32]clicks.TrapSnapshot{},
 	}
 }
@@ -265,6 +266,13 @@ func (m *MemoryPersistence) Hold(tile uint32, account cpsession.AccountID) {
 	m.mapLocked(clicks.World).holders[tile] = account
 }
 
+func (m *MemoryPersistence) StoredStakes() map[uint32]clicks.StakeID {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return maps.Clone(m.mapLocked(clicks.World).stakes)
+}
+
 func (m *MemoryPersistence) Load(_ context.Context, played clicks.MapID, visit func(tile Tile)) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -274,7 +282,7 @@ func (m *MemoryPersistence) Load(_ context.Context, played clicks.MapID, visit f
 	}
 	kept := m.mapLocked(played)
 	for tile, owner := range kept.rows {
-		visit(Tile{ID: tile, Owner: owner, Shields: kept.shields[tile], Holder: kept.holders[tile]})
+		visit(Tile{ID: tile, Owner: owner, Shields: kept.shields[tile], Holder: kept.holders[tile], Stake: kept.stakes[tile]})
 	}
 	return nil
 }
@@ -350,7 +358,13 @@ func (m *MemoryPersistence) Save(
 			delete(kept.rows, tile.ID)
 			delete(kept.shields, tile.ID)
 			delete(kept.holders, tile.ID)
+			delete(kept.stakes, tile.ID)
 			continue
+		}
+		if tile.Stake == clicks.NoStake {
+			delete(kept.stakes, tile.ID)
+		} else {
+			kept.stakes[tile.ID] = tile.Stake
 		}
 		kept.rows[tile.ID] = tile.Owner
 		if tile.Holder == cpsession.NoAccount {
@@ -391,6 +405,9 @@ func (m *MemoryPersistence) Carry(
 		}
 		if tile.Holder != cpsession.NoAccount {
 			carried.holders[tile.ID] = tile.Holder
+		}
+		if tile.Stake != clicks.NoStake {
+			carried.stakes[tile.ID] = tile.Stake
 		}
 	}
 	for _, mine := range mines {

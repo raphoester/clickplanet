@@ -48,6 +48,12 @@ func (s Sink) Send(event listen_for_events_usecase.Event) error {
 		return s.stream.Send(planetmessage.CutOff(event.CutOff, event.Version))
 	case event.Tally != nil:
 		return s.stream.Send(planetmessage.HoldingsChanged(event.Tally, event.Version))
+	case event.Staking != nil:
+		return s.stream.Send(planetmessage.TilesStaked(event.Staking, event.Version))
+	case event.Unstaking != nil:
+		return s.stream.Send(planetmessage.StakesReleased(event.Unstaking, event.Version))
+	case event.Settlement != nil:
+		return s.stream.Send(planetmessage.StakesSettled(event.Settlement, event.Version))
 	case event.Infection != nil:
 		return s.stream.Send(planetmessage.VirusSpread(event.Infection, event.Version))
 	case event.Explosion != nil:

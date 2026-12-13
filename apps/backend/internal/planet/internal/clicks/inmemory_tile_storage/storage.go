@@ -148,9 +148,11 @@ func (s *Storage) writeLocked(tile clicks.Tile, clicked bool) (clicks.TileUpdate
 		return clicks.TileUpdate{}, false, err
 	}
 	shields := uint8(written.Shields) //nolint:gosec // a claim only takes shields away.
-	state := tileState{owner: owner, shields: shields, holder: s.board.holders.intern(written.Holder)}
+	state := tileState{
+		owner: owner, shields: shields, holder: s.board.holders.intern(written.Holder), stake: s.board.tiles[written.ID].stake,
+	}
 	before := s.board.tiles[written.ID]
-	if state == before {
+	if state == before || before.stake != noStake {
 		return clicks.TileUpdate{}, false, nil
 	}
 	s.putLocked(written.ID, state)
@@ -207,6 +209,9 @@ func (s *Storage) Clear(_ context.Context, blast clicks.Blast) (clicks.Blast, er
 
 	for _, hit := range hits {
 		tile := hit.Tile
+		if s.board.staked(tile) {
+			continue
+		}
 		s.mines.take(tile)
 		s.traps.take(tile)
 		if hit.Struck > 0 {
@@ -314,6 +319,9 @@ func (s *Storage) Shield(_ context.Context, tile uint32, country string, most in
 	}
 	if s.capitalLocked(tile) {
 		return 0, fmt.Errorf("tile %d: %w", tile, clicks.ErrCapital)
+	}
+	if s.board.staked(tile) {
+		return 0, fmt.Errorf("tile %d: %w", tile, clicks.ErrStaked)
 	}
 	if err := clicks.ShieldError(s.board.ownerOf(tile), country, s.board.shieldsOn(tile), min(most, math.MaxUint8)); err != nil {
 		return 0, fmt.Errorf("tile %d: %w", tile, err)

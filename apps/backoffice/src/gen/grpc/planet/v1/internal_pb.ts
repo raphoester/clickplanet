@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { Allegiance, BonusKind, ChargesHeld, GlobePoint, MoveStatus } from "./planet_pb.js";
+import { Allegiance, BonusKind, ChargesHeld, GlobePoint, LandmassHolder, MoveStatus } from "./planet_pb.js";
 import { MapHistory } from "./history_pb.js";
 import { LedgerTotals } from "./totals_pb.js";
 import { FlagTakes, TakesForgotten } from "./events_pb.js";
@@ -2438,6 +2438,387 @@ export class MoveTilesResponse extends Message<MoveTilesResponse> {
 
   static equals(a: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined, b: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined): boolean {
     return proto3.util.equals(MoveTilesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.StakeTilesRequest
+ */
+export class StakeTilesRequest extends Message<StakeTilesRequest> {
+  /**
+   * @generated from field: string stake_id = 1;
+   */
+  stakeId = "";
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint32 epicentre_tile_id = 3;
+   */
+  epicentreTileId = 0;
+
+  /**
+   * @generated from field: uint32 count = 4;
+   */
+  count = 0;
+
+  constructor(data?: PartialMessage<StakeTilesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.StakeTilesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "stake_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "epicentre_tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StakeTilesRequest {
+    return new StakeTilesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StakeTilesRequest {
+    return new StakeTilesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StakeTilesRequest {
+    return new StakeTilesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StakeTilesRequest | PlainMessage<StakeTilesRequest> | undefined, b: StakeTilesRequest | PlainMessage<StakeTilesRequest> | undefined): boolean {
+    return proto3.util.equals(StakeTilesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.StakeTilesResponse
+ */
+export class StakeTilesResponse extends Message<StakeTilesResponse> {
+  /**
+   * @generated from field: string board = 1;
+   */
+  board = "";
+
+  /**
+   * @generated from field: repeated uint32 tile_ids = 2;
+   */
+  tileIds: number[] = [];
+
+  constructor(data?: PartialMessage<StakeTilesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.StakeTilesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StakeTilesResponse {
+    return new StakeTilesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StakeTilesResponse {
+    return new StakeTilesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StakeTilesResponse {
+    return new StakeTilesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StakeTilesResponse | PlainMessage<StakeTilesResponse> | undefined, b: StakeTilesResponse | PlainMessage<StakeTilesResponse> | undefined): boolean {
+    return proto3.util.equals(StakeTilesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ReleaseStakesRequest
+ */
+export class ReleaseStakesRequest extends Message<ReleaseStakesRequest> {
+  /**
+   * @generated from field: string stake_id = 1;
+   */
+  stakeId = "";
+
+  constructor(data?: PartialMessage<ReleaseStakesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ReleaseStakesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "stake_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseStakesRequest {
+    return new ReleaseStakesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseStakesRequest {
+    return new ReleaseStakesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseStakesRequest {
+    return new ReleaseStakesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReleaseStakesRequest | PlainMessage<ReleaseStakesRequest> | undefined, b: ReleaseStakesRequest | PlainMessage<ReleaseStakesRequest> | undefined): boolean {
+    return proto3.util.equals(ReleaseStakesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ReleaseStakesResponse
+ */
+export class ReleaseStakesResponse extends Message<ReleaseStakesResponse> {
+  constructor(data?: PartialMessage<ReleaseStakesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ReleaseStakesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseStakesResponse {
+    return new ReleaseStakesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseStakesResponse {
+    return new ReleaseStakesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseStakesResponse {
+    return new ReleaseStakesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReleaseStakesResponse | PlainMessage<ReleaseStakesResponse> | undefined, b: ReleaseStakesResponse | PlainMessage<ReleaseStakesResponse> | undefined): boolean {
+    return proto3.util.equals(ReleaseStakesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.SettleStakesRequest
+ */
+export class SettleStakesRequest extends Message<SettleStakesRequest> {
+  /**
+   * @generated from field: string stake_id = 1;
+   */
+  stakeId = "";
+
+  /**
+   * @generated from field: string winner_country_id = 2;
+   */
+  winnerCountryId = "";
+
+  /**
+   * @generated from field: repeated planet.v1.StakeReceiver receivers = 3;
+   */
+  receivers: StakeReceiver[] = [];
+
+  constructor(data?: PartialMessage<SettleStakesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.SettleStakesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "stake_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "winner_country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "receivers", kind: "message", T: StakeReceiver, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SettleStakesRequest {
+    return new SettleStakesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SettleStakesRequest {
+    return new SettleStakesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SettleStakesRequest {
+    return new SettleStakesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SettleStakesRequest | PlainMessage<SettleStakesRequest> | undefined, b: SettleStakesRequest | PlainMessage<SettleStakesRequest> | undefined): boolean {
+    return proto3.util.equals(SettleStakesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.StakeReceiver
+ */
+export class StakeReceiver extends Message<StakeReceiver> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint32 share = 2;
+   */
+  share = 0;
+
+  /**
+   * @generated from field: uint32 epicentre_tile_id = 3;
+   */
+  epicentreTileId = 0;
+
+  constructor(data?: PartialMessage<StakeReceiver>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.StakeReceiver";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "share", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "epicentre_tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StakeReceiver {
+    return new StakeReceiver().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StakeReceiver {
+    return new StakeReceiver().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StakeReceiver {
+    return new StakeReceiver().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StakeReceiver | PlainMessage<StakeReceiver> | undefined, b: StakeReceiver | PlainMessage<StakeReceiver> | undefined): boolean {
+    return proto3.util.equals(StakeReceiver, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.SettleStakesResponse
+ */
+export class SettleStakesResponse extends Message<SettleStakesResponse> {
+  /**
+   * @generated from field: uint32 moved = 1;
+   */
+  moved = 0;
+
+  constructor(data?: PartialMessage<SettleStakesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.SettleStakesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "moved", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SettleStakesResponse {
+    return new SettleStakesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SettleStakesResponse {
+    return new SettleStakesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SettleStakesResponse {
+    return new SettleStakesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SettleStakesResponse | PlainMessage<SettleStakesResponse> | undefined, b: SettleStakesResponse | PlainMessage<SettleStakesResponse> | undefined): boolean {
+    return proto3.util.equals(SettleStakesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetProvinceHoldersRequest
+ */
+export class GetProvinceHoldersRequest extends Message<GetProvinceHoldersRequest> {
+  /**
+   * @generated from field: uint32 province_id = 1;
+   */
+  provinceId = 0;
+
+  constructor(data?: PartialMessage<GetProvinceHoldersRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetProvinceHoldersRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "province_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetProvinceHoldersRequest {
+    return new GetProvinceHoldersRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetProvinceHoldersRequest {
+    return new GetProvinceHoldersRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetProvinceHoldersRequest {
+    return new GetProvinceHoldersRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetProvinceHoldersRequest | PlainMessage<GetProvinceHoldersRequest> | undefined, b: GetProvinceHoldersRequest | PlainMessage<GetProvinceHoldersRequest> | undefined): boolean {
+    return proto3.util.equals(GetProvinceHoldersRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetProvinceHoldersResponse
+ */
+export class GetProvinceHoldersResponse extends Message<GetProvinceHoldersResponse> {
+  /**
+   * @generated from field: string board = 1;
+   */
+  board = "";
+
+  /**
+   * @generated from field: repeated planet.v1.LandmassHolder holders = 2;
+   */
+  holders: LandmassHolder[] = [];
+
+  constructor(data?: PartialMessage<GetProvinceHoldersResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetProvinceHoldersResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "holders", kind: "message", T: LandmassHolder, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetProvinceHoldersResponse {
+    return new GetProvinceHoldersResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetProvinceHoldersResponse {
+    return new GetProvinceHoldersResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetProvinceHoldersResponse {
+    return new GetProvinceHoldersResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetProvinceHoldersResponse | PlainMessage<GetProvinceHoldersResponse> | undefined, b: GetProvinceHoldersResponse | PlainMessage<GetProvinceHoldersResponse> | undefined): boolean {
+    return proto3.util.equals(GetProvinceHoldersResponse, a, b);
   }
 }
 

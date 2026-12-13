@@ -161,3 +161,19 @@ func (s *testSuite) provinces(asset string) map[clicks.ProvinceID]string {
 		func(province clicks.ProvinceID, fortifiedBy string) { held[province] = fortifiedBy }))
 	return held
 }
+
+func (s *testSuite) TestAStakeIsSavedWithItsTileAndClearedWithIt() {
+	ctx := context.Background()
+	pot := clicks.StakeID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e91"))
+	s.Require().NoError(s.store.Save(ctx, clicks.WorldStage, []inmemory_tile_storage.Tile{
+		{ID: 1, Owner: "fr", Stake: pot}, {ID: 2, Owner: "fr"},
+	}, nil, nil))
+
+	stakes := map[uint32]clicks.StakeID{}
+	s.Require().NoError(s.store.Load(ctx, clicks.World, func(tile inmemory_tile_storage.Tile) { stakes[tile.ID] = tile.Stake }))
+	s.Equal(map[uint32]clicks.StakeID{1: pot, 2: clicks.NoStake}, stakes)
+
+	s.Require().NoError(s.store.Save(ctx, clicks.WorldStage, []inmemory_tile_storage.Tile{{ID: 1, Owner: "de"}}, nil, nil))
+	s.Require().NoError(s.store.Load(ctx, clicks.World, func(tile inmemory_tile_storage.Tile) { stakes[tile.ID] = tile.Stake }))
+	s.Equal(clicks.NoStake, stakes[1])
+}

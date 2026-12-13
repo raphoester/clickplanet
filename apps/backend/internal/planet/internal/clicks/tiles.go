@@ -70,6 +70,9 @@ type Change struct {
 	CutOff        *CutOff
 	Infection     *Infection
 	Explosion     *Explosion
+	Staking       *Staking
+	Unstaking     *Unstaking
+	Settlement    *Settlement
 	// The rows the writes since the last tally changed, each whole: a flag at zero is listed.
 	Tally *Tally
 }
