@@ -1212,5 +1212,7 @@
   "wallet.net": "aa9a0b908862de58",
   "wallet.live": "8c7feada89d61e75",
   "wallet.payNow": "4e364b42625cefb6",
-  "wallet.paused": "4c3c389a2e0da911"
+  "wallet.paused": "4c3c389a2e0da911",
+  "wallet.unitPrice": "35a10b11575c4ee3",
+  "wallet.unitSaving": "61e877ccf5895be9"
 }

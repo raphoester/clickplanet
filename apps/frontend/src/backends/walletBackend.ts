@@ -60,9 +60,13 @@ export class ConnectWallet implements Wallet {
             const {enabled, liveMode, topUpsPaused, referenceUnitCents} = result
             if (!enabled) return {enabled, liveMode, topUpsPaused, referenceUnitCents, packs: [], prices: {}}
             const packs = result.packs.map(({quantity, cents}) => ({quantity, cents})).sort((a, b) => a.quantity - b.quantity)
-            const sizes = [50, 250, 500, 1000, 1875]
-            if (packs.length !== sizes.length || packs.some(({quantity, cents}, i) =>
-                quantity !== sizes[i] || cents <= (packs[i - 1]?.cents ?? 0))) throw new Error("invalid pack tiers")
+            // A missing tier changes the shortfall interpolation. Check new offers only.
+            // A receipt retains its original terms, even after a pack leaves the catalog.
+            const sizes = [50, 125, 350, 1000, 3000]
+            if (packs.length !== sizes.length || packs[0].cents !== referenceUnitCents * packs[0].quantity ||
+                packs.some(({quantity, cents}, i) => quantity !== sizes[i] || cents <= (packs[i - 1]?.cents ?? 0))) {
+                throw new Error("invalid pack tiers")
+            }
             const prices: Record<string, number> = Object.create(null)
             for (const {sku, cost} of result.offers) {
                 if (!WALLET_GOODS.some(good => good === sku)) continue

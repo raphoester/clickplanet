@@ -1212,5 +1212,7 @@
   "wallet.net": "Celkem netto",
   "wallet.live": "Dobíjení stojí skutečné peníze",
   "wallet.payNow": "Souhlasím, že zaplatím {price} jednorázově za {amount}. Ať se připíšou na můj účet, jakmile bude platba potvrzena.",
-  "wallet.paused": "Dobíjení je pozastaveno. Své Shekely můžeš dál utrácet a kontrolovat minulé objednávky."
+  "wallet.paused": "Dobíjení je pozastaveno. Své Shekely můžeš dál utrácet a kontrolovat minulé objednávky.",
+  "wallet.unitPrice": "{price} za Shekel",
+  "wallet.unitSaving": "Za Shekel o {percent} méně než v balení {count} Shekelů"
 }

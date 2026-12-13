@@ -1212,5 +1212,7 @@
   "wallet.net": "差し引き合計",
   "wallet.live": "チャージには本物のお金がかかる",
   "wallet.payNow": "{amount}分を{price}で1回払うことに同意する。支払いが確認されたら、すぐにアカウントに追加される。",
-  "wallet.paused": "チャージは一時停止中。今もシェケルを使えるし、過去の注文も確認できる。"
+  "wallet.paused": "チャージは一時停止中。今もシェケルを使えるし、過去の注文も確認できる。",
+  "wallet.unitPrice": "{price}/シェケル",
+  "wallet.unitSaving": "{count}シェケルのパックより、1シェケルあたり{percent}安い"
 }

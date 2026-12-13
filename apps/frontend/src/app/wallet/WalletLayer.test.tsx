@@ -52,10 +52,10 @@ describe("Shekels", () => {
         await open()
         expect(screen.getByText("Top-ups cost real money")).toBeTruthy()
         expect(screen.queryByText(/No real charge/)).toBeNull()
-        await user.click(button(/Add 1,875/))
+        await user.click(button(/Add 3,000/))
         expect(screen.queryByRole("checkbox", {name: /I agree to pay/})).toBeNull()
         await act(async () => account.completeSignIn("Ana", "state"))
-        const consent = screen.getByRole("checkbox", {name: /I agree to pay €60.00 once for 1,875 Shekels/})
+        const consent = screen.getByRole("checkbox", {name: /I agree to pay €60.00 once for 3,000 Shekels/})
         expect(button(/Pay.*€60.00/).disabled).toBe(true)
         for (const [name, path] of [["Terms of sale", "/sale#shekels"], ["Refunds", "/refunds#shekels"]]) {
             const link = screen.getByRole("link", {name})
@@ -68,10 +68,10 @@ describe("Shekels", () => {
         charge.mockImplementationOnce(async ({operationId, quantity, cents}) => ({
             operationId, id: crypto.randomUUID(), quantity, cents, sku: "", state: "paid", balance: quantity, liveMode: true,
         }))
-        vi.mocked(wallet.mine).mockResolvedValue({liveMode: true, balance: 1875, activity: []})
+        vi.mocked(wallet.mine).mockResolvedValue({liveMode: true, balance: 3000, activity: []})
         await user.click(button(/Pay.*€60.00/))
         expect(charge).toHaveBeenCalledOnce()
-        expect(charge.mock.calls[0][0]).toMatchObject({liveMode: true, startsNow: true, quantity: 1875, cents: 6000})
+        expect(charge.mock.calls[0][0]).toMatchObject({liveMode: true, startsNow: true, quantity: 3000, cents: 6000})
         expect(screen.getByText("Shekels added")).toBeTruthy()
         expect(screen.queryByText(/No real charge/)).toBeNull()
         expect(spend).not.toHaveBeenCalled()
@@ -83,12 +83,12 @@ describe("Shekels", () => {
         await user.click(button("Buy Sunwing for 75 Shekels"))
         await user.click(button("Top up 75 Shekels"))
         await user.click(agree())
-        expect(button(/Pay.*€2.94/).disabled).toBe(false)
+        expect(button(/Pay.*€2.67/).disabled).toBe(false)
         const previous = useWallet.getState()
         act(() => useWallet.setState({catalog: {...previous.catalog!, liveMode: true}}))
         expect(screen.queryByText(/No real charge/)).toBeNull()
-        expect(screen.getByRole("checkbox", {name: /I agree to pay €2.94 once for 75 Shekels/})).toHaveProperty("checked", false)
-        expect(button(/Pay.*€2.94/).disabled).toBe(true)
+        expect(screen.getByRole("checkbox", {name: /I agree to pay €2.67 once for 75 Shekels/})).toHaveProperty("checked", false)
+        expect(button(/Pay.*€2.67/).disabled).toBe(true)
         act(() => previous.confirm(previous))
         expect(charge).not.toHaveBeenCalled()
         expect(spend).not.toHaveBeenCalled()
@@ -148,14 +148,26 @@ describe("Shekels", () => {
         const {user, account, charge, spend} = await shop(false)
         await open()
         expect(screen.getAllByRole("button", {name: /^Add /}).map(b => b.getAttribute("aria-label"))).toEqual([
-            "Add 50 Shekels for €2.00", "Add 250 Shekels for €9.50", "Add 500 Shekels for €18.00",
-            "Add 1,000 Shekels for €34.00", "Add 1,875 Shekels for €60.00",
+            "Add 50 Shekels for €2.00", "Add 125 Shekels for €4.00", "Add 350 Shekels for €9.80",
+            "Add 1,000 Shekels for €24.00", "Add 3,000 Shekels for €60.00",
         ])
+        for (const [quantity, unit, saving] of [
+            ["50", "€0.04", ""], ["125", "€0.032", "20%"], ["350", "€0.028", "30%"],
+            ["1,000", "€0.024", "40%"], ["3,000", "€0.02", "50%"],
+        ]) {
+            const price = unit + " per Shekel"
+            const description = saving ? `${price} ${saving} less per Shekel than the pack of 50` : price
+            const pack = screen.getByRole("button", {name: new RegExp("^Add " + quantity + " "), description})
+            expect(within(pack).getByText(price)).toBeTruthy()
+            expect(pack.querySelector(".wallet-pack-rate bdi")?.textContent).toBe(saving ? "-" + saving : undefined)
+        }
         expect(screen.queryByText("Balance")).toBeNull()
-        await user.click(button(/Add 1,875/))
+        await user.click(button(/Add 3,000/))
         expect(button("Sign in with Google")).toBeTruthy()
         await act(async () => account.completeSignIn("Ana", "state"))
         expect(screen.getByText("Test shop · No real charge")).toBeTruthy()
+        expect(screen.getByText("€0.02 per Shekel")).toBeTruthy()
+        expect(screen.getByText("50% less per Shekel than the pack of 50")).toBeTruthy()
         expect(agree().checked).toBe(false)
         expect(button(/Pay.*€60.00/).disabled).toBe(true)
         expect(charge).not.toHaveBeenCalled()
@@ -236,7 +248,7 @@ describe("Shekels", () => {
         render(<SpendButton sku="nameplate.solar" label="Sunwing"/>)
         await user.click(button("Buy Sunwing for 75 Shekels"))
         await user.click(button("Top up 75 Shekels"))
-        expect(button(/Pay.*€2.94/).disabled).toBe(true)
+        expect(button(/Pay.*€2.67/).disabled).toBe(true)
         await user.click(agree())
         act(() => useWallet.setState({balance: 25}))
         expect(screen.getByRole("alert").textContent).toBe("The price changed")
@@ -252,9 +264,9 @@ describe("Shekels", () => {
         const {user, wallet, charge} = await shop()
         wallet.respondTopUp("processing")
         await open()
-        await user.click(button(/Add 250/))
+        await user.click(button(/Add 350/))
         await user.click(agree())
-        await user.click(button(/Pay.*€9.50/))
+        await user.click(button(/Pay.*€9.80/))
         expect(screen.getByText("Processing")).toBeTruthy()
         expect(screen.queryByText("Shekels added")).toBeNull()
         await user.click(button("OK"))
@@ -269,16 +281,16 @@ describe("Shekels", () => {
 
     it("resets consent when the balance changes and never quotes euros for flag time", async () => {
         const {user, wallet, spend} = await shop()
-        await wallet.create({quantity: 1875, cents: 6000, operationId: crypto.randomUUID(), startsNow: true, liveMode: false})
+        await wallet.create({quantity: 3000, cents: 6000, operationId: crypto.randomUUID(), startsNow: true, liveMode: false})
         render(<SpendButton sku="flag.year" label="1 year for Bavaria" target={{kind: "submission", id: "bavaria"}}/>)
-        await user.click(button("Buy 1 year for Bavaria for 1,875 Shekels"))
+        await user.click(button("Buy 1 year for Bavaria for 3,000 Shekels"))
         expect(screen.getByRole("dialog").textContent).not.toContain("€")
         expect(screen.getByText("Balance after").textContent).toContain("0")
         expect(screen.queryByRole("link")).toBeNull()
         await user.click(agree())
-        act(() => useWallet.setState({balance: 1900}))
+        act(() => useWallet.setState({balance: 3025}))
         expect(agree().checked).toBe(false)
-        expect(button(/Spend.*1,875/).disabled).toBe(true)
+        expect(button(/Spend.*3,000/).disabled).toBe(true)
         expect(spend).not.toHaveBeenCalled()
     })
 
@@ -302,7 +314,7 @@ describe("Shekels", () => {
     it.each([
         {state: "paid", revokedShekels: 50, refundedCents: 190, net: "€7.60", refund: "€1.90"},
         {state: "reversed", revokedShekels: 250, refundedCents: 950, net: "€0.00", refund: "€9.50"},
-    ] as const)("shows the net top-up and a separate refund for a $state receipt and history", async row => {
+    ] as const)("keeps the original net total and refund for a retired pack in a $state receipt and history", async row => {
         const {user} = await shop()
         const {state, revokedShekels, refundedCents, net, refund} = row
         const order = {liveMode: false, id: "receipt", operationId: "operation", sku: "flag.month", state, revokedShekels, refundedCents}
@@ -322,7 +334,7 @@ describe("Shekels", () => {
         check()
     })
 
-    it("shows a returned spend unsigned and leaves the amount blank when unknown", async () => {
+    it("shows the original amount of a returned spend unsigned and leaves the amount blank when unknown", async () => {
         const {user} = await shop()
         const refund = {state: "refunded", delta: 0, cents: 0, at: 1} as const
         act(() => useWallet.setState({
