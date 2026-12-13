@@ -419,6 +419,7 @@ func cadence(p *payer, rules Rules) (detect.Verdict, detect.Evidence) {
 
 	return verdict, detect.Evidence{
 		Rule: "cadence",
+		Zeal: true,
 		Fields: []detect.Field{
 			{Key: "spread", Value: spread},
 			{Key: "median", Value: median},

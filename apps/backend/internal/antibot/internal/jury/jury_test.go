@@ -187,15 +187,25 @@ func TestTwoReadingsOfZealAreOneSuspect(t *testing.T) {
 	assert.False(t, examination.Guilty)
 }
 
-func TestZealStillCrossesAnotherWatchdog(t *testing.T) {
-	h := newHarness(t, juryRules(), banRules(),
-		&stubWatchdog{name: "hours", verdict: detect.Suspect, zeal: true},
-		&stubWatchdog{name: "retakes", verdict: detect.Suspect, zeal: true},
-		&stubWatchdog{name: "cadence", verdict: detect.Suspect},
-	)
-
-	assert.True(t, h.click())
-	require.Len(t, h.reports, 1)
+func TestDefenceAndCadenceStillBanWithIndependentOrCertainEvidence(t *testing.T) {
+	for _, tc := range []struct {
+		name                     string
+		cadence, defence, stride detect.Verdict
+	}{
+		{"independent stride", detect.Suspect, detect.Suspect, detect.Suspect},
+		{"certain cadence", detect.Certain, detect.Clear, detect.Clear},
+		{"certain defence", detect.Clear, detect.Certain, detect.Clear},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, juryRules(), banRules(),
+				&stubWatchdog{name: "cadence", verdict: tc.cadence, zeal: true},
+				&stubWatchdog{name: "defence", verdict: tc.defence, zeal: true},
+				&stubWatchdog{name: "stride", verdict: tc.stride},
+			)
+			assert.True(t, h.click())
+			require.Len(t, h.reports, 1)
+		})
+	}
 }
 
 func TestASuspectReadingOfTurnsCountsForNothing(t *testing.T) {
