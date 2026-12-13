@@ -367,7 +367,21 @@ any 2xx as done.
 
 ## The shop
 
-What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Stripe must hold, in live mode:
+**Live Shekels.** Standard Checkout charges one EUR payment per top-up. Stripe Tax is included in the quoted
+price (`shop.wallet.taxCode: txcd_10000000`). Each top-up disables Managed Payments for that session.
+Wallet mode blocks new and resumed direct checkouts for flags and cosmetics. Keep the existing Managed
+Payments products, price IDs and amounts below for earlier receipts, open pages and subscriptions.
+
+**Deploy the game client first.** Check that recorded payment modes agree with the live key, then start
+one Shop writer. Verify the [wallet catalog](../../apps/backend/docs/wallet.md#prices-and-retries) and check
+the logs for `wallet recovery failed`. Every rollback image must include Shop migrations through
+`20261213070945_wallet_quantity` and Progression's `20261212232408_paid_freeze_decisions`.
+
+**Pause new funding** with `shop.wallet.pauseTopUps: true`. Leave the wallet enabled for spending and keep
+the live key, webhook and [recovery worker](../../apps/backend/docs/wallet.md#recovery-limits) running.
+Existing pages can settle. Delivery, revocations, refunds and disputes still need processing.
+
+### Stripe settings for the wallet and earlier direct orders
 
 1. **Managed Payments on** (Settings → Managed Payments), after a business profile that describes the game.
 2. **One product per plan or cosmetic offer**, each with one price, **tax included** (Managed Payments uses the price's tax behavior):
@@ -384,8 +398,9 @@ What the shop does is in [The shop](../../apps/backend/docs/shop.md). What Strip
    In `backend.yaml`, `shop.stripe.plans` and `shop.cosmetics.offers` name the active price for each offer.
    Each amount must match its Stripe price. Keep past prices available for outstanding orders.
 3. **The terms on Stripe's page**: `https://clickplanet.lol/sale` and `https://clickplanet.lol/privacy`.
-4. **A restricted key**: Checkout Sessions, Subscriptions and Refunds written, Invoices and Invoice Payments read. A call refused for a
-   missing right names the resource in the log. It is `STRIPE_SECRET_KEY`.
+4. **A restricted key** (`STRIPE_SECRET_KEY`) needs write access to Checkout Sessions, Subscriptions and Refunds
+   and read access to Invoices, Invoice Payments, Prices, Products, Payment Intents, Charges and Disputes.
+   Verify that the key can retrieve a charge and list its refunds.
 5. **The webhook** to `https://api.clickplanet.lol/stripe/webhook`, **API version `2026-10-28.endive`** (stripe-go's:
    an event of another version is refused), with `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `invoice.paid`,
@@ -405,7 +420,7 @@ together for that upgrade. The [permanent catalog](../../apps/backend/docs/cosme
 separate database and test key. To pause new cosmetic sales set only `shop.cosmetics.enabled` to false.
 Keep the live server and mode in place to deliver open orders and process refunds.
 
-**A flag sale** is a Stripe coupon (percent off, duration once, redeemable until the sale's end, limited to the three
+**A direct flag sale** is a Stripe coupon (percent off, duration once, redeemable until the sale's end, limited to the three
 products, in test and live mode), then `shop.stripe.sale` in `backend.yaml` with the same percent. The server's clock
 starts and ends it, with no deploy.
 

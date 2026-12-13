@@ -20,7 +20,7 @@ coins. The rules are the backend's [Coins](../../backend/docs/coins.md).
 ## The shop page
 
 The [storefront](storefront.md) keeps the coin chip as the entrance to Bonuses. Your flag shows earned
-credits alongside the current purchase method. In the test store Shekels buy flag time, cosmetics or one
+credits alongside the current purchase method. Shekels buy flag time, cosmetics or a streak
 freeze. Players cannot buy Coins or turn a paid purchase into bonus charges.
 
 - Coin availability and the days-played requirement do not determine the wallet price.

@@ -7,26 +7,26 @@ credits and existing direct purchases retain their own rules.
 
 ## Operating the wallet
 
-Use the [Shop sandbox configuration](shop.md#shekels) with isolated test data, Redis and Stripe.
-`shop.wallet.enabled` defaults to false. Enabling it replaces direct checkout creation and resumption for
-cosmetics and flag time together. Earlier hosted pages can still settle. Keep the original credentials, webhook
-and prices needed to verify them. Keep one Shop writer because choices between flag credits, cash and Shekels
-share an in-process guard.
+[Production](../../../deploy/vps/README.md#the-shop) sets `shop.wallet.enabled` and `shop.wallet.liveMode`
+to true. Both default to false. Use the [Shop sandbox](shop.md#shekels) with isolated test data, Redis
+and Stripe. Keep one Shop writer because choices between flag credits, cash and Shekels share an
+in-process guard.
 
 For live funding, the operator sells game credits through standard Checkout. Confirm the
-[seller, product classification and registrations](../../../docs/storefront.md#shekels-in-the-test-store)
+[seller, product classification and registrations](../../../docs/storefront.md#shekels)
 before accepting money. Prices include any applicable tax. Check a test payment with the chosen code,
 including an address that incurs tax. The checkout total must equal the agreed euro amount.
 
-- Use the matching key, webhook, HTTPS return URL and cosmetics mode. Set `shop.wallet.liveMode` only
-  for real orders. The two switches `enabled` and `liveMode` must both be true to create live orders.
+- Use the matching key, webhook, HTTPS return URL and cosmetics mode. Keep the direct prices for
+  earlier hosted pages and subscriptions.
 - Set `shop.wallet.taxCode` to the verified Stripe product tax code. Validation checks the format only.
   The order preserves its code and mode for recovery. A code in sandbox mode exercises the tax path.
-- Check the database before switching. Earlier wallet orders are test orders. Recorded modes for wallet,
-  flag and cosmetic purchases must agree. Old flag receipts without mode evidence stay unclassified.
-- Pause **new funding** with `shop.wallet.pauseTopUps` while keeping the wallet enabled. Already issued
-  hosted pages can still settle. Keep the key and webhook so paid orders and reversals can be processed.
-  Disabling the wallet also stops spending. Prefer the funding pause while players hold balances.
+- Before switching, check that recorded wallet, flag and cosmetic payment modes match the Stripe key.
+  Old flag receipts without mode evidence stay unclassified.
+- Pause **new funding** with `shop.wallet.pauseTopUps: true`. Players can spend their balances and
+  open pages can still settle. Keep the key, webhook and [recovery worker](#recovery-limits) running.
+  Disabling the wallet stops spending and restores configured direct sales. Earlier orders still
+  protect their flag targets.
 
 After migration, any rollback image must include Shop migrations through `20261213070945_wallet_quantity`
 and Progression migration `20261212232408_paid_freeze_decisions`. The server checks each recorded version

@@ -478,10 +478,13 @@ flags:
       accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
       secretAccessKey: env://MEDIA_BUCKET_SECRET
 
-# Regional flag time and permanent cosmetics use Stripe Managed Payments (deploy/vps/README.md, "The shop"). Both
-# secrets must be GitHub secrets: an env:// that names none refuses the boot. The prices are the live ones, and each
-# amount is its price's own.
+# Shekel top-ups use standard Checkout. Retain the Managed Payments prices for existing direct orders.
+# Both Stripe secrets must be GitHub secrets. See deploy/vps/README.md, "The shop".
 shop:
+  wallet:
+    enabled: true
+    liveMode: true
+    taxCode: txcd_10000000
   cosmetics:
     enabled: true
     liveMode: true

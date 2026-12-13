@@ -425,18 +425,32 @@ func TestTheExampleConfigKeepsTheShopOff(t *testing.T) {
 	require.NoError(t, config.Shop.Validate())
 }
 
-func TestTheProductionShopSellsTheThreePlans(t *testing.T) {
-	config := productionConfig(t)
+func TestTheProductionShopUsesLiveShekelTopUps(t *testing.T) {
+	config := productionConfig(t).Shop
+	require.NoError(t, config.Validate())
+	assert.True(t, config.Sells())
+	assert.True(t, config.Wallet.Enabled)
+	assert.True(t, config.Wallet.LiveMode)
+	assert.Equal(t, "txcd_10000000", config.Wallet.TaxCode)
+	assert.Equal(t, "https://clickplanet.lol/play", config.Stripe.ReturnURL)
 
-	assert.True(t, config.Shop.Sells())
-	assert.Equal(t, "https://clickplanet.lol/play", config.Shop.Stripe.ReturnURL)
-	assert.Equal(t, uint32(400), config.Shop.Stripe.Plans.Week.Amount)
-	assert.Equal(t, uint32(1000), config.Shop.Stripe.Plans.Month.Amount)
-	assert.Equal(t, uint32(6000), config.Shop.Stripe.Plans.Year.Amount)
-	require.NoError(t, config.Shop.Validate())
+	// Funding is open by default. An explicit pause must also pass the deployment checks.
+	file := loadYAML(t, "../../../../deploy/vps/backend.yaml")
+	assert.Equal(t, file.Bool("shop.wallet.pauseTopUps"), config.Wallet.PauseTopUps)
+	config.Wallet.PauseTopUps = true
+	require.NoError(t, config.Validate())
 }
 
-func TestTheProductionShopRunsBlackFriday(t *testing.T) {
+func TestTheProductionShopKeepsTheThreeDirectPlansForEarlierReceipts(t *testing.T) {
+	config := productionConfig(t).Shop
+	assert.Equal(t, uint32(400), config.Stripe.Plans.Week.Amount)
+	assert.Equal(t, uint32(1000), config.Stripe.Plans.Month.Amount)
+	assert.Equal(t, uint32(6000), config.Stripe.Plans.Year.Amount)
+	config.Wallet.Enabled = false
+	require.NoError(t, config.Validate())
+}
+
+func TestTheProductionShopKeepsTheBlackFridaySaleForDirectOrders(t *testing.T) {
 	config := productionConfig(t)
 
 	assert.Equal(t, shop.SaleConfig{
@@ -448,6 +462,7 @@ func TestTheProductionShopRunsBlackFriday(t *testing.T) {
 
 func TestASaleWithNoEndIsRefused(t *testing.T) {
 	config := productionConfig(t)
+	config.Shop.Wallet.Enabled = false // Only direct checkout uses the flag sale.
 	config.Shop.Stripe.Sale.Until = time.Time{}
 
 	assert.ErrorContains(t, config.Shop.Validate(), "shop.stripe: sale")
