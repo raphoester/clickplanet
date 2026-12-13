@@ -40,6 +40,10 @@ func (h PlaceShieldHandler) PlaceShield(
 		return nil, refused
 	}
 
+	if refused, ok := planetrefusal.Locked(err); ok {
+		return nil, refused
+	}
+
 	if refused, ok := allegiancemessage.Refusal(err); ok {
 		return nil, refused
 	}

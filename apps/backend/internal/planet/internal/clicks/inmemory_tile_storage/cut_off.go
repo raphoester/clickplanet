@@ -16,9 +16,14 @@ func (s *Storage) cutOffLocked(losses clicks.Losses) (clicks.CutOff, error) {
 		return clicks.CutOff{}, err //nolint:wrapcheck // the sentinel, unwrapped: every write that takes asks.
 	}
 
+	cleared := make([]uint32, 0, len(cut))
 	for _, tile := range cut {
+		if s.board.locked(tile) {
+			continue
+		}
 		s.moveLocked(tile, unownedCode)
+		cleared = append(cleared, tile)
 	}
 
-	return clicks.CutOff{Country: losses.Flag, By: losses.By, Tile: losses.Tiles[len(losses.Tiles)-1], Cleared: cut}, nil
+	return clicks.CutOff{Country: losses.Flag, By: losses.By, Tile: losses.Tiles[len(losses.Tiles)-1], Cleared: cleared}, nil
 }

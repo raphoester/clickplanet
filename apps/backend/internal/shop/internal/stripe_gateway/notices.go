@@ -306,7 +306,7 @@ func refund(notice *notices.Notice, raw json.RawMessage) error {
 	if charge.Currency == stripe.CurrencyEUR && charge.AmountRefunded > 0 &&
 		charge.AmountRefunded <= charge.Amount && charge.Amount <= math.MaxUint32 &&
 		charge.Refunded == (charge.AmountRefunded == charge.Amount) && chargeID.MatchString(charge.ID) && charge.PaymentIntent != nil &&
-		(charge.PaymentMethodDetails == nil || charge.PaymentMethodDetails.Type == stripe.ChargePaymentMethodDetailsTypeCard) &&
+		topUpRefundMethod(&charge, tagged) &&
 		charge.Paid && charge.Captured && charge.Status == stripe.ChargeStatusSucceeded &&
 		charge.AmountCaptured == charge.Amount && notice.At.Unix() > 0 &&
 		charge.Metadata[cosmeticKey] == "" && charge.Metadata["plan"] == "" {

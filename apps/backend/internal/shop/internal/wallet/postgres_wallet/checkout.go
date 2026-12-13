@@ -15,14 +15,14 @@ import (
 )
 
 const topUpColumns = `SELECT id,account_id,request_id,quantity,cents,sku,agreed_at,source,state,
- COALESCE(session_id,''),COALESCE(intent,''),paid_at,refunded_cents,livemode,tax_code FROM wallet_orders WHERE kind='topup' `
+ COALESCE(session_id,''),COALESCE(intent,''),paid_at,refunded_cents,livemode,tax_code,local_payments FROM wallet_orders WHERE kind='topup' `
 
 func (s Store) readOrder(row *sql.Row) (wallet.TopUp, error) {
 	var o wallet.TopUp
 	var buyer uuid.UUID
 	var paid sql.NullTime
 	err := row.Scan(&o.ID, &buyer, &o.RequestID, &o.Quote.Quantity, &o.Quote.Cents, &o.SKU, &o.AgreedAt, &o.Source,
-		&o.State, &o.Session, &o.Intent, &paid, &o.RefundedCents, &o.LiveMode, &o.TaxCode)
+		&o.State, &o.Session, &o.Intent, &paid, &o.RefundedCents, &o.LiveMode, &o.TaxCode, &o.LocalPayments)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, wallet.ErrUnknown
 	}
@@ -110,10 +110,10 @@ func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) 
 			AND sku=$4 AND state IN ('pending','processing')`, o.Buyer.String(), o.Quote.Quantity, o.Quote.Cents, o.SKU))
 		if errors.Is(err, wallet.ErrUnknown) {
 			_, err = db.ExecContext(ctx, `INSERT INTO wallet_orders
-			(id,account_id,request_id,kind,quantity,cents,sku,agreed_at,source,state,check_at,livemode,tax_code)
-			VALUES ($1,$2,$3,'topup',$4,$5,$6,$7,$8,'pending',$9,$10,$11)`,
+			(id,account_id,request_id,kind,quantity,cents,sku,agreed_at,source,state,check_at,livemode,tax_code,local_payments)
+			VALUES ($1,$2,$3,'topup',$4,$5,$6,$7,$8,'pending',$9,$10,$11,$12)`,
 				o.ID, o.Buyer.String(), o.RequestID, o.Quote.Quantity, o.Quote.Cents, o.SKU, o.AgreedAt, o.Source,
-				o.ExpiresAt(), o.LiveMode, o.TaxCode)
+				o.ExpiresAt(), o.LiveMode, o.TaxCode, o.LocalPayments)
 			kept = o
 		}
 		if err != nil {
@@ -131,7 +131,8 @@ func (s Store) Bind(ctx context.Context, o wallet.TopUp, at time.Time) error {
 	var id wallet.ID
 	err := s.db.On(ctx).QueryRowContext(ctx, `UPDATE wallet_orders SET session_id=$2,check_at=$3
 	WHERE kind='topup' AND id=$1 AND state='pending' AND (session_id IS NULL OR session_id=$2)
-	AND livemode=$4 AND tax_code=$5 RETURNING id`, o.ID, o.Session, at.Add(2*time.Minute), s.live, o.TaxCode).Scan(&id)
+	AND livemode=$4 AND tax_code=$5 AND local_payments=$6 RETURNING id`,
+		o.ID, o.Session, at.Add(2*time.Minute), s.live, o.TaxCode, o.LocalPayments).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return wallet.ErrMismatch
 	}

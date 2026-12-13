@@ -41,6 +41,10 @@ ledgerArchive:
     accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
     secretAccessKey: env://MEDIA_BUCKET_SECRET
 
+heldTilesLimiter:
+  perSecond: 1
+  burst: 2
+
 vpnBlocklist:
   enabled: true
   includeDatacenters: true
@@ -484,6 +488,7 @@ shop:
   wallet:
     enabled: true
     liveMode: true
+    localPayments: true
     taxCode: txcd_10000000
   cosmetics:
     enabled: true

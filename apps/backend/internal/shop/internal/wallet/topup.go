@@ -27,6 +27,7 @@ type TopUp struct {
 	ID            ID
 	LiveMode      bool
 	TaxCode       string
+	LocalPayments bool // Chosen at reservation. Earlier orders used card only.
 	Buyer         orders.AccountID
 	RequestID     string
 	Quote         Quote
@@ -133,7 +134,7 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	offer := s.offer(in.SKU)
 	order, err := s.store.Reserve(ctx, TopUp{
 		ID: ID(uuid.NewString()), Buyer: in.Buyer, RequestID: in.RequestID, Quote: in.Quote, SKU: in.SKU,
-		LiveMode: s.live, TaxCode: s.taxCode,
+		LiveMode: s.live, TaxCode: s.taxCode, LocalPayments: s.localPayments,
 		AgreedAt: s.clock.Now().UTC().Truncate(time.Second), Source: in.Source, State: Pending,
 	}, offer)
 	if err != nil {

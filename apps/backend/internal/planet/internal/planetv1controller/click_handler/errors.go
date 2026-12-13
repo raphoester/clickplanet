@@ -27,6 +27,10 @@ func toConnect(err error, out click_usecase.Out) error {
 		return refused
 	}
 
+	if refused, ok := planetrefusal.Locked(err); ok {
+		return refused
+	}
+
 	if refused, ok := allegiancemessage.Refusal(err); ok {
 		return refused
 	}

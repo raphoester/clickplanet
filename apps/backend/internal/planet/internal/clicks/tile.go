@@ -2,6 +2,7 @@ package clicks
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 
@@ -14,6 +15,7 @@ type Tile struct {
 	owner   string
 	shields int
 	holder  cpsession.AccountID
+	lock    LockID
 }
 
 type TileSnapshot struct {
@@ -21,14 +23,15 @@ type TileSnapshot struct {
 	Owner   string
 	Shields int
 	Holder  cpsession.AccountID
+	Lock    LockID
 }
 
 func (s TileSnapshot) Restore() Tile {
-	return Tile{id: s.ID, owner: s.Owner, shields: s.Shields, holder: s.Holder}
+	return Tile{id: s.ID, owner: s.Owner, shields: s.Shields, holder: s.Holder, lock: s.Lock}
 }
 
 func (t Tile) TakeSnapshot() TileSnapshot {
-	return TileSnapshot{ID: t.id, Owner: t.owner, Shields: t.shields, Holder: t.holder}
+	return TileSnapshot{ID: t.id, Owner: t.owner, Shields: t.shields, Holder: t.holder, Lock: t.lock}
 }
 
 // foreignTo is whether the tile is blank or wears a flag other than this one.
@@ -36,8 +39,19 @@ func (t Tile) foreignTo(flag string) bool {
 	return t.owner != flag
 }
 
+func (t Tile) Clicked(flag string, by cpsession.AccountID) (Tile, Impact, error) {
+	if t.lock != NoLock {
+		return t, Impact{}, fmt.Errorf("tile %d: %w", t.id, ErrLocked)
+	}
+	claimed, impact := t.Claimed(flag, by)
+	return claimed, impact, nil
+}
+
 func (t Tile) Claimed(flag string, by cpsession.AccountID) (Tile, Impact) {
 	impact := Impact{Tile: t.id, Owner: t.owner, Outcome: OutcomeOf(t.owner, flag, t.shields)}
+	if t.lock != NoLock {
+		impact.Outcome = Unchanged
+	}
 	switch impact.Outcome {
 	case Taken:
 		t = Tile{id: t.id, owner: flag, holder: by}

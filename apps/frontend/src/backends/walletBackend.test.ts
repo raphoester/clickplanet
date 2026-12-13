@@ -30,7 +30,10 @@ function linked() {
     return session
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+})
 
 describe("ConnectWallet", () => {
     it("exposes a public catalog, sends identity only on private POSTs and converts signed amounts at the edge", async () => {
@@ -57,6 +60,57 @@ describe("ConnectWallet", () => {
         expect(await backend.receipt(operationId)).toMatchObject({cost: 125, balance: 0})
         expect(calls.map(call => call.method)).toEqual(["GET", "POST", "POST", "POST", "POST", "POST"])
         expect(calls.map(call => new Headers(call.headers).get(SESSION_HEADER))).toEqual([null, ...Array(5).fill("linked")])
+    })
+
+    it("retries a transient wallet read once with the same buyer token", async () => {
+        vi.useFakeTimers()
+        const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
+            .mockResolvedValueOnce(Response.json({code: "internal", message: "internal error"}, {status: 500}))
+            .mockResolvedValueOnce(new Response(new GetMyWalletResponse({liveMode: true}).toBinary(), {
+                headers: {"content-type": "application/proto"},
+            }))
+        vi.stubGlobal("fetch", fetch)
+        const session = linked()
+        const backend = new ConnectWallet(gameClients({baseUrl: "https://api.test"}).wallet, session)
+        const result = backend.mine()
+        await vi.advanceTimersByTimeAsync(500)
+        await expect(result).resolves.toEqual({balance: 0, activity: [], liveMode: true})
+        expect(session.identity).toHaveBeenCalledOnce()
+        expect(fetch).toHaveBeenCalledTimes(2)
+        for (const [url, init] of fetch.mock.calls) {
+            expect(url).toBe("https://api.test/shop.v1.WalletService/GetMyWallet")
+            expect(init.method).toBe("POST")
+            expect(new Headers(init.headers).get(SESSION_HEADER)).toBe("linked")
+        }
+    })
+
+    it("cancels the scheduled wallet retry when the buyer changes", async () => {
+        vi.useFakeTimers()
+        const fetch = vi.fn(async () => Response.json({code: "unavailable"}, {status: 503}))
+        vi.stubGlobal("fetch", fetch)
+        const backend = new ConnectWallet(gameClients({baseUrl: "https://api.test"}).wallet, linked())
+        const session = new AbortController()
+        const reason = new DOMException("buyer changed", "AbortError")
+        const result = expect(backend.mine(session.signal)).rejects.toBe(reason)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(fetch).toHaveBeenCalledOnce()
+        session.abort(reason)
+        await vi.advanceTimersByTimeAsync(500)
+        await result
+        expect(fetch).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+        {code: Code.Unavailable, attempts: 2, error: ConnectError},
+        {code: Code.PermissionDenied, attempts: 1, error: WalletRefused},
+        {code: Code.Canceled, attempts: 1, error: ConnectError},
+    ])("caps wallet read attempts at $attempts for Connect code $code", async ({code, attempts, error}) => {
+        vi.useFakeTimers()
+        const getMyWallet = vi.fn().mockRejectedValue(new ConnectError("", code))
+        const result = expect(adapter({getMyWallet}, linked()).mine()).rejects.toBeInstanceOf(error)
+        await vi.runAllTimersAsync()
+        await result
+        expect(getMyWallet).toHaveBeenCalledTimes(attempts)
     })
 
     it("rejects incomplete tiers, excludes unknown goods, and distinguishes a missing service from a bad catalog", async () => {
@@ -133,6 +187,9 @@ describe("ConnectWallet", () => {
         expect(spendShekels.mock.calls[0][0]).toEqual({
             operationId, expectedShekels: 125, sku, startsNow: true, liveMode: false, target: {case: "submissionId", value: id},
         })
+        spendShekels.mockRejectedValueOnce(new ConnectError("", Code.Unavailable))
+        await expect(backend.spend(spend)).rejects.toMatchObject({code: Code.Unavailable})
+        expect(spendShekels).toHaveBeenCalledTimes(2)
     })
 
     it("reads original top-up terms with cumulative clawbacks and separates net activity from returns", async () => {

@@ -14,6 +14,15 @@ With the [fake backend](commands.md), open `/play?shekelsDemo=1`. The usual `/pl
 purchases. Use the same signed-in account across all tabs. The Shekel balance opens the five packs and
 recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels).
 
+The pack list comes from the public catalog. Show it as soon as the player opens the wallet, even
+when the private balance read is slow or fails. Wait for a verified balance before accepting a linked
+player's purchase. A transient balance failure gets one retry with the same account. This retry never
+creates a checkout or spends Shekels.
+
+Close the panel during checkout creation or receipt verification and press **+** again. The pending
+status must reopen without another request. Closing the original panel also cancels permission to
+redirect to Stripe when a delayed checkout reply arrives.
+
 Check the turquoise portrait at the smallest balance size (18 px) and on all five packs. The portrait
 stays still on hover and keyboard focus. The price button shows the response. The amount and currency
 remain in the accessible label, so players do not need to recognize the portrait.

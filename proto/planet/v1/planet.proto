@@ -99,6 +99,10 @@ service ClickService {
 
   // Dismisses an acquisition prompt without changing the map, the move allowance or allegiance.
   rpc KeepTiles(KeepTilesRequest) returns (KeepTilesResponse);
+
+  rpc GetHeldTiles(GetHeldTilesRequest) returns (GetHeldTilesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message MoveOffer {
@@ -252,6 +256,8 @@ message RallyRefusal {}
 message BanRefusal {
   int64 banned_until_unix_ms = 1;
 }
+
+message LockedRefusal {}
 
 message GetBudgetRequest {
   string country_id = 1;
@@ -425,7 +431,31 @@ message PlanetEvent {
 
     // Only on the streams of the account: the flag it plays for now, pledged on this page or another, or moved to.
     AllegianceChanged allegiance_changed = 24;
+
+    TilesLocked tiles_locked = 25;
+
+    TilesUnlocked tiles_unlocked = 26;
+
+    TilesTransferred tiles_transferred = 27;
   }
+}
+
+message TilesLocked {
+  string lock_id = 1;
+  repeated uint32 tile_ids = 2;
+  MapVersion version = 3;
+}
+
+message TilesUnlocked {
+  string lock_id = 1;
+  repeated uint32 tile_ids = 2;
+  MapVersion version = 3;
+}
+
+message TilesTransferred {
+  string transfer_id = 1;
+  repeated uint32 freed_tile_ids = 2;
+  MapVersion version = 3;
 }
 
 // Every play of the account is for this flag from now on, whatever flag a page asks: a page open on another follows it.
@@ -599,6 +629,15 @@ message ChargeGained {
   BonusKind kind = 1;
 
   uint32 amount = 2;
+}
+
+message GetHeldTilesRequest {
+  uint32 near_tile_id = 1;
+}
+
+message GetHeldTilesResponse {
+  string board = 1;
+  repeated uint32 tile_ids = 2;
 }
 
 message GetTileHolderRequest {

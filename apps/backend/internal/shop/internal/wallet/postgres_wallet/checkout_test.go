@@ -29,7 +29,7 @@ func TestOrderLimitRejectsOverflowAndProtectsLargerOrdersOnRollback(t *testing.T
 }
 
 // This checkout was already bound when the 250-Shekel pack left the catalog.
-func (f fixture) legacyCheckout(t *testing.T) wallet.TopUp {
+func (f fixture) legacyCheckout(t *testing.T) wallet.ID {
 	t.Helper()
 	ctx := t.Context()
 	id := wallet.ID(uuid.NewString())
@@ -41,19 +41,19 @@ func (f fixture) legacyCheckout(t *testing.T) wallet.TopUp {
 	INSERT INTO wallet_requests (account_id,request_id,order_id) SELECT account_id,request_id,id FROM old`,
 		id, f.buyer.String(), uuid.NewString())
 	require.NoError(t, err)
-	order, err := f.store.Order(ctx, id)
-	require.NoError(t, err)
-	return order
+	return id
 }
 
 func TestRetiredPackCanSettleAndReplayButCannotBeSoldAgain(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
 	require.NoError(t, f.db.MigrateTo(ctx, migrations.FS, beforeWalletQuantity))
-	o := f.legacyCheckout(t)
+	id := f.legacyCheckout(t)
 	require.NoError(t, f.db.Migrate(ctx, migrations.FS))
+	o, err := f.store.Order(ctx, id)
+	require.NoError(t, err)
 	in := wallet.Checkout{Buyer: o.Buyer, RequestID: o.RequestID, Quote: o.Quote, StartsNow: true}
-	_, err := f.Create(ctx, in)
+	_, err = f.Create(ctx, in)
 	require.ErrorIs(t, err, wallet.ErrInvalid)
 	f.gateway.result = f.paid()
 	require.NoError(t, f.Confirm(ctx, wallet.Notice{Order: o.ID, Session: o.Session}))
@@ -408,7 +408,7 @@ func TestFundingDuringProviderCallStopsAnObsoleteShortfallRedirect(t *testing.T)
 	f := setup(t)
 	ctx := t.Context()
 	pack := f.open(t, 350)
-	f.gateway.onOpen = func() {
+	f.gateway.onOpen = func(wallet.TopUp) {
 		require.NoError(t, f.store.Apply(ctx, pack, f.paid()))
 	}
 	in := f.checkout(t, 75)

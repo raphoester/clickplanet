@@ -1,4 +1,6 @@
 import {Code, ConnectError, type PromiseClient} from "@connectrpc/connect"
+import {outcomeOf} from "@clickplanet/net/connection.ts"
+import {pause} from "@clickplanet/net/pause.ts"
 import {retrying} from "@clickplanet/net/transport.ts"
 import type {WalletService} from "../gen/grpc/shop/v1/wallet_connect.ts"
 import {WalletState as State, type WalletSpend as SpendPb, type WalletTopUp as TopUpPb} from "../gen/grpc/shop/v1/wallet_pb.ts"
@@ -21,6 +23,8 @@ const STATES: Record<State, WalletState> = {
     [State.DELIVERED]: "delivered",
     [State.REFUNDED]: "refunded",
 }
+
+const WALLET_READ_RETRY_DELAY_MS = 500
 
 function amount(value: bigint): number {
     const n = Number(value)
@@ -82,7 +86,15 @@ export class ConnectWallet implements Wallet {
 
     public mine(signal?: AbortSignal): Promise<WalletBalance> {
         return this.buyer(signal, async options => {
-            const {balance, activity, liveMode} = await this.client.getMyWallet({}, options)
+            const read = () => this.client.getMyWallet({}, options)
+            const {balance, activity, liveMode} = await read().catch(async error => {
+                // A database deadline can surface as Internal. Retry the read once with the same buyer token.
+                if (!(error instanceof ConnectError) || (error.code !== Code.Internal && outcomeOf(error) !== "missed")) throw error
+                await pause(WALLET_READ_RETRY_DELAY_MS, signal)
+                signal?.throwIfAborted()
+                return read()
+            })
+            signal?.throwIfAborted()
             return {
                 liveMode, balance: amount(balance),
                 activity: activity.map(({id, operationId, sku, delta, cents, state, at, refundedCents, revokedShekels, returnedShekels}) => ({

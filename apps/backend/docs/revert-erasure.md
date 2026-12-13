@@ -28,6 +28,8 @@ entries in position order:
   season never changes.**
 - **A scope reaches the ledger's last 72 hours alone**: a take behind the head keeps no address. So revert a vandal by
   its account.
+- **A transfer is undone like a move**: a revert of a receiver gives its `transfer` tiles back to the flag they wore,
+  with no holder ([Tile locks](tile-locks.md)). A locked tile is never restored while its lock holds it.
 - **Run again, a revert gives back what the one before could not reach**, and nothing more once all is given back.
 
 ## A revert gives back the shields its caller struck

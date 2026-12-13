@@ -47,6 +47,9 @@ type Event struct {
 	Infection     *clicks.Infection
 	Explosion     *clicks.Explosion
 	Tally         *clicks.Tally
+	Locking       *clicks.Locking
+	Unlocking     *clicks.Unlocking
+	Transferred   *clicks.Transferred
 	Heartbeat     bool
 	RulesChanged  bool
 
@@ -179,6 +182,7 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 				Yours:         change.Enclosure != nil && clicks.CallerOf(change.Enclosure.By) == caller,
 				Fortification: change.Fortification, KnockOut: change.KnockOut, CutOff: change.CutOff,
 				Infection: change.Infection, Explosion: change.Explosion, Tally: change.Tally,
+				Locking: change.Locking, Unlocking: change.Unlocking, Transferred: change.Transferred,
 			}); err != nil {
 				return err
 			}

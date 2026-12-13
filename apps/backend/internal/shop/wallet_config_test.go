@@ -36,6 +36,7 @@ func walletConfig() Config {
 func TestWalletDefaultsToSandboxAndNeedsNoManagedPricesForFlagTime(t *testing.T) {
 	assert.False(t, Config{}.Wallet.Enabled)
 	assert.False(t, Config{}.Wallet.LiveMode)
+	assert.False(t, Config{}.Wallet.LocalPayments)
 	assert.Empty(t, Config{}.Wallet.TaxCode)
 	for _, key := range []string{"rk_test_example", "sk_test_example"} {
 		c := walletConfig()

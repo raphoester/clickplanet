@@ -6,11 +6,11 @@ import "context"
 
 // Seed puts flag on the tile with no claim's rule: it strikes no shield and fortifies nothing.
 func Seed(ctx context.Context, tiles ClaimableTiles, id uint32, flag string) error {
-	return seed(ctx, tiles, id, flag, Claimable.Set)
+	return seed(ctx, tiles, id, flag, setting)
 }
 
 func SeedClick(ctx context.Context, tiles ClaimableTiles, id uint32, flag string) error {
-	return seed(ctx, tiles, id, flag, Claimable.Click)
+	return seed(ctx, tiles, id, flag, clicking)
 }
 
 func Fortify(ctx context.Context, tiles ClaimableTiles, id uint32, flag string, most int) (Fortification, error) {
@@ -30,6 +30,6 @@ func seed(ctx context.Context, tiles ClaimableTiles, id uint32, flag string, wri
 		if err != nil || tile.owner == flag {
 			return err //nolint:wrapcheck // a test's seed.
 		}
-		return write(locked, ctx, Tile{id: id, owner: flag, holder: holderOf(ctx)})
+		return write.put(locked, ctx, Tile{id: id, owner: flag, holder: holderOf(ctx)})
 	})
 }
