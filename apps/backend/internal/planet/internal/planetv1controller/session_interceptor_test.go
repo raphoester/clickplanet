@@ -223,6 +223,7 @@ func TestTheMoveOfferKnowsItsSignedInCaller(t *testing.T) {
 
 	for _, procedure := range []string{
 		planetv1connect.ClickServiceKeepTilesProcedure,
+		planetv1connect.ClickServiceGetHeldTilesProcedure,
 	} {
 		var account string
 		var linked bool

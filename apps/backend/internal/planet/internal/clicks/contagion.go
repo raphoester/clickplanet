@@ -54,7 +54,7 @@ func (c Contagion) Start(ctx context.Context, virus Virus, most int, next time.T
 			return err
 		}
 
-		impact, err := claim(ctx, tiles, virus.tile, virus.flag, Claimable.Set, shields, c.takerOf(virus))
+		impact, err := claim(ctx, tiles, virus.tile, virus.flag, setting, shields, c.takerOf(virus))
 		if err != nil {
 			return err
 		}
@@ -128,7 +128,7 @@ func (c Contagion) infect(ctx context.Context, tiles Claimable, from uint32, vir
 	if err != nil || !ok {
 		return Impact{}, false, err
 	}
-	impact, err := claim(ctx, tiles, target, virus.flag, Claimable.Set, shields, c.takerOf(virus))
+	impact, err := claim(ctx, tiles, target, virus.flag, setting, shields, c.takerOf(virus))
 	if err != nil {
 		return Impact{}, false, err
 	}

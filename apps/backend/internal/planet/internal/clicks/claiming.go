@@ -3,6 +3,8 @@ package clicks
 import (
 	"context"
 	"errors"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
 type Impact struct {
@@ -50,11 +52,11 @@ type Claiming struct {
 }
 
 func (c Claiming) Click(ctx context.Context, tile uint32, flag string) (Impact, error) {
-	return c.claimOne(ctx, tile, flag, Claimable.Click)
+	return c.claimOne(ctx, tile, flag, clicking)
 }
 
 func (c Claiming) Claim(ctx context.Context, tile uint32, flag string) (Impact, error) {
-	return c.claimOne(ctx, tile, flag, Claimable.Set)
+	return c.claimOne(ctx, tile, flag, setting)
 }
 
 // Enclose claims the tiles inside as one write, which every stream hears as one change. A capital it takes knocks its flag
@@ -67,7 +69,7 @@ func (c Claiming) Enclose(ctx context.Context, enclosure Enclosure, inside []uin
 	impacts := make([]Impact, 0, len(inside))
 	err := c.tiles.Enclose(ctx, enclosure, func(tiles Claimable) error {
 		for _, tile := range inside {
-			impact, err := claim(ctx, tiles, tile, enclosure.Country, Claimable.Set, most, by)
+			impact, err := claim(ctx, tiles, tile, enclosure.Country, setting, most, by)
 			if err != nil {
 				return err
 			}
@@ -109,7 +111,20 @@ func (c Claiming) claimOne(ctx context.Context, tile uint32, flag string, write 
 	return impact, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
 }
 
-type writing func(tiles Claimable, ctx context.Context, tile Tile) error
+type writing struct {
+	decide func(tile Tile, flag string, by cpsession.AccountID) (Tile, Impact, error)
+	put    func(tiles Claimable, ctx context.Context, tile Tile) error
+}
+
+var (
+	clicking = writing{decide: Tile.Clicked, put: Claimable.Click}
+	setting  = writing{decide: Tile.claimedWithoutRefusal, put: Claimable.Set}
+)
+
+func (t Tile) claimedWithoutRefusal(flag string, by cpsession.AccountID) (Tile, Impact, error) {
+	claimed, impact := t.Claimed(flag, by)
+	return claimed, impact, nil
+}
 
 func claim(ctx context.Context, tiles Claimable, id uint32, flag string, write writing, most int, by taker) (Impact, error) {
 	tile, err := tiles.Tile(id)
@@ -117,11 +132,14 @@ func claim(ctx context.Context, tiles Claimable, id uint32, flag string, write w
 		return Impact{}, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
 	}
 
-	claimed, impact := tile.Claimed(flag, holderOf(ctx))
+	claimed, impact, err := write.decide(tile, flag, holderOf(ctx))
+	if err != nil {
+		return Impact{}, err
+	}
 	if impact.Outcome == Taken {
 		impact = by.tripped(tiles, impact)
 	}
-	if err := write(tiles, ctx, claimed); err != nil {
+	if err := write.put(tiles, ctx, claimed); err != nil {
 		return Impact{}, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
 	}
 	if impact.Outcome != Taken {

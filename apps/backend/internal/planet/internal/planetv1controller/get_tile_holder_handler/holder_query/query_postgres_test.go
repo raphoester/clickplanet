@@ -128,7 +128,17 @@ func everyKind() []ledger.Event {
 		ledger.Moving{Scope: "203.0.113.7", Account: ada, Country: "xb", At: minute(17), Moved: []clicks.Recolored{
 			{Tile: 16, Previous: "fr", Shields: 1},
 		}},
+		ledger.Transferring{
+			Transfer: clicks.TransferID{15: 1}, From: bob, Account: ada, Country: "it", At: minute(18),
+			Moved: []clicks.Recolored{{Tile: 14, Previous: "de"}},
+		},
 	}
+}
+
+func (s *testSuite) TestATileGivenByATransferIsHeldByItsReceiver() {
+	s.record(everyKind()...)
+
+	s.True(proto.Equal(&planetv1.TileHolder{AccountId: ada, CountryId: "it", TakenAtUnixMs: minute(18).UnixMilli()}, s.holder(14)))
 }
 
 func (s *testSuite) TestATileItsHolderMovedIsHeldByItUnderItsNewFlag() {

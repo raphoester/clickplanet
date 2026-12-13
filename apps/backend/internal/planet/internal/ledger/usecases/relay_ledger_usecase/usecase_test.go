@@ -448,3 +448,18 @@ func TestAMoveIsToldAsTilesMovedAndNoTake(t *testing.T) {
 		AccountId: ada, Country: "xb", Tiles: 2, MovedAt: timestamppb.New(at),
 	}, events.sent[0]), "%v", events.sent[0])
 }
+
+func TestATransferIsToldAsNothing(t *testing.T) {
+	storage := flushed(t,
+		ledger.Transferring{Transfer: clicks.TransferID{15: 1}, From: ada, Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{
+			{Tile: 4, Previous: "fr", Shields: 1}, {Tile: 5, Previous: "de"},
+		}},
+	)
+	events := &sender{}
+
+	n, err := relay_ledger_usecase.New(storage, &cursor{}, earth1(borders{}, positions{}), events).Execute(t.Context())
+	require.NoError(t, err)
+
+	assert.Equal(t, 1, n)
+	assert.Empty(t, events.sent, "no take, so no XP, no mission and no score")
+}

@@ -14,7 +14,8 @@ func (s *Storage) Restore(_ context.Context, restorations []clicks.Restoration) 
 	defer s.mu.Unlock()
 
 	for _, restoration := range restorations {
-		if restoration.Tile > s.board.last() || s.board.ownerOf(restoration.Tile) != restoration.From {
+		if restoration.Tile > s.board.last() || s.board.ownerOf(restoration.Tile) != restoration.From ||
+			s.board.locked(restoration.Tile) {
 			continue
 		}
 

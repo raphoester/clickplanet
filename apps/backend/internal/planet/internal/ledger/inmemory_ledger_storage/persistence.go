@@ -193,11 +193,11 @@ func storedOf(views []view) iter.Seq[Stored] {
 // AppendWith prepares the map first, while other plays can still append. Only
 // once it has locked the world do we take the ledger tail and assign a position.
 // The transaction must resolve a lost commit reply before returning.
-func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) (ledger.Event, error)) error {
+func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) ([]ledger.Event, error)) error {
 	var (
-		entry  ledger.Entry
-		head   ledger.Position
-		locked bool
+		entries []ledger.Entry
+		head    ledger.Position
+		locked  bool
 	)
 	defer func() {
 		if locked {
@@ -206,15 +206,19 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 		}
 	}()
 	err := tx.InTx(ctx, func(ctx context.Context) error {
-		event, err := keep(ctx)
+		events, err := keep(ctx)
 		if err != nil {
 			return err
 		}
-		entry, err = event.Entry()
-		if err != nil {
-			return fmt.Errorf("failed to encode event: %w", err)
+		entries = make([]ledger.Entry, 0, len(events))
+		for _, event := range events {
+			entry, err := event.Entry()
+			if err != nil {
+				return fmt.Errorf("failed to encode event: %w", err)
+			}
+			entry.Stage = on
+			entries = append(entries, entry)
 		}
-		entry.Stage = on
 		if !s.flushMu.TryLock() {
 			return clicks.ErrWorldBusy
 		}
@@ -232,13 +236,19 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 					return
 				}
 			}
-			yield(Stored{Position: s.next, Entry: entry})
+			for i, entry := range entries {
+				if !yield(Stored{Position: s.next + ledger.Position(i), Entry: entry}) {
+					return
+				}
+			}
 		}})
 	})
 	if err != nil {
 		return fmt.Errorf("failed to commit event and its effects: %w", err)
 	}
-	s.appendLocked(entry)
+	for _, entry := range entries {
+		s.appendLocked(entry)
+	}
 	s.dirtyMarks = cpcolls.NewSet[ledger.Caller]()
 	s.saved = s.next
 	s.savedHead = head

@@ -40,6 +40,10 @@ ledgerStorage:
 rateLimiter:
   sweepInterval: 1m
 
+heldTilesLimiter:
+  perSecond: 1
+  burst: 2
+
 vpnBlocklist:
   enabled: true
   includeDatacenters: false

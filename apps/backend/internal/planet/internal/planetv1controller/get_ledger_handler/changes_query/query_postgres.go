@@ -44,9 +44,9 @@ type PostgresQuery struct {
 
 // Each change of the world's map on the board it plays ($5, $6) as Event.Show shows it, in its order: an event names
 // its map and its board, so none made on an arena's map or on another board. A shield a bomb struck is left out: no
-// owner is kept for it. So is an event a revert forgot, and a move: no take, and each reader of the ledger counts takes.
-// From the head on, every change keeps its address, and the primary key finds the page. An event with no change is
-// still a row, its tile 0, so the page counts it.
+// owner is kept for it. So is an event a revert forgot, a move and a transfer: no take, and each reader of the ledger
+// counts takes. From the head on, every change keeps its address, and the primary key finds the page. An event with no
+// change is still a row, its tile 0, so the page counts it.
 const changes = `
 	SELECT e.position, e.taken_at, COALESCE(c.tile, 0), COALESCE(c.owner, ''), COALESCE(c.previous, ''),
 		COALESCE(c.clicked, false), COALESCE(c.shields, 0),

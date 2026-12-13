@@ -298,3 +298,29 @@ func Rally(rally rallies.Snapshot, left time.Duration) *planetv1.Rally {
 func RallyCalled(rally rallies.Snapshot, left time.Duration) *planetv1.PlanetEvent {
 	return &planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_RallyCalled{RallyCalled: Rally(rally, left)}}
 }
+
+func TilesLocked(locking *clicks.Locking, version clicks.MapVersion) *planetv1.PlanetEvent {
+	return &planetv1.PlanetEvent{
+		Event: &planetv1.PlanetEvent_TilesLocked{
+			TilesLocked: &planetv1.TilesLocked{LockId: locking.Lock.String(), TileIds: locking.Tiles, Version: Version(version)},
+		},
+	}
+}
+
+func TilesUnlocked(unlocking *clicks.Unlocking, version clicks.MapVersion) *planetv1.PlanetEvent {
+	return &planetv1.PlanetEvent{
+		Event: &planetv1.PlanetEvent_TilesUnlocked{
+			TilesUnlocked: &planetv1.TilesUnlocked{LockId: unlocking.Lock.String(), TileIds: unlocking.Tiles, Version: Version(version)},
+		},
+	}
+}
+
+func TilesTransferred(transferred *clicks.Transferred, version clicks.MapVersion) *planetv1.PlanetEvent {
+	return &planetv1.PlanetEvent{
+		Event: &planetv1.PlanetEvent_TilesTransferred{
+			TilesTransferred: &planetv1.TilesTransferred{
+				TransferId: transferred.Transfer.String(), FreedTileIds: transferred.Freed, Version: Version(version),
+			},
+		},
+	}
+}

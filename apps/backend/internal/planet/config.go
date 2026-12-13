@@ -9,6 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/inmemory_ledger_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipblock"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cps3"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
@@ -23,6 +24,8 @@ type Config struct {
 	Ledger        ledger.Config
 	LedgerStorage inmemory_ledger_storage.Config
 	LedgerArchive LedgerArchiveConfig
+
+	HeldTilesLimiter cpratelimit.Config
 
 	Auth cpsession.VerifierConfig
 
