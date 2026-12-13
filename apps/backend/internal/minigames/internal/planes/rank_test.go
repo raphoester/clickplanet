@@ -20,12 +20,6 @@ func TestLandRanksFirstThenKillsThenFewerDeaths(t *testing.T) {
 	assert.Equal(t, []int{1, 3, 2, 0}, planes.Rank(scores, 1))
 }
 
-func TestAForfeitRanksLastWhateverItHeld(t *testing.T) {
-	scores := []planes.Score{{Tiles: 900, Forfeited: true}, {Tiles: 1}}
-
-	assert.Equal(t, []int{1, 0}, planes.Rank(scores, 1))
-}
-
 func TestTheSeedBreaksAFullTieTheSameWayEachTime(t *testing.T) {
 	scores := []planes.Score{{Tiles: 5}, {Tiles: 5}, {Tiles: 5}}
 	seen := cpcolls.NewSet[[3]int]()

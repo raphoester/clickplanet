@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Derribos: {count}",
   "battleTest.back": "Volver al mapa",
   "battleTest.ended": "El servidor se reinició. El combate terminó.",
-  "battleTest.forfeit": "Un piloto abandonó el combate.",
   "battleTest.failed": "El combate no cargó.",
   "battleTest.bomb": "Soltar una bomba",
   "battleTest.loop": "Rizo",

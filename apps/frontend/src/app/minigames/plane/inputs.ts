@@ -3,6 +3,7 @@ import type {Link} from "./play.ts"
 
 const BATCH = 16
 const QUEUED_AT_MOST = 64
+const IN_FLIGHT_AT_MOST = 8
 const RTT_WEIGHT = 0.2
 const CALLS_APART_MS = 66
 
@@ -10,7 +11,7 @@ export class InputSender implements Link {
     calls = 0
     commands = 0
     private queue: PlaneCommand[] = []
-    private sending = false
+    private inFlight = 0
     private stopped = false
     private measured = 0
     private lastAt = -Infinity
@@ -37,7 +38,7 @@ export class InputSender implements Link {
     }
 
     private flush() {
-        if (this.sending || this.stopped || this.queue.length === 0 || this.waiting !== undefined) return
+        if (this.stopped || this.queue.length === 0 || this.waiting !== undefined || this.inFlight >= IN_FLIGHT_AT_MOST) return
         const at = performance.now()
         if (at - this.lastAt < CALLS_APART_MS) {
             this.waiting = setTimeout(() => {
@@ -48,7 +49,7 @@ export class InputSender implements Link {
         }
         const batch = this.queue.splice(0, BATCH)
         this.lastAt = at
-        this.sending = true
+        this.inFlight++
         this.calls++
         this.commands += batch.length
         this.backend.sendInputs(this.matchId, batch).then(() => {
@@ -57,7 +58,7 @@ export class InputSender implements Link {
         }, (e: unknown) => {
             if (!this.stopped) console.error("could not send the plane's inputs", e)
         }).finally(() => {
-            this.sending = false
+            this.inFlight--
             this.flush()
         })
     }

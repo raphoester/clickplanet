@@ -42,6 +42,7 @@ type MatchStarted struct {
 	Forts    []planes.Fort
 	Pads     []planes.Pad
 	Time     float64
+	Heard    uint32
 }
 
 type MatchTick struct {

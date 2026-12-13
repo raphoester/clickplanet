@@ -444,11 +444,6 @@
     text-align: end;
 }
 
-.plane-note {
-    font-size: var(--text-s);
-    color: var(--text-muted);
-}
-
 .plane-back {
     height: 64px;
     font-size: var(--display-l);

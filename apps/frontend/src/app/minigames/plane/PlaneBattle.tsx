@@ -87,6 +87,7 @@ export default function PlaneBattle({match, over, board, backend, onDone}: Plane
             stopTicks()
             started?.sender.stop()
             started?.game.dispose()
+            if (import.meta.env.DEV) delete (window as unknown as {__planeBattle?: Running}).__planeBattle
             running.current = undefined
         }
     }, [board, backend])
@@ -162,7 +163,6 @@ export default function PlaneBattle({match, over, board, backend, onDone}: Plane
                         <span className="plane-standing-kills">{t("battleTest.killsCount", {count: row.kills})}</span>
                     </li>)}
                 </ul>
-                {result.forfeit && <p className="plane-note">{t("battleTest.forfeit")}</p>}
                 <button className="button button-action display plane-back" type="button" onClick={onDone}>{t("battleTest.back")}</button>
             </div>
         </div>}

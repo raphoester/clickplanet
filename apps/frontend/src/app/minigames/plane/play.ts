@@ -9,6 +9,7 @@ const TELEPORT = 4
 const RIVAL_SMOOTH = 0.12
 const EXTRAPOLATE = 0.25
 const MAX_OWED = 8 * TICK
+const STEERS_AT_MOST = 8
 
 type Snapshot = {time: number, recv: number, planes: PlaneState[]}
 type Queued = {time: number, run: () => void}
@@ -90,6 +91,7 @@ export class NetPlay {
         private readonly paint: (tiles: number[], faction: number) => void,
     ) {
         this.seat = match.plane
+        this.seq = match.heard
         this.rivalSeat = match.pilots.findIndex((_, k) => k !== match.plane)
         this.matchId = match.matchId
         this.team = match.pilots[this.seat].team
@@ -139,6 +141,7 @@ export class NetPlay {
 
     resync(match: PlaneMatch) {
         const m = this.mirror
+        this.seq = Math.max(this.seq, match.heard)
         const layout = this.layoutOf(m.province, match)
         this.serverOwner.set(layout.owner)
         m.owner.set(this.serverOwner)
@@ -176,7 +179,7 @@ export class NetPlay {
         return base.bombs - dropped
     }
 
-    private serverNow(): number {
+    serverNow(): number {
         return performance.now() / 1000 + this.offset
     }
 
@@ -437,7 +440,7 @@ export class NetPlay {
 
     private send() {
         this.seq++
-        const c = {seq: this.seq, steers: this.pending.steers, loop: this.pending.loop, bombs: this.pending.bombs, view: this.mirror.time, dropped: 0}
+        const c = {seq: this.seq, steers: this.pending.steers.slice(-STEERS_AT_MOST), loop: this.pending.loop, bombs: this.pending.bombs, view: this.mirror.time, dropped: 0}
         this.pending = {steers: [], loop: false, bombs: 0}
         this.link.send({seq: c.seq, steers: c.steers, loop: c.loop, bombs: c.bombs, view: c.view})
         this.cmds.push(c)

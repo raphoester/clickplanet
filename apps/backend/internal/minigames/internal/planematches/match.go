@@ -57,16 +57,17 @@ func (mt *match) started(account minigame.AccountID) live.MatchStarted {
 	}
 	pilots := make([]live.Pilot, len(mt.seats))
 	plane := -1
+	var heard uint32
 	for k, s := range mt.seats {
 		pilots[k] = live.Pilot{Account: s.account, Team: s.team}
 		if s.account == account {
-			plane = k
+			plane, heard = k, s.last
 		}
 	}
 	return live.MatchStarted{
 		Match: mt.setup.Match, Province: mt.setup.Province, Grid: mt.ground.Grid, Cells: mt.ground.Cells,
 		Teams: teams, Pilots: pilots, Plane: plane, Rules: mt.battle.Rules(), Owners: mt.battle.Owners(),
-		Forts: mt.battle.Forts(), Pads: mt.battle.Pads(), Time: mt.battleTime(),
+		Forts: mt.battle.Forts(), Pads: mt.battle.Pads(), Time: mt.battleTime(), Heard: heard,
 	}
 }
 
@@ -119,15 +120,8 @@ func (mt *match) tick() {
 	mt.battle.Thaw()
 	mt.snapshot()
 
-	forfeited := mt.forfeited(now)
-	standing := 0
-	for _, gone := range forfeited {
-		if !gone {
-			standing++
-		}
-	}
-	if standing <= 1 || mt.battle.Time() >= mt.battle.Rules().RoundSeconds {
-		mt.finish(forfeited)
+	if mt.battle.Time() >= mt.battle.Rules().RoundSeconds {
+		mt.finish()
 	}
 }
 
@@ -175,30 +169,13 @@ func (mt *match) snapshot() {
 	}
 }
 
-func (mt *match) forfeited(now time.Time) []bool {
-	gone := make([]bool, len(mt.setup.Teams))
-	for team := range gone {
-		gone[team] = true
-	}
-	for _, s := range mt.seats {
-		if now.Sub(s.heardAt) < offlineSeconds*time.Second {
-			gone[s.team] = false
-		}
-	}
-	return gone
-}
-
-func (mt *match) finish(forfeited []bool) {
+func (mt *match) finish() {
 	scores := mt.battle.Scores()
-	for team, gone := range forfeited {
-		scores[team].Forfeited = gone
-	}
 	ranking := make(minigame.Ranking, 0, len(scores))
 	for _, team := range planes.Rank(scores, mt.setup.Seed) {
 		score := scores[team]
 		ranking = append(ranking, minigame.Standing{
 			Country: mt.setup.Teams[team].Country, Tiles: score.Tiles, Kills: score.Kills, Deaths: score.Deaths,
-			Forfeited: score.Forfeited,
 		})
 	}
 	mt.over = true

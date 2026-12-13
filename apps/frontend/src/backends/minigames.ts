@@ -40,6 +40,7 @@ export type PlaneMatch = {
     forts: {tile: number, capital: boolean, home: number}[]
     pads: {x: number, y: number}[]
     time: number
+    heard: number
 }
 
 export type PlaneState = {
@@ -81,7 +82,7 @@ export type PlaneEvent =
 
 export type PlaneTick = {time: number, ack: number, planes: PlaneState[], events: PlaneEvent[]}
 
-export type Standing = {country: string, tiles: number, kills: number, deaths: number, forfeited: boolean}
+export type Standing = {country: string, tiles: number, kills: number, deaths: number}
 
 export type MatchOver = {matchId: string, standings: Standing[]}
 

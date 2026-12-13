@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Lelövések: {count}",
   "battleTest.back": "Vissza a térképre",
   "battleTest.ended": "A szerver újraindult. A csata véget ért.",
-  "battleTest.forfeit": "Egy pilóta kilépett a csatából.",
   "battleTest.failed": "A csata nem töltődött be.",
   "battleTest.bomb": "Bomba ledobása",
   "battleTest.loop": "Bukfenc",

@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"sync/atomic"
 	"time"
@@ -20,7 +21,8 @@ func (s *testSuite) TestTwoPilotsFlyAPracticeBattleToAStrictRanking() {
 	t := s.T()
 	ada := s.game.namedPlayer(t, "pilot-ada", "PilotAda")
 	bob := s.game.namedPlayer(t, "pilot-bob", "PilotBob")
-	adaHears, bobHears := ada.battle(), bob.battle()
+	away, leave := context.WithCancel(t.Context())
+	adaHears, bobHears := ada.battleOn(away), bob.battle()
 
 	ada.joinPractice("fr")
 	bob.joinPractice("de")
@@ -32,24 +34,37 @@ func (s *testSuite) TestTwoPilotsFlyAPracticeBattleToAStrictRanking() {
 	assert.NotEmpty(t, adaMatch.GetGround().GetCells(), "the ground is earth-2's Ohio, from planet")
 	assert.NotEqual(t, adaMatch.GetPlane(), bobMatch.GetPlane())
 
-	ctx, stopBob := context.WithCancel(t.Context())
-	go bob.fly(ctx, bobMatch.GetMatchId())
-	go ada.fly(t.Context(), adaMatch.GetMatchId())
-	require.Eventually(t, func() bool { return bobHears.acked.Load() > 30 }, 10*time.Second, 50*time.Millisecond,
+	go bob.fly(t.Context(), bobMatch.GetMatchId(), 0)
+	go ada.fly(away, adaMatch.GetMatchId(), 0)
+	require.Eventually(t, func() bool { return adaHears.acked.Load() > 30 }, 10*time.Second, 50*time.Millisecond,
 		"the server applies the pilot's commands and acks them on its stream")
-	stopBob()
+	leave()
 
-	over := nextOf(t, adaHears.overs, 20*time.Second, "a country silent for ten seconds forfeits, which ends a duel")
+	time.Sleep(15 * time.Second)
+	adaBack := ada.battle()
+	again := nextOf(t, adaBack.matches, time.Second, "a pilot who comes back hears the match it still plays")
+	require.Equal(t, adaMatch.GetMatchId(), again.GetMatchId())
+	assert.GreaterOrEqual(t, again.GetHeard(), adaHears.acked.Load())
+	go ada.fly(t.Context(), adaMatch.GetMatchId(), again.GetHeard())
+	require.Eventually(t, func() bool { return adaBack.acked.Load() > again.GetHeard()+30 }, 10*time.Second, 50*time.Millisecond,
+		"the server flies the plane again on the commands of a pilot who came back")
+
+	over := nextOf(t, adaBack.overs, 2*time.Minute, "the round ends at 2:00, with no forfeit")
+	assert.GreaterOrEqual(t, adaBack.time(), 119.9)
 	require.Len(t, over.GetStandings(), 2)
-	assert.Equal(t, "fr", over.GetStandings()[0].GetCountryId())
-	assert.Equal(t, "de", over.GetStandings()[1].GetCountryId())
-	assert.True(t, over.GetStandings()[1].GetForfeited())
+	assert.ElementsMatch(t, []string{"fr", "de"},
+		[]string{over.GetStandings()[0].GetCountryId(), over.GetStandings()[1].GetCountryId()})
 }
 
 type battleHeard struct {
 	matches chan *minigamesv1.PlaneMatch
 	overs   chan *minigamesv1.MatchOver
 	acked   *atomic.Uint32
+	at      *atomic.Uint64
+}
+
+func (h battleHeard) time() float64 {
+	return math.Float64frombits(h.at.Load())
 }
 
 func (p *gamer) minigames() minigamesv1connect.MinigameServiceClient {
@@ -59,14 +74,21 @@ func (p *gamer) minigames() minigamesv1connect.MinigameServiceClient {
 func (p *gamer) battle() battleHeard {
 	p.t.Helper()
 
+	return p.battleOn(p.t.Context())
+}
+
+func (p *gamer) battleOn(ctx context.Context) battleHeard {
+	p.t.Helper()
+
 	req := connect.NewRequest(&minigamesv1.ListenForEventsRequest{})
 	p.send(req.Header())
-	stream, err := p.minigames().ListenForEvents(p.t.Context(), req)
+	stream, err := p.minigames().ListenForEvents(ctx, req)
 	require.NoError(p.t, err)
 	require.True(p.t, stream.Receive(), "the stream opens with a heartbeat: %v", stream.Err())
 
 	heard := battleHeard{
 		matches: make(chan *minigamesv1.PlaneMatch, 4), overs: make(chan *minigamesv1.MatchOver, 4), acked: &atomic.Uint32{},
+		at: &atomic.Uint64{},
 	}
 	go func() {
 		for stream.Receive() {
@@ -75,6 +97,7 @@ func (p *gamer) battle() battleHeard {
 				heard.matches <- event.PlaneMatch
 			case *minigamesv1.MinigameEvent_PlaneTick:
 				heard.acked.Store(max(heard.acked.Load(), event.PlaneTick.GetAck()))
+				heard.at.Store(math.Float64bits(event.PlaneTick.GetTime()))
 			case *minigamesv1.MinigameEvent_MatchOver:
 				heard.overs <- event.MatchOver
 			case *minigamesv1.MinigameEvent_Practice, *minigamesv1.MinigameEvent_Heartbeat:
@@ -93,10 +116,10 @@ func (p *gamer) joinPractice(country string) {
 	require.NoError(p.t, err)
 }
 
-func (p *gamer) fly(ctx context.Context, match string) {
+func (p *gamer) fly(ctx context.Context, match string, heard uint32) {
 	ticker := time.NewTicker(time.Second / 15)
 	defer ticker.Stop()
-	seq := uint32(0)
+	seq := heard
 	for {
 		select {
 		case <-ctx.Done():

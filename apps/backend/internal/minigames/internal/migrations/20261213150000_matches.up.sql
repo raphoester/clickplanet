@@ -17,7 +17,6 @@ CREATE TABLE standings (
     tiles      integer  NOT NULL,
     kills      integer  NOT NULL,
     deaths     integer  NOT NULL,
-    forfeited  boolean  NOT NULL,
     PRIMARY KEY (match_id, place),
     UNIQUE (match_id, country_id)
 );

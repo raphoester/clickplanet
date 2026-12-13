@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Zestrzelenia: {count}",
   "battleTest.back": "Wróć do mapy",
   "battleTest.ended": "Serwer uruchomił się ponownie. Walka się skończyła.",
-  "battleTest.forfeit": "Pilot opuścił walkę.",
   "battleTest.failed": "Walka się nie wczytała.",
   "battleTest.bomb": "Zrzuć bombę",
   "battleTest.loop": "Pętla",

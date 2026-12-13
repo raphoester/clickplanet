@@ -52,6 +52,7 @@ func started(e live.MatchStarted) *minigamesv1.PlaneMatch {
 		},
 		Owners: make([]uint32, len(e.Owners)),
 		Time:   e.Time,
+		Heard:  e.Heard,
 	}
 	for k, cell := range e.Cells {
 		out.Ground.Cells[k] = uint32(cell) //nolint:gosec // a cell index is never below 0.
@@ -156,7 +157,7 @@ func over(e live.MatchOver) *minigamesv1.MatchOver {
 	for _, standing := range e.Ranking {
 		out.Standings = append(out.Standings, &minigamesv1.Standing{
 			CountryId: string(standing.Country), Tiles: uint32(standing.Tiles), Kills: uint32(standing.Kills), //nolint:gosec // counts.
-			Deaths: uint32(standing.Deaths), Forfeited: standing.Forfeited, //nolint:gosec // counts.
+			Deaths: uint32(standing.Deaths), //nolint:gosec // counts.
 		})
 	}
 	return out

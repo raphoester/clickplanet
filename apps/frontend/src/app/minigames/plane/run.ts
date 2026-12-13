@@ -19,7 +19,6 @@ export type Result = {
     rows: {flag: string, share: number, kills: number, player: boolean, colour: string}[]
     kills: number
     deaths: number
-    forfeit: boolean
 }
 
 export type Hud = {
@@ -201,7 +200,7 @@ export class Game {
         this.overAt = this.clock
         this.steering = undefined
         this.fingers.clear()
-        this.setPhase("over", {won, rows, kills: mine?.kills ?? 0, deaths: mine?.deaths ?? 0, forfeit: over.standings.some((standing) => standing.forfeited)})
+        this.setPhase("over", {won, rows, kills: mine?.kills ?? 0, deaths: mine?.deaths ?? 0})
     }
 
     paintTiles(tiles: number[], faction: number) {
@@ -216,6 +215,7 @@ export class Game {
     dispose() {
         cancelAnimationFrame(this.raf)
         this.listening.abort()
+        this.stage.dispose()
         this.field.dispose()
     }
 
@@ -558,6 +558,8 @@ export class Game {
             this.pulses = this.pulses.filter((p) => battle.time < p.until)
         } else if (battle && this.phase === "intro") {
             this.net?.frame()
+            const now = this.net?.serverNow() ?? NaN
+            if (!Number.isNaN(now)) this.introAt = this.clock - now - INTRO_SECONDS
             const k = Math.min(1, (this.clock - this.introAt) / INTRO_SECONDS)
             if (k >= 1) {
                 if (this.net) this.net.playing = true

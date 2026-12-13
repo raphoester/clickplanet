@@ -680,7 +680,9 @@ type PlaneMatch struct {
 	Forts  []*PlaneFort `protobuf:"bytes,10,rep,name=forts,proto3" json:"forts,omitempty"`
 	Pads   []*PlanePad  `protobuf:"bytes,11,rep,name=pads,proto3" json:"pads,omitempty"`
 	// The battle's time now: below 0 before it starts.
-	Time          float64 `protobuf:"fixed64,12,opt,name=time,proto3" json:"time,omitempty"`
+	Time float64 `protobuf:"fixed64,12,opt,name=time,proto3" json:"time,omitempty"`
+	// The last command the server heard from the caller: a page numbers its next command after it.
+	Heard         uint32 `protobuf:"varint,13,opt,name=heard,proto3" json:"heard,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -795,6 +797,13 @@ func (x *PlaneMatch) GetPads() []*PlanePad {
 func (x *PlaneMatch) GetTime() float64 {
 	if x != nil {
 		return x.Time
+	}
+	return 0
+}
+
+func (x *PlaneMatch) GetHeard() uint32 {
+	if x != nil {
+		return x.Heard
 	}
 	return 0
 }
@@ -2305,13 +2314,11 @@ func (x *MatchOver) GetStandings() []*Standing {
 }
 
 type Standing struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	CountryId string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
-	Tiles     uint32                 `protobuf:"varint,2,opt,name=tiles,proto3" json:"tiles,omitempty"`
-	Kills     uint32                 `protobuf:"varint,3,opt,name=kills,proto3" json:"kills,omitempty"`
-	Deaths    uint32                 `protobuf:"varint,4,opt,name=deaths,proto3" json:"deaths,omitempty"`
-	// Gone over ten seconds: ranked last.
-	Forfeited     bool `protobuf:"varint,5,opt,name=forfeited,proto3" json:"forfeited,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CountryId     string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	Tiles         uint32                 `protobuf:"varint,2,opt,name=tiles,proto3" json:"tiles,omitempty"`
+	Kills         uint32                 `protobuf:"varint,3,opt,name=kills,proto3" json:"kills,omitempty"`
+	Deaths        uint32                 `protobuf:"varint,4,opt,name=deaths,proto3" json:"deaths,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2374,13 +2381,6 @@ func (x *Standing) GetDeaths() uint32 {
 	return 0
 }
 
-func (x *Standing) GetForfeited() bool {
-	if x != nil {
-		return x.Forfeited
-	}
-	return false
-}
-
 var File_minigames_v1_minigames_proto protoreflect.FileDescriptor
 
 const file_minigames_v1_minigames_proto_rawDesc = "" +
@@ -2424,7 +2424,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1d\n" +
 	"\n" +
-	"country_id\x18\x02 \x01(\tR\tcountryId\"\xbf\x03\n" +
+	"country_id\x18\x02 \x01(\tR\tcountryId\"\xd5\x03\n" +
 	"\n" +
 	"PlaneMatch\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x14\n" +
@@ -2440,7 +2440,8 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x05forts\x18\n" +
 	" \x03(\v2\x17.minigames.v1.PlaneFortR\x05forts\x12*\n" +
 	"\x04pads\x18\v \x03(\v2\x16.minigames.v1.PlanePadR\x04pads\x12\x12\n" +
-	"\x04time\x18\f \x01(\x01R\x04time\"\xd0\x01\n" +
+	"\x04time\x18\f \x01(\x01R\x04time\x12\x14\n" +
+	"\x05heard\x18\r \x01(\rR\x05heard\"\xd0\x01\n" +
 	"\vPlaneGround\x12\x19\n" +
 	"\bcentre_x\x18\x01 \x01(\x01R\acentreX\x12\x19\n" +
 	"\bcentre_y\x18\x02 \x01(\x01R\acentreY\x12\x19\n" +
@@ -2585,14 +2586,13 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x06target\x18\b \x01(\rR\x06target\"\\\n" +
 	"\tMatchOver\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x124\n" +
-	"\tstandings\x18\x02 \x03(\v2\x16.minigames.v1.StandingR\tstandings\"\x8b\x01\n" +
+	"\tstandings\x18\x02 \x03(\v2\x16.minigames.v1.StandingR\tstandings\"m\n" +
 	"\bStanding\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x14\n" +
 	"\x05tiles\x18\x02 \x01(\rR\x05tiles\x12\x14\n" +
 	"\x05kills\x18\x03 \x01(\rR\x05kills\x12\x16\n" +
-	"\x06deaths\x18\x04 \x01(\rR\x06deaths\x12\x1c\n" +
-	"\tforfeited\x18\x05 \x01(\bR\tforfeited2\xeb\x02\n" +
+	"\x06deaths\x18\x04 \x01(\rR\x06deaths2\xeb\x02\n" +
 	"\x0fMinigameService\x12U\n" +
 	"\fJoinPractice\x12!.minigames.v1.JoinPracticeRequest\x1a\".minigames.v1.JoinPracticeResponse\x12X\n" +
 	"\rLeavePractice\x12\".minigames.v1.LeavePracticeRequest\x1a#.minigames.v1.LeavePracticeResponse\x12O\n" +
