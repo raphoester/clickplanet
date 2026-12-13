@@ -32,7 +32,7 @@ func (s *testSuite) TestACarryMovesTheMapOntoTheNewBoardInTheEraStartsTransactio
 	at := time.Date(2026, 11, 22, 4, 0, 0, 0, time.UTC)
 	carried := append(owned("fr", 1, 2, 3, 4), owned("de", 900_000)...)
 	carried[0].Shields = 3
-	carried[1].Stake = clicks.StakeID{15: 9}
+	carried[1].Lock = clicks.LockID{15: 9}
 
 	switched, err := s.store.Carry(ctx, earth2, carried, []clicks.MineSnapshot{mineOn(3, "fr")},
 		[]clicks.TrapSnapshot{{Tile: 4, Flag: "fr", Account: mineOn(3, "fr").Account}},
@@ -41,13 +41,13 @@ func (s *testSuite) TestACarryMovesTheMapOntoTheNewBoardInTheEraStartsTransactio
 	s.Require().NoError(err)
 	s.True(switched)
 	s.Equal(map[uint32]string{1: "fr", 2: "fr", 3: "fr", 4: "fr", 900_000: "de"}, s.load())
-	stakes := map[uint32]clicks.StakeID{}
+	frozen := map[uint32]clicks.LockID{}
 	s.Require().NoError(s.store.Load(ctx, clicks.World, func(tile inmemory_tile_storage.Tile) {
-		if tile.Stake != clicks.NoStake {
-			stakes[tile.ID] = tile.Stake
+		if tile.Lock != clicks.NoLock {
+			frozen[tile.ID] = tile.Lock
 		}
 	}))
-	s.Equal(map[uint32]clicks.StakeID{2: {15: 9}}, stakes, "a staked tile stays staked on the new board")
+	s.Equal(map[uint32]clicks.LockID{2: {15: 9}}, frozen, "a locked tile stays locked on the new board")
 	boards, err := s.store.Boards(ctx, clicks.World)
 	s.Require().NoError(err)
 	s.Equal([]clicks.BoardID{eras.Earth2.ID}, boards, "every row names the new board: the boot plays it")

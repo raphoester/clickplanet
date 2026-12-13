@@ -449,9 +449,9 @@ func TestAMoveIsToldAsTilesMovedAndNoTake(t *testing.T) {
 	}, events.sent[0]), "%v", events.sent[0])
 }
 
-func TestASettlementIsToldAsNothing(t *testing.T) {
+func TestATransferIsToldAsNothing(t *testing.T) {
 	storage := flushed(t,
-		ledger.Settling{Stake: clicks.StakeID{15: 1}, Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{
+		ledger.Transferring{Transfer: clicks.TransferID{15: 1}, From: ada, Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{
 			{Tile: 4, Previous: "fr", Shields: 1}, {Tile: 5, Previous: "de"},
 		}},
 	)

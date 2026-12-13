@@ -130,7 +130,7 @@ func (s *Storage) Recolor(ctx context.Context, account cpsession.AccountID, flag
 		if err := s.save(ctx, on, pending); err != nil {
 			return err
 		}
-		changes = s.recoloredLocked(flag, to, moved)
+		changes = s.recoloredLocked(repaintsOf(flag, to, moved))
 		return s.save(ctx, on, changes)
 	})
 	if err != nil {
@@ -188,7 +188,7 @@ func (s *Storage) selectedLocked(account cpsession.AccountID, flag string) []cli
 	var moved []clicks.Recolored
 	for tile := uint32(1); tile <= s.board.last(); tile++ {
 		state := s.board.tiles[tile]
-		if state.holder == id && state.owner != unownedCode && state.owner != to && state.stake == noStake {
+		if state.holder == id && state.owner != unownedCode && state.owner != to && state.lock == noLock {
 			moved = append(moved, clicks.Recolored{Tile: tile, Previous: s.board.nameOf(state.owner), Shields: int(state.shields)})
 		}
 	}
@@ -214,13 +214,18 @@ func (s *Storage) publishRecolorLocked(flag string, to uint16, moved []clicks.Re
 }
 
 // Prepare the same changes putLocked will make, leaving live state alone until commit.
-func (s *Storage) recoloredLocked(flag string, to uint16, moved []clicks.Recolored) unsaved {
+func (s *Storage) recoloredLocked(repaints []repaint) unsaved {
+	type gain struct {
+		province clicks.ProvinceID
+		to       uint16
+		flag     string
+	}
 	var changes unsaved
 	viruses := virusBook{live: maps.Clone(s.viruses.live), infected: maps.Clone(s.viruses.infected)}
-	gained := map[clicks.ProvinceID]int{}
-	leftLock := cpcolls.NewSet[clicks.ProvinceID]()
-	for _, tile := range moved {
-		id := tile.Tile
+	gained := map[gain]int{}
+	leftLock := cpcolls.NewSet[gain]()
+	for _, repaint := range repaints {
+		id := repaint.tile
 		if s.mines.has(id) {
 			changes.mines.Gone = append(changes.mines.Gone, id)
 		}
@@ -232,17 +237,32 @@ func (s *Storage) recoloredLocked(flag string, to uint16, moved []clicks.Recolor
 		if province == clicks.NoProvince {
 			continue
 		}
-		gained[province]++
+		key := gain{province: province, to: repaint.to, flag: repaint.flag}
+		gained[key]++
 		locked := s.provinces.lockedTo(province)
 		if locked == unownedCode || locked == s.board.tiles[id].owner {
-			leftLock.Add(province)
+			leftLock.Add(key)
 		}
 	}
 	changes.viruses = viruses.drainUnsaved()
-	for province, count := range gained {
-		if leftLock.Contains(province) && count+s.provinces.heldBy(province, to) == len(s.provinces.tilesOf(province)) {
-			changes.provinces = append(changes.provinces, Province{ID: province, Asset: s.provinces.asset(), FortifiedBy: flag})
+	for key, count := range gained {
+		if leftLock.Contains(key) && count+s.provinces.heldBy(key.province, key.to) == len(s.provinces.tilesOf(key.province)) {
+			changes.provinces = append(changes.provinces, Province{ID: key.province, Asset: s.provinces.asset(), FortifiedBy: key.flag})
 		}
 	}
 	return changes
+}
+
+type repaint struct {
+	tile uint32
+	to   uint16
+	flag string
+}
+
+func repaintsOf(flag string, to uint16, moved []clicks.Recolored) []repaint {
+	repaints := make([]repaint, len(moved))
+	for i, tile := range moved {
+		repaints[i] = repaint{tile: tile.Tile, to: to, flag: flag}
+	}
+	return repaints
 }

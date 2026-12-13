@@ -27,7 +27,7 @@ func toConnect(err error, out click_usecase.Out) error {
 		return refused
 	}
 
-	if refused, ok := planetrefusal.Staked(err); ok {
+	if refused, ok := planetrefusal.Locked(err); ok {
 		return refused
 	}
 

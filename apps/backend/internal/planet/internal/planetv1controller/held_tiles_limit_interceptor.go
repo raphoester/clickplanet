@@ -11,7 +11,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 )
 
-var ErrTooManyHeldTilesReads = errors.New("too many reads of the tiles a bet would stake")
+var ErrTooManyHeldTilesReads = errors.New("too many reads of the tiles the caller holds")
 
 type HeldTilesLimiter interface {
 	TakeAll(n float64, keys ...cpratelimit.Key) (bool, []cpratelimit.State)

@@ -64,7 +64,7 @@ type Tile struct {
 	Shields int
 	// NoAccount when no player's take holds it: an operator's write, or a take older than the holders.
 	Holder cpsession.AccountID
-	Stake  clicks.StakeID
+	Lock   clicks.LockID
 }
 
 // Asset is the provinces file the id indexes: a new cut numbers its provinces again.
@@ -142,7 +142,7 @@ func (s *Storage) fillFromLocked(ctx context.Context, rows Rows) error {
 			owner:   id,
 			shields: uint8(min(max(tile.Shields, 0), math.MaxUint8)), //nolint:gosec // clamped to a byte.
 			holder:  s.board.holders.intern(tile.Holder),
-			stake:   s.board.stakes.mark(tile.Stake, tile.ID),
+			lock:    s.board.locks.mark(tile.Lock, tile.ID),
 		})
 		s.landmasses.moved(tile.ID, unownedCode, id)
 		s.provinces.moved(tile.ID, unownedCode, id)

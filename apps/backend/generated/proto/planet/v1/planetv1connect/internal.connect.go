@@ -39,15 +39,15 @@ const (
 	// InternalServiceMoveTilesProcedure is the fully-qualified name of the InternalService's MoveTiles
 	// RPC.
 	InternalServiceMoveTilesProcedure = "/planet.v1.InternalService/MoveTiles"
-	// InternalServiceStakeTilesProcedure is the fully-qualified name of the InternalService's
-	// StakeTiles RPC.
-	InternalServiceStakeTilesProcedure = "/planet.v1.InternalService/StakeTiles"
-	// InternalServiceReleaseStakesProcedure is the fully-qualified name of the InternalService's
-	// ReleaseStakes RPC.
-	InternalServiceReleaseStakesProcedure = "/planet.v1.InternalService/ReleaseStakes"
-	// InternalServiceSettleStakesProcedure is the fully-qualified name of the InternalService's
-	// SettleStakes RPC.
-	InternalServiceSettleStakesProcedure = "/planet.v1.InternalService/SettleStakes"
+	// InternalServiceLockTilesProcedure is the fully-qualified name of the InternalService's LockTiles
+	// RPC.
+	InternalServiceLockTilesProcedure = "/planet.v1.InternalService/LockTiles"
+	// InternalServiceUnlockTilesProcedure is the fully-qualified name of the InternalService's
+	// UnlockTiles RPC.
+	InternalServiceUnlockTilesProcedure = "/planet.v1.InternalService/UnlockTiles"
+	// InternalServiceTransferTilesProcedure is the fully-qualified name of the InternalService's
+	// TransferTiles RPC.
+	InternalServiceTransferTilesProcedure = "/planet.v1.InternalService/TransferTiles"
 	// InternalServiceGetProvinceHoldersProcedure is the fully-qualified name of the InternalService's
 	// GetProvinceHolders RPC.
 	InternalServiceGetProvinceHoldersProcedure = "/planet.v1.InternalService/GetProvinceHolders"
@@ -123,9 +123,9 @@ const (
 type InternalServiceClient interface {
 	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
 	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
-	StakeTiles(context.Context, *connect.Request[v1.StakeTilesRequest]) (*connect.Response[v1.StakeTilesResponse], error)
-	ReleaseStakes(context.Context, *connect.Request[v1.ReleaseStakesRequest]) (*connect.Response[v1.ReleaseStakesResponse], error)
-	SettleStakes(context.Context, *connect.Request[v1.SettleStakesRequest]) (*connect.Response[v1.SettleStakesResponse], error)
+	LockTiles(context.Context, *connect.Request[v1.LockTilesRequest]) (*connect.Response[v1.LockTilesResponse], error)
+	UnlockTiles(context.Context, *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error)
+	TransferTiles(context.Context, *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error)
 	GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,
@@ -229,24 +229,24 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(internalServiceMethods.ByName("MoveTiles")),
 			connect.WithClientOptions(opts...),
 		),
-		stakeTiles: connect.NewClient[v1.StakeTilesRequest, v1.StakeTilesResponse](
+		lockTiles: connect.NewClient[v1.LockTilesRequest, v1.LockTilesResponse](
 			httpClient,
-			baseURL+InternalServiceStakeTilesProcedure,
-			connect.WithSchema(internalServiceMethods.ByName("StakeTiles")),
+			baseURL+InternalServiceLockTilesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("LockTiles")),
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
-		releaseStakes: connect.NewClient[v1.ReleaseStakesRequest, v1.ReleaseStakesResponse](
+		unlockTiles: connect.NewClient[v1.UnlockTilesRequest, v1.UnlockTilesResponse](
 			httpClient,
-			baseURL+InternalServiceReleaseStakesProcedure,
-			connect.WithSchema(internalServiceMethods.ByName("ReleaseStakes")),
+			baseURL+InternalServiceUnlockTilesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("UnlockTiles")),
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
-		settleStakes: connect.NewClient[v1.SettleStakesRequest, v1.SettleStakesResponse](
+		transferTiles: connect.NewClient[v1.TransferTilesRequest, v1.TransferTilesResponse](
 			httpClient,
-			baseURL+InternalServiceSettleStakesProcedure,
-			connect.WithSchema(internalServiceMethods.ByName("SettleStakes")),
+			baseURL+InternalServiceTransferTilesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("TransferTiles")),
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
@@ -418,9 +418,9 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 type internalServiceClient struct {
 	getMoveOffer        *connect.Client[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse]
 	moveTiles           *connect.Client[v1.MoveTilesRequest, v1.MoveTilesResponse]
-	stakeTiles          *connect.Client[v1.StakeTilesRequest, v1.StakeTilesResponse]
-	releaseStakes       *connect.Client[v1.ReleaseStakesRequest, v1.ReleaseStakesResponse]
-	settleStakes        *connect.Client[v1.SettleStakesRequest, v1.SettleStakesResponse]
+	lockTiles           *connect.Client[v1.LockTilesRequest, v1.LockTilesResponse]
+	unlockTiles         *connect.Client[v1.UnlockTilesRequest, v1.UnlockTilesResponse]
+	transferTiles       *connect.Client[v1.TransferTilesRequest, v1.TransferTilesResponse]
 	getProvinceHolders  *connect.Client[v1.GetProvinceHoldersRequest, v1.GetProvinceHoldersResponse]
 	playRuleSet         *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
 	resetMap            *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
@@ -456,19 +456,19 @@ func (c *internalServiceClient) MoveTiles(ctx context.Context, req *connect.Requ
 	return c.moveTiles.CallUnary(ctx, req)
 }
 
-// StakeTiles calls planet.v1.InternalService.StakeTiles.
-func (c *internalServiceClient) StakeTiles(ctx context.Context, req *connect.Request[v1.StakeTilesRequest]) (*connect.Response[v1.StakeTilesResponse], error) {
-	return c.stakeTiles.CallUnary(ctx, req)
+// LockTiles calls planet.v1.InternalService.LockTiles.
+func (c *internalServiceClient) LockTiles(ctx context.Context, req *connect.Request[v1.LockTilesRequest]) (*connect.Response[v1.LockTilesResponse], error) {
+	return c.lockTiles.CallUnary(ctx, req)
 }
 
-// ReleaseStakes calls planet.v1.InternalService.ReleaseStakes.
-func (c *internalServiceClient) ReleaseStakes(ctx context.Context, req *connect.Request[v1.ReleaseStakesRequest]) (*connect.Response[v1.ReleaseStakesResponse], error) {
-	return c.releaseStakes.CallUnary(ctx, req)
+// UnlockTiles calls planet.v1.InternalService.UnlockTiles.
+func (c *internalServiceClient) UnlockTiles(ctx context.Context, req *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error) {
+	return c.unlockTiles.CallUnary(ctx, req)
 }
 
-// SettleStakes calls planet.v1.InternalService.SettleStakes.
-func (c *internalServiceClient) SettleStakes(ctx context.Context, req *connect.Request[v1.SettleStakesRequest]) (*connect.Response[v1.SettleStakesResponse], error) {
-	return c.settleStakes.CallUnary(ctx, req)
+// TransferTiles calls planet.v1.InternalService.TransferTiles.
+func (c *internalServiceClient) TransferTiles(ctx context.Context, req *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error) {
+	return c.transferTiles.CallUnary(ctx, req)
 }
 
 // GetProvinceHolders calls planet.v1.InternalService.GetProvinceHolders.
@@ -590,9 +590,9 @@ func (c *internalServiceClient) GetSharedScopeTakes(ctx context.Context, req *co
 type InternalServiceHandler interface {
 	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
 	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
-	StakeTiles(context.Context, *connect.Request[v1.StakeTilesRequest]) (*connect.Response[v1.StakeTilesResponse], error)
-	ReleaseStakes(context.Context, *connect.Request[v1.ReleaseStakesRequest]) (*connect.Response[v1.ReleaseStakesResponse], error)
-	SettleStakes(context.Context, *connect.Request[v1.SettleStakesRequest]) (*connect.Response[v1.SettleStakesResponse], error)
+	LockTiles(context.Context, *connect.Request[v1.LockTilesRequest]) (*connect.Response[v1.LockTilesResponse], error)
+	UnlockTiles(context.Context, *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error)
+	TransferTiles(context.Context, *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error)
 	GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,
@@ -692,24 +692,24 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithSchema(internalServiceMethods.ByName("MoveTiles")),
 		connect.WithHandlerOptions(opts...),
 	)
-	internalServiceStakeTilesHandler := connect.NewUnaryHandler(
-		InternalServiceStakeTilesProcedure,
-		svc.StakeTiles,
-		connect.WithSchema(internalServiceMethods.ByName("StakeTiles")),
+	internalServiceLockTilesHandler := connect.NewUnaryHandler(
+		InternalServiceLockTilesProcedure,
+		svc.LockTiles,
+		connect.WithSchema(internalServiceMethods.ByName("LockTiles")),
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
-	internalServiceReleaseStakesHandler := connect.NewUnaryHandler(
-		InternalServiceReleaseStakesProcedure,
-		svc.ReleaseStakes,
-		connect.WithSchema(internalServiceMethods.ByName("ReleaseStakes")),
+	internalServiceUnlockTilesHandler := connect.NewUnaryHandler(
+		InternalServiceUnlockTilesProcedure,
+		svc.UnlockTiles,
+		connect.WithSchema(internalServiceMethods.ByName("UnlockTiles")),
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
-	internalServiceSettleStakesHandler := connect.NewUnaryHandler(
-		InternalServiceSettleStakesProcedure,
-		svc.SettleStakes,
-		connect.WithSchema(internalServiceMethods.ByName("SettleStakes")),
+	internalServiceTransferTilesHandler := connect.NewUnaryHandler(
+		InternalServiceTransferTilesProcedure,
+		svc.TransferTiles,
+		connect.WithSchema(internalServiceMethods.ByName("TransferTiles")),
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -880,12 +880,12 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetMoveOfferHandler.ServeHTTP(w, r)
 		case InternalServiceMoveTilesProcedure:
 			internalServiceMoveTilesHandler.ServeHTTP(w, r)
-		case InternalServiceStakeTilesProcedure:
-			internalServiceStakeTilesHandler.ServeHTTP(w, r)
-		case InternalServiceReleaseStakesProcedure:
-			internalServiceReleaseStakesHandler.ServeHTTP(w, r)
-		case InternalServiceSettleStakesProcedure:
-			internalServiceSettleStakesHandler.ServeHTTP(w, r)
+		case InternalServiceLockTilesProcedure:
+			internalServiceLockTilesHandler.ServeHTTP(w, r)
+		case InternalServiceUnlockTilesProcedure:
+			internalServiceUnlockTilesHandler.ServeHTTP(w, r)
+		case InternalServiceTransferTilesProcedure:
+			internalServiceTransferTilesHandler.ServeHTTP(w, r)
 		case InternalServiceGetProvinceHoldersProcedure:
 			internalServiceGetProvinceHoldersHandler.ServeHTTP(w, r)
 		case InternalServicePlayRuleSetProcedure:
@@ -949,16 +949,16 @@ func (UnimplementedInternalServiceHandler) MoveTiles(context.Context, *connect.R
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.MoveTiles is not implemented"))
 }
 
-func (UnimplementedInternalServiceHandler) StakeTiles(context.Context, *connect.Request[v1.StakeTilesRequest]) (*connect.Response[v1.StakeTilesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.StakeTiles is not implemented"))
+func (UnimplementedInternalServiceHandler) LockTiles(context.Context, *connect.Request[v1.LockTilesRequest]) (*connect.Response[v1.LockTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.LockTiles is not implemented"))
 }
 
-func (UnimplementedInternalServiceHandler) ReleaseStakes(context.Context, *connect.Request[v1.ReleaseStakesRequest]) (*connect.Response[v1.ReleaseStakesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.ReleaseStakes is not implemented"))
+func (UnimplementedInternalServiceHandler) UnlockTiles(context.Context, *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.UnlockTiles is not implemented"))
 }
 
-func (UnimplementedInternalServiceHandler) SettleStakes(context.Context, *connect.Request[v1.SettleStakesRequest]) (*connect.Response[v1.SettleStakesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.SettleStakes is not implemented"))
+func (UnimplementedInternalServiceHandler) TransferTiles(context.Context, *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.TransferTiles is not implemented"))
 }
 
 func (UnimplementedInternalServiceHandler) GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error) {

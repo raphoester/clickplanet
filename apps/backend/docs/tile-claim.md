@@ -15,7 +15,7 @@ keeps its flag and holder; any other tile is taken, with the flag, no shield, an
 - **The adapter decides nothing.** `inmemory_tile_storage` reads a snapshot of the tile and writes the one it is given.
   A write equal to the tile is no write: nothing published, no version counted. A bomb's `Clear` and the operator's
   `Restore` are one lock each too, with their own rule: the shields go home and nobody holds the tile.
-- **A staked tile does not change** ([Tile stakes](stakes.md)): `Clicked` refuses it, and `Claimed` leaves it as it
+- **A locked tile does not change** ([Tile locks](tile-locks.md)): `Clicked` refuses it, and `Claimed` leaves it as it
   is. It is one more field of the same aggregate, read under the same lock.
 - **A lock, not a version per tile.** Every write already takes the lock alone, to publish in version order, and the
   read and the rule add well under a microsecond to that hold (a claim is about 0.4 µs). A compare-and-set on a version

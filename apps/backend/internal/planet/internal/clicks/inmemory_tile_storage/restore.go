@@ -15,7 +15,7 @@ func (s *Storage) Restore(_ context.Context, restorations []clicks.Restoration) 
 
 	for _, restoration := range restorations {
 		if restoration.Tile > s.board.last() || s.board.ownerOf(restoration.Tile) != restoration.From ||
-			s.board.staked(restoration.Tile) {
+			s.board.locked(restoration.Tile) {
 			continue
 		}
 

@@ -299,44 +299,27 @@ func RallyCalled(rally rallies.Snapshot, left time.Duration) *planetv1.PlanetEve
 	return &planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_RallyCalled{RallyCalled: Rally(rally, left)}}
 }
 
-func TilesStaked(staking *clicks.Staking, version clicks.MapVersion) *planetv1.PlanetEvent {
+func TilesLocked(locking *clicks.Locking, version clicks.MapVersion) *planetv1.PlanetEvent {
 	return &planetv1.PlanetEvent{
-		Event: &planetv1.PlanetEvent_TilesStaked{
-			TilesStaked: &planetv1.TilesStaked{
-				StakeId:   staking.Stake.String(),
-				AccountId: staking.Account.String(),
-				TileIds:   staking.Tiles,
-				Version:   Version(version),
-			},
+		Event: &planetv1.PlanetEvent_TilesLocked{
+			TilesLocked: &planetv1.TilesLocked{LockId: locking.Lock.String(), TileIds: locking.Tiles, Version: Version(version)},
 		},
 	}
 }
 
-func StakesReleased(unstaking *clicks.Unstaking, version clicks.MapVersion) *planetv1.PlanetEvent {
+func TilesUnlocked(unlocking *clicks.Unlocking, version clicks.MapVersion) *planetv1.PlanetEvent {
 	return &planetv1.PlanetEvent{
-		Event: &planetv1.PlanetEvent_StakesReleased{
-			StakesReleased: &planetv1.StakesReleased{
-				StakeId: unstaking.Stake.String(),
-				TileIds: unstaking.Tiles,
-				Version: Version(version),
-			},
+		Event: &planetv1.PlanetEvent_TilesUnlocked{
+			TilesUnlocked: &planetv1.TilesUnlocked{LockId: unlocking.Lock.String(), TileIds: unlocking.Tiles, Version: Version(version)},
 		},
 	}
 }
 
-func StakesSettled(settlement *clicks.Settlement, version clicks.MapVersion) *planetv1.PlanetEvent {
-	awards := make([]*planetv1.StakeAward, len(settlement.Awards))
-	for i, award := range settlement.Awards {
-		awards[i] = &planetv1.StakeAward{AccountId: award.Account.String(), TileIds: award.Tiles}
-	}
+func TilesTransferred(transferred *clicks.Transferred, version clicks.MapVersion) *planetv1.PlanetEvent {
 	return &planetv1.PlanetEvent{
-		Event: &planetv1.PlanetEvent_StakesSettled{
-			StakesSettled: &planetv1.StakesSettled{
-				StakeId:     settlement.Stake.String(),
-				CountryId:   settlement.Country,
-				KeptTileIds: settlement.Kept,
-				Awards:      awards,
-				Version:     Version(version),
+		Event: &planetv1.PlanetEvent_TilesTransferred{
+			TilesTransferred: &planetv1.TilesTransferred{
+				TransferId: transferred.Transfer.String(), FreedTileIds: transferred.Freed, Version: Version(version),
 			},
 		},
 	}

@@ -25,18 +25,18 @@ func TestAClaimForTheFlagTheTileWearsChangesNothing(t *testing.T) {
 	assert.Equal(t, clicks.Impact{Tile: 7, Owner: "fr", Outcome: clicks.Unchanged, Shields: 3}, impact)
 }
 
-var staked = clicks.StakeID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e01"))
+var locked = clicks.LockID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e01"))
 
-func TestAClickOnAStakedTileIsRefused(t *testing.T) {
-	tile := clicks.TileSnapshot{ID: 7, Owner: "fr", Holder: ana, Stake: staked}.Restore()
+func TestAClickOnALockedTileIsRefused(t *testing.T) {
+	tile := clicks.TileSnapshot{ID: 7, Owner: "fr", Holder: ana, Lock: locked}.Restore()
 
 	_, _, err := tile.Clicked("de", bob)
 
-	require.ErrorIs(t, err, clicks.ErrStaked)
+	require.ErrorIs(t, err, clicks.ErrLocked)
 }
 
-func TestAClaimOfAStakedTileChangesNothing(t *testing.T) {
-	tile := clicks.TileSnapshot{ID: 7, Owner: "fr", Shields: 2, Holder: ana, Stake: staked}.Restore()
+func TestAClaimOfALockedTileChangesNothing(t *testing.T) {
+	tile := clicks.TileSnapshot{ID: 7, Owner: "fr", Shields: 2, Holder: ana, Lock: locked}.Restore()
 
 	claimed, impact := tile.Claimed("de", bob)
 

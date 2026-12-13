@@ -15,7 +15,7 @@ type Tile struct {
 	owner   string
 	shields int
 	holder  cpsession.AccountID
-	stake   StakeID
+	lock    LockID
 }
 
 type TileSnapshot struct {
@@ -23,15 +23,15 @@ type TileSnapshot struct {
 	Owner   string
 	Shields int
 	Holder  cpsession.AccountID
-	Stake   StakeID
+	Lock    LockID
 }
 
 func (s TileSnapshot) Restore() Tile {
-	return Tile{id: s.ID, owner: s.Owner, shields: s.Shields, holder: s.Holder, stake: s.Stake}
+	return Tile{id: s.ID, owner: s.Owner, shields: s.Shields, holder: s.Holder, lock: s.Lock}
 }
 
 func (t Tile) TakeSnapshot() TileSnapshot {
-	return TileSnapshot{ID: t.id, Owner: t.owner, Shields: t.shields, Holder: t.holder, Stake: t.stake}
+	return TileSnapshot{ID: t.id, Owner: t.owner, Shields: t.shields, Holder: t.holder, Lock: t.lock}
 }
 
 // foreignTo is whether the tile is blank or wears a flag other than this one.
@@ -40,8 +40,8 @@ func (t Tile) foreignTo(flag string) bool {
 }
 
 func (t Tile) Clicked(flag string, by cpsession.AccountID) (Tile, Impact, error) {
-	if t.stake != NoStake {
-		return t, Impact{}, fmt.Errorf("tile %d: %w", t.id, ErrStaked)
+	if t.lock != NoLock {
+		return t, Impact{}, fmt.Errorf("tile %d: %w", t.id, ErrLocked)
 	}
 	claimed, impact := t.Claimed(flag, by)
 	return claimed, impact, nil
@@ -49,7 +49,7 @@ func (t Tile) Clicked(flag string, by cpsession.AccountID) (Tile, Impact, error)
 
 func (t Tile) Claimed(flag string, by cpsession.AccountID) (Tile, Impact) {
 	impact := Impact{Tile: t.id, Owner: t.owner, Outcome: OutcomeOf(t.owner, flag, t.shields)}
-	if t.stake != NoStake {
+	if t.lock != NoLock {
 		impact.Outcome = Unchanged
 	}
 	switch impact.Outcome {

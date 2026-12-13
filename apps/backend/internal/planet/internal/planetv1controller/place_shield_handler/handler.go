@@ -40,7 +40,7 @@ func (h PlaceShieldHandler) PlaceShield(
 		return nil, refused
 	}
 
-	if refused, ok := planetrefusal.Staked(err); ok {
+	if refused, ok := planetrefusal.Locked(err); ok {
 		return nil, refused
 	}
 

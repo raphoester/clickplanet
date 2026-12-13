@@ -73,7 +73,7 @@ func (s *Storage) knockOutLocked(ctx context.Context, tile uint32, flag string) 
 				continue
 			}
 			left--
-			if !s.board.staked(id) {
+			if !s.board.locked(id) {
 				s.moveLocked(id, unownedCode)
 				cleared = append(cleared, id)
 			}

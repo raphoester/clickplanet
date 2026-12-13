@@ -162,18 +162,18 @@ func (s *testSuite) provinces(asset string) map[clicks.ProvinceID]string {
 	return held
 }
 
-func (s *testSuite) TestAStakeIsSavedWithItsTileAndClearedWithIt() {
+func (s *testSuite) TestALockIsSavedWithItsTileAndClearedWithIt() {
 	ctx := context.Background()
-	pot := clicks.StakeID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e91"))
+	held := clicks.LockID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e91"))
 	s.Require().NoError(s.store.Save(ctx, clicks.WorldStage, []inmemory_tile_storage.Tile{
-		{ID: 1, Owner: "fr", Stake: pot}, {ID: 2, Owner: "fr"},
+		{ID: 1, Owner: "fr", Lock: held}, {ID: 2, Owner: "fr"},
 	}, nil, nil))
 
-	stakes := map[uint32]clicks.StakeID{}
-	s.Require().NoError(s.store.Load(ctx, clicks.World, func(tile inmemory_tile_storage.Tile) { stakes[tile.ID] = tile.Stake }))
-	s.Equal(map[uint32]clicks.StakeID{1: pot, 2: clicks.NoStake}, stakes)
+	locks := map[uint32]clicks.LockID{}
+	s.Require().NoError(s.store.Load(ctx, clicks.World, func(tile inmemory_tile_storage.Tile) { locks[tile.ID] = tile.Lock }))
+	s.Equal(map[uint32]clicks.LockID{1: held, 2: clicks.NoLock}, locks)
 
 	s.Require().NoError(s.store.Save(ctx, clicks.WorldStage, []inmemory_tile_storage.Tile{{ID: 1, Owner: "de"}}, nil, nil))
-	s.Require().NoError(s.store.Load(ctx, clicks.World, func(tile inmemory_tile_storage.Tile) { stakes[tile.ID] = tile.Stake }))
-	s.Equal(clicks.NoStake, stakes[1])
+	s.Require().NoError(s.store.Load(ctx, clicks.World, func(tile inmemory_tile_storage.Tile) { locks[tile.ID] = tile.Lock }))
+	s.Equal(clicks.NoLock, locks[1])
 }

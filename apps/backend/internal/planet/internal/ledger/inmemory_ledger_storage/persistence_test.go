@@ -292,8 +292,8 @@ func TestEventsKeptTogetherTakeTheNextPositionsInOneSave(t *testing.T) {
 	persistence := inmemory_ledger_storage.NewMemoryPersistence()
 	before := loaded(t, inmemory_ledger_storage.Config{}, persistence)
 	before.Append(clicks.WorldStage, take(1, "a", "fr", "", start))
-	first := ledger.Settling{Account: "b", Country: "de", At: start.Add(time.Second), Moved: []clicks.Recolored{{Tile: 1, Previous: "fr"}}}
-	second := ledger.Settling{Account: "c", Country: "de", At: start.Add(time.Second), Moved: []clicks.Recolored{{Tile: 2, Previous: "fr"}}}
+	first := ledger.Transferring{Account: "b", Country: "de", At: start.Add(time.Second), Moved: []clicks.Recolored{{Tile: 1, Previous: "fr"}}}
+	second := ledger.Transferring{Account: "c", Country: "de", At: start.Add(time.Second), Moved: []clicks.Recolored{{Tile: 2, Previous: "fr"}}}
 
 	require.NoError(t, before.AppendWith(t.Context(), clicks.WorldStage, cpatomic.FakeTransactioner{},
 		func(context.Context) ([]ledger.Event, error) { return []ledger.Event{first, second}, nil }))

@@ -11,20 +11,20 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/stakemessage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/lockmessage"
 )
 
 type Tiles interface {
 	ProvinceHoldings(province clicks.ProvinceID) ([]clicks.Holding, clicks.BoardID, bool)
 }
 
-func New(tiles Tiles, grounds stakemessage.Grounds) GetProvinceHoldersHandler {
+func New(tiles Tiles, grounds lockmessage.Grounds) GetProvinceHoldersHandler {
 	return GetProvinceHoldersHandler{tiles: tiles, grounds: grounds}
 }
 
 type GetProvinceHoldersHandler struct {
 	tiles   Tiles
-	grounds stakemessage.Grounds
+	grounds lockmessage.Grounds
 }
 
 var errUnknownProvince = errors.New("province id out of range")
@@ -41,7 +41,7 @@ func (h GetProvinceHoldersHandler) GetProvinceHolders(
 	if !known {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errUnknownProvince)
 	}
-	board, err := stakemessage.BoardName(h.grounds, at)
+	board, err := lockmessage.BoardName(h.grounds, at)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}

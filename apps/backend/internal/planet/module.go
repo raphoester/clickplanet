@@ -93,6 +93,14 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/replay_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/top_players_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/world_replay"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks/postgres_lock_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks/usecases/lock_tiles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks/usecases/lock_tiles_usecase/log_lock_tiles"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks/usecases/transfer_tiles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks/usecases/transfer_tiles_usecase/log_transfer_tiles"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks/usecases/unlock_tiles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks/usecases/unlock_tiles_usecase/log_unlock_tiles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/mines"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/mines/usecases/detonate_mines_usecase"
@@ -184,6 +192,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/lay_mine_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/lay_trap_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/listen_for_events_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/lock_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/map_density_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/move_arena_end_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/move_tiles_handler"
@@ -193,14 +202,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/pledge_allegiance_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/refuse_caller_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/release_allegiance_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/release_stakes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/reset_map_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/revert_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/save_rule_set_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/settle_stakes_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/stake_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/switch_board_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/top_players_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/transfer_tiles_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/unlock_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/use_refill_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/use_virus_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rallies"
@@ -228,14 +236,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/uuid_revert_ids"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rules/parts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/seeds"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/postgres_stake_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/release_stakes_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/release_stakes_usecase/log_release_stakes"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/settle_stakes_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/settle_stakes_usecase/log_settle_stakes"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/stake_tiles_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes/usecases/stake_tiles_usecase/log_stake_tiles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_closed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_held_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_opened_subscriber"
@@ -321,10 +321,10 @@ func NewModule(config Config) cpbootstrap.Module {
 				closeStores()
 				return fmt.Errorf("failed to settle moves before loading the world: %w", err)
 			}
-			stakeStore := postgres_stake_store.New(db)
-			if err := stakeStore.AwaitSettlements(ctx); err != nil {
+			lockStore := postgres_lock_store.New(db)
+			if err := lockStore.AwaitTransfers(ctx); err != nil {
 				closeStores()
-				return fmt.Errorf("failed to wait for settlements before loading the world: %w", err)
+				return fmt.Errorf("failed to wait for transfers before loading the world: %w", err)
 			}
 			arenaStore := postgres_arena_store.New(db)
 			playing, err := arenaStore.Playing(ctx)
@@ -391,7 +391,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to play the rules postgres keeps: %w", err)
 			}
 			resetStore := postgres_reset_store.New(db)
-			stakeDesk := stakes.Desk{Config: config.Stakes, Lock: &sync.Mutex{}, Store: stakeStore, Clock: clock}
+			lockDesk := locks.Desk{Mutex: &sync.Mutex{}, Store: lockStore, Clock: clock}
 			throttle := cprules.Reader(inForce, clicks.ThrottlePart)
 			freeze := cprules.Reader(inForce, clicks.FreezePart)
 			lock := cprules.Reader(inForce, allegiances.LockPart)
@@ -592,13 +592,13 @@ func NewModule(config Config) cpbootstrap.Module {
 				}),
 				PlayRuleSetHandler: play_rule_set_handler.New(playRules),
 				ResetMapHandler: reset_map_handler.New(
-					log_reset_map.New(reset_map_usecase.New(tilesStorage, resetStore, stakeStore, clock), props.Logger)),
-				StakeTilesHandler: stake_tiles_handler.New(log_stake_tiles.New(
-					stake_tiles_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage}, props.Logger), grounds),
-				ReleaseStakesHandler: release_stakes_handler.New(log_release_stakes.New(
-					release_stakes_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage}, props.Logger)),
-				SettleStakesHandler: settle_stakes_handler.New(log_settle_stakes.New(
-					settle_stakes_usecase.UseCase{Desk: stakeDesk, Tiles: tilesStorage, Events: takings, Tx: stakeStore, Flags: flagCatalog},
+					log_reset_map.New(reset_map_usecase.New(tilesStorage, resetStore, lockStore, clock), props.Logger)),
+				LockTilesHandler: lock_tiles_handler.New(log_lock_tiles.New(
+					lock_tiles_usecase.UseCase{Desk: lockDesk, Tiles: tilesStorage}, props.Logger)),
+				UnlockTilesHandler: unlock_tiles_handler.New(log_unlock_tiles.New(
+					unlock_tiles_usecase.UseCase{Desk: lockDesk, Tiles: tilesStorage}, props.Logger)),
+				TransferTilesHandler: transfer_tiles_handler.New(log_transfer_tiles.New(
+					transfer_tiles_usecase.UseCase{Desk: lockDesk, Tiles: tilesStorage, Events: takings, Tx: lockStore, Flags: flagCatalog},
 					props.Logger)),
 				GetProvinceHoldersHandler: get_province_holders_handler.New(tilesStorage, grounds),
 				OpenArenaHandler: open_arena_handler.New(
@@ -715,7 +715,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
 				KeepTilesHandler:        keep_tiles_handler.New(keep_tiles_usecase.New(moveStore, clock, moveTeller)),
-				GetHeldTilesHandler:     get_held_tiles_handler.New(config.Stakes, tilesStorage, grounds),
+				GetHeldTilesHandler:     get_held_tiles_handler.New(tilesStorage, grounds),
 			}
 
 			return props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

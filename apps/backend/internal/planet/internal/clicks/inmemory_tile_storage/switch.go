@@ -207,7 +207,7 @@ func (s *Storage) carryLocked(ground *clicks.Ground, carry clicks.Carryover) (ca
 		shields := carry.Share(child, int(state.shields))
 		tiles = append(tiles, Tile{
 			ID: child, Owner: s.board.nameOf(state.owner), Shields: shields, Holder: s.board.holders.accountOf(state.holder),
-			Stake: s.board.stakes.stakeOf(state.stake),
+			Lock: s.board.locks.lockOf(state.lock),
 		})
 		carried.HeldAfter++
 		carried.ShieldsAfter += uint32(shields) //nolint:gosec // a share of a byte.

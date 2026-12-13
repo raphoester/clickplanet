@@ -1,1 +1,0 @@
-ALTER TABLE tiles DROP COLUMN IF EXISTS stake;

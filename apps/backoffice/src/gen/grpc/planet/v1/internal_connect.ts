@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdmitCallerRequest, AdmitCallerResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFreezeRequest, GetFreezeResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetProvinceHoldersRequest, GetProvinceHoldersResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, MoveArenaEndRequest, MoveArenaEndResponse, MoveTilesRequest, MoveTilesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, RefuseCallerRequest, RefuseCallerResponse, ReleaseStakesRequest, ReleaseStakesResponse, ResetMapRequest, ResetMapResponse, SettleStakesRequest, SettleStakesResponse, StakeTilesRequest, StakeTilesResponse } from "./internal_pb.js";
+import { AdmitCallerRequest, AdmitCallerResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFreezeRequest, GetFreezeResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetProvinceHoldersRequest, GetProvinceHoldersResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, LockTilesRequest, LockTilesResponse, MoveArenaEndRequest, MoveArenaEndResponse, MoveTilesRequest, MoveTilesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, RefuseCallerRequest, RefuseCallerResponse, ResetMapRequest, ResetMapResponse, TransferTilesRequest, TransferTilesResponse, UnlockTilesRequest, UnlockTilesResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 
@@ -32,32 +32,32 @@ export const InternalService = {
       kind: MethodKind.Unary,
     },
     /**
-     * @generated from rpc planet.v1.InternalService.StakeTiles
+     * @generated from rpc planet.v1.InternalService.LockTiles
      */
-    stakeTiles: {
-      name: "StakeTiles",
-      I: StakeTilesRequest,
-      O: StakeTilesResponse,
+    lockTiles: {
+      name: "LockTiles",
+      I: LockTilesRequest,
+      O: LockTilesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },
     /**
-     * @generated from rpc planet.v1.InternalService.ReleaseStakes
+     * @generated from rpc planet.v1.InternalService.UnlockTiles
      */
-    releaseStakes: {
-      name: "ReleaseStakes",
-      I: ReleaseStakesRequest,
-      O: ReleaseStakesResponse,
+    unlockTiles: {
+      name: "UnlockTiles",
+      I: UnlockTilesRequest,
+      O: UnlockTilesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },
     /**
-     * @generated from rpc planet.v1.InternalService.SettleStakes
+     * @generated from rpc planet.v1.InternalService.TransferTiles
      */
-    settleStakes: {
-      name: "SettleStakes",
-      I: SettleStakesRequest,
-      O: SettleStakesResponse,
+    transferTiles: {
+      name: "TransferTiles",
+      I: TransferTilesRequest,
+      O: TransferTilesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },

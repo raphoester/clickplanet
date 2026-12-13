@@ -18,7 +18,7 @@ func (s *Storage) cutOffLocked(losses clicks.Losses) (clicks.CutOff, error) {
 
 	cleared := make([]uint32, 0, len(cut))
 	for _, tile := range cut {
-		if s.board.staked(tile) {
+		if s.board.locked(tile) {
 			continue
 		}
 		s.moveLocked(tile, unownedCode)

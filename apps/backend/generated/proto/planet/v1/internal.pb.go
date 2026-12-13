@@ -2950,30 +2950,30 @@ func (x *MoveTilesResponse) GetTiles() uint32 {
 	return 0
 }
 
-type StakeTilesRequest struct {
+type LockTilesRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	StakeId         string                 `protobuf:"bytes,1,opt,name=stake_id,json=stakeId,proto3" json:"stake_id,omitempty"`
-	AccountId       string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	EpicentreTileId uint32                 `protobuf:"varint,3,opt,name=epicentre_tile_id,json=epicentreTileId,proto3" json:"epicentre_tile_id,omitempty"`
-	Count           uint32                 `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
+	LockId          string                 `protobuf:"bytes,1,opt,name=lock_id,json=lockId,proto3" json:"lock_id,omitempty"`
+	HolderAccountId string                 `protobuf:"bytes,2,opt,name=holder_account_id,json=holderAccountId,proto3" json:"holder_account_id,omitempty"`
+	Board           string                 `protobuf:"bytes,3,opt,name=board,proto3" json:"board,omitempty"`
+	TileIds         []uint32               `protobuf:"varint,4,rep,packed,name=tile_ids,json=tileIds,proto3" json:"tile_ids,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
-func (x *StakeTilesRequest) Reset() {
-	*x = StakeTilesRequest{}
+func (x *LockTilesRequest) Reset() {
+	*x = LockTilesRequest{}
 	mi := &file_planet_v1_internal_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *StakeTilesRequest) String() string {
+func (x *LockTilesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*StakeTilesRequest) ProtoMessage() {}
+func (*LockTilesRequest) ProtoMessage() {}
 
-func (x *StakeTilesRequest) ProtoReflect() protoreflect.Message {
+func (x *LockTilesRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_planet_v1_internal_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2985,112 +2985,96 @@ func (x *StakeTilesRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use StakeTilesRequest.ProtoReflect.Descriptor instead.
-func (*StakeTilesRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use LockTilesRequest.ProtoReflect.Descriptor instead.
+func (*LockTilesRequest) Descriptor() ([]byte, []int) {
 	return file_planet_v1_internal_proto_rawDescGZIP(), []int{56}
 }
 
-func (x *StakeTilesRequest) GetStakeId() string {
+func (x *LockTilesRequest) GetLockId() string {
 	if x != nil {
-		return x.StakeId
+		return x.LockId
 	}
 	return ""
 }
 
-func (x *StakeTilesRequest) GetAccountId() string {
+func (x *LockTilesRequest) GetHolderAccountId() string {
 	if x != nil {
-		return x.AccountId
+		return x.HolderAccountId
 	}
 	return ""
 }
 
-func (x *StakeTilesRequest) GetEpicentreTileId() uint32 {
-	if x != nil {
-		return x.EpicentreTileId
-	}
-	return 0
-}
-
-func (x *StakeTilesRequest) GetCount() uint32 {
-	if x != nil {
-		return x.Count
-	}
-	return 0
-}
-
-type StakeTilesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Board         string                 `protobuf:"bytes,1,opt,name=board,proto3" json:"board,omitempty"`
-	TileIds       []uint32               `protobuf:"varint,2,rep,packed,name=tile_ids,json=tileIds,proto3" json:"tile_ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StakeTilesResponse) Reset() {
-	*x = StakeTilesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[57]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StakeTilesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StakeTilesResponse) ProtoMessage() {}
-
-func (x *StakeTilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[57]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StakeTilesResponse.ProtoReflect.Descriptor instead.
-func (*StakeTilesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{57}
-}
-
-func (x *StakeTilesResponse) GetBoard() string {
+func (x *LockTilesRequest) GetBoard() string {
 	if x != nil {
 		return x.Board
 	}
 	return ""
 }
 
-func (x *StakeTilesResponse) GetTileIds() []uint32 {
+func (x *LockTilesRequest) GetTileIds() []uint32 {
 	if x != nil {
 		return x.TileIds
 	}
 	return nil
 }
 
-type ReleaseStakesRequest struct {
+type LockTilesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	StakeId       string                 `protobuf:"bytes,1,opt,name=stake_id,json=stakeId,proto3" json:"stake_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ReleaseStakesRequest) Reset() {
-	*x = ReleaseStakesRequest{}
+func (x *LockTilesResponse) Reset() {
+	*x = LockTilesResponse{}
+	mi := &file_planet_v1_internal_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LockTilesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LockTilesResponse) ProtoMessage() {}
+
+func (x *LockTilesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_internal_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LockTilesResponse.ProtoReflect.Descriptor instead.
+func (*LockTilesResponse) Descriptor() ([]byte, []int) {
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{57}
+}
+
+type UnlockTilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LockId        string                 `protobuf:"bytes,1,opt,name=lock_id,json=lockId,proto3" json:"lock_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlockTilesRequest) Reset() {
+	*x = UnlockTilesRequest{}
 	mi := &file_planet_v1_internal_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReleaseStakesRequest) String() string {
+func (x *UnlockTilesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReleaseStakesRequest) ProtoMessage() {}
+func (*UnlockTilesRequest) ProtoMessage() {}
 
-func (x *ReleaseStakesRequest) ProtoReflect() protoreflect.Message {
+func (x *UnlockTilesRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_planet_v1_internal_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3102,38 +3086,38 @@ func (x *ReleaseStakesRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReleaseStakesRequest.ProtoReflect.Descriptor instead.
-func (*ReleaseStakesRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use UnlockTilesRequest.ProtoReflect.Descriptor instead.
+func (*UnlockTilesRequest) Descriptor() ([]byte, []int) {
 	return file_planet_v1_internal_proto_rawDescGZIP(), []int{58}
 }
 
-func (x *ReleaseStakesRequest) GetStakeId() string {
+func (x *UnlockTilesRequest) GetLockId() string {
 	if x != nil {
-		return x.StakeId
+		return x.LockId
 	}
 	return ""
 }
 
-type ReleaseStakesResponse struct {
+type UnlockTilesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ReleaseStakesResponse) Reset() {
-	*x = ReleaseStakesResponse{}
+func (x *UnlockTilesResponse) Reset() {
+	*x = UnlockTilesResponse{}
 	mi := &file_planet_v1_internal_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReleaseStakesResponse) String() string {
+func (x *UnlockTilesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReleaseStakesResponse) ProtoMessage() {}
+func (*UnlockTilesResponse) ProtoMessage() {}
 
-func (x *ReleaseStakesResponse) ProtoReflect() protoreflect.Message {
+func (x *UnlockTilesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_planet_v1_internal_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3145,34 +3129,35 @@ func (x *ReleaseStakesResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReleaseStakesResponse.ProtoReflect.Descriptor instead.
-func (*ReleaseStakesResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use UnlockTilesResponse.ProtoReflect.Descriptor instead.
+func (*UnlockTilesResponse) Descriptor() ([]byte, []int) {
 	return file_planet_v1_internal_proto_rawDescGZIP(), []int{59}
 }
 
-type SettleStakesRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	StakeId         string                 `protobuf:"bytes,1,opt,name=stake_id,json=stakeId,proto3" json:"stake_id,omitempty"`
-	WinnerCountryId string                 `protobuf:"bytes,2,opt,name=winner_country_id,json=winnerCountryId,proto3" json:"winner_country_id,omitempty"`
-	Receivers       []*StakeReceiver       `protobuf:"bytes,3,rep,name=receivers,proto3" json:"receivers,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+type TransferTilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TransferId    string                 `protobuf:"bytes,1,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
+	LockIds       []string               `protobuf:"bytes,2,rep,name=lock_ids,json=lockIds,proto3" json:"lock_ids,omitempty"`
+	Board         string                 `protobuf:"bytes,3,opt,name=board,proto3" json:"board,omitempty"`
+	Items         []*TileTransfer        `protobuf:"bytes,4,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SettleStakesRequest) Reset() {
-	*x = SettleStakesRequest{}
+func (x *TransferTilesRequest) Reset() {
+	*x = TransferTilesRequest{}
 	mi := &file_planet_v1_internal_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SettleStakesRequest) String() string {
+func (x *TransferTilesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SettleStakesRequest) ProtoMessage() {}
+func (*TransferTilesRequest) ProtoMessage() {}
 
-func (x *SettleStakesRequest) ProtoReflect() protoreflect.Message {
+func (x *TransferTilesRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_planet_v1_internal_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3184,55 +3169,62 @@ func (x *SettleStakesRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SettleStakesRequest.ProtoReflect.Descriptor instead.
-func (*SettleStakesRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use TransferTilesRequest.ProtoReflect.Descriptor instead.
+func (*TransferTilesRequest) Descriptor() ([]byte, []int) {
 	return file_planet_v1_internal_proto_rawDescGZIP(), []int{60}
 }
 
-func (x *SettleStakesRequest) GetStakeId() string {
+func (x *TransferTilesRequest) GetTransferId() string {
 	if x != nil {
-		return x.StakeId
+		return x.TransferId
 	}
 	return ""
 }
 
-func (x *SettleStakesRequest) GetWinnerCountryId() string {
+func (x *TransferTilesRequest) GetLockIds() []string {
 	if x != nil {
-		return x.WinnerCountryId
-	}
-	return ""
-}
-
-func (x *SettleStakesRequest) GetReceivers() []*StakeReceiver {
-	if x != nil {
-		return x.Receivers
+		return x.LockIds
 	}
 	return nil
 }
 
-type StakeReceiver struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	AccountId       string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Share           uint32                 `protobuf:"varint,2,opt,name=share,proto3" json:"share,omitempty"`
-	EpicentreTileId uint32                 `protobuf:"varint,3,opt,name=epicentre_tile_id,json=epicentreTileId,proto3" json:"epicentre_tile_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+func (x *TransferTilesRequest) GetBoard() string {
+	if x != nil {
+		return x.Board
+	}
+	return ""
 }
 
-func (x *StakeReceiver) Reset() {
-	*x = StakeReceiver{}
+func (x *TransferTilesRequest) GetItems() []*TileTransfer {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type TileTransfer struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TileId        uint32                 `protobuf:"varint,1,opt,name=tile_id,json=tileId,proto3" json:"tile_id,omitempty"`
+	ToAccountId   string                 `protobuf:"bytes,2,opt,name=to_account_id,json=toAccountId,proto3" json:"to_account_id,omitempty"`
+	ToCountryId   string                 `protobuf:"bytes,3,opt,name=to_country_id,json=toCountryId,proto3" json:"to_country_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TileTransfer) Reset() {
+	*x = TileTransfer{}
 	mi := &file_planet_v1_internal_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *StakeReceiver) String() string {
+func (x *TileTransfer) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*StakeReceiver) ProtoMessage() {}
+func (*TileTransfer) ProtoMessage() {}
 
-func (x *StakeReceiver) ProtoReflect() protoreflect.Message {
+func (x *TileTransfer) ProtoReflect() protoreflect.Message {
 	mi := &file_planet_v1_internal_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3244,53 +3236,53 @@ func (x *StakeReceiver) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use StakeReceiver.ProtoReflect.Descriptor instead.
-func (*StakeReceiver) Descriptor() ([]byte, []int) {
+// Deprecated: Use TileTransfer.ProtoReflect.Descriptor instead.
+func (*TileTransfer) Descriptor() ([]byte, []int) {
 	return file_planet_v1_internal_proto_rawDescGZIP(), []int{61}
 }
 
-func (x *StakeReceiver) GetAccountId() string {
+func (x *TileTransfer) GetTileId() uint32 {
 	if x != nil {
-		return x.AccountId
+		return x.TileId
+	}
+	return 0
+}
+
+func (x *TileTransfer) GetToAccountId() string {
+	if x != nil {
+		return x.ToAccountId
 	}
 	return ""
 }
 
-func (x *StakeReceiver) GetShare() uint32 {
+func (x *TileTransfer) GetToCountryId() string {
 	if x != nil {
-		return x.Share
+		return x.ToCountryId
 	}
-	return 0
+	return ""
 }
 
-func (x *StakeReceiver) GetEpicentreTileId() uint32 {
-	if x != nil {
-		return x.EpicentreTileId
-	}
-	return 0
-}
-
-type SettleStakesResponse struct {
+type TransferTilesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Moved         uint32                 `protobuf:"varint,1,opt,name=moved,proto3" json:"moved,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SettleStakesResponse) Reset() {
-	*x = SettleStakesResponse{}
+func (x *TransferTilesResponse) Reset() {
+	*x = TransferTilesResponse{}
 	mi := &file_planet_v1_internal_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SettleStakesResponse) String() string {
+func (x *TransferTilesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SettleStakesResponse) ProtoMessage() {}
+func (*TransferTilesResponse) ProtoMessage() {}
 
-func (x *SettleStakesResponse) ProtoReflect() protoreflect.Message {
+func (x *TransferTilesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_planet_v1_internal_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3302,12 +3294,12 @@ func (x *SettleStakesResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SettleStakesResponse.ProtoReflect.Descriptor instead.
-func (*SettleStakesResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use TransferTilesResponse.ProtoReflect.Descriptor instead.
+func (*TransferTilesResponse) Descriptor() ([]byte, []int) {
 	return file_planet_v1_internal_proto_rawDescGZIP(), []int{62}
 }
 
-func (x *SettleStakesResponse) GetMoved() uint32 {
+func (x *TransferTilesResponse) GetMoved() uint32 {
 	if x != nil {
 		return x.Moved
 	}
@@ -3607,43 +3599,40 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\x06window\x18\x04 \x01(\v2\x15.planet.v1.MoveWindowR\x06window\x12,\n" +
 	"\x12expected_season_id\x18\x05 \x01(\tR\x10expectedSeasonId\")\n" +
 	"\x11MoveTilesResponse\x12\x14\n" +
-	"\x05tiles\x18\x01 \x01(\rR\x05tiles\"\x8f\x01\n" +
-	"\x11StakeTilesRequest\x12\x19\n" +
-	"\bstake_id\x18\x01 \x01(\tR\astakeId\x12\x1d\n" +
-	"\n" +
-	"account_id\x18\x02 \x01(\tR\taccountId\x12*\n" +
-	"\x11epicentre_tile_id\x18\x03 \x01(\rR\x0fepicentreTileId\x12\x14\n" +
-	"\x05count\x18\x04 \x01(\rR\x05count\"E\n" +
-	"\x12StakeTilesResponse\x12\x14\n" +
-	"\x05board\x18\x01 \x01(\tR\x05board\x12\x19\n" +
-	"\btile_ids\x18\x02 \x03(\rR\atileIds\"1\n" +
-	"\x14ReleaseStakesRequest\x12\x19\n" +
-	"\bstake_id\x18\x01 \x01(\tR\astakeId\"\x17\n" +
-	"\x15ReleaseStakesResponse\"\x94\x01\n" +
-	"\x13SettleStakesRequest\x12\x19\n" +
-	"\bstake_id\x18\x01 \x01(\tR\astakeId\x12*\n" +
-	"\x11winner_country_id\x18\x02 \x01(\tR\x0fwinnerCountryId\x126\n" +
-	"\treceivers\x18\x03 \x03(\v2\x18.planet.v1.StakeReceiverR\treceivers\"p\n" +
-	"\rStakeReceiver\x12\x1d\n" +
-	"\n" +
-	"account_id\x18\x01 \x01(\tR\taccountId\x12\x14\n" +
-	"\x05share\x18\x02 \x01(\rR\x05share\x12*\n" +
-	"\x11epicentre_tile_id\x18\x03 \x01(\rR\x0fepicentreTileId\",\n" +
-	"\x14SettleStakesResponse\x12\x14\n" +
+	"\x05tiles\x18\x01 \x01(\rR\x05tiles\"\x88\x01\n" +
+	"\x10LockTilesRequest\x12\x17\n" +
+	"\alock_id\x18\x01 \x01(\tR\x06lockId\x12*\n" +
+	"\x11holder_account_id\x18\x02 \x01(\tR\x0fholderAccountId\x12\x14\n" +
+	"\x05board\x18\x03 \x01(\tR\x05board\x12\x19\n" +
+	"\btile_ids\x18\x04 \x03(\rR\atileIds\"\x13\n" +
+	"\x11LockTilesResponse\"-\n" +
+	"\x12UnlockTilesRequest\x12\x17\n" +
+	"\alock_id\x18\x01 \x01(\tR\x06lockId\"\x15\n" +
+	"\x13UnlockTilesResponse\"\x97\x01\n" +
+	"\x14TransferTilesRequest\x12\x1f\n" +
+	"\vtransfer_id\x18\x01 \x01(\tR\n" +
+	"transferId\x12\x19\n" +
+	"\block_ids\x18\x02 \x03(\tR\alockIds\x12\x14\n" +
+	"\x05board\x18\x03 \x01(\tR\x05board\x12-\n" +
+	"\x05items\x18\x04 \x03(\v2\x17.planet.v1.TileTransferR\x05items\"o\n" +
+	"\fTileTransfer\x12\x17\n" +
+	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12\"\n" +
+	"\rto_account_id\x18\x02 \x01(\tR\vtoAccountId\x12\"\n" +
+	"\rto_country_id\x18\x03 \x01(\tR\vtoCountryId\"-\n" +
+	"\x15TransferTilesResponse\x12\x14\n" +
 	"\x05moved\x18\x01 \x01(\rR\x05moved\"<\n" +
 	"\x19GetProvinceHoldersRequest\x12\x1f\n" +
 	"\vprovince_id\x18\x01 \x01(\rR\n" +
 	"provinceId\"g\n" +
 	"\x1aGetProvinceHoldersResponse\x12\x14\n" +
 	"\x05board\x18\x01 \x01(\tR\x05board\x123\n" +
-	"\aholders\x18\x02 \x03(\v2\x19.planet.v1.LandmassHolderR\aholders2\x85\x13\n" +
+	"\aholders\x18\x02 \x03(\v2\x19.planet.v1.LandmassHolderR\aholders2\xff\x12\n" +
 	"\x0fInternalService\x12O\n" +
 	"\fGetMoveOffer\x12\x1e.planet.v1.GetMoveOfferRequest\x1a\x1f.planet.v1.GetMoveOfferResponse\x12F\n" +
-	"\tMoveTiles\x12\x1b.planet.v1.MoveTilesRequest\x1a\x1c.planet.v1.MoveTilesResponse\x12N\n" +
-	"\n" +
-	"StakeTiles\x12\x1c.planet.v1.StakeTilesRequest\x1a\x1d.planet.v1.StakeTilesResponse\"\x03\x90\x02\x02\x12W\n" +
-	"\rReleaseStakes\x12\x1f.planet.v1.ReleaseStakesRequest\x1a .planet.v1.ReleaseStakesResponse\"\x03\x90\x02\x02\x12T\n" +
-	"\fSettleStakes\x12\x1e.planet.v1.SettleStakesRequest\x1a\x1f.planet.v1.SettleStakesResponse\"\x03\x90\x02\x02\x12f\n" +
+	"\tMoveTiles\x12\x1b.planet.v1.MoveTilesRequest\x1a\x1c.planet.v1.MoveTilesResponse\x12K\n" +
+	"\tLockTiles\x12\x1b.planet.v1.LockTilesRequest\x1a\x1c.planet.v1.LockTilesResponse\"\x03\x90\x02\x02\x12Q\n" +
+	"\vUnlockTiles\x12\x1d.planet.v1.UnlockTilesRequest\x1a\x1e.planet.v1.UnlockTilesResponse\"\x03\x90\x02\x02\x12W\n" +
+	"\rTransferTiles\x12\x1f.planet.v1.TransferTilesRequest\x1a .planet.v1.TransferTilesResponse\"\x03\x90\x02\x02\x12f\n" +
 	"\x12GetProvinceHolders\x12$.planet.v1.GetProvinceHoldersRequest\x1a%.planet.v1.GetProvinceHoldersResponse\"\x03\x90\x02\x01\x12Q\n" +
 	"\vPlayRuleSet\x12\x1d.planet.v1.PlayRuleSetRequest\x1a\x1e.planet.v1.PlayRuleSetResponse\"\x03\x90\x02\x02\x12H\n" +
 	"\bResetMap\x12\x1a.planet.v1.ResetMapRequest\x1a\x1b.planet.v1.ResetMapResponse\"\x03\x90\x02\x02\x12K\n" +
@@ -3742,13 +3731,13 @@ var file_planet_v1_internal_proto_goTypes = []any{
 	(*GetMoveOfferResponse)(nil),         // 53: planet.v1.GetMoveOfferResponse
 	(*MoveTilesRequest)(nil),             // 54: planet.v1.MoveTilesRequest
 	(*MoveTilesResponse)(nil),            // 55: planet.v1.MoveTilesResponse
-	(*StakeTilesRequest)(nil),            // 56: planet.v1.StakeTilesRequest
-	(*StakeTilesResponse)(nil),           // 57: planet.v1.StakeTilesResponse
-	(*ReleaseStakesRequest)(nil),         // 58: planet.v1.ReleaseStakesRequest
-	(*ReleaseStakesResponse)(nil),        // 59: planet.v1.ReleaseStakesResponse
-	(*SettleStakesRequest)(nil),          // 60: planet.v1.SettleStakesRequest
-	(*StakeReceiver)(nil),                // 61: planet.v1.StakeReceiver
-	(*SettleStakesResponse)(nil),         // 62: planet.v1.SettleStakesResponse
+	(*LockTilesRequest)(nil),             // 56: planet.v1.LockTilesRequest
+	(*LockTilesResponse)(nil),            // 57: planet.v1.LockTilesResponse
+	(*UnlockTilesRequest)(nil),           // 58: planet.v1.UnlockTilesRequest
+	(*UnlockTilesResponse)(nil),          // 59: planet.v1.UnlockTilesResponse
+	(*TransferTilesRequest)(nil),         // 60: planet.v1.TransferTilesRequest
+	(*TileTransfer)(nil),                 // 61: planet.v1.TileTransfer
+	(*TransferTilesResponse)(nil),        // 62: planet.v1.TransferTilesResponse
 	(*GetProvinceHoldersRequest)(nil),    // 63: planet.v1.GetProvinceHoldersRequest
 	(*GetProvinceHoldersResponse)(nil),   // 64: planet.v1.GetProvinceHoldersResponse
 	(*timestamppb.Timestamp)(nil),        // 65: google.protobuf.Timestamp
@@ -3810,13 +3799,13 @@ var file_planet_v1_internal_proto_depIdxs = []int32{
 	51, // 39: planet.v1.GetMoveOfferRequest.window:type_name -> planet.v1.MoveWindow
 	76, // 40: planet.v1.GetMoveOfferResponse.status:type_name -> planet.v1.MoveStatus
 	51, // 41: planet.v1.MoveTilesRequest.window:type_name -> planet.v1.MoveWindow
-	61, // 42: planet.v1.SettleStakesRequest.receivers:type_name -> planet.v1.StakeReceiver
+	61, // 42: planet.v1.TransferTilesRequest.items:type_name -> planet.v1.TileTransfer
 	77, // 43: planet.v1.GetProvinceHoldersResponse.holders:type_name -> planet.v1.LandmassHolder
 	52, // 44: planet.v1.InternalService.GetMoveOffer:input_type -> planet.v1.GetMoveOfferRequest
 	54, // 45: planet.v1.InternalService.MoveTiles:input_type -> planet.v1.MoveTilesRequest
-	56, // 46: planet.v1.InternalService.StakeTiles:input_type -> planet.v1.StakeTilesRequest
-	58, // 47: planet.v1.InternalService.ReleaseStakes:input_type -> planet.v1.ReleaseStakesRequest
-	60, // 48: planet.v1.InternalService.SettleStakes:input_type -> planet.v1.SettleStakesRequest
+	56, // 46: planet.v1.InternalService.LockTiles:input_type -> planet.v1.LockTilesRequest
+	58, // 47: planet.v1.InternalService.UnlockTiles:input_type -> planet.v1.UnlockTilesRequest
+	60, // 48: planet.v1.InternalService.TransferTiles:input_type -> planet.v1.TransferTilesRequest
 	63, // 49: planet.v1.InternalService.GetProvinceHolders:input_type -> planet.v1.GetProvinceHoldersRequest
 	35, // 50: planet.v1.InternalService.PlayRuleSet:input_type -> planet.v1.PlayRuleSetRequest
 	37, // 51: planet.v1.InternalService.ResetMap:input_type -> planet.v1.ResetMapRequest
@@ -3842,9 +3831,9 @@ var file_planet_v1_internal_proto_depIdxs = []int32{
 	0,  // 71: planet.v1.InternalService.GetSharedScopeTakes:input_type -> planet.v1.GetSharedScopeTakesRequest
 	53, // 72: planet.v1.InternalService.GetMoveOffer:output_type -> planet.v1.GetMoveOfferResponse
 	55, // 73: planet.v1.InternalService.MoveTiles:output_type -> planet.v1.MoveTilesResponse
-	57, // 74: planet.v1.InternalService.StakeTiles:output_type -> planet.v1.StakeTilesResponse
-	59, // 75: planet.v1.InternalService.ReleaseStakes:output_type -> planet.v1.ReleaseStakesResponse
-	62, // 76: planet.v1.InternalService.SettleStakes:output_type -> planet.v1.SettleStakesResponse
+	57, // 74: planet.v1.InternalService.LockTiles:output_type -> planet.v1.LockTilesResponse
+	59, // 75: planet.v1.InternalService.UnlockTiles:output_type -> planet.v1.UnlockTilesResponse
+	62, // 76: planet.v1.InternalService.TransferTiles:output_type -> planet.v1.TransferTilesResponse
 	64, // 77: planet.v1.InternalService.GetProvinceHolders:output_type -> planet.v1.GetProvinceHoldersResponse
 	36, // 78: planet.v1.InternalService.PlayRuleSet:output_type -> planet.v1.PlayRuleSetResponse
 	38, // 79: planet.v1.InternalService.ResetMap:output_type -> planet.v1.ResetMapResponse

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/locks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/resets"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/stakes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -18,16 +18,16 @@ type Executor interface {
 	Execute(ctx context.Context, reset resets.Reset) (bool, error)
 }
 
-func New(tiles Tiles, kept resets.Store, stakes stakes.Store, clock cptime.Clock) *UseCase {
-	return &UseCase{tiles: tiles, kept: kept, stakes: stakes, clock: clock}
+func New(tiles Tiles, kept resets.Store, locks locks.Store, clock cptime.Clock) *UseCase {
+	return &UseCase{tiles: tiles, kept: kept, locks: locks, clock: clock}
 }
 
 // UseCase wipes the map once per reset, keeping the reset in the wipe's transaction.
 type UseCase struct {
-	tiles  Tiles
-	kept   resets.Store
-	stakes stakes.Store
-	clock  cptime.Clock
+	tiles Tiles
+	kept  resets.Store
+	locks locks.Store
+	clock cptime.Clock
 }
 
 var _ Executor = (*UseCase)(nil)
@@ -38,21 +38,21 @@ func (u *UseCase) Execute(ctx context.Context, reset resets.Reset) (bool, error)
 		if err != nil || !wiped {
 			return wiped, err //nolint:wrapcheck // the store names it.
 		}
-		return true, u.void(ctx)
+		return true, u.free(ctx)
 	})
 }
 
-func (u *UseCase) void(ctx context.Context) error {
-	open, err := u.stakes.Open(ctx)
+func (u *UseCase) free(ctx context.Context) error {
+	open, err := u.locks.Open(ctx)
 	if err != nil {
-		return fmt.Errorf("could not read the open stakes: %w", err)
+		return fmt.Errorf("could not read the open locks: %w", err)
 	}
-	voided := make([]stakes.Stake, len(open))
-	for i, stake := range open {
-		voided[i] = stake.Voided(u.clock.Now())
+	freed := make([]locks.Lock, len(open))
+	for i, lock := range open {
+		freed[i] = lock.Freed(u.clock.Now())
 	}
-	if err := u.stakes.Save(ctx, voided...); err != nil {
-		return fmt.Errorf("could not void the open stakes: %w", err)
+	if err := u.locks.Save(ctx, freed...); err != nil {
+		return fmt.Errorf("could not free the open locks: %w", err)
 	}
 	return nil
 }
