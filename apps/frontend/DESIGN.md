@@ -1,8 +1,8 @@
 # Design system
 
 ClickPlanet looks like **a box of toy soldiers laid out on a night sky**: flat colors, a thick ink outline around
-everything, hard drop shadows, and Luckiest Guy for the game's own words. The globe is the one thing drawn in light and
-shade; everything laid over it is a toy. This look was chosen over other directions (pixel art, mission control, a war
+everything, hard drop shadows, and Luckiest Guy for the game's own words. The globe uses light and shade.
+Bonus icons and streak ice use glossy highlights so their shapes stand out at phone size. This look was chosen over other directions (pixel art, mission control, a war
 poster…) because the game's best part, the title medals, already had it, and conquest, flags and army titles fit a toy
 box.
 
@@ -74,7 +74,9 @@ Each color has one job. Using one for another job is the eclecticism this system
 - **Shadows are hard, straight down, and ink** (`--drop-*`). No blur. A pressed button moves down by its drop and loses
   it.
 - **A glow only says that something is happening** (a bonus switched on, a message arriving, a clock running out), and
-  never decorates.
+  the shop uses a static halo to separate glossy artwork from its card.
+- **Bonus artwork** lives in `packages/ui/src/bonus/`, with streak ice in `src/app/streak/freeze.svg`. Render each
+  SVG as an image so its gradient IDs stay local when the same reward appears in the quiz, inventory and shop together.
 - **Display text on a panel stands on `--text-drop`**; the big lines wear `--text-outline`.
 - **Spacing is in 4px steps** (`--space-*`).
 - **Use the shared pieces of `base.css`**: the panel, the action button (the one thing to press), the secondary button,

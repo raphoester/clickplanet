@@ -2,7 +2,7 @@ import * as THREE from "three"
 import {isBehindGlobe} from "@clickplanet/globe/bonusBox.ts"
 import {waveMarkSvg} from "@clickplanet/globe/waveMark.ts"
 import {blastMarkSvg} from "@clickplanet/globe/blastMark.ts"
-import {rallyMarkSvg} from "./rallyMark.ts"
+import rally from "@clickplanet/ui/bonus/rally.svg"
 import {questionMarkSvg} from "@clickplanet/globe/questionMark.ts"
 import "./bonusPointer.css"
 import {offScreen} from "@clickplanet/globe/offScreen.ts"
@@ -152,14 +152,19 @@ function colourLayers(className: string): HTMLSpanElement[] {
     })
 }
 
-function markOf(variant?: "blast" | "wave" | "rally"): SVGSVGElement {
+function markOf(variant?: "blast" | "wave" | "rally"): SVGSVGElement | HTMLImageElement {
     switch (variant) {
         case "blast":
             return blastMarkSvg("bonus-pointer-mark")
         case "wave":
             return waveMarkSvg("bonus-pointer-mark")
-        case "rally":
-            return rallyMarkSvg("bonus-pointer-mark")
+        case "rally": {
+            const flag = document.createElement("img")
+            flag.className = "bonus-pointer-mark"
+            flag.alt = ""
+            flag.src = rally
+            return flag
+        }
         case undefined:
             return questionMarkSvg("bonus-pointer-mark", "var(--cream)")
     }

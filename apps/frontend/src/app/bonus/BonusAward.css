@@ -88,14 +88,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 64px;
-    height: 64px;
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
     margin-bottom: var(--space-2);
-    background: var(--bonus-box);
-    box-shadow: var(--drop-m);
+    filter: drop-shadow(0 3px var(--ink)) drop-shadow(0 0 6px var(--bonus-box));
     animation: bonus-award-spin 0.7s ease-out;
+}
+
+.bonus-award-box .bonus-icon {
+    width: 76px;
+    height: 76px;
 }
 
 .bonus-award-title {

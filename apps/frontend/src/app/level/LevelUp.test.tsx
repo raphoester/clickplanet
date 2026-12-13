@@ -46,6 +46,8 @@ describe("LevelUp", () => {
 
         expect(screen.getByText(/New bonus unlocked:/).textContent).toBe("New bonus unlocked: Mine")
         expect(screen.getByText(/Next:/).textContent).toBe("Next: Rally, unlocks at level 15")
+        expect(screen.getByText(/New bonus unlocked:/).querySelector("img")!.getAttribute("src")).toContain("mine.svg")
+        expect(screen.getByText(/Next:/).querySelector("img")!.getAttribute("src")).toContain("rally.svg")
     })
 
     it("names every bonus a jump passed", () => {

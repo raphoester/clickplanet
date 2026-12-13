@@ -111,7 +111,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* A kind of bonus inside a line: its box in its color, then its name. */
+/* A kind of bonus inside a line: its icon, then its name. */
 .bonus-name {
     white-space: nowrap;
 }
@@ -128,16 +128,13 @@
     box-sizing: border-box;
     width: 1.5em;
     height: 1.5em;
-    margin-right: 0.3em;
+    margin-inline-end: 0.3em;
     vertical-align: -0.35em;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-xs);
-    background: var(--bonus-box);
 }
 
 .bonus-name-box .bonus-icon {
-    width: 1.2em;
-    height: 1.2em;
+    width: 100%;
+    height: 100%;
 }
 
 .bonus-name--refill { --bonus-box: var(--refill); }

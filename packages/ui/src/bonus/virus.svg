@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <radialGradient id="gel" cx="32%" cy="20%" r="83%">
+      <stop offset="0" stop-color="#ffbaff" />
+      <stop offset="0.3333" stop-color="#e45dff" />
+      <stop offset="0.6667" stop-color="#932aff" />
+      <stop offset="1" stop-color="#4815bb" />
+    </radialGradient>
+    <linearGradient id="milk" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.3333" stop-color="#ffffff" />
+      <stop offset="0.6667" stop-color="#dbffff" />
+      <stop offset="1" stop-color="#84bbff" />
+    </linearGradient>
+  </defs>
+  <g transform="rotate(0 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <g transform="rotate(45 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <g transform="rotate(90 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <g transform="rotate(135 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <g transform="rotate(180 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <g transform="rotate(225 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <g transform="rotate(270 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <g transform="rotate(315 50 50)">
+    <path d="M50 23V10" fill="none" stroke="#090e26" stroke-width="10" />
+    <circle cx="50" cy="9" r="7" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+    <g transform="translate(47.55 5.64) rotate(-32)">
+      <ellipse rx="2.38" ry="0.9996" fill="white" />
+    </g>
+  </g>
+  <circle cx="50" cy="50" r="34" fill="url(#gel)" stroke="#090e26" stroke-width="4" />
+  <g transform="translate(38.1 33.68) rotate(-32)">
+    <ellipse rx="11.56" ry="4.8552" fill="white" />
+  </g>
+  <path d="M22 40Q29 15 57 21Q32 24 22 40" fill="#fff" />
+  <path d="M26 38 47 47Q47 64 32 57Q27 54 26 38ZM74 38 53 47Q53 64 68 57Q73 54 74 38Z" fill="url(#milk)" stroke="#150932" stroke-width="3" />
+  <path d="M40 65Q52 74 61 63" fill="none" stroke="#090e26" stroke-width="4" />
+  <g transform="translate(72 25) scale(0.7425)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="#fff79755" />
+  </g>
+  <g transform="translate(72 25) scale(0.45)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="white" />
+  </g>
+</svg>

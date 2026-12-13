@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <radialGradient id="gel" cx="32%" cy="20%" r="83%">
+      <stop offset="0" stop-color="#faff98" />
+      <stop offset="0.3333" stop-color="#c0fa25" />
+      <stop offset="0.6667" stop-color="#51c609" />
+      <stop offset="1" stop-color="#007953" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffed" />
+      <stop offset="0.25" stop-color="#fff47e" />
+      <stop offset="0.5" stop-color="#ffc010" />
+      <stop offset="0.75" stop-color="#ff7a00" />
+      <stop offset="1" stop-color="#ffee45" />
+    </linearGradient>
+    <radialGradient id="black" cx="32%" cy="20%" r="83%">
+      <stop offset="0" stop-color="#969cff" />
+      <stop offset="0.3333" stop-color="#474b9a" />
+      <stop offset="0.6667" stop-color="#161739" />
+      <stop offset="1" stop-color="#080920" />
+    </radialGradient>
+    <radialGradient id="red" cx="32%" cy="20%" r="83%">
+      <stop offset="0" stop-color="#ffbea9" />
+      <stop offset="0.3333" stop-color="#ff5240" />
+      <stop offset="0.6667" stop-color="#f50944" />
+      <stop offset="1" stop-color="#800552" />
+    </radialGradient>
+  </defs>
+  <path d="M24 50 14 32M50 42V18M76 50 86 32" fill="none" stroke="#090e26" stroke-width="8" />
+  <circle cx="14" cy="32" r="8" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
+  <g transform="translate(11.2 28.16) rotate(-32)">
+    <ellipse rx="2.72" ry="1.1424" fill="white" />
+  </g>
+  <circle cx="86" cy="32" r="8" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
+  <g transform="translate(83.2 28.16) rotate(-32)">
+    <ellipse rx="2.72" ry="1.1424" fill="white" />
+  </g>
+  <circle cx="50" cy="16" r="10" fill="url(#red)" stroke="#090e26" stroke-width="4" />
+  <g transform="translate(46.5 11.2) rotate(-32)">
+    <ellipse rx="3.4" ry="1.428" fill="white" />
+  </g>
+  <path d="M11 73Q10 33 50 33Q90 33 89 73Z" fill="url(#gel)" stroke="#150932" stroke-width="4" />
+  <path d="M12 66H88L94 84H6Z" fill="url(#black)" stroke="#150932" stroke-width="4" />
+  <path d="M17 71H80" fill="none" stroke="#99a8ee" stroke-width="3" />
+  <circle cx="50" cy="53" r="12" fill="url(#red)" stroke="#090e26" stroke-width="4" />
+  <g transform="translate(45.8 47.24) rotate(-32)">
+    <ellipse rx="4.08" ry="1.7136" fill="white" />
+  </g>
+  <g transform="translate(29 48) rotate(-32)">
+    <ellipse rx="8" ry="3.36" fill="white" />
+  </g>
+  <g transform="translate(66 37) scale(0.66)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="#fff79755" />
+  </g>
+  <g transform="translate(66 37) scale(0.4)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="white" />
+  </g>
+</svg>

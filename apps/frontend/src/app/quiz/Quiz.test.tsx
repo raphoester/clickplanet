@@ -167,8 +167,12 @@ describe("Quiz", () => {
     })
 
     it("says what a right answer won once planet tells the grant", async () => {
-        render(<Harness master={master}/>)
+        const {container} = render(<Harness master={master}/>)
         act(() => master.offer())
+        const reel = container.querySelectorAll(".quiz-prize-face img")
+        expect(reel).toHaveLength(5)
+        const refill = container.querySelector(".quiz-kind--refill img")!.getAttribute("src")
+        expect(refill).toContain("refill.svg")
         fireEvent.click(screen.getByRole("button"))
         await settle()
 
@@ -181,6 +185,7 @@ describe("Quiz", () => {
         act(() => master.reward({kind: "refill", refills: 1}))
 
         expect(screen.getByText("Refill")).toBeTruthy()
+        expect(container.querySelector(".quiz-prize--won img")!.getAttribute("src")).toBe(refill)
     })
 
     it("takes a grant that comes before the answer is back as the right answer's", async () => {
