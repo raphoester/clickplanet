@@ -1,4 +1,4 @@
-import {AA_RANGE, angleDiff, Battle, BOMB_FALL, type Bomb, type Bullet, type Command, type Events, type Fort, type Layout, type Plane, type Shell, TICK, TICK_STEPS, wrap} from "./battle.ts"
+import {AA_RANGE, angleDiff, Battle, BOMB_FALL, type Bomb, type Bullet, type Command, type Events, type Fort, type Layout, PLANE_RADIUS, type Plane, type Shell, TICK, TICK_STEPS, wrap} from "./battle.ts"
 import type {Province} from "./province.ts"
 import {tuningOf} from "./tuning.ts"
 import type {PlaneCommand, PlaneEvent, PlaneMatch, PlaneState, PlaneTick} from "../../../backends/minigames.ts"
@@ -106,7 +106,8 @@ export class NetPlay {
         this.serverOwner = layout.owner.slice()
         this.mirror.sink = {
             steer: (h) => {
-                if (Math.abs(angleDiff(h, this.mirror.player.want)) > 0.3) this.inputs.push({at: performance.now(), h, frames: 0, heading: this.mirror.player.heading})
+                const me = this.mirror.player
+                if (Math.abs(angleDiff(h, me.want)) > 0.3 && !this.mirror.outside(me)) this.inputs.push({at: performance.now(), h, frames: 0, heading: me.heading})
                 this.pending.steers.push(h)
             },
             bomb: () => {
@@ -664,21 +665,37 @@ export class NetPlay {
     private steerSureHits() {
         const m = this.mirror
         const me = m.player
-        if (!me.alive || this.sureHits.size === 0) return
+        if (this.sureHits.size === 0 || (!me.alive && m.time - me.downAt > BULLET_LIFE)) return
+        const kept: Bullet[] = []
         for (const b of m.bullets) {
-            if (b.owner === 0 || !this.sureHits.has(b.id)) continue
+            if (b.owner === 0 || !this.sureHits.has(b.id)) {
+                kept.push(b)
+                continue
+            }
+            if (Math.hypot(me.x - b.x, me.y - b.y) <= PLANE_RADIUS) {
+                this.shownBullet(b, me)
+                continue
+            }
             const speed = Math.hypot(b.vx, b.vy)
             const dir = Math.atan2(me.y - b.y, me.x - b.x)
             b.vx = Math.cos(dir) * speed
             b.vy = Math.sin(dir) * speed
+            b.until = Math.max(b.until, m.time + TICK)
+            kept.push(b)
         }
+        m.bullets = kept
     }
 
     private shownBullet(b: Bullet, hit: Plane | undefined) {
         if (b.owner !== 0) this.sureHits.delete(b.id)
         const m = this.mirror
         const owner = b.owner === 0 ? this.seat : this.rivalSeat
-        this.log.shown[`${owner}:${b.id}`] = hit ? 1 : 0
+        const shielded = hit !== undefined && m.time < (hit === m.player ? this.base?.shieldUntil ?? 0 : hit.shieldUntil)
+        this.log.shown[`${owner}:${b.id}`] = shielded ? 2 : hit ? 1 : 0
+        if (shielded) {
+            hit.shieldHitAt = m.time
+            return
+        }
         if (hit && b.owner === 0) {
             this.shownHitAt = m.time
             hit.hitAt = m.time

@@ -3,7 +3,7 @@ import type {Tuning} from "./tuning.ts"
 
 export const BOMB_FALL = 0.5
 const BOMB_THROW = 0.3
-const PLANE_RADIUS = 1.27
+export const PLANE_RADIUS = 1.27
 const PLAYER_HP = 100
 const GUN_RANGE = 10.7
 const GUN_CONE = 0.42
@@ -45,6 +45,7 @@ export type Plane = {
     kills: number
     deaths: number
     hitAt: number
+    shieldHitAt: number
     turn: number
     repairing: boolean
     comebackX: number
@@ -113,7 +114,7 @@ export class Battle {
             this.planes.push({
                 id: k, faction: k + 1, player: k === 0, clock: 0, cmd: 0, x: 0, y: 0, heading: 0, want: 0,
                 hp: PLAYER_HP, maxHp: PLAYER_HP, alive: false, respawnAt: 0, shieldUntil: 0, gunAt: 0,
-                bombs: tuning.bombs, reload: 0, kills: 0, deaths: 0, hitAt: -10, turn: 0, repairing: false,
+                bombs: tuning.bombs, reload: 0, kills: 0, deaths: 0, hitAt: -10, shieldHitAt: -10, turn: 0, repairing: false,
                 comebackX: 0, comebackY: 0, downAt: -10,
                 loopAt: -10, loopFrom: 0, loopTo: 0, loopReadyAt: 0, boostUntil: -10, padReady: this.pads.map(() => 0),
             })
@@ -201,7 +202,10 @@ export class Battle {
     }
 
     steerPlane(p: Plane, heading: number) {
-        if (this.looping(p)) return
+        if (this.looping(p)) {
+            p.want = heading
+            return
+        }
         if (Math.abs(angleDiff(heading, p.heading)) > this.tuning.loopAngle * Math.PI / 180 && this.loop(p, heading)) return
         p.want = heading
     }
@@ -255,14 +259,13 @@ export class Battle {
             plane.x += (Math.cos(plane.loopFrom) * from + Math.cos(plane.loopTo) * to) * speed * dt
             plane.y += (Math.sin(plane.loopFrom) * from + Math.sin(plane.loopTo) * to) * speed * dt
             plane.heading = k < 0.5 ? plane.loopFrom : plane.loopTo
-            if (plane.clock + dt >= plane.loopAt + LOOP_SECONDS) plane.heading = plane.want = plane.loopTo
+            if (plane.clock + dt >= plane.loopAt + LOOP_SECONDS) plane.heading = plane.loopTo
             plane.turn = 0
             return
         }
         const {minX, maxX, minY, maxY} = this.province
-        const out = plane.x < minX - BOUNDS_MARGIN || plane.x > maxX + BOUNDS_MARGIN || plane.y < minY - BOUNDS_MARGIN || plane.y > maxY + BOUNDS_MARGIN
         let want = plane.want
-        if (out) {
+        if (this.outside(plane)) {
             want = Math.atan2((minY + maxY) / 2 - plane.y, (minX + maxX) / 2 - plane.x)
             plane.want = want
         }
@@ -274,6 +277,11 @@ export class Battle {
         const speed = this.planeSpeed(plane)
         plane.x += Math.cos(plane.heading) * speed * dt
         plane.y += Math.sin(plane.heading) * speed * dt
+    }
+
+    outside(plane: Plane): boolean {
+        const {minX, maxX, minY, maxY} = this.province
+        return plane.x < minX - BOUNDS_MARGIN || plane.x > maxX + BOUNDS_MARGIN || plane.y < minY - BOUNDS_MARGIN || plane.y > maxY + BOUNDS_MARGIN
     }
 
     private boostOver(plane: Plane) {

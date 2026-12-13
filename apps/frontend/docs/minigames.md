@@ -43,6 +43,14 @@ the page sends what the player pressed and draws what it hears. The backend's si
   the battle after the globe's flight and the fade, so a countdown of its own starts late: the server then flies the
   plane with no command, and each such tick corrects it. A command carries at most 8 steers, the server's limit: one
   more and the server refuses the whole call.
+- **The shooter's view wins, and the page shows it.** The server judges a shot against the rival as the shooter's page
+  drew it. A rival's bullet that the server says hit you turns toward your plane as drawn and lives until it lands
+  there, because your plane is drawn ahead of the server's. The killing bullets land on the wreck: the kill arrives
+  before them, since the rival's bullets are drawn in the past.
+- **A bullet on a shielded plane is drawn as the server plays it**: the bullet stops on the plane, the shield's bubble
+  flashes, and nothing of a hit shows (no flash of the plane, no sound). The server spends such a bullet and deals no
+  damage in the shield's 2 s after a spawn. This holds for both planes; for your own plane the page takes the shield's
+  end in the server's time, because the rival's bullets fly at the server's time.
 - **The match's board must be the board the page draws.** A battle on another board does not load and says so: its
   ground is read from the page's own terrain and lattice.
 

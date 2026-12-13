@@ -463,10 +463,12 @@ export class Stage {
                 }
                 view.group.visible = true
                 const shield = plane.shieldUntil - t
-                view.bubble.visible = shield > 0
-                if (shield > 0) {
-                    const fade = shield > 0.5 ? 1 : Math.floor(t * 14) % 2 === 0 ? 0.35 : 0.9
+                const flash = t - plane.shieldHitAt < 0.12 ? 1 : 0
+                view.bubble.visible = shield > 0 || flash > 0
+                if (view.bubble.visible) {
+                    const fade = shield > 0.5 || flash > 0 ? 1 : Math.floor(t * 14) % 2 === 0 ? 0.35 : 0.9
                     view.bubble.material.uniforms.fade.value = fade
+                    view.bubble.material.uniforms.flash.value = flash
                     this.compose(plane.x, plane.y, z, 0, span * 0.78, view.bubble.matrix)
                     view.bubble.matrixWorldNeedsUpdate = true
                 }
@@ -905,7 +907,7 @@ function hullOf(body: THREE.BufferGeometry): THREE.BufferGeometry {
 
 function bubbleMaterial(colour: THREE.Color): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
-        uniforms: {colour: {value: colour.clone()}, fade: {value: 1}},
+        uniforms: {colour: {value: colour.clone()}, fade: {value: 1}, flash: {value: 0}},
         vertexShader: `
             varying vec3 vNormal;
             varying vec3 vView;
@@ -918,13 +920,14 @@ function bubbleMaterial(colour: THREE.Color): THREE.ShaderMaterial {
         fragmentShader: `
             uniform vec3 colour;
             uniform float fade;
+            uniform float flash;
             varying vec3 vNormal;
             varying vec3 vView;
             void main() {
                 float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
                 float edge = smoothstep(0.82, 0.97, rim);
-                vec3 c = mix(colour, vec3(0.02, 0.03, 0.05), edge * 0.85);
-                gl_FragColor = vec4(c, (0.1 + 0.55 * pow(rim, 2.2) + 0.3 * edge) * fade);
+                vec3 c = mix(mix(colour, vec3(0.02, 0.03, 0.05), edge * 0.85), vec3(1.0), flash * 0.7);
+                gl_FragColor = vec4(c, (0.1 + 0.55 * pow(rim, 2.2) + 0.3 * edge) * fade + flash * 0.35);
                 #include <colorspace_fragment>
             }`,
         transparent: true,

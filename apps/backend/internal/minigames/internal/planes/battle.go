@@ -249,6 +249,7 @@ func (b *Battle) ownerAt(x, y float64) int {
 
 func (b *Battle) steer(p *Plane, heading float64) {
 	if b.looping(p) {
+		p.Want = heading
 		return
 	}
 	if math.Abs(angleDiff(heading, p.Heading)) > b.rules.LoopAngle*math.Pi/180 && b.loop(p, heading) {
@@ -447,7 +448,7 @@ func (b *Battle) fly(p *Plane, dt float64) {
 			p.Heading = p.LoopTo
 		}
 		if p.Clock+dt >= p.LoopAt+LoopSeconds {
-			p.Heading, p.Want = p.LoopTo, p.LoopTo
+			p.Heading = p.LoopTo
 		}
 		p.Turn = 0
 		return

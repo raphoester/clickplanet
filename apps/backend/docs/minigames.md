@@ -50,6 +50,9 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   and those tests, never the page.
 - **The server keeps an input buffer per pilot and plays each command at the time it was sent for** (lag compensation
   by the command's `view`), as the lab did. The page predicts only its own plane.
+- **A steer made during a loop is flown when the loop ends**, on the server and on the page (the lab dropped it). The
+  page draws a loop's end up to one tick before the command that ends it, so a thumb move in that gap was lost and the
+  turn showed 2 to 5 frames late.
 - **The ground comes from planet** (`planet.v1.InternalService/GetProvinceGround`, over loopback): a province's tiles on
   the board it names, resampled to the battle's density. The battle never reads planet's map: no tile is at stake.
 - **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent
