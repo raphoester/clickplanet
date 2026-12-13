@@ -136,7 +136,7 @@ describe("BonusAward", () => {
             award(reward)
             const look = {
                 className: container.querySelector(".bonus-award")!.className,
-                icon: container.querySelector(".bonus-award-box svg")!.innerHTML,
+                icon: container.querySelector(".bonus-award-box img")!.getAttribute("src"),
             }
             cleanup()
             return look

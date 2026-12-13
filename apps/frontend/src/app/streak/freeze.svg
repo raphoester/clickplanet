@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <radialGradient id="gel" cx="32%" cy="20%" r="83%">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.3333" stop-color="#90fbff" />
+      <stop offset="0.6667" stop-color="#26caff" />
+      <stop offset="1" stop-color="#3273ff" />
+    </radialGradient>
+    <linearGradient id="milk" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.3333" stop-color="#ffffff" />
+      <stop offset="0.6667" stop-color="#dbffff" />
+      <stop offset="1" stop-color="#84bbff" />
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-14 50 50)">
+    <path d="M10 30 31 9H80L91 21V66L70 88H22L10 76Z" fill="url(#gel)" stroke="#150932" stroke-width="4" />
+    <path d="M15 31 33 12H80L63 31Z" fill="url(#milk)" />
+    <path d="M69 34 88 17V65L69 83Z" fill="#217cff" />
+    <path d="M17 34H60Q66 34 66 40V80" fill="none" stroke="#edffff" stroke-width="5" />
+    <g transform="translate(40 58) scale(1)">
+      <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="white" />
+    </g>
+    <circle cx="24" cy="44" r="3" fill="white" />
+  </g>
+  <g transform="translate(79 20) scale(1.2375)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="#fff79755" />
+  </g>
+  <g transform="translate(79 20) scale(0.75)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="white" />
+  </g>
+</svg>

@@ -18,6 +18,13 @@ describe("the pointer's badge", () => {
         pointer.dispose()
     })
 
+    it("uses the rally bonus artwork for a rally off screen", () => {
+        const container = document.createElement("div")
+        const pointer = createBonusPointer(container, "rally")
+        expect(container.querySelector(".bonus-pointer-mark")?.getAttribute("src")).toContain("rally.svg")
+        pointer.dispose()
+    })
+
     it("carries a drawn burst for a blast, not an emoji", () => {
         const container = document.createElement("div")
         const pointer = createBonusPointer(container, "blast")
