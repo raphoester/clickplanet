@@ -16,6 +16,11 @@ service InternalService {
   rpc GetDaysPlayed(InternalGetDaysPlayedRequest) returns (InternalGetDaysPlayedResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // The level kept for an account: 0 for a guest or an account with none. InvalidArgument for a bad id.
+  rpc GetLevel(InternalGetLevelRequest) returns (InternalGetLevelResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message InternalGrantFreezesRequest {
@@ -35,4 +40,12 @@ message InternalGetDaysPlayedRequest {
 
 message InternalGetDaysPlayedResponse {
   uint64 days_played = 1;
+}
+
+message InternalGetLevelRequest {
+  string account_id = 1;
+}
+
+message InternalGetLevelResponse {
+  uint32 level = 1;
 }

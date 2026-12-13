@@ -21,6 +21,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/guides"
+	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions"
@@ -85,6 +86,8 @@ type Config struct {
 	// The squad that flags the swastikas players paint on the map.
 	VandalSquad vandalsquad.Config
 	Minigames   minigames.Config
+	// Battles players organise over a province, with bets of their own tiles: off unless enabled.
+	Lobbies lobbies.Config
 }
 
 func main() {
@@ -147,6 +150,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 		publishing.NewModule(config.Publishing),
 		vandalsquad.NewModule(config.VandalSquad),
 		minigames.NewModule(config.Minigames),
+		lobbies.NewModule(config.Lobbies),
 		mcp.NewModule(config.MCP),
 	}
 }
@@ -189,6 +193,7 @@ func (c Config) Validate() error {
 		c.Publishing.Validate(),
 		c.VandalSquad.Validate(),
 		c.Minigames.Validate(),
+		c.Lobbies.Validate(),
 		c.MCP.Validate(),
 	)
 }

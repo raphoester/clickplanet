@@ -8,6 +8,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_of_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_country_sizes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_freeze_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_held_tiles_of_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_totals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_map_history_handler"
@@ -63,6 +64,7 @@ type InternalService struct {
 	unlock_tiles_handler.UnlockTilesHandler
 	transfer_tiles_handler.TransferTilesHandler
 	get_province_holders_handler.GetProvinceHoldersHandler
+	get_held_tiles_of_handler.GetHeldTilesOfHandler
 }
 
 var _ planetv1connect.InternalServiceHandler = InternalService{}

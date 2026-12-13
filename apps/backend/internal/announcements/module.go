@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/rpc_scoring_results"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_champion_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_lobby_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_move_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_rally_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_round_usecase"
@@ -23,6 +24,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/flag_knocked_out_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/flag_mission_done_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/fortified_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/lobby_battle_ended_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/lobby_created_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/rally_called_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/season_ended_subscriber"
@@ -131,9 +134,23 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe to gamemaster.v1.SeasonEnded: %w", err)
 	}
 
+	lobbies, err := cpredis.Subscribe(ctx, streams, "chat-announcements-lobbies",
+		log_subscriber.New(lobby_created_subscriber.New(announce_lobby_usecase.New(names, chat)), props.Logger))
+	if err != nil {
+		_ = streams.Close()
+		return fmt.Errorf("failed to subscribe to lobbies.v1.LobbyCreated: %w", err)
+	}
+
+	lobbyBattles, err := cpredis.Subscribe(ctx, streams, "chat-announcements-lobby-battles",
+		log_subscriber.New(lobby_battle_ended_subscriber.New(chat), props.Logger))
+	if err != nil {
+		_ = streams.Close()
+		return fmt.Errorf("failed to subscribe to lobbies.v1.BattleEnded: %w", err)
+	}
+
 	// Not a closer: closers run before the runners stop, and the runners use the client.
 	props.Runners.Add(cpredis.CloseAfter(streams, props.Logger,
-		bombs, fortifies, knockOuts, switches, rallies, moves, flagMissions, days, battles, champions))
+		bombs, fortifies, knockOuts, switches, rallies, moves, flagMissions, days, battles, champions, lobbies, lobbyBattles))
 
 	props.Logger.Info("announcements built")
 

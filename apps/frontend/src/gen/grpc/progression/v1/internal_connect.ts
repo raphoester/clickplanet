@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { InternalGetDaysPlayedRequest, InternalGetDaysPlayedResponse, InternalGrantFreezesRequest, InternalGrantFreezesResponse } from "./internal_pb.js";
+import { InternalGetDaysPlayedRequest, InternalGetDaysPlayedResponse, InternalGetLevelRequest, InternalGetLevelResponse, InternalGrantFreezesRequest, InternalGrantFreezesResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -38,6 +38,18 @@ export const InternalService = {
       name: "GetDaysPlayed",
       I: InternalGetDaysPlayedRequest,
       O: InternalGetDaysPlayedResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The level kept for an account: 0 for a guest or an account with none. InvalidArgument for a bad id.
+     *
+     * @generated from rpc progression.v1.InternalService.GetLevel
+     */
+    getLevel: {
+      name: "GetLevel",
+      I: InternalGetLevelRequest,
+      O: InternalGetLevelResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package minigames.v1;
+
+import "minigames/v1/minigames.proto";
+
+// What another backend module asks of the minigames. Never the public router.
+service InternalService {
+  // Plays a plane match between these teams over a province. It answers once the match is seated; the match runs in
+  // this process until it ends. Called again for a match it plays or recorded, it changes nothing. InvalidArgument for
+  // teams no match can play, FailedPrecondition when a player plays another match.
+  rpc PlayMatch(PlayMatchRequest) returns (PlayMatchResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
+  // recorded: one that failed, or one a restart lost.
+  rpc GetMatch(GetMatchRequest) returns (GetMatchResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message PlayMatchRequest {
+  string match_id = 1;
+  string board = 2;
+  uint32 province_id = 3;
+  repeated MatchTeam teams = 4;
+}
+
+message MatchTeam {
+  string country_id = 1;
+  repeated string account_ids = 2;
+}
+
+message PlayMatchResponse {}
+
+message GetMatchRequest {
+  string match_id = 1;
+}
+
+message GetMatchResponse {
+  bool ended = 1;
+  // The teams from first to last, once ended.
+  repeated Standing standings = 2;
+}

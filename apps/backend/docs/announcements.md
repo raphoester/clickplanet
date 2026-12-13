@@ -1,8 +1,8 @@
 # The announcements (`internal/announcements/`)
 
 The game's lines in the chat: a bomb, a fortify, a knock-out, a switch of board, a rally, a move, a flag's mission
-done, a podium and a champion. The module hears the game's facts, builds each line, and asks the chat to show it. The
-chat keeps, shows and prunes the lines ([Announcements](chat.md#announcements)).
+done, a podium, a champion, a lobby opened and a lobby's battle ended. The module hears the game's facts, builds each
+line, and asks the chat to show it. The chat keeps, shows and prunes the lines ([Announcements](chat.md#announcements)).
 
 - **A module of its own, so the chat knows no game.** When the lines were the chat's own, the chat spoke `gamemaster`,
   `missions` and `scoring` for them alone, which put it at tier 7 of the modules' order

@@ -3,6 +3,7 @@ package minigamemessage
 import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
 )
 
@@ -152,9 +153,13 @@ func planeEvent(event planes.Event) *minigamesv1.PlaneEvent {
 }
 
 func over(e live.MatchOver) *minigamesv1.MatchOver {
-	out := &minigamesv1.MatchOver{MatchId: e.Match.String()}
-	for _, standing := range e.Ranking {
-		out.Standings = append(out.Standings, &minigamesv1.Standing{
+	return &minigamesv1.MatchOver{MatchId: e.Match.String(), Standings: Standings(e.Ranking)}
+}
+
+func Standings(ranking minigame.Ranking) []*minigamesv1.Standing {
+	out := make([]*minigamesv1.Standing, 0, len(ranking))
+	for _, standing := range ranking {
+		out = append(out, &minigamesv1.Standing{
 			CountryId: string(standing.Country), Tiles: uint32(standing.Tiles), Kills: uint32(standing.Kills), //nolint:gosec // counts.
 			Deaths: uint32(standing.Deaths), Forfeited: standing.Forfeited, //nolint:gosec // counts.
 		})

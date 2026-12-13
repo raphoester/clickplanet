@@ -48,6 +48,15 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent
   of a core (see the measure test in `minigamemessage`).
 
+## Booked matches (`booked`)
+
+- **Another module books a match by its id** (`minigames.v1.InternalService/PlayMatch`, today the
+  [lobbies](lobbies.md)) and reads its end with `GetMatch`. A booking runs as the practice's matches do, in memory, so
+  a restart loses it and `GetMatch` answers `NotFound`: the caller cancels. The ranking is read from the records once
+  the match ended.
+- **Booking is idempotent by the match id**: a match running or recorded answers as booked. A player already in a
+  match is refused (`FailedPrecondition`).
+
 ## The practice room (`practice`)
 
 - **The testers' entry, off by default** (`minigames.practice.enabled`; off on the droplet). Two pilots, one country

@@ -1,0 +1,11 @@
+DROP TABLE outbox;
+DROP TYPE outbox_event;
+DROP TABLE rules;
+DROP TABLE gifts;
+DROP TABLE awards;
+DROP TABLE bet_locks;
+DROP TABLE kicks;
+DROP TABLE players;
+DROP TABLE lobbies;
+DROP TYPE cancel_reason;
+DROP TYPE lobby_phase;

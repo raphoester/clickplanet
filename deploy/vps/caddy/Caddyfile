@@ -226,6 +226,12 @@
 		}
 	}
 
+	handle /lobbies.v1.LobbyService/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	# The public listener's plain handler, not the admin one's: what no page calls, beside the services.
 	handle @promo {
 		reverse_proxy backend:8080 {

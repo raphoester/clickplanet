@@ -86,5 +86,8 @@ the new flags, then `tiles_transferred` with every freed tile. Old pages skip an
   thousands of ids, about 5 bytes each on the wire. It scans the board under the read lock (a few ms on a million
   tiles), and it is public, so a bucket per account (`heldTilesLimiter`, 1 a second, burst 2) bounds how often a
   player can hold that lock. A refusal is `ResourceExhausted`.
+- **`GetHeldTilesOf{holder, near_tile_id}` (internal) is `GetHeldTiles` for a named holder**, for a module that acts
+  for its players (the [lobbies](lobbies.md) pick a bet's tiles). It is the same scan, with no rate limit: the
+  internal listener is loopback only.
 - **`GetProvinceHolders` (internal) is who holds a province's tiles, by account and flag**, from memory, as
   `GetLandmass`'s holders.
