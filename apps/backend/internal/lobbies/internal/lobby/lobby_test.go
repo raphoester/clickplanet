@@ -52,9 +52,9 @@ func full(t *testing.T) *lobby.Lobby {
 	require.NoError(t, l.Join(bob, "fr", rules(t)))
 	require.NoError(t, l.Join(cleo, "de", rules(t)))
 	require.NoError(t, l.Join(dan, "de", rules(t)))
-	require.NoError(t, l.SetBet(bob, lobby.Bet{Epicentre: 3, Count: 0}, rules(t)))
-	require.NoError(t, l.SetBet(cleo, lobby.Bet{Epicentre: 10, Count: 3}, rules(t)))
-	require.NoError(t, l.SetBet(dan, lobby.Bet{Epicentre: 20, Count: 1}, rules(t)))
+	require.NoError(t, l.SetBet(bob, lobby.Bet{Epicentre: 3, Count: 0}, "earth-2", rules(t)))
+	require.NoError(t, l.SetBet(cleo, lobby.Bet{Epicentre: 10, Count: 3}, "earth-2", rules(t)))
+	require.NoError(t, l.SetBet(dan, lobby.Bet{Epicentre: 20, Count: 1}, "earth-2", rules(t)))
 	ready(t, l, ada, bob, cleo, dan)
 	return lobby.LobbyOf(l.Snapshot())
 }
@@ -151,7 +151,7 @@ func TestTheOrganiserLeavingCancelsTheLobby(t *testing.T) {
 	assert.Equal(t, lobby.PhaseCancelled, snapshot.Phase)
 	assert.Equal(t, lobby.OrganiserLeft, snapshot.Cancel)
 	assert.Equal(t, []lobby.Fact{
-		lobby.Left{Lobby: snapshot.ID, Version: snapshot.Version - 1, Account: ada},
+		lobby.Left{Lobby: snapshot.ID, Version: snapshot.Version - 1, Account: ada, Reason: lobby.LeftByChoice},
 		lobby.BattleCancelled{Lobby: snapshot.ID, Version: snapshot.Version, Reason: lobby.OrganiserLeft},
 	}, l.Facts())
 }
@@ -162,7 +162,7 @@ func TestABetChangeClearsEveryReadyMarkAndTheShortMark(t *testing.T) {
 	ready(t, l, ada, bob)
 	l = lobby.LobbyOf(l.Snapshot())
 
-	require.NoError(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 40}, rules(t)))
+	require.NoError(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 40}, "earth-2", rules(t)))
 
 	snapshot := l.Snapshot()
 	assert.Equal(t, lobby.Player{Account: bob, Country: "de", Bet: lobby.Bet{Epicentre: 9, Count: 40}}, snapshot.Players[1])
@@ -176,13 +176,15 @@ func TestABetChangeClearsEveryReadyMarkAndTheShortMark(t *testing.T) {
 func TestABetStaysInTheRules(t *testing.T) {
 	l := opened(t, 2)
 	require.NoError(t, l.Join(bob, "de", rules(t)))
-	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 1001}, rules(t)), lobby.ErrInvalidBet)
-	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{Count: 4}, rules(t)), lobby.ErrInvalidBet)
-	require.ErrorIs(t, l.SetBet(ada, lobby.Bet{Epicentre: 9, Count: 4}, rules(t)), lobby.ErrInvalidBet)
-	require.ErrorIs(t, l.SetBet(cleo, lobby.Bet{Epicentre: 9, Count: 4}, rules(t)), lobby.ErrNotSeated)
-	require.NoError(t, l.SetBet(bob, lobby.Bet{}, rules(t)))
+	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 1001}, "earth-2", rules(t)), lobby.ErrInvalidBet)
+	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{Count: 4}, "earth-2", rules(t)), lobby.ErrInvalidBet)
+	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 4}, "earth-1", rules(t)), lobby.ErrInvalidBet)
+	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 4}, "", rules(t)), lobby.ErrInvalidBet)
+	require.ErrorIs(t, l.SetBet(ada, lobby.Bet{Epicentre: 9, Count: 4}, "earth-2", rules(t)), lobby.ErrInvalidBet)
+	require.ErrorIs(t, l.SetBet(cleo, lobby.Bet{Epicentre: 9, Count: 4}, "earth-2", rules(t)), lobby.ErrNotSeated)
+	require.NoError(t, l.SetBet(bob, lobby.Bet{}, "earth-2", rules(t)))
 
-	require.NoError(t, l.SetBet(ada, lobby.Bet{Count: 4}, rules(t)))
+	require.NoError(t, l.SetBet(ada, lobby.Bet{Count: 4}, "earth-2", rules(t)))
 	assert.Equal(t, lobby.Bet{Epicentre: 77, Count: 4}, l.Snapshot().Players[0].Bet)
 }
 
@@ -205,7 +207,7 @@ func TestOnlyAFullReadyLobbyLocks(t *testing.T) {
 	assert.Equal(t, lobby.PhaseLocking, l.Snapshot().Phase)
 	require.ErrorIs(t, l.Join(eve, "de", rules(t)), lobby.ErrNotOpen)
 	require.ErrorIs(t, l.Leave(bob, now), lobby.ErrNotOpen)
-	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{}, rules(t)), lobby.ErrNotOpen)
+	require.ErrorIs(t, l.SetBet(bob, lobby.Bet{}, "earth-2", rules(t)), lobby.ErrNotOpen)
 }
 
 func lockAll(t *testing.T, l *lobby.Lobby) {
@@ -240,7 +242,7 @@ func TestEveryBetLockedStartsTheBattleAfterTheDelay(t *testing.T) {
 
 func TestALobbyOfZeroBetsLocksAtOnce(t *testing.T) {
 	l := opened(t, 1)
-	require.NoError(t, l.SetBet(ada, lobby.Bet{}, rules(t)))
+	require.NoError(t, l.SetBet(ada, lobby.Bet{}, "earth-2", rules(t)))
 	require.NoError(t, l.Join(bob, "de", rules(t)))
 	ready(t, l, ada, bob)
 	require.NoError(t, l.Lock(ada))
@@ -273,11 +275,12 @@ func TestAShortBetGivesTheLocksBackAndOpensTheLobbyAgain(t *testing.T) {
 		assert.False(t, player.Ready)
 	}
 	assert.Contains(t, l.Facts(), lobby.Fact(lobby.BetShort{
-		Lobby: snapshot.ID, Version: snapshot.Version - 2, Account: cleo, Count: 3, Held: 2,
+		Lobby: snapshot.ID, Version: snapshot.Version - 1, Account: cleo, Count: 3, Held: 2,
 	}))
+	assert.Contains(t, l.Facts(), lobby.Fact(lobby.Reopened{Lobby: snapshot.ID, Version: snapshot.Version}))
 	assert.Contains(t, l.Facts(), lobby.Fact(lobby.ReadyCleared{Lobby: snapshot.ID, Version: snapshot.Version}))
 
-	require.NoError(t, l.SetBet(cleo, lobby.Bet{Epicentre: 10, Count: 2}, rules(t)))
+	require.NoError(t, l.SetBet(cleo, lobby.Bet{Epicentre: 10, Count: 2}, "earth-2", rules(t)))
 	ready(t, l, ada, bob, cleo, dan)
 	require.NoError(t, l.Lock(ada))
 	assert.Len(t, l.Unheld(), 3, "a new round locks every bet again")
@@ -324,7 +327,9 @@ func TestTheWinnersTakeTheLosersBetsByBetSize(t *testing.T) {
 	snapshot := l.Snapshot()
 	assert.Equal(t, lobby.PhaseFinished, snapshot.Phase)
 	assert.Empty(t, l.Holding())
-	assert.Equal(t, []lobby.Fact{lobby.BattleFinished{
+	assert.Equal(t, []lobby.Fact{lobby.Settling{
+		Lobby: snapshot.ID, Version: snapshot.Version - 1, Ranking: []lobby.Country{"fr", "de"},
+	}, lobby.BattleFinished{
 		Lobby: snapshot.ID, Version: snapshot.Version, Ranking: []lobby.Country{"fr", "de"},
 		Outcomes: []lobby.Outcome{{Account: ada, Won: 4}, {Account: bob}, {Account: cleo, Lost: 3}, {Account: dan, Lost: 1}},
 		Gifts:    []lobby.Gift{{From: cleo, To: ada, Tiles: 3}, {From: dan, To: ada, Tiles: 1}},
@@ -349,7 +354,7 @@ func TestTheWinnersSplitByTheirBets(t *testing.T) {
 
 func TestAWinningTeamThatBetNothingSplitsEqually(t *testing.T) {
 	l := full(t)
-	require.NoError(t, l.SetBet(ada, lobby.Bet{}, rules(t)))
+	require.NoError(t, l.SetBet(ada, lobby.Bet{}, "earth-2", rules(t)))
 	ready(t, l, ada, bob, cleo, dan)
 	require.NoError(t, l.Lock(ada))
 	lockAll(t, l)

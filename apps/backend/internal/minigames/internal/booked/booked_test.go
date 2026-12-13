@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/booked"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/records"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -65,24 +67,50 @@ func (b *book) Ranking(_ context.Context, match minigame.MatchID) (minigame.Rank
 	return b.kept[match], nil
 }
 
-type players map[minigame.AccountID]bool
+type pilots struct {
+	mu        sync.Mutex
+	flying    *cpcolls.Set[minigame.AccountID]
+	withdrawn []minigame.AccountID
+}
 
-func (p players) Playing(account minigame.AccountID) bool { return p[account] }
+func (p *pilots) Playing(account minigame.AccountID) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.flying.Contains(account)
+}
+
+func (p *pilots) Withdraw(accounts ...minigame.AccountID) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.withdrawn = append(p.withdrawn, accounts...)
+	for _, account := range accounts {
+		p.flying.Delete(account)
+	}
+}
+
+func (p *pilots) withdrawals() []minigame.AccountID {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.Clone(p.withdrawn)
+}
 
 type fixture struct {
 	booked  *booked.Booked
+	pilots  *pilots
 	release chan struct{}
 	failed  chan error
 }
 
-func newFixture(t *testing.T, fail bool, playing players) fixture {
+func newFixture(t *testing.T, fail bool, flying ...minigame.AccountID) fixture {
 	t.Helper()
 	release := make(chan struct{})
 	shelf := &book{kept: map[minigame.MatchID]minigame.Ranking{}}
 	clock := cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC))
+	practising := &pilots{flying: cpcolls.NewSet(flying...)}
 	f := fixture{
-		booked:  booked.New(game{release: release, fail: fail}, records.Planes, shelf, playing, clock),
-		release: release, failed: make(chan error, 4),
+		booked: booked.New(game{release: release, fail: fail}, records.Planes, shelf,
+			booked.Pilots{Matches: practising, Practice: practising}, clock),
+		pilots: practising, release: release, failed: make(chan error, 4),
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
@@ -105,7 +133,7 @@ func setupOf(match minigame.MatchID) minigame.Setup {
 }
 
 func TestABookedMatchRunsThenAnswersItsRanking(t *testing.T) {
-	f := newFixture(t, false, players{})
+	f := newFixture(t, false)
 	match := minigame.NewMatchID()
 	require.NoError(t, f.booked.Book(t.Context(), setupOf(match)))
 
@@ -124,7 +152,7 @@ func TestABookedMatchRunsThenAnswersItsRanking(t *testing.T) {
 }
 
 func TestBookingTwiceRunsOneMatch(t *testing.T) {
-	f := newFixture(t, false, players{})
+	f := newFixture(t, false)
 	match := minigame.NewMatchID()
 	require.NoError(t, f.booked.Book(t.Context(), setupOf(match)))
 	require.NoError(t, f.booked.Book(t.Context(), setupOf(match)))
@@ -141,7 +169,7 @@ func TestBookingTwiceRunsOneMatch(t *testing.T) {
 }
 
 func TestAMatchThatFailedIsUnknown(t *testing.T) {
-	f := newFixture(t, true, players{})
+	f := newFixture(t, true)
 	match := minigame.NewMatchID()
 	require.NoError(t, f.booked.Book(t.Context(), setupOf(match)))
 	close(f.release)
@@ -152,19 +180,27 @@ func TestAMatchThatFailedIsUnknown(t *testing.T) {
 }
 
 func TestAMatchNeverBookedIsUnknown(t *testing.T) {
-	f := newFixture(t, false, players{})
+	f := newFixture(t, false)
 	_, _, err := f.booked.Where(t.Context(), minigame.NewMatchID())
 	require.ErrorIs(t, err, booked.ErrUnknown)
 }
 
-func TestAPlayerInAnotherMatchIsBusy(t *testing.T) {
-	f := newFixture(t, false, players{bob: true})
-	err := f.booked.Book(t.Context(), setupOf(minigame.NewMatchID()))
-	require.ErrorIs(t, err, booked.ErrBusy)
+func TestBookingTakesThePlayersOutOfPractice(t *testing.T) {
+	f := newFixture(t, false, bob)
+	match := minigame.NewMatchID()
+
+	require.NoError(t, f.booked.Book(t.Context(), setupOf(match)))
+
+	assert.Equal(t, []minigame.AccountID{ada, bob}, f.pilots.withdrawals())
+	close(f.release)
+	assert.Eventually(t, func() bool {
+		_, ended, err := f.booked.Where(t.Context(), match)
+		return err == nil && ended
+	}, time.Second, 10*time.Millisecond, "bob's practice battle stopped: the booked one played")
 }
 
 func TestAPlayerBookedTwiceIsBusy(t *testing.T) {
-	f := newFixture(t, false, players{})
+	f := newFixture(t, false)
 	require.NoError(t, f.booked.Book(t.Context(), setupOf(minigame.NewMatchID())))
 	other := minigame.Setup{Match: minigame.NewMatchID(), Province: ohio, Teams: []minigame.Team{
 		{Country: "fr", Players: []minigame.AccountID{ada}},
@@ -174,7 +210,7 @@ func TestAPlayerBookedTwiceIsBusy(t *testing.T) {
 }
 
 func TestAWrongSetupIsRefused(t *testing.T) {
-	f := newFixture(t, false, players{})
+	f := newFixture(t, false)
 	setup := setupOf(minigame.NewMatchID())
 	setup.Teams = setup.Teams[:1]
 	require.ErrorIs(t, f.booked.Book(t.Context(), setup), minigame.ErrTooFewTeams)

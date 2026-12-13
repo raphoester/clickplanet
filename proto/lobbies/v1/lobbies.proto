@@ -153,6 +153,8 @@ message LockLobbyResponse {}
 
 message ListenForEventsRequest {}
 
+// A lobby's events come in the order of its versions, and each version tells at least one: a page that misses a
+// version reads the lobby again.
 message LobbyEvent {
   oneof event {
     Heartbeat heartbeat = 1;
@@ -169,6 +171,10 @@ message LobbyEvent {
     MatchStarted match_started = 12;
     BattleFinished finished = 13;
     BattleCancelled cancelled = 14;
+    LockingStopped locking_stopped = 15;
+    LobbyReopened reopened = 16;
+    BattleSettling settling = 17;
+    BattleCancelling cancelling = 18;
   }
 }
 
@@ -189,6 +195,14 @@ message PlayerLeft {
   string lobby_id = 1;
   uint64 version = 2;
   string account_id = 3;
+  LeaveReason reason = 4;
+}
+
+enum LeaveReason {
+  LEAVE_REASON_UNSPECIFIED = 0;
+  LEAVE_REASON_CHOSE = 1;
+  // The player pledged another flag before the bets were locked: a player plays for its flag.
+  LEAVE_REASON_ALLEGIANCE_CHANGED = 2;
 }
 
 message PlayerKicked {
@@ -236,6 +250,26 @@ message BetShort {
   uint32 held = 5;
 }
 
+// The locking stopped: its locks are given back, then the lobby opens again.
+message LockingStopped {
+  string lobby_id = 1;
+  uint64 version = 2;
+  StopReason reason = 3;
+}
+
+enum StopReason {
+  STOP_REASON_UNSPECIFIED = 0;
+  STOP_REASON_ALLEGIANCE_CHANGED = 1;
+  // The map takes no lock for now: an arena plays, or a reset runs. No bet is short.
+  STOP_REASON_MAP_BUSY = 2;
+}
+
+// Every lock is given back: the lobby is open, and every ready mark is gone.
+message LobbyReopened {
+  string lobby_id = 1;
+  uint64 version = 2;
+}
+
 // The minigame plays: its stream tells the match, whose id is the lobby's.
 message MatchStarted {
   string lobby_id = 1;
@@ -250,6 +284,13 @@ message BattleFinished {
   repeated string ranking = 3;
   repeated Outcome outcomes = 4;
   repeated Gift gifts = 5;
+}
+
+// The battle ended with this ranking, the countries from first to last; the tiles are moving.
+message BattleSettling {
+  string lobby_id = 1;
+  uint64 version = 2;
+  repeated string ranking = 3;
 }
 
 message Outcome {
@@ -272,6 +313,15 @@ enum CancelReason {
   // Planet refused a lock or the transfer for good: a season reset or a new board freed the locks.
   CANCEL_REASON_PLANET_REFUSED = 3;
   CANCEL_REASON_OPERATOR = 4;
+  // The switch was turned off.
+  CANCEL_REASON_SWITCHED_OFF = 5;
+}
+
+// The battle is cancelled: its locks are being given back, and nothing moves.
+message BattleCancelling {
+  string lobby_id = 1;
+  uint64 version = 2;
+  CancelReason reason = 3;
 }
 
 message BattleCancelled {

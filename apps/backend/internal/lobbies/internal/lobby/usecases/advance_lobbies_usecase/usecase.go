@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -56,9 +57,15 @@ type Matches interface {
 	Ranking(ctx context.Context, id lobby.ID) ([]lobby.Country, bool, error)
 }
 
+// Allegiances says the flag each player plays for now.
+type Allegiances interface {
+	CountryOf(ctx context.Context, account lobby.AccountID) (lobby.Country, error)
+}
+
 type Ports struct {
-	Planet  Planet
-	Matches Matches
+	Planet      Planet
+	Matches     Matches
+	Allegiances Allegiances
 }
 
 func New(lobbies lobbytx.Runner, stores Stores, ports Ports, clock cptime.Clock) *UseCase {
@@ -111,12 +118,23 @@ func (u *UseCase) advance(ctx context.Context, id lobby.ID) error {
 }
 
 // lock locks each bet's tiles: its holder's tiles nearest its epicentre, as many as its count. A bet whose holder holds
-// fewer falls short, and the lobby opens again once its locks are given back.
+// fewer falls short, and the lobby opens again once its locks are given back. A player who pledged another flag since
+// it sat leaves first.
 func (u *UseCase) lock(ctx context.Context, l *lobby.Lobby) error {
 	snapshot := l.Snapshot()
 	rules, err := u.stores.Rules.Rules(ctx)
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
+	}
+	flags, err := u.flags(ctx, snapshot.Players)
+	if err != nil {
+		return err
+	}
+	if err := l.Unseat(flags, u.clock.Now()); err != nil {
+		return err //nolint:wrapcheck // the lobby says why.
+	}
+	if l.Snapshot().Phase != lobby.PhaseLocking {
+		return u.change(ctx, snapshot.ID, func(l *lobby.Lobby) error { return l.Unseat(flags, u.clock.Now()) })
 	}
 	for _, player := range l.Unheld() {
 		held, ok := l.LockOf(player.Account)
@@ -142,7 +160,7 @@ func (u *UseCase) lock(ctx context.Context, l *lobby.Lobby) error {
 		}
 		err := u.ports.Planet.Lock(ctx, snapshot.Board, held)
 		if errors.Is(err, lobby.ErrPlanetRefused) {
-			return u.short(ctx, snapshot.ID, player)
+			return u.refused(ctx, snapshot, player, held)
 		}
 		if err != nil {
 			return err //nolint:wrapcheck // the port names the lock.
@@ -159,18 +177,48 @@ func (u *UseCase) lock(ctx context.Context, l *lobby.Lobby) error {
 	})
 }
 
-// short: planet refused a bet's lock, its tiles taken or locked since they were read. The bet falls short with what
-// its holder holds now.
-func (u *UseCase) short(ctx context.Context, id lobby.ID, player lobby.Player) error {
-	_, tiles, err := u.ports.Planet.HeldNear(ctx, player.Account, player.Bet.Epicentre)
-	if errors.Is(err, lobby.ErrPlanetRefused) {
-		return u.cancel(ctx, id, lobby.PlanetRefused)
+// refused: planet refused a bet's lock. A holder who holds fewer tiles than its bet falls short. Tiles that changed
+// hands since the pick are picked again, for the next tick. The same tiles refused again mean the map takes no lock for
+// now (an arena plays, a reset runs): the lobby opens again, and no bet is short.
+func (u *UseCase) refused(ctx context.Context, snapshot lobby.Snapshot, player lobby.Player, held lobby.BetLock) error {
+	board, tiles, err := u.ports.Planet.HeldNear(ctx, player.Account, player.Bet.Epicentre)
+	if errors.Is(err, lobby.ErrPlanetRefused) || (err == nil && board != snapshot.Board) {
+		return u.cancel(ctx, snapshot.ID, lobby.PlanetRefused)
 	}
 	if err != nil {
 		return err //nolint:wrapcheck // the port names the account.
 	}
-	held := min(uint32(len(tiles)), player.Bet.Count) //nolint:gosec // a few thousand tiles at most.
-	return u.change(ctx, id, func(l *lobby.Lobby) error { return l.FallShort(player.Account, held) })
+	if uint32(len(tiles)) < player.Bet.Count { //nolint:gosec // a few thousand tiles at most.
+		return u.change(ctx, snapshot.ID, func(l *lobby.Lobby) error {
+			return l.FallShort(player.Account, uint32(len(tiles))) //nolint:gosec // fewer than a bet.
+		})
+	}
+	pick := tiles[:player.Bet.Count]
+	if sameTiles(pick, held.Tiles) {
+		return u.change(ctx, snapshot.ID, func(l *lobby.Lobby) error { return l.Stop(lobby.StoppedMapBusy) })
+	}
+	return u.change(ctx, snapshot.ID, func(l *lobby.Lobby) error {
+		return l.Repick(player.Account, lobby.NewLockID(), pick)
+	})
+}
+
+func (u *UseCase) flags(ctx context.Context, players []lobby.Player) (map[lobby.AccountID]lobby.Country, error) {
+	flags := make(map[lobby.AccountID]lobby.Country, len(players))
+	for _, player := range players {
+		country, err := u.ports.Allegiances.CountryOf(ctx, player.Account)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // the port names the account.
+		}
+		flags[player.Account] = country
+	}
+	return flags, nil
+}
+
+func sameTiles(a, b []lobby.TileID) bool {
+	a, b = slices.Clone(a), slices.Clone(b)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
 }
 
 // release gives every lock kept back, then opens the lobby again or ends its cancel.

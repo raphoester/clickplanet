@@ -74,7 +74,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	})))
 
 	bookings := booked.New(log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
-		records.NewPostgresStore(db), matches, clock)
+		records.NewPostgresStore(db), booked.Pilots{Matches: matches, Practice: room}, clock)
 	props.Runners.Add(bookings.Runner(func(err error) {
 		props.Logger.Error("a booked battle failed", slog.Any("error", err))
 	}))

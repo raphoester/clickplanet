@@ -2,6 +2,8 @@ package usecases_test
 
 import (
 	"context"
+	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/advance_lobbies_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/cancel_lobby_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/create_lobby_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/drain_lobbies_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/join_lobby_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/kick_player_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/leave_lobby_usecase"
@@ -59,6 +62,7 @@ type game struct {
 	lock    *lock_lobby_usecase.UseCase
 	cancel  *cancel_lobby_usecase.UseCase
 	advance *advance_lobbies_usecase.UseCase
+	drain   *drain_lobbies_usecase.UseCase
 }
 
 func newGame(t *testing.T) *game {
@@ -90,14 +94,15 @@ func (g *game) boot() {
 		create_lobby_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held}, g.clock)
 	g.join = join_lobby_usecase.New(runner, g.rules, g.store, g.flags, g.clock)
 	g.leave = leave_lobby_usecase.New(runner, g.clock)
-	g.bet = set_bet_usecase.New(runner, g.rules)
+	g.bet = set_bet_usecase.New(runner, g.rules, g.planet)
 	g.ready = mark_ready_usecase.New(runner)
 	g.kick = kick_player_usecase.New(runner)
 	g.lock = lock_lobby_usecase.New(runner)
 	g.cancel = cancel_lobby_usecase.New(runner, g.clock)
 	g.advance = advance_lobbies_usecase.New(runner,
 		advance_lobbies_usecase.Stores{Lobbies: g.store, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
-		advance_lobbies_usecase.Ports{Planet: g.planet, Matches: g.matches}, g.clock)
+		advance_lobbies_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock)
+	g.drain = drain_lobbies_usecase.New(runner, g.store, g.advance, g.clock)
 }
 
 // restart loses what the process held in memory: the minigame's matches and the listeners.
@@ -266,6 +271,30 @@ func TestAPlayerWaitsInOneLobbyAtATime(t *testing.T) {
 	assert.Equal(t, lobby.PhaseOpen, g.phase(third))
 }
 
+func TestCrossedJoinsNeverWaitOnEachOther(t *testing.T) {
+	g := newGame(t)
+	g.flags[eve] = "de"
+	first, second := g.open(ada, 3, 0), g.open(bob, 3, 0)
+	require.NoError(t, g.join.Execute(g.ctx(), eve, first))
+	require.NoError(t, g.join.Execute(g.ctx(), dan, second))
+
+	for round := range 20 {
+		from, to := first, second
+		if round%2 == 1 {
+			from, to = second, first
+		}
+		var wg sync.WaitGroup
+		failed := make([]error, 2)
+		wg.Go(func() { failed[0] = g.join.Execute(g.ctx(), eve, to) })
+		wg.Go(func() { failed[1] = g.join.Execute(g.ctx(), dan, from) })
+		wg.Wait()
+		require.NoError(t, errors.Join(failed...), "round %d", round)
+	}
+
+	assert.Equal(t, []lobby.AccountID{ada, eve}, accounts(g.lobby(first).Players))
+	assert.Equal(t, []lobby.AccountID{bob, dan}, accounts(g.lobby(second).Players))
+}
+
 func TestAPlayerInALockedLobbyStaysThere(t *testing.T) {
 	g := newGame(t)
 	id := g.duel()
@@ -324,7 +353,7 @@ func TestAShortBetOpensTheLobbyAgainWithItsLocksGivenBack(t *testing.T) {
 	assert.False(t, reopened.Players[0].Ready)
 	assert.Zero(t, g.planet.held(), "ada's lock was given back")
 	facts := g.facts()
-	assert.Contains(t, facts, lobby.Fact(lobby.BetShort{Lobby: id, Version: reopened.Version - 2, Account: bob, Count: 9, Held: 5}))
+	assert.Contains(t, facts, lobby.Fact(lobby.BetShort{Lobby: id, Version: reopened.Version - 1, Account: bob, Count: 9, Held: 5}))
 	assert.Contains(t, facts, lobby.Fact(lobby.ReadyCleared{Lobby: id, Version: reopened.Version}))
 
 	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, lobby.Bet{Epicentre: 2000, Count: 5}))
@@ -336,18 +365,201 @@ func TestAShortBetOpensTheLobbyAgainWithItsLocksGivenBack(t *testing.T) {
 	assert.Equal(t, 2, g.planet.held())
 }
 
-func TestTilesTakenBetweenTheReadAndTheLockMakeTheBetShort(t *testing.T) {
+func TestATileTakenBetweenThePickAndTheLockIsPickedAgain(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 3)
 	g.seat(id, bob, lobby.Bet{Epicentre: 2000, Count: 2})
 	g.readyAll(id)
 	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
-	g.planet.stealOnLock = true
+	g.planet.stealFrom = bob
+
+	require.NoError(t, g.tick())
+
+	locked := g.lobby(id)
+	assert.Equal(t, lobby.PhaseLocked, locked.Phase)
+	assert.False(t, locked.Players[1].Short, "bob still held 4 tiles for a bet of 2")
+	held, ok := lobby.LobbyOf(locked).LockOf(bob)
+	require.True(t, ok)
+	assert.Equal(t, []lobby.TileID{2001, 2002}, held.Tiles, "tile 2000 was taken: the next two nearest")
+	assert.Equal(t, 2, g.planet.held())
+}
+
+func TestAPlayerLeftWithFewerTilesThanItsBetFallsShort(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, lobby.Bet{Epicentre: 2000, Count: 5})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.planet.stealFrom = bob
 
 	require.NoError(t, g.tick())
 
 	assert.Equal(t, lobby.PhaseOpen, g.phase(id))
-	assert.True(t, g.lobby(id).Players[0].Short)
+	assert.True(t, g.lobby(id).Players[1].Short)
+	assert.Zero(t, g.planet.held())
+}
+
+func TestAMapThatTakesNoLockOpensTheLobbyAgainWithNoBetShort(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, lobby.Bet{Epicentre: 2000, Count: 2})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.planet.busy = true
+
+	require.NoError(t, g.tick())
+
+	reopened := g.lobby(id)
+	assert.Equal(t, lobby.PhaseOpen, reopened.Phase)
+	for _, player := range reopened.Players {
+		assert.False(t, player.Short)
+		assert.False(t, player.Ready)
+	}
+	assert.Contains(t, g.facts(), lobby.Fact(lobby.LockingStopped{
+		Lobby: id, Version: reopened.Version - 1, Reason: lobby.StoppedMapBusy,
+	}))
+
+	g.planet.busy = false
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	require.NoError(t, g.tick())
+	assert.Equal(t, lobby.PhaseLocked, g.phase(id))
+}
+
+func TestAPlayerWhoPledgedAnotherFlagBeforeTheLockLeaves(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, lobby.Bet{Epicentre: 2000, Count: 2})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.flags[bob] = "it"
+
+	require.NoError(t, g.tick())
+
+	reopened := g.lobby(id)
+	assert.Equal(t, lobby.PhaseOpen, reopened.Phase)
+	assert.Equal(t, []lobby.AccountID{ada}, accounts(reopened.Players))
+	assert.False(t, reopened.Players[0].Ready)
+	assert.Zero(t, g.planet.held())
+	facts := g.facts()
+	assert.Contains(t, facts, lobby.Fact(lobby.Left{
+		Lobby: id, Version: reopened.Version - 1, Account: bob, Reason: lobby.AllegianceChanged,
+	}))
+	assert.Contains(t, facts, lobby.Fact(lobby.LockingStopped{
+		Lobby: id, Version: reopened.Version - 1, Reason: lobby.StoppedAllegiance,
+	}))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id), "bob may sit again, for its new flag")
+	assert.Equal(t, lobby.Country("it"), g.lobby(id).Players[1].Country)
+}
+
+func TestAnOrganiserWhoPledgedAnotherFlagBeforeTheLockCancelsItsLobby(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, lobby.Bet{Epicentre: 2000, Count: 2})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.flags[ada] = "it"
+
+	g.assertNothingMoved(id, lobby.OrganiserLeft)
+}
+
+func TestAFlagPledgedAfterTheLockChangesNothingInTheBattle(t *testing.T) {
+	g := newGame(t)
+	id := g.duel()
+	g.flags[bob] = "it"
+	g.matches.end(id, "de", "fr")
+
+	require.NoError(t, g.tick())
+
+	assert.Equal(t, lobby.PhaseFinished, g.phase(id))
+	assert.Equal(t, lobby.Country("de"), g.planet.countryOf(1000), "bob won for the flag it sat for")
+	assert.Equal(t, []lobby.TileID{1000, 1001, 1002, 2000, 2001, 2002, 2003, 2004}, g.planet.heldBy(bob))
+}
+
+func TestABetAroundATileOfNoBoardIsRefused(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+
+	err := g.bet.Execute(g.ctx(), bob, id, lobby.Bet{Epicentre: 4_000_000_000, Count: 2})
+
+	require.ErrorIs(t, err, lobby.ErrInvalidBet)
+	assert.Equal(t, lobby.Bet{}, g.lobby(id).Players[1].Bet)
+}
+
+func TestWithTheSwitchOffEveryLobbyIsCancelledAndItsLocksGivenBack(t *testing.T) {
+	g := newGame(t)
+	playing := g.duel()
+	open := g.open(cleo2(g), 1, 0)
+	require.NoError(t, g.join.Execute(g.ctx(), dan, open))
+
+	for range 3 {
+		require.NoError(t, g.drain.Execute(g.ctx()))
+	}
+
+	for _, id := range []lobby.ID{playing, open} {
+		assert.Equal(t, lobby.PhaseCancelled, g.phase(id))
+		assert.Equal(t, lobby.SwitchedOff, g.lobby(id).Cancel)
+	}
+	assert.Zero(t, g.planet.held(), "ada's and bob's locks given back")
+	assert.Equal(t, []lobby.TileID{1000, 1001, 1002, 1003, 1004, 1005}, g.planet.heldBy(ada))
+	assert.Equal(t, []lobby.TileID{2000, 2001, 2002, 2003, 2004}, g.planet.heldBy(bob))
+}
+
+func TestWithTheSwitchOffABattleWhoseTilesMoveEnds(t *testing.T) {
+	g := newGame(t)
+	id := g.duel()
+	g.matches.end(id, "de", "fr")
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	require.Equal(t, lobby.PhaseSettling, g.phase(id))
+
+	require.NoError(t, g.drain.Execute(g.ctx()))
+
+	assert.Equal(t, lobby.PhaseFinished, g.phase(id))
+	assert.Equal(t, []lobby.TileID{1000, 1001, 1002, 2000, 2001, 2002, 2003, 2004}, g.planet.heldBy(bob))
+	assert.Zero(t, g.planet.held())
+}
+
+func TestEveryVersionOfALobbyIsToldInOrder(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 2, 3)
+	g.seat(id, cleo, lobby.Bet{Epicentre: 3000, Count: 0})
+	g.seat(id, bob, lobby.Bet{Epicentre: 2004, Count: 9})
+	g.seat(id, dan, lobby.Bet{Epicentre: 4000, Count: 1})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	require.NoError(t, g.tick())
+	require.Equal(t, lobby.PhaseOpen, g.phase(id), "bob's bet fell short")
+	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, lobby.Bet{Epicentre: 2004, Count: 2}))
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	require.NoError(t, g.tick())
+	g.clock.Advance(5 * time.Second)
+	require.NoError(t, g.tick())
+	g.matches.end(id, "fr", "de")
+	require.NoError(t, g.tick())
+	require.Equal(t, lobby.PhaseFinished, g.phase(id))
+
+	versions := []uint64{}
+	for _, fact := range g.facts() {
+		if stamp := fact.Stamp(); stamp.Lobby == id && (len(versions) == 0 || versions[len(versions)-1] != stamp.Version) {
+			versions = append(versions, stamp.Version)
+		}
+	}
+
+	require.NotEmpty(t, versions)
+	for i, version := range versions {
+		assert.Equal(t, uint64(i+1), version, "every version told once, in order")
+	}
+	assert.Equal(t, g.lobby(id).Version, versions[len(versions)-1])
+}
+
+func accounts(players []lobby.Player) []lobby.AccountID {
+	out := make([]lobby.AccountID, 0, len(players))
+	for _, player := range players {
+		out = append(out, player.Account)
+	}
+	return out
 }
 
 func TestALockWhoseAnswerWasLostIsKeptOnTheNextTick(t *testing.T) {

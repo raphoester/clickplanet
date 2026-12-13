@@ -96,6 +96,106 @@ func (Phase) EnumDescriptor() ([]byte, []int) {
 	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{0}
 }
 
+type LeaveReason int32
+
+const (
+	LeaveReason_LEAVE_REASON_UNSPECIFIED LeaveReason = 0
+	LeaveReason_LEAVE_REASON_CHOSE       LeaveReason = 1
+	// The player pledged another flag before the bets were locked: a player plays for its flag.
+	LeaveReason_LEAVE_REASON_ALLEGIANCE_CHANGED LeaveReason = 2
+)
+
+// Enum value maps for LeaveReason.
+var (
+	LeaveReason_name = map[int32]string{
+		0: "LEAVE_REASON_UNSPECIFIED",
+		1: "LEAVE_REASON_CHOSE",
+		2: "LEAVE_REASON_ALLEGIANCE_CHANGED",
+	}
+	LeaveReason_value = map[string]int32{
+		"LEAVE_REASON_UNSPECIFIED":        0,
+		"LEAVE_REASON_CHOSE":              1,
+		"LEAVE_REASON_ALLEGIANCE_CHANGED": 2,
+	}
+)
+
+func (x LeaveReason) Enum() *LeaveReason {
+	p := new(LeaveReason)
+	*p = x
+	return p
+}
+
+func (x LeaveReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LeaveReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_lobbies_v1_lobbies_proto_enumTypes[1].Descriptor()
+}
+
+func (LeaveReason) Type() protoreflect.EnumType {
+	return &file_lobbies_v1_lobbies_proto_enumTypes[1]
+}
+
+func (x LeaveReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use LeaveReason.Descriptor instead.
+func (LeaveReason) EnumDescriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{1}
+}
+
+type StopReason int32
+
+const (
+	StopReason_STOP_REASON_UNSPECIFIED        StopReason = 0
+	StopReason_STOP_REASON_ALLEGIANCE_CHANGED StopReason = 1
+	// The map takes no lock for now: an arena plays, or a reset runs. No bet is short.
+	StopReason_STOP_REASON_MAP_BUSY StopReason = 2
+)
+
+// Enum value maps for StopReason.
+var (
+	StopReason_name = map[int32]string{
+		0: "STOP_REASON_UNSPECIFIED",
+		1: "STOP_REASON_ALLEGIANCE_CHANGED",
+		2: "STOP_REASON_MAP_BUSY",
+	}
+	StopReason_value = map[string]int32{
+		"STOP_REASON_UNSPECIFIED":        0,
+		"STOP_REASON_ALLEGIANCE_CHANGED": 1,
+		"STOP_REASON_MAP_BUSY":           2,
+	}
+)
+
+func (x StopReason) Enum() *StopReason {
+	p := new(StopReason)
+	*p = x
+	return p
+}
+
+func (x StopReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StopReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_lobbies_v1_lobbies_proto_enumTypes[2].Descriptor()
+}
+
+func (StopReason) Type() protoreflect.EnumType {
+	return &file_lobbies_v1_lobbies_proto_enumTypes[2]
+}
+
+func (x StopReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StopReason.Descriptor instead.
+func (StopReason) EnumDescriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{2}
+}
+
 type CancelReason int32
 
 const (
@@ -106,6 +206,8 @@ const (
 	// Planet refused a lock or the transfer for good: a season reset or a new board freed the locks.
 	CancelReason_CANCEL_REASON_PLANET_REFUSED CancelReason = 3
 	CancelReason_CANCEL_REASON_OPERATOR       CancelReason = 4
+	// The switch was turned off.
+	CancelReason_CANCEL_REASON_SWITCHED_OFF CancelReason = 5
 )
 
 // Enum value maps for CancelReason.
@@ -116,6 +218,7 @@ var (
 		2: "CANCEL_REASON_MATCH_LOST",
 		3: "CANCEL_REASON_PLANET_REFUSED",
 		4: "CANCEL_REASON_OPERATOR",
+		5: "CANCEL_REASON_SWITCHED_OFF",
 	}
 	CancelReason_value = map[string]int32{
 		"CANCEL_REASON_UNSPECIFIED":    0,
@@ -123,6 +226,7 @@ var (
 		"CANCEL_REASON_MATCH_LOST":     2,
 		"CANCEL_REASON_PLANET_REFUSED": 3,
 		"CANCEL_REASON_OPERATOR":       4,
+		"CANCEL_REASON_SWITCHED_OFF":   5,
 	}
 )
 
@@ -137,11 +241,11 @@ func (x CancelReason) String() string {
 }
 
 func (CancelReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_lobbies_v1_lobbies_proto_enumTypes[1].Descriptor()
+	return file_lobbies_v1_lobbies_proto_enumTypes[3].Descriptor()
 }
 
 func (CancelReason) Type() protoreflect.EnumType {
-	return &file_lobbies_v1_lobbies_proto_enumTypes[1]
+	return &file_lobbies_v1_lobbies_proto_enumTypes[3]
 }
 
 func (x CancelReason) Number() protoreflect.EnumNumber {
@@ -150,7 +254,7 @@ func (x CancelReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CancelReason.Descriptor instead.
 func (CancelReason) EnumDescriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{1}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{3}
 }
 
 type Lobby struct {
@@ -1204,6 +1308,8 @@ func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
 	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{21}
 }
 
+// A lobby's events come in the order of its versions, and each version tells at least one: a page that misses a
+// version reads the lobby again.
 type LobbyEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Event:
@@ -1222,6 +1328,10 @@ type LobbyEvent struct {
 	//	*LobbyEvent_MatchStarted
 	//	*LobbyEvent_Finished
 	//	*LobbyEvent_Cancelled
+	//	*LobbyEvent_LockingStopped
+	//	*LobbyEvent_Reopened
+	//	*LobbyEvent_Settling
+	//	*LobbyEvent_Cancelling
 	Event         isLobbyEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1390,6 +1500,42 @@ func (x *LobbyEvent) GetCancelled() *BattleCancelled {
 	return nil
 }
 
+func (x *LobbyEvent) GetLockingStopped() *LockingStopped {
+	if x != nil {
+		if x, ok := x.Event.(*LobbyEvent_LockingStopped); ok {
+			return x.LockingStopped
+		}
+	}
+	return nil
+}
+
+func (x *LobbyEvent) GetReopened() *LobbyReopened {
+	if x != nil {
+		if x, ok := x.Event.(*LobbyEvent_Reopened); ok {
+			return x.Reopened
+		}
+	}
+	return nil
+}
+
+func (x *LobbyEvent) GetSettling() *BattleSettling {
+	if x != nil {
+		if x, ok := x.Event.(*LobbyEvent_Settling); ok {
+			return x.Settling
+		}
+	}
+	return nil
+}
+
+func (x *LobbyEvent) GetCancelling() *BattleCancelling {
+	if x != nil {
+		if x, ok := x.Event.(*LobbyEvent_Cancelling); ok {
+			return x.Cancelling
+		}
+	}
+	return nil
+}
+
 type isLobbyEvent_Event interface {
 	isLobbyEvent_Event()
 }
@@ -1450,6 +1596,22 @@ type LobbyEvent_Cancelled struct {
 	Cancelled *BattleCancelled `protobuf:"bytes,14,opt,name=cancelled,proto3,oneof"`
 }
 
+type LobbyEvent_LockingStopped struct {
+	LockingStopped *LockingStopped `protobuf:"bytes,15,opt,name=locking_stopped,json=lockingStopped,proto3,oneof"`
+}
+
+type LobbyEvent_Reopened struct {
+	Reopened *LobbyReopened `protobuf:"bytes,16,opt,name=reopened,proto3,oneof"`
+}
+
+type LobbyEvent_Settling struct {
+	Settling *BattleSettling `protobuf:"bytes,17,opt,name=settling,proto3,oneof"`
+}
+
+type LobbyEvent_Cancelling struct {
+	Cancelling *BattleCancelling `protobuf:"bytes,18,opt,name=cancelling,proto3,oneof"`
+}
+
 func (*LobbyEvent_Heartbeat) isLobbyEvent_Event() {}
 
 func (*LobbyEvent_Opened) isLobbyEvent_Event() {}
@@ -1477,6 +1639,14 @@ func (*LobbyEvent_MatchStarted) isLobbyEvent_Event() {}
 func (*LobbyEvent_Finished) isLobbyEvent_Event() {}
 
 func (*LobbyEvent_Cancelled) isLobbyEvent_Event() {}
+
+func (*LobbyEvent_LockingStopped) isLobbyEvent_Event() {}
+
+func (*LobbyEvent_Reopened) isLobbyEvent_Event() {}
+
+func (*LobbyEvent_Settling) isLobbyEvent_Event() {}
+
+func (*LobbyEvent_Cancelling) isLobbyEvent_Event() {}
 
 type Heartbeat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1631,6 +1801,7 @@ type PlayerLeft struct {
 	LobbyId       string                 `protobuf:"bytes,1,opt,name=lobby_id,json=lobbyId,proto3" json:"lobby_id,omitempty"`
 	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Reason        LeaveReason            `protobuf:"varint,4,opt,name=reason,proto3,enum=lobbies.v1.LeaveReason" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1684,6 +1855,13 @@ func (x *PlayerLeft) GetAccountId() string {
 		return x.AccountId
 	}
 	return ""
+}
+
+func (x *PlayerLeft) GetReason() LeaveReason {
+	if x != nil {
+		return x.Reason
+	}
+	return LeaveReason_LEAVE_REASON_UNSPECIFIED
 }
 
 type PlayerKicked struct {
@@ -2116,6 +2294,120 @@ func (x *BetShort) GetHeld() uint32 {
 	return 0
 }
 
+// The locking stopped: its locks are given back, then the lobby opens again.
+type LockingStopped struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LobbyId       string                 `protobuf:"bytes,1,opt,name=lobby_id,json=lobbyId,proto3" json:"lobby_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Reason        StopReason             `protobuf:"varint,3,opt,name=reason,proto3,enum=lobbies.v1.StopReason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LockingStopped) Reset() {
+	*x = LockingStopped{}
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LockingStopped) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LockingStopped) ProtoMessage() {}
+
+func (x *LockingStopped) ProtoReflect() protoreflect.Message {
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LockingStopped.ProtoReflect.Descriptor instead.
+func (*LockingStopped) Descriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *LockingStopped) GetLobbyId() string {
+	if x != nil {
+		return x.LobbyId
+	}
+	return ""
+}
+
+func (x *LockingStopped) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *LockingStopped) GetReason() StopReason {
+	if x != nil {
+		return x.Reason
+	}
+	return StopReason_STOP_REASON_UNSPECIFIED
+}
+
+// Every lock is given back: the lobby is open, and every ready mark is gone.
+type LobbyReopened struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LobbyId       string                 `protobuf:"bytes,1,opt,name=lobby_id,json=lobbyId,proto3" json:"lobby_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LobbyReopened) Reset() {
+	*x = LobbyReopened{}
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LobbyReopened) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LobbyReopened) ProtoMessage() {}
+
+func (x *LobbyReopened) ProtoReflect() protoreflect.Message {
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LobbyReopened.ProtoReflect.Descriptor instead.
+func (*LobbyReopened) Descriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *LobbyReopened) GetLobbyId() string {
+	if x != nil {
+		return x.LobbyId
+	}
+	return ""
+}
+
+func (x *LobbyReopened) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
 // The minigame plays: its stream tells the match, whose id is the lobby's.
 type MatchStarted struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2128,7 +2420,7 @@ type MatchStarted struct {
 
 func (x *MatchStarted) Reset() {
 	*x = MatchStarted{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2140,7 +2432,7 @@ func (x *MatchStarted) String() string {
 func (*MatchStarted) ProtoMessage() {}
 
 func (x *MatchStarted) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2153,7 +2445,7 @@ func (x *MatchStarted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchStarted.ProtoReflect.Descriptor instead.
 func (*MatchStarted) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{34}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *MatchStarted) GetLobbyId() string {
@@ -2191,7 +2483,7 @@ type BattleFinished struct {
 
 func (x *BattleFinished) Reset() {
 	*x = BattleFinished{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2203,7 +2495,7 @@ func (x *BattleFinished) String() string {
 func (*BattleFinished) ProtoMessage() {}
 
 func (x *BattleFinished) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2216,7 +2508,7 @@ func (x *BattleFinished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BattleFinished.ProtoReflect.Descriptor instead.
 func (*BattleFinished) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{35}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *BattleFinished) GetLobbyId() string {
@@ -2254,6 +2546,67 @@ func (x *BattleFinished) GetGifts() []*Gift {
 	return nil
 }
 
+// The battle ended with this ranking, the countries from first to last; the tiles are moving.
+type BattleSettling struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LobbyId       string                 `protobuf:"bytes,1,opt,name=lobby_id,json=lobbyId,proto3" json:"lobby_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Ranking       []string               `protobuf:"bytes,3,rep,name=ranking,proto3" json:"ranking,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BattleSettling) Reset() {
+	*x = BattleSettling{}
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BattleSettling) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BattleSettling) ProtoMessage() {}
+
+func (x *BattleSettling) ProtoReflect() protoreflect.Message {
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BattleSettling.ProtoReflect.Descriptor instead.
+func (*BattleSettling) Descriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *BattleSettling) GetLobbyId() string {
+	if x != nil {
+		return x.LobbyId
+	}
+	return ""
+}
+
+func (x *BattleSettling) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *BattleSettling) GetRanking() []string {
+	if x != nil {
+		return x.Ranking
+	}
+	return nil
+}
+
 type Outcome struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
@@ -2265,7 +2618,7 @@ type Outcome struct {
 
 func (x *Outcome) Reset() {
 	*x = Outcome{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2277,7 +2630,7 @@ func (x *Outcome) String() string {
 func (*Outcome) ProtoMessage() {}
 
 func (x *Outcome) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2290,7 +2643,7 @@ func (x *Outcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Outcome.ProtoReflect.Descriptor instead.
 func (*Outcome) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{36}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Outcome) GetAccountId() string {
@@ -2325,7 +2678,7 @@ type Gift struct {
 
 func (x *Gift) Reset() {
 	*x = Gift{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2337,7 +2690,7 @@ func (x *Gift) String() string {
 func (*Gift) ProtoMessage() {}
 
 func (x *Gift) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2350,7 +2703,7 @@ func (x *Gift) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Gift.ProtoReflect.Descriptor instead.
 func (*Gift) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{37}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *Gift) GetFromAccountId() string {
@@ -2374,6 +2727,67 @@ func (x *Gift) GetTiles() uint32 {
 	return 0
 }
 
+// The battle is cancelled: its locks are being given back, and nothing moves.
+type BattleCancelling struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LobbyId       string                 `protobuf:"bytes,1,opt,name=lobby_id,json=lobbyId,proto3" json:"lobby_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Reason        CancelReason           `protobuf:"varint,3,opt,name=reason,proto3,enum=lobbies.v1.CancelReason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BattleCancelling) Reset() {
+	*x = BattleCancelling{}
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BattleCancelling) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BattleCancelling) ProtoMessage() {}
+
+func (x *BattleCancelling) ProtoReflect() protoreflect.Message {
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BattleCancelling.ProtoReflect.Descriptor instead.
+func (*BattleCancelling) Descriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *BattleCancelling) GetLobbyId() string {
+	if x != nil {
+		return x.LobbyId
+	}
+	return ""
+}
+
+func (x *BattleCancelling) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *BattleCancelling) GetReason() CancelReason {
+	if x != nil {
+		return x.Reason
+	}
+	return CancelReason_CANCEL_REASON_UNSPECIFIED
+}
+
 type BattleCancelled struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	LobbyId       string                 `protobuf:"bytes,1,opt,name=lobby_id,json=lobbyId,proto3" json:"lobby_id,omitempty"`
@@ -2385,7 +2799,7 @@ type BattleCancelled struct {
 
 func (x *BattleCancelled) Reset() {
 	*x = BattleCancelled{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2397,7 +2811,7 @@ func (x *BattleCancelled) String() string {
 func (*BattleCancelled) ProtoMessage() {}
 
 func (x *BattleCancelled) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2410,7 +2824,7 @@ func (x *BattleCancelled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BattleCancelled.ProtoReflect.Descriptor instead.
 func (*BattleCancelled) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{38}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *BattleCancelled) GetLobbyId() string {
@@ -2501,7 +2915,7 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\x10LockLobbyRequest\x12\x19\n" +
 	"\blobby_id\x18\x01 \x01(\tR\alobbyId\"\x13\n" +
 	"\x11LockLobbyResponse\"\x18\n" +
-	"\x16ListenForEventsRequest\"\xa5\x06\n" +
+	"\x16ListenForEventsRequest\"\x9f\b\n" +
 	"\n" +
 	"LobbyEvent\x125\n" +
 	"\theartbeat\x18\x01 \x01(\v2\x15.lobbies.v1.HeartbeatH\x00R\theartbeat\x121\n" +
@@ -2519,7 +2933,13 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\tshort_bet\x18\v \x01(\v2\x14.lobbies.v1.BetShortH\x00R\bshortBet\x12?\n" +
 	"\rmatch_started\x18\f \x01(\v2\x18.lobbies.v1.MatchStartedH\x00R\fmatchStarted\x128\n" +
 	"\bfinished\x18\r \x01(\v2\x1a.lobbies.v1.BattleFinishedH\x00R\bfinished\x12;\n" +
-	"\tcancelled\x18\x0e \x01(\v2\x1b.lobbies.v1.BattleCancelledH\x00R\tcancelledB\a\n" +
+	"\tcancelled\x18\x0e \x01(\v2\x1b.lobbies.v1.BattleCancelledH\x00R\tcancelled\x12E\n" +
+	"\x0flocking_stopped\x18\x0f \x01(\v2\x1a.lobbies.v1.LockingStoppedH\x00R\x0elockingStopped\x127\n" +
+	"\breopened\x18\x10 \x01(\v2\x19.lobbies.v1.LobbyReopenedH\x00R\breopened\x128\n" +
+	"\bsettling\x18\x11 \x01(\v2\x1a.lobbies.v1.BattleSettlingH\x00R\bsettling\x12>\n" +
+	"\n" +
+	"cancelling\x18\x12 \x01(\v2\x1c.lobbies.v1.BattleCancellingH\x00R\n" +
+	"cancellingB\a\n" +
 	"\x05event\"\v\n" +
 	"\tHeartbeat\"6\n" +
 	"\vLobbyOpened\x12'\n" +
@@ -2530,13 +2950,14 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x03 \x01(\tR\taccountId\x12\x1d\n" +
 	"\n" +
-	"country_id\x18\x04 \x01(\tR\tcountryId\"`\n" +
+	"country_id\x18\x04 \x01(\tR\tcountryId\"\x91\x01\n" +
 	"\n" +
 	"PlayerLeft\x12\x19\n" +
 	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x03 \x01(\tR\taccountId\"b\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12/\n" +
+	"\x06reason\x18\x04 \x01(\x0e2\x17.lobbies.v1.LeaveReasonR\x06reason\"b\n" +
 	"\fPlayerKicked\x12\x19\n" +
 	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +
@@ -2570,7 +2991,14 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x03 \x01(\tR\taccountId\x12\x14\n" +
 	"\x05count\x18\x04 \x01(\rR\x05count\x12\x12\n" +
-	"\x04held\x18\x05 \x01(\rR\x04held\"^\n" +
+	"\x04held\x18\x05 \x01(\rR\x04held\"u\n" +
+	"\x0eLockingStopped\x12\x19\n" +
+	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12.\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x16.lobbies.v1.StopReasonR\x06reason\"D\n" +
+	"\rLobbyReopened\x12\x19\n" +
+	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\"^\n" +
 	"\fMatchStarted\x12\x19\n" +
 	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x19\n" +
@@ -2580,7 +3008,11 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x18\n" +
 	"\aranking\x18\x03 \x03(\tR\aranking\x12/\n" +
 	"\boutcomes\x18\x04 \x03(\v2\x13.lobbies.v1.OutcomeR\boutcomes\x12&\n" +
-	"\x05gifts\x18\x05 \x03(\v2\x10.lobbies.v1.GiftR\x05gifts\"N\n" +
+	"\x05gifts\x18\x05 \x03(\v2\x10.lobbies.v1.GiftR\x05gifts\"_\n" +
+	"\x0eBattleSettling\x12\x19\n" +
+	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x18\n" +
+	"\aranking\x18\x03 \x03(\tR\aranking\"N\n" +
 	"\aOutcome\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x10\n" +
@@ -2589,7 +3021,11 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\x04Gift\x12&\n" +
 	"\x0ffrom_account_id\x18\x01 \x01(\tR\rfromAccountId\x12\"\n" +
 	"\rto_account_id\x18\x02 \x01(\tR\vtoAccountId\x12\x14\n" +
-	"\x05tiles\x18\x03 \x01(\rR\x05tiles\"x\n" +
+	"\x05tiles\x18\x03 \x01(\rR\x05tiles\"y\n" +
+	"\x10BattleCancelling\x12\x19\n" +
+	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x120\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x18.lobbies.v1.CancelReasonR\x06reason\"x\n" +
 	"\x0fBattleCancelled\x12\x19\n" +
 	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x120\n" +
@@ -2605,13 +3041,23 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\x0ePHASE_SETTLING\x10\x06\x12\x12\n" +
 	"\x0ePHASE_FINISHED\x10\a\x12\x14\n" +
 	"\x10PHASE_CANCELLING\x10\b\x12\x13\n" +
-	"\x0fPHASE_CANCELLED\x10\t*\xab\x01\n" +
+	"\x0fPHASE_CANCELLED\x10\t*h\n" +
+	"\vLeaveReason\x12\x1c\n" +
+	"\x18LEAVE_REASON_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12LEAVE_REASON_CHOSE\x10\x01\x12#\n" +
+	"\x1fLEAVE_REASON_ALLEGIANCE_CHANGED\x10\x02*g\n" +
+	"\n" +
+	"StopReason\x12\x1b\n" +
+	"\x17STOP_REASON_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eSTOP_REASON_ALLEGIANCE_CHANGED\x10\x01\x12\x18\n" +
+	"\x14STOP_REASON_MAP_BUSY\x10\x02*\xcb\x01\n" +
 	"\fCancelReason\x12\x1d\n" +
 	"\x19CANCEL_REASON_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cCANCEL_REASON_ORGANISER_LEFT\x10\x01\x12\x1c\n" +
 	"\x18CANCEL_REASON_MATCH_LOST\x10\x02\x12 \n" +
 	"\x1cCANCEL_REASON_PLANET_REFUSED\x10\x03\x12\x1a\n" +
-	"\x16CANCEL_REASON_OPERATOR\x10\x042\x8f\x06\n" +
+	"\x16CANCEL_REASON_OPERATOR\x10\x04\x12\x1e\n" +
+	"\x1aCANCEL_REASON_SWITCHED_OFF\x10\x052\x8f\x06\n" +
 	"\fLobbyService\x12S\n" +
 	"\vListLobbies\x12\x1e.lobbies.v1.ListLobbiesRequest\x1a\x1f.lobbies.v1.ListLobbiesResponse\"\x03\x90\x02\x01\x12P\n" +
 	"\n" +
@@ -2642,102 +3088,115 @@ func file_lobbies_v1_lobbies_proto_rawDescGZIP() []byte {
 	return file_lobbies_v1_lobbies_proto_rawDescData
 }
 
-var file_lobbies_v1_lobbies_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_lobbies_v1_lobbies_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_lobbies_v1_lobbies_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_lobbies_v1_lobbies_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_lobbies_v1_lobbies_proto_goTypes = []any{
 	(Phase)(0),                     // 0: lobbies.v1.Phase
-	(CancelReason)(0),              // 1: lobbies.v1.CancelReason
-	(*Lobby)(nil),                  // 2: lobbies.v1.Lobby
-	(*Player)(nil),                 // 3: lobbies.v1.Player
-	(*Bet)(nil),                    // 4: lobbies.v1.Bet
-	(*ListLobbiesRequest)(nil),     // 5: lobbies.v1.ListLobbiesRequest
-	(*ListLobbiesResponse)(nil),    // 6: lobbies.v1.ListLobbiesResponse
-	(*GetMyLobbyRequest)(nil),      // 7: lobbies.v1.GetMyLobbyRequest
-	(*GetMyLobbyResponse)(nil),     // 8: lobbies.v1.GetMyLobbyResponse
-	(*CreateLobbyRequest)(nil),     // 9: lobbies.v1.CreateLobbyRequest
-	(*CreateLobbyResponse)(nil),    // 10: lobbies.v1.CreateLobbyResponse
-	(*JoinLobbyRequest)(nil),       // 11: lobbies.v1.JoinLobbyRequest
-	(*JoinLobbyResponse)(nil),      // 12: lobbies.v1.JoinLobbyResponse
-	(*LeaveLobbyRequest)(nil),      // 13: lobbies.v1.LeaveLobbyRequest
-	(*LeaveLobbyResponse)(nil),     // 14: lobbies.v1.LeaveLobbyResponse
-	(*SetBetRequest)(nil),          // 15: lobbies.v1.SetBetRequest
-	(*SetBetResponse)(nil),         // 16: lobbies.v1.SetBetResponse
-	(*MarkReadyRequest)(nil),       // 17: lobbies.v1.MarkReadyRequest
-	(*MarkReadyResponse)(nil),      // 18: lobbies.v1.MarkReadyResponse
-	(*KickPlayerRequest)(nil),      // 19: lobbies.v1.KickPlayerRequest
-	(*KickPlayerResponse)(nil),     // 20: lobbies.v1.KickPlayerResponse
-	(*LockLobbyRequest)(nil),       // 21: lobbies.v1.LockLobbyRequest
-	(*LockLobbyResponse)(nil),      // 22: lobbies.v1.LockLobbyResponse
-	(*ListenForEventsRequest)(nil), // 23: lobbies.v1.ListenForEventsRequest
-	(*LobbyEvent)(nil),             // 24: lobbies.v1.LobbyEvent
-	(*Heartbeat)(nil),              // 25: lobbies.v1.Heartbeat
-	(*LobbyOpened)(nil),            // 26: lobbies.v1.LobbyOpened
-	(*PlayerJoined)(nil),           // 27: lobbies.v1.PlayerJoined
-	(*PlayerLeft)(nil),             // 28: lobbies.v1.PlayerLeft
-	(*PlayerKicked)(nil),           // 29: lobbies.v1.PlayerKicked
-	(*BetChanged)(nil),             // 30: lobbies.v1.BetChanged
-	(*ReadyMarked)(nil),            // 31: lobbies.v1.ReadyMarked
-	(*ReadyCleared)(nil),           // 32: lobbies.v1.ReadyCleared
-	(*LobbyLocking)(nil),           // 33: lobbies.v1.LobbyLocking
-	(*LobbyLocked)(nil),            // 34: lobbies.v1.LobbyLocked
-	(*BetShort)(nil),               // 35: lobbies.v1.BetShort
-	(*MatchStarted)(nil),           // 36: lobbies.v1.MatchStarted
-	(*BattleFinished)(nil),         // 37: lobbies.v1.BattleFinished
-	(*Outcome)(nil),                // 38: lobbies.v1.Outcome
-	(*Gift)(nil),                   // 39: lobbies.v1.Gift
-	(*BattleCancelled)(nil),        // 40: lobbies.v1.BattleCancelled
+	(LeaveReason)(0),               // 1: lobbies.v1.LeaveReason
+	(StopReason)(0),                // 2: lobbies.v1.StopReason
+	(CancelReason)(0),              // 3: lobbies.v1.CancelReason
+	(*Lobby)(nil),                  // 4: lobbies.v1.Lobby
+	(*Player)(nil),                 // 5: lobbies.v1.Player
+	(*Bet)(nil),                    // 6: lobbies.v1.Bet
+	(*ListLobbiesRequest)(nil),     // 7: lobbies.v1.ListLobbiesRequest
+	(*ListLobbiesResponse)(nil),    // 8: lobbies.v1.ListLobbiesResponse
+	(*GetMyLobbyRequest)(nil),      // 9: lobbies.v1.GetMyLobbyRequest
+	(*GetMyLobbyResponse)(nil),     // 10: lobbies.v1.GetMyLobbyResponse
+	(*CreateLobbyRequest)(nil),     // 11: lobbies.v1.CreateLobbyRequest
+	(*CreateLobbyResponse)(nil),    // 12: lobbies.v1.CreateLobbyResponse
+	(*JoinLobbyRequest)(nil),       // 13: lobbies.v1.JoinLobbyRequest
+	(*JoinLobbyResponse)(nil),      // 14: lobbies.v1.JoinLobbyResponse
+	(*LeaveLobbyRequest)(nil),      // 15: lobbies.v1.LeaveLobbyRequest
+	(*LeaveLobbyResponse)(nil),     // 16: lobbies.v1.LeaveLobbyResponse
+	(*SetBetRequest)(nil),          // 17: lobbies.v1.SetBetRequest
+	(*SetBetResponse)(nil),         // 18: lobbies.v1.SetBetResponse
+	(*MarkReadyRequest)(nil),       // 19: lobbies.v1.MarkReadyRequest
+	(*MarkReadyResponse)(nil),      // 20: lobbies.v1.MarkReadyResponse
+	(*KickPlayerRequest)(nil),      // 21: lobbies.v1.KickPlayerRequest
+	(*KickPlayerResponse)(nil),     // 22: lobbies.v1.KickPlayerResponse
+	(*LockLobbyRequest)(nil),       // 23: lobbies.v1.LockLobbyRequest
+	(*LockLobbyResponse)(nil),      // 24: lobbies.v1.LockLobbyResponse
+	(*ListenForEventsRequest)(nil), // 25: lobbies.v1.ListenForEventsRequest
+	(*LobbyEvent)(nil),             // 26: lobbies.v1.LobbyEvent
+	(*Heartbeat)(nil),              // 27: lobbies.v1.Heartbeat
+	(*LobbyOpened)(nil),            // 28: lobbies.v1.LobbyOpened
+	(*PlayerJoined)(nil),           // 29: lobbies.v1.PlayerJoined
+	(*PlayerLeft)(nil),             // 30: lobbies.v1.PlayerLeft
+	(*PlayerKicked)(nil),           // 31: lobbies.v1.PlayerKicked
+	(*BetChanged)(nil),             // 32: lobbies.v1.BetChanged
+	(*ReadyMarked)(nil),            // 33: lobbies.v1.ReadyMarked
+	(*ReadyCleared)(nil),           // 34: lobbies.v1.ReadyCleared
+	(*LobbyLocking)(nil),           // 35: lobbies.v1.LobbyLocking
+	(*LobbyLocked)(nil),            // 36: lobbies.v1.LobbyLocked
+	(*BetShort)(nil),               // 37: lobbies.v1.BetShort
+	(*LockingStopped)(nil),         // 38: lobbies.v1.LockingStopped
+	(*LobbyReopened)(nil),          // 39: lobbies.v1.LobbyReopened
+	(*MatchStarted)(nil),           // 40: lobbies.v1.MatchStarted
+	(*BattleFinished)(nil),         // 41: lobbies.v1.BattleFinished
+	(*BattleSettling)(nil),         // 42: lobbies.v1.BattleSettling
+	(*Outcome)(nil),                // 43: lobbies.v1.Outcome
+	(*Gift)(nil),                   // 44: lobbies.v1.Gift
+	(*BattleCancelling)(nil),       // 45: lobbies.v1.BattleCancelling
+	(*BattleCancelled)(nil),        // 46: lobbies.v1.BattleCancelled
 }
 var file_lobbies_v1_lobbies_proto_depIdxs = []int32{
 	0,  // 0: lobbies.v1.Lobby.phase:type_name -> lobbies.v1.Phase
-	3,  // 1: lobbies.v1.Lobby.players:type_name -> lobbies.v1.Player
-	4,  // 2: lobbies.v1.Player.bet:type_name -> lobbies.v1.Bet
-	2,  // 3: lobbies.v1.ListLobbiesResponse.lobbies:type_name -> lobbies.v1.Lobby
-	2,  // 4: lobbies.v1.GetMyLobbyResponse.lobby:type_name -> lobbies.v1.Lobby
-	4,  // 5: lobbies.v1.SetBetRequest.bet:type_name -> lobbies.v1.Bet
-	25, // 6: lobbies.v1.LobbyEvent.heartbeat:type_name -> lobbies.v1.Heartbeat
-	26, // 7: lobbies.v1.LobbyEvent.opened:type_name -> lobbies.v1.LobbyOpened
-	27, // 8: lobbies.v1.LobbyEvent.joined:type_name -> lobbies.v1.PlayerJoined
-	28, // 9: lobbies.v1.LobbyEvent.left:type_name -> lobbies.v1.PlayerLeft
-	29, // 10: lobbies.v1.LobbyEvent.kicked:type_name -> lobbies.v1.PlayerKicked
-	30, // 11: lobbies.v1.LobbyEvent.bet_changed:type_name -> lobbies.v1.BetChanged
-	31, // 12: lobbies.v1.LobbyEvent.ready_marked:type_name -> lobbies.v1.ReadyMarked
-	32, // 13: lobbies.v1.LobbyEvent.ready_cleared:type_name -> lobbies.v1.ReadyCleared
-	33, // 14: lobbies.v1.LobbyEvent.locking:type_name -> lobbies.v1.LobbyLocking
-	34, // 15: lobbies.v1.LobbyEvent.locked:type_name -> lobbies.v1.LobbyLocked
-	35, // 16: lobbies.v1.LobbyEvent.short_bet:type_name -> lobbies.v1.BetShort
-	36, // 17: lobbies.v1.LobbyEvent.match_started:type_name -> lobbies.v1.MatchStarted
-	37, // 18: lobbies.v1.LobbyEvent.finished:type_name -> lobbies.v1.BattleFinished
-	40, // 19: lobbies.v1.LobbyEvent.cancelled:type_name -> lobbies.v1.BattleCancelled
-	2,  // 20: lobbies.v1.LobbyOpened.lobby:type_name -> lobbies.v1.Lobby
-	4,  // 21: lobbies.v1.BetChanged.bet:type_name -> lobbies.v1.Bet
-	38, // 22: lobbies.v1.BattleFinished.outcomes:type_name -> lobbies.v1.Outcome
-	39, // 23: lobbies.v1.BattleFinished.gifts:type_name -> lobbies.v1.Gift
-	1,  // 24: lobbies.v1.BattleCancelled.reason:type_name -> lobbies.v1.CancelReason
-	5,  // 25: lobbies.v1.LobbyService.ListLobbies:input_type -> lobbies.v1.ListLobbiesRequest
-	7,  // 26: lobbies.v1.LobbyService.GetMyLobby:input_type -> lobbies.v1.GetMyLobbyRequest
-	9,  // 27: lobbies.v1.LobbyService.CreateLobby:input_type -> lobbies.v1.CreateLobbyRequest
-	11, // 28: lobbies.v1.LobbyService.JoinLobby:input_type -> lobbies.v1.JoinLobbyRequest
-	13, // 29: lobbies.v1.LobbyService.LeaveLobby:input_type -> lobbies.v1.LeaveLobbyRequest
-	15, // 30: lobbies.v1.LobbyService.SetBet:input_type -> lobbies.v1.SetBetRequest
-	17, // 31: lobbies.v1.LobbyService.MarkReady:input_type -> lobbies.v1.MarkReadyRequest
-	19, // 32: lobbies.v1.LobbyService.KickPlayer:input_type -> lobbies.v1.KickPlayerRequest
-	21, // 33: lobbies.v1.LobbyService.LockLobby:input_type -> lobbies.v1.LockLobbyRequest
-	23, // 34: lobbies.v1.LobbyService.ListenForEvents:input_type -> lobbies.v1.ListenForEventsRequest
-	6,  // 35: lobbies.v1.LobbyService.ListLobbies:output_type -> lobbies.v1.ListLobbiesResponse
-	8,  // 36: lobbies.v1.LobbyService.GetMyLobby:output_type -> lobbies.v1.GetMyLobbyResponse
-	10, // 37: lobbies.v1.LobbyService.CreateLobby:output_type -> lobbies.v1.CreateLobbyResponse
-	12, // 38: lobbies.v1.LobbyService.JoinLobby:output_type -> lobbies.v1.JoinLobbyResponse
-	14, // 39: lobbies.v1.LobbyService.LeaveLobby:output_type -> lobbies.v1.LeaveLobbyResponse
-	16, // 40: lobbies.v1.LobbyService.SetBet:output_type -> lobbies.v1.SetBetResponse
-	18, // 41: lobbies.v1.LobbyService.MarkReady:output_type -> lobbies.v1.MarkReadyResponse
-	20, // 42: lobbies.v1.LobbyService.KickPlayer:output_type -> lobbies.v1.KickPlayerResponse
-	22, // 43: lobbies.v1.LobbyService.LockLobby:output_type -> lobbies.v1.LockLobbyResponse
-	24, // 44: lobbies.v1.LobbyService.ListenForEvents:output_type -> lobbies.v1.LobbyEvent
-	35, // [35:45] is the sub-list for method output_type
-	25, // [25:35] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	5,  // 1: lobbies.v1.Lobby.players:type_name -> lobbies.v1.Player
+	6,  // 2: lobbies.v1.Player.bet:type_name -> lobbies.v1.Bet
+	4,  // 3: lobbies.v1.ListLobbiesResponse.lobbies:type_name -> lobbies.v1.Lobby
+	4,  // 4: lobbies.v1.GetMyLobbyResponse.lobby:type_name -> lobbies.v1.Lobby
+	6,  // 5: lobbies.v1.SetBetRequest.bet:type_name -> lobbies.v1.Bet
+	27, // 6: lobbies.v1.LobbyEvent.heartbeat:type_name -> lobbies.v1.Heartbeat
+	28, // 7: lobbies.v1.LobbyEvent.opened:type_name -> lobbies.v1.LobbyOpened
+	29, // 8: lobbies.v1.LobbyEvent.joined:type_name -> lobbies.v1.PlayerJoined
+	30, // 9: lobbies.v1.LobbyEvent.left:type_name -> lobbies.v1.PlayerLeft
+	31, // 10: lobbies.v1.LobbyEvent.kicked:type_name -> lobbies.v1.PlayerKicked
+	32, // 11: lobbies.v1.LobbyEvent.bet_changed:type_name -> lobbies.v1.BetChanged
+	33, // 12: lobbies.v1.LobbyEvent.ready_marked:type_name -> lobbies.v1.ReadyMarked
+	34, // 13: lobbies.v1.LobbyEvent.ready_cleared:type_name -> lobbies.v1.ReadyCleared
+	35, // 14: lobbies.v1.LobbyEvent.locking:type_name -> lobbies.v1.LobbyLocking
+	36, // 15: lobbies.v1.LobbyEvent.locked:type_name -> lobbies.v1.LobbyLocked
+	37, // 16: lobbies.v1.LobbyEvent.short_bet:type_name -> lobbies.v1.BetShort
+	40, // 17: lobbies.v1.LobbyEvent.match_started:type_name -> lobbies.v1.MatchStarted
+	41, // 18: lobbies.v1.LobbyEvent.finished:type_name -> lobbies.v1.BattleFinished
+	46, // 19: lobbies.v1.LobbyEvent.cancelled:type_name -> lobbies.v1.BattleCancelled
+	38, // 20: lobbies.v1.LobbyEvent.locking_stopped:type_name -> lobbies.v1.LockingStopped
+	39, // 21: lobbies.v1.LobbyEvent.reopened:type_name -> lobbies.v1.LobbyReopened
+	42, // 22: lobbies.v1.LobbyEvent.settling:type_name -> lobbies.v1.BattleSettling
+	45, // 23: lobbies.v1.LobbyEvent.cancelling:type_name -> lobbies.v1.BattleCancelling
+	4,  // 24: lobbies.v1.LobbyOpened.lobby:type_name -> lobbies.v1.Lobby
+	1,  // 25: lobbies.v1.PlayerLeft.reason:type_name -> lobbies.v1.LeaveReason
+	6,  // 26: lobbies.v1.BetChanged.bet:type_name -> lobbies.v1.Bet
+	2,  // 27: lobbies.v1.LockingStopped.reason:type_name -> lobbies.v1.StopReason
+	43, // 28: lobbies.v1.BattleFinished.outcomes:type_name -> lobbies.v1.Outcome
+	44, // 29: lobbies.v1.BattleFinished.gifts:type_name -> lobbies.v1.Gift
+	3,  // 30: lobbies.v1.BattleCancelling.reason:type_name -> lobbies.v1.CancelReason
+	3,  // 31: lobbies.v1.BattleCancelled.reason:type_name -> lobbies.v1.CancelReason
+	7,  // 32: lobbies.v1.LobbyService.ListLobbies:input_type -> lobbies.v1.ListLobbiesRequest
+	9,  // 33: lobbies.v1.LobbyService.GetMyLobby:input_type -> lobbies.v1.GetMyLobbyRequest
+	11, // 34: lobbies.v1.LobbyService.CreateLobby:input_type -> lobbies.v1.CreateLobbyRequest
+	13, // 35: lobbies.v1.LobbyService.JoinLobby:input_type -> lobbies.v1.JoinLobbyRequest
+	15, // 36: lobbies.v1.LobbyService.LeaveLobby:input_type -> lobbies.v1.LeaveLobbyRequest
+	17, // 37: lobbies.v1.LobbyService.SetBet:input_type -> lobbies.v1.SetBetRequest
+	19, // 38: lobbies.v1.LobbyService.MarkReady:input_type -> lobbies.v1.MarkReadyRequest
+	21, // 39: lobbies.v1.LobbyService.KickPlayer:input_type -> lobbies.v1.KickPlayerRequest
+	23, // 40: lobbies.v1.LobbyService.LockLobby:input_type -> lobbies.v1.LockLobbyRequest
+	25, // 41: lobbies.v1.LobbyService.ListenForEvents:input_type -> lobbies.v1.ListenForEventsRequest
+	8,  // 42: lobbies.v1.LobbyService.ListLobbies:output_type -> lobbies.v1.ListLobbiesResponse
+	10, // 43: lobbies.v1.LobbyService.GetMyLobby:output_type -> lobbies.v1.GetMyLobbyResponse
+	12, // 44: lobbies.v1.LobbyService.CreateLobby:output_type -> lobbies.v1.CreateLobbyResponse
+	14, // 45: lobbies.v1.LobbyService.JoinLobby:output_type -> lobbies.v1.JoinLobbyResponse
+	16, // 46: lobbies.v1.LobbyService.LeaveLobby:output_type -> lobbies.v1.LeaveLobbyResponse
+	18, // 47: lobbies.v1.LobbyService.SetBet:output_type -> lobbies.v1.SetBetResponse
+	20, // 48: lobbies.v1.LobbyService.MarkReady:output_type -> lobbies.v1.MarkReadyResponse
+	22, // 49: lobbies.v1.LobbyService.KickPlayer:output_type -> lobbies.v1.KickPlayerResponse
+	24, // 50: lobbies.v1.LobbyService.LockLobby:output_type -> lobbies.v1.LockLobbyResponse
+	26, // 51: lobbies.v1.LobbyService.ListenForEvents:output_type -> lobbies.v1.LobbyEvent
+	42, // [42:52] is the sub-list for method output_type
+	32, // [32:42] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_lobbies_v1_lobbies_proto_init() }
@@ -2762,14 +3221,18 @@ func file_lobbies_v1_lobbies_proto_init() {
 		(*LobbyEvent_MatchStarted)(nil),
 		(*LobbyEvent_Finished)(nil),
 		(*LobbyEvent_Cancelled)(nil),
+		(*LobbyEvent_LockingStopped)(nil),
+		(*LobbyEvent_Reopened)(nil),
+		(*LobbyEvent_Settling)(nil),
+		(*LobbyEvent_Cancelling)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_lobbies_v1_lobbies_proto_rawDesc), len(file_lobbies_v1_lobbies_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   39,
+			NumEnums:      4,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

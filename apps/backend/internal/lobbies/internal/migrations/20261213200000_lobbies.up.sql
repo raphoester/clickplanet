@@ -2,7 +2,7 @@ CREATE TYPE lobby_phase AS ENUM (
     'open', 'locking', 'reopening', 'locked', 'playing', 'settling', 'finished', 'cancelling', 'cancelled'
 );
 
-CREATE TYPE cancel_reason AS ENUM ('organiser_left', 'match_lost', 'planet_refused', 'operator');
+CREATE TYPE cancel_reason AS ENUM ('organiser_left', 'match_lost', 'planet_refused', 'operator', 'switched_off');
 
 -- A lobby, from its opening to its end. Its id is the minigame's match id and planet's transfer id.
 CREATE TABLE lobbies (
@@ -67,9 +67,11 @@ CREATE TABLE bet_locks (
     round      integer   NOT NULL CHECK (round > 0),
     tiles      integer[] NOT NULL,
     locked     boolean   NOT NULL,
-    freed      boolean   NOT NULL,
-    UNIQUE (lobby_id, account_id, round)
+    freed      boolean   NOT NULL
 );
+
+-- A lock planet refused, its tiles changed hands since the pick, is freed and picked again in the same round.
+CREATE UNIQUE INDEX bet_locks_one_held ON bet_locks (lobby_id, account_id, round) WHERE NOT freed;
 
 -- The tiles each winner takes, planned before planet moves them.
 CREATE TABLE awards (

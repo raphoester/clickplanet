@@ -14,7 +14,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-const checkEvery = 100 * time.Millisecond
+const (
+	checkEvery = 100 * time.Millisecond
+	// How many checks a booked match waits for its players' practice battles to stop.
+	freeChecks = 50
+)
 
 var (
 	ErrBusy    = errors.New("a player plays another match")
@@ -26,15 +30,25 @@ type Records interface {
 	Ranking(ctx context.Context, match minigame.MatchID) (minigame.Ranking, error)
 }
 
-type Players interface {
+type Matches interface {
 	Playing(account minigame.AccountID) bool
+}
+
+type Practice interface {
+	Withdraw(accounts ...minigame.AccountID)
+}
+
+// Pilots are where a booked match's players may fly already: a match of the minigame, or the practice.
+type Pilots struct {
+	Matches  Matches
+	Practice Practice
 }
 
 type Booked struct {
 	game    minigame.Minigame
 	kind    records.Kind
 	records Records
-	players Players
+	pilots  Pilots
 	clock   cptime.Clock
 
 	mu      sync.Mutex
@@ -42,9 +56,9 @@ type Booked struct {
 	running map[minigame.MatchID]minigame.Setup
 }
 
-func New(game minigame.Minigame, kind records.Kind, records Records, players Players, clock cptime.Clock) *Booked {
+func New(game minigame.Minigame, kind records.Kind, records Records, pilots Pilots, clock cptime.Clock) *Booked {
 	return &Booked{
-		game: game, kind: kind, records: records, players: players, clock: clock,
+		game: game, kind: kind, records: records, pilots: pilots, clock: clock,
 		running: map[minigame.MatchID]minigame.Setup{},
 	}
 }
@@ -68,21 +82,17 @@ func (b *Booked) Book(ctx context.Context, setup minigame.Setup) error {
 	if _, ok := b.running[setup.Match]; ok {
 		return nil
 	}
-	for _, team := range setup.Teams {
-		if slices.ContainsFunc(team.Players, b.busy) {
-			return fmt.Errorf("%w: match %s", ErrBusy, setup.Match)
-		}
+	if slices.ContainsFunc(playersOf(setup), b.booked) {
+		return fmt.Errorf("%w: match %s", ErrBusy, setup.Match)
 	}
+	b.pilots.Practice.Withdraw(playersOf(setup)...)
 	setup.Seed = rand.Uint64() //nolint:gosec // a battle's dice, not a secret.
 	b.running[setup.Match] = setup
 	b.pending = append(b.pending, setup)
 	return nil
 }
 
-func (b *Booked) busy(account minigame.AccountID) bool {
-	if b.players.Playing(account) {
-		return true
-	}
+func (b *Booked) booked(account minigame.AccountID) bool {
 	for _, setup := range b.running {
 		for _, team := range setup.Teams {
 			if slices.Contains(team.Players, account) {
@@ -128,8 +138,34 @@ func (b *Booked) over(match minigame.MatchID) {
 	delete(b.running, match)
 }
 
+// free waits for the players' practice battles, which Book withdrew them from, to stop.
+func (b *Booked) free(ctx context.Context, setup minigame.Setup) error {
+	for range freeChecks {
+		if !slices.ContainsFunc(playersOf(setup), b.pilots.Matches.Playing) {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("the booked match %s never started: %w", setup.Match, ctx.Err())
+		case <-time.After(checkEvery):
+		}
+	}
+	return fmt.Errorf("%w: match %s", ErrBusy, setup.Match)
+}
+
+func playersOf(setup minigame.Setup) []minigame.AccountID {
+	var players []minigame.AccountID
+	for _, team := range setup.Teams {
+		players = append(players, team.Players...)
+	}
+	return players
+}
+
 func (b *Booked) play(ctx context.Context, setup minigame.Setup) error {
 	defer b.over(setup.Match)
+	if err := b.free(ctx, setup); err != nil {
+		return err
+	}
 	startedAt := b.clock.Now()
 	ranking, err := b.game.Play(ctx, setup)
 	if err != nil {

@@ -41,6 +41,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/advance_lobbies_usecase/log_advance_lobbies"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/cancel_lobby_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/create_lobby_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/drain_lobbies_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/join_lobby_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/kick_player_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/usecases/leave_lobby_usecase"
@@ -68,7 +69,7 @@ const advanceEvery = time.Second
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
 		Name:    moduleName,
-		Enabled: config.Enabled,
+		Enabled: config.Enabled || config.drains(),
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
 			return build(ctx, config, props)
 		},
@@ -105,16 +106,24 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	feed := inprocess_lobby_feed.New()
 	lobbies := lobbytx.New(db, store, feed)
 	allegiances := rpc_planet_allegiance.New(planet)
-	advance := advance_lobbies_usecase.New(lobbies,
+	tiles := rpc_planet_tiles.New(planet)
+	var advance advance_lobbies_usecase.Executor = advance_lobbies_usecase.New(lobbies,
 		advance_lobbies_usecase.Stores{Lobbies: store, Rules: rulesStore, Outbox: outbox},
-		advance_lobbies_usecase.Ports{Planet: rpc_planet_tiles.New(planet), Matches: rpc_minigames_matches.New(minigames)},
+		advance_lobbies_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
 		clock)
-	limiter := cpratelimit.New("lobbies-limiter", config.Calls, clock)
-
-	props.Runners.Add(limiter)
+	if !config.Enabled {
+		advance = drain_lobbies_usecase.New(lobbies, store, advance, clock)
+	}
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
 		advance_lobbies_usecase.NewRunner(advanceEvery, log_advance_lobbies.New(advance, props.Logger)),
 		cpoutbox.NewRelay("lobbies-outbox", db, streams, props.Logger))))
+	if !config.Enabled {
+		props.Logger.Info("lobbies switched off: every lobby is cancelled and its locks given back")
+		return nil
+	}
+
+	limiter := cpratelimit.New("lobbies-limiter", config.Calls, clock)
+	props.Runners.Add(limiter)
 
 	query := lobbies_query.NewPostgresQuery(db)
 	service := lobbiesv1controller.LobbyService{
@@ -127,7 +136,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			}, clock)),
 		JoinLobbyHandler:       join_lobby_handler.New(join_lobby_usecase.New(lobbies, rulesStore, store, allegiances, clock)),
 		LeaveLobbyHandler:      leave_lobby_handler.New(leave_lobby_usecase.New(lobbies, clock)),
-		SetBetHandler:          set_bet_handler.New(set_bet_usecase.New(lobbies, rulesStore)),
+		SetBetHandler:          set_bet_handler.New(set_bet_usecase.New(lobbies, rulesStore, tiles)),
 		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(lobbies)),
 		KickPlayerHandler:      kick_player_handler.New(kick_player_usecase.New(lobbies)),
 		LockLobbyHandler:       lock_lobby_handler.New(lock_lobby_usecase.New(lobbies)),
@@ -157,7 +166,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 }
 
 type Config struct {
-	// Off by default: no lobby call is served, and nothing locks a tile.
+	// Off by default: no lobby call is served, and nothing locks a tile. Off with a database, the reconciler still runs
+	// and cancels every lobby, so a switch turned off never leaves a bet's tiles locked.
 	Enabled bool
 	// The lobbies, their bets' locks, the rules document, and the outbox of what is told of them.
 	Database cppg.Config
@@ -168,7 +178,7 @@ type Config struct {
 }
 
 func (c Config) Validate() error {
-	if !c.Enabled {
+	if !c.Enabled && !c.drains() {
 		return nil
 	}
 	if err := c.Database.Validate(); err != nil {
@@ -179,3 +189,6 @@ func (c Config) Validate() error {
 	}
 	return nil
 }
+
+// drains: the switch is off, and the database of lobbies it may have left is known.
+func (c Config) drains() bool { return !c.Enabled && c.Database.Host != "" }

@@ -56,12 +56,19 @@ type Practice struct {
 	seats    []live.Seat
 	startsAt *time.Time
 	away     *cpcolls.Set[minigame.AccountID]
+	flights  map[minigame.MatchID]*flight
+}
+
+type flight struct {
+	teams     []minigame.Team
+	stop      context.CancelFunc
+	withdrawn bool
 }
 
 func New(config Config, game minigame.Minigame, kind records.Kind, recorder Recorder, hub Teller, clock cptime.Clock) *Practice {
 	return &Practice{
 		config: config, game: game, kind: kind, recorder: recorder, hub: hub, clock: clock,
-		away: cpcolls.NewSet[minigame.AccountID](),
+		away: cpcolls.NewSet[minigame.AccountID](), flights: map[minigame.MatchID]*flight{},
 	}
 }
 
@@ -105,6 +112,35 @@ func (p *Practice) Leave(account minigame.AccountID) {
 	p.hub.Tell(account, p.state(account))
 }
 
+// Withdraw takes the accounts out of practice for a battle that counts: their seats are freed, and a practice battle
+// one of them flies ends unrecorded.
+func (p *Practice) Withdraw(accounts ...minigame.AccountID) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var gone []live.Seat
+	p.seats = slices.DeleteFunc(p.seats, func(s live.Seat) bool {
+		if slices.Contains(accounts, s.Account) {
+			gone = append(gone, s)
+			return true
+		}
+		return false
+	})
+	if len(gone) > 0 {
+		p.changed()
+	}
+	for _, s := range gone {
+		p.hub.Tell(s.Account, p.state(s.Account))
+	}
+	for _, f := range p.flights {
+		for _, team := range f.teams {
+			if slices.ContainsFunc(team.Players, func(a minigame.AccountID) bool { return slices.Contains(accounts, a) }) {
+				f.withdrawn = true
+				f.stop()
+			}
+		}
+	}
+}
+
 func (p *Practice) State(account minigame.AccountID) live.Practice {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -146,11 +182,11 @@ func (p *Practice) teams() []minigame.Team {
 	return teams
 }
 
-func (p *Practice) launch() (minigame.Setup, bool) {
+func (p *Practice) launch(ctx context.Context) (context.Context, minigame.Setup, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.startsAt == nil || p.clock.Now().Before(*p.startsAt) {
-		return minigame.Setup{}, false
+		return ctx, minigame.Setup{}, false
 	}
 	setup := minigame.Setup{
 		Match: minigame.NewMatchID(), Teams: p.teams(), Province: p.config.Province,
@@ -163,7 +199,9 @@ func (p *Practice) launch() (minigame.Setup, bool) {
 		p.away.Add(s.Account)
 		p.hub.Tell(s.Account, p.state(s.Account))
 	}
-	return setup, true
+	flying, stop := context.WithCancel(ctx)
+	p.flights[setup.Match] = &flight{teams: setup.Teams, stop: stop}
+	return flying, setup, true
 }
 
 func (p *Practice) back(setup minigame.Setup) {
@@ -174,12 +212,26 @@ func (p *Practice) back(setup minigame.Setup) {
 			p.away.Delete(account)
 		}
 	}
+	if f, ok := p.flights[setup.Match]; ok {
+		f.stop()
+		delete(p.flights, setup.Match)
+	}
+}
+
+func (p *Practice) withdrawn(match minigame.MatchID) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	f, ok := p.flights[match]
+	return ok && f.withdrawn
 }
 
 func (p *Practice) play(ctx context.Context, setup minigame.Setup) error {
 	defer p.back(setup)
 	startedAt := p.clock.Now()
 	ranking, err := p.game.Play(ctx, setup)
+	if err != nil && p.withdrawn(setup.Match) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("the practice battle %s did not end: %w", setup.Match, err)
 	}
@@ -214,12 +266,12 @@ func (r Runner) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			setup, ok := r.practice.launch()
+			flying, setup, ok := r.practice.launch(ctx)
 			if !ok {
 				continue
 			}
 			battles.Go(func() {
-				if err := r.practice.play(ctx, setup); err != nil {
+				if err := r.practice.play(flying, setup); err != nil {
 					r.failed(err)
 				}
 			})

@@ -36,4 +36,5 @@ const (
 	MatchLost      CancelReason = "match_lost"
 	PlanetRefused  CancelReason = "planet_refused"
 	OperatorCalled CancelReason = "operator"
+	SwitchedOff    CancelReason = "switched_off"
 )

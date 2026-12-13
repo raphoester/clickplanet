@@ -85,6 +85,62 @@ proto3.util.setEnumType(Phase, "lobbies.v1.Phase", [
 ]);
 
 /**
+ * @generated from enum lobbies.v1.LeaveReason
+ */
+export enum LeaveReason {
+  /**
+   * @generated from enum value: LEAVE_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: LEAVE_REASON_CHOSE = 1;
+   */
+  CHOSE = 1,
+
+  /**
+   * The player pledged another flag before the bets were locked: a player plays for its flag.
+   *
+   * @generated from enum value: LEAVE_REASON_ALLEGIANCE_CHANGED = 2;
+   */
+  ALLEGIANCE_CHANGED = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(LeaveReason)
+proto3.util.setEnumType(LeaveReason, "lobbies.v1.LeaveReason", [
+  { no: 0, name: "LEAVE_REASON_UNSPECIFIED" },
+  { no: 1, name: "LEAVE_REASON_CHOSE" },
+  { no: 2, name: "LEAVE_REASON_ALLEGIANCE_CHANGED" },
+]);
+
+/**
+ * @generated from enum lobbies.v1.StopReason
+ */
+export enum StopReason {
+  /**
+   * @generated from enum value: STOP_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: STOP_REASON_ALLEGIANCE_CHANGED = 1;
+   */
+  ALLEGIANCE_CHANGED = 1,
+
+  /**
+   * The map takes no lock for now: an arena plays, or a reset runs. No bet is short.
+   *
+   * @generated from enum value: STOP_REASON_MAP_BUSY = 2;
+   */
+  MAP_BUSY = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(StopReason)
+proto3.util.setEnumType(StopReason, "lobbies.v1.StopReason", [
+  { no: 0, name: "STOP_REASON_UNSPECIFIED" },
+  { no: 1, name: "STOP_REASON_ALLEGIANCE_CHANGED" },
+  { no: 2, name: "STOP_REASON_MAP_BUSY" },
+]);
+
+/**
  * @generated from enum lobbies.v1.CancelReason
  */
 export enum CancelReason {
@@ -116,6 +172,13 @@ export enum CancelReason {
    * @generated from enum value: CANCEL_REASON_OPERATOR = 4;
    */
   OPERATOR = 4,
+
+  /**
+   * The switch was turned off.
+   *
+   * @generated from enum value: CANCEL_REASON_SWITCHED_OFF = 5;
+   */
+  SWITCHED_OFF = 5,
 }
 // Retrieve enum metadata with: proto3.getEnumType(CancelReason)
 proto3.util.setEnumType(CancelReason, "lobbies.v1.CancelReason", [
@@ -124,6 +187,7 @@ proto3.util.setEnumType(CancelReason, "lobbies.v1.CancelReason", [
   { no: 2, name: "CANCEL_REASON_MATCH_LOST" },
   { no: 3, name: "CANCEL_REASON_PLANET_REFUSED" },
   { no: 4, name: "CANCEL_REASON_OPERATOR" },
+  { no: 5, name: "CANCEL_REASON_SWITCHED_OFF" },
 ]);
 
 /**
@@ -1007,6 +1071,9 @@ export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
 }
 
 /**
+ * A lobby's events come in the order of its versions, and each version tells at least one: a page that misses a
+ * version reads the lobby again.
+ *
  * @generated from message lobbies.v1.LobbyEvent
  */
 export class LobbyEvent extends Message<LobbyEvent> {
@@ -1097,6 +1164,30 @@ export class LobbyEvent extends Message<LobbyEvent> {
      */
     value: BattleCancelled;
     case: "cancelled";
+  } | {
+    /**
+     * @generated from field: lobbies.v1.LockingStopped locking_stopped = 15;
+     */
+    value: LockingStopped;
+    case: "lockingStopped";
+  } | {
+    /**
+     * @generated from field: lobbies.v1.LobbyReopened reopened = 16;
+     */
+    value: LobbyReopened;
+    case: "reopened";
+  } | {
+    /**
+     * @generated from field: lobbies.v1.BattleSettling settling = 17;
+     */
+    value: BattleSettling;
+    case: "settling";
+  } | {
+    /**
+     * @generated from field: lobbies.v1.BattleCancelling cancelling = 18;
+     */
+    value: BattleCancelling;
+    case: "cancelling";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<LobbyEvent>) {
@@ -1121,6 +1212,10 @@ export class LobbyEvent extends Message<LobbyEvent> {
     { no: 12, name: "match_started", kind: "message", T: MatchStarted, oneof: "event" },
     { no: 13, name: "finished", kind: "message", T: BattleFinished, oneof: "event" },
     { no: 14, name: "cancelled", kind: "message", T: BattleCancelled, oneof: "event" },
+    { no: 15, name: "locking_stopped", kind: "message", T: LockingStopped, oneof: "event" },
+    { no: 16, name: "reopened", kind: "message", T: LobbyReopened, oneof: "event" },
+    { no: 17, name: "settling", kind: "message", T: BattleSettling, oneof: "event" },
+    { no: 18, name: "cancelling", kind: "message", T: BattleCancelling, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LobbyEvent {
@@ -1282,6 +1377,11 @@ export class PlayerLeft extends Message<PlayerLeft> {
    */
   accountId = "";
 
+  /**
+   * @generated from field: lobbies.v1.LeaveReason reason = 4;
+   */
+  reason = LeaveReason.UNSPECIFIED;
+
   constructor(data?: PartialMessage<PlayerLeft>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1293,6 +1393,7 @@ export class PlayerLeft extends Message<PlayerLeft> {
     { no: 1, name: "lobby_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "reason", kind: "enum", T: proto3.getEnumType(LeaveReason) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlayerLeft {
@@ -1666,6 +1767,102 @@ export class BetShort extends Message<BetShort> {
 }
 
 /**
+ * The locking stopped: its locks are given back, then the lobby opens again.
+ *
+ * @generated from message lobbies.v1.LockingStopped
+ */
+export class LockingStopped extends Message<LockingStopped> {
+  /**
+   * @generated from field: string lobby_id = 1;
+   */
+  lobbyId = "";
+
+  /**
+   * @generated from field: uint64 version = 2;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * @generated from field: lobbies.v1.StopReason reason = 3;
+   */
+  reason = StopReason.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<LockingStopped>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "lobbies.v1.LockingStopped";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lobby_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "reason", kind: "enum", T: proto3.getEnumType(StopReason) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LockingStopped {
+    return new LockingStopped().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LockingStopped {
+    return new LockingStopped().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LockingStopped {
+    return new LockingStopped().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LockingStopped | PlainMessage<LockingStopped> | undefined, b: LockingStopped | PlainMessage<LockingStopped> | undefined): boolean {
+    return proto3.util.equals(LockingStopped, a, b);
+  }
+}
+
+/**
+ * Every lock is given back: the lobby is open, and every ready mark is gone.
+ *
+ * @generated from message lobbies.v1.LobbyReopened
+ */
+export class LobbyReopened extends Message<LobbyReopened> {
+  /**
+   * @generated from field: string lobby_id = 1;
+   */
+  lobbyId = "";
+
+  /**
+   * @generated from field: uint64 version = 2;
+   */
+  version = protoInt64.zero;
+
+  constructor(data?: PartialMessage<LobbyReopened>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "lobbies.v1.LobbyReopened";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lobby_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LobbyReopened {
+    return new LobbyReopened().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LobbyReopened {
+    return new LobbyReopened().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LobbyReopened {
+    return new LobbyReopened().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LobbyReopened | PlainMessage<LobbyReopened> | undefined, b: LobbyReopened | PlainMessage<LobbyReopened> | undefined): boolean {
+    return proto3.util.equals(LobbyReopened, a, b);
+  }
+}
+
+/**
  * The minigame plays: its stream tells the match, whose id is the lobby's.
  *
  * @generated from message lobbies.v1.MatchStarted
@@ -1780,6 +1977,57 @@ export class BattleFinished extends Message<BattleFinished> {
 }
 
 /**
+ * The battle ended with this ranking, the countries from first to last; the tiles are moving.
+ *
+ * @generated from message lobbies.v1.BattleSettling
+ */
+export class BattleSettling extends Message<BattleSettling> {
+  /**
+   * @generated from field: string lobby_id = 1;
+   */
+  lobbyId = "";
+
+  /**
+   * @generated from field: uint64 version = 2;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * @generated from field: repeated string ranking = 3;
+   */
+  ranking: string[] = [];
+
+  constructor(data?: PartialMessage<BattleSettling>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "lobbies.v1.BattleSettling";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lobby_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "ranking", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BattleSettling {
+    return new BattleSettling().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BattleSettling {
+    return new BattleSettling().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BattleSettling {
+    return new BattleSettling().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BattleSettling | PlainMessage<BattleSettling> | undefined, b: BattleSettling | PlainMessage<BattleSettling> | undefined): boolean {
+    return proto3.util.equals(BattleSettling, a, b);
+  }
+}
+
+/**
  * @generated from message lobbies.v1.Outcome
  */
 export class Outcome extends Message<Outcome> {
@@ -1874,6 +2122,57 @@ export class Gift extends Message<Gift> {
 
   static equals(a: Gift | PlainMessage<Gift> | undefined, b: Gift | PlainMessage<Gift> | undefined): boolean {
     return proto3.util.equals(Gift, a, b);
+  }
+}
+
+/**
+ * The battle is cancelled: its locks are being given back, and nothing moves.
+ *
+ * @generated from message lobbies.v1.BattleCancelling
+ */
+export class BattleCancelling extends Message<BattleCancelling> {
+  /**
+   * @generated from field: string lobby_id = 1;
+   */
+  lobbyId = "";
+
+  /**
+   * @generated from field: uint64 version = 2;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * @generated from field: lobbies.v1.CancelReason reason = 3;
+   */
+  reason = CancelReason.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<BattleCancelling>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "lobbies.v1.BattleCancelling";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lobby_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "reason", kind: "enum", T: proto3.getEnumType(CancelReason) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BattleCancelling {
+    return new BattleCancelling().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BattleCancelling {
+    return new BattleCancelling().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BattleCancelling {
+    return new BattleCancelling().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BattleCancelling | PlainMessage<BattleCancelling> | undefined, b: BattleCancelling | PlainMessage<BattleCancelling> | undefined): boolean {
+    return proto3.util.equals(BattleCancelling, a, b);
   }
 }
 

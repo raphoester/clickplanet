@@ -68,9 +68,31 @@ func CancelReason(reason lobby.CancelReason) lobbiesv1.CancelReason {
 		return lobbiesv1.CancelReason_CANCEL_REASON_PLANET_REFUSED
 	case lobby.OperatorCalled:
 		return lobbiesv1.CancelReason_CANCEL_REASON_OPERATOR
+	case lobby.SwitchedOff:
+		return lobbiesv1.CancelReason_CANCEL_REASON_SWITCHED_OFF
 	case lobby.NotCancelled:
 	}
 	return lobbiesv1.CancelReason_CANCEL_REASON_UNSPECIFIED
+}
+
+func LeaveReason(reason lobby.LeaveReason) lobbiesv1.LeaveReason {
+	switch reason {
+	case lobby.LeftByChoice:
+		return lobbiesv1.LeaveReason_LEAVE_REASON_CHOSE
+	case lobby.AllegianceChanged:
+		return lobbiesv1.LeaveReason_LEAVE_REASON_ALLEGIANCE_CHANGED
+	}
+	return lobbiesv1.LeaveReason_LEAVE_REASON_UNSPECIFIED
+}
+
+func StopReason(reason lobby.StopReason) lobbiesv1.StopReason {
+	switch reason {
+	case lobby.StoppedAllegiance:
+		return lobbiesv1.StopReason_STOP_REASON_ALLEGIANCE_CHANGED
+	case lobby.StoppedMapBusy:
+		return lobbiesv1.StopReason_STOP_REASON_MAP_BUSY
+	}
+	return lobbiesv1.StopReason_STOP_REASON_UNSPECIFIED
 }
 
 func Gifts(gifts []lobby.Gift) []*lobbiesv1.Gift {
@@ -96,7 +118,7 @@ func Event(fact lobby.Fact) *lobbiesv1.LobbyEvent {
 		}}}
 	case lobby.Left:
 		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_Left{Left: &lobbiesv1.PlayerLeft{
-			LobbyId: f.Lobby.String(), Version: f.Version, AccountId: f.Account.String(),
+			LobbyId: f.Lobby.String(), Version: f.Version, AccountId: f.Account.String(), Reason: LeaveReason(f.Reason),
 		}}}
 	case lobby.Kicked:
 		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_Kicked{Kicked: &lobbiesv1.PlayerKicked{
@@ -126,21 +148,33 @@ func Event(fact lobby.Fact) *lobbiesv1.LobbyEvent {
 		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_ShortBet{ShortBet: &lobbiesv1.BetShort{
 			LobbyId: f.Lobby.String(), Version: f.Version, AccountId: f.Account.String(), Count: f.Count, Held: f.Held,
 		}}}
+	case lobby.LockingStopped:
+		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_LockingStopped{LockingStopped: &lobbiesv1.LockingStopped{
+			LobbyId: f.Lobby.String(), Version: f.Version, Reason: StopReason(f.Reason),
+		}}}
+	case lobby.Reopened:
+		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_Reopened{Reopened: &lobbiesv1.LobbyReopened{
+			LobbyId: f.Lobby.String(), Version: f.Version,
+		}}}
+	case lobby.Settling:
+		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_Settling{Settling: &lobbiesv1.BattleSettling{
+			LobbyId: f.Lobby.String(), Version: f.Version, Ranking: countries(f.Ranking),
+		}}}
+	case lobby.Cancelling:
+		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_Cancelling{Cancelling: &lobbiesv1.BattleCancelling{
+			LobbyId: f.Lobby.String(), Version: f.Version, Reason: CancelReason(f.Reason),
+		}}}
 	case lobby.MatchStarted:
 		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_MatchStarted{MatchStarted: &lobbiesv1.MatchStarted{
 			LobbyId: f.Lobby.String(), Version: f.Version, MatchId: f.Lobby.String(),
 		}}}
 	case lobby.BattleFinished:
-		ranking := make([]string, 0, len(f.Ranking))
-		for _, country := range f.Ranking {
-			ranking = append(ranking, string(country))
-		}
 		outcomes := make([]*lobbiesv1.Outcome, 0, len(f.Outcomes))
 		for _, outcome := range f.Outcomes {
 			outcomes = append(outcomes, &lobbiesv1.Outcome{AccountId: outcome.Account.String(), Won: outcome.Won, Lost: outcome.Lost})
 		}
 		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_Finished{Finished: &lobbiesv1.BattleFinished{
-			LobbyId: f.Lobby.String(), Version: f.Version, Ranking: ranking, Outcomes: outcomes, Gifts: Gifts(f.Gifts),
+			LobbyId: f.Lobby.String(), Version: f.Version, Ranking: countries(f.Ranking), Outcomes: outcomes, Gifts: Gifts(f.Gifts),
 		}}}
 	case lobby.BattleCancelled:
 		return &lobbiesv1.LobbyEvent{Event: &lobbiesv1.LobbyEvent_Cancelled{Cancelled: &lobbiesv1.BattleCancelled{
@@ -148,6 +182,14 @@ func Event(fact lobby.Fact) *lobbiesv1.LobbyEvent {
 		}}}
 	}
 	return nil
+}
+
+func countries(ranking []lobby.Country) []string {
+	out := make([]string, 0, len(ranking))
+	for _, country := range ranking {
+		out = append(out, string(country))
+	}
+	return out
 }
 
 // ToConnect answers a lobby's refusal with its Connect code; any other error goes to the error net.

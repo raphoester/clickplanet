@@ -71,7 +71,7 @@ func TestALobbyReadsAsItWasKeptInEveryPhase(t *testing.T) {
 	require.NoError(t, l.Join(bob, "de", rules(t)))
 	require.NoError(t, l.Join(cleo, "it", rules(t)))
 	require.NoError(t, l.Kick(ada, cleo))
-	require.NoError(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 1}, rules(t)))
+	require.NoError(t, l.SetBet(bob, lobby.Bet{Epicentre: 9, Count: 1}, "earth-2", rules(t)))
 	require.NoError(t, l.MarkReady(ada))
 	require.NoError(t, l.MarkReady(bob))
 	require.NoError(t, l.Lock(ada))
