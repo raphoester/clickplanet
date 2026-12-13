@@ -7,7 +7,7 @@ First cover recurring costs from **settled receipts**, then measure the surplus.
 clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured deadlines or default consent.
 
 - **Confirmed**. Keep the current flag lifecycle, coin credits, approval, appeals, renewals and reversals. Present the
-  real map and a capital first. The configured week is €4 once, month €10 recurring and year €60 recurring. Always
+  real map and a capital first. [Shekel purchases](#shekels) never renew. Keep existing subscriptions. Always
   display the server's actual prices, first payment, renewal and duration, including genuine promotions. With no
   prior choice, open on the one-time week if available. Reserve percentage badges for real promotions.
 - **Confirmed**. Keep and promote carrying territory. One optional move of currently held tiles with shields per
@@ -24,17 +24,19 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
 - **Journey**. Guests browse and preview with their own identity. Sign in at intent. Restore the item after login
   or Stripe, never resubmit a payment automatically. Confirm money from the server and distinguish review from access.
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.
-- **Approved catalog**. A single payment buys a permanent item or set on the buyer's account. Sunwing, Polar ice,
-  Tidal and Orbit each cost €2.99. One frame decorates the map tag, profile, chat name and Active Players entry.
-  Equipping or removing it changes all four together. The Poland and Palau sets cost €5.00 each. Each contains a frame, four emotes and a
-  capture effect. Rivals costs €1.99 for four emotes. Existing Poland orders receive the effect at no extra
-  charge and keep their original receipts. A refund revokes the pieces granted by that order.
+- **Approved catalog**. A single purchase grants a permanent item or set on the buyer's account. Sunwing,
+  Polar ice, Tidal and Orbit are standalone frames. One frame decorates the map tag, profile, chat name
+  and Active Players entry. Equipping or removing it changes all four together. The Poland and Palau sets
+  each contain a frame, four emotes and a capture effect. Rivals contains four emotes. Existing Poland
+  orders receive the effect at no extra charge and keep their original receipts. A full refund of a direct
+  purchase revokes its pieces. A [top-up reversal](../apps/backend/docs/wallet.md#posting-and-reversing-funds)
+  adjusts the balance and leaves delivered items in place.
   The numbered supporter edition remains a local demo. Its pin and frame would remain after a season ends.
   No season, sales window or price has been approved for that edition.
 
-## Shekels in the test store
+## Shekels
 
-The direct store above remains the production default. In wallet mode a buyer funds an account,
+[Production](../deploy/vps/README.md#the-shop) enables live top-ups. A buyer funds an account in euros,
 then confirms each item in Shekels. There is no automatic spend, recurring top-up, conversion to Coins,
 cash withdrawal, transfer or expiry. The two balances have separate icons and histories. The five funding
 offers use the smallest pack's unit price as the basis for quantity savings.
@@ -72,7 +74,7 @@ Bonuses remain available for earned Coins only. No new subscription or direct it
 wallet mode. Existing flag rights, credits, receipts, pending grants and cancellation remain valid.
 
 Use the [local test store](../apps/frontend/docs/storefront.md#testing-shekels) or an isolated database
-with test keys. For a live launch, follow the [wallet runbook](../apps/backend/docs/wallet.md#operating-the-wallet).
+with test keys. For live changes, follow the [wallet runbook](../apps/backend/docs/wallet.md#operating-the-wallet).
 
 - **Seller.** Standard Checkout makes the game operator responsible for the sale. The
   [Managed Payments terms, section 7(f)](https://stripe.com/en-bg/legal/ssa-service-terms) exclude virtual
@@ -169,7 +171,7 @@ previews use simulated data and are independent of each other.
 
 The [territory policy](../apps/backend/docs/move-offer.md) replaces the old blocking offer and special allegiance
 path. Keeping its allowance with the tile write means no second service reconciles a spend. Gamemaster owns the
-calendar. A purchase can only prompt. Shop owns the choice between cash and credit. Flags owns redemption and flag
+calendar. A purchase can only prompt. Shop coordinates cash, credit and Shekel purchases. Flags owns redemption and flag
 time. On the [generated map](../apps/backend/docs/context-map-arrows.md), Shop calls Progression to grant
 freezes through its existing interface. Cosmetics and the Shekel ledger remain entirely in Shop.
 
@@ -188,14 +190,14 @@ freezes through its existing interface. Cosmetics and the Shekel ledger remain e
    Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
    Monitor exclusive lock time and process restarts. An unresolved move commit or a two-second stall stops the
    writer before a flush can overwrite durable territory. Other recent unflushed play can be lost.
-3. **Permanent cosmetics, approved for seven offers.** Stripe sandbox checks for the first catalog covered a
+3. **Direct cosmetic checkout, approved for seven offers.** Stripe sandbox checks for the first catalog covered a
    hosted card payment, delivery, public equipment, partial and full refunds, expired sessions, card decline
    and duplicate events.
    Tests with simulated provider responses also cover delayed payments and mismatched environments. No live
    purchase was used for these tests. The [checkout disclosures](../apps/frontend/docs/store-disclosures.md)
    cover single payments and immediate delivery. Verify the game and sign-in return use the same release,
    the seven prices match Stripe, the flag plans are unchanged and the server reports live mode.
-   Keep the checkout mode migration. To pause new orders, turn off only `shop.cosmetics.enabled`.
+   Keep the checkout mode migration. To pause cosmetic sales, turn off only `shop.cosmetics.enabled`.
    Confirmations, recovery, refunds and equipping remain available. Never infer payment from a redirect.
 4. **Shared frames and effects.** Check delivery of all three items in a new country set.
    Verify that an earlier order retains its original price and that players who wore two designs keep both

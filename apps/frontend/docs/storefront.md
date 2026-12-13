@@ -12,7 +12,7 @@ switching between a short inventory, a long offer and the flag preview.
 
 With the [fake backend](commands.md), open `/play?shekelsDemo=1`. The usual `/play` exercises direct
 purchases. Use the same signed-in account across all tabs. The Shekel balance opens the five packs and
-recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels-in-the-test-store).
+recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels).
 
 Check the turquoise portrait at the smallest balance size (18 px) and on all five packs. The portrait
 stays still on hover and keyboard focus. The price button shows the response. The amount and currency

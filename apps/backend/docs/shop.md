@@ -1,6 +1,8 @@
 # The shop
 
-[Permanent cosmetics](cosmetics.md) and flag time share one checkout mode. Direct sales are the default.
+[Permanent cosmetics](cosmetics.md) and flag time share one checkout mode. The wallet defaults to
+off, so a configured shop sells directly. [Production](../../../deploy/vps/README.md#the-shop) enables
+live Shekels for both.
 
 ## Shekels
 
@@ -11,9 +13,8 @@ reviewed art. The direct Stripe price IDs for flag plans are optional in this mo
 hosted Checkout with an inline EUR price. The Managed Payments setup below still applies to earlier
 direct orders.
 
-The production configuration keeps direct sales. Review the [wallet activation checks](wallet.md#operating-the-wallet)
-before switching. The browser echoes the mode it displayed on each top-up and spend. Missing mode means
-test, so an older screen promising a simulated payment cannot create a real order.
+The browser echoes the mode it displayed on each top-up and spend. Missing mode means test, so an
+older screen promising a simulated payment cannot create a real order.
 
 The public wallet catalog supplies the pack tiers and each available product's cost in Shekels. The
 smallest pack supplies a reference for comparing packs. There is no fixed conversion for a purchase.
@@ -48,11 +49,8 @@ use a durable debit and a repeatable grant keyed by the server's receipt ID. A l
 pending. A definitive refusal restores the debit. A rejected flag submission requires revoking the grant
 before restoring the balance.
 
-To pause new funding, use `shop.wallet.pauseTopUps`. Players can keep spending existing balances.
-Disabling the wallet instead restores configured direct sales and stops new wallet purchases. Keep
-the original key and webhook for receipt reads, recovery and reversals. Earlier orders still protect
-their flag targets. A direct-only installation checks for wallet history once at boot and skips the
-extra workers and purchase checks.
+See [Operating the wallet](wallet.md#operating-the-wallet) for deployment checks and how to pause
+new funding while players spend existing balances.
 
 ## Direct flag sales
 
@@ -88,7 +86,7 @@ extra workers and purchase checks.
 
 ## Refunds the shop makes itself
 
-**A rejected flag is refunded in full** (on the flags' `SubmissionRejected`), in this order:
+**Shop refunds direct payments for a rejected flag in full.** On `SubmissionRejected`, it takes these steps.
 
 1. Close each Stripe page opened for it less than a day ago (`expire`), so the buyer cannot pay. The judge often
    rejects while the buyer is on Stripe's page.
@@ -114,7 +112,7 @@ with "failed to refund a rejected flag" in the log: then the operator refunds by
 
 ## The Checkout Session
 
-- **Stripe's hosted page only**: Managed Payments works with it or with Payment Links, never an embedded form.
+- **Direct flag payments use Stripe's hosted page.** Managed Payments requires hosted Checkout or Payment Links.
 - **The order goes in the `metadata` of the session and of `payment_intent_data` (a week) or `subscription_data` (a
   month or a year)**, so every invoice of a subscription names the order and its source.
 - **No `automatic_tax`, `payment_method_types`, `custom_text` or `invoice_creation`**: Managed Payments refuses them.
