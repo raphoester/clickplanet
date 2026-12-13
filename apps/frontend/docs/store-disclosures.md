@@ -1,9 +1,10 @@
 # Store disclosures · DRAFT for owner review
 
-These notes describe the [cosmetic checkout](../../backend/docs/cosmetics.md) and its buyer-facing text.
+These notes cover [direct cosmetic checkout](../../backend/docs/cosmetics.md) and
+[Shekels](../../backend/docs/wallet.md).
 The server controls which offers are on sale, their terms and whether payment is real.
 
-## What the collection does
+## Direct cosmetic purchases
 
 - **Purchase and ownership.** Each item or set costs a single payment. The server
   reserves all pieces together and blocks overlapping purchases. Only a verified payment grants them to
@@ -31,7 +32,7 @@ The server controls which offers are on sale, their terms and whether payment is
   delivery after payment confirmation. It requires a fresh check for live purchases and labels simulated
   payments separately. The cosmetic sections of [sale](../sale.html#cosmetics), [refunds](../refunds.html#cosmetics)
   and [terms](../terms.html#cosmetics) describe single purchases. The regional flag cancellation language
-  applies only to flag time. Cosmetic checkout asks for no waiver.
+  about losing the right to cancel applies only to direct flag payments. Cosmetic checkout asks for no waiver.
 - The [privacy page](../privacy.html#cosmetics) covers cosmetic orders, collection and public appearance. The shop
   stores the buyer, offer and items, price, currency, sale window, source tag, consent time, payment references,
   order status and worn selections. Stripe receives the order, account, product and price references, consent
@@ -42,6 +43,39 @@ The server controls which offers are on sale, their terms and whether payment is
   plan available even if the player never opens the shop. They also cover visible offers, previews, sign-in,
   checkout and confirmed equips. The tab's 30-minute id, the server's 14 UTC days of reports and the separate
   order records have different lifetimes. Test payments never count as live purchases or revenue.
+
+## Shekels
+
+The [sale](../sale.html#shekels), [refunds](../refunds.html#shekels), [terms](../terms.html#shekels) and
+[privacy](../privacy.html#shekels) pages are static. They describe what happens **if offered** so the links
+work before activation and for past buyers when top-ups pause. Direct orders keep their existing terms.
+
+- A [top-up](../../backend/internal/shop/internal/stripe_gateway/topups.go) uses standard Stripe Checkout,
+  with ClickPlanet’s operator as seller. Only the top-up charges euros. Confirming a purchase spends the
+  balance separately. A rejected flag or refused delivery returns Shekels. A reversal of the top-up
+  reduces the balance and leaves delivered purchases in place, even if the balance becomes negative.
+- The [tab](../src/app/wallet/walletReturn.ts) uses separate windows for sign-in or checkout returns
+  and unfinished orders. Stripe gets the account and order ids, quantity, euro amount, consent time,
+  any product code for a shortfall and any source tag. The server keeps orders and balance changes under
+  the old account id after deletion. A private purchase can still result in a publicly worn item.
+
+### Owner decisions for Shekels
+
+- Check the seller and account setup against [Stripe’s service terms](https://stripe.com/en-bg/legal/ssa-service-terms)
+  (Managed Payments, section 7(f)) and [stored value rules](https://stripe.com/en-bg/legal/restricted-businesses).
+  Managed Payments excludes virtual currency. The game operator exception on the separate restricted
+  businesses list does not establish approval for this account. Keep [Link support](https://docs.stripe.com/payments/managed-payments/how-it-works)
+  with direct purchases. Confirm how the operator handles receipts, tax and refunds. An
+  [inclusive price](https://docs.stripe.com/tax/products-prices-tax-codes-tax-behavior) fixes the total
+  charged to the buyer. It does not establish the tax classification or registrations.
+- Review the actual offers against the [CPC Network’s guidance on in-game currency](https://commission.europa.eu/document/download/8af13e88-6540-436c-b137-9853e7fe866a_en?filename=Key+principles+on+in-game+virtual+currencies.pdf)
+  (principles 1, 3–6). Check the undiscounted euro price alongside each item and whether minimum top-ups
+  or rounding force a buyer to pay for surplus Shekels.
+- Decide how to process withdrawal requests for unused and partly spent balances, including after account
+  deletion or game closure. Review retention and access to receipts. Check where the
+  [online withdrawal function and confirmation](https://eur-lex.europa.eu/eli/dir/2023/2673/oj/eng)
+  (Article 1, point 3) apply. The email link gives players a contact, and the delivery checkbox requests
+  prompt delivery. Neither establishes that the withdrawal process is complete.
 
 ## Owner review
 

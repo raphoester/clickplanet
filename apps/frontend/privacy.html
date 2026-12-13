@@ -152,7 +152,7 @@
     <a class="back" href="/">← Back to the planet</a>
 
     <h1>Privacy policy</h1>
-    <p class="updated">Last updated: 12 December 2026</p>
+    <p class="updated">Last updated: 13 December 2026</p>
 
     <p>ClickPlanet is a game run by <span lang="bg">Рафаел Остер ЕООД</span> (Raphael Oester EOOD), a company
         registered in Bulgaria, EIK 206853249. Its registered address is
@@ -340,7 +340,7 @@
         </tr>
         <tr>
             <!-- DRAFT: the owner reviews this text before the merge. -->
-            <td>Only if you buy time for a regional flag: the payment and account ids, the plan, amount and
+            <td>Only if you pay directly for regional flag time: the payment and account ids, the plan, amount and
                 currency, the dates of your payment and your agreement to the start time, whether the payment
                 was refunded or disputed, and whether the plan still renews. See <a href="#payments">Payments</a>
                 for what we record even if you leave checkout unpaid.
@@ -377,7 +377,8 @@
         delete it, the other players no longer see it, and you are signed out on all your devices. If you sign in
         again within those 30 days, it comes back as it was. After 30 days, your account is deleted, and so is
         everything this page keeps until then, except the records of payments,
-        <a href="#cosmetics">cosmetic records</a> and what the table above says stays with no account.</p>
+        <a href="#cosmetics">cosmetic records</a>, <a href="#shekels">Shekel records</a> and what the table
+        above says stays with no account.</p>
 
     <p>The text, the photos and the videos of a suggestion or a bug report stay after your account and your email
         address are removed from them. Do not write personal details in one, and do not show any in a photo or a
@@ -401,6 +402,9 @@
     <p>For cosmetics the tab can keep your account id, the item you chose and up to 16 order references
         so it can check delivery after a reload. Each return has its own 15-minute limit. Reloading the page
         does not extend it. We check the order with the server before adding anything to your collection.</p>
+    <p>If you use <a href="#shekels">Shekels</a>, the tab can remember your choice or return from checkout
+        for 15 minutes. To check unfinished orders after a reload, it can also save your account id, selections,
+        amounts and order references in session storage. We use these for up to two hours after each save.</p>
     <p>If you follow a tagged link in one of our marketing emails, we record the first click and the tab keeps
         the email's id for the visit. It can remember which flag page to open and keep a sign-in marker for up
         to 15 minutes to count a return from a sign-in provider.</p>
@@ -464,9 +468,9 @@
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic's
                 privacy policy</a>.
         </li>
-        <li><strong>Stripe</strong>, through Link, when you start checkout for a regional flag or a cosmetic item.
-            See <a href="#payments">Payments</a> and
-            <a href="#cosmetics">Cosmetic collection</a> below.
+        <li><strong>Stripe</strong> handles direct payments for <a href="#payments">regional flags</a> and
+            <a href="#cosmetics">cosmetics</a> through Link. If you start a <a href="#shekels">Shekel top-up</a>,
+            we use standard Stripe Checkout.
         </li>
         <li><strong>Google and Discord</strong>, only if you sign in with them. That service sees that you sign
             in to ClickPlanet, and sends us the data in the table above. See
@@ -494,7 +498,7 @@
         data.</p>
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
-    <h2 id="payments">Payments</h2>
+    <h2 id="payments">Direct payments for regional flags</h2>
     <p>When you start checkout for a regional flag, we record your account id, a checkout reference, the flag
         code or submission id, the plan, price and discount references, when you agreed to the start time
         and any email tag. We send these details to Stripe to open its payment page. We also keep the tag,
@@ -517,10 +521,10 @@
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
     <h2 id="cosmetics">Cosmetic collection</h2>
-    <p>To check payments, prevent duplicate orders and add items to the right account, we record your
-        account and order ids, the offer and its items, price, currency, sale dates, when you agreed to delivery
-        and any email source tag. We also keep payment references, whether it was a test and the order’s status,
-        including when you leave checkout unfinished.</p>
+    <p>For direct cosmetic purchases, we check payments, prevent duplicate orders and add items to the right
+        account. We record your account and order ids, the offer and its items, price, currency, sale dates,
+        when you agreed to delivery and any email source tag. We also keep payment references, whether it was
+        a test and the order’s status, including when you leave checkout unfinished.</p>
     <p>When we open checkout with Stripe we send it your account, order, product and price references,
         the time you agreed to delivery and any email source tag. A tagged email's id can travel with the order.
         The separate shop activity reports above omit that id.</p>
@@ -534,6 +538,21 @@
         you had equipped. You can take items off before deleting your account.</p>
     <p>See <a href="/sale#cosmetics">how the collection works</a> and
         <a href="/refunds#cosmetics">what happens to reversed orders</a>.</p>
+
+    <!-- DRAFT: the owner reviews this text before the merge. -->
+    <h2 id="shekels">Shekels</h2>
+    <p>If you start a <a href="/sale#shekels">Shekel top-up</a>, we record and send Stripe your account
+        and order ids, the quantity, euro price and when you agreed to delivery. We include the product code
+        if you top up for an item and any source tag, which can include a marketing email’s id.
+        You enter payment and billing details on Stripe’s page. See
+        <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">Stripe’s privacy policy</a>.</p>
+    <p>We keep payment references, test status, order times and outcomes, including unfinished checkouts,
+        refunds and reversals. When you spend Shekels we record what you bought, including the flag or
+        submission if applicable, the cost, your confirmation and the delivery status. We use these records
+        to check payment, avoid duplicates, deliver purchases and track changes to your balance.</p>
+    <p>Other players cannot see your balance or orders. Your <a href="#cosmetics">equipped items</a> are
+        public. Shekel orders and balance changes have no automatic expiry. After account deletion they
+        remain under the old account id. See <a href="/refunds#shekels">refunds and reversals</a>.</p>
 
     <h2>Google user data</h2>
     <p>If you sign in with Google, we ask Google for two things only: the id Google gives your account, and your

@@ -118,17 +118,18 @@
     <a class="back" href="/">← Back to the planet</a>
 
     <h1>Refunds</h1>
-    <p class="updated">Last updated: 12 December 2026</p>
+    <p class="updated">Last updated: 13 December 2026</p>
 
     <p>This page says when we refund a payment for a regional flag. We can review a new flag as soon as you send
         it, even before you pay. Its time starts when it opens, which requires both approval and confirmed payment.
-        The <a href="/sale">terms of sale</a> say what you buy. For the collection, see
-        <a href="#cosmetics">cosmetic orders</a>.</p>
+        The <a href="/sale">terms of sale</a> say what you buy. See also
+        <a href="#cosmetics">cosmetic orders</a> and, where offered, <a href="#shekels">Shekels</a>.</p>
 
     <h2>When we refund regional flag time</h2>
     <ul>
         <li><strong>We reject your flag</strong> after you paid for it: we refund everything you paid for it,
-            automatically, and stop its renewal.</li>
+            automatically, and stop any renewal. If you paid in <a href="#shekels">Shekels</a>,
+            we return them to your balance.</li>
         <li><strong>A payment buys no time</strong>, for example one that lands after your flag was rejected, or a
             renewal that lands after another player bought time for the flag: we refund it in full, automatically, and
             stop its renewal.</li>
@@ -142,7 +143,7 @@
     </ul>
     <p>In other cases, we do not refund time already used.</p>
 
-    <h2>How a refund works</h2>
+    <h2>How a direct flag payment is refunded</h2>
     <p>A refund goes back to the card or account you paid with, through Stripe.</p>
     <p>A full refund takes back the time it paid for, and so does a chargeback (when you ask your bank to take back a
         payment). Your flag then ends sooner, and it may close at once.</p>
@@ -150,23 +151,41 @@
 
     <h2>How to ask for a flag refund</h2>
     <p>Email <a href="mailto:privacy@clickplanet.lol">privacy@clickplanet.lol</a> with your flag's name and your receipt.
-        You can also ask Link's support at
+        For direct payments you can also ask Link's support at
         <a href="https://link.com" target="_blank" rel="noopener noreferrer">link.com</a>.</p>
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
     <h2 id="cosmetics">Cosmetic orders</h2>
     <p>To ask about a cancellation, a refund or missing items, email
         <a href="mailto:privacy@clickplanet.lol">privacy@clickplanet.lol</a> with the item or set name and
-        your receipt, if you have one. For payment help you can also
+        your receipt, if you have one. For direct payments you can also
         <a href="https://support.link.com/topics/sold-through-link" target="_blank" rel="noopener noreferrer">contact Link support</a>.
         Please leave out your card details.</p>
     <p>The refund rules above cover regional flag time. When you ask for immediate delivery of a cosmetic
         order, we do not ask you to give up your right to cancel.</p>
-    <p>When we confirm a full refund or a payment dispute decided against us, the game removes the items from
-        that order, including any you have equipped. A partial refund leaves the items in your collection.
-        Returning from checkout or closing the payment page does not itself reverse an order.</p>
+    <p>If you paid in <a href="#shekels">Shekels</a>, see how a top-up refund affects your balance below.</p>
+    <p>For direct payments, we remove the items from the order when we confirm a full refund or a payment
+        dispute decided against us. This includes items you have equipped. A partial refund leaves the items
+        in your collection. Returning from checkout or closing the payment page does not itself reverse an order.</p>
     <p>Orders marked as a test involve no real charge or refund. Read
         <a href="/sale#cosmetics">how the collection works</a>.</p>
+
+    <!-- DRAFT: the owner reviews this text before the merge. -->
+    <h2 id="shekels">Shekels</h2>
+    <p>If you bought <a href="/sale#shekels">Shekels</a> or spent them in the game, email
+        <a href="mailto:privacy@clickplanet.lol">privacy@clickplanet.lol</a> to cancel, ask for a refund
+        (including for unused Shekels) or report a missing purchase. Tell us which order you mean and
+        include the receipt or order reference if you have it. Please leave out your card details.
+        When you ask for immediate delivery, we do not ask you to give up your right to cancel.</p>
+    <p>If a payment or delivery is pending, check Recent activity in Shekels on the same account before
+        trying again. We keep checking unfinished orders. If we cannot deliver a purchase or we reject
+        your flag, we return the Shekels you spent to your balance. Your top-up is a separate payment.</p>
+    <p>We remove all the Shekels from a top-up after a full refund or a payment dispute decided against us.
+        For a partial refund, we take back the same share of the Shekels as the share of the price refunded.
+        For example, a 20% refund on 250 Shekels takes back 50. We round down to whole Shekels using the
+        total refunded so far and deduct only the difference.</p>
+    <p>If you already spent the Shekels, <strong>your balance can go negative</strong>. A top-up reversal
+        leaves previous purchases in place. You can spend again when your balance covers the purchase.</p>
 </main>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "%WEB_ANALYTICS_TOKEN%", "spa": false}'></script>
 </body>
