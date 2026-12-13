@@ -422,7 +422,13 @@ func TestTheExampleConfigKeepsTheShopOff(t *testing.T) {
 
 	assert.Equal(t, "shop", config.Shop.Database.Schema)
 	assert.Empty(t, config.Shop.Stripe.SecretKey)
+	assert.False(t, config.Shop.Wallet.LocalPayments)
 	require.NoError(t, config.Shop.Validate())
+
+	t.Setenv("shop.wallet.localPayments", "true")
+	require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile("example.yaml")))
+	assert.True(t, config.Shop.Wallet.LocalPayments)
+	assert.False(t, config.Shop.Wallet.Enabled)
 }
 
 func TestTheProductionShopUsesLiveShekelTopUps(t *testing.T) {
@@ -434,9 +440,12 @@ func TestTheProductionShopUsesLiveShekelTopUps(t *testing.T) {
 	assert.Equal(t, "txcd_10000000", config.Wallet.TaxCode)
 	assert.Equal(t, "https://clickplanet.lol/play", config.Stripe.ReturnURL)
 
-	// Funding is open by default. An explicit pause must also pass the deployment checks.
+	// Either rollback switch must pass deployment checks without a matching code change.
 	file := loadYAML(t, "../../../../deploy/vps/backend.yaml")
 	assert.Equal(t, file.Bool("shop.wallet.pauseTopUps"), config.Wallet.PauseTopUps)
+	assert.Equal(t, file.Bool("shop.wallet.localPayments"), config.Wallet.LocalPayments)
+	config.Wallet.LocalPayments = !config.Wallet.LocalPayments
+	require.NoError(t, config.Validate())
 	config.Wallet.PauseTopUps = true
 	require.NoError(t, config.Validate())
 }

@@ -51,8 +51,10 @@ The [sale](../sale.html#shekels), [refunds](../refunds.html#shekels), [terms](..
 work before activation and for past buyers when top-ups pause. Direct orders keep their existing terms.
 
 - A [top-up](../../backend/internal/shop/internal/stripe_gateway/topups.go) uses standard Stripe Checkout,
-  with ClickPlanet’s operator as seller. Only the top-up charges euros. Confirming a purchase spends the
-  balance separately. A rejected flag or refused delivery returns Shekels. A reversal of the top-up
+  with ClickPlanet’s operator as seller. The quote and order history use euros. If Stripe offers a
+  [local currency](https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing), the payer
+  reviews the converted total at Checkout. Confirming an item spends the balance separately.
+  A rejected flag or refused delivery returns Shekels. A reversal of the top-up
   reduces the balance and leaves delivered purchases in place, even if the balance becomes negative.
 - The [tab](../src/app/wallet/walletReturn.ts) uses separate windows for sign-in or checkout returns
   and unfinished orders. Stripe gets the account and order ids, quantity, euro amount, consent time,

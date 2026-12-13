@@ -67,7 +67,7 @@ func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) 
 			return err
 		}
 		if current.Session != o.Session || current.Buyer != o.Buyer || current.Quote != o.Quote || current.TaxCode != o.TaxCode ||
-			(current.Intent != "" && current.Intent != result.Intent) {
+			current.LocalPayments != o.LocalPayments || (current.Intent != "" && current.Intent != result.Intent) {
 			return wallet.ErrMismatch
 		}
 		// An already credited payment can gain or lose refunds. Never

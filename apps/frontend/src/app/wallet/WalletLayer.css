@@ -72,8 +72,18 @@
     color: var(--text-soft);
 }
 
-.wallet-total .shekel-amount {
+.wallet-total-value {
+    display: flex;
+    align-items: center;
+    min-block-size: 1lh;
     font-size: var(--display-m);
+}
+
+.wallet-total-value [role="status"] {
+    font-size: var(--text-s);
+}
+
+.wallet-total .shekel-amount {
     font-weight: 700;
     color: var(--prism-1);
 }

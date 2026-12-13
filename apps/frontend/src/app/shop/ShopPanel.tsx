@@ -51,7 +51,6 @@ function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
 function WalletButton() {
     const mode = useWallet(state => state.mode)
     const balance = useWallet(state => state.balance)
-    const busy = useWallet(state => state.busy)
     if (mode === "direct") return null
     if (mode !== "shekels") return <button type="button" className="chip shop-wallet"
                                            disabled={mode === "loading"}
@@ -59,7 +58,7 @@ function WalletButton() {
                                            onClick={() => useWallet.getState().refresh()}>
         {t(mode === "loading" ? "common.loading" : "common.retry")}
     </button>
-    return <button type="button" className="chip shop-wallet" title={t("wallet.open")} disabled={busy}
+    return <button type="button" className="chip shop-wallet" title={t("wallet.open")}
                    aria-label={balance === undefined ? t("wallet.open") : undefined}
                    onClick={event => {
                        event.currentTarget.focus({preventScroll: true})

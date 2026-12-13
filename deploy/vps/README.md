@@ -367,7 +367,7 @@ any 2xx as done.
 
 ## The shop
 
-**Live Shekels.** Standard Checkout charges one EUR payment per top-up. Stripe Tax is included in the quoted
+**Live Shekels.** Standard Checkout uses one EUR quote per top-up. Stripe Tax is included in the quoted
 price (`shop.wallet.taxCode: txcd_10000000`). Each top-up disables Managed Payments for that session.
 Wallet mode blocks new and resumed direct checkouts for flags and cosmetics. Keep the existing Managed
 Payments products, price IDs and amounts below for earlier receipts, open pages and subscriptions.
@@ -377,7 +377,14 @@ until the new client is available. Complete the [wallet checks](../../apps/backe
 and verify that recorded payment modes agree with the live key. Start one Shop writer.
 Verify the [wallet catalog](../../apps/backend/docs/wallet.md#prices-and-retries) and check
 the logs for `wallet recovery failed`. Every rollback image must include Shop migrations through
-`20261213070945_wallet_quantity` and Progression's `20261212232408_paid_freeze_decisions`.
+`20261213151812_wallet_local_payments` and Progression's `20261212232408_paid_freeze_decisions`.
+
+**Local payments** are enabled here with `shop.wallet.localPayments`. Check the active payment
+methods in Stripe's live configuration and read access to balance transactions. Test a localized
+checkout, a refund, and a card-only retry with the previous settings. Only Stripe Checkout chooses
+which eligible methods to show. To stop offering them on new orders, set the switch to false.
+Retain the [original payment settings](../../apps/backend/docs/wallet.md#local-payment-methods)
+on existing orders for settlement and refunds.
 
 **Pause new funding** with `shop.wallet.pauseTopUps: true`. Leave the wallet enabled for spending and keep
 the live key, webhook and [recovery worker](../../apps/backend/docs/wallet.md#recovery-limits) running.

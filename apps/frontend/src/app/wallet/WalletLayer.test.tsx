@@ -47,6 +47,40 @@ const agree = () => screen.getByRole("checkbox") as HTMLInputElement
 const open = () => act(async () => useWallet.getState().open())
 
 describe("Shekels", () => {
+    it("keeps public packs visible while a balance read stalls or fails, and unlocks them after retry", async () => {
+        const {user, wallet, charge} = await shop(true, {liveMode: true, balance: 20})
+        let fail!: (error: Error) => void
+        vi.mocked(wallet.mine).mockImplementationOnce(() => new Promise<never>((_, reject) => { fail = reject }))
+            .mockResolvedValueOnce({liveMode: true, balance: 12, activity: []})
+
+        await open()
+        const dialog = within(screen.getByRole("dialog", {name: "Shekels"}))
+        const packs = () => dialog.getAllByRole<HTMLButtonElement>("button", {name: /^Add /})
+        expect(dialog.getByRole("status")).toBeTruthy()
+        expect(packs()).toHaveLength(5)
+        expect(packs().every(pack => pack.disabled)).toBe(true)
+        expect(dialog.queryByRole("img", {name: "20 Shekels"})).toBeNull()
+        expect(dialog.getByRole<HTMLButtonElement>("button", {name: "Recent activity"}).disabled).toBe(true)
+
+        await act(async () => fail(new Error("balance read failed")))
+        expect(dialog.getByRole("alert")).toBeTruthy()
+        expect(packs()).toHaveLength(5)
+        expect(packs().every(pack => pack.disabled)).toBe(true)
+        const {catalog, choose} = useWallet.getState()
+        act(() => choose(catalog!.packs[0]))
+        expect(useWallet.getState().dialog).toBe("wallet")
+        expect(dialog.queryByRole("img", {name: "20 Shekels"})).toBeNull()
+        await user.click(packs()[0])
+        expect(screen.queryByRole("checkbox")).toBeNull()
+        expect(charge).not.toHaveBeenCalled()
+
+        await user.click(dialog.getByRole("button", {name: "Try again"}))
+        expect(dialog.getByRole("img", {name: "12 Shekels"})).toBeTruthy()
+        expect(dialog.queryByRole("alert")).toBeNull()
+        expect(packs().every(pack => !pack.disabled)).toBe(true)
+        expect(dialog.getByRole<HTMLButtonElement>("button", {name: "Recent activity"}).disabled).toBe(false)
+    })
+
     it("asks the signed-in buyer to approve both real amounts and links to the Shekel terms", async () => {
         const {account, user, wallet, charge, spend} = await shop(false, {liveMode: true})
         await open()

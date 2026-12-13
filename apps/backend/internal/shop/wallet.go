@@ -23,10 +23,11 @@ import (
 )
 
 type WalletConfig struct {
-	Enabled     bool
-	LiveMode    bool
-	TaxCode     string
-	PauseTopUps bool
+	Enabled       bool
+	LiveMode      bool
+	TaxCode       string
+	PauseTopUps   bool
+	LocalPayments bool
 }
 
 func (c Config) directPlans() (plans.Catalog, error) {
