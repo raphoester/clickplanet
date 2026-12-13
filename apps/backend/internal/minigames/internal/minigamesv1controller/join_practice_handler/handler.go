@@ -17,7 +17,7 @@ const longestCountry = 32
 var ErrLongCountry = errors.New("a country id is a flag's short id")
 
 type Practice interface {
-	Join(account minigame.AccountID, country minigame.Country) error
+	Join(ctx context.Context, account minigame.AccountID, country minigame.Country) error
 }
 
 func New(practice Practice) JoinPracticeHandler {
@@ -41,7 +41,7 @@ func (h JoinPracticeHandler) JoinPractice(
 		return nil, connect.NewError(connect.CodeInvalidArgument, ErrLongCountry)
 	}
 
-	err = h.practice.Join(pilot, minigame.Country(country))
+	err = h.practice.Join(ctx, pilot, minigame.Country(country))
 	switch {
 	case errors.Is(err, practice.ErrClosed):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
@@ -51,7 +51,7 @@ func (h JoinPracticeHandler) JoinPractice(
 		return nil, connect.NewError(connect.CodeResourceExhausted, err)
 	case errors.Is(err, practice.ErrCountryTaken):
 		return nil, connect.NewError(connect.CodeAlreadyExists, err)
-	case errors.Is(err, practice.ErrNoCountry):
+	case errors.Is(err, practice.ErrNoCountry), errors.Is(err, practice.ErrNotPlayable):
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	case err != nil:
 		return nil, err //nolint:wrapcheck // the error net answers it.

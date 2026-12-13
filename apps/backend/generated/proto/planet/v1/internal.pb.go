@@ -1716,6 +1716,94 @@ func (x *GetAllegianceOfResponse) GetAllegiance() *Allegiance {
 	return nil
 }
 
+type GetFlagPlayableRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CountryId     string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFlagPlayableRequest) Reset() {
+	*x = GetFlagPlayableRequest{}
+	mi := &file_planet_v1_internal_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFlagPlayableRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFlagPlayableRequest) ProtoMessage() {}
+
+func (x *GetFlagPlayableRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_internal_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFlagPlayableRequest.ProtoReflect.Descriptor instead.
+func (*GetFlagPlayableRequest) Descriptor() ([]byte, []int) {
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetFlagPlayableRequest) GetCountryId() string {
+	if x != nil {
+		return x.CountryId
+	}
+	return ""
+}
+
+type GetFlagPlayableResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Playable      bool                   `protobuf:"varint,1,opt,name=playable,proto3" json:"playable,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFlagPlayableResponse) Reset() {
+	*x = GetFlagPlayableResponse{}
+	mi := &file_planet_v1_internal_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFlagPlayableResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFlagPlayableResponse) ProtoMessage() {}
+
+func (x *GetFlagPlayableResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_internal_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFlagPlayableResponse.ProtoReflect.Descriptor instead.
+func (*GetFlagPlayableResponse) Descriptor() ([]byte, []int) {
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *GetFlagPlayableResponse) GetPlayable() bool {
+	if x != nil {
+		return x.Playable
+	}
+	return false
+}
+
 type GetRuleSetNamesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1724,7 +1812,7 @@ type GetRuleSetNamesRequest struct {
 
 func (x *GetRuleSetNamesRequest) Reset() {
 	*x = GetRuleSetNamesRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[31]
+	mi := &file_planet_v1_internal_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1736,7 +1824,7 @@ func (x *GetRuleSetNamesRequest) String() string {
 func (*GetRuleSetNamesRequest) ProtoMessage() {}
 
 func (x *GetRuleSetNamesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[31]
+	mi := &file_planet_v1_internal_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1749,7 +1837,7 @@ func (x *GetRuleSetNamesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetNamesRequest.ProtoReflect.Descriptor instead.
 func (*GetRuleSetNamesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{31}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{33}
 }
 
 // The name of every rule set postgres keeps.
@@ -1762,7 +1850,7 @@ type GetRuleSetNamesResponse struct {
 
 func (x *GetRuleSetNamesResponse) Reset() {
 	*x = GetRuleSetNamesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[32]
+	mi := &file_planet_v1_internal_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1774,7 +1862,7 @@ func (x *GetRuleSetNamesResponse) String() string {
 func (*GetRuleSetNamesResponse) ProtoMessage() {}
 
 func (x *GetRuleSetNamesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[32]
+	mi := &file_planet_v1_internal_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1787,7 +1875,7 @@ func (x *GetRuleSetNamesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetNamesResponse.ProtoReflect.Descriptor instead.
 func (*GetRuleSetNamesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{32}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetRuleSetNamesResponse) GetNames() []string {
@@ -1806,7 +1894,7 @@ type GetRuleSetRequest struct {
 
 func (x *GetRuleSetRequest) Reset() {
 	*x = GetRuleSetRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[33]
+	mi := &file_planet_v1_internal_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1818,7 +1906,7 @@ func (x *GetRuleSetRequest) String() string {
 func (*GetRuleSetRequest) ProtoMessage() {}
 
 func (x *GetRuleSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[33]
+	mi := &file_planet_v1_internal_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1831,7 +1919,7 @@ func (x *GetRuleSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetRequest.ProtoReflect.Descriptor instead.
 func (*GetRuleSetRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{33}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetRuleSetRequest) GetName() string {
@@ -1851,7 +1939,7 @@ type GetRuleSetResponse struct {
 
 func (x *GetRuleSetResponse) Reset() {
 	*x = GetRuleSetResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[34]
+	mi := &file_planet_v1_internal_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1863,7 +1951,7 @@ func (x *GetRuleSetResponse) String() string {
 func (*GetRuleSetResponse) ProtoMessage() {}
 
 func (x *GetRuleSetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[34]
+	mi := &file_planet_v1_internal_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1876,7 +1964,7 @@ func (x *GetRuleSetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetResponse.ProtoReflect.Descriptor instead.
 func (*GetRuleSetResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{34}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetRuleSetResponse) GetPlayed() *Rules {
@@ -1896,7 +1984,7 @@ type PlayRuleSetRequest struct {
 
 func (x *PlayRuleSetRequest) Reset() {
 	*x = PlayRuleSetRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[35]
+	mi := &file_planet_v1_internal_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1908,7 +1996,7 @@ func (x *PlayRuleSetRequest) String() string {
 func (*PlayRuleSetRequest) ProtoMessage() {}
 
 func (x *PlayRuleSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[35]
+	mi := &file_planet_v1_internal_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1921,7 +2009,7 @@ func (x *PlayRuleSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayRuleSetRequest.ProtoReflect.Descriptor instead.
 func (*PlayRuleSetRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{35}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *PlayRuleSetRequest) GetRuleSet() string {
@@ -1949,7 +2037,7 @@ type PlayRuleSetResponse struct {
 
 func (x *PlayRuleSetResponse) Reset() {
 	*x = PlayRuleSetResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[36]
+	mi := &file_planet_v1_internal_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1961,7 +2049,7 @@ func (x *PlayRuleSetResponse) String() string {
 func (*PlayRuleSetResponse) ProtoMessage() {}
 
 func (x *PlayRuleSetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[36]
+	mi := &file_planet_v1_internal_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1974,7 +2062,7 @@ func (x *PlayRuleSetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayRuleSetResponse.ProtoReflect.Descriptor instead.
 func (*PlayRuleSetResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{36}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *PlayRuleSetResponse) GetPlayed() string {
@@ -1994,7 +2082,7 @@ type ResetMapRequest struct {
 
 func (x *ResetMapRequest) Reset() {
 	*x = ResetMapRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[37]
+	mi := &file_planet_v1_internal_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2006,7 +2094,7 @@ func (x *ResetMapRequest) String() string {
 func (*ResetMapRequest) ProtoMessage() {}
 
 func (x *ResetMapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[37]
+	mi := &file_planet_v1_internal_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2019,7 +2107,7 @@ func (x *ResetMapRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetMapRequest.ProtoReflect.Descriptor instead.
 func (*ResetMapRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{37}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ResetMapRequest) GetResetId() string {
@@ -2045,7 +2133,7 @@ type ResetMapResponse struct {
 
 func (x *ResetMapResponse) Reset() {
 	*x = ResetMapResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[38]
+	mi := &file_planet_v1_internal_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2057,7 +2145,7 @@ func (x *ResetMapResponse) String() string {
 func (*ResetMapResponse) ProtoMessage() {}
 
 func (x *ResetMapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[38]
+	mi := &file_planet_v1_internal_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2070,7 +2158,7 @@ func (x *ResetMapResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetMapResponse.ProtoReflect.Descriptor instead.
 func (*ResetMapResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{38}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{40}
 }
 
 type OpenArenaRequest struct {
@@ -2084,7 +2172,7 @@ type OpenArenaRequest struct {
 
 func (x *OpenArenaRequest) Reset() {
 	*x = OpenArenaRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[39]
+	mi := &file_planet_v1_internal_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2096,7 +2184,7 @@ func (x *OpenArenaRequest) String() string {
 func (*OpenArenaRequest) ProtoMessage() {}
 
 func (x *OpenArenaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[39]
+	mi := &file_planet_v1_internal_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2109,7 +2197,7 @@ func (x *OpenArenaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenArenaRequest.ProtoReflect.Descriptor instead.
 func (*OpenArenaRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{39}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *OpenArenaRequest) GetArenaId() string {
@@ -2142,7 +2230,7 @@ type OpenArenaResponse struct {
 
 func (x *OpenArenaResponse) Reset() {
 	*x = OpenArenaResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[40]
+	mi := &file_planet_v1_internal_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2154,7 +2242,7 @@ func (x *OpenArenaResponse) String() string {
 func (*OpenArenaResponse) ProtoMessage() {}
 
 func (x *OpenArenaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[40]
+	mi := &file_planet_v1_internal_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2167,7 +2255,7 @@ func (x *OpenArenaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenArenaResponse.ProtoReflect.Descriptor instead.
 func (*OpenArenaResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{40}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{42}
 }
 
 type CloseArenaRequest struct {
@@ -2179,7 +2267,7 @@ type CloseArenaRequest struct {
 
 func (x *CloseArenaRequest) Reset() {
 	*x = CloseArenaRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[41]
+	mi := &file_planet_v1_internal_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2191,7 +2279,7 @@ func (x *CloseArenaRequest) String() string {
 func (*CloseArenaRequest) ProtoMessage() {}
 
 func (x *CloseArenaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[41]
+	mi := &file_planet_v1_internal_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2204,7 +2292,7 @@ func (x *CloseArenaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseArenaRequest.ProtoReflect.Descriptor instead.
 func (*CloseArenaRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{41}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *CloseArenaRequest) GetArenaId() string {
@@ -2223,7 +2311,7 @@ type CloseArenaResponse struct {
 
 func (x *CloseArenaResponse) Reset() {
 	*x = CloseArenaResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[42]
+	mi := &file_planet_v1_internal_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2235,7 +2323,7 @@ func (x *CloseArenaResponse) String() string {
 func (*CloseArenaResponse) ProtoMessage() {}
 
 func (x *CloseArenaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[42]
+	mi := &file_planet_v1_internal_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2248,7 +2336,7 @@ func (x *CloseArenaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseArenaResponse.ProtoReflect.Descriptor instead.
 func (*CloseArenaResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{42}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{44}
 }
 
 type MoveArenaEndRequest struct {
@@ -2261,7 +2349,7 @@ type MoveArenaEndRequest struct {
 
 func (x *MoveArenaEndRequest) Reset() {
 	*x = MoveArenaEndRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[43]
+	mi := &file_planet_v1_internal_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2273,7 +2361,7 @@ func (x *MoveArenaEndRequest) String() string {
 func (*MoveArenaEndRequest) ProtoMessage() {}
 
 func (x *MoveArenaEndRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[43]
+	mi := &file_planet_v1_internal_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2286,7 +2374,7 @@ func (x *MoveArenaEndRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveArenaEndRequest.ProtoReflect.Descriptor instead.
 func (*MoveArenaEndRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{43}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *MoveArenaEndRequest) GetArenaId() string {
@@ -2312,7 +2400,7 @@ type MoveArenaEndResponse struct {
 
 func (x *MoveArenaEndResponse) Reset() {
 	*x = MoveArenaEndResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[44]
+	mi := &file_planet_v1_internal_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2324,7 +2412,7 @@ func (x *MoveArenaEndResponse) String() string {
 func (*MoveArenaEndResponse) ProtoMessage() {}
 
 func (x *MoveArenaEndResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[44]
+	mi := &file_planet_v1_internal_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2337,7 +2425,7 @@ func (x *MoveArenaEndResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveArenaEndResponse.ProtoReflect.Descriptor instead.
 func (*MoveArenaEndResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{44}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{46}
 }
 
 type InternalGrantChargesRequest struct {
@@ -2355,7 +2443,7 @@ type InternalGrantChargesRequest struct {
 
 func (x *InternalGrantChargesRequest) Reset() {
 	*x = InternalGrantChargesRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[45]
+	mi := &file_planet_v1_internal_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2367,7 +2455,7 @@ func (x *InternalGrantChargesRequest) String() string {
 func (*InternalGrantChargesRequest) ProtoMessage() {}
 
 func (x *InternalGrantChargesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[45]
+	mi := &file_planet_v1_internal_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2380,7 +2468,7 @@ func (x *InternalGrantChargesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGrantChargesRequest.ProtoReflect.Descriptor instead.
 func (*InternalGrantChargesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{45}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *InternalGrantChargesRequest) GetGrantId() string {
@@ -2430,7 +2518,7 @@ type InternalGrantChargesResponse struct {
 
 func (x *InternalGrantChargesResponse) Reset() {
 	*x = InternalGrantChargesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[46]
+	mi := &file_planet_v1_internal_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2442,7 +2530,7 @@ func (x *InternalGrantChargesResponse) String() string {
 func (*InternalGrantChargesResponse) ProtoMessage() {}
 
 func (x *InternalGrantChargesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[46]
+	mi := &file_planet_v1_internal_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2455,7 +2543,7 @@ func (x *InternalGrantChargesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGrantChargesResponse.ProtoReflect.Descriptor instead.
 func (*InternalGrantChargesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{46}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *InternalGrantChargesResponse) GetKept() uint32 {
@@ -2483,7 +2571,7 @@ type FillChargesRequest struct {
 
 func (x *FillChargesRequest) Reset() {
 	*x = FillChargesRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[47]
+	mi := &file_planet_v1_internal_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2495,7 +2583,7 @@ func (x *FillChargesRequest) String() string {
 func (*FillChargesRequest) ProtoMessage() {}
 
 func (x *FillChargesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[47]
+	mi := &file_planet_v1_internal_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2508,7 +2596,7 @@ func (x *FillChargesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FillChargesRequest.ProtoReflect.Descriptor instead.
 func (*FillChargesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{47}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *FillChargesRequest) GetGrantId() string {
@@ -2540,7 +2628,7 @@ type FillChargesResponse struct {
 
 func (x *FillChargesResponse) Reset() {
 	*x = FillChargesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[48]
+	mi := &file_planet_v1_internal_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2552,7 +2640,7 @@ func (x *FillChargesResponse) String() string {
 func (*FillChargesResponse) ProtoMessage() {}
 
 func (x *FillChargesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[48]
+	mi := &file_planet_v1_internal_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2565,7 +2653,7 @@ func (x *FillChargesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FillChargesResponse.ProtoReflect.Descriptor instead.
 func (*FillChargesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{48}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{50}
 }
 
 type GetFreezeRequest struct {
@@ -2576,7 +2664,7 @@ type GetFreezeRequest struct {
 
 func (x *GetFreezeRequest) Reset() {
 	*x = GetFreezeRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[49]
+	mi := &file_planet_v1_internal_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2588,7 +2676,7 @@ func (x *GetFreezeRequest) String() string {
 func (*GetFreezeRequest) ProtoMessage() {}
 
 func (x *GetFreezeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[49]
+	mi := &file_planet_v1_internal_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2601,7 +2689,7 @@ func (x *GetFreezeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFreezeRequest.ProtoReflect.Descriptor instead.
 func (*GetFreezeRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{49}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{51}
 }
 
 type GetFreezeResponse struct {
@@ -2613,7 +2701,7 @@ type GetFreezeResponse struct {
 
 func (x *GetFreezeResponse) Reset() {
 	*x = GetFreezeResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[50]
+	mi := &file_planet_v1_internal_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2625,7 +2713,7 @@ func (x *GetFreezeResponse) String() string {
 func (*GetFreezeResponse) ProtoMessage() {}
 
 func (x *GetFreezeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[50]
+	mi := &file_planet_v1_internal_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2638,7 +2726,7 @@ func (x *GetFreezeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFreezeResponse.ProtoReflect.Descriptor instead.
 func (*GetFreezeResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{50}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetFreezeResponse) GetFrozen() bool {
@@ -2664,7 +2752,7 @@ type MoveWindow struct {
 
 func (x *MoveWindow) Reset() {
 	*x = MoveWindow{}
-	mi := &file_planet_v1_internal_proto_msgTypes[51]
+	mi := &file_planet_v1_internal_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2676,7 +2764,7 @@ func (x *MoveWindow) String() string {
 func (*MoveWindow) ProtoMessage() {}
 
 func (x *MoveWindow) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[51]
+	mi := &file_planet_v1_internal_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2689,7 +2777,7 @@ func (x *MoveWindow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveWindow.ProtoReflect.Descriptor instead.
 func (*MoveWindow) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{51}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *MoveWindow) GetSeasonId() string {
@@ -2744,7 +2832,7 @@ type GetMoveOfferRequest struct {
 
 func (x *GetMoveOfferRequest) Reset() {
 	*x = GetMoveOfferRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[52]
+	mi := &file_planet_v1_internal_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2756,7 +2844,7 @@ func (x *GetMoveOfferRequest) String() string {
 func (*GetMoveOfferRequest) ProtoMessage() {}
 
 func (x *GetMoveOfferRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[52]
+	mi := &file_planet_v1_internal_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2769,7 +2857,7 @@ func (x *GetMoveOfferRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMoveOfferRequest.ProtoReflect.Descriptor instead.
 func (*GetMoveOfferRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{52}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetMoveOfferRequest) GetAccountId() string {
@@ -2795,7 +2883,7 @@ type GetMoveOfferResponse struct {
 
 func (x *GetMoveOfferResponse) Reset() {
 	*x = GetMoveOfferResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[53]
+	mi := &file_planet_v1_internal_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2807,7 +2895,7 @@ func (x *GetMoveOfferResponse) String() string {
 func (*GetMoveOfferResponse) ProtoMessage() {}
 
 func (x *GetMoveOfferResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[53]
+	mi := &file_planet_v1_internal_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2820,7 +2908,7 @@ func (x *GetMoveOfferResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMoveOfferResponse.ProtoReflect.Descriptor instead.
 func (*GetMoveOfferResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{53}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GetMoveOfferResponse) GetStatus() *MoveStatus {
@@ -2843,7 +2931,7 @@ type MoveTilesRequest struct {
 
 func (x *MoveTilesRequest) Reset() {
 	*x = MoveTilesRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[54]
+	mi := &file_planet_v1_internal_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2855,7 +2943,7 @@ func (x *MoveTilesRequest) String() string {
 func (*MoveTilesRequest) ProtoMessage() {}
 
 func (x *MoveTilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[54]
+	mi := &file_planet_v1_internal_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2868,7 +2956,7 @@ func (x *MoveTilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveTilesRequest.ProtoReflect.Descriptor instead.
 func (*MoveTilesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{54}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *MoveTilesRequest) GetCountryId() string {
@@ -2915,7 +3003,7 @@ type MoveTilesResponse struct {
 
 func (x *MoveTilesResponse) Reset() {
 	*x = MoveTilesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[55]
+	mi := &file_planet_v1_internal_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2927,7 +3015,7 @@ func (x *MoveTilesResponse) String() string {
 func (*MoveTilesResponse) ProtoMessage() {}
 
 func (x *MoveTilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[55]
+	mi := &file_planet_v1_internal_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2940,7 +3028,7 @@ func (x *MoveTilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveTilesResponse.ProtoReflect.Descriptor instead.
 func (*MoveTilesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{55}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *MoveTilesResponse) GetTiles() uint32 {
@@ -2960,7 +3048,7 @@ type GetProvinceGroundRequest struct {
 
 func (x *GetProvinceGroundRequest) Reset() {
 	*x = GetProvinceGroundRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[56]
+	mi := &file_planet_v1_internal_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2972,7 +3060,7 @@ func (x *GetProvinceGroundRequest) String() string {
 func (*GetProvinceGroundRequest) ProtoMessage() {}
 
 func (x *GetProvinceGroundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[56]
+	mi := &file_planet_v1_internal_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2985,7 +3073,7 @@ func (x *GetProvinceGroundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProvinceGroundRequest.ProtoReflect.Descriptor instead.
 func (*GetProvinceGroundRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{56}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *GetProvinceGroundRequest) GetBoard() string {
@@ -3013,7 +3101,7 @@ type GetProvinceGroundResponse struct {
 
 func (x *GetProvinceGroundResponse) Reset() {
 	*x = GetProvinceGroundResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[57]
+	mi := &file_planet_v1_internal_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3025,7 +3113,7 @@ func (x *GetProvinceGroundResponse) String() string {
 func (*GetProvinceGroundResponse) ProtoMessage() {}
 
 func (x *GetProvinceGroundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[57]
+	mi := &file_planet_v1_internal_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3038,7 +3126,7 @@ func (x *GetProvinceGroundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProvinceGroundResponse.ProtoReflect.Descriptor instead.
 func (*GetProvinceGroundResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{57}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetProvinceGroundResponse) GetTiles() []*GroundTile {
@@ -3067,7 +3155,7 @@ type GroundTile struct {
 
 func (x *GroundTile) Reset() {
 	*x = GroundTile{}
-	mi := &file_planet_v1_internal_proto_msgTypes[58]
+	mi := &file_planet_v1_internal_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3079,7 +3167,7 @@ func (x *GroundTile) String() string {
 func (*GroundTile) ProtoMessage() {}
 
 func (x *GroundTile) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[58]
+	mi := &file_planet_v1_internal_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3092,7 +3180,7 @@ func (x *GroundTile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroundTile.ProtoReflect.Descriptor instead.
 func (*GroundTile) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{58}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *GroundTile) GetTileId() uint32 {
@@ -3128,7 +3216,7 @@ type LockTilesRequest struct {
 
 func (x *LockTilesRequest) Reset() {
 	*x = LockTilesRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[59]
+	mi := &file_planet_v1_internal_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3140,7 +3228,7 @@ func (x *LockTilesRequest) String() string {
 func (*LockTilesRequest) ProtoMessage() {}
 
 func (x *LockTilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[59]
+	mi := &file_planet_v1_internal_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3153,7 +3241,7 @@ func (x *LockTilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockTilesRequest.ProtoReflect.Descriptor instead.
 func (*LockTilesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{59}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *LockTilesRequest) GetLockId() string {
@@ -3192,7 +3280,7 @@ type LockTilesResponse struct {
 
 func (x *LockTilesResponse) Reset() {
 	*x = LockTilesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[60]
+	mi := &file_planet_v1_internal_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3204,7 +3292,7 @@ func (x *LockTilesResponse) String() string {
 func (*LockTilesResponse) ProtoMessage() {}
 
 func (x *LockTilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[60]
+	mi := &file_planet_v1_internal_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3217,7 +3305,7 @@ func (x *LockTilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockTilesResponse.ProtoReflect.Descriptor instead.
 func (*LockTilesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{60}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{62}
 }
 
 type UnlockTilesRequest struct {
@@ -3229,7 +3317,7 @@ type UnlockTilesRequest struct {
 
 func (x *UnlockTilesRequest) Reset() {
 	*x = UnlockTilesRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[61]
+	mi := &file_planet_v1_internal_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3241,7 +3329,7 @@ func (x *UnlockTilesRequest) String() string {
 func (*UnlockTilesRequest) ProtoMessage() {}
 
 func (x *UnlockTilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[61]
+	mi := &file_planet_v1_internal_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3254,7 +3342,7 @@ func (x *UnlockTilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlockTilesRequest.ProtoReflect.Descriptor instead.
 func (*UnlockTilesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{61}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *UnlockTilesRequest) GetLockId() string {
@@ -3272,7 +3360,7 @@ type UnlockTilesResponse struct {
 
 func (x *UnlockTilesResponse) Reset() {
 	*x = UnlockTilesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[62]
+	mi := &file_planet_v1_internal_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3284,7 +3372,7 @@ func (x *UnlockTilesResponse) String() string {
 func (*UnlockTilesResponse) ProtoMessage() {}
 
 func (x *UnlockTilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[62]
+	mi := &file_planet_v1_internal_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3297,7 +3385,7 @@ func (x *UnlockTilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlockTilesResponse.ProtoReflect.Descriptor instead.
 func (*UnlockTilesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{62}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{64}
 }
 
 type TransferTilesRequest struct {
@@ -3312,7 +3400,7 @@ type TransferTilesRequest struct {
 
 func (x *TransferTilesRequest) Reset() {
 	*x = TransferTilesRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[63]
+	mi := &file_planet_v1_internal_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3324,7 +3412,7 @@ func (x *TransferTilesRequest) String() string {
 func (*TransferTilesRequest) ProtoMessage() {}
 
 func (x *TransferTilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[63]
+	mi := &file_planet_v1_internal_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3337,7 +3425,7 @@ func (x *TransferTilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferTilesRequest.ProtoReflect.Descriptor instead.
 func (*TransferTilesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{63}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *TransferTilesRequest) GetTransferId() string {
@@ -3379,7 +3467,7 @@ type TileTransfer struct {
 
 func (x *TileTransfer) Reset() {
 	*x = TileTransfer{}
-	mi := &file_planet_v1_internal_proto_msgTypes[64]
+	mi := &file_planet_v1_internal_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3391,7 +3479,7 @@ func (x *TileTransfer) String() string {
 func (*TileTransfer) ProtoMessage() {}
 
 func (x *TileTransfer) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[64]
+	mi := &file_planet_v1_internal_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3404,7 +3492,7 @@ func (x *TileTransfer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TileTransfer.ProtoReflect.Descriptor instead.
 func (*TileTransfer) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{64}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *TileTransfer) GetTileId() uint32 {
@@ -3437,7 +3525,7 @@ type TransferTilesResponse struct {
 
 func (x *TransferTilesResponse) Reset() {
 	*x = TransferTilesResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[65]
+	mi := &file_planet_v1_internal_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3449,7 +3537,7 @@ func (x *TransferTilesResponse) String() string {
 func (*TransferTilesResponse) ProtoMessage() {}
 
 func (x *TransferTilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[65]
+	mi := &file_planet_v1_internal_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3462,7 +3550,7 @@ func (x *TransferTilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferTilesResponse.ProtoReflect.Descriptor instead.
 func (*TransferTilesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{65}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *TransferTilesResponse) GetMoved() uint32 {
@@ -3481,7 +3569,7 @@ type GetProvinceHoldersRequest struct {
 
 func (x *GetProvinceHoldersRequest) Reset() {
 	*x = GetProvinceHoldersRequest{}
-	mi := &file_planet_v1_internal_proto_msgTypes[66]
+	mi := &file_planet_v1_internal_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3493,7 +3581,7 @@ func (x *GetProvinceHoldersRequest) String() string {
 func (*GetProvinceHoldersRequest) ProtoMessage() {}
 
 func (x *GetProvinceHoldersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[66]
+	mi := &file_planet_v1_internal_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3506,7 +3594,7 @@ func (x *GetProvinceHoldersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProvinceHoldersRequest.ProtoReflect.Descriptor instead.
 func (*GetProvinceHoldersRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{66}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetProvinceHoldersRequest) GetProvinceId() uint32 {
@@ -3526,7 +3614,7 @@ type GetProvinceHoldersResponse struct {
 
 func (x *GetProvinceHoldersResponse) Reset() {
 	*x = GetProvinceHoldersResponse{}
-	mi := &file_planet_v1_internal_proto_msgTypes[67]
+	mi := &file_planet_v1_internal_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3538,7 +3626,7 @@ func (x *GetProvinceHoldersResponse) String() string {
 func (*GetProvinceHoldersResponse) ProtoMessage() {}
 
 func (x *GetProvinceHoldersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_internal_proto_msgTypes[67]
+	mi := &file_planet_v1_internal_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3551,7 +3639,7 @@ func (x *GetProvinceHoldersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProvinceHoldersResponse.ProtoReflect.Descriptor instead.
 func (*GetProvinceHoldersResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_internal_proto_rawDescGZIP(), []int{67}
+	return file_planet_v1_internal_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *GetProvinceHoldersResponse) GetBoard() string {
@@ -3691,7 +3779,12 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\x17GetAllegianceOfResponse\x125\n" +
 	"\n" +
 	"allegiance\x18\x01 \x01(\v2\x15.planet.v1.AllegianceR\n" +
-	"allegiance\"\x18\n" +
+	"allegiance\"7\n" +
+	"\x16GetFlagPlayableRequest\x12\x1d\n" +
+	"\n" +
+	"country_id\x18\x01 \x01(\tR\tcountryId\"5\n" +
+	"\x17GetFlagPlayableResponse\x12\x1a\n" +
+	"\bplayable\x18\x01 \x01(\bR\bplayable\"\x18\n" +
 	"\x16GetRuleSetNamesRequest\"/\n" +
 	"\x17GetRuleSetNamesResponse\x12\x14\n" +
 	"\x05names\x18\x01 \x03(\tR\x05names\"'\n" +
@@ -3804,7 +3897,7 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"provinceId\"g\n" +
 	"\x1aGetProvinceHoldersResponse\x12\x14\n" +
 	"\x05board\x18\x01 \x01(\tR\x05board\x123\n" +
-	"\aholders\x18\x02 \x03(\v2\x19.planet.v1.LandmassHolderR\aholders2\xe4\x13\n" +
+	"\aholders\x18\x02 \x03(\v2\x19.planet.v1.LandmassHolderR\aholders2\xc3\x14\n" +
 	"\x0fInternalService\x12O\n" +
 	"\fGetMoveOffer\x12\x1e.planet.v1.GetMoveOfferRequest\x1a\x1f.planet.v1.GetMoveOfferResponse\x12F\n" +
 	"\tMoveTiles\x12\x1b.planet.v1.MoveTilesRequest\x1a\x1c.planet.v1.MoveTilesResponse\x12K\n" +
@@ -3826,6 +3919,7 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\x0eGetTerritories\x12 .planet.v1.GetTerritoriesRequest\x1a!.planet.v1.GetTerritoriesResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0fGetCountrySizes\x12!.planet.v1.GetCountrySizesRequest\x1a\".planet.v1.GetCountrySizesResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0fGetAllegianceOf\x12!.planet.v1.GetAllegianceOfRequest\x1a\".planet.v1.GetAllegianceOfResponse\"\x03\x90\x02\x01\x12]\n" +
+	"\x0fGetFlagPlayable\x12!.planet.v1.GetFlagPlayableRequest\x1a\".planet.v1.GetFlagPlayableResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0fGetRuleSetNames\x12!.planet.v1.GetRuleSetNamesRequest\x1a\".planet.v1.GetRuleSetNamesResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\n" +
 	"GetRuleSet\x12\x1c.planet.v1.GetRuleSetRequest\x1a\x1d.planet.v1.GetRuleSetResponse\"\x03\x90\x02\x01\x12d\n" +
@@ -3852,7 +3946,7 @@ func file_planet_v1_internal_proto_rawDescGZIP() []byte {
 	return file_planet_v1_internal_proto_rawDescData
 }
 
-var file_planet_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 68)
+var file_planet_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
 var file_planet_v1_internal_proto_goTypes = []any{
 	(*GetSharedScopeTakesRequest)(nil),   // 0: planet.v1.GetSharedScopeTakesRequest
 	(*GetSharedScopeTakesResponse)(nil),  // 1: planet.v1.GetSharedScopeTakesResponse
@@ -3885,118 +3979,120 @@ var file_planet_v1_internal_proto_goTypes = []any{
 	(*CountrySize)(nil),                  // 28: planet.v1.CountrySize
 	(*GetAllegianceOfRequest)(nil),       // 29: planet.v1.GetAllegianceOfRequest
 	(*GetAllegianceOfResponse)(nil),      // 30: planet.v1.GetAllegianceOfResponse
-	(*GetRuleSetNamesRequest)(nil),       // 31: planet.v1.GetRuleSetNamesRequest
-	(*GetRuleSetNamesResponse)(nil),      // 32: planet.v1.GetRuleSetNamesResponse
-	(*GetRuleSetRequest)(nil),            // 33: planet.v1.GetRuleSetRequest
-	(*GetRuleSetResponse)(nil),           // 34: planet.v1.GetRuleSetResponse
-	(*PlayRuleSetRequest)(nil),           // 35: planet.v1.PlayRuleSetRequest
-	(*PlayRuleSetResponse)(nil),          // 36: planet.v1.PlayRuleSetResponse
-	(*ResetMapRequest)(nil),              // 37: planet.v1.ResetMapRequest
-	(*ResetMapResponse)(nil),             // 38: planet.v1.ResetMapResponse
-	(*OpenArenaRequest)(nil),             // 39: planet.v1.OpenArenaRequest
-	(*OpenArenaResponse)(nil),            // 40: planet.v1.OpenArenaResponse
-	(*CloseArenaRequest)(nil),            // 41: planet.v1.CloseArenaRequest
-	(*CloseArenaResponse)(nil),           // 42: planet.v1.CloseArenaResponse
-	(*MoveArenaEndRequest)(nil),          // 43: planet.v1.MoveArenaEndRequest
-	(*MoveArenaEndResponse)(nil),         // 44: planet.v1.MoveArenaEndResponse
-	(*InternalGrantChargesRequest)(nil),  // 45: planet.v1.InternalGrantChargesRequest
-	(*InternalGrantChargesResponse)(nil), // 46: planet.v1.InternalGrantChargesResponse
-	(*FillChargesRequest)(nil),           // 47: planet.v1.FillChargesRequest
-	(*FillChargesResponse)(nil),          // 48: planet.v1.FillChargesResponse
-	(*GetFreezeRequest)(nil),             // 49: planet.v1.GetFreezeRequest
-	(*GetFreezeResponse)(nil),            // 50: planet.v1.GetFreezeResponse
-	(*MoveWindow)(nil),                   // 51: planet.v1.MoveWindow
-	(*GetMoveOfferRequest)(nil),          // 52: planet.v1.GetMoveOfferRequest
-	(*GetMoveOfferResponse)(nil),         // 53: planet.v1.GetMoveOfferResponse
-	(*MoveTilesRequest)(nil),             // 54: planet.v1.MoveTilesRequest
-	(*MoveTilesResponse)(nil),            // 55: planet.v1.MoveTilesResponse
-	(*GetProvinceGroundRequest)(nil),     // 56: planet.v1.GetProvinceGroundRequest
-	(*GetProvinceGroundResponse)(nil),    // 57: planet.v1.GetProvinceGroundResponse
-	(*GroundTile)(nil),                   // 58: planet.v1.GroundTile
-	(*LockTilesRequest)(nil),             // 59: planet.v1.LockTilesRequest
-	(*LockTilesResponse)(nil),            // 60: planet.v1.LockTilesResponse
-	(*UnlockTilesRequest)(nil),           // 61: planet.v1.UnlockTilesRequest
-	(*UnlockTilesResponse)(nil),          // 62: planet.v1.UnlockTilesResponse
-	(*TransferTilesRequest)(nil),         // 63: planet.v1.TransferTilesRequest
-	(*TileTransfer)(nil),                 // 64: planet.v1.TileTransfer
-	(*TransferTilesResponse)(nil),        // 65: planet.v1.TransferTilesResponse
-	(*GetProvinceHoldersRequest)(nil),    // 66: planet.v1.GetProvinceHoldersRequest
-	(*GetProvinceHoldersResponse)(nil),   // 67: planet.v1.GetProvinceHoldersResponse
-	(*timestamppb.Timestamp)(nil),        // 68: google.protobuf.Timestamp
-	(*GlobePoint)(nil),                   // 69: planet.v1.GlobePoint
-	(*durationpb.Duration)(nil),          // 70: google.protobuf.Duration
-	(*MapHistory)(nil),                   // 71: planet.v1.MapHistory
-	(*LedgerTotals)(nil),                 // 72: planet.v1.LedgerTotals
-	(*FlagTakes)(nil),                    // 73: planet.v1.FlagTakes
-	(*TakesForgotten)(nil),               // 74: planet.v1.TakesForgotten
-	(*Allegiance)(nil),                   // 75: planet.v1.Allegiance
-	(*Rules)(nil),                        // 76: planet.v1.Rules
-	(BonusKind)(0),                       // 77: planet.v1.BonusKind
-	(*ChargesHeld)(nil),                  // 78: planet.v1.ChargesHeld
-	(*MoveStatus)(nil),                   // 79: planet.v1.MoveStatus
-	(*LandmassHolder)(nil),               // 80: planet.v1.LandmassHolder
-	(*GetLedgerRequest)(nil),             // 81: planet.v1.GetLedgerRequest
-	(*GetLedgerResponse)(nil),            // 82: planet.v1.GetLedgerResponse
+	(*GetFlagPlayableRequest)(nil),       // 31: planet.v1.GetFlagPlayableRequest
+	(*GetFlagPlayableResponse)(nil),      // 32: planet.v1.GetFlagPlayableResponse
+	(*GetRuleSetNamesRequest)(nil),       // 33: planet.v1.GetRuleSetNamesRequest
+	(*GetRuleSetNamesResponse)(nil),      // 34: planet.v1.GetRuleSetNamesResponse
+	(*GetRuleSetRequest)(nil),            // 35: planet.v1.GetRuleSetRequest
+	(*GetRuleSetResponse)(nil),           // 36: planet.v1.GetRuleSetResponse
+	(*PlayRuleSetRequest)(nil),           // 37: planet.v1.PlayRuleSetRequest
+	(*PlayRuleSetResponse)(nil),          // 38: planet.v1.PlayRuleSetResponse
+	(*ResetMapRequest)(nil),              // 39: planet.v1.ResetMapRequest
+	(*ResetMapResponse)(nil),             // 40: planet.v1.ResetMapResponse
+	(*OpenArenaRequest)(nil),             // 41: planet.v1.OpenArenaRequest
+	(*OpenArenaResponse)(nil),            // 42: planet.v1.OpenArenaResponse
+	(*CloseArenaRequest)(nil),            // 43: planet.v1.CloseArenaRequest
+	(*CloseArenaResponse)(nil),           // 44: planet.v1.CloseArenaResponse
+	(*MoveArenaEndRequest)(nil),          // 45: planet.v1.MoveArenaEndRequest
+	(*MoveArenaEndResponse)(nil),         // 46: planet.v1.MoveArenaEndResponse
+	(*InternalGrantChargesRequest)(nil),  // 47: planet.v1.InternalGrantChargesRequest
+	(*InternalGrantChargesResponse)(nil), // 48: planet.v1.InternalGrantChargesResponse
+	(*FillChargesRequest)(nil),           // 49: planet.v1.FillChargesRequest
+	(*FillChargesResponse)(nil),          // 50: planet.v1.FillChargesResponse
+	(*GetFreezeRequest)(nil),             // 51: planet.v1.GetFreezeRequest
+	(*GetFreezeResponse)(nil),            // 52: planet.v1.GetFreezeResponse
+	(*MoveWindow)(nil),                   // 53: planet.v1.MoveWindow
+	(*GetMoveOfferRequest)(nil),          // 54: planet.v1.GetMoveOfferRequest
+	(*GetMoveOfferResponse)(nil),         // 55: planet.v1.GetMoveOfferResponse
+	(*MoveTilesRequest)(nil),             // 56: planet.v1.MoveTilesRequest
+	(*MoveTilesResponse)(nil),            // 57: planet.v1.MoveTilesResponse
+	(*GetProvinceGroundRequest)(nil),     // 58: planet.v1.GetProvinceGroundRequest
+	(*GetProvinceGroundResponse)(nil),    // 59: planet.v1.GetProvinceGroundResponse
+	(*GroundTile)(nil),                   // 60: planet.v1.GroundTile
+	(*LockTilesRequest)(nil),             // 61: planet.v1.LockTilesRequest
+	(*LockTilesResponse)(nil),            // 62: planet.v1.LockTilesResponse
+	(*UnlockTilesRequest)(nil),           // 63: planet.v1.UnlockTilesRequest
+	(*UnlockTilesResponse)(nil),          // 64: planet.v1.UnlockTilesResponse
+	(*TransferTilesRequest)(nil),         // 65: planet.v1.TransferTilesRequest
+	(*TileTransfer)(nil),                 // 66: planet.v1.TileTransfer
+	(*TransferTilesResponse)(nil),        // 67: planet.v1.TransferTilesResponse
+	(*GetProvinceHoldersRequest)(nil),    // 68: planet.v1.GetProvinceHoldersRequest
+	(*GetProvinceHoldersResponse)(nil),   // 69: planet.v1.GetProvinceHoldersResponse
+	(*timestamppb.Timestamp)(nil),        // 70: google.protobuf.Timestamp
+	(*GlobePoint)(nil),                   // 71: planet.v1.GlobePoint
+	(*durationpb.Duration)(nil),          // 72: google.protobuf.Duration
+	(*MapHistory)(nil),                   // 73: planet.v1.MapHistory
+	(*LedgerTotals)(nil),                 // 74: planet.v1.LedgerTotals
+	(*FlagTakes)(nil),                    // 75: planet.v1.FlagTakes
+	(*TakesForgotten)(nil),               // 76: planet.v1.TakesForgotten
+	(*Allegiance)(nil),                   // 77: planet.v1.Allegiance
+	(*Rules)(nil),                        // 78: planet.v1.Rules
+	(BonusKind)(0),                       // 79: planet.v1.BonusKind
+	(*ChargesHeld)(nil),                  // 80: planet.v1.ChargesHeld
+	(*MoveStatus)(nil),                   // 81: planet.v1.MoveStatus
+	(*LandmassHolder)(nil),               // 82: planet.v1.LandmassHolder
+	(*GetLedgerRequest)(nil),             // 83: planet.v1.GetLedgerRequest
+	(*GetLedgerResponse)(nil),            // 84: planet.v1.GetLedgerResponse
 }
 var file_planet_v1_internal_proto_depIdxs = []int32{
-	68, // 0: planet.v1.GetSharedScopeTakesResponse.since:type_name -> google.protobuf.Timestamp
-	68, // 1: planet.v1.GetSharedScopeTakesResponse.until:type_name -> google.protobuf.Timestamp
+	70, // 0: planet.v1.GetSharedScopeTakesResponse.since:type_name -> google.protobuf.Timestamp
+	70, // 1: planet.v1.GetSharedScopeTakesResponse.until:type_name -> google.protobuf.Timestamp
 	2,  // 2: planet.v1.GetSharedScopeTakesResponse.takes:type_name -> planet.v1.ScopeTake
-	68, // 3: planet.v1.ScopeTake.at:type_name -> google.protobuf.Timestamp
-	68, // 4: planet.v1.RefuseCallerRequest.until:type_name -> google.protobuf.Timestamp
-	68, // 5: planet.v1.RefuseCallerRequest.decided_at:type_name -> google.protobuf.Timestamp
-	68, // 6: planet.v1.AdmitCallerRequest.decided_at:type_name -> google.protobuf.Timestamp
+	70, // 3: planet.v1.ScopeTake.at:type_name -> google.protobuf.Timestamp
+	70, // 4: planet.v1.RefuseCallerRequest.until:type_name -> google.protobuf.Timestamp
+	70, // 5: planet.v1.RefuseCallerRequest.decided_at:type_name -> google.protobuf.Timestamp
+	70, // 6: planet.v1.AdmitCallerRequest.decided_at:type_name -> google.protobuf.Timestamp
 	9,  // 7: planet.v1.GetTilesResponse.tiles:type_name -> planet.v1.MapTile
-	69, // 8: planet.v1.MapTile.point:type_name -> planet.v1.GlobePoint
-	68, // 9: planet.v1.GetMapHistoryRequest.since:type_name -> google.protobuf.Timestamp
-	68, // 10: planet.v1.GetMapHistoryRequest.until:type_name -> google.protobuf.Timestamp
-	70, // 11: planet.v1.GetMapHistoryRequest.step:type_name -> google.protobuf.Duration
-	71, // 12: planet.v1.GetMapHistoryResponse.history:type_name -> planet.v1.MapHistory
-	68, // 13: planet.v1.GetLedgerTotalsRequest.since:type_name -> google.protobuf.Timestamp
-	68, // 14: planet.v1.GetLedgerTotalsRequest.until:type_name -> google.protobuf.Timestamp
-	72, // 15: planet.v1.GetLedgerTotalsResponse.totals:type_name -> planet.v1.LedgerTotals
+	71, // 8: planet.v1.MapTile.point:type_name -> planet.v1.GlobePoint
+	70, // 9: planet.v1.GetMapHistoryRequest.since:type_name -> google.protobuf.Timestamp
+	70, // 10: planet.v1.GetMapHistoryRequest.until:type_name -> google.protobuf.Timestamp
+	72, // 11: planet.v1.GetMapHistoryRequest.step:type_name -> google.protobuf.Duration
+	73, // 12: planet.v1.GetMapHistoryResponse.history:type_name -> planet.v1.MapHistory
+	70, // 13: planet.v1.GetLedgerTotalsRequest.since:type_name -> google.protobuf.Timestamp
+	70, // 14: planet.v1.GetLedgerTotalsRequest.until:type_name -> google.protobuf.Timestamp
+	74, // 15: planet.v1.GetLedgerTotalsResponse.totals:type_name -> planet.v1.LedgerTotals
 	15, // 16: planet.v1.GetAccountTakesRequest.accounts:type_name -> planet.v1.AccountBound
 	17, // 17: planet.v1.GetAccountTakesResponse.accounts:type_name -> planet.v1.AccountTakes
-	73, // 18: planet.v1.AccountTakes.taken:type_name -> planet.v1.FlagTakes
-	74, // 19: planet.v1.AccountTakes.forgotten:type_name -> planet.v1.TakesForgotten
+	75, // 18: planet.v1.AccountTakes.taken:type_name -> planet.v1.FlagTakes
+	76, // 19: planet.v1.AccountTakes.forgotten:type_name -> planet.v1.TakesForgotten
 	20, // 20: planet.v1.GetPlayDaysResponse.accounts:type_name -> planet.v1.AccountPlayDays
 	24, // 21: planet.v1.GetTerritoriesResponse.territories:type_name -> planet.v1.Territory
 	23, // 22: planet.v1.GetTerritoriesResponse.knocked_out:type_name -> planet.v1.KnockedOutFlag
-	68, // 23: planet.v1.KnockedOutFlag.knocked_out_at:type_name -> google.protobuf.Timestamp
+	70, // 23: planet.v1.KnockedOutFlag.knocked_out_at:type_name -> google.protobuf.Timestamp
 	25, // 24: planet.v1.Territory.grounds:type_name -> planet.v1.Ground
 	28, // 25: planet.v1.GetCountrySizesResponse.country_sizes:type_name -> planet.v1.CountrySize
-	75, // 26: planet.v1.GetAllegianceOfResponse.allegiance:type_name -> planet.v1.Allegiance
-	76, // 27: planet.v1.GetRuleSetResponse.played:type_name -> planet.v1.Rules
-	68, // 28: planet.v1.PlayRuleSetRequest.decided_at:type_name -> google.protobuf.Timestamp
-	68, // 29: planet.v1.ResetMapRequest.decided_at:type_name -> google.protobuf.Timestamp
-	68, // 30: planet.v1.OpenArenaRequest.ends_at:type_name -> google.protobuf.Timestamp
-	68, // 31: planet.v1.MoveArenaEndRequest.ends_at:type_name -> google.protobuf.Timestamp
-	77, // 32: planet.v1.InternalGrantChargesRequest.kind:type_name -> planet.v1.BonusKind
-	78, // 33: planet.v1.InternalGrantChargesResponse.charges:type_name -> planet.v1.ChargesHeld
-	77, // 34: planet.v1.FillChargesRequest.kinds:type_name -> planet.v1.BonusKind
-	68, // 35: planet.v1.MoveWindow.season_started_at:type_name -> google.protobuf.Timestamp
-	68, // 36: planet.v1.MoveWindow.day_ends_at:type_name -> google.protobuf.Timestamp
-	68, // 37: planet.v1.MoveWindow.round_ends_at:type_name -> google.protobuf.Timestamp
-	68, // 38: planet.v1.MoveWindow.expires_at:type_name -> google.protobuf.Timestamp
-	51, // 39: planet.v1.GetMoveOfferRequest.window:type_name -> planet.v1.MoveWindow
-	79, // 40: planet.v1.GetMoveOfferResponse.status:type_name -> planet.v1.MoveStatus
-	51, // 41: planet.v1.MoveTilesRequest.window:type_name -> planet.v1.MoveWindow
-	58, // 42: planet.v1.GetProvinceGroundResponse.tiles:type_name -> planet.v1.GroundTile
-	69, // 43: planet.v1.GroundTile.point:type_name -> planet.v1.GlobePoint
-	64, // 44: planet.v1.TransferTilesRequest.items:type_name -> planet.v1.TileTransfer
-	80, // 45: planet.v1.GetProvinceHoldersResponse.holders:type_name -> planet.v1.LandmassHolder
-	52, // 46: planet.v1.InternalService.GetMoveOffer:input_type -> planet.v1.GetMoveOfferRequest
-	54, // 47: planet.v1.InternalService.MoveTiles:input_type -> planet.v1.MoveTilesRequest
-	59, // 48: planet.v1.InternalService.LockTiles:input_type -> planet.v1.LockTilesRequest
-	61, // 49: planet.v1.InternalService.UnlockTiles:input_type -> planet.v1.UnlockTilesRequest
-	63, // 50: planet.v1.InternalService.TransferTiles:input_type -> planet.v1.TransferTilesRequest
-	66, // 51: planet.v1.InternalService.GetProvinceHolders:input_type -> planet.v1.GetProvinceHoldersRequest
-	35, // 52: planet.v1.InternalService.PlayRuleSet:input_type -> planet.v1.PlayRuleSetRequest
-	37, // 53: planet.v1.InternalService.ResetMap:input_type -> planet.v1.ResetMapRequest
-	39, // 54: planet.v1.InternalService.OpenArena:input_type -> planet.v1.OpenArenaRequest
-	41, // 55: planet.v1.InternalService.CloseArena:input_type -> planet.v1.CloseArenaRequest
-	43, // 56: planet.v1.InternalService.MoveArenaEnd:input_type -> planet.v1.MoveArenaEndRequest
-	81, // 57: planet.v1.InternalService.GetLedger:input_type -> planet.v1.GetLedgerRequest
+	77, // 26: planet.v1.GetAllegianceOfResponse.allegiance:type_name -> planet.v1.Allegiance
+	78, // 27: planet.v1.GetRuleSetResponse.played:type_name -> planet.v1.Rules
+	70, // 28: planet.v1.PlayRuleSetRequest.decided_at:type_name -> google.protobuf.Timestamp
+	70, // 29: planet.v1.ResetMapRequest.decided_at:type_name -> google.protobuf.Timestamp
+	70, // 30: planet.v1.OpenArenaRequest.ends_at:type_name -> google.protobuf.Timestamp
+	70, // 31: planet.v1.MoveArenaEndRequest.ends_at:type_name -> google.protobuf.Timestamp
+	79, // 32: planet.v1.InternalGrantChargesRequest.kind:type_name -> planet.v1.BonusKind
+	80, // 33: planet.v1.InternalGrantChargesResponse.charges:type_name -> planet.v1.ChargesHeld
+	79, // 34: planet.v1.FillChargesRequest.kinds:type_name -> planet.v1.BonusKind
+	70, // 35: planet.v1.MoveWindow.season_started_at:type_name -> google.protobuf.Timestamp
+	70, // 36: planet.v1.MoveWindow.day_ends_at:type_name -> google.protobuf.Timestamp
+	70, // 37: planet.v1.MoveWindow.round_ends_at:type_name -> google.protobuf.Timestamp
+	70, // 38: planet.v1.MoveWindow.expires_at:type_name -> google.protobuf.Timestamp
+	53, // 39: planet.v1.GetMoveOfferRequest.window:type_name -> planet.v1.MoveWindow
+	81, // 40: planet.v1.GetMoveOfferResponse.status:type_name -> planet.v1.MoveStatus
+	53, // 41: planet.v1.MoveTilesRequest.window:type_name -> planet.v1.MoveWindow
+	60, // 42: planet.v1.GetProvinceGroundResponse.tiles:type_name -> planet.v1.GroundTile
+	71, // 43: planet.v1.GroundTile.point:type_name -> planet.v1.GlobePoint
+	66, // 44: planet.v1.TransferTilesRequest.items:type_name -> planet.v1.TileTransfer
+	82, // 45: planet.v1.GetProvinceHoldersResponse.holders:type_name -> planet.v1.LandmassHolder
+	54, // 46: planet.v1.InternalService.GetMoveOffer:input_type -> planet.v1.GetMoveOfferRequest
+	56, // 47: planet.v1.InternalService.MoveTiles:input_type -> planet.v1.MoveTilesRequest
+	61, // 48: planet.v1.InternalService.LockTiles:input_type -> planet.v1.LockTilesRequest
+	63, // 49: planet.v1.InternalService.UnlockTiles:input_type -> planet.v1.UnlockTilesRequest
+	65, // 50: planet.v1.InternalService.TransferTiles:input_type -> planet.v1.TransferTilesRequest
+	68, // 51: planet.v1.InternalService.GetProvinceHolders:input_type -> planet.v1.GetProvinceHoldersRequest
+	37, // 52: planet.v1.InternalService.PlayRuleSet:input_type -> planet.v1.PlayRuleSetRequest
+	39, // 53: planet.v1.InternalService.ResetMap:input_type -> planet.v1.ResetMapRequest
+	41, // 54: planet.v1.InternalService.OpenArena:input_type -> planet.v1.OpenArenaRequest
+	43, // 55: planet.v1.InternalService.CloseArena:input_type -> planet.v1.CloseArenaRequest
+	45, // 56: planet.v1.InternalService.MoveArenaEnd:input_type -> planet.v1.MoveArenaEndRequest
+	83, // 57: planet.v1.InternalService.GetLedger:input_type -> planet.v1.GetLedgerRequest
 	14, // 58: planet.v1.InternalService.GetAccountTakes:input_type -> planet.v1.GetAccountTakesRequest
 	18, // 59: planet.v1.InternalService.GetPlayDays:input_type -> planet.v1.GetPlayDaysRequest
 	12, // 60: planet.v1.InternalService.GetLedgerTotals:input_type -> planet.v1.GetLedgerTotalsRequest
@@ -4004,47 +4100,49 @@ var file_planet_v1_internal_proto_depIdxs = []int32{
 	21, // 62: planet.v1.InternalService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
 	26, // 63: planet.v1.InternalService.GetCountrySizes:input_type -> planet.v1.GetCountrySizesRequest
 	29, // 64: planet.v1.InternalService.GetAllegianceOf:input_type -> planet.v1.GetAllegianceOfRequest
-	31, // 65: planet.v1.InternalService.GetRuleSetNames:input_type -> planet.v1.GetRuleSetNamesRequest
-	33, // 66: planet.v1.InternalService.GetRuleSet:input_type -> planet.v1.GetRuleSetRequest
-	45, // 67: planet.v1.InternalService.GrantCharges:input_type -> planet.v1.InternalGrantChargesRequest
-	47, // 68: planet.v1.InternalService.FillCharges:input_type -> planet.v1.FillChargesRequest
-	49, // 69: planet.v1.InternalService.GetFreeze:input_type -> planet.v1.GetFreezeRequest
-	7,  // 70: planet.v1.InternalService.GetTiles:input_type -> planet.v1.GetTilesRequest
-	3,  // 71: planet.v1.InternalService.RefuseCaller:input_type -> planet.v1.RefuseCallerRequest
-	5,  // 72: planet.v1.InternalService.AdmitCaller:input_type -> planet.v1.AdmitCallerRequest
-	0,  // 73: planet.v1.InternalService.GetSharedScopeTakes:input_type -> planet.v1.GetSharedScopeTakesRequest
-	56, // 74: planet.v1.InternalService.GetProvinceGround:input_type -> planet.v1.GetProvinceGroundRequest
-	53, // 75: planet.v1.InternalService.GetMoveOffer:output_type -> planet.v1.GetMoveOfferResponse
-	55, // 76: planet.v1.InternalService.MoveTiles:output_type -> planet.v1.MoveTilesResponse
-	60, // 77: planet.v1.InternalService.LockTiles:output_type -> planet.v1.LockTilesResponse
-	62, // 78: planet.v1.InternalService.UnlockTiles:output_type -> planet.v1.UnlockTilesResponse
-	65, // 79: planet.v1.InternalService.TransferTiles:output_type -> planet.v1.TransferTilesResponse
-	67, // 80: planet.v1.InternalService.GetProvinceHolders:output_type -> planet.v1.GetProvinceHoldersResponse
-	36, // 81: planet.v1.InternalService.PlayRuleSet:output_type -> planet.v1.PlayRuleSetResponse
-	38, // 82: planet.v1.InternalService.ResetMap:output_type -> planet.v1.ResetMapResponse
-	40, // 83: planet.v1.InternalService.OpenArena:output_type -> planet.v1.OpenArenaResponse
-	42, // 84: planet.v1.InternalService.CloseArena:output_type -> planet.v1.CloseArenaResponse
-	44, // 85: planet.v1.InternalService.MoveArenaEnd:output_type -> planet.v1.MoveArenaEndResponse
-	82, // 86: planet.v1.InternalService.GetLedger:output_type -> planet.v1.GetLedgerResponse
-	16, // 87: planet.v1.InternalService.GetAccountTakes:output_type -> planet.v1.GetAccountTakesResponse
-	19, // 88: planet.v1.InternalService.GetPlayDays:output_type -> planet.v1.GetPlayDaysResponse
-	13, // 89: planet.v1.InternalService.GetLedgerTotals:output_type -> planet.v1.GetLedgerTotalsResponse
-	11, // 90: planet.v1.InternalService.GetMapHistory:output_type -> planet.v1.GetMapHistoryResponse
-	22, // 91: planet.v1.InternalService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
-	27, // 92: planet.v1.InternalService.GetCountrySizes:output_type -> planet.v1.GetCountrySizesResponse
-	30, // 93: planet.v1.InternalService.GetAllegianceOf:output_type -> planet.v1.GetAllegianceOfResponse
-	32, // 94: planet.v1.InternalService.GetRuleSetNames:output_type -> planet.v1.GetRuleSetNamesResponse
-	34, // 95: planet.v1.InternalService.GetRuleSet:output_type -> planet.v1.GetRuleSetResponse
-	46, // 96: planet.v1.InternalService.GrantCharges:output_type -> planet.v1.InternalGrantChargesResponse
-	48, // 97: planet.v1.InternalService.FillCharges:output_type -> planet.v1.FillChargesResponse
-	50, // 98: planet.v1.InternalService.GetFreeze:output_type -> planet.v1.GetFreezeResponse
-	8,  // 99: planet.v1.InternalService.GetTiles:output_type -> planet.v1.GetTilesResponse
-	4,  // 100: planet.v1.InternalService.RefuseCaller:output_type -> planet.v1.RefuseCallerResponse
-	6,  // 101: planet.v1.InternalService.AdmitCaller:output_type -> planet.v1.AdmitCallerResponse
-	1,  // 102: planet.v1.InternalService.GetSharedScopeTakes:output_type -> planet.v1.GetSharedScopeTakesResponse
-	57, // 103: planet.v1.InternalService.GetProvinceGround:output_type -> planet.v1.GetProvinceGroundResponse
-	75, // [75:104] is the sub-list for method output_type
-	46, // [46:75] is the sub-list for method input_type
+	31, // 65: planet.v1.InternalService.GetFlagPlayable:input_type -> planet.v1.GetFlagPlayableRequest
+	33, // 66: planet.v1.InternalService.GetRuleSetNames:input_type -> planet.v1.GetRuleSetNamesRequest
+	35, // 67: planet.v1.InternalService.GetRuleSet:input_type -> planet.v1.GetRuleSetRequest
+	47, // 68: planet.v1.InternalService.GrantCharges:input_type -> planet.v1.InternalGrantChargesRequest
+	49, // 69: planet.v1.InternalService.FillCharges:input_type -> planet.v1.FillChargesRequest
+	51, // 70: planet.v1.InternalService.GetFreeze:input_type -> planet.v1.GetFreezeRequest
+	7,  // 71: planet.v1.InternalService.GetTiles:input_type -> planet.v1.GetTilesRequest
+	3,  // 72: planet.v1.InternalService.RefuseCaller:input_type -> planet.v1.RefuseCallerRequest
+	5,  // 73: planet.v1.InternalService.AdmitCaller:input_type -> planet.v1.AdmitCallerRequest
+	0,  // 74: planet.v1.InternalService.GetSharedScopeTakes:input_type -> planet.v1.GetSharedScopeTakesRequest
+	58, // 75: planet.v1.InternalService.GetProvinceGround:input_type -> planet.v1.GetProvinceGroundRequest
+	55, // 76: planet.v1.InternalService.GetMoveOffer:output_type -> planet.v1.GetMoveOfferResponse
+	57, // 77: planet.v1.InternalService.MoveTiles:output_type -> planet.v1.MoveTilesResponse
+	62, // 78: planet.v1.InternalService.LockTiles:output_type -> planet.v1.LockTilesResponse
+	64, // 79: planet.v1.InternalService.UnlockTiles:output_type -> planet.v1.UnlockTilesResponse
+	67, // 80: planet.v1.InternalService.TransferTiles:output_type -> planet.v1.TransferTilesResponse
+	69, // 81: planet.v1.InternalService.GetProvinceHolders:output_type -> planet.v1.GetProvinceHoldersResponse
+	38, // 82: planet.v1.InternalService.PlayRuleSet:output_type -> planet.v1.PlayRuleSetResponse
+	40, // 83: planet.v1.InternalService.ResetMap:output_type -> planet.v1.ResetMapResponse
+	42, // 84: planet.v1.InternalService.OpenArena:output_type -> planet.v1.OpenArenaResponse
+	44, // 85: planet.v1.InternalService.CloseArena:output_type -> planet.v1.CloseArenaResponse
+	46, // 86: planet.v1.InternalService.MoveArenaEnd:output_type -> planet.v1.MoveArenaEndResponse
+	84, // 87: planet.v1.InternalService.GetLedger:output_type -> planet.v1.GetLedgerResponse
+	16, // 88: planet.v1.InternalService.GetAccountTakes:output_type -> planet.v1.GetAccountTakesResponse
+	19, // 89: planet.v1.InternalService.GetPlayDays:output_type -> planet.v1.GetPlayDaysResponse
+	13, // 90: planet.v1.InternalService.GetLedgerTotals:output_type -> planet.v1.GetLedgerTotalsResponse
+	11, // 91: planet.v1.InternalService.GetMapHistory:output_type -> planet.v1.GetMapHistoryResponse
+	22, // 92: planet.v1.InternalService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
+	27, // 93: planet.v1.InternalService.GetCountrySizes:output_type -> planet.v1.GetCountrySizesResponse
+	30, // 94: planet.v1.InternalService.GetAllegianceOf:output_type -> planet.v1.GetAllegianceOfResponse
+	32, // 95: planet.v1.InternalService.GetFlagPlayable:output_type -> planet.v1.GetFlagPlayableResponse
+	34, // 96: planet.v1.InternalService.GetRuleSetNames:output_type -> planet.v1.GetRuleSetNamesResponse
+	36, // 97: planet.v1.InternalService.GetRuleSet:output_type -> planet.v1.GetRuleSetResponse
+	48, // 98: planet.v1.InternalService.GrantCharges:output_type -> planet.v1.InternalGrantChargesResponse
+	50, // 99: planet.v1.InternalService.FillCharges:output_type -> planet.v1.FillChargesResponse
+	52, // 100: planet.v1.InternalService.GetFreeze:output_type -> planet.v1.GetFreezeResponse
+	8,  // 101: planet.v1.InternalService.GetTiles:output_type -> planet.v1.GetTilesResponse
+	4,  // 102: planet.v1.InternalService.RefuseCaller:output_type -> planet.v1.RefuseCallerResponse
+	6,  // 103: planet.v1.InternalService.AdmitCaller:output_type -> planet.v1.AdmitCallerResponse
+	1,  // 104: planet.v1.InternalService.GetSharedScopeTakes:output_type -> planet.v1.GetSharedScopeTakesResponse
+	59, // 105: planet.v1.InternalService.GetProvinceGround:output_type -> planet.v1.GetProvinceGroundResponse
+	76, // [76:106] is the sub-list for method output_type
+	46, // [46:76] is the sub-list for method input_type
 	46, // [46:46] is the sub-list for extension type_name
 	46, // [46:46] is the sub-list for extension extendee
 	0,  // [0:46] is the sub-list for field type_name
@@ -4076,7 +4174,7 @@ func file_planet_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_planet_v1_internal_proto_rawDesc), len(file_planet_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   68,
+			NumMessages:   70,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
