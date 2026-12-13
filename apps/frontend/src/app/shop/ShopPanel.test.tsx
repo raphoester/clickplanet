@@ -8,6 +8,7 @@ import {ChargeKind} from "../../domain/bonus.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useLevel} from "../level/levelStore.ts"
 import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import CoinBalance from "../coins/CoinBalance.tsx"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import ShopPanel from "./ShopPanel.tsx"
@@ -44,6 +45,7 @@ function signedIn(balance: number, level = 20) {
 }
 
 const balanceShown = () => document.querySelector(".shop-panel-balance")?.getAttribute("aria-label")
+const panelStyles = readFileSync("src/app/shop/ShopPanel.css", "utf8")
 const card = (name: RegExp) => screen.getAllByRole("listitem").find((item) => name.test(item.textContent ?? ""))!
 const buyIn = (name: RegExp) => within(card(name)).getByRole("button") as HTMLButtonElement
 
@@ -57,14 +59,41 @@ afterEach(() => {
     useCoins.getState().forget()
     useCoins.setState({offers: undefined})
     useLevel.setState(useLevel.getInitialState(), true)
+    useWallet.setState(useWallet.getInitialState(), true)
     useMoveOffer.getState().serve(undefined)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
 })
 
 describe("ShopPanel", () => {
+    it("matches the two balance frames and opens the wallet from the plus sign", async () => {
+        signedIn(25)
+        const open = vi.fn()
+        useWallet.setState({mode: "shekels", linked: true, balance: 0, open})
+        render(<>
+            <style>{panelStyles}</style>
+            <ShopPanel backend={shop()} onClose={() => {}}/>
+        </>)
+        await screen.findAllByRole("listitem")
+
+        const coins = document.querySelector(".shop-panel-balance")!
+        const wallet = screen.getByRole("button", {name: /Get Shekels.*0 Shekels/})
+        const plus = within(wallet).getByText("+")
+        const frame = getComputedStyle(coins)
+        expect(parseFloat(frame.minHeight)).toBeGreaterThan(0)
+        expect(getComputedStyle(wallet).minHeight).toBe(frame.minHeight)
+        expect(getComputedStyle(wallet).boxShadow).toBe(frame.boxShadow)
+        const coin = getComputedStyle(coins.querySelector(".coin-icon")!)
+        for (const icon of [wallet.querySelector(".shekel-icon")!, plus]) {
+            expect(getComputedStyle(icon).height).toBe(coin.height)
+            expect(getComputedStyle(icon).width).toBe(coin.width)
+        }
+
+        fireEvent.click(plus)
+        expect(open).toHaveBeenCalledOnce()
+    })
+
     it("keeps the dialog and tabs in place while each category starts at the top", async () => {
         signedIn(75)
-        const panelStyles = readFileSync("src/app/shop/ShopPanel.css", "utf8")
         render(<>
             <style>{panelStyles}</style>
             <ShopPanel backend={shop()} onClose={() => {}} collection={{label: "Collection", content: "My items"}}/>

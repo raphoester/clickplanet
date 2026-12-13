@@ -40,44 +40,50 @@
     filter: drop-shadow(0 3px 0 var(--ink));
 }
 
-.shop-panel-balance {
-    grid-area: coins;
+.shop-panel-head > .chip {
     flex-shrink: 0;
+    min-height: 24px;
     font-size: var(--text-m);
 }
 
-.shop-panel-balance .coin-icon {
-    width: 16px;
-    height: 16px;
+.shop-panel-balance {
+    grid-area: coins;
+}
+
+.shop-panel-balance .coin-icon,
+.shop-wallet .shekel-icon,
+.shop-wallet-plus {
+    width: 18px;
+    height: 18px;
 }
 
 .chip.shop-wallet {
     grid-area: wallet;
-    gap: var(--space-2);
-    min-height: 36px;
-    padding-inline: var(--space-2) var(--space-1);
-    background: var(--panel-sunk);
+    position: relative;
+    padding-inline: var(--space-1);
     color: var(--prism-1);
-    box-shadow: var(--drop-xs);
-    font-size: var(--text-m);
     cursor: pointer;
 }
 
-.shop-wallet .shekel-icon {
-    width: 24px;
-    height: 24px;
+/* Keep the whole wallet easy to tap without enlarging its visible chip or reaching sideways into Close. */
+.shop-wallet::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
 }
 
 .shop-wallet-plus {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    flex-shrink: 0;
     background: var(--secondary);
     color: var(--text);
     border-radius: var(--radius-xs);
-    box-shadow: inset 0 2px var(--secondary-light), inset 0 -3px var(--sheen);
-    font: 700 var(--display-l)/1 var(--font-text);
+    box-shadow: inset 0 1px var(--secondary-light), inset 0 -2px var(--sheen);
+    font: 700 var(--display-m)/1 var(--font-text);
 }
 
 .shop-wallet:hover:not(:disabled) .shop-wallet-plus {
@@ -138,17 +144,6 @@
 
     .shop-panel-head:has(.shop-wallet) h2 img {
         display: none;
-    }
-
-    .chip.shop-wallet {
-        gap: var(--space-1);
-        padding-inline: var(--space-1);
-        font-size: var(--text-s);
-    }
-
-    .shop-wallet .shekel-icon {
-        width: 20px;
-        height: 20px;
     }
 }
 
@@ -640,7 +635,7 @@
         overflow-wrap: anywhere;
     }
 
-    .shop-panel-balance {
+    .shop-panel-head > .chip {
         font-size: var(--text-s);
     }
 
