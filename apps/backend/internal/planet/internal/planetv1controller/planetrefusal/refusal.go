@@ -21,3 +21,15 @@ func Refusal(err error) (*connect.Error, bool) {
 	}
 	return refused, true
 }
+
+func Locked(err error) (*connect.Error, bool) {
+	if !errors.Is(err, clicks.ErrLocked) {
+		return nil, false
+	}
+
+	refused := connect.NewError(connect.CodeFailedPrecondition, clicks.ErrLocked)
+	if detail, detailErr := connect.NewErrorDetail(&planetv1.LockedRefusal{}); detailErr == nil {
+		refused.AddDetail(detail)
+	}
+	return refused, true
+}

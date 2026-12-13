@@ -60,6 +60,8 @@ tick run each second with no order between them. Day K ends as the battle starts
   arena, so a boot keeps it. The start freeze outlasts `GetMap`'s 5 s cache, so a page that reloads reads the new map.
   **`GetBudget` does not say an arena's freeze**: a page that reads `frozen` locks its clicks until it reads the budget
   again. A refused click shakes as a throttled one.
+- **No tile is locked while an arena plays**, and an unlock or a transfer waits for the world's map. The world's lock
+  marks stay in its rows and come back with it ([Tile locks](tile-locks.md)).
 - **A deleted account is taken off every map**, so the world's map played again names it no more.
 
 ## The board an arena plays (`arena.board`)

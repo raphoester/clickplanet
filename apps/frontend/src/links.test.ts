@@ -83,6 +83,8 @@ describe("store disclosures", () => {
         expect(offer).toContain("Raphael Oester EOOD")
         expect(offer).toContain("standard Stripe Checkout")
         expect(offer).toContain("EUR")
+        expect(offer).toContain("conversion fee")
+        expect(offer).toContain("original euro price")
         expect(offer).toContain("confirm each purchase separately")
         expect(offer).toContain('href="/refunds#shekels"')
         expect(offer).toContain('href="/privacy#shekels"')

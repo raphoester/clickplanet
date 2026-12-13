@@ -24,6 +24,8 @@ Each live feed is one Connect server-streaming RPC, `ListenForEvents`, on the sa
   quizzes' read a token when the client sends one and open without one: a signed-in stream attends as its account, a
   guest's as its address. Progression's, missions', flag missions' and the antibot's refuse a stream with no account
   (`Unauthenticated`), since all they say is the caller's own. The player stream (the roster) reads none.
+- **A planet event that moves tiles also sends them as tile updates** when old pages must draw them: a transfer
+  does, before its own `tiles_transferred` ([Tile locks](tile-locks.md)).
 - **The planet stream hears the mines and the traps laid of the caller's flag alone**, read as it opens and moved by a
   pledge ([The mine](charges.md#mine)).
 

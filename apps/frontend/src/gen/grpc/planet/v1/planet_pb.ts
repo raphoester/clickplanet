@@ -1029,6 +1029,37 @@ export class BanRefusal extends Message<BanRefusal> {
 }
 
 /**
+ * @generated from message planet.v1.LockedRefusal
+ */
+export class LockedRefusal extends Message<LockedRefusal> {
+  constructor(data?: PartialMessage<LockedRefusal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.LockedRefusal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LockedRefusal {
+    return new LockedRefusal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LockedRefusal {
+    return new LockedRefusal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LockedRefusal {
+    return new LockedRefusal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LockedRefusal | PlainMessage<LockedRefusal> | undefined, b: LockedRefusal | PlainMessage<LockedRefusal> | undefined): boolean {
+    return proto3.util.equals(LockedRefusal, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.GetBudgetRequest
  */
 export class GetBudgetRequest extends Message<GetBudgetRequest> {
@@ -1939,6 +1970,24 @@ export class PlanetEvent extends Message<PlanetEvent> {
      */
     value: AllegianceChanged;
     case: "allegianceChanged";
+  } | {
+    /**
+     * @generated from field: planet.v1.TilesLocked tiles_locked = 25;
+     */
+    value: TilesLocked;
+    case: "tilesLocked";
+  } | {
+    /**
+     * @generated from field: planet.v1.TilesUnlocked tiles_unlocked = 26;
+     */
+    value: TilesUnlocked;
+    case: "tilesUnlocked";
+  } | {
+    /**
+     * @generated from field: planet.v1.TilesTransferred tiles_transferred = 27;
+     */
+    value: TilesTransferred;
+    case: "tilesTransferred";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<PlanetEvent>) {
@@ -1969,6 +2018,9 @@ export class PlanetEvent extends Message<PlanetEvent> {
     { no: 22, name: "move_offer_changed", kind: "message", T: MoveOfferChanged, oneof: "event" },
     { no: 23, name: "arena_finished", kind: "message", T: ArenaFinished, oneof: "event" },
     { no: 24, name: "allegiance_changed", kind: "message", T: AllegianceChanged, oneof: "event" },
+    { no: 25, name: "tiles_locked", kind: "message", T: TilesLocked, oneof: "event" },
+    { no: 26, name: "tiles_unlocked", kind: "message", T: TilesUnlocked, oneof: "event" },
+    { no: 27, name: "tiles_transferred", kind: "message", T: TilesTransferred, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlanetEvent {
@@ -1985,6 +2037,153 @@ export class PlanetEvent extends Message<PlanetEvent> {
 
   static equals(a: PlanetEvent | PlainMessage<PlanetEvent> | undefined, b: PlanetEvent | PlainMessage<PlanetEvent> | undefined): boolean {
     return proto3.util.equals(PlanetEvent, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.TilesLocked
+ */
+export class TilesLocked extends Message<TilesLocked> {
+  /**
+   * @generated from field: string lock_id = 1;
+   */
+  lockId = "";
+
+  /**
+   * @generated from field: repeated uint32 tile_ids = 2;
+   */
+  tileIds: number[] = [];
+
+  /**
+   * @generated from field: planet.v1.MapVersion version = 3;
+   */
+  version?: MapVersion;
+
+  constructor(data?: PartialMessage<TilesLocked>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.TilesLocked";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lock_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 3, name: "version", kind: "message", T: MapVersion },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TilesLocked {
+    return new TilesLocked().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TilesLocked {
+    return new TilesLocked().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TilesLocked {
+    return new TilesLocked().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TilesLocked | PlainMessage<TilesLocked> | undefined, b: TilesLocked | PlainMessage<TilesLocked> | undefined): boolean {
+    return proto3.util.equals(TilesLocked, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.TilesUnlocked
+ */
+export class TilesUnlocked extends Message<TilesUnlocked> {
+  /**
+   * @generated from field: string lock_id = 1;
+   */
+  lockId = "";
+
+  /**
+   * @generated from field: repeated uint32 tile_ids = 2;
+   */
+  tileIds: number[] = [];
+
+  /**
+   * @generated from field: planet.v1.MapVersion version = 3;
+   */
+  version?: MapVersion;
+
+  constructor(data?: PartialMessage<TilesUnlocked>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.TilesUnlocked";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lock_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 3, name: "version", kind: "message", T: MapVersion },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TilesUnlocked {
+    return new TilesUnlocked().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TilesUnlocked {
+    return new TilesUnlocked().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TilesUnlocked {
+    return new TilesUnlocked().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TilesUnlocked | PlainMessage<TilesUnlocked> | undefined, b: TilesUnlocked | PlainMessage<TilesUnlocked> | undefined): boolean {
+    return proto3.util.equals(TilesUnlocked, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.TilesTransferred
+ */
+export class TilesTransferred extends Message<TilesTransferred> {
+  /**
+   * @generated from field: string transfer_id = 1;
+   */
+  transferId = "";
+
+  /**
+   * @generated from field: repeated uint32 freed_tile_ids = 2;
+   */
+  freedTileIds: number[] = [];
+
+  /**
+   * @generated from field: planet.v1.MapVersion version = 3;
+   */
+  version?: MapVersion;
+
+  constructor(data?: PartialMessage<TilesTransferred>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.TilesTransferred";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "transfer_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "freed_tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 3, name: "version", kind: "message", T: MapVersion },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TilesTransferred {
+    return new TilesTransferred().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TilesTransferred {
+    return new TilesTransferred().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TilesTransferred {
+    return new TilesTransferred().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TilesTransferred | PlainMessage<TilesTransferred> | undefined, b: TilesTransferred | PlainMessage<TilesTransferred> | undefined): boolean {
+    return proto3.util.equals(TilesTransferred, a, b);
   }
 }
 
@@ -2793,6 +2992,86 @@ export class ChargeGained extends Message<ChargeGained> {
 
   static equals(a: ChargeGained | PlainMessage<ChargeGained> | undefined, b: ChargeGained | PlainMessage<ChargeGained> | undefined): boolean {
     return proto3.util.equals(ChargeGained, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetHeldTilesRequest
+ */
+export class GetHeldTilesRequest extends Message<GetHeldTilesRequest> {
+  /**
+   * @generated from field: uint32 near_tile_id = 1;
+   */
+  nearTileId = 0;
+
+  constructor(data?: PartialMessage<GetHeldTilesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetHeldTilesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "near_tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetHeldTilesRequest {
+    return new GetHeldTilesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetHeldTilesRequest {
+    return new GetHeldTilesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetHeldTilesRequest {
+    return new GetHeldTilesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetHeldTilesRequest | PlainMessage<GetHeldTilesRequest> | undefined, b: GetHeldTilesRequest | PlainMessage<GetHeldTilesRequest> | undefined): boolean {
+    return proto3.util.equals(GetHeldTilesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetHeldTilesResponse
+ */
+export class GetHeldTilesResponse extends Message<GetHeldTilesResponse> {
+  /**
+   * @generated from field: string board = 1;
+   */
+  board = "";
+
+  /**
+   * @generated from field: repeated uint32 tile_ids = 2;
+   */
+  tileIds: number[] = [];
+
+  constructor(data?: PartialMessage<GetHeldTilesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetHeldTilesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetHeldTilesResponse {
+    return new GetHeldTilesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetHeldTilesResponse {
+    return new GetHeldTilesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetHeldTilesResponse {
+    return new GetHeldTilesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetHeldTilesResponse | PlainMessage<GetHeldTilesResponse> | undefined, b: GetHeldTilesResponse | PlainMessage<GetHeldTilesResponse> | undefined): boolean {
+    return proto3.util.equals(GetHeldTilesResponse, a, b);
   }
 }
 

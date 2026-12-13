@@ -34,3 +34,17 @@ func TestAnyOtherErrorIsNoRefusal(t *testing.T) {
 	_, ok := planetrefusal.Refusal(clicks.ErrThrottled)
 	assert.False(t, ok)
 }
+
+func TestALockedTileIsAFailedPreconditionThatSaysSo(t *testing.T) {
+	refused, ok := planetrefusal.Locked(fmt.Errorf("tile 7: %w", clicks.ErrLocked))
+	require.True(t, ok)
+
+	assert.Equal(t, connect.CodeFailedPrecondition, refused.Code())
+	require.Len(t, refused.Details(), 1)
+	detail, err := refused.Details()[0].Value()
+	require.NoError(t, err)
+	_, isLocked := detail.(*planetv1.LockedRefusal)
+	assert.True(t, isLocked)
+	_, ok = planetrefusal.Locked(clicks.ErrThrottled)
+	assert.False(t, ok)
+}

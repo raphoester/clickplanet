@@ -10,6 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_charge_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_held_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_holdings_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_landmass_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_loss_recap_handler"
@@ -59,6 +60,7 @@ type ClickService struct {
 	get_allegiance_handler.GetAllegianceHandler
 	pledge_allegiance_handler.PledgeAllegianceHandler
 	keep_tiles_handler.KeepTilesHandler
+	get_held_tiles_handler.GetHeldTilesHandler
 }
 
 var _ planetv1connect.ClickServiceHandler = ClickService{}

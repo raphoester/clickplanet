@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CallRallyRequest, CallRallyResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetAllegianceRequest, GetAllegianceResponse, GetBudgetRequest, GetBudgetResponse, GetChargeRulesRequest, GetChargeRulesResponse, GetChargesRequest, GetChargesResponse, GetFortressesRequest, GetFortressesResponse, GetHoldingsRequest, GetHoldingsResponse, GetLandmassRequest, GetLandmassResponse, GetLossRecapRequest, GetLossRecapResponse, GetMapRequest, GetMapResponse, GetMinesRequest, GetMinesResponse, GetProvinceRequest, GetProvinceResponse, GetRalliesRequest, GetRalliesResponse, GetRecentMapHistoryRequest, GetRecentMapHistoryResponse, GetTileHolderRequest, GetTileHolderResponse, GetTrapsRequest, GetTrapsResponse, KeepTilesRequest, KeepTilesResponse, LayMineRequest, LayMineResponse, LayTrapRequest, LayTrapResponse, ListenForEventsRequest, MapDensityRequest, MapDensityResponse, PlaceShieldRequest, PlaceShieldResponse, PlanetEvent, PledgeAllegianceRequest, PledgeAllegianceResponse, UseRefillRequest, UseRefillResponse, UseVirusRequest, UseVirusResponse } from "./planet_pb.js";
+import { CallRallyRequest, CallRallyResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetAllegianceRequest, GetAllegianceResponse, GetBudgetRequest, GetBudgetResponse, GetChargeRulesRequest, GetChargeRulesResponse, GetChargesRequest, GetChargesResponse, GetFortressesRequest, GetFortressesResponse, GetHeldTilesRequest, GetHeldTilesResponse, GetHoldingsRequest, GetHoldingsResponse, GetLandmassRequest, GetLandmassResponse, GetLossRecapRequest, GetLossRecapResponse, GetMapRequest, GetMapResponse, GetMinesRequest, GetMinesResponse, GetProvinceRequest, GetProvinceResponse, GetRalliesRequest, GetRalliesResponse, GetRecentMapHistoryRequest, GetRecentMapHistoryResponse, GetTileHolderRequest, GetTileHolderResponse, GetTrapsRequest, GetTrapsResponse, KeepTilesRequest, KeepTilesResponse, LayMineRequest, LayMineResponse, LayTrapRequest, LayTrapResponse, ListenForEventsRequest, MapDensityRequest, MapDensityResponse, PlaceShieldRequest, PlaceShieldResponse, PlanetEvent, PledgeAllegianceRequest, PledgeAllegianceResponse, UseRefillRequest, UseRefillResponse, UseVirusRequest, UseVirusResponse } from "./planet_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -300,6 +300,16 @@ export const ClickService = {
       I: KeepTilesRequest,
       O: KeepTilesResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc planet.v1.ClickService.GetHeldTiles
+     */
+    getHeldTiles: {
+      name: "GetHeldTiles",
+      I: GetHeldTilesRequest,
+      O: GetHeldTilesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;

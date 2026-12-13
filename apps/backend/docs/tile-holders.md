@@ -11,6 +11,8 @@ payloads: thousands of index probes, or a scan of the whole ledger, for one card
 - **A [seasonal move](move-offer.md) preserves the holder and shields** while changing the flag.
 - **The following writes clear the holder**: a bomb's clear, `Restore` (a revert), and a take with no account in its context.
   `GetTileHolder` has the same rule: an operator's write keeps no take.
+- **A [transfer](tile-locks.md) sets it**: each tile it gives is held by the receiver it goes to. A revert of that
+  receiver clears the holder, like any `Restore`.
 - **A switch of the world's board carries it**: each new tile is held by the account that held its parent, so the
   holder card names the same players on the new board.
 - **A deleted account is forgotten** (`player.v1.PlayerForgotten`): after the ledger's rows are blanked, its tiles keep

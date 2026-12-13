@@ -1,7 +1,8 @@
 # The shop
 
 The game offers flag time through either the wallet or direct checkout. The backend sets the mode and the
-[shop rules](../../backend/docs/shop.md). Card details are entered on the hosted payment page.
+[shop rules](../../backend/docs/shop.md). The hosted payment page shows the payment methods available
+for this buyer and currency. The game never asks a player to choose a payment provider.
 
 ## Flag time with Shekels
 

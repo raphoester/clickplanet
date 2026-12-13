@@ -99,6 +99,9 @@ const (
 	ClickServicePledgeAllegianceProcedure = "/planet.v1.ClickService/PledgeAllegiance"
 	// ClickServiceKeepTilesProcedure is the fully-qualified name of the ClickService's KeepTiles RPC.
 	ClickServiceKeepTilesProcedure = "/planet.v1.ClickService/KeepTiles"
+	// ClickServiceGetHeldTilesProcedure is the fully-qualified name of the ClickService's GetHeldTiles
+	// RPC.
+	ClickServiceGetHeldTilesProcedure = "/planet.v1.ClickService/GetHeldTiles"
 )
 
 // ClickServiceClient is a client for the planet.v1.ClickService service.
@@ -152,6 +155,7 @@ type ClickServiceClient interface {
 	PledgeAllegiance(context.Context, *connect.Request[v1.PledgeAllegianceRequest]) (*connect.Response[v1.PledgeAllegianceResponse], error)
 	// Dismisses an acquisition prompt without changing the map, the move allowance or allegiance.
 	KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error)
+	GetHeldTiles(context.Context, *connect.Request[v1.GetHeldTilesRequest]) (*connect.Response[v1.GetHeldTilesResponse], error)
 }
 
 // NewClickServiceClient constructs a client for the planet.v1.ClickService service. By default, it
@@ -336,6 +340,13 @@ func NewClickServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(clickServiceMethods.ByName("KeepTiles")),
 			connect.WithClientOptions(opts...),
 		),
+		getHeldTiles: connect.NewClient[v1.GetHeldTilesRequest, v1.GetHeldTilesResponse](
+			httpClient,
+			baseURL+ClickServiceGetHeldTilesProcedure,
+			connect.WithSchema(clickServiceMethods.ByName("GetHeldTiles")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -368,6 +379,7 @@ type clickServiceClient struct {
 	getAllegiance       *connect.Client[v1.GetAllegianceRequest, v1.GetAllegianceResponse]
 	pledgeAllegiance    *connect.Client[v1.PledgeAllegianceRequest, v1.PledgeAllegianceResponse]
 	keepTiles           *connect.Client[v1.KeepTilesRequest, v1.KeepTilesResponse]
+	getHeldTiles        *connect.Client[v1.GetHeldTilesRequest, v1.GetHeldTilesResponse]
 }
 
 // Click calls planet.v1.ClickService.Click.
@@ -505,6 +517,11 @@ func (c *clickServiceClient) KeepTiles(ctx context.Context, req *connect.Request
 	return c.keepTiles.CallUnary(ctx, req)
 }
 
+// GetHeldTiles calls planet.v1.ClickService.GetHeldTiles.
+func (c *clickServiceClient) GetHeldTiles(ctx context.Context, req *connect.Request[v1.GetHeldTilesRequest]) (*connect.Response[v1.GetHeldTilesResponse], error) {
+	return c.getHeldTiles.CallUnary(ctx, req)
+}
+
 // ClickServiceHandler is an implementation of the planet.v1.ClickService service.
 type ClickServiceHandler interface {
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
@@ -556,6 +573,7 @@ type ClickServiceHandler interface {
 	PledgeAllegiance(context.Context, *connect.Request[v1.PledgeAllegianceRequest]) (*connect.Response[v1.PledgeAllegianceResponse], error)
 	// Dismisses an acquisition prompt without changing the map, the move allowance or allegiance.
 	KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error)
+	GetHeldTiles(context.Context, *connect.Request[v1.GetHeldTilesRequest]) (*connect.Response[v1.GetHeldTilesResponse], error)
 }
 
 // NewClickServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -736,6 +754,13 @@ func NewClickServiceHandler(svc ClickServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(clickServiceMethods.ByName("KeepTiles")),
 		connect.WithHandlerOptions(opts...),
 	)
+	clickServiceGetHeldTilesHandler := connect.NewUnaryHandler(
+		ClickServiceGetHeldTilesProcedure,
+		svc.GetHeldTiles,
+		connect.WithSchema(clickServiceMethods.ByName("GetHeldTiles")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.ClickService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ClickServiceClickProcedure:
@@ -792,6 +817,8 @@ func NewClickServiceHandler(svc ClickServiceHandler, opts ...connect.HandlerOpti
 			clickServicePledgeAllegianceHandler.ServeHTTP(w, r)
 		case ClickServiceKeepTilesProcedure:
 			clickServiceKeepTilesHandler.ServeHTTP(w, r)
+		case ClickServiceGetHeldTilesProcedure:
+			clickServiceGetHeldTilesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -907,4 +934,8 @@ func (UnimplementedClickServiceHandler) PledgeAllegiance(context.Context, *conne
 
 func (UnimplementedClickServiceHandler) KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.KeepTiles is not implemented"))
+}
+
+func (UnimplementedClickServiceHandler) GetHeldTiles(context.Context, *connect.Request[v1.GetHeldTilesRequest]) (*connect.Response[v1.GetHeldTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.GetHeldTiles is not implemented"))
 }

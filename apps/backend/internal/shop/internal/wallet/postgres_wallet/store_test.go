@@ -30,14 +30,14 @@ var errLost = errors.New("connection lost")
 
 type gateway struct {
 	openErr error
-	onOpen  func()
+	onOpen  func(wallet.TopUp)
 	result  wallet.Result
 	refund  func(string, payments.IntentID) ([]wallet.Refund, error)
 }
 
 func (g *gateway) OpenTopUp(_ context.Context, o wallet.TopUp) (checkouts.Page, error) {
 	if g.onOpen != nil {
-		g.onOpen()
+		g.onOpen(o)
 	}
 	return checkouts.Page{Session: checkouts.SessionID("cs_" + strings.ReplaceAll(string(o.ID), "-", "")), URL: "https://checkout.invalid/page"}, g.openErr
 }

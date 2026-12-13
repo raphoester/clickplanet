@@ -96,9 +96,11 @@ ban people.
 - **The jury is guilty on one `certain`, or on `jury.minSuspects` watchdogs at `suspect` inside
   `jury.suspicionWindow`.** The signals are only half independent: a machine sweep is regular *and* sequential *and*
   never rests, and so is the most obsessed player. So `minSuspects` 2 is the loosest it should be.
-- **Two readings of zeal are one suspect.** `stamina` (hours at pace) and `defence` (most takes win back the flag's
-  tiles) both measure how hard a person plays. Together they banned people, one of them on their first day. Zeal
-  beside any other watchdog still bans. The cost: a loop that reads only those two is free.
+- **Defence and pace count as one suspect.** A player taking back lost tiles by hand can tap steadily in bursts
+  or play for hours. The jury groups `defence` with either `cadence` or `stamina` as zeal, whichever rises first.
+  Both readings stay visible. At `minSuspects` 2, a loop showing only that pair escapes a ban. An independent
+  suspect such as `stride` still supplies the second vote. `shape` and `clock` remain independent of defence,
+  and a `certain` reading of cadence or defence still bans alone.
 - **A `suspect` reading of the rotator counts for nothing**, but on a ring warned before. The bans it made beside
   another watchdog were children switching browsers in a tile war. Rotation beats the rate limit; it is not a bot
   signal.

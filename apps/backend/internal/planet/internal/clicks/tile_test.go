@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
@@ -22,4 +23,33 @@ func TestAClaimForTheFlagTheTileWearsChangesNothing(t *testing.T) {
 
 	assert.Equal(t, tile, claimed)
 	assert.Equal(t, clicks.Impact{Tile: 7, Owner: "fr", Outcome: clicks.Unchanged, Shields: 3}, impact)
+}
+
+var locked = clicks.LockID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e01"))
+
+func TestAClickOnALockedTileIsRefused(t *testing.T) {
+	tile := clicks.TileSnapshot{ID: 7, Owner: "fr", Holder: ana, Lock: locked}.Restore()
+
+	_, _, err := tile.Clicked("de", bob)
+
+	require.ErrorIs(t, err, clicks.ErrLocked)
+}
+
+func TestAClaimOfALockedTileChangesNothing(t *testing.T) {
+	tile := clicks.TileSnapshot{ID: 7, Owner: "fr", Shields: 2, Holder: ana, Lock: locked}.Restore()
+
+	claimed, impact := tile.Claimed("de", bob)
+
+	assert.Equal(t, tile, claimed)
+	assert.Equal(t, clicks.Impact{Tile: 7, Owner: "fr", Outcome: clicks.Unchanged, Shields: 2}, impact)
+}
+
+func TestAClickOnAFreeTileClaimsIt(t *testing.T) {
+	tile := clicks.TileSnapshot{ID: 7, Owner: "fr", Holder: ana}.Restore()
+
+	claimed, impact, err := tile.Clicked("de", bob)
+
+	require.NoError(t, err)
+	assert.Equal(t, clicks.TileSnapshot{ID: 7, Owner: "de", Holder: bob}, claimed.TakeSnapshot())
+	assert.Equal(t, clicks.Taken, impact.Outcome)
 }

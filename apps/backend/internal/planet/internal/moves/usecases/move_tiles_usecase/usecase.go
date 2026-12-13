@@ -18,7 +18,7 @@ type Mover interface {
 }
 
 type Events interface {
-	AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) (ledger.Event, error)) error
+	AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) ([]ledger.Event, error)) error
 }
 
 type Allegiances interface {
@@ -72,7 +72,7 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	account := allegiances.Account(in.Account.String())
 	var previous string
 	commit := func(ctx context.Context, on clicks.Stage, tiles []clicks.Recolored, save func(context.Context) error) error {
-		return u.Events.AppendWith(ctx, on, u.Tx, func(ctx context.Context) (ledger.Event, error) {
+		return u.Events.AppendWith(ctx, on, u.Tx, func(ctx context.Context) ([]ledger.Event, error) {
 			if err := save(ctx); err != nil {
 				return nil, err
 			}
@@ -81,7 +81,7 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 				return nil, err
 			}
 			previous = from
-			return ledger.Moving{Scope: in.Scope, Account: in.Account.String(), Country: in.Flag, At: at, Moved: tiles}, nil
+			return []ledger.Event{ledger.Moving{Scope: in.Scope, Account: in.Account.String(), Country: in.Flag, At: at, Moved: tiles}}, nil
 		})
 	}
 	moved, err := u.Tiles.Recolor(ctx, in.Account, in.Flag, until, commit)

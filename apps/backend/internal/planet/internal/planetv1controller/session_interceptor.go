@@ -68,5 +68,6 @@ func NewSessionReaderInterceptor(verifier ClickSessionVerifier, clock cptime.Clo
 		cpconnect.Identified(planetv1connect.ClickServiceGetLossRecapProcedure),
 		cpconnect.Identified(planetv1connect.ClickServicePledgeAllegianceProcedure),
 		cpconnect.Identified(planetv1connect.ClickServiceKeepTilesProcedure),
+		cpconnect.Identified(planetv1connect.ClickServiceGetHeldTilesProcedure),
 	)
 }
