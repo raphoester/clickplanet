@@ -501,6 +501,8 @@ shop:
     taxCode: ""
     # Pause new funding while retaining the catalog, spending, delivery and reversals.
     pauseTopUps: false
+    # Enable eligible local payment methods on newly reserved Stripe Checkout orders.
+    localPayments: false
 
 support:
   database:

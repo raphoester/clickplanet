@@ -484,6 +484,7 @@ shop:
   wallet:
     enabled: true
     liveMode: true
+    localPayments: true
     taxCode: txcd_10000000
   cosmetics:
     enabled: true

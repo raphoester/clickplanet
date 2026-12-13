@@ -266,9 +266,11 @@ func TestRefundIdentityConflictsRejectTheEntireBatch(t *testing.T) {
 func TestLegacyCumulativeAmountsRemainAFloorWithoutMatchingRefundIDs(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	o := f.legacyCheckout(t)
+	id := f.legacyCheckout(t)
+	o, err := f.store.Order(ctx, id)
+	require.NoError(t, err)
 	require.NoError(t, f.store.Apply(ctx, o, f.paid()))
-	o, err := f.store.Order(ctx, o.ID)
+	o, err = f.store.Order(ctx, id)
 	require.NoError(t, err)
 	require.NoError(t, f.db.MigrateTo(ctx, migrations.FS, beforeWalletMode))
 	// The old verifier could post without a webhook. The last cent changed
