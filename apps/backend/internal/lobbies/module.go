@@ -16,9 +16,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/cancel_lobby_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/create_lobby_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/get_lobby_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/get_my_lobby_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/get_rules_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/get_rules_handler/rules_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/join_lobby_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/kick_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/leave_lobby_handler"
@@ -28,6 +28,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/lobbies_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/lock_lobby_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/mark_ready_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/rules_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/save_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/set_bet_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobby/inprocess_lobby_feed"
@@ -117,9 +118,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		cpoutbox.NewRelay("lobbies-outbox", db, streams, props.Logger))))
 
 	query := lobbies_query.NewPostgresQuery(db)
+	rulesQuery := rules_query.NewPostgresQuery(db)
 	service := lobbiesv1controller.LobbyService{
-		ListLobbiesHandler: list_lobbies_handler.New(query),
-		GetMyLobbyHandler:  get_my_lobby_handler.New(query),
+		GetLobbyRulesHandler: get_lobby_rules_handler.New(rulesQuery),
+		ListLobbiesHandler:   list_lobbies_handler.New(query),
+		GetMyLobbyHandler:    get_my_lobby_handler.New(query),
 		CreateLobbyHandler: create_lobby_handler.New(create_lobby_usecase.New(lobbies,
 			create_lobby_usecase.Stores{Rules: rulesStore, Allowances: store, Outbox: outbox},
 			create_lobby_usecase.Ports{
@@ -141,7 +144,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	adminService := lobbiesv1controller.AdminService{
-		GetRulesHandler:    get_rules_handler.New(rules_query.NewPostgresQuery(db)),
+		GetRulesHandler:    get_rules_handler.New(rulesQuery),
 		SaveRulesHandler:   save_rules_handler.New(audit_save_rules.New(save_rules_usecase.New(rulesStore), props.Logger)),
 		ListBattlesHandler: list_battles_handler.New(query, clock),
 		CancelLobbyHandler: cancel_lobby_handler.New(cancel_lobby_usecase.New(lobbies, clock)),

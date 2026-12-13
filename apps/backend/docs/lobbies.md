@@ -3,7 +3,7 @@
 **A lobby is a battle players organise over a region, each betting its own tiles; a [minigame](minigames.md) plays it
 and the first country takes every bet.** The lobbies module holds the whole feature: who may organise, the seats, the
 bets, the locks, the split and the switch. Planet only freezes and moves tiles ([Tile locks](tile-locks.md)); the
-minigame only plays a match. The page's side comes with the next PR.
+minigame only plays a match. The page's side: the frontend's [Lobbies](../../frontend/docs/lobbies.md).
 
 ## The owner's rules
 
@@ -67,6 +67,8 @@ the lobby again.
 - **One stream (`ListenForEvents`) of the lobbies' facts**, each with the lobby's version, plus heartbeats. It is
   told after the commit, from the process's own feed (a copy of the minigames' live hub), so a fact never precedes its
   row.
+- **`GetLobbyRules` is public**, as the list and the stream are: the page reads who may organise and the most bet
+  before it shows a door, and a refusal (the switch off) shows none.
 - **Every change needs a signed-in player** and passes a rate limit per account and per address (copied from the
   flags' upload limit; `lobbies.calls`, cpratelimit's defaults when empty).
 - **Admin**: `ListBattles` (by ended time, a window of 7 days at most), `CancelLobby`, `GetRules`, `SaveRules`.

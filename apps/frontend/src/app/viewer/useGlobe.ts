@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {createGlobe, FlagShot, Globe} from './globe.ts';
+import {BoardGround, createGlobe, FlagShot, Globe} from './globe.ts';
 import type {Pin} from '../../domain/flags.ts';
 import type {FlagPicture} from '@clickplanet/globe/domain/flagPicture.ts';
 import {Halo} from '@clickplanet/globe/atmosphere.ts';
@@ -303,6 +303,7 @@ export function useGlobe(options: UseGlobeOptions) {
     const flyToTile = useCallback((tile: number) => globeRef.current?.flyToTile(tile), [])
     const flyToPoint = useCallback((direction: GlobePoint) => globeRef.current?.flyToPoint(direction) ?? 0, [])
     const sleep = useCallback((asleep: boolean) => globeRef.current?.sleep(asleep), [])
+    const ground = useCallback((): BoardGround | undefined => globeRef.current?.ground(), [])
 
     const toggleBomb = useCallback(() => globeRef.current?.setArmed(!useBonus.getState().bombArmed), [])
     const toggleVirus = useCallback(() => globeRef.current?.setVirusAimed(!useBonus.getState().virusAimed), [])
@@ -335,5 +336,6 @@ export function useGlobe(options: UseGlobeOptions) {
         flyToTile,
         flyToPoint,
         sleep,
+        ground,
     }
 }

@@ -1,7 +1,7 @@
 import {ReactNode, useEffect} from "react";
 import {BombAnnouncement, ChampionAnnouncement, ChatAnnouncement, ChatMessage, FlagMissionAnnouncement,
     FortifyAnnouncement, KnockOutAnnouncement, RallyAnnouncement, MuteAnnouncement, MuteKind, Reaction, RoundAnnouncement,
-    TsunamiAnnouncement, WorldGrewAnnouncement, MoveAnnouncement} from "../../backends/chat.ts";
+    TsunamiAnnouncement, WorldGrewAnnouncement, MoveAnnouncement, LobbyAnnouncement, LobbyBattleAnnouncement} from "../../backends/chat.ts";
 import SharedChatLog, {ChatLogWords} from "@clickplanet/ui/chat/ChatLog.tsx";
 import AdminCrown from "../components/AdminCrown.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
@@ -24,6 +24,7 @@ import {Key} from "../../i18n/translator.ts";
 import {groundsNamed} from "../news/groundsNamed.ts";
 import {emoteOf} from "./emotes.ts";
 import {ChatEmote} from "./Emotes.tsx";
+import {regionName, useLobbyDoor} from "../lobbies/lobbyDoor.ts";
 
 export type ChatLogProps = {
     messages: ChatMessage[]
@@ -156,7 +157,49 @@ function AnnouncementLine({announcement}: {announcement: ChatAnnouncement}) {
             return <TsunamiLine announcement={announcement}/>
         case "move":
             return <MoveLine announcement={announcement}/>
+        case "lobby":
+            return <LobbyLine announcement={announcement}/>
+        case "lobby_battle":
+            return <LobbyBattleLine announcement={announcement}/>
     }
+}
+
+// Where the lobbies play, a tap on the line opens its lobby.
+function LobbyLine({announcement}: {announcement: LobbyAnnouncement}) {
+    const on = useLobbyDoor((door) => door.on)
+    const ground = useLobbyDoor((door) => door.ground)
+    const region = regionName(ground(), announcement.board, announcement.province)
+    const player = <strong>{announcement.name}</strong>
+    const text = region === undefined
+        ? rich("announcement.lobbyOpenedSomewhere", {player, count: announcement.count})
+        : rich("announcement.lobbyOpened", {player, region: <strong>{region}</strong>, count: announcement.count})
+
+    return <li className="chat-announcement" data-at={announcement.announcedAt}>
+        <span className="chat-announcement-icon" aria-hidden="true">⚔️</span>
+        <CountryFlag code={announcement.country}/>
+        {on
+            ? <button type="button" className="chat-announcement-text chat-announcement-door"
+                      onClick={() => useLobbyDoor.getState().show(announcement.lobbyId)}>{text}</button>
+            : <span className="chat-announcement-text">{text}</span>}
+        <AnnouncedAt at={announcement.announcedAt}/>
+    </li>
+}
+
+function LobbyBattleLine({announcement}: {announcement: LobbyBattleAnnouncement}) {
+    const ground = useLobbyDoor((door) => door.ground)
+    const region = regionName(ground(), announcement.board, announcement.province)
+    const country = <strong>{countryName(announcement.winner)}</strong>
+
+    return <li className="chat-announcement" data-at={announcement.announcedAt}>
+        <span className="chat-announcement-icon" aria-hidden="true">⚔️</span>
+        <CountryFlag code={announcement.winner}/>
+        <span className="chat-announcement-text">
+            {region === undefined
+                ? rich("announcement.lobbyBattleEndedSomewhere", {country, count: announcement.tiles})
+                : rich("announcement.lobbyBattleEnded", {country, region: <strong>{region}</strong>, count: announcement.tiles})}
+        </span>
+        <AnnouncedAt at={announcement.announcedAt}/>
+    </li>
 }
 
 function MoveLine({announcement}: {announcement: MoveAnnouncement}) {

@@ -2,11 +2,19 @@ syntax = "proto3";
 
 package lobbies.v1;
 
+import "lobbies/v1/rules.proto";
+
 // Lobbies where players bet their own tiles on a minigame: the winning country takes every bet. Every call but the
-// list and the stream needs a signed-in player.
+// rules, the list and the stream needs a signed-in player.
 service LobbyService {
   // Every lobby not over, the newest first.
   rpc ListLobbies(ListLobbiesRequest) returns (ListLobbiesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The numbers the lobbies play by now: who may organise, the bets, the teams, the free battles a day and the start
+  // delay.
+  rpc GetLobbyRules(GetLobbyRulesRequest) returns (GetLobbyRulesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
@@ -89,6 +97,12 @@ message Bet {
   // 0 for none: a bet of 0 needs none.
   uint32 epicentre_tile_id = 1;
   uint32 count = 2;
+}
+
+message GetLobbyRulesRequest {}
+
+message GetLobbyRulesResponse {
+  Rules rules = 1;
 }
 
 message ListLobbiesRequest {}

@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Rules } from "./rules_pb.js";
 
 /**
  * @generated from enum lobbies.v1.Phase
@@ -330,6 +331,74 @@ export class Bet extends Message<Bet> {
 
   static equals(a: Bet | PlainMessage<Bet> | undefined, b: Bet | PlainMessage<Bet> | undefined): boolean {
     return proto3.util.equals(Bet, a, b);
+  }
+}
+
+/**
+ * @generated from message lobbies.v1.GetLobbyRulesRequest
+ */
+export class GetLobbyRulesRequest extends Message<GetLobbyRulesRequest> {
+  constructor(data?: PartialMessage<GetLobbyRulesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "lobbies.v1.GetLobbyRulesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLobbyRulesRequest {
+    return new GetLobbyRulesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLobbyRulesRequest {
+    return new GetLobbyRulesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLobbyRulesRequest {
+    return new GetLobbyRulesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLobbyRulesRequest | PlainMessage<GetLobbyRulesRequest> | undefined, b: GetLobbyRulesRequest | PlainMessage<GetLobbyRulesRequest> | undefined): boolean {
+    return proto3.util.equals(GetLobbyRulesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message lobbies.v1.GetLobbyRulesResponse
+ */
+export class GetLobbyRulesResponse extends Message<GetLobbyRulesResponse> {
+  /**
+   * @generated from field: lobbies.v1.Rules rules = 1;
+   */
+  rules?: Rules;
+
+  constructor(data?: PartialMessage<GetLobbyRulesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "lobbies.v1.GetLobbyRulesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "rules", kind: "message", T: Rules },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLobbyRulesResponse {
+    return new GetLobbyRulesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLobbyRulesResponse {
+    return new GetLobbyRulesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLobbyRulesResponse {
+    return new GetLobbyRulesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLobbyRulesResponse | PlainMessage<GetLobbyRulesResponse> | undefined, b: GetLobbyRulesResponse | PlainMessage<GetLobbyRulesResponse> | undefined): boolean {
+    return proto3.util.equals(GetLobbyRulesResponse, a, b);
   }
 }
 

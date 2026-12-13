@@ -14,7 +14,7 @@ import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
-import {HideIcon, LockIcon, SettingsIcon, ShareIcon, ShopIcon, SwapIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx";
+import {HideIcon, LockIcon, SettingsIcon, ShareIcon, ShopIcon, SwapIcon, SwordsIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx";
 import SettingsPlace, {SettingsPlaceProps} from "./settings/SettingsPlace.tsx";
 import {AccountStore} from "./account/accountStore.ts";
 import {useAccount} from "./account/useAccount.ts";
@@ -70,6 +70,8 @@ export type YouPlaceProps = {
 export type MenuProps = BoardPlaceProps & YouPlaceProps & SettingsPlaceProps & Omit<SharePlaceProps, "stats"> & {
     missions?: MissionsPlaceProps,
     missionsNews?: number,
+    // The organised battles' place, where they play.
+    lobbies?: ReactNode,
 }
 
 // Where the menu ends: what is centred at the top centres in the room right of it.
@@ -106,6 +108,7 @@ export default function Menu(props: MenuProps) {
             news: props.missionsNews,
             newsName: props.missionsNews ? t("menu.missionsNews", {count: props.missionsNews}) : undefined,
         }] : [],
+        ...props.lobbies ? [{id: "lobbies" as const, label: t("lobbies.name"), title: t("lobbies.name"), icon: <SwordsIcon size={22}/>}] : [],
         {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <ShareIcon size={22}/>, dot: props.video?.dot},
         {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <SettingsIcon/>},
     ]
@@ -206,6 +209,7 @@ export default function Menu(props: MenuProps) {
                              aria-labelledby={`${tabsId}-${shown.id}`}>
                             {shown.id === "board" && <BoardPlace {...props} hallOfFame={undefined} headless={props.standings !== undefined}/>}
                             {shown.id === "missions" && props.missions && <MissionsPlace {...props.missions}/>}
+                            {shown.id === "lobbies" && props.lobbies}
                             {shown.id === "share" && <SharePlace stats={shareStats(linesShown(props, race), props.country)}
                                                                  address={props.address}
                                                                  onTakePicture={props.onTakePicture}

@@ -494,6 +494,35 @@ describe("decodedAnnouncement", () => {
         expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"r-bavaria0001"}`, "move"))).toBeUndefined()
     })
 
+    it("reads an opened lobby: its id, who opened it, the region and the tiles bet", () => {
+        expect(decodedAnnouncement(bomb(`{"lobby":"l-1","name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "lobby"))).toEqual({
+            kind: "lobby",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            lobbyId: "l-1",
+            name: "Raph",
+            country: "fr",
+            board: "earth-2",
+            province: 173,
+            count: 40,
+        })
+        expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "lobby"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"lobby":"l-1","name":"Raph","country":"fr","board":"earth-2","province":0,"count":40}`, "lobby"))).toBeUndefined()
+    })
+
+    it("reads a lobby's battle: the winner, the region and the tiles moved", () => {
+        expect(decodedAnnouncement(bomb(`{"winner":"de","board":"earth-2","province":173,"tiles":0}`, "lobby_battle"))).toEqual({
+            kind: "lobby_battle",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            winner: "de",
+            board: "earth-2",
+            province: 173,
+            tiles: 0,
+        })
+        expect(decodedAnnouncement(bomb(`{"board":"earth-2","province":173,"tiles":3}`, "lobby_battle"))).toBeUndefined()
+    })
+
     it("drops a kind it does not know, and a payload that is not the kind's", () => {
         expect(decodedAnnouncement(bomb(`{"country":"fr"}`, "meteor"))).toBeUndefined()
         expect(decodedAnnouncement(bomb(`not json`))).toBeUndefined()

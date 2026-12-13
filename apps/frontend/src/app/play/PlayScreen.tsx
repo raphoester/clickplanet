@@ -1,6 +1,10 @@
 import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
+import type {LobbiesBackend} from "../../backends/lobbies.ts";
+import type {LobbiesPlaceProps} from "../lobbies/LobbiesPlace.tsx";
+import type {LobbiesRuntimeProps} from "../lobbies/LobbiesRuntime.tsx";
+import {useLobbyDoor} from "../lobbies/lobbyDoor.ts";
 import {
     AllegianceSource,
     MoveOfferSource,
@@ -271,6 +275,8 @@ export type Backends = {
     // Goes to Stripe's page.
     toCheckout: (url: string) => void
     minigames?: Promise<MinigamesBackend>
+    // The organised battles, played over the minigames: their place replaces the testers' practice room.
+    lobbies?: Promise<LobbiesBackend>
 }
 
 export type PlayScreenProps = {
@@ -432,6 +438,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToTile,
         flyToPoint,
         sleep,
+        ground,
     } = useGlobe({
         container,
         board: backends.board,
@@ -604,6 +611,19 @@ export default function PlayScreen(props: PlayScreenProps) {
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
+    const lobbiesOn = useLobbyDoor((door) => door.on)
+    const lobbySeated = useLobbyDoor((door) => door.seated)
+    const level = useLevel((levels) => levels.own?.level)
+    const lobbies = lobbiesOn && backends.lobbies ? <Suspense fallback={null}>
+        <LobbiesPlace backend={backends.lobbies}
+                      accountId={ownAccountId}
+                      country={countryState.code}
+                      level={level}
+                      onRegion={(tile) => {
+                          closeSheet()
+                          flyToTile(tile)
+                      }}/>
+    </Suspense> : undefined
 
     return <>
         <div ref={container} className="viewer-canvas"/>
@@ -613,7 +633,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         {ready && !compact && <Menu {...board} {...you} {...share} {...settings}
                                     missions={missions}
-                                    missionsNews={missionsNews}/>}
+                                    missionsNews={missionsNews}
+                                    lobbies={lobbies}/>}
 
         {ready && !compact && <ScheduleChip compact={false}/>}
 
@@ -670,10 +691,12 @@ export default function PlayScreen(props: PlayScreenProps) {
             {sheet === "season" && <SeasonSheet onClose={closeSheet}/>}
             {sheet === "battle" && <BattleSheet onClose={closeSheet}/>}
             {sheet === "clicks" && <Sheet title={t("clicks.yours")} onClose={closeSheet}>{clicks}</Sheet>}
+            {sheet === "lobbies" && lobbies && <Sheet title={t("lobbies.name")} onClose={closeSheet}>{lobbies}</Sheet>}
 
             <TabBar you={account.kind === 'ready' ? (linked ? "player" : "guest") : undefined}
                     missions={missionsNews}
-                    videoDot={video.dot}/>
+                    videoDot={video.dot}
+                    lobbies={lobbiesOn}/>
         </>}
 
         {shot && <SharePreview shot={shot}
@@ -776,15 +799,30 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <SessionUnavailableModal/>
 
-        {ready && backends.minigames && <Suspense fallback={null}>
+        {ready && backends.lobbies && <Suspense fallback={null}>
+            <LobbiesRuntime backend={backends.lobbies} accountId={ownAccountId} ground={ground}/>
+        </Suspense>}
+
+        {ready && backends.minigames && (!backends.lobbies || lobbySeated) && <Suspense fallback={null}>
             <MinigameLayer backend={backends.minigames}
                            board={backends.board}
                            country={countryState.code}
                            flyToPoint={flyToPoint}
-                           sleep={sleep}/>
+                           sleep={sleep}
+                           practice={!backends.lobbies}/>
         </Suspense>}
     </>
 }
+
+const LobbiesPlace = lazy<ComponentType<LobbiesPlaceProps>>(() => import("../lobbies/LobbiesPlace.tsx").catch((e: unknown) => {
+    console.error("could not load the lobbies", e)
+    return {default: () => null}
+}))
+
+const LobbiesRuntime = lazy<ComponentType<LobbiesRuntimeProps>>(() => import("../lobbies/LobbiesRuntime.tsx").catch((e: unknown) => {
+    console.error("could not load the lobbies", e)
+    return {default: () => null}
+}))
 
 const MinigameLayer = lazy<ComponentType<MinigameLayerProps>>(() => import("../minigames/MinigameLayer.tsx").catch((e: unknown) => {
     console.error("could not load the minigames", e)

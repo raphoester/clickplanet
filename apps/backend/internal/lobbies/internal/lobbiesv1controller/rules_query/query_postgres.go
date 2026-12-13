@@ -19,7 +19,7 @@ type PostgresQuery struct {
 }
 
 // The document as postgres_rules_store keeps it.
-func (q *PostgresQuery) Rules(ctx context.Context) (*lobbiesv1.GetRulesResponse, error) {
+func (q *PostgresQuery) Rules(ctx context.Context) (*lobbiesv1.Rules, error) {
 	var kept []byte
 	if err := q.db.On(ctx).QueryRowContext(ctx, `SELECT rules FROM rules`).Scan(&kept); err != nil {
 		return nil, fmt.Errorf("failed to read the lobbies' rules: %w", err)
@@ -28,5 +28,5 @@ func (q *PostgresQuery) Rules(ctx context.Context) (*lobbiesv1.GetRulesResponse,
 	if err := protojson.Unmarshal(kept, &message); err != nil {
 		return nil, fmt.Errorf("the lobbies' rules kept are no lobbies.v1.Rules: %w", err)
 	}
-	return &lobbiesv1.GetRulesResponse{Rules: &message}, nil
+	return &message, nil
 }

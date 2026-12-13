@@ -1,12 +1,12 @@
 import {ReactNode} from "react"
-import {ChatIcon, SettingsIcon, ShareIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx"
+import {ChatIcon, SettingsIcon, ShareIcon, SwordsIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx"
 import {useScreen} from "./screenStore.ts"
 import {useChat} from "../chat/chatStore.ts"
 import {VideoDot} from "../video/VideoTile.tsx"
 import {t} from "../../i18n/page.ts"
 import "./TabBar.css"
 
-export type Tab = "board" | "missions" | "chat" | "you" | "share" | "settings"
+export type Tab = "board" | "missions" | "lobbies" | "chat" | "you" | "share" | "settings"
 
 const UNREAD_CAP = 99
 const ICON = 26
@@ -16,9 +16,11 @@ export type TabBarProps = {
     missions?: number
     // The video of the flag's day is worth making.
     videoDot?: boolean
+    // The organised battles play.
+    lobbies?: boolean
 }
 
-export default function TabBar({you, missions, videoDot}: TabBarProps) {
+export default function TabBar({you, missions, videoDot, lobbies}: TabBarProps) {
     const unread = useChat((state) => state.unread)
     const open = useScreen((screen) => screen.sheet)
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
@@ -41,6 +43,7 @@ export default function TabBar({you, missions, videoDot}: TabBarProps) {
         {missions !== undefined && tab("missions", t("menu.missions"), <TargetIcon size={ICON}/>,
             missions > 0 && <span className="chip tab-bar-badge" key={missions} aria-hidden="true">{missions}</span>,
             missions === 0 ? undefined : t("menu.missionsNews", {count: missions}))}
+        {lobbies && tab("lobbies", t("lobbies.name"), <SwordsIcon size={ICON}/>)}
         {tab("chat", t("menu.chat"), <ChatIcon size={ICON}/>,
             unread > 0 && <span className="chip tab-bar-badge" key={unread} aria-hidden="true">
                 {unread > UNREAD_CAP ? t("hud.overCap", {count: UNREAD_CAP}) : unread}

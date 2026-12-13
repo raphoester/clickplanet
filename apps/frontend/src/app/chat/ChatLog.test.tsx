@@ -2,7 +2,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
+import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, LobbyAnnouncement, LobbyBattleAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
+import {useLobbyDoor} from "../lobbies/lobbyDoor.ts"
+import {useScreen} from "../hud/screenStore.ts"
 import {addAnnouncements, quoteOf} from "../../domain/chatLog.ts"
 import ChatLog from "./ChatLog.tsx"
 import {QUOTE_MAX_LENGTH} from "@clickplanet/ui/chat/QuoteLine.tsx"
@@ -71,6 +73,44 @@ describe("ChatLog's move line", () => {
 
         const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
         expect(line.textContent).toBe("Raph moved 1,240 tiles to Germany")
+    })
+})
+
+describe("ChatLog's lobby lines", () => {
+    const opened: LobbyAnnouncement = {
+        kind: "lobby", id: "a1", announcedAt: Date.UTC(2026, 11, 13, 12), lobbyId: "l-1", name: "Raph", country: "fr", board: "earth-2",
+        province: 173, count: 40,
+    }
+
+    afterEach(() => {
+        useLobbyDoor.setState(useLobbyDoor.getInitialState(), true)
+        useScreen.setState(useScreen.getInitialState(), true)
+    })
+
+    it("says who opened a battle with how many tiles, as text while the lobbies do not play, with no region before its names are read", () => {
+        render(<ChatLog loading={false} messages={[]} announcements={[opened]}/>)
+
+        const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(line.tagName).toBe("SPAN")
+        expect(line.textContent).toBe("Raph opened a battle with 40 tiles")
+    })
+
+    it("opens the lobby when its line is tapped, where the lobbies play", async () => {
+        useLobbyDoor.getState().serve(true, () => undefined)
+        render(<ChatLog loading={false} messages={[]} announcements={[opened]}/>)
+
+        await userEvent.click(screen.getByRole("button", {name: /Raph opened a battle/}))
+
+        expect(useLobbyDoor.getState().shown).toBe("l-1")
+        expect(useScreen.getState().menuTab).toBe("lobbies")
+    })
+
+    it("says which flag won a battle and the tiles it took", () => {
+        const ended: LobbyBattleAnnouncement = {kind: "lobby_battle", id: "a2", announcedAt: Date.UTC(2026, 11, 13, 12), winner: "de", board: "earth-2", province: 173, tiles: 1}
+        render(<ChatLog loading={false} messages={[]} announcements={[ended]}/>)
+
+        const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(line.textContent).toBe("Germany won a battle and took 1 tile")
     })
 })
 

@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	lobbiesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/lobbies/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/get_rules_handler/rules_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/lobbiesv1controller/rules_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/rules"
 	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies/internal/rules/postgres_rules_store"
@@ -28,5 +28,5 @@ func TestTheRulesAreReadAsTheStoreKeptThem(t *testing.T) {
 	answer, err := rules_query.NewPostgresQuery(db).Rules(t.Context())
 
 	require.NoError(t, err)
-	assert.True(t, proto.Equal(&lobbiesv1.GetRulesResponse{Rules: message}, answer), "%v", answer)
+	assert.True(t, proto.Equal(message, answer), "%v", answer)
 }

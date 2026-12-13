@@ -1,0 +1,463 @@
+.lobbies {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.lobbies-refused {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3) var(--space-2);
+    border-color: var(--loss);
+    font-size: var(--text-s);
+}
+
+.lobbies-refused span {
+    flex: 1;
+}
+
+.lobbies-empty {
+    margin: var(--space-4) 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--text-s);
+}
+
+.lobbies-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lobbies-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+}
+
+.lobbies-row--shown {
+    border-color: var(--war);
+}
+
+.lobbies-row-head,
+.lobbies-row-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.lobbies-region {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--text);
+}
+
+.lobbies-bet {
+    flex-shrink: 0;
+    min-width: min-content;
+}
+
+.lobbies-organiser {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    color: var(--gold);
+    font-size: var(--text-s);
+}
+
+.lobbies-name,
+.lobby-seat-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.lobbies-teams {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lobbies-team-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-s);
+    color: var(--text-soft);
+}
+
+.lobbies-full {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+/* Creating a lobby, and the bet picker. */
+
+.lobby-create {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.lobby-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.lobby-field-label,
+.lobby-count-label {
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
+.lobby-stepper {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.lobby-stepper-value {
+    min-width: 2ch;
+    text-align: center;
+    font-size: var(--display-m);
+}
+
+.lobby-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.lobby-planet {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.lobby-hint {
+    margin: 0;
+    text-align: center;
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
+.lobby-count {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+}
+
+.lobby-count-value {
+    color: var(--war);
+    font-size: var(--display-m);
+}
+
+.lobby-range {
+    grid-column: 1 / -1;
+    width: 100%;
+    accent-color: var(--war);
+}
+
+.lobby-count-ends {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--text-xs);
+    color: var(--text-faint);
+}
+
+/* The room. */
+
+.lobby-room,
+.lobby-result {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.lobby-room-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.lobby-room-region {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--display-m);
+    color: var(--text);
+}
+
+.lobby-room-phase {
+    margin: 0;
+    color: var(--war);
+    font-size: var(--text-s);
+}
+
+.lobby-room-short {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-color: var(--loss);
+    font-size: var(--text-s);
+}
+
+.lobby-team {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.lobby-team-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--display-s);
+}
+
+.lobby-team-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.lobby-team-seats {
+    font-family: var(--font-text);
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
+.lobby-seats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lobby-seat {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding-block: var(--space-1);
+    padding-inline: var(--space-3) var(--space-2);
+    background: var(--panel-raised);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    font-size: var(--text-s);
+}
+
+.lobby-seat--mine {
+    border-color: var(--action);
+}
+
+.lobby-seat--empty {
+    background: none;
+    border-style: dashed;
+    border-color: var(--text-faint);
+    color: var(--text-faint);
+}
+
+.lobby-seat-name {
+    flex: 1;
+}
+
+.lobby-seat-bet {
+    flex-shrink: 0;
+    color: var(--text-soft);
+}
+
+.lobby-seat-short {
+    flex-shrink: 0;
+    min-width: min-content;
+}
+
+.lobby-seat-ready {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--text-faint);
+    opacity: 0.35;
+}
+
+.lobby-seat-ready--on {
+    color: var(--gain);
+    opacity: 1;
+}
+
+.lobby-kick {
+    width: 32px;
+    height: 32px;
+}
+
+/* A bet that changed: a flash of the battle's color over the seat, once. */
+.lobby-seat--flash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--war) 45%, transparent);
+    pointer-events: none;
+    animation: lobby-flash 1.6s ease-out forwards;
+}
+
+@keyframes lobby-flash {
+    0%, 30% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lobby-seat--flash::after {
+        animation: none;
+        opacity: 0.6;
+    }
+}
+
+.lobby-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.lobby-actions .button {
+    flex: 1 1 auto;
+}
+
+.lobby-actions .lobby-leave {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+}
+
+/* The count, a battle on, an end. */
+
+.lobby-count-card,
+.lobby-note-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-3);
+    text-align: center;
+}
+
+.lobby-note-card p,
+.lobby-count-card p {
+    margin: 0;
+}
+
+.lobby-count-seconds {
+    font-size: var(--display-xxl);
+    color: var(--war);
+    animation: lobby-tick 0.4s ease-out;
+}
+
+@keyframes lobby-tick {
+    from {
+        transform: scale(1.4);
+        opacity: 0.4;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lobby-count-seconds {
+        animation: none;
+    }
+}
+
+.lobby-result-head {
+    margin: 0;
+    font-size: var(--display-l);
+    color: var(--loss);
+    text-align: center;
+}
+
+.lobby-result-head--won {
+    color: var(--gold);
+}
+
+.lobby-result .lobby-room-region {
+    text-align: center;
+    font-family: var(--font-text);
+    font-size: var(--text-m);
+    color: var(--text-soft);
+}
+
+.lobby-result-mine {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.lobby-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lobby-result-team {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+}
+
+.lobby-result-team--mine {
+    border-color: var(--action);
+}
+
+.lobby-result-rank {
+    min-width: 1.5ch;
+    color: var(--gold);
+}
+
+.lobby-result-players {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lobby-result-players li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-s);
+}

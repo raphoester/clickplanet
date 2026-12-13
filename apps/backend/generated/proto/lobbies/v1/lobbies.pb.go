@@ -408,6 +408,86 @@ func (x *Bet) GetCount() uint32 {
 	return 0
 }
 
+type GetLobbyRulesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLobbyRulesRequest) Reset() {
+	*x = GetLobbyRulesRequest{}
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLobbyRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLobbyRulesRequest) ProtoMessage() {}
+
+func (x *GetLobbyRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLobbyRulesRequest.ProtoReflect.Descriptor instead.
+func (*GetLobbyRulesRequest) Descriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{3}
+}
+
+type GetLobbyRulesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rules         *Rules                 `protobuf:"bytes,1,opt,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLobbyRulesResponse) Reset() {
+	*x = GetLobbyRulesResponse{}
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLobbyRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLobbyRulesResponse) ProtoMessage() {}
+
+func (x *GetLobbyRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLobbyRulesResponse.ProtoReflect.Descriptor instead.
+func (*GetLobbyRulesResponse) Descriptor() ([]byte, []int) {
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetLobbyRulesResponse) GetRules() *Rules {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
 type ListLobbiesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -416,7 +496,7 @@ type ListLobbiesRequest struct {
 
 func (x *ListLobbiesRequest) Reset() {
 	*x = ListLobbiesRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[3]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -428,7 +508,7 @@ func (x *ListLobbiesRequest) String() string {
 func (*ListLobbiesRequest) ProtoMessage() {}
 
 func (x *ListLobbiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[3]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -441,7 +521,7 @@ func (x *ListLobbiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLobbiesRequest.ProtoReflect.Descriptor instead.
 func (*ListLobbiesRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{3}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{5}
 }
 
 type ListLobbiesResponse struct {
@@ -453,7 +533,7 @@ type ListLobbiesResponse struct {
 
 func (x *ListLobbiesResponse) Reset() {
 	*x = ListLobbiesResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[4]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -465,7 +545,7 @@ func (x *ListLobbiesResponse) String() string {
 func (*ListLobbiesResponse) ProtoMessage() {}
 
 func (x *ListLobbiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[4]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -478,7 +558,7 @@ func (x *ListLobbiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLobbiesResponse.ProtoReflect.Descriptor instead.
 func (*ListLobbiesResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{4}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListLobbiesResponse) GetLobbies() []*Lobby {
@@ -496,7 +576,7 @@ type GetMyLobbyRequest struct {
 
 func (x *GetMyLobbyRequest) Reset() {
 	*x = GetMyLobbyRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[5]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -508,7 +588,7 @@ func (x *GetMyLobbyRequest) String() string {
 func (*GetMyLobbyRequest) ProtoMessage() {}
 
 func (x *GetMyLobbyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[5]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -521,7 +601,7 @@ func (x *GetMyLobbyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyLobbyRequest.ProtoReflect.Descriptor instead.
 func (*GetMyLobbyRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{5}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{7}
 }
 
 type GetMyLobbyResponse struct {
@@ -533,7 +613,7 @@ type GetMyLobbyResponse struct {
 
 func (x *GetMyLobbyResponse) Reset() {
 	*x = GetMyLobbyResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[6]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -545,7 +625,7 @@ func (x *GetMyLobbyResponse) String() string {
 func (*GetMyLobbyResponse) ProtoMessage() {}
 
 func (x *GetMyLobbyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[6]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -558,7 +638,7 @@ func (x *GetMyLobbyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyLobbyResponse.ProtoReflect.Descriptor instead.
 func (*GetMyLobbyResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{6}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetMyLobbyResponse) GetLobby() *Lobby {
@@ -579,7 +659,7 @@ type CreateLobbyRequest struct {
 
 func (x *CreateLobbyRequest) Reset() {
 	*x = CreateLobbyRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[7]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -591,7 +671,7 @@ func (x *CreateLobbyRequest) String() string {
 func (*CreateLobbyRequest) ProtoMessage() {}
 
 func (x *CreateLobbyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[7]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -604,7 +684,7 @@ func (x *CreateLobbyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLobbyRequest.ProtoReflect.Descriptor instead.
 func (*CreateLobbyRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{7}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateLobbyRequest) GetProvinceId() uint32 {
@@ -637,7 +717,7 @@ type CreateLobbyResponse struct {
 
 func (x *CreateLobbyResponse) Reset() {
 	*x = CreateLobbyResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[8]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -649,7 +729,7 @@ func (x *CreateLobbyResponse) String() string {
 func (*CreateLobbyResponse) ProtoMessage() {}
 
 func (x *CreateLobbyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[8]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -662,7 +742,7 @@ func (x *CreateLobbyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLobbyResponse.ProtoReflect.Descriptor instead.
 func (*CreateLobbyResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{8}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateLobbyResponse) GetLobbyId() string {
@@ -681,7 +761,7 @@ type JoinLobbyRequest struct {
 
 func (x *JoinLobbyRequest) Reset() {
 	*x = JoinLobbyRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[9]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -693,7 +773,7 @@ func (x *JoinLobbyRequest) String() string {
 func (*JoinLobbyRequest) ProtoMessage() {}
 
 func (x *JoinLobbyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[9]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -706,7 +786,7 @@ func (x *JoinLobbyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinLobbyRequest.ProtoReflect.Descriptor instead.
 func (*JoinLobbyRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{9}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *JoinLobbyRequest) GetLobbyId() string {
@@ -724,7 +804,7 @@ type JoinLobbyResponse struct {
 
 func (x *JoinLobbyResponse) Reset() {
 	*x = JoinLobbyResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[10]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -736,7 +816,7 @@ func (x *JoinLobbyResponse) String() string {
 func (*JoinLobbyResponse) ProtoMessage() {}
 
 func (x *JoinLobbyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[10]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -749,7 +829,7 @@ func (x *JoinLobbyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinLobbyResponse.ProtoReflect.Descriptor instead.
 func (*JoinLobbyResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{10}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{12}
 }
 
 type LeaveLobbyRequest struct {
@@ -761,7 +841,7 @@ type LeaveLobbyRequest struct {
 
 func (x *LeaveLobbyRequest) Reset() {
 	*x = LeaveLobbyRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[11]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -773,7 +853,7 @@ func (x *LeaveLobbyRequest) String() string {
 func (*LeaveLobbyRequest) ProtoMessage() {}
 
 func (x *LeaveLobbyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[11]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -786,7 +866,7 @@ func (x *LeaveLobbyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveLobbyRequest.ProtoReflect.Descriptor instead.
 func (*LeaveLobbyRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{11}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *LeaveLobbyRequest) GetLobbyId() string {
@@ -804,7 +884,7 @@ type LeaveLobbyResponse struct {
 
 func (x *LeaveLobbyResponse) Reset() {
 	*x = LeaveLobbyResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[12]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -816,7 +896,7 @@ func (x *LeaveLobbyResponse) String() string {
 func (*LeaveLobbyResponse) ProtoMessage() {}
 
 func (x *LeaveLobbyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[12]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -829,7 +909,7 @@ func (x *LeaveLobbyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveLobbyResponse.ProtoReflect.Descriptor instead.
 func (*LeaveLobbyResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{12}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{14}
 }
 
 type SetBetRequest struct {
@@ -842,7 +922,7 @@ type SetBetRequest struct {
 
 func (x *SetBetRequest) Reset() {
 	*x = SetBetRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[13]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -854,7 +934,7 @@ func (x *SetBetRequest) String() string {
 func (*SetBetRequest) ProtoMessage() {}
 
 func (x *SetBetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[13]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -867,7 +947,7 @@ func (x *SetBetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetBetRequest.ProtoReflect.Descriptor instead.
 func (*SetBetRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{13}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SetBetRequest) GetLobbyId() string {
@@ -892,7 +972,7 @@ type SetBetResponse struct {
 
 func (x *SetBetResponse) Reset() {
 	*x = SetBetResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[14]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -904,7 +984,7 @@ func (x *SetBetResponse) String() string {
 func (*SetBetResponse) ProtoMessage() {}
 
 func (x *SetBetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[14]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -917,7 +997,7 @@ func (x *SetBetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetBetResponse.ProtoReflect.Descriptor instead.
 func (*SetBetResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{14}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{16}
 }
 
 type MarkReadyRequest struct {
@@ -929,7 +1009,7 @@ type MarkReadyRequest struct {
 
 func (x *MarkReadyRequest) Reset() {
 	*x = MarkReadyRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[15]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -941,7 +1021,7 @@ func (x *MarkReadyRequest) String() string {
 func (*MarkReadyRequest) ProtoMessage() {}
 
 func (x *MarkReadyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[15]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -954,7 +1034,7 @@ func (x *MarkReadyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkReadyRequest.ProtoReflect.Descriptor instead.
 func (*MarkReadyRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{15}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *MarkReadyRequest) GetLobbyId() string {
@@ -972,7 +1052,7 @@ type MarkReadyResponse struct {
 
 func (x *MarkReadyResponse) Reset() {
 	*x = MarkReadyResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[16]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -984,7 +1064,7 @@ func (x *MarkReadyResponse) String() string {
 func (*MarkReadyResponse) ProtoMessage() {}
 
 func (x *MarkReadyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[16]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -997,7 +1077,7 @@ func (x *MarkReadyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkReadyResponse.ProtoReflect.Descriptor instead.
 func (*MarkReadyResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{16}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{18}
 }
 
 type KickPlayerRequest struct {
@@ -1010,7 +1090,7 @@ type KickPlayerRequest struct {
 
 func (x *KickPlayerRequest) Reset() {
 	*x = KickPlayerRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[17]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1022,7 +1102,7 @@ func (x *KickPlayerRequest) String() string {
 func (*KickPlayerRequest) ProtoMessage() {}
 
 func (x *KickPlayerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[17]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1035,7 +1115,7 @@ func (x *KickPlayerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KickPlayerRequest.ProtoReflect.Descriptor instead.
 func (*KickPlayerRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{17}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *KickPlayerRequest) GetLobbyId() string {
@@ -1060,7 +1140,7 @@ type KickPlayerResponse struct {
 
 func (x *KickPlayerResponse) Reset() {
 	*x = KickPlayerResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[18]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1072,7 +1152,7 @@ func (x *KickPlayerResponse) String() string {
 func (*KickPlayerResponse) ProtoMessage() {}
 
 func (x *KickPlayerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[18]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1085,7 +1165,7 @@ func (x *KickPlayerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KickPlayerResponse.ProtoReflect.Descriptor instead.
 func (*KickPlayerResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{18}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{20}
 }
 
 type LockLobbyRequest struct {
@@ -1097,7 +1177,7 @@ type LockLobbyRequest struct {
 
 func (x *LockLobbyRequest) Reset() {
 	*x = LockLobbyRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[19]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1109,7 +1189,7 @@ func (x *LockLobbyRequest) String() string {
 func (*LockLobbyRequest) ProtoMessage() {}
 
 func (x *LockLobbyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[19]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1122,7 +1202,7 @@ func (x *LockLobbyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockLobbyRequest.ProtoReflect.Descriptor instead.
 func (*LockLobbyRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{19}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *LockLobbyRequest) GetLobbyId() string {
@@ -1140,7 +1220,7 @@ type LockLobbyResponse struct {
 
 func (x *LockLobbyResponse) Reset() {
 	*x = LockLobbyResponse{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[20]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1152,7 +1232,7 @@ func (x *LockLobbyResponse) String() string {
 func (*LockLobbyResponse) ProtoMessage() {}
 
 func (x *LockLobbyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[20]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1165,7 +1245,7 @@ func (x *LockLobbyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockLobbyResponse.ProtoReflect.Descriptor instead.
 func (*LockLobbyResponse) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{20}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{22}
 }
 
 type ListenForEventsRequest struct {
@@ -1176,7 +1256,7 @@ type ListenForEventsRequest struct {
 
 func (x *ListenForEventsRequest) Reset() {
 	*x = ListenForEventsRequest{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[21]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1188,7 +1268,7 @@ func (x *ListenForEventsRequest) String() string {
 func (*ListenForEventsRequest) ProtoMessage() {}
 
 func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[21]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1201,7 +1281,7 @@ func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListenForEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{21}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{23}
 }
 
 type LobbyEvent struct {
@@ -1229,7 +1309,7 @@ type LobbyEvent struct {
 
 func (x *LobbyEvent) Reset() {
 	*x = LobbyEvent{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[22]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1241,7 +1321,7 @@ func (x *LobbyEvent) String() string {
 func (*LobbyEvent) ProtoMessage() {}
 
 func (x *LobbyEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[22]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1254,7 +1334,7 @@ func (x *LobbyEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LobbyEvent.ProtoReflect.Descriptor instead.
 func (*LobbyEvent) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{22}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *LobbyEvent) GetEvent() isLobbyEvent_Event {
@@ -1486,7 +1566,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[23]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1498,7 +1578,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[23]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1511,7 +1591,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{23}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{25}
 }
 
 type LobbyOpened struct {
@@ -1523,7 +1603,7 @@ type LobbyOpened struct {
 
 func (x *LobbyOpened) Reset() {
 	*x = LobbyOpened{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[24]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1535,7 +1615,7 @@ func (x *LobbyOpened) String() string {
 func (*LobbyOpened) ProtoMessage() {}
 
 func (x *LobbyOpened) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[24]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1548,7 +1628,7 @@ func (x *LobbyOpened) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LobbyOpened.ProtoReflect.Descriptor instead.
 func (*LobbyOpened) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{24}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *LobbyOpened) GetLobby() *Lobby {
@@ -1570,7 +1650,7 @@ type PlayerJoined struct {
 
 func (x *PlayerJoined) Reset() {
 	*x = PlayerJoined{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[25]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1582,7 +1662,7 @@ func (x *PlayerJoined) String() string {
 func (*PlayerJoined) ProtoMessage() {}
 
 func (x *PlayerJoined) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[25]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1595,7 +1675,7 @@ func (x *PlayerJoined) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerJoined.ProtoReflect.Descriptor instead.
 func (*PlayerJoined) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{25}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PlayerJoined) GetLobbyId() string {
@@ -1637,7 +1717,7 @@ type PlayerLeft struct {
 
 func (x *PlayerLeft) Reset() {
 	*x = PlayerLeft{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[26]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1649,7 +1729,7 @@ func (x *PlayerLeft) String() string {
 func (*PlayerLeft) ProtoMessage() {}
 
 func (x *PlayerLeft) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[26]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1662,7 +1742,7 @@ func (x *PlayerLeft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerLeft.ProtoReflect.Descriptor instead.
 func (*PlayerLeft) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{26}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PlayerLeft) GetLobbyId() string {
@@ -1697,7 +1777,7 @@ type PlayerKicked struct {
 
 func (x *PlayerKicked) Reset() {
 	*x = PlayerKicked{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[27]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1709,7 +1789,7 @@ func (x *PlayerKicked) String() string {
 func (*PlayerKicked) ProtoMessage() {}
 
 func (x *PlayerKicked) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[27]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1722,7 +1802,7 @@ func (x *PlayerKicked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerKicked.ProtoReflect.Descriptor instead.
 func (*PlayerKicked) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{27}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PlayerKicked) GetLobbyId() string {
@@ -1758,7 +1838,7 @@ type BetChanged struct {
 
 func (x *BetChanged) Reset() {
 	*x = BetChanged{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[28]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1770,7 +1850,7 @@ func (x *BetChanged) String() string {
 func (*BetChanged) ProtoMessage() {}
 
 func (x *BetChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[28]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1783,7 +1863,7 @@ func (x *BetChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BetChanged.ProtoReflect.Descriptor instead.
 func (*BetChanged) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{28}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *BetChanged) GetLobbyId() string {
@@ -1825,7 +1905,7 @@ type ReadyMarked struct {
 
 func (x *ReadyMarked) Reset() {
 	*x = ReadyMarked{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[29]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1837,7 +1917,7 @@ func (x *ReadyMarked) String() string {
 func (*ReadyMarked) ProtoMessage() {}
 
 func (x *ReadyMarked) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[29]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1850,7 +1930,7 @@ func (x *ReadyMarked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyMarked.ProtoReflect.Descriptor instead.
 func (*ReadyMarked) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{29}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ReadyMarked) GetLobbyId() string {
@@ -1885,7 +1965,7 @@ type ReadyCleared struct {
 
 func (x *ReadyCleared) Reset() {
 	*x = ReadyCleared{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[30]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1897,7 +1977,7 @@ func (x *ReadyCleared) String() string {
 func (*ReadyCleared) ProtoMessage() {}
 
 func (x *ReadyCleared) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[30]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1910,7 +1990,7 @@ func (x *ReadyCleared) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyCleared.ProtoReflect.Descriptor instead.
 func (*ReadyCleared) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{30}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ReadyCleared) GetLobbyId() string {
@@ -1937,7 +2017,7 @@ type LobbyLocking struct {
 
 func (x *LobbyLocking) Reset() {
 	*x = LobbyLocking{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[31]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1949,7 +2029,7 @@ func (x *LobbyLocking) String() string {
 func (*LobbyLocking) ProtoMessage() {}
 
 func (x *LobbyLocking) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[31]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1962,7 +2042,7 @@ func (x *LobbyLocking) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LobbyLocking.ProtoReflect.Descriptor instead.
 func (*LobbyLocking) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{31}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *LobbyLocking) GetLobbyId() string {
@@ -1990,7 +2070,7 @@ type LobbyLocked struct {
 
 func (x *LobbyLocked) Reset() {
 	*x = LobbyLocked{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[32]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2002,7 +2082,7 @@ func (x *LobbyLocked) String() string {
 func (*LobbyLocked) ProtoMessage() {}
 
 func (x *LobbyLocked) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[32]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2015,7 +2095,7 @@ func (x *LobbyLocked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LobbyLocked.ProtoReflect.Descriptor instead.
 func (*LobbyLocked) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{32}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *LobbyLocked) GetLobbyId() string {
@@ -2053,7 +2133,7 @@ type BetShort struct {
 
 func (x *BetShort) Reset() {
 	*x = BetShort{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[33]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2065,7 +2145,7 @@ func (x *BetShort) String() string {
 func (*BetShort) ProtoMessage() {}
 
 func (x *BetShort) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[33]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2078,7 +2158,7 @@ func (x *BetShort) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BetShort.ProtoReflect.Descriptor instead.
 func (*BetShort) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{33}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *BetShort) GetLobbyId() string {
@@ -2128,7 +2208,7 @@ type MatchStarted struct {
 
 func (x *MatchStarted) Reset() {
 	*x = MatchStarted{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2140,7 +2220,7 @@ func (x *MatchStarted) String() string {
 func (*MatchStarted) ProtoMessage() {}
 
 func (x *MatchStarted) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[34]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2153,7 +2233,7 @@ func (x *MatchStarted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchStarted.ProtoReflect.Descriptor instead.
 func (*MatchStarted) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{34}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *MatchStarted) GetLobbyId() string {
@@ -2191,7 +2271,7 @@ type BattleFinished struct {
 
 func (x *BattleFinished) Reset() {
 	*x = BattleFinished{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2203,7 +2283,7 @@ func (x *BattleFinished) String() string {
 func (*BattleFinished) ProtoMessage() {}
 
 func (x *BattleFinished) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[35]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2216,7 +2296,7 @@ func (x *BattleFinished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BattleFinished.ProtoReflect.Descriptor instead.
 func (*BattleFinished) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{35}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *BattleFinished) GetLobbyId() string {
@@ -2265,7 +2345,7 @@ type Outcome struct {
 
 func (x *Outcome) Reset() {
 	*x = Outcome{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2277,7 +2357,7 @@ func (x *Outcome) String() string {
 func (*Outcome) ProtoMessage() {}
 
 func (x *Outcome) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[36]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2290,7 +2370,7 @@ func (x *Outcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Outcome.ProtoReflect.Descriptor instead.
 func (*Outcome) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{36}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Outcome) GetAccountId() string {
@@ -2325,7 +2405,7 @@ type Gift struct {
 
 func (x *Gift) Reset() {
 	*x = Gift{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2337,7 +2417,7 @@ func (x *Gift) String() string {
 func (*Gift) ProtoMessage() {}
 
 func (x *Gift) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[37]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2350,7 +2430,7 @@ func (x *Gift) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Gift.ProtoReflect.Descriptor instead.
 func (*Gift) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{37}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Gift) GetFromAccountId() string {
@@ -2385,7 +2465,7 @@ type BattleCancelled struct {
 
 func (x *BattleCancelled) Reset() {
 	*x = BattleCancelled{}
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2397,7 +2477,7 @@ func (x *BattleCancelled) String() string {
 func (*BattleCancelled) ProtoMessage() {}
 
 func (x *BattleCancelled) ProtoReflect() protoreflect.Message {
-	mi := &file_lobbies_v1_lobbies_proto_msgTypes[38]
+	mi := &file_lobbies_v1_lobbies_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2410,7 +2490,7 @@ func (x *BattleCancelled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BattleCancelled.ProtoReflect.Descriptor instead.
 func (*BattleCancelled) Descriptor() ([]byte, []int) {
-	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{38}
+	return file_lobbies_v1_lobbies_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *BattleCancelled) GetLobbyId() string {
@@ -2439,7 +2519,7 @@ var File_lobbies_v1_lobbies_proto protoreflect.FileDescriptor
 const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\n" +
 	"\x18lobbies/v1/lobbies.proto\x12\n" +
-	"lobbies.v1\"\xb0\x03\n" +
+	"lobbies.v1\x1a\x16lobbies/v1/rules.proto\"\xb0\x03\n" +
 	"\x05Lobby\x12\x19\n" +
 	"\blobby_id\x18\x01 \x01(\tR\alobbyId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x120\n" +
@@ -2465,7 +2545,10 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\x05short\x18\x05 \x01(\bR\x05short\"G\n" +
 	"\x03Bet\x12*\n" +
 	"\x11epicentre_tile_id\x18\x01 \x01(\rR\x0fepicentreTileId\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\rR\x05count\"\x14\n" +
+	"\x05count\x18\x02 \x01(\rR\x05count\"\x16\n" +
+	"\x14GetLobbyRulesRequest\"@\n" +
+	"\x15GetLobbyRulesResponse\x12'\n" +
+	"\x05rules\x18\x01 \x01(\v2\x11.lobbies.v1.RulesR\x05rules\"\x14\n" +
 	"\x12ListLobbiesRequest\"B\n" +
 	"\x13ListLobbiesResponse\x12+\n" +
 	"\alobbies\x18\x01 \x03(\v2\x11.lobbies.v1.LobbyR\alobbies\"\x13\n" +
@@ -2611,9 +2694,10 @@ const file_lobbies_v1_lobbies_proto_rawDesc = "" +
 	"\x1cCANCEL_REASON_ORGANISER_LEFT\x10\x01\x12\x1c\n" +
 	"\x18CANCEL_REASON_MATCH_LOST\x10\x02\x12 \n" +
 	"\x1cCANCEL_REASON_PLANET_REFUSED\x10\x03\x12\x1a\n" +
-	"\x16CANCEL_REASON_OPERATOR\x10\x042\x8f\x06\n" +
+	"\x16CANCEL_REASON_OPERATOR\x10\x042\xea\x06\n" +
 	"\fLobbyService\x12S\n" +
-	"\vListLobbies\x12\x1e.lobbies.v1.ListLobbiesRequest\x1a\x1f.lobbies.v1.ListLobbiesResponse\"\x03\x90\x02\x01\x12P\n" +
+	"\vListLobbies\x12\x1e.lobbies.v1.ListLobbiesRequest\x1a\x1f.lobbies.v1.ListLobbiesResponse\"\x03\x90\x02\x01\x12Y\n" +
+	"\rGetLobbyRules\x12 .lobbies.v1.GetLobbyRulesRequest\x1a!.lobbies.v1.GetLobbyRulesResponse\"\x03\x90\x02\x01\x12P\n" +
 	"\n" +
 	"GetMyLobby\x12\x1d.lobbies.v1.GetMyLobbyRequest\x1a\x1e.lobbies.v1.GetMyLobbyResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\vCreateLobby\x12\x1e.lobbies.v1.CreateLobbyRequest\x1a\x1f.lobbies.v1.CreateLobbyResponse\x12H\n" +
@@ -2643,101 +2727,107 @@ func file_lobbies_v1_lobbies_proto_rawDescGZIP() []byte {
 }
 
 var file_lobbies_v1_lobbies_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_lobbies_v1_lobbies_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_lobbies_v1_lobbies_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_lobbies_v1_lobbies_proto_goTypes = []any{
 	(Phase)(0),                     // 0: lobbies.v1.Phase
 	(CancelReason)(0),              // 1: lobbies.v1.CancelReason
 	(*Lobby)(nil),                  // 2: lobbies.v1.Lobby
 	(*Player)(nil),                 // 3: lobbies.v1.Player
 	(*Bet)(nil),                    // 4: lobbies.v1.Bet
-	(*ListLobbiesRequest)(nil),     // 5: lobbies.v1.ListLobbiesRequest
-	(*ListLobbiesResponse)(nil),    // 6: lobbies.v1.ListLobbiesResponse
-	(*GetMyLobbyRequest)(nil),      // 7: lobbies.v1.GetMyLobbyRequest
-	(*GetMyLobbyResponse)(nil),     // 8: lobbies.v1.GetMyLobbyResponse
-	(*CreateLobbyRequest)(nil),     // 9: lobbies.v1.CreateLobbyRequest
-	(*CreateLobbyResponse)(nil),    // 10: lobbies.v1.CreateLobbyResponse
-	(*JoinLobbyRequest)(nil),       // 11: lobbies.v1.JoinLobbyRequest
-	(*JoinLobbyResponse)(nil),      // 12: lobbies.v1.JoinLobbyResponse
-	(*LeaveLobbyRequest)(nil),      // 13: lobbies.v1.LeaveLobbyRequest
-	(*LeaveLobbyResponse)(nil),     // 14: lobbies.v1.LeaveLobbyResponse
-	(*SetBetRequest)(nil),          // 15: lobbies.v1.SetBetRequest
-	(*SetBetResponse)(nil),         // 16: lobbies.v1.SetBetResponse
-	(*MarkReadyRequest)(nil),       // 17: lobbies.v1.MarkReadyRequest
-	(*MarkReadyResponse)(nil),      // 18: lobbies.v1.MarkReadyResponse
-	(*KickPlayerRequest)(nil),      // 19: lobbies.v1.KickPlayerRequest
-	(*KickPlayerResponse)(nil),     // 20: lobbies.v1.KickPlayerResponse
-	(*LockLobbyRequest)(nil),       // 21: lobbies.v1.LockLobbyRequest
-	(*LockLobbyResponse)(nil),      // 22: lobbies.v1.LockLobbyResponse
-	(*ListenForEventsRequest)(nil), // 23: lobbies.v1.ListenForEventsRequest
-	(*LobbyEvent)(nil),             // 24: lobbies.v1.LobbyEvent
-	(*Heartbeat)(nil),              // 25: lobbies.v1.Heartbeat
-	(*LobbyOpened)(nil),            // 26: lobbies.v1.LobbyOpened
-	(*PlayerJoined)(nil),           // 27: lobbies.v1.PlayerJoined
-	(*PlayerLeft)(nil),             // 28: lobbies.v1.PlayerLeft
-	(*PlayerKicked)(nil),           // 29: lobbies.v1.PlayerKicked
-	(*BetChanged)(nil),             // 30: lobbies.v1.BetChanged
-	(*ReadyMarked)(nil),            // 31: lobbies.v1.ReadyMarked
-	(*ReadyCleared)(nil),           // 32: lobbies.v1.ReadyCleared
-	(*LobbyLocking)(nil),           // 33: lobbies.v1.LobbyLocking
-	(*LobbyLocked)(nil),            // 34: lobbies.v1.LobbyLocked
-	(*BetShort)(nil),               // 35: lobbies.v1.BetShort
-	(*MatchStarted)(nil),           // 36: lobbies.v1.MatchStarted
-	(*BattleFinished)(nil),         // 37: lobbies.v1.BattleFinished
-	(*Outcome)(nil),                // 38: lobbies.v1.Outcome
-	(*Gift)(nil),                   // 39: lobbies.v1.Gift
-	(*BattleCancelled)(nil),        // 40: lobbies.v1.BattleCancelled
+	(*GetLobbyRulesRequest)(nil),   // 5: lobbies.v1.GetLobbyRulesRequest
+	(*GetLobbyRulesResponse)(nil),  // 6: lobbies.v1.GetLobbyRulesResponse
+	(*ListLobbiesRequest)(nil),     // 7: lobbies.v1.ListLobbiesRequest
+	(*ListLobbiesResponse)(nil),    // 8: lobbies.v1.ListLobbiesResponse
+	(*GetMyLobbyRequest)(nil),      // 9: lobbies.v1.GetMyLobbyRequest
+	(*GetMyLobbyResponse)(nil),     // 10: lobbies.v1.GetMyLobbyResponse
+	(*CreateLobbyRequest)(nil),     // 11: lobbies.v1.CreateLobbyRequest
+	(*CreateLobbyResponse)(nil),    // 12: lobbies.v1.CreateLobbyResponse
+	(*JoinLobbyRequest)(nil),       // 13: lobbies.v1.JoinLobbyRequest
+	(*JoinLobbyResponse)(nil),      // 14: lobbies.v1.JoinLobbyResponse
+	(*LeaveLobbyRequest)(nil),      // 15: lobbies.v1.LeaveLobbyRequest
+	(*LeaveLobbyResponse)(nil),     // 16: lobbies.v1.LeaveLobbyResponse
+	(*SetBetRequest)(nil),          // 17: lobbies.v1.SetBetRequest
+	(*SetBetResponse)(nil),         // 18: lobbies.v1.SetBetResponse
+	(*MarkReadyRequest)(nil),       // 19: lobbies.v1.MarkReadyRequest
+	(*MarkReadyResponse)(nil),      // 20: lobbies.v1.MarkReadyResponse
+	(*KickPlayerRequest)(nil),      // 21: lobbies.v1.KickPlayerRequest
+	(*KickPlayerResponse)(nil),     // 22: lobbies.v1.KickPlayerResponse
+	(*LockLobbyRequest)(nil),       // 23: lobbies.v1.LockLobbyRequest
+	(*LockLobbyResponse)(nil),      // 24: lobbies.v1.LockLobbyResponse
+	(*ListenForEventsRequest)(nil), // 25: lobbies.v1.ListenForEventsRequest
+	(*LobbyEvent)(nil),             // 26: lobbies.v1.LobbyEvent
+	(*Heartbeat)(nil),              // 27: lobbies.v1.Heartbeat
+	(*LobbyOpened)(nil),            // 28: lobbies.v1.LobbyOpened
+	(*PlayerJoined)(nil),           // 29: lobbies.v1.PlayerJoined
+	(*PlayerLeft)(nil),             // 30: lobbies.v1.PlayerLeft
+	(*PlayerKicked)(nil),           // 31: lobbies.v1.PlayerKicked
+	(*BetChanged)(nil),             // 32: lobbies.v1.BetChanged
+	(*ReadyMarked)(nil),            // 33: lobbies.v1.ReadyMarked
+	(*ReadyCleared)(nil),           // 34: lobbies.v1.ReadyCleared
+	(*LobbyLocking)(nil),           // 35: lobbies.v1.LobbyLocking
+	(*LobbyLocked)(nil),            // 36: lobbies.v1.LobbyLocked
+	(*BetShort)(nil),               // 37: lobbies.v1.BetShort
+	(*MatchStarted)(nil),           // 38: lobbies.v1.MatchStarted
+	(*BattleFinished)(nil),         // 39: lobbies.v1.BattleFinished
+	(*Outcome)(nil),                // 40: lobbies.v1.Outcome
+	(*Gift)(nil),                   // 41: lobbies.v1.Gift
+	(*BattleCancelled)(nil),        // 42: lobbies.v1.BattleCancelled
+	(*Rules)(nil),                  // 43: lobbies.v1.Rules
 }
 var file_lobbies_v1_lobbies_proto_depIdxs = []int32{
 	0,  // 0: lobbies.v1.Lobby.phase:type_name -> lobbies.v1.Phase
 	3,  // 1: lobbies.v1.Lobby.players:type_name -> lobbies.v1.Player
 	4,  // 2: lobbies.v1.Player.bet:type_name -> lobbies.v1.Bet
-	2,  // 3: lobbies.v1.ListLobbiesResponse.lobbies:type_name -> lobbies.v1.Lobby
-	2,  // 4: lobbies.v1.GetMyLobbyResponse.lobby:type_name -> lobbies.v1.Lobby
-	4,  // 5: lobbies.v1.SetBetRequest.bet:type_name -> lobbies.v1.Bet
-	25, // 6: lobbies.v1.LobbyEvent.heartbeat:type_name -> lobbies.v1.Heartbeat
-	26, // 7: lobbies.v1.LobbyEvent.opened:type_name -> lobbies.v1.LobbyOpened
-	27, // 8: lobbies.v1.LobbyEvent.joined:type_name -> lobbies.v1.PlayerJoined
-	28, // 9: lobbies.v1.LobbyEvent.left:type_name -> lobbies.v1.PlayerLeft
-	29, // 10: lobbies.v1.LobbyEvent.kicked:type_name -> lobbies.v1.PlayerKicked
-	30, // 11: lobbies.v1.LobbyEvent.bet_changed:type_name -> lobbies.v1.BetChanged
-	31, // 12: lobbies.v1.LobbyEvent.ready_marked:type_name -> lobbies.v1.ReadyMarked
-	32, // 13: lobbies.v1.LobbyEvent.ready_cleared:type_name -> lobbies.v1.ReadyCleared
-	33, // 14: lobbies.v1.LobbyEvent.locking:type_name -> lobbies.v1.LobbyLocking
-	34, // 15: lobbies.v1.LobbyEvent.locked:type_name -> lobbies.v1.LobbyLocked
-	35, // 16: lobbies.v1.LobbyEvent.short_bet:type_name -> lobbies.v1.BetShort
-	36, // 17: lobbies.v1.LobbyEvent.match_started:type_name -> lobbies.v1.MatchStarted
-	37, // 18: lobbies.v1.LobbyEvent.finished:type_name -> lobbies.v1.BattleFinished
-	40, // 19: lobbies.v1.LobbyEvent.cancelled:type_name -> lobbies.v1.BattleCancelled
-	2,  // 20: lobbies.v1.LobbyOpened.lobby:type_name -> lobbies.v1.Lobby
-	4,  // 21: lobbies.v1.BetChanged.bet:type_name -> lobbies.v1.Bet
-	38, // 22: lobbies.v1.BattleFinished.outcomes:type_name -> lobbies.v1.Outcome
-	39, // 23: lobbies.v1.BattleFinished.gifts:type_name -> lobbies.v1.Gift
-	1,  // 24: lobbies.v1.BattleCancelled.reason:type_name -> lobbies.v1.CancelReason
-	5,  // 25: lobbies.v1.LobbyService.ListLobbies:input_type -> lobbies.v1.ListLobbiesRequest
-	7,  // 26: lobbies.v1.LobbyService.GetMyLobby:input_type -> lobbies.v1.GetMyLobbyRequest
-	9,  // 27: lobbies.v1.LobbyService.CreateLobby:input_type -> lobbies.v1.CreateLobbyRequest
-	11, // 28: lobbies.v1.LobbyService.JoinLobby:input_type -> lobbies.v1.JoinLobbyRequest
-	13, // 29: lobbies.v1.LobbyService.LeaveLobby:input_type -> lobbies.v1.LeaveLobbyRequest
-	15, // 30: lobbies.v1.LobbyService.SetBet:input_type -> lobbies.v1.SetBetRequest
-	17, // 31: lobbies.v1.LobbyService.MarkReady:input_type -> lobbies.v1.MarkReadyRequest
-	19, // 32: lobbies.v1.LobbyService.KickPlayer:input_type -> lobbies.v1.KickPlayerRequest
-	21, // 33: lobbies.v1.LobbyService.LockLobby:input_type -> lobbies.v1.LockLobbyRequest
-	23, // 34: lobbies.v1.LobbyService.ListenForEvents:input_type -> lobbies.v1.ListenForEventsRequest
-	6,  // 35: lobbies.v1.LobbyService.ListLobbies:output_type -> lobbies.v1.ListLobbiesResponse
-	8,  // 36: lobbies.v1.LobbyService.GetMyLobby:output_type -> lobbies.v1.GetMyLobbyResponse
-	10, // 37: lobbies.v1.LobbyService.CreateLobby:output_type -> lobbies.v1.CreateLobbyResponse
-	12, // 38: lobbies.v1.LobbyService.JoinLobby:output_type -> lobbies.v1.JoinLobbyResponse
-	14, // 39: lobbies.v1.LobbyService.LeaveLobby:output_type -> lobbies.v1.LeaveLobbyResponse
-	16, // 40: lobbies.v1.LobbyService.SetBet:output_type -> lobbies.v1.SetBetResponse
-	18, // 41: lobbies.v1.LobbyService.MarkReady:output_type -> lobbies.v1.MarkReadyResponse
-	20, // 42: lobbies.v1.LobbyService.KickPlayer:output_type -> lobbies.v1.KickPlayerResponse
-	22, // 43: lobbies.v1.LobbyService.LockLobby:output_type -> lobbies.v1.LockLobbyResponse
-	24, // 44: lobbies.v1.LobbyService.ListenForEvents:output_type -> lobbies.v1.LobbyEvent
-	35, // [35:45] is the sub-list for method output_type
-	25, // [25:35] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	43, // 3: lobbies.v1.GetLobbyRulesResponse.rules:type_name -> lobbies.v1.Rules
+	2,  // 4: lobbies.v1.ListLobbiesResponse.lobbies:type_name -> lobbies.v1.Lobby
+	2,  // 5: lobbies.v1.GetMyLobbyResponse.lobby:type_name -> lobbies.v1.Lobby
+	4,  // 6: lobbies.v1.SetBetRequest.bet:type_name -> lobbies.v1.Bet
+	27, // 7: lobbies.v1.LobbyEvent.heartbeat:type_name -> lobbies.v1.Heartbeat
+	28, // 8: lobbies.v1.LobbyEvent.opened:type_name -> lobbies.v1.LobbyOpened
+	29, // 9: lobbies.v1.LobbyEvent.joined:type_name -> lobbies.v1.PlayerJoined
+	30, // 10: lobbies.v1.LobbyEvent.left:type_name -> lobbies.v1.PlayerLeft
+	31, // 11: lobbies.v1.LobbyEvent.kicked:type_name -> lobbies.v1.PlayerKicked
+	32, // 12: lobbies.v1.LobbyEvent.bet_changed:type_name -> lobbies.v1.BetChanged
+	33, // 13: lobbies.v1.LobbyEvent.ready_marked:type_name -> lobbies.v1.ReadyMarked
+	34, // 14: lobbies.v1.LobbyEvent.ready_cleared:type_name -> lobbies.v1.ReadyCleared
+	35, // 15: lobbies.v1.LobbyEvent.locking:type_name -> lobbies.v1.LobbyLocking
+	36, // 16: lobbies.v1.LobbyEvent.locked:type_name -> lobbies.v1.LobbyLocked
+	37, // 17: lobbies.v1.LobbyEvent.short_bet:type_name -> lobbies.v1.BetShort
+	38, // 18: lobbies.v1.LobbyEvent.match_started:type_name -> lobbies.v1.MatchStarted
+	39, // 19: lobbies.v1.LobbyEvent.finished:type_name -> lobbies.v1.BattleFinished
+	42, // 20: lobbies.v1.LobbyEvent.cancelled:type_name -> lobbies.v1.BattleCancelled
+	2,  // 21: lobbies.v1.LobbyOpened.lobby:type_name -> lobbies.v1.Lobby
+	4,  // 22: lobbies.v1.BetChanged.bet:type_name -> lobbies.v1.Bet
+	40, // 23: lobbies.v1.BattleFinished.outcomes:type_name -> lobbies.v1.Outcome
+	41, // 24: lobbies.v1.BattleFinished.gifts:type_name -> lobbies.v1.Gift
+	1,  // 25: lobbies.v1.BattleCancelled.reason:type_name -> lobbies.v1.CancelReason
+	7,  // 26: lobbies.v1.LobbyService.ListLobbies:input_type -> lobbies.v1.ListLobbiesRequest
+	5,  // 27: lobbies.v1.LobbyService.GetLobbyRules:input_type -> lobbies.v1.GetLobbyRulesRequest
+	9,  // 28: lobbies.v1.LobbyService.GetMyLobby:input_type -> lobbies.v1.GetMyLobbyRequest
+	11, // 29: lobbies.v1.LobbyService.CreateLobby:input_type -> lobbies.v1.CreateLobbyRequest
+	13, // 30: lobbies.v1.LobbyService.JoinLobby:input_type -> lobbies.v1.JoinLobbyRequest
+	15, // 31: lobbies.v1.LobbyService.LeaveLobby:input_type -> lobbies.v1.LeaveLobbyRequest
+	17, // 32: lobbies.v1.LobbyService.SetBet:input_type -> lobbies.v1.SetBetRequest
+	19, // 33: lobbies.v1.LobbyService.MarkReady:input_type -> lobbies.v1.MarkReadyRequest
+	21, // 34: lobbies.v1.LobbyService.KickPlayer:input_type -> lobbies.v1.KickPlayerRequest
+	23, // 35: lobbies.v1.LobbyService.LockLobby:input_type -> lobbies.v1.LockLobbyRequest
+	25, // 36: lobbies.v1.LobbyService.ListenForEvents:input_type -> lobbies.v1.ListenForEventsRequest
+	8,  // 37: lobbies.v1.LobbyService.ListLobbies:output_type -> lobbies.v1.ListLobbiesResponse
+	6,  // 38: lobbies.v1.LobbyService.GetLobbyRules:output_type -> lobbies.v1.GetLobbyRulesResponse
+	10, // 39: lobbies.v1.LobbyService.GetMyLobby:output_type -> lobbies.v1.GetMyLobbyResponse
+	12, // 40: lobbies.v1.LobbyService.CreateLobby:output_type -> lobbies.v1.CreateLobbyResponse
+	14, // 41: lobbies.v1.LobbyService.JoinLobby:output_type -> lobbies.v1.JoinLobbyResponse
+	16, // 42: lobbies.v1.LobbyService.LeaveLobby:output_type -> lobbies.v1.LeaveLobbyResponse
+	18, // 43: lobbies.v1.LobbyService.SetBet:output_type -> lobbies.v1.SetBetResponse
+	20, // 44: lobbies.v1.LobbyService.MarkReady:output_type -> lobbies.v1.MarkReadyResponse
+	22, // 45: lobbies.v1.LobbyService.KickPlayer:output_type -> lobbies.v1.KickPlayerResponse
+	24, // 46: lobbies.v1.LobbyService.LockLobby:output_type -> lobbies.v1.LockLobbyResponse
+	26, // 47: lobbies.v1.LobbyService.ListenForEvents:output_type -> lobbies.v1.LobbyEvent
+	37, // [37:48] is the sub-list for method output_type
+	26, // [26:37] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_lobbies_v1_lobbies_proto_init() }
@@ -2745,9 +2835,10 @@ func file_lobbies_v1_lobbies_proto_init() {
 	if File_lobbies_v1_lobbies_proto != nil {
 		return
 	}
+	file_lobbies_v1_rules_proto_init()
 	file_lobbies_v1_lobbies_proto_msgTypes[0].OneofWrappers = []any{}
-	file_lobbies_v1_lobbies_proto_msgTypes[6].OneofWrappers = []any{}
-	file_lobbies_v1_lobbies_proto_msgTypes[22].OneofWrappers = []any{
+	file_lobbies_v1_lobbies_proto_msgTypes[8].OneofWrappers = []any{}
+	file_lobbies_v1_lobbies_proto_msgTypes[24].OneofWrappers = []any{
 		(*LobbyEvent_Heartbeat)(nil),
 		(*LobbyEvent_Opened)(nil),
 		(*LobbyEvent_Joined)(nil),
@@ -2769,7 +2860,7 @@ func file_lobbies_v1_lobbies_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_lobbies_v1_lobbies_proto_rawDesc), len(file_lobbies_v1_lobbies_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   39,
+			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

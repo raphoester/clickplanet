@@ -9,7 +9,7 @@ import (
 )
 
 type Query interface {
-	Rules(ctx context.Context) (*lobbiesv1.GetRulesResponse, error)
+	Rules(ctx context.Context) (*lobbiesv1.Rules, error)
 }
 
 func New(query Query) GetRulesHandler {
@@ -24,11 +24,11 @@ func (h GetRulesHandler) GetRules(
 	ctx context.Context,
 	_ *connect.Request[lobbiesv1.GetRulesRequest],
 ) (*connect.Response[lobbiesv1.GetRulesResponse], error) {
-	answer, err := h.query.Rules(ctx)
+	rules, err := h.query.Rules(ctx)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers it.
 	}
-	res := connect.NewResponse(answer)
+	res := connect.NewResponse(&lobbiesv1.GetRulesResponse{Rules: rules})
 	res.Header().Set("Cache-Control", "no-store")
 	return res, nil
 }

@@ -9,6 +9,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **The entry is behind `?battleTest=1`**, as `?shekelsDemo=1` is, and the server's practice switch is off in
   production. Without the switch the page builds no minigames backend and opens no stream: a normal player holds the
   same streams as before.
+- **The organised battles use the same layer** ([Lobbies](lobbies.md)): with `?battles=1` the layer mounts only while
+  the player sits in a lobby, and `practice={false}` hides the practice room's entry.
 - **Everything of it loads lazily**: `main.tsx` imports the backend with `import()`, and `PlayScreen` loads
   `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The main bundle carries only that stub, the
   `minigames` field of `Backends`, and the globe's `sleep` and `flyToPoint`.

@@ -3,12 +3,12 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateLobbyRequest, CreateLobbyResponse, GetMyLobbyRequest, GetMyLobbyResponse, JoinLobbyRequest, JoinLobbyResponse, KickPlayerRequest, KickPlayerResponse, LeaveLobbyRequest, LeaveLobbyResponse, ListenForEventsRequest, ListLobbiesRequest, ListLobbiesResponse, LobbyEvent, LockLobbyRequest, LockLobbyResponse, MarkReadyRequest, MarkReadyResponse, SetBetRequest, SetBetResponse } from "./lobbies_pb.js";
+import { CreateLobbyRequest, CreateLobbyResponse, GetLobbyRulesRequest, GetLobbyRulesResponse, GetMyLobbyRequest, GetMyLobbyResponse, JoinLobbyRequest, JoinLobbyResponse, KickPlayerRequest, KickPlayerResponse, LeaveLobbyRequest, LeaveLobbyResponse, ListenForEventsRequest, ListLobbiesRequest, ListLobbiesResponse, LobbyEvent, LockLobbyRequest, LockLobbyResponse, MarkReadyRequest, MarkReadyResponse, SetBetRequest, SetBetResponse } from "./lobbies_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
  * Lobbies where players bet their own tiles on a minigame: the winning country takes every bet. Every call but the
- * list and the stream needs a signed-in player.
+ * rules, the list and the stream needs a signed-in player.
  *
  * @generated from service lobbies.v1.LobbyService
  */
@@ -24,6 +24,19 @@ export const LobbyService = {
       name: "ListLobbies",
       I: ListLobbiesRequest,
       O: ListLobbiesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The numbers the lobbies play by now: who may organise, the bets, the teams, the free battles a day and the start
+     * delay.
+     *
+     * @generated from rpc lobbies.v1.LobbyService.GetLobbyRules
+     */
+    getLobbyRules: {
+      name: "GetLobbyRules",
+      I: GetLobbyRulesRequest,
+      O: GetLobbyRulesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

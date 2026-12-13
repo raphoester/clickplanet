@@ -36,6 +36,9 @@ const (
 	// LobbyServiceListLobbiesProcedure is the fully-qualified name of the LobbyService's ListLobbies
 	// RPC.
 	LobbyServiceListLobbiesProcedure = "/lobbies.v1.LobbyService/ListLobbies"
+	// LobbyServiceGetLobbyRulesProcedure is the fully-qualified name of the LobbyService's
+	// GetLobbyRules RPC.
+	LobbyServiceGetLobbyRulesProcedure = "/lobbies.v1.LobbyService/GetLobbyRules"
 	// LobbyServiceGetMyLobbyProcedure is the fully-qualified name of the LobbyService's GetMyLobby RPC.
 	LobbyServiceGetMyLobbyProcedure = "/lobbies.v1.LobbyService/GetMyLobby"
 	// LobbyServiceCreateLobbyProcedure is the fully-qualified name of the LobbyService's CreateLobby
@@ -62,6 +65,9 @@ const (
 type LobbyServiceClient interface {
 	// Every lobby not over, the newest first.
 	ListLobbies(context.Context, *connect.Request[v1.ListLobbiesRequest]) (*connect.Response[v1.ListLobbiesResponse], error)
+	// The numbers the lobbies play by now: who may organise, the bets, the teams, the free battles a day and the start
+	// delay.
+	GetLobbyRules(context.Context, *connect.Request[v1.GetLobbyRulesRequest]) (*connect.Response[v1.GetLobbyRulesResponse], error)
 	// The lobby the caller is in and not over, if any: for a page that comes back.
 	GetMyLobby(context.Context, *connect.Request[v1.GetMyLobbyRequest]) (*connect.Response[v1.GetMyLobbyResponse], error)
 	// Opens a lobby over a region the caller holds most of, with the caller as its organiser and its bet around the
@@ -100,6 +106,13 @@ func NewLobbyServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+LobbyServiceListLobbiesProcedure,
 			connect.WithSchema(lobbyServiceMethods.ByName("ListLobbies")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getLobbyRules: connect.NewClient[v1.GetLobbyRulesRequest, v1.GetLobbyRulesResponse](
+			httpClient,
+			baseURL+LobbyServiceGetLobbyRulesProcedure,
+			connect.WithSchema(lobbyServiceMethods.ByName("GetLobbyRules")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -164,6 +177,7 @@ func NewLobbyServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 // lobbyServiceClient implements LobbyServiceClient.
 type lobbyServiceClient struct {
 	listLobbies     *connect.Client[v1.ListLobbiesRequest, v1.ListLobbiesResponse]
+	getLobbyRules   *connect.Client[v1.GetLobbyRulesRequest, v1.GetLobbyRulesResponse]
 	getMyLobby      *connect.Client[v1.GetMyLobbyRequest, v1.GetMyLobbyResponse]
 	createLobby     *connect.Client[v1.CreateLobbyRequest, v1.CreateLobbyResponse]
 	joinLobby       *connect.Client[v1.JoinLobbyRequest, v1.JoinLobbyResponse]
@@ -178,6 +192,11 @@ type lobbyServiceClient struct {
 // ListLobbies calls lobbies.v1.LobbyService.ListLobbies.
 func (c *lobbyServiceClient) ListLobbies(ctx context.Context, req *connect.Request[v1.ListLobbiesRequest]) (*connect.Response[v1.ListLobbiesResponse], error) {
 	return c.listLobbies.CallUnary(ctx, req)
+}
+
+// GetLobbyRules calls lobbies.v1.LobbyService.GetLobbyRules.
+func (c *lobbyServiceClient) GetLobbyRules(ctx context.Context, req *connect.Request[v1.GetLobbyRulesRequest]) (*connect.Response[v1.GetLobbyRulesResponse], error) {
+	return c.getLobbyRules.CallUnary(ctx, req)
 }
 
 // GetMyLobby calls lobbies.v1.LobbyService.GetMyLobby.
@@ -229,6 +248,9 @@ func (c *lobbyServiceClient) ListenForEvents(ctx context.Context, req *connect.R
 type LobbyServiceHandler interface {
 	// Every lobby not over, the newest first.
 	ListLobbies(context.Context, *connect.Request[v1.ListLobbiesRequest]) (*connect.Response[v1.ListLobbiesResponse], error)
+	// The numbers the lobbies play by now: who may organise, the bets, the teams, the free battles a day and the start
+	// delay.
+	GetLobbyRules(context.Context, *connect.Request[v1.GetLobbyRulesRequest]) (*connect.Response[v1.GetLobbyRulesResponse], error)
 	// The lobby the caller is in and not over, if any: for a page that comes back.
 	GetMyLobby(context.Context, *connect.Request[v1.GetMyLobbyRequest]) (*connect.Response[v1.GetMyLobbyResponse], error)
 	// Opens a lobby over a region the caller holds most of, with the caller as its organiser and its bet around the
@@ -263,6 +285,13 @@ func NewLobbyServiceHandler(svc LobbyServiceHandler, opts ...connect.HandlerOpti
 		LobbyServiceListLobbiesProcedure,
 		svc.ListLobbies,
 		connect.WithSchema(lobbyServiceMethods.ByName("ListLobbies")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	lobbyServiceGetLobbyRulesHandler := connect.NewUnaryHandler(
+		LobbyServiceGetLobbyRulesProcedure,
+		svc.GetLobbyRules,
+		connect.WithSchema(lobbyServiceMethods.ByName("GetLobbyRules")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -325,6 +354,8 @@ func NewLobbyServiceHandler(svc LobbyServiceHandler, opts ...connect.HandlerOpti
 		switch r.URL.Path {
 		case LobbyServiceListLobbiesProcedure:
 			lobbyServiceListLobbiesHandler.ServeHTTP(w, r)
+		case LobbyServiceGetLobbyRulesProcedure:
+			lobbyServiceGetLobbyRulesHandler.ServeHTTP(w, r)
 		case LobbyServiceGetMyLobbyProcedure:
 			lobbyServiceGetMyLobbyHandler.ServeHTTP(w, r)
 		case LobbyServiceCreateLobbyProcedure:
@@ -354,6 +385,10 @@ type UnimplementedLobbyServiceHandler struct{}
 
 func (UnimplementedLobbyServiceHandler) ListLobbies(context.Context, *connect.Request[v1.ListLobbiesRequest]) (*connect.Response[v1.ListLobbiesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lobbies.v1.LobbyService.ListLobbies is not implemented"))
+}
+
+func (UnimplementedLobbyServiceHandler) GetLobbyRules(context.Context, *connect.Request[v1.GetLobbyRulesRequest]) (*connect.Response[v1.GetLobbyRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lobbies.v1.LobbyService.GetLobbyRules is not implemented"))
 }
 
 func (UnimplementedLobbyServiceHandler) GetMyLobby(context.Context, *connect.Request[v1.GetMyLobbyRequest]) (*connect.Response[v1.GetMyLobbyResponse], error) {

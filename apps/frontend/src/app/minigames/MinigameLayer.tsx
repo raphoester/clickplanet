@@ -14,6 +14,8 @@ export type MinigameLayerProps = {
     country: string
     flyToPoint: (direction: GlobePoint) => number
     sleep: (asleep: boolean) => void
+    // The testers' practice room: its entry and its seat. A lobby's battle has its own.
+    practice?: boolean
 }
 
 type Stage = "idle" | "flying" | "playing" | "leaving"
@@ -21,7 +23,7 @@ type Stage = "idle" | "flying" | "playing" | "leaving"
 const FADE_MS = 400
 const FLIGHT_AT_LEAST_MS = 300
 
-export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep}: MinigameLayerProps) {
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true}: MinigameLayerProps) {
     const [backend, setBackend] = useState<MinigamesBackend>()
     const practice = useMinigames((store) => store.practice)
     const match = useMinigames((store) => store.match)
@@ -109,7 +111,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
 
     return <>
-        {stage === "idle" && !match && !cut && <div className="minigame-entry">
+        {room && stage === "idle" && !match && !cut && <div className="minigame-entry">
             {practice?.seated
                 ? <div className="panel minigame-card" role="status">
                     <p>{seconds !== undefined

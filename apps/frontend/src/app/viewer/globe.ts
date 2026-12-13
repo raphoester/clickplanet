@@ -310,8 +310,21 @@ export type GlobeOptions = {
     signal: AbortSignal
 }
 
+// The board's own facts, as the globe read them: no copy. A tile's index in each array is its id minus 1.
+export type BoardGround = {
+    board: string
+    // Three floats a tile: its point on the unit sphere.
+    positions: Float32Array
+    // Each tile's province, and each province's tiles and landmass; a landmass's ground code, "" for none.
+    province: Uint16Array
+    provinceTiles: Uint32Array
+    provinceLandmass: Uint16Array
+    landmassCodes: readonly string[]
+}
+
 export type Globe = {
     readonly tilesCount: number
+    ground(): BoardGround
     // Every tile read once: a tile can be clicked from then on.
     readonly tilesRead: Promise<void>
     setCountry(country: Country): void
@@ -2536,6 +2549,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         showTerritory: (place: Place | undefined) => {
             shownTerritory = place
         },
+        ground: () => ({
+            board: board.name,
+            positions: geometryData.positions,
+            province: provinces.province,
+            provinceTiles: provinces.tiles,
+            provinceLandmass: provinces.landmass,
+            landmassCodes: borders.codes,
+        }),
         flyToLastLoss: () => {
             if (lost !== undefined) flyDown(lost)
         },
