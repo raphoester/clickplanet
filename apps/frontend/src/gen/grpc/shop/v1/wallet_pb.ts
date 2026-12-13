@@ -123,6 +123,20 @@ export class GetWalletCatalogResponse extends Message<GetWalletCatalogResponse> 
    */
   offers: ShekelOffer[] = [];
 
+  /**
+   * Also identifies receipts when funding has stopped.
+   *
+   * @generated from field: bool live_mode = 5;
+   */
+  liveMode = false;
+
+  /**
+   * The balance is still available for purchases.
+   *
+   * @generated from field: bool top_ups_paused = 6;
+   */
+  topUpsPaused = false;
+
   constructor(data?: PartialMessage<GetWalletCatalogResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -135,6 +149,8 @@ export class GetWalletCatalogResponse extends Message<GetWalletCatalogResponse> 
     { no: 2, name: "reference_unit_cents", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "packs", kind: "message", T: ShekelPack, repeated: true },
     { no: 4, name: "offers", kind: "message", T: ShekelOffer, repeated: true },
+    { no: 5, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "top_ups_paused", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWalletCatalogResponse {
@@ -289,6 +305,11 @@ export class GetMyWalletResponse extends Message<GetMyWalletResponse> {
    */
   activity: WalletActivity[] = [];
 
+  /**
+   * @generated from field: bool live_mode = 3;
+   */
+  liveMode = false;
+
   constructor(data?: PartialMessage<GetMyWalletResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -299,6 +320,7 @@ export class GetMyWalletResponse extends Message<GetMyWalletResponse> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "balance", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 2, name: "activity", kind: "message", T: WalletActivity, repeated: true },
+    { no: 3, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyWalletResponse {
@@ -453,6 +475,13 @@ export class CreateTopUpRequest extends Message<CreateTopUpRequest> {
    */
   source = "";
 
+  /**
+   * Echo the mode presented to the buyer. A test screen cannot start a real payment.
+   *
+   * @generated from field: bool live_mode = 7;
+   */
+  liveMode = false;
+
   constructor(data?: PartialMessage<CreateTopUpRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -467,6 +496,7 @@ export class CreateTopUpRequest extends Message<CreateTopUpRequest> {
     { no: 4, name: "starts_now", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "sku", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateTopUpRequest {
@@ -581,6 +611,11 @@ export class WalletTopUp extends Message<WalletTopUp> {
    */
   revokedShekels = 0;
 
+  /**
+   * @generated from field: bool live_mode = 11;
+   */
+  liveMode = false;
+
   constructor(data?: PartialMessage<WalletTopUp>) {
     super();
     proto3.util.initPartial(data, this);
@@ -599,6 +634,7 @@ export class WalletTopUp extends Message<WalletTopUp> {
     { no: 8, name: "balance", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 9, name: "refunded_cents", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 10, name: "revoked_shekels", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletTopUp {
@@ -661,6 +697,13 @@ export class SpendShekelsRequest extends Message<SpendShekelsRequest> {
     case: "flag";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
+  /**
+   * A test confirmation cannot spend a paid balance.
+   *
+   * @generated from field: bool live_mode = 7;
+   */
+  liveMode = false;
+
   constructor(data?: PartialMessage<SpendShekelsRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -675,6 +718,7 @@ export class SpendShekelsRequest extends Message<SpendShekelsRequest> {
     { no: 4, name: "starts_now", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 6, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+    { no: 7, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SpendShekelsRequest {
@@ -782,6 +826,11 @@ export class WalletSpend extends Message<WalletSpend> {
     case: "flag";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
+  /**
+   * @generated from field: bool live_mode = 9;
+   */
+  liveMode = false;
+
   constructor(data?: PartialMessage<WalletSpend>) {
     super();
     proto3.util.initPartial(data, this);
@@ -798,6 +847,7 @@ export class WalletSpend extends Message<WalletSpend> {
     { no: 6, name: "balance", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 7, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 8, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+    { no: 9, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletSpend {

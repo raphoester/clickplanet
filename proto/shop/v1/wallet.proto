@@ -29,6 +29,10 @@ message GetWalletCatalogResponse {
   uint32 reference_unit_cents = 2;
   repeated ShekelPack packs = 3;
   repeated ShekelOffer offers = 4;
+  // Also identifies receipts when funding has stopped.
+  bool live_mode = 5;
+  // The balance is still available for purchases.
+  bool top_ups_paused = 6;
 }
 
 message ShekelPack {
@@ -48,6 +52,7 @@ message GetMyWalletResponse {
   // A reversal can leave the account in debt.
   int64 balance = 1;
   repeated WalletActivity activity = 2;
+  bool live_mode = 3;
 }
 
 message WalletActivity {
@@ -87,6 +92,8 @@ message CreateTopUpRequest {
   // Empty for a pack. Otherwise the server verifies the shortfall for this offer.
   string sku = 5;
   string source = 6;
+  // Echo the mode presented to the buyer. A test screen cannot start a real payment.
+  bool live_mode = 7;
 }
 
 message GetMyTopUpRequest {
@@ -106,6 +113,7 @@ message WalletTopUp {
   // The original quote stays unchanged after a partial or full reversal.
   uint32 refunded_cents = 9;
   uint32 revoked_shekels = 10;
+  bool live_mode = 11;
 }
 
 message SpendShekelsRequest {
@@ -118,6 +126,8 @@ message SpendShekelsRequest {
     string submission_id = 5;
     string flag = 6;
   }
+  // A test confirmation cannot spend a paid balance.
+  bool live_mode = 7;
 }
 
 message GetMySpendRequest {
@@ -135,4 +145,5 @@ message WalletSpend {
     string submission_id = 7;
     string flag = 8;
   }
+  bool live_mode = 9;
 }

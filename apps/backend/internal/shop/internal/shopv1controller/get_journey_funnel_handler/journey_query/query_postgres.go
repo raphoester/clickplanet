@@ -16,13 +16,13 @@ import (
 )
 
 type PostgresQuery struct {
-	db     cppg.Conn
-	clock  cptime.Clock
-	wallet bool
+	db         cppg.Conn
+	clock      cptime.Clock
+	walletLive *bool
 }
 
-func NewPostgresQuery(db cppg.Conn, clock cptime.Clock, wallet bool) PostgresQuery {
-	return PostgresQuery{db: db, clock: clock, wallet: wallet}
+func NewPostgresQuery(db cppg.Conn, clock cptime.Clock, walletLive *bool) PostgresQuery {
+	return PostgresQuery{db: db, clock: clock, walletLive: walletLive}
 }
 
 func (q PostgresQuery) Funnel(ctx context.Context, filters *shopv1.GetJourneyFunnelRequest) (*shopv1.GetJourneyFunnelResponse, error) {
@@ -47,14 +47,14 @@ func (q PostgresQuery) Funnel(ctx context.Context, filters *shopv1.GetJourneyFun
 		if !canReadSales(filters) {
 			return nil
 		}
-		if err := sales(ctx, db, since, until, filters, answer); err != nil || !q.wallet {
+		if err := q.sales(ctx, db, since, until, filters, answer); err != nil || q.walletLive == nil {
 			return err
 		}
-		wallet, err := sales_query.Wallet(ctx, db, since, until, filters.GetProduct(), filters.GetSource())
+		wallets, err := sales_query.Wallets(ctx, db, since, until, filters.GetProduct(), filters.GetSource(), *q.walletLive)
 		if err != nil {
 			return fmt.Errorf("read wallet funnel: %w", err)
 		}
-		answer.TestWallet = wallet
+		answer.LiveWallet, answer.TestWallet = wallets.Live, wallets.Test
 		return nil
 	})
 	if err != nil {
@@ -164,13 +164,16 @@ const checkoutsSQL = `
 
 // Charges count by payment date, independent of when the page opened. This includes renewals with no page.
 const salesSQL = `
-    WITH charges AS (
+    , charges AS (
         SELECT account_id, 'flag.' || plan::text AS product, source, amount, currency, state::text, false AS cosmetic, livemode
         FROM payments WHERE paid_at >= $1 AND paid_at < $2 AND amount > 0
         UNION ALL
         SELECT account_id, product_id, source, amount, currency,
             CASE WHEN state = 'reversed' THEN 'taken_back' ELSE 'paid' END, true, livemode
         FROM cosmetic_orders WHERE paid_at >= $1 AND paid_at < $2 AND state IN ('paid', 'reversed')
+        UNION ALL
+        SELECT account_id, 'shekels', source, cents, 'eur', 'paid', false, true
+        FROM live_topups WHERE paid_at >= $1 AND paid_at < $2
     ), matching AS (
         SELECT * FROM charges` + sales_query.Segment + `
     ), buyers AS (
@@ -195,7 +198,7 @@ const salesSQL = `
     FROM buyers b FULL JOIN active a USING (account_hash)
 `
 
-func sales(ctx context.Context, db cppg.Querier, since, until time.Time, f *shopv1.GetJourneyFunnelRequest,
+func (q PostgresQuery) sales(ctx context.Context, db cppg.Querier, since, until time.Time, f *shopv1.GetJourneyFunnelRequest,
 	answer *shopv1.GetJourneyFunnelResponse,
 ) error {
 	checkouts := &shopv1.JourneyCheckouts{}
@@ -207,7 +210,7 @@ func sales(ctx context.Context, db cppg.Querier, since, until time.Time, f *shop
 		&checkouts.Refused, &checkouts.Unknown); err != nil {
 		return fmt.Errorf("read shop checkout outcomes: %w", err)
 	}
-	if err := db.QueryRowContext(ctx, salesSQL, args...).Scan(&totals.Payments, &totals.Payers, &totals.RepeatPayers,
+	if err := db.QueryRowContext(ctx, sales_query.WithTopUps(q.walletLive)+salesSQL, args...).Scan(&totals.Payments, &totals.Payers, &totals.RepeatPayers,
 		&totals.TakenBack, &totals.Refused, &totals.CosmeticPayments, &active.Accounts, &active.Payers,
 		&active.GrossEurCents, &totals.Excluded.Test, &totals.Excluded.Unknown); err != nil {
 		return fmt.Errorf("read shop sales: %w", err)

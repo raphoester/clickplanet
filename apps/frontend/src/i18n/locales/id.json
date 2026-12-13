@@ -1209,5 +1209,8 @@
   "freeze.item": "1 pembeku beruntun",
   "freeze.full": "Batas pembeku tercapai",
   "freeze.protection": "Satu pembeku melindungi beruntunmu untuk satu hari yang terlewat.",
-  "wallet.net": "Total bersih"
+  "wallet.net": "Total bersih",
+  "wallet.live": "Isi Shekel pakai uang sungguhan",
+  "wallet.payNow": "Saya setuju membayar {price} sekali untuk {amount}. Tambahkan ke akun saya begitu pembayaran dikonfirmasi.",
+  "wallet.paused": "Isi Shekel sedang dijeda. Kamu tetap bisa memakai Shekel dan memeriksa pesanan lama."
 }

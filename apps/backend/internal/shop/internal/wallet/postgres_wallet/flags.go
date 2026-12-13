@@ -24,8 +24,8 @@ func (s Store) Pending(ctx context.Context, buyer orders.AccountID, same []order
 	}
 	var pending bool
 	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM wallet_orders
-	WHERE account_id=$1 AND kind='spend' AND state='processing' AND (submission=ANY($2) OR flag=ANY($2)))`,
-		buyer.String(), pq.Array(ids)).Scan(&pending); err != nil {
+	WHERE account_id=$1 AND kind='spend' AND state='processing' AND (submission=ANY($2) OR flag=ANY($2)) AND livemode=$3)`,
+		buyer.String(), pq.Array(ids), s.live).Scan(&pending); err != nil {
 		return false, fmt.Errorf("read pending flag spends: %w", err)
 	}
 	return pending, nil
@@ -88,8 +88,8 @@ func (s Store) Rejected(ctx context.Context, submission string, at time.Time) ([
 		rows, err := db.QueryContext(ctx, `UPDATE wallet_orders SET state='processing',revoking=true,
 			check_at=LEAST(check_at,$2) WHERE submission=$1 AND agreed_at<=
 			(SELECT rejected_at FROM wallet_rejections WHERE submission=$1)
-			AND kind='spend' AND state IN ('processing','delivered')
-			RETURNING id,account_id,sku,agreed_at`, submission, at)
+			AND kind='spend' AND state IN ('processing','delivered') AND livemode=$3
+			RETURNING id,account_id,sku,agreed_at`, submission, at, s.live)
 		if err != nil {
 			return fmt.Errorf("query rejected spends: %w", err)
 		}

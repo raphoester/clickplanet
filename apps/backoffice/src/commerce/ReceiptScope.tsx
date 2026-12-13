@@ -5,7 +5,7 @@ export function ReceiptScope({excluded}: {excluded?: ExcludedReceipts}) {
     return <>
         <p className="commerce-warning">{import.meta.env.MODE === "demo"
             ? <strong>Demo data. Figures are simulated.</strong>
-            : "Verified live payments only."} Excluded {excluded.test} test and {excluded.unknown} unclassified.</p>
+            : "Verified live payments only."} Excluded {excluded.test} test and {excluded.unknown} unclassified direct receipts.</p>
         {excluded.unknown > 0 && <p className="hint">Unclassified payments have no recorded Stripe mode. Payer counts and gross may omit real purchases.</p>}
     </>
 }

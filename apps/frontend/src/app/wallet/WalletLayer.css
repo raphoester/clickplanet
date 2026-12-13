@@ -50,7 +50,7 @@
     margin-top: -4px;
 }
 
-.wallet-test {
+.wallet-mode {
     display: block;
     margin-top: var(--space-1);
     font-size: var(--text-s);
@@ -260,7 +260,7 @@
         display: none;
     }
 
-    .wallet-test {
+    .wallet-mode {
         font-size: var(--text-xs);
     }
 

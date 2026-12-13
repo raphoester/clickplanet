@@ -54,11 +54,11 @@ func (*walletRPC) Verify(_ context.Context, token, _ string, _ time.Time) (*cpse
 	return &cpsession.Claims{Account: cpsession.AccountID(account), Linked: token != "guest"}, nil
 }
 
-func walletClient(t *testing.T, clock cptime.Clock, enabled bool, service *wallet.Service) shopv1connect.WalletServiceClient {
+func walletClient(t *testing.T, clock cptime.Clock, config shop.WalletConfig, service *wallet.Service) shopv1connect.WalletServiceClient {
 	t.Helper()
 	rpc := &walletRPC{}
 	props := cpbootstrap.Props{RPC: rpc, Sessions: rpc, Runners: rpc}
-	require.NoError(t, shop.MountWallet(props, clock, enabled, service))
+	require.NoError(t, shop.MountWallet(props, clock, config, service))
 	ts := httptest.NewServer(&rpc.mux)
 	t.Cleanup(ts.Close)
 	return shopv1connect.NewWalletServiceClient(ts.Client(), ts.URL)
@@ -78,7 +78,7 @@ func TestWalletOnlyCatalogIsPublicAndPauseBlocksWrites(t *testing.T) {
 	}})
 	require.NoError(t, err)
 	service := wallet.New(clock, art, nil, nil, nil)
-	client := walletClient(t, clock, true, service)
+	client := walletClient(t, clock, shop.WalletConfig{Enabled: true}, service)
 	ctx := t.Context()
 	catalog, err := client.GetWalletCatalog(ctx, connect.NewRequest(&shopv1.GetWalletCatalogRequest{}))
 	require.NoError(t, err)
@@ -107,7 +107,7 @@ func TestWalletOnlyCatalogIsPublicAndPauseBlocksWrites(t *testing.T) {
 		assert.Equal(t, code, connect.CodeOf(err))
 	}
 	for _, existing := range []*wallet.Service{nil, service} {
-		paused := walletClient(t, clock, false, existing)
+		paused := walletClient(t, clock, shop.WalletConfig{}, existing)
 		off, err := paused.GetWalletCatalog(ctx, connect.NewRequest(&shopv1.GetWalletCatalogRequest{}))
 		require.NoError(t, err)
 		assert.False(t, off.Msg.GetEnabled())
@@ -122,9 +122,13 @@ func TestWalletOnlyCatalogIsPublicAndPauseBlocksWrites(t *testing.T) {
 
 type walletProvider struct {
 	paid atomic.Bool
+	live bool
 }
 
-func (*walletProvider) OpenTopUp(context.Context, wallet.TopUp) (checkouts.Page, error) {
+func (p *walletProvider) OpenTopUp(_ context.Context, o wallet.TopUp) (checkouts.Page, error) {
+	if o.LiveMode != p.live || (p.live && o.TaxCode == "") {
+		return checkouts.Page{}, wallet.ErrMismatch
+	}
 	return checkouts.Page{Session: "cs_test_one", URL: "https://checkout.invalid/one"}, nil
 }
 
@@ -132,7 +136,7 @@ func (p *walletProvider) TopUpResult(_ context.Context, o wallet.TopUp) (wallet.
 	if !p.paid.Load() {
 		return wallet.Result{State: wallet.Pending, URL: "https://checkout.invalid/one"}, nil
 	}
-	return wallet.Result{State: wallet.Paid, Intent: "pi_test_one", PaidAt: o.AgreedAt, LiveMode: proto.Bool(false)}, nil
+	return wallet.Result{State: wallet.Paid, Intent: "pi_test_one", PaidAt: o.AgreedAt, LiveMode: proto.Bool(p.live)}, nil
 }
 
 type delayedFlag struct{}
@@ -148,24 +152,47 @@ func (delayedFlag) Deliver(context.Context, wallet.Delivery) (bool, error) {
 func (delayedFlag) TakeBack(context.Context, wallet.Delivery) error { return nil }
 
 func TestWalletRPCResumesTheBuyersPageAndReadsSignedBalanceAndPendingSpendAfterPause(t *testing.T) {
+	t.Run("sandbox", func(t *testing.T) { testWalletRPC(t, false) })
+	t.Run("live", func(t *testing.T) { testWalletRPC(t, true) })
+}
+
+func testWalletRPC(t *testing.T, live bool) {
+	t.Helper()
 	ctx := t.Context()
 	clock := cptime.NewFixedClock(time.Now().UTC())
 	db := server.OpenNewSchema(t, "shop", migrations.FS)
-	store := postgres_wallet.New(db)
-	live := shop.Config{Stripe: shop.StripeConfig{SecretKey: "rk_live_test", WebhookSecret: "whsec_example"}}
-	needed, err := shop.NeedsWallet(live, ctx, store)
+	store := postgres_wallet.New(db).InMode(live)
+	direct := shop.Config{
+		Stripe:    shop.StripeConfig{SecretKey: "rk_live_test", WebhookSecret: "whsec_example"},
+		Cosmetics: shop.CosmeticsConfig{LiveMode: true},
+	}
+	needed, err := shop.NeedsWallet(direct, ctx, store)
 	require.NoError(t, err)
 	assert.False(t, needed, "a direct-only store must skip wallet mode checks and workers")
-	provider := &walletProvider{}
-	service := wallet.New(clock, cosmetics.Catalog{}, store, provider, delayedFlag{})
-	client := walletClient(t, clock, true, service)
+	provider := &walletProvider{live: live}
+	config := shop.WalletConfig{Enabled: true, LiveMode: live}
+	if live {
+		config.TaxCode = "txcd_12345678"
+	}
+	service := wallet.New(clock, cosmetics.Catalog{LiveMode: live}, store, provider, delayedFlag{}).
+		InMode(live).WithTaxCode(config.TaxCode)
+	client := walletClient(t, clock, config, service)
+	catalog, err := client.GetWalletCatalog(ctx, connect.NewRequest(&shopv1.GetWalletCatalogRequest{}))
+	require.NoError(t, err)
+	assert.Equal(t, live, catalog.Msg.GetLiveMode())
+	assert.False(t, catalog.Msg.GetTopUpsPaused())
 	operation := uuid.NewString()
-	start := &shopv1.CreateTopUpRequest{Quantity: 250, ExpectedCents: 950, OperationId: operation, Source: "mail:example"}
+	start := &shopv1.CreateTopUpRequest{Quantity: 250, ExpectedCents: 950, OperationId: operation, Source: "mail:example", LiveMode: live}
 	_, err = client.CreateTopUp(ctx, asWalletBuyer("buyer", start))
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	start.StartsNow = true
+	start.LiveMode = !live
+	_, err = client.CreateTopUp(ctx, asWalletBuyer("buyer", start))
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	start.LiveMode = live
 	page, err := client.CreateTopUp(ctx, asWalletBuyer("buyer", start))
 	require.NoError(t, err)
+	assert.Equal(t, live, page.Msg.GetLiveMode())
 	assert.Equal(t, "private, no-store", page.Header().Get("Cache-Control"))
 	assert.Equal(t, "https://checkout.invalid/one", page.Msg.GetUrl())
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_PENDING, page.Msg.GetState())
@@ -178,11 +205,22 @@ func TestWalletRPCResumesTheBuyersPageAndReadsSignedBalanceAndPendingSpendAfterP
 	assert.Equal(t, page.Msg.GetId(), second.Msg.GetId())
 	assert.Equal(t, start.GetOperationId(), second.Msg.GetOperationId())
 	ref := &shopv1.GetMyTopUpRequest{Id: page.Msg.GetId()}
+	config.PauseTopUps = true
+	client = walletClient(t, clock, config, service)
+	catalog, err = client.GetWalletCatalog(ctx, connect.NewRequest(&shopv1.GetWalletCatalogRequest{}))
+	require.NoError(t, err)
+	assert.True(t, catalog.Msg.GetEnabled())
+	assert.True(t, catalog.Msg.GetTopUpsPaused())
+	assert.Equal(t, live, catalog.Msg.GetLiveMode())
+	assert.NotEmpty(t, catalog.Msg.GetOffers())
+	_, err = client.CreateTopUp(ctx, asWalletBuyer("buyer", start))
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 	provider.paid.Store(true)
 	_, err = client.GetMyTopUp(ctx, asWalletBuyer("other", ref))
 	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	paid, err := client.GetMyTopUp(ctx, asWalletBuyer("buyer", ref))
 	require.NoError(t, err)
+	assert.Equal(t, live, paid.Msg.GetLiveMode())
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_PAID, paid.Msg.GetState())
 	assert.Empty(t, paid.Msg.GetUrl())
 	assert.Equal(t, operation, paid.Msg.GetOperationId())
@@ -190,14 +228,19 @@ func TestWalletRPCResumesTheBuyersPageAndReadsSignedBalanceAndPendingSpendAfterP
 
 	clock.Advance(time.Minute)
 	purchase := &shopv1.SpendShekelsRequest{
-		OperationId: uuid.NewString(), Sku: "flag.week", ExpectedShekels: 100,
+		OperationId: uuid.NewString(), Sku: "flag.week", ExpectedShekels: 100, LiveMode: live,
 		Target: &shopv1.SpendShekelsRequest_SubmissionId{SubmissionId: submission},
 	}
 	_, err = client.SpendShekels(ctx, asWalletBuyer("buyer", purchase))
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	purchase.StartsNow = true
+	purchase.LiveMode = !live
+	_, err = client.SpendShekels(ctx, asWalletBuyer("buyer", purchase))
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	purchase.LiveMode = live
 	spent, err := client.SpendShekels(ctx, asWalletBuyer("buyer", purchase))
 	require.NoError(t, err)
+	assert.Equal(t, live, spent.Msg.GetLiveMode())
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_PROCESSING, spent.Msg.GetState())
 	assert.Equal(t, submission, spent.Msg.GetSubmissionId())
 	assert.Equal(t, int64(150), spent.Msg.GetBalance())
@@ -205,23 +248,34 @@ func TestWalletRPCResumesTheBuyersPageAndReadsSignedBalanceAndPendingSpendAfterP
 	_, err = client.SpendShekels(ctx, asWalletBuyer("buyer", purchase))
 	assert.Equal(t, connect.CodeAlreadyExists, connect.CodeOf(err))
 
-	_, err = shop.NeedsWallet(live, ctx, store)
+	wrong := shop.Config{}
+	if !live {
+		direct, wrong = wrong, direct
+	}
+	_, err = shop.NeedsWallet(wrong, ctx, store.InMode(!live))
 	require.ErrorIs(t, err, wallet.ErrUnavailable)
-	needed, err = shop.NeedsWallet(shop.Config{}, ctx, store)
+	needed, err = shop.NeedsWallet(direct, ctx, store)
 	require.NoError(t, err)
 	require.True(t, needed)
-	paused := walletClient(t, clock, false, service)
+	recovery := wallet.New(clock, cosmetics.Catalog{LiveMode: live}, store, provider, delayedFlag{}).InMode(live)
+	paused := walletClient(t, clock, shop.WalletConfig{}, recovery)
+	off, err := paused.GetWalletCatalog(ctx, connect.NewRequest(&shopv1.GetWalletCatalogRequest{}))
+	require.NoError(t, err)
+	assert.False(t, off.Msg.GetEnabled())
+	assert.Equal(t, live, off.Msg.GetLiveMode())
+	assert.Empty(t, off.Msg.GetOffers())
 	check := &shopv1.GetMySpendRequest{OperationId: purchase.GetOperationId()}
 	_, err = paused.GetMySpend(ctx, asWalletBuyer("other", check))
 	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	read, err := paused.GetMySpend(ctx, asWalletBuyer("buyer", check))
 	require.NoError(t, err)
 	assert.True(t, proto.Equal(spent.Msg, read.Msg))
-	matched, err := service.Reverse(ctx, wallet.Reversal{Intent: "pi_test_one", At: clock.Now(), Cents: 191})
+	matched, err := recovery.Reverse(ctx, wallet.Reversal{Intent: "pi_test_one", At: clock.Now(), Cents: 191})
 	require.NoError(t, err)
 	require.True(t, matched)
 	partial, err := paused.GetMyTopUp(ctx, asWalletBuyer("buyer", ref))
 	require.NoError(t, err)
+	assert.Equal(t, live, partial.Msg.GetLiveMode())
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_PAID, partial.Msg.GetState())
 	assert.Equal(t, uint32(950), partial.Msg.GetCents())
 	assert.Equal(t, uint32(250), partial.Msg.GetQuantity())
@@ -229,6 +283,7 @@ func TestWalletRPCResumesTheBuyersPageAndReadsSignedBalanceAndPendingSpendAfterP
 	assert.Equal(t, uint32(50), partial.Msg.GetRevokedShekels())
 	activity, err := paused.GetMyWallet(ctx, asWalletBuyer("buyer", &shopv1.GetMyWalletRequest{}))
 	require.NoError(t, err)
+	assert.Equal(t, live, activity.Msg.GetLiveMode())
 	require.Len(t, activity.Msg.GetActivity(), 2)
 	funding := activity.Msg.GetActivity()[1]
 	assert.Equal(t, int64(200), funding.GetDelta())
@@ -236,7 +291,7 @@ func TestWalletRPCResumesTheBuyersPageAndReadsSignedBalanceAndPendingSpendAfterP
 	assert.Equal(t, uint32(191), funding.GetRefundedCents())
 	assert.Equal(t, uint32(50), funding.GetRevokedShekels())
 
-	matched, err = service.Reverse(ctx, wallet.Reversal{Intent: "pi_test_one", At: clock.Now()})
+	matched, err = recovery.Reverse(ctx, wallet.Reversal{Intent: "pi_test_one", At: clock.Now()})
 	require.NoError(t, err)
 	require.True(t, matched)
 	mine, err := paused.GetMyWallet(ctx, asWalletBuyer("buyer", &shopv1.GetMyWalletRequest{}))

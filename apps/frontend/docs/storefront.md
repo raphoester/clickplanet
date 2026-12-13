@@ -23,6 +23,10 @@ Verify that the purchase uses all 1,875 Shekels and creates no renewal. Change a
 is pending. The next player must see only their own activity. After a payment redirect, trust the order
 read for the signed-in buyer. A successful top-up still needs a separate item confirmation.
 
+Keep the payment mode attached to the confirmation and the returned receipt. A test screen cannot
+authorize a live debit. During a funding pause, check that the player can read earlier receipts and
+spend their balance. A shortage must not open another payment page.
+
 ## The flag on the globe
 
 - `FlagWorld` layers an original animated flag, capital and optional name over the board image from the home page.

@@ -28,16 +28,16 @@ function amount(value: bigint): number {
     return n
 }
 
-function orderOf({id, operationId, sku, quantity, cents, state, balance, url, refundedCents, revokedShekels}: TopUpPb): TopUp {
+function orderOf({id, operationId, sku, quantity, cents, state, balance, liveMode, url, refundedCents, revokedShekels}: TopUpPb): TopUp {
     if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !quantity || !cents) throw new Error("invalid top-up")
     const known = STATES[state]
     return {
-        id, operationId, sku, quantity, cents, balance: amount(balance), url: url || undefined, refundedCents, revokedShekels,
+        id, operationId, sku, quantity, cents, liveMode, balance: amount(balance), url: url || undefined, refundedCents, revokedShekels,
         state: known === "delivered" || known === "refunded" ? "unknown" : known ?? "unknown",
     }
 }
 
-function receiptOf({id, operationId, sku, cost, target, state, balance}: SpendPb): WalletSpend {
+function receiptOf({id, operationId, sku, cost, target, state, balance, liveMode}: SpendPb): WalletSpend {
     const where: CheckoutTarget | undefined = target.case === "submissionId" ? {kind: "submission", id: target.value}
         : target.case === "flag" ? {kind: "flag", flag: target.value} : undefined
     if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !cost || !validSelection(sku, where)) {
@@ -45,7 +45,7 @@ function receiptOf({id, operationId, sku, cost, target, state, balance}: SpendPb
     }
     const known = STATES[state]
     return {
-        id, operationId, sku, cost, target: where, balance: amount(balance),
+        id, operationId, sku, cost, target: where, liveMode, balance: amount(balance),
         state: known === "delivered" || known === "refunded" || known === "processing" ? known : "unknown",
     }
 }
@@ -56,7 +56,9 @@ export class ConnectWallet implements Wallet {
     public async catalog(): Promise<WalletCatalog | undefined> {
         try {
             const result = await retrying(() => this.client.getWalletCatalog({}), "GetWalletCatalog")
-            if (!result.enabled) return
+            // Even a disabled store can have receipts. Keep its mode, but expose no offers.
+            const {enabled, liveMode, topUpsPaused, referenceUnitCents} = result
+            if (!enabled) return {enabled, liveMode, topUpsPaused, referenceUnitCents, packs: [], prices: {}}
             const packs = result.packs.map(({quantity, cents}) => ({quantity, cents})).sort((a, b) => a.quantity - b.quantity)
             const sizes = [50, 250, 500, 1000, 1875]
             if (packs.length !== sizes.length || packs.some(({quantity, cents}, i) =>
@@ -67,7 +69,7 @@ export class ConnectWallet implements Wallet {
                 if (!cost || sku in prices) throw new Error("invalid wallet offer")
                 prices[sku] = cost
             }
-            return {referenceUnitCents: result.referenceUnitCents, packs, prices}
+            return {enabled, liveMode, topUpsPaused, referenceUnitCents, packs, prices}
         } catch (e) {
             if (absent(e)) return
             throw e
@@ -76,9 +78,9 @@ export class ConnectWallet implements Wallet {
 
     public mine(signal?: AbortSignal): Promise<WalletBalance> {
         return this.buyer(signal, async options => {
-            const {balance, activity} = await this.client.getMyWallet({}, options)
+            const {balance, activity, liveMode} = await this.client.getMyWallet({}, options)
             return {
-                balance: amount(balance),
+                liveMode, balance: amount(balance),
                 activity: activity.map(({id, operationId, sku, delta, cents, state, at, refundedCents, revokedShekels, returnedShekels}) => ({
                     refundedCents, revokedShekels, returnedShekels,
                     id, operationId, sku, delta: amount(delta), cents, state: STATES[state] ?? "unknown", at: at?.toDate().getTime() ?? 0,
@@ -87,10 +89,12 @@ export class ConnectWallet implements Wallet {
         })
     }
 
-    public create({operationId, quantity, cents, startsNow, sku, source}: BuyPack, signal?: AbortSignal): Promise<TopUp> {
+    public create({operationId, quantity, cents, startsNow, liveMode, sku, source}: BuyPack, signal?: AbortSignal): Promise<TopUp> {
         return this.buyer(signal, async options => {
-            const order = orderOf(await this.client.createTopUp({operationId, quantity, expectedCents: cents, startsNow, sku, source}, options))
-            if (order.operationId !== operationId || order.sku !== (sku ?? "") || !samePack(order, {quantity, cents})) {
+            const order = orderOf(await this.client.createTopUp({
+                operationId, quantity, expectedCents: cents, startsNow, liveMode, sku, source,
+            }, options))
+            if (order.liveMode !== liveMode || order.operationId !== operationId || order.sku !== (sku ?? "") || !samePack(order, {quantity, cents})) {
                 throw new Error("different top-up")
             }
             return order
@@ -105,14 +109,14 @@ export class ConnectWallet implements Wallet {
         })
     }
 
-    public spend({operationId, sku, cost, startsNow, target}: BuyGood, signal?: AbortSignal): Promise<WalletSpend> {
+    public spend({operationId, sku, cost, startsNow, liveMode, target}: BuyGood, signal?: AbortSignal): Promise<WalletSpend> {
         return this.buyer(signal, async options => {
             const spend = receiptOf(await this.client.spendShekels({
-                operationId, sku, expectedShekels: cost, startsNow,
+                operationId, sku, expectedShekels: cost, startsNow, liveMode,
                 target: target?.kind === "submission" ? {case: "submissionId", value: target.id}
                     : target && {case: "flag", value: target.flag},
             }, options))
-            if (spend.operationId !== operationId || spend.sku !== sku || spend.cost !== cost ||
+            if (spend.liveMode !== liveMode || spend.operationId !== operationId || spend.sku !== sku || spend.cost !== cost ||
                 (target && (!spend.target || !sameTarget(target, spend.target)))) throw new Error("different spend")
             return spend
         })

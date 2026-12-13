@@ -15,12 +15,12 @@ import (
 )
 
 type PostgresQuery struct {
-	db     cppg.Conn
-	wallet bool
+	db         cppg.Conn
+	walletLive *bool
 }
 
-func NewPostgresQuery(db cppg.Conn, wallet bool) PostgresQuery {
-	return PostgresQuery{db: db, wallet: wallet}
+func NewPostgresQuery(db cppg.Conn, walletLive *bool) PostgresQuery {
+	return PostgresQuery{db: db, walletLive: walletLive}
 }
 
 const maxCharges = 50_000
@@ -28,7 +28,7 @@ const maxCharges = 50_000
 // Count buyers once across currencies. Keep money grouped by currency, even for a cost-only month.
 // The first invoice carries the checkout reference or source. Older untagged renewals can only be inferred.
 const report = `
-	WITH receipts AS (
+	, receipts AS (
 		SELECT p.account_id, p.paid_at, p.currency, p.amount, p.state::text, p.livemode,
 			CASE WHEN p.plan = 'week' THEN 'once'
 				WHEN p.checkout_id IS NOT NULL OR p.source IS NOT NULL THEN 'first'
@@ -44,6 +44,9 @@ const report = `
 			CASE WHEN state = 'reversed' THEN 'taken_back' ELSE 'paid' END, livemode, 'cosmetic'
 		FROM cosmetic_orders
 		WHERE paid_at >= $1 AND paid_at < $2 AND state IN ('paid', 'reversed')
+		UNION ALL
+		SELECT account_id, paid_at, 'eur', cents, 'paid', true, 'topup'
+		FROM live_topups WHERE paid_at >= $1 AND paid_at < $2
 		LIMIT $4
 	), charges AS (
 		SELECT * FROM receipts WHERE livemode
@@ -54,14 +57,16 @@ const report = `
 			count(*) FILTER (WHERE EXISTS (SELECT 1 FROM payments b
 				WHERE b.account_id = c.account_id AND b.amount > 0 AND b.livemode AND b.paid_at < c.paid_at)
 				OR EXISTS (SELECT 1 FROM cosmetic_orders o WHERE o.account_id = c.account_id
-					AND o.livemode AND o.state IN ('paid', 'reversed') AND o.paid_at < c.paid_at)) AS repeats
+					AND o.livemode AND o.state IN ('paid', 'reversed') AND o.paid_at < c.paid_at)
+				OR EXISTS (SELECT 1 FROM live_topups w
+					WHERE w.account_id = c.account_id AND w.paid_at < c.paid_at)) AS repeats
 		FROM last_charge c
 	), coverage AS (
 		SELECT count(*) AS receipt_count, count(*) FILTER (WHERE NOT livemode) AS test,
 			count(*) FILTER (WHERE livemode IS NULL) AS unknown FROM receipts
 	), sales AS (
 		SELECT currency, count(*) AS charges, sum(amount) AS gross,
-			count(*) FILTER (WHERE kind IN ('once', 'cosmetic')) AS one_offs,
+			count(*) FILTER (WHERE kind IN ('once', 'cosmetic', 'topup')) AS one_offs,
 			count(*) FILTER (WHERE kind = 'cosmetic') AS cosmetic_orders,
 			sum(amount) FILTER (WHERE kind = 'cosmetic') AS cosmetic_gross,
 			count(*) FILTER (WHERE kind = 'first') AS first_invoices,
@@ -92,8 +97,8 @@ const report = `
 
 func (q PostgresQuery) Report(ctx context.Context, start time.Time) (*shopv1.GetCommerceReportResponse, error) {
 	end := start.AddDate(0, 1, 0)
-	if !q.wallet {
-		return charges(ctx, q.db.On(ctx), start, end)
+	if q.walletLive == nil {
+		return q.charges(ctx, q.db.On(ctx), start, end)
 	}
 	var answer *shopv1.GetCommerceReportResponse
 	err := q.db.InTx(ctx, func(ctx context.Context) error {
@@ -102,14 +107,15 @@ func (q PostgresQuery) Report(ctx context.Context, start time.Time) (*shopv1.Get
 			return fmt.Errorf("start monthly report: %w", err)
 		}
 		var err error
-		answer, err = charges(ctx, db, start, end)
+		answer, err = q.charges(ctx, db, start, end)
 		if err != nil {
 			return err
 		}
-		answer.TestWallet, err = sales_query.Wallet(ctx, db, start, end, "", "")
+		wallets, err := sales_query.Wallets(ctx, db, start, end, "", "", *q.walletLive)
 		if err != nil {
 			return fmt.Errorf("read monthly wallet: %w", err)
 		}
+		answer.LiveWallet, answer.TestWallet = wallets.Live, wallets.Test
 		return nil
 	})
 	if err != nil {
@@ -118,8 +124,8 @@ func (q PostgresQuery) Report(ctx context.Context, start time.Time) (*shopv1.Get
 	return answer, nil
 }
 
-func charges(ctx context.Context, db cppg.Querier, start, end time.Time) (*shopv1.GetCommerceReportResponse, error) {
-	rows, err := db.QueryContext(ctx, report, start, end, start.Format(time.DateOnly), maxCharges+1)
+func (q PostgresQuery) charges(ctx context.Context, db cppg.Querier, start, end time.Time) (*shopv1.GetCommerceReportResponse, error) {
+	rows, err := db.QueryContext(ctx, sales_query.WithTopUps(q.walletLive)+report, start, end, start.Format(time.DateOnly), maxCharges+1)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read monthly charges: %w", err)
 	}

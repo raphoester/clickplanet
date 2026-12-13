@@ -14,7 +14,11 @@ import (
 )
 
 func TestConcurrentTabsKeepOneCheckoutAndEveryRetryKey(t *testing.T) {
-	f := setup(t)
+	t.Run("sandbox", func(t *testing.T) { concurrentTabs(t, setup(t)) })
+	t.Run("live", func(t *testing.T) { concurrentTabs(t, setupLive(t)) })
+}
+
+func concurrentTabs(t *testing.T, f fixture) {
 	ctx := t.Context()
 	const n = 10
 	var wg sync.WaitGroup
@@ -206,13 +210,17 @@ func TestCumulativeRefundAndLostDisputeCompensateOnlyOnce(t *testing.T) {
 	require.ErrorIs(t, err, wallet.ErrInsufficient)
 	var entries int
 	require.NoError(t, f.db.On(ctx).QueryRowContext(ctx, `SELECT count(*) FROM wallet_entries WHERE order_id=$1`, o.ID).Scan(&entries))
-	require.Equal(t, 4, entries)
+	require.Equal(t, 5, entries) // Includes the 101-cent refund that revoked no additional units.
 	f.fund(t, 250)
 	f.balance(t, 175)
 }
 
 func TestReversalAndFirstConfirmationRace(t *testing.T) {
-	f := setup(t)
+	t.Run("sandbox", func(t *testing.T) { raceReversal(t, setup(t)) })
+	t.Run("live", func(t *testing.T) { raceReversal(t, setupLive(t)) })
+}
+
+func raceReversal(t *testing.T, f fixture) {
 	ctx := t.Context()
 	for i := range 5 {
 		o := f.open(t, 50)

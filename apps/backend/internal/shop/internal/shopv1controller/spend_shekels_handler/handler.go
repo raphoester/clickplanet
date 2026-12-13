@@ -13,6 +13,7 @@ import (
 )
 
 type Purchases interface {
+	LiveMode() bool
 	Spend(context.Context, wallet.Purchase) (wallet.Receipt, error)
 	Balance(context.Context, orders.AccountID) (int64, error)
 }
@@ -22,7 +23,7 @@ type SpendShekelsHandler struct{ Purchases Purchases }
 func (h SpendShekelsHandler) SpendShekels(
 	ctx context.Context, req *connect.Request[shopv1.SpendShekelsRequest],
 ) (*connect.Response[shopv1.WalletSpend], error) {
-	buyer, err := walletmessage.Buyer(ctx, h.Purchases != nil)
+	buyer, err := walletmessage.Buyer(ctx, h.Purchases != nil && h.Purchases.LiveMode() == req.Msg.GetLiveMode())
 	if err != nil {
 		return nil, err //nolint:wrapcheck // buyer refusal is already a Connect error.
 	}

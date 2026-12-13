@@ -17,7 +17,10 @@ type receiver struct {
 	reversals []wallet.Reversal
 	legacy    []notices.Kind
 	matched   bool
+	live      bool
 }
+
+func (r *receiver) LiveMode() bool { return r.live }
 
 func (r *receiver) Confirm(_ context.Context, n wallet.Notice) error {
 	r.orders = append(r.orders, n)
@@ -58,19 +61,28 @@ func TestWalletReversalsReachTheLegacyReceiverOnlyWhenAnOlderOrderCouldMatch(t *
 	require.Len(t, r.legacy, 5)
 }
 
-func TestOnlyTestModeCanConfirmOrReverseATopUp(t *testing.T) {
-	r := new(receiver)
-	u := receive_notice_usecase.WithWallet{Wallet: r, Next: r}
-	live := true
+func TestWalletRequiresItsOwnSignedModeForConfirmationAndReversal(t *testing.T) {
 	order := wallet.Notice{Order: "order", Session: "cs_test"}
-	for _, mode := range []*bool{nil, &live} {
-		require.ErrorIs(t, u.Execute(t.Context(), notices.Notice{Kind: notices.TopUp, TopUp: order, LiveMode: mode}), notices.ErrInvalidNote)
-		require.ErrorIs(t, u.Execute(t.Context(), notices.Notice{Kind: notices.TopUpRefund, Reversal: wallet.Reversal{Intent: "pi_1"}, LiveMode: mode}), notices.ErrInvalidNote)
+	reversal := wallet.Reversal{Intent: "pi_1", At: time.Now()}
+	for _, live := range []bool{false, true} {
+		r := &receiver{live: live}
+		u := receive_notice_usecase.WithWallet{Wallet: r, Next: r}
+		wrong := !live
+		for _, mode := range []*bool{nil, &wrong} {
+			require.ErrorIs(t, u.Execute(t.Context(), notices.Notice{Kind: notices.TopUp, TopUp: order, LiveMode: mode}), notices.ErrInvalidNote)
+			for _, kind := range []notices.Kind{notices.TopUpRefund, notices.TakenBack} {
+				require.ErrorIs(t, u.Execute(t.Context(), notices.Notice{Kind: kind, Reversal: reversal, LiveMode: mode}), notices.ErrInvalidNote)
+			}
+		}
+		require.Empty(t, r.orders)
+		require.Empty(t, r.reversals)
+		require.Empty(t, r.legacy)
+		require.NoError(t, u.Execute(t.Context(), notices.Notice{Kind: notices.TopUp, TopUp: order, LiveMode: &live}))
+		require.Equal(t, []wallet.Notice{order}, r.orders)
+		require.NoError(t, u.Execute(t.Context(), notices.Notice{Kind: notices.TopUpRefund, Reversal: reversal, LiveMode: &live}))
+		require.Equal(t, []wallet.Reversal{reversal}, r.reversals)
+		require.Empty(t, r.legacy)
+		require.NoError(t, u.Execute(t.Context(), notices.Notice{Kind: notices.TakenBack, Reversal: reversal, LiveMode: &live}))
+		require.Equal(t, []notices.Kind{notices.TakenBack}, r.legacy)
 	}
-	require.Empty(t, r.orders)
-	require.Empty(t, r.reversals)
-	live = false
-	require.NoError(t, u.Execute(t.Context(), notices.Notice{Kind: notices.TopUp, TopUp: order, LiveMode: &live}))
-	require.Equal(t, []wallet.Notice{order}, r.orders)
-	require.Empty(t, r.legacy)
 }

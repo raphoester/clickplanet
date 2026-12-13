@@ -31,7 +31,7 @@ import {useShop} from "./shopStore.ts"
 const plans = [{plan: "month", currency: "eur", amount: 1000, renews: true}] as const
 const sale = {percentOff: 50, endsAt: Date.now() + 60_000}
 // A changed cost catches a page that accidentally uses a hard-coded price.
-const catalog: WalletCatalog = {referenceUnitCents: 4, packs: [], prices: {"flag.week": 105, "flag.month": 250, "flag.year": 1875}}
+const catalog: WalletCatalog = {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, packs: [], prices: {"flag.week": 105, "flag.month": 250, "flag.year": 1875}}
 const picture = {url: "/test.png", width: 768, height: 512, stretch: false, focusX: 0.5, focusY: 0.5}
 const target = {kind: "submission", id: "s-1"} as const
 const submission: Submission = {id: target.id, name: "Bavaria", flag: "", state: "waiting", submittedAt: 1, decidedAt: 0, paid: false}
@@ -157,7 +157,7 @@ describe("flag time with Shekels", () => {
             const {choose, confirm, close} = useWallet.getState()
             expect(useWallet.getState()).toMatchObject({dialog: "spend", selection: {target, sku: "flag.month"}})
             act(() => choose({quantity: 250, cents: 950}, true))
-            await act(async () => confirm())
+            await act(async () => confirm(useWallet.getState()))
             expect(useWallet.getState()).toMatchObject({balance: 250, topUp: {state: "paid"}})
             expect(grant).not.toHaveBeenCalled()
             expect((await wallet.mine()).activity).toHaveLength(1)
@@ -165,7 +165,7 @@ describe("flag time with Shekels", () => {
 
             wallet.respondSpend("processing")
             await act(async () => { buy() })
-            await act(async () => confirm())
+            await act(async () => confirm(useWallet.getState()))
             act(close)
             expect(useWallet.getState().pendingTarget).toEqual(target)
             expect(screen.queryByRole("radio")).toBeNull()

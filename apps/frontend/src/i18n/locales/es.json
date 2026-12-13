@@ -1209,5 +1209,8 @@
   "freeze.item": "1 cubito de hielo",
   "freeze.full": "Límite de cubitos alcanzado",
   "freeze.protection": "Un cubito de hielo protege tu racha si faltas un día.",
-  "wallet.net": "Total neto"
+  "wallet.net": "Total neto",
+  "wallet.live": "Comprar Shekels cuesta dinero real",
+  "wallet.payNow": "Acepto pagar {price} una sola vez por {amount}. Añádelos a mi cuenta en cuanto se confirme el pago.",
+  "wallet.paused": "La compra de Shekels está pausada. Aún puedes gastar tus Shekels y ver pedidos anteriores."
 }

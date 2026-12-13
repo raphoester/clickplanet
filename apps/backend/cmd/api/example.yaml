@@ -493,9 +493,14 @@ shop:
   stripe:
     secretKey: ""
     webhookSecret: ""
-  # Sandbox only. Requires test Stripe keys, a return URL and a separate test database.
+  # Off keeps direct sales. Use an isolated database and test credentials for sandbox purchases.
   wallet:
     enabled: false
+    liveMode: false
+    # Live funding requires an approved product classification. No default tax code.
+    taxCode: ""
+    # Pause new funding while retaining the catalog, spending, delivery and reversals.
+    pauseTopUps: false
 
 support:
   database:

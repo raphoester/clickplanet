@@ -1,8 +1,8 @@
 import {useCallback, useState} from "react"
 import {ShopAdmin} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
-import {ShopFunnel, WalletReport} from "../shop/ShopFunnel.tsx"
+import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse, WalletFunding} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {ShopFunnel, WalletReports} from "../shop/ShopFunnel.tsx"
 import {useCall} from "../useCall.ts"
 import {breakEven, decimal, digitsOf, lastMonth, total, validCurrency} from "./figures.ts"
 import {InputsEditor} from "./InputsEditor.tsx"
@@ -87,17 +87,19 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
                 {report.payers === 0 && <p className="hint">No verified live charges this month.</p>}
                 <details className="commerce-notes">
                     <summary>How counts work</summary>
-                    <p className="hint">Each account counts once across flags, cosmetics and currencies. Repeat buyers
+                    <p className="hint">Each account counts once across flags, cosmetics, Shekel top-ups and currencies. Repeat buyers
                         made an earlier payment, including earlier this month.</p>
                     <p className="hint">Older charges without a recorded Stripe mode also cannot establish repeat
                         purchases or renewals. Break-even uses the net amount entered from the live statement.</p>
-                    <p className="hint">Gross includes tax and later reversals. Reversed charge value includes the full
-                        original charge for refunds in full and lost disputes. Refund-only totals and partial refunds are unknown.</p>
+                    <p className="hint">Gross includes tax and charges later reversed. For direct flag and cosmetic sales,
+                        full refunds and lost disputes count at the original charge value. Direct partial refunds are unknown.
+                        Wallet reversals include partial refunds and count when posted. If a refund later fails,
+                        its correction counts in the period when the shop records it.</p>
                     <p className="hint">A checkout reference or campaign tag identifies a first invoice. Renewals are
                         inferred from earlier invoices for the same order. Other subscription invoices stay unclassified.</p>
                 </details>
             </section>
-            <WalletReport wallet={report.testWallet} period={month}/>
+            <WalletReports report={report} period={month}/>
             {(extra ? [...rows, new CommerceCurrency({currency: editing})] : rows).map(row => {
                 const code = row.currency
                 return (
@@ -108,7 +110,7 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
                                 Edit costs and net
                             </button>}
                         </div>
-                        <Figures row={row}/>
+                        <Figures row={row} funding={code === "eur" ? report.liveWallet?.funding : undefined}/>
                         {editing === code && <InputsEditor shop={shop} month={month} changing={changing} row={row}
                             close={() => setEditing("")} onSaved={() => {
                                 setEditing("")
@@ -139,7 +141,7 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
     )
 }
 
-function Figures({row}: {row: CommerceCurrency}) {
+function Figures({row, funding}: {row: CommerceCurrency, funding?: WalletFunding}) {
     const inputs = row.inputs ?? new CommerceInputs()
     const result = breakEven(inputs)
     const places = digitsOf(row.currency)
@@ -159,18 +161,20 @@ function Figures({row}: {row: CommerceCurrency}) {
                     <div><dt>Cost coverage</dt><dd>{result.coverage ?? "No costs"}</dd></div>
                 </>}
                 <div><dt>Gross charged</dt><dd>{amount(row.gross)}</dd></div>
-                <div><dt>Reversed charge value</dt><dd>{amount(row.reversedAmount)}</dd></div>
+                <div><dt>Reversed direct charges</dt><dd>{amount(row.reversedAmount)}</dd></div>
+                {funding && funding.topUps > 0 && <div><dt>Top-ups in gross</dt><dd>{amount(funding.grossEurCents)}</dd></div>}
                 {row.cosmeticOrders > 0 && <div><dt>Cosmetics in gross</dt><dd>{amount(row.cosmeticGross)}</dd></div>}
             </dl>
             {!result && <p className="hint">Break-even needs the actual net settlement and confirmed costs in this currency.</p>}
             <dl className="stats">
                 <div><dt>Successful charges</dt><dd>{row.charges}</dd></div>
                 <div><dt>One-offs</dt><dd>{row.oneOffs}</dd></div>
+                {funding && funding.topUps > 0 && <div><dt>Of which Shekel top-ups</dt><dd>{funding.topUps}</dd></div>}
                 {row.cosmeticOrders > 0 && <div><dt>Of which cosmetic orders</dt><dd>{row.cosmeticOrders}</dd></div>}
                 <div><dt>First invoices</dt><dd>{row.firstInvoices}</dd></div>
                 <div><dt>Renewals by order</dt><dd>{row.renewalsByOrder}</dd></div>
                 <div><dt>Unclassified invoices</dt><dd>{row.unclassifiedInvoices}</dd></div>
-                <div><dt>Reversals</dt><dd>{row.reversals}</dd></div>
+                <div><dt>Direct reversals</dt><dd>{row.reversals}</dd></div>
                 {row.refused > 0 && <div><dt>Refused, awaiting reversal</dt><dd>{row.refused}</dd></div>}
             </dl>
             {row.costsFrom && <p className="hint">Review recurring costs from {row.costsFrom} to use them this month.</p>}

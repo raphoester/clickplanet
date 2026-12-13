@@ -1209,5 +1209,8 @@
   "freeze.item": "1 sorozat-jégkocka",
   "freeze.full": "Elérted a jégkockák határát",
   "freeze.protection": "Egy jégkocka megvédi a sorozatodat, ha kihagysz egy napot.",
-  "wallet.net": "Nettó összeg"
+  "wallet.net": "Nettó összeg",
+  "wallet.live": "A Shekelek feltöltése valódi pénzbe kerül",
+  "wallet.payNow": "Elfogadom, hogy {amount} vásárlásáért egyszeri fizetést teljesítek: {price}. A fizetés megerősítése után a Shekelek azonnal a fiókomba kerülnek.",
+  "wallet.paused": "A Shekelek feltöltése szünetel. A Shekelekkel továbbra is fizethetsz, és megnézheted a korábbi rendeléseidet."
 }

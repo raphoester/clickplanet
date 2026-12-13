@@ -14,6 +14,7 @@ import (
 )
 
 type Query interface {
+	LiveMode() bool
 	Balance(context.Context, orders.AccountID) (int64, error)
 	Activity(context.Context, orders.AccountID) ([]wallet.Activity, error)
 }
@@ -35,7 +36,7 @@ func (h GetMyWalletHandler) GetMyWallet(
 	if err != nil {
 		return nil, fmt.Errorf("read wallet balance: %w", err)
 	}
-	answer := &shopv1.GetMyWalletResponse{Balance: balance}
+	answer := &shopv1.GetMyWalletResponse{Balance: balance, LiveMode: h.Query.LiveMode()}
 	for _, entry := range activity {
 		answer.Activity = append(answer.Activity, &shopv1.WalletActivity{
 			Id: string(entry.ID), OperationId: entry.RequestID, Sku: entry.SKU, Delta: entry.Delta,

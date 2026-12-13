@@ -1,4 +1,4 @@
-// Package wallet records sandbox Shekels. Only verified Checkout receipts fund the
+// Package wallet records Shekels. Only verified Checkout receipts fund the
 // account. A spend is a separate, buyer-confirmed operation, including after a redirect.
 package wallet
 
@@ -71,6 +71,8 @@ type Store interface {
 }
 
 type Service struct {
+	live     bool
+	taxCode  string
 	clock    cptime.Clock
 	catalog  cosmetics.Catalog
 	store    Store
@@ -81,6 +83,20 @@ type Service struct {
 
 func New(clock cptime.Clock, catalog cosmetics.Catalog, store Store, gateway Gateway, delivery Fulfillment) *Service {
 	return &Service{clock: clock, catalog: catalog, store: store, gateway: gateway, delivery: delivery}
+}
+
+// InMode and WithTaxCode configure the service before its first use. Neither
+// the selected catalog nor the payment gateway can implicitly enable live sales.
+func (s *Service) InMode(live bool) *Service {
+	s.live = live
+	return s
+}
+
+func (s *Service) LiveMode() bool { return s.live }
+
+func (s *Service) WithTaxCode(code string) *Service {
+	s.taxCode = code
+	return s
 }
 
 func validID(s string) bool {

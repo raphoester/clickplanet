@@ -3,6 +3,7 @@ import {samePack, shortfall, validSelection, WALLET_ID, type TopUp, type WalletB
 import {type BuyGood, type BuyPack, type Wallet, WalletRefused} from "./wallet.ts"
 
 const CATALOG: WalletCatalog = {
+    enabled: true, liveMode: false, topUpsPaused: false,
     referenceUnitCents: 4,
     packs: [
         {quantity: 50, cents: 200}, {quantity: 250, cents: 950}, {quantity: 500, cents: 1800},
@@ -60,13 +61,13 @@ export class FakeWallet implements Wallet {
             const delta = state === "paid" ? receipt.quantity - revokedShekels : 0
             return {...base, cents: receipt.cents - refundedCents, delta, refundedCents, revokedShekels}
         })
-        return {balance: ledger.balance, activity}
+        return {liveMode: false, balance: ledger.balance, activity}
     }
 
     public async create(request: BuyPack): Promise<TopUp> {
         const {operationId, quantity, cents, sku = "", startsNow} = request
         const {ledger} = this.current()
-        if (!startsNow || !WALLET_ID.test(operationId)) throw new WalletRefused()
+        if (request.liveMode !== false || !startsNow || !WALLET_ID.test(operationId)) throw new WalletRefused()
         const kept = ledger.entries.get(operationId)?.receipt
         if (kept) {
             if (!("quantity" in kept) || !samePack(request, kept) || sku !== kept.sku) throw new WalletRefused()
@@ -78,7 +79,7 @@ export class FakeWallet implements Wallet {
         const state = this.payment
         this.payment = "paid"
         if (state === "paid") ledger.balance += quantity
-        const receipt = {id: crypto.randomUUID(), operationId, quantity, cents, sku, state, balance: ledger.balance}
+        const receipt = {id: crypto.randomUUID(), operationId, quantity, cents, sku, state, liveMode: false, balance: ledger.balance}
         ledger.entries.set(operationId, {at: Date.now(), receipt})
         return {...receipt}
     }
@@ -111,9 +112,9 @@ export class FakeWallet implements Wallet {
         this.changed?.()
     }
 
-    public async spend({sku, cost, target, startsNow, operationId}: BuyGood): Promise<WalletSpend> {
+    public async spend({sku, cost, target, startsNow, operationId, liveMode}: BuyGood): Promise<WalletSpend> {
         const {ledger} = this.current()
-        if (!startsNow || !WALLET_ID.test(operationId) || !validSelection(sku, target)) throw new WalletRefused()
+        if (liveMode !== false || !startsNow || !WALLET_ID.test(operationId) || !validSelection(sku, target)) throw new WalletRefused()
         const kept = ledger.entries.get(operationId)?.receipt
         if (kept) {
             if (!("cost" in kept) || kept.sku !== sku || kept.cost !== cost ||
@@ -127,7 +128,7 @@ export class FakeWallet implements Wallet {
         }
         ledger.balance -= cost
         const receipt: WalletSpend = {
-            id: crypto.randomUUID(), operationId, sku, cost, target: structuredClone(target), state: "processing", balance: ledger.balance,
+            id: crypto.randomUUID(), operationId, sku, cost, target: structuredClone(target), state: "processing", liveMode, balance: ledger.balance,
         }
         ledger.entries.set(operationId, {at: Date.now(), receipt})
         const state = this.delivery

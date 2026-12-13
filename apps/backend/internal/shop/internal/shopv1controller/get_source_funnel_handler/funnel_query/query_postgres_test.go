@@ -61,7 +61,7 @@ func TestEachSourceAskedReadsItsPagesOpenedAndPaidInTheOrderAsked(t *testing.T) 
 	// A page with no source, paid: counted under none.
 	pay("cs_4", "pi_5", plans.Week, "")
 
-	read, err := funnel_query.NewPostgresQuery(db).Funnel(t.Context(), []orders.Source{second, never, first})
+	read, err := funnel_query.NewPostgresQuery(db, nil).Funnel(t.Context(), []orders.Source{second, never, first})
 	require.NoError(t, err)
 
 	got := make([][3]any, 0, len(read.GetFunnels()))

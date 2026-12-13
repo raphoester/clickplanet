@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import {shortfall, validSelection, type WalletCatalog} from "./wallet.ts"
 
 const catalog: WalletCatalog = {
-    prices: {}, referenceUnitCents: 4, packs: [
+    prices: {}, enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, packs: [
         {quantity: 50, cents: 200}, {quantity: 250, cents: 950}, {quantity: 500, cents: 1800},
         {quantity: 1000, cents: 3400}, {quantity: 1875, cents: 6000},
     ],
@@ -34,5 +34,10 @@ describe("the shortfall for an offer", () => {
         expect(validSelection("flag.year", {kind: "submission", id: ""})).toBe(false)
         expect(validSelection("flag.week", flag)).toBe(true)
         expect(validSelection("freeze", flag)).toBe(false)
+    })
+
+    it("never quotes a shortfall while funding is paused or disabled", () => {
+        expect(shortfall({...catalog, topUpsPaused: true}, 75, 0)).toBeUndefined()
+        expect(shortfall({...catalog, enabled: false}, 75, 0)).toBeUndefined()
     })
 })

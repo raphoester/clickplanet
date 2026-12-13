@@ -2,7 +2,6 @@ package postgres_wallet
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"time"
 
@@ -13,9 +12,17 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 )
 
-type Store struct{ db cppg.Conn }
+type Store struct {
+	db   cppg.Conn
+	live bool
+}
 
 func New(db cppg.Conn) Store { return Store{db: db} }
+
+func (s Store) InMode(live bool) Store {
+	s.live = live
+	return s
+}
 
 var _ wallet.Store = Store{}
 
@@ -27,15 +34,21 @@ func (s Store) HasOrders(ctx context.Context) (bool, error) {
 	return exists, nil
 }
 
-// Only mount a new or paused wallet in an isolated sandbox.
+// The same buyer lock, permanent inventory and grants are shared with direct
+// sales. Never let a paused wallet change mode or mix test and live purchases.
+// Older flag receipts without mode evidence remain unclassified.
 func (s Store) CheckMode(ctx context.Context, live bool) error {
+	if live != s.live {
+		return fmt.Errorf("%w: wallet store and Stripe modes differ", wallet.ErrUnavailable)
+	}
 	var mismatch bool
-	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT $1::boolean OR EXISTS (SELECT FROM payments WHERE livemode)
-	OR EXISTS (SELECT FROM cosmetic_orders WHERE checkout_live OR livemode)`, live).Scan(&mismatch); err != nil {
+	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM wallet_orders WHERE livemode <> $1)
+	OR EXISTS (SELECT FROM payments WHERE livemode <> $1)
+	OR EXISTS (SELECT FROM cosmetic_orders WHERE checkout_live <> $1 OR livemode <> $1)`, live).Scan(&mismatch); err != nil {
 		return fmt.Errorf("check wallet receipt modes: %w", err)
 	}
 	if mismatch {
-		return fmt.Errorf("%w: Shekels require an isolated test database and test Stripe keys", wallet.ErrUnavailable)
+		return fmt.Errorf("%w: wallet and prior orders require the original Stripe environment", wallet.ErrUnavailable)
 	}
 	return nil
 }
@@ -51,8 +64,9 @@ func lockBuyer(ctx context.Context, db cppg.Querier, buyer orders.AccountID) err
 
 func (s Store) Balance(ctx context.Context, buyer orders.AccountID) (int64, error) {
 	var balance int64
-	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT COALESCE(sum(delta),0) FROM wallet_entries WHERE account_id=$1`,
-		buyer.String()).Scan(&balance); err != nil {
+	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT COALESCE(sum(e.delta),0) FROM wallet_entries e
+	JOIN wallet_orders o ON o.id=e.order_id WHERE e.account_id=$1 AND o.livemode=$2`,
+		buyer.String(), s.live).Scan(&balance); err != nil {
 		return 0, fmt.Errorf("sum wallet entries: %w", err)
 	}
 	return balance, nil
@@ -66,7 +80,7 @@ func (s Store) Activity(ctx context.Context, buyer orders.AccountID) ([]wallet.A
 			sum(delta) FILTER (WHERE reason='refund') AS returned
 		FROM wallet_entries WHERE order_id=o.id
 	) postings
-	WHERE account_id=$1 ORDER BY agreed_at DESC,id DESC LIMIT 50`, buyer.String())
+	WHERE account_id=$1 AND livemode=$2 ORDER BY agreed_at DESC,id DESC LIMIT 50`, buyer.String(), s.live)
 	if err != nil {
 		return nil, fmt.Errorf("query recent wallet orders: %w", err)
 	}
@@ -94,27 +108,26 @@ func remember(ctx context.Context, db cppg.Querier, buyer orders.AccountID, requ
 	return nil
 }
 
-func post(ctx context.Context, db cppg.Querier, id wallet.ID, reason string, delta int64, refunded uint32, at time.Time) error {
-	if _, err := db.ExecContext(ctx, `INSERT INTO wallet_entries(account_id,order_id,reason,delta,refunded_cents,recorded_at)
-	SELECT account_id,id,$2,$3,$4,COALESCE($5::timestamptz,now()) FROM wallet_orders WHERE id=$1`,
-		id, reason, delta, refunded, sql.NullTime{Time: at, Valid: !at.IsZero()}); err != nil {
+func post(ctx context.Context, db cppg.Querier, id wallet.ID, reason string, delta int64, at time.Time) error {
+	if _, err := db.ExecContext(ctx, `INSERT INTO wallet_entries(account_id,order_id,reason,delta,recorded_at)
+	SELECT account_id,id,$2,$3,$4 FROM wallet_orders WHERE id=$1`, id, reason, delta, at); err != nil {
 		return fmt.Errorf("post wallet %s: %w", reason, err)
 	}
 	return nil
 }
 
 func (s Store) Due(ctx context.Context, at time.Time) ([]wallet.Work, error) {
-	// Check a separate bounded batch of paid orders for missed reversals.
+	// A fully refunded payment can still have a late refund failure.
 	// The daily sweep must never crowd out pending receipts or deliveries.
 	rows, err := s.db.On(ctx).QueryContext(ctx, `WITH pending AS (
-	SELECT id FROM wallet_orders WHERE state IN ('pending','processing') AND check_at<=$1
+	SELECT id FROM wallet_orders WHERE state IN ('pending','processing') AND check_at<=$1 AND livemode=$4
 	ORDER BY check_at LIMIT 32 FOR UPDATE SKIP LOCKED), paid AS (
-	SELECT id FROM wallet_orders WHERE state='paid' AND check_at<=$1
+	SELECT id FROM wallet_orders WHERE state IN ('paid','reversed') AND check_at<=$1 AND livemode=$4
 	ORDER BY check_at LIMIT 8 FOR UPDATE SKIP LOCKED)
-	UPDATE wallet_orders SET check_at=CASE WHEN state='paid' THEN $3::timestamptz ELSE $2::timestamptz END
+	UPDATE wallet_orders SET check_at=CASE WHEN state IN ('paid','reversed') THEN $3::timestamptz ELSE $2::timestamptz END
 	WHERE id IN (SELECT id FROM pending UNION ALL SELECT id FROM paid)
 	RETURNING id,account_id,CASE WHEN kind='spend' THEN request_id::text ELSE '' END`,
-		at, at.Add(2*time.Minute), at.Add(24*time.Hour))
+		at, at.Add(2*time.Minute), at.Add(24*time.Hour), s.live)
 	if err != nil {
 		return nil, fmt.Errorf("claim wallet retries: %w", err)
 	}

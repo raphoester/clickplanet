@@ -8,10 +8,11 @@ import type {AccountState} from "../account/accountStore.ts"
 import {useFlags} from "../flags/flagsStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {reportShopTo} from "../shop/journey.ts"
-import {savedRecovery, visitFromWallet, type WalletVisit, withoutWalletReturn} from "./walletReturn.ts"
+import {rememberWalletVisit, savedRecovery, saveRecovery, visitFromWallet, type WalletVisit, withoutWalletReturn} from "./walletReturn.ts"
 import {useWallet} from "./walletStore.ts"
 
 const wallet = useWallet.getState
+const confirm = () => wallet().confirm(wallet())
 const frame = {sku: "frame.orbit", label: "Orbit"}
 const freeze = {sku: "freeze", label: "Freeze"}
 const flag = {sku: "flag.week", label: "A week", target: {kind: "flag", flag: "r-ana"} as const}
@@ -57,15 +58,21 @@ function setup(id: string | undefined = "ana") {
         await tick()
     }
     async function fund() {
-        await server.create({...pack, operationId: crypto.randomUUID(), startsNow: true})
+        await server.create({...pack, operationId: crypto.randomUUID(), startsNow: true, liveMode: false})
+    }
+    async function live(balance = 0, topUpsPaused = false) {
+        const catalog = {...(await server.catalog())!, liveMode: true, topUpsPaused}
+        vi.mocked(backend.catalog).mockResolvedValue(catalog)
+        vi.mocked(backend.mine).mockResolvedValue({balance, liveMode: true, activity: []})
+        return catalog
     }
     async function buy(selection: typeof frame) {
         wallet().select(selection)
         await tick()
-        wallet().confirm()
+        confirm()
         await tick()
     }
-    return {account, signIn, grant, server, backend, reports, navigate, start, fund, buy}
+    return {account, signIn, grant, server, backend, reports, navigate, start, fund, buy, live}
 }
 
 beforeEach(() => vi.useFakeTimers())
@@ -80,6 +87,80 @@ afterEach(() => {
 })
 
 describe("wallet mode, identity and guest intent", () => {
+    it("restores only a matching sign-in choice, never the consent or an earlier no-charge prompt", async () => {
+        const {backend, start, signIn, live} = setup()
+        signIn()
+        await start()
+        wallet().open()
+        wallet().choose(pack)
+        const test = visitFromWallet(page(), true)
+        expect(test).toMatchObject({signIn: true, liveMode: false, quote: pack})
+        stop?.()
+        stop = undefined
+        signIn("ana")
+        await live()
+        await start(test)
+        expect(wallet()).toMatchObject({dialog: undefined, quote: undefined, selection: undefined})
+        rememberWalletVisit({signIn: true, quote: pack})
+        expect(visitFromWallet(page(), true)).toBeUndefined()
+        signIn()
+        wallet().select(frame)
+        const intent = visitFromWallet(page(), true)
+        expect(intent).toMatchObject({signIn: true, selection: frame, liveMode: true})
+        signIn("ana")
+        await tick()
+        expect(wallet()).toMatchObject({dialog: "spend", selection: frame})
+        await start({...intent, selection: undefined, quote: pack})
+        expect(wallet()).toMatchObject({dialog: "topUp", quote: pack})
+        await live(0, true)
+        await start({...intent, selection: undefined, quote: pack})
+        expect(wallet()).toMatchObject({dialog: "wallet", quote: undefined})
+        expect(backend.create).not.toHaveBeenCalled()
+        expect(backend.spend).not.toHaveBeenCalled()
+    })
+
+    it("keeps mismatched private balances and their activity out of the shop", async () => {
+        const {start, backend, live, fund} = setup()
+        await fund()
+        const wrong = await backend.mine()
+        await live()
+        vi.mocked(backend.mine).mockResolvedValue(wrong)
+        await start()
+        wallet().select(freeze)
+        await tick()
+        expect(wallet()).toMatchObject({balance: undefined, readError: true, activity: []})
+        confirm()
+        expect(backend.spend).not.toHaveBeenCalled()
+    })
+
+    it("discards saved test and legacy operations instead of reusing them for a live purchase", async () => {
+        const {backend, start, live, buy} = setup()
+        const spend = {operationId: crypto.randomUUID(), liveMode: false, selection: freeze, cost: 5}
+        const payment = {operationId: crypto.randomUUID(), liveMode: false, ...pack}
+        saveRecovery("ana", {spend, payment, retries: [spend]})
+        expect(savedRecovery("ana", true)).toEqual({retries: []})
+        const legacy = {operationId: spend.operationId, selection: freeze, cost: 5}
+        sessionStorage.setItem("clickplanet-wallet-ana", JSON.stringify({
+            until: Date.now() + 60_000,
+            value: {spend: legacy, retries: [legacy], payment: {operationId: payment.operationId, ...pack}},
+        }))
+        expect(savedRecovery("ana", true)).toEqual({retries: []})
+        saveRecovery("ana", {spend, payment, retries: [spend]})
+        await live(250)
+        await start()
+        expect(wallet()).toMatchObject({dialog: undefined, pendingFreeze: false})
+        expect(backend.receipt).not.toHaveBeenCalled()
+        expect(backend.topUp).not.toHaveBeenCalled()
+        wallet().open()
+        await tick()
+        wallet().choose(pack)
+        confirm()
+        await tick()
+        expect(vi.mocked(backend.create).mock.calls[0][0].operationId).not.toBe(payment.operationId)
+        await buy(freeze)
+        expect(vi.mocked(backend.spend).mock.calls[0][0].operationId).not.toBe(spend.operationId)
+    })
+
     it("keeps actions closed until a successful catalog read, allows a retry and respects direct mode", async () => {
         const {backend, start} = setup()
         vi.mocked(backend.catalog).mockRejectedValueOnce(new Error())
@@ -88,7 +169,7 @@ describe("wallet mode, identity and guest intent", () => {
         await started
         expect(wallet().mode).toBe("error")
         wallet().select(freeze)
-        wallet().confirm()
+        confirm()
         expect(backend.mine).not.toHaveBeenCalled()
         wallet().refresh()
         await tick()
@@ -129,7 +210,7 @@ describe("wallet mode, identity and guest intent", () => {
         signIn("ana")
         await tick()
         expect(wallet()).toMatchObject({dialog: "spend", selection: freeze, balance: 0})
-        wallet().confirm()
+        confirm()
         wallet().choose({quantity: 15, cents: 59}, true)
         expect(wallet().dialog).toBe("spend")
         wallet().back()
@@ -138,7 +219,7 @@ describe("wallet mode, identity and guest intent", () => {
             ["intent", "freeze"], ["auth_required", "freeze"], ["auth_return", "freeze"], ["visit", "shekels"],
         ])
         wallet().choose({quantity: 15, cents: 60})
-        wallet().confirm()
+        confirm()
         wallet().close()
         for (const sku of ["bonus", "unknown", "flag.month", "__proto__"]) wallet().select({sku, label: sku})
         expect(wallet().dialog).toBeUndefined()
@@ -155,7 +236,7 @@ describe("wallet mode, identity and guest intent", () => {
         vi.mocked(backend.spend).mockImplementationOnce(() => new Promise(resolve => { answer = resolve }))
         wallet().select({...flag, onDelivered})
         await tick()
-        wallet().confirm()
+        confirm()
         const [request, signal] = vi.mocked(backend.spend).mock.calls[0]
         expect(wallet().pendingTarget).toEqual(flag.target)
         signIn("bee")
@@ -171,6 +252,108 @@ describe("wallet mode, identity and guest intent", () => {
 })
 
 describe("top-up reconciliation", () => {
+    it("will not use a redirect or grant a spend returned for the wrong mode", async () => {
+        const {backend, start, live, navigate} = setup()
+        await live(250)
+        await start()
+        vi.mocked(backend.create).mockImplementationOnce(async ({operationId}) => ({
+            ...pack, id: crypto.randomUUID(), operationId, sku: "", state: "pending", balance: 0,
+            liveMode: false, url: "https://checkout.stripe.com/x",
+        }))
+        wallet().open()
+        await tick()
+        wallet().choose(pack)
+        confirm()
+        await tick()
+        expect(navigate).not.toHaveBeenCalled()
+        expect(wallet()).toMatchObject({balance: 250, topUp: undefined, error: "unconfirmed"})
+        const onDelivered = vi.fn()
+        vi.mocked(backend.spend).mockImplementationOnce(async request => ({
+            ...request, id: crypto.randomUUID(), state: "delivered", liveMode: false, balance: 245,
+        }))
+        wallet().select({...freeze, onDelivered})
+        await tick()
+        confirm()
+        await tick()
+        expect(wallet()).toMatchObject({balance: 250, spend: undefined, deliveredFreeze: 0, pendingFreeze: true, error: "unconfirmed"})
+        expect(onDelivered).not.toHaveBeenCalled()
+    })
+
+    it("does not redirect if the mode changes while waiting for checkout", async () => {
+        const {backend, start, navigate} = setup()
+        await start()
+        vi.mocked(backend.create).mockImplementationOnce(async ({operationId}) => ({
+            ...pack, id: crypto.randomUUID(), operationId, sku: "", state: "pending", balance: 0,
+            liveMode: false, url: "https://checkout.stripe.com/x",
+        }))
+        wallet().open()
+        await tick()
+        wallet().choose(pack)
+        confirm()
+        useWallet.setState({catalog: {...wallet().catalog!, liveMode: true}})
+        await tick()
+        expect(navigate).not.toHaveBeenCalled()
+        expect(wallet()).toMatchObject({topUp: undefined, error: "unconfirmed"})
+    })
+
+    it("checks a live return through delayed settlement and a refund while funding is paused", async () => {
+        const {backend, start, live, navigate} = setup()
+        await live()
+        const id = crypto.randomUUID()
+        const order: TopUp = {...pack, operationId: crypto.randomUUID(), id, balance: 0, liveMode: true, state: "pending", sku: ""}
+        vi.mocked(backend.create).mockImplementationOnce(async ({operationId}) => ({
+            ...order, operationId, url: "https://checkout.stripe.com/x",
+        }))
+        await start()
+        wallet().open()
+        await tick()
+        wallet().choose(pack)
+        confirm()
+        await tick()
+        expect(navigate).toHaveBeenCalledOnce()
+        expect(savedRecovery("ana").payment).toMatchObject({...pack, id, liveMode: true})
+        const catalog = await live(0, true)
+        const paid = {...order, state: "paid" as const, balance: 250}
+        const reversed = {...order, state: "reversed" as const, refundedCents: 950, revokedShekels: 250}
+        vi.mocked(backend.topUp).mockResolvedValueOnce({...paid, liveMode: false}).mockResolvedValueOnce(order)
+            .mockResolvedValueOnce(paid).mockResolvedValue(reversed)
+        await start(visitFromWallet(page("?shekels=paid&order=" + id), false))
+        expect(wallet()).toMatchObject({error: "unconfirmed", topUp: undefined, balance: 0})
+        wallet().retry()
+        await tick()
+        expect(wallet().topUp).toMatchObject({liveMode: true, state: "pending"})
+        vi.mocked(backend.mine).mockResolvedValue({balance: 250, liveMode: true, activity: []})
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(wallet().topUp).toEqual(paid)
+        vi.mocked(backend.mine).mockResolvedValue({
+            liveMode: true, balance: 0, activity: [{...reversed, at: 1, delta: 0, cents: 0}],
+        })
+        wallet().refresh()
+        await tick()
+        expect(wallet().topUp).toEqual(reversed)
+        vi.mocked(backend.catalog).mockResolvedValue({...catalog, enabled: false})
+        await start({id})
+        expect(wallet()).toMatchObject({mode: "direct", topUp: reversed})
+        expect(backend.create).toHaveBeenCalledOnce()
+        expect(navigate).toHaveBeenCalledOnce()
+        expect(backend.spend).not.toHaveBeenCalled()
+    })
+
+    it("never revives a lost checkout while paused, even on a manual check", async () => {
+        const {backend, start, live} = setup()
+        saveRecovery("ana", {payment: {operationId: crypto.randomUUID(), liveMode: true, ...pack}})
+        await live(0, true)
+        await start()
+        wallet().retry()
+        await tick()
+        expect(wallet()).toMatchObject({dialog: "result", error: "unconfirmed", quote: undefined})
+        wallet().open()
+        await tick()
+        wallet().choose(pack)
+        confirm()
+        expect(backend.create).not.toHaveBeenCalled()
+    })
+
     it("accepts only unambiguous return references, stripping just the wallet parameters", () => {
         const id = crypto.randomUUID()
         for (const query of ["?shekels=paid", "?shekels=bad&order=" + id, "?shekels=paid&order=bad",
@@ -185,7 +368,7 @@ describe("top-up reconciliation", () => {
     it("reports one cancellation, polls the same buyer order after reload and never writes on return", async () => {
         const {server, backend, start, reports} = setup()
         server.respondTopUp("pending")
-        const order = await server.create({...pack, operationId: crypto.randomUUID(), startsNow: true})
+        const order = await server.create({...pack, operationId: crypto.randomUUID(), startsNow: true, liveMode: false})
         const route = page("?shekels=cancelled&order=" + order.id)
         await start(visitFromWallet(route, false))
         expect(wallet()).toMatchObject({dialog: "result", cancelled: true, topUp: {state: "pending"}, balance: 0})
@@ -220,7 +403,7 @@ describe("top-up reconciliation", () => {
         wallet().open()
         await tick()
         wallet().choose(pack)
-        wallet().confirm()
+        confirm()
         await tick()
         expect(wallet().topUp?.state).toBe("pending")
         wallet().close()
@@ -229,7 +412,7 @@ describe("top-up reconciliation", () => {
         expect(backend.topUp).toHaveBeenCalledOnce()
         expect(wallet()).toMatchObject({dialog: "spend", selection: frame, topUp: undefined, canRetry: false})
         vi.mocked(backend.spend).mockRejectedValueOnce(new Error())
-        wallet().confirm()
+        confirm()
         expect(wallet()).toMatchObject({dialog: "result", busy: true, topUp: undefined, spend: undefined})
         await vi.advanceTimersByTimeAsync(3_000)
         expect(wallet()).toMatchObject({dialog: "result", selection: frame, topUp: undefined, spend: undefined,
@@ -245,7 +428,7 @@ describe("top-up reconciliation", () => {
         wallet().open()
         await tick()
         wallet().choose(pack)
-        wallet().confirm()
+        confirm()
         await tick()
         const paid = wallet().topUp!
         expect(paid).toMatchObject({...pack, state: "paid", balance: 500})
@@ -271,21 +454,21 @@ describe("top-up reconciliation", () => {
         wallet().open()
         await tick()
         wallet().choose(pack)
-        wallet().confirm()
-        wallet().confirm()
+        confirm()
+        confirm()
         await tick()
         expect(wallet().error).toBe("unconfirmed")
         wallet().retry()
         await tick()
         expect(backend.create).toHaveBeenCalledOnce()
         expect(wallet()).toMatchObject({dialog: "topUp", quote: pack})
-        wallet().confirm()
+        confirm()
         await tick()
         expect(wallet().balance).toBe(250)
         wallet().open()
         await tick()
         wallet().choose({quantity: 50, cents: 200})
-        wallet().confirm()
+        confirm()
         await tick()
         const calls = vi.mocked(backend.create).mock.calls.map(([request]) => request.operationId)
         expect(calls[0]).toBe(calls[1])
@@ -298,20 +481,20 @@ describe("top-up reconciliation", () => {
         const url = "https://checkout.stripe.com/x"
         const quote = {quantity: 75, cents: 294}
         vi.mocked(backend.create).mockImplementationOnce(async ({operationId}) =>
-            ({id, operationId, sku: frame.sku, ...quote, state: "pending", url, balance: 0}))
+            ({id, operationId, liveMode: false, sku: frame.sku, ...quote, state: "pending", url, balance: 0}))
         await start()
         wallet().select(frame)
         await tick()
         wallet().choose(quote, true)
-        wallet().confirm()
+        confirm()
         await tick()
         expect(navigate).toHaveBeenCalledWith(url)
         const kept = JSON.stringify(sessionStorage)
         expect(kept).not.toMatch(/startsNow|https:|paid|consent/)
         expect(reports.map(r => r.event)).toEqual(["intent", "checkout"])
-        const order: TopUp = {id, operationId: crypto.randomUUID(), sku: frame.sku, ...quote, state: "paid", balance: 75}
+        const order: TopUp = {id, liveMode: false, operationId: crypto.randomUUID(), sku: frame.sku, ...quote, state: "paid", balance: 75}
         vi.mocked(backend.topUp).mockResolvedValue(order)
-        vi.mocked(backend.mine).mockResolvedValue({balance: 75, activity: []})
+        vi.mocked(backend.mine).mockResolvedValue({liveMode: false, balance: 75, activity: []})
         await start(visitFromWallet(page("?shekels=paid&order=" + id), false))
         expect(wallet()).toMatchObject({selection: frame, balance: 75, topUp: order})
         expect(savedRecovery("ana").payment).toBeUndefined()
@@ -321,6 +504,28 @@ describe("top-up reconciliation", () => {
 })
 
 describe("spending and delivery", () => {
+    it("keeps a paused live wallet's delayed purchase on its original mode through reload and compensation", async () => {
+        const {backend, start, live, buy} = setup()
+        await live(250, true)
+        await start()
+        vi.mocked(backend.spend).mockImplementationOnce(async request => ({
+            ...request, id: crypto.randomUUID(), state: "processing", balance: 245,
+        }))
+        await buy(freeze)
+        const pending = wallet().spend!
+        expect(pending).toMatchObject({liveMode: true, state: "processing"})
+        expect(savedRecovery("ana").spend).toMatchObject({liveMode: true, known: true})
+        vi.mocked(backend.receipt).mockResolvedValueOnce({...pending, liveMode: false, state: "delivered"})
+            .mockResolvedValue({...pending, state: "refunded", balance: 250})
+        await start()
+        expect(wallet()).toMatchObject({pendingFreeze: true, spend: undefined, error: "unconfirmed", deliveredFreeze: 0})
+        wallet().retry()
+        await tick()
+        expect(wallet()).toMatchObject({pendingFreeze: false, spend: {liveMode: true, state: "refunded"}, balance: 250})
+        expect(backend.spend).toHaveBeenCalledOnce()
+        expect(backend.create).not.toHaveBeenCalled()
+    })
+
     it("stages the requested choice when a previous lost spend is missing, keeping its UUID for later", async () => {
         const {backend, start, fund, buy} = setup()
         await fund()
@@ -334,7 +539,7 @@ describe("spending and delivery", () => {
         expect(backend.receipt).toHaveBeenCalledWith(first.operationId, expect.anything())
         expect(wallet()).toMatchObject({dialog: "spend", selection: frame, pendingFreeze: false, pendingSku: undefined})
         expect(backend.spend).toHaveBeenCalledOnce()
-        wallet().confirm()
+        confirm()
         await tick()
         expect(wallet().spend).toMatchObject({sku: frame.sku, state: "delivered"})
         expect(wallet().spend?.operationId).not.toBe(first.operationId)
@@ -374,8 +579,8 @@ describe("spending and delivery", () => {
         })
         wallet().select({...flag, onDelivered})
         await tick()
-        wallet().confirm()
-        wallet().confirm()
+        confirm()
+        confirm()
         await tick()
         expect(wallet()).toMatchObject({error: "unconfirmed", pendingSku: flag.sku, pendingTarget: flag.target})
         expect(onDelivered).not.toHaveBeenCalled()

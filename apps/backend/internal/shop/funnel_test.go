@@ -117,7 +117,7 @@ func TestAPagePaidCountsOnceWhateverOrderStripesEventsComeIn(t *testing.T) {
 				require.Equal(t, http.StatusOK, post(t, endpoint, payload, signature), each.id)
 			}
 
-			read, err := funnel_query.NewPostgresQuery(db).Funnel(t.Context(), []orders.Source{week, month})
+			read, err := funnel_query.NewPostgresQuery(db, nil).Funnel(t.Context(), []orders.Source{week, month})
 			require.NoError(t, err)
 			require.Len(t, read.GetFunnels(), 2)
 			for _, funnel := range read.GetFunnels() {

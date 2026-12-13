@@ -1209,5 +1209,8 @@
   "freeze.item": "1 svitfrys",
   "freeze.full": "Max antal svitfrysar",
   "freeze.protection": "En svitfrys räddar din svit om du missar en dag.",
-  "wallet.net": "Netto totalt"
+  "wallet.net": "Netto totalt",
+  "wallet.live": "Påfyllningar kostar riktiga pengar",
+  "wallet.payNow": "Jag godkänner att betala {price} en gång för {amount}. Lägg till dem på mitt konto så snart betalningen är bekräftad.",
+  "wallet.paused": "Påfyllningar är pausade. Du kan fortfarande spendera dina Shekels och se tidigare beställningar."
 }

@@ -13,6 +13,7 @@ import (
 )
 
 type Checkout interface {
+	LiveMode() bool
 	Create(context.Context, wallet.Checkout) (wallet.Page, error)
 	Balance(context.Context, orders.AccountID) (int64, error)
 }
@@ -22,7 +23,7 @@ type CreateTopUpHandler struct{ Checkout Checkout }
 func (h CreateTopUpHandler) CreateTopUp(
 	ctx context.Context, req *connect.Request[shopv1.CreateTopUpRequest],
 ) (*connect.Response[shopv1.WalletTopUp], error) {
-	buyer, err := walletmessage.Buyer(ctx, h.Checkout != nil)
+	buyer, err := walletmessage.Buyer(ctx, h.Checkout != nil && h.Checkout.LiveMode() == req.Msg.GetLiveMode())
 	if err != nil {
 		return nil, err //nolint:wrapcheck // buyer refusal is already a Connect error.
 	}

@@ -23,6 +23,7 @@ type Purchase struct {
 
 type Receipt struct {
 	ID        ID
+	LiveMode  bool
 	Buyer     orders.AccountID
 	RequestID string
 	SKU       string
@@ -66,6 +67,9 @@ func (s *Service) Receipt(ctx context.Context, buyer orders.AccountID, requestID
 	if err != nil {
 		return Receipt{}, fmt.Errorf("read wallet receipt: %w", err)
 	}
+	if r.LiveMode != s.live {
+		return Receipt{}, ErrMismatch
+	}
 	return r, nil
 }
 
@@ -101,7 +105,7 @@ func (s *Service) purchase(ctx context.Context, in Purchase) (Receipt, error) {
 	}
 	r := Receipt{
 		ID: ID(uuid.NewString()), Buyer: in.Buyer, RequestID: in.RequestID, SKU: offer.SKU, Cost: offer.Cost,
-		Target: in.Target, AgreedAt: s.clock.Now().UTC().Truncate(time.Microsecond), State: Delivered,
+		LiveMode: s.live, Target: in.Target, AgreedAt: s.clock.Now().UTC().Truncate(time.Microsecond), State: Delivered,
 	}
 	var same []orders.Target
 	if len(offer.Items) == 0 {

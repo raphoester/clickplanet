@@ -117,6 +117,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err != nil {
 		return fmt.Errorf("shop.cosmetics: %w", err)
 	}
+	walletLive := config.walletLiveMode()
 	var stripeAPI gateway = stripe_gateway.Off{}
 	if config.Stripe.on() {
 		returnURL, err := url.Parse(config.Stripe.ReturnURL)
@@ -125,7 +126,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		}
 		stripeAPI = stripe_gateway.New(stripe.NewClient(config.Stripe.SecretKey, stripe.WithBackends(
 			stripe.NewBackendsWithConfig(&stripe.BackendConfig{HTTPClient: &http.Client{Timeout: stripeTimeout}}),
-		)), returnURL).WithCosmeticMode(config.Cosmetics.LiveMode).WithTestTopUps(config.Stripe.SecretKey)
+		)), returnURL).WithCosmeticMode(config.Cosmetics.LiveMode).
+			WithTopUps(config.Stripe.SecretKey, walletLive)
 	}
 
 	internal, baseURL, err := props.Internal.Dial()
@@ -147,7 +149,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("shop.cosmetics: %w", err)
 	}
-	walletStore := postgres_wallet.New(db)
+	walletStore := postgres_wallet.New(db).InMode(walletLive)
 	needsWallet, err := config.needsWallet(ctx, walletStore)
 	if err != nil {
 		_ = db.Close()
@@ -205,7 +207,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		if config.Stripe.on() {
 			topUps = stripeAPI
 		}
-		shekels = wallet.New(clock, decorationCatalog, walletStore, topUps, delivery)
+		shekels = wallet.New(clock, decorationCatalog, walletStore, topUps, delivery).
+			InMode(walletLive).WithTaxCode(config.Wallet.TaxCode)
 		restore, err := cpredis.Subscribe(ctx, streams, "shop-restore-shekels", fulfillment.Rejected(shekels))
 		if err != nil {
 			_ = streams.Close()
@@ -227,7 +230,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := mountCosmetics(props, clock, db, decorationCatalog, sales); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.CosmeticService: %w", err)
 	}
-	if err := mountWallet(props, clock, config.Wallet.Enabled, shekels); err != nil {
+	if err := mountWallet(props, clock, config.Wallet, shekels); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.WalletService: %w", err)
 	}
 	if err := mountJourneys(props, clock, config.Sells(), reports); err != nil {
@@ -255,10 +258,16 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.ShopService: %w", err)
 	}
+	// Startup verified the mode against any earlier orders, including paused wallets.
+	// Direct-only reports need no wallet tables.
+	var reportWalletLive *bool
+	if needsWallet {
+		reportWalletLive = &walletLive
+	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return shopv1connect.NewInternalServiceHandler(shopv1controller.InternalService{
 			GetSaleHandler:         get_sale_handler.New(plansListed),
-			GetSourceFunnelHandler: get_source_funnel_handler.New(funnel_query.NewPostgresQuery(db)),
+			GetSourceFunnelHandler: get_source_funnel_handler.New(funnel_query.NewPostgresQuery(db, reportWalletLive)),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.InternalService: %w", err)
@@ -268,8 +277,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(commerceLimiter)
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return shopv1connect.NewAdminServiceHandler(shopv1controller.AdminService{
-			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db, needsWallet), clock),
-			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock, needsWallet)),
+			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db, reportWalletLive), clock),
+			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock, reportWalletLive)),
 			SaveCommerceInputsHandler: save_commerce_inputs_handler.New(save_inputs_usecase.New(postgres_inputs.New(db), clock)),
 		}, append(options, connect.WithReadMaxBytes(16<<10))...)
 	}, shopv1controller.NewOperatorInterceptor(), shopv1controller.NewAdminRateLimitInterceptor(commerceLimiter)); err != nil {
@@ -321,7 +330,8 @@ type Config struct {
 // The shop is off with no key or no webhook secret: no plan is on sale and no Stripe event is read.
 type StripeConfig struct {
 	// A restricted key (rk_) or a secret key (sk_), with the rights the shop uses: Checkout Sessions, Subscriptions and
-	// Refunds written, Invoices read.
+	// Refunds written, Invoices and Invoice Payments read. Top-ups also read Payment Intents, Charges,
+	// Refunds and Disputes.
 	SecretKey string
 	// The webhook endpoint's signing secret (whsec_).
 	WebhookSecret string

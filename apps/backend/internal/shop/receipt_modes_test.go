@@ -67,7 +67,7 @@ func TestReceiptModesAndInvoicePaymentMonthDoNotChangeFlagGrantTime(t *testing.T
 	invoice("simulated", proto.Bool(false), paid.Add(-time.Hour))
 	invoice("legacy", nil, paid.Add(-2*time.Hour))
 	invoice("fallback", nil, time.Time{})
-	query := report_query.NewPostgresQuery(db, false)
+	query := report_query.NewPostgresQuery(db, nil)
 	november, err := query.Report(ctx, dec.AddDate(0, -1, 0))
 	require.NoError(t, err)
 	require.Len(t, november.GetCurrencies(), 1)

@@ -10,15 +10,23 @@ import (
 )
 
 type Catalog interface {
+	LiveMode() bool
 	Offers() []wallet.Offer
 }
 
-type GetWalletCatalogHandler struct{ Catalog Catalog }
+type GetWalletCatalogHandler struct {
+	Catalog      Catalog
+	Enabled      bool
+	TopUpsPaused bool
+}
 
 func (h GetWalletCatalogHandler) GetWalletCatalog(
 	context.Context, *connect.Request[shopv1.GetWalletCatalogRequest],
 ) (*connect.Response[shopv1.GetWalletCatalogResponse], error) {
-	answer := &shopv1.GetWalletCatalogResponse{Enabled: h.Catalog != nil}
+	answer := &shopv1.GetWalletCatalogResponse{
+		Enabled: h.Catalog != nil && h.Enabled, LiveMode: h.Catalog != nil && h.Catalog.LiveMode(),
+		TopUpsPaused: h.TopUpsPaused,
+	}
 	if answer.Enabled {
 		packs := wallet.Packs()
 		answer.ReferenceUnitCents = packs[0].Cents / packs[0].Quantity

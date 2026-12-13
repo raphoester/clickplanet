@@ -78,7 +78,7 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 	if matched, err := oneOffNotice(&notice, event); err != nil {
 		return notice, err
 	} else if matched {
-		return signedMode(notice, mode, envelope.Data.Object)
+		return signedMode(notice, mode, event.Data.Raw)
 	}
 	read, ok := readOf(event.Type)
 	if !ok {
@@ -91,7 +91,7 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 		return notices.Notice{}, fmt.Errorf("%w: %s %s: %w", notices.ErrInvalidNote, event.Type, event.ID, err)
 	}
 	if notice.Kind == notices.TakenBack || notice.Kind == notices.TopUpRefund {
-		return signedMode(notice, mode, envelope.Data.Object)
+		return signedMode(notice, mode, event.Data.Raw)
 	}
 	if notice.Kind == notices.Paid {
 		// The SDK's bool also reads missing fields as false. Only classify an explicit
@@ -103,12 +103,29 @@ func (r Reader) Read(payload []byte, signature string) (notices.Notice, error) {
 
 // A reversal can arrive before any order names its intent. Check both signed
 // modes before anything can create an early reversal or settle an order.
-func signedMode(n notices.Notice, live *bool, object stripeMode) (notices.Notice, error) {
-	if live == nil || !object.matches(*live) {
+func signedMode(n notices.Notice, live *bool, raw json.RawMessage) (notices.Notice, error) {
+	if live == nil || !matchingObject(raw, *live) {
 		return notices.Notice{}, fmt.Errorf("%w: missing or conflicting Stripe modes", notices.ErrInvalidNote)
 	}
 	n.LiveMode = live
 	return n, nil
+}
+
+// Stripe normally returns IDs in references. An expanded object must carry
+// its own explicit mode, including the intent referenced by a dispute's charge.
+func matchingReference(raw json.RawMessage, live bool) bool {
+	return len(raw) == 0 || raw[0] == '"' || string(raw) == "null" || matchingObject(raw, live)
+}
+
+func matchingObject(raw json.RawMessage, live bool) bool {
+	var object struct {
+		stripeMode
+		Intent       json.RawMessage `json:"payment_intent"`
+		Charge       json.RawMessage `json:"charge"`
+		LatestCharge json.RawMessage `json:"latest_charge"`
+	}
+	return json.Unmarshal(raw, &object) == nil && object.matches(live) &&
+		matchingReference(object.Intent, live) && matchingReference(object.Charge, live) && matchingReference(object.LatestCharge, live)
 }
 
 func ignored(notice notices.Notice, why string) notices.Notice {
@@ -275,9 +292,8 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	return nil
 }
 
-// The signed amount_refunded is the cumulative amount, never an increment.
-// Only top-ups respond to partial refunds. A legacy full refund still follows
-// the original path, including when its charge has no identifying metadata.
+// A charge can include a pending refund. Pass its ID for verification instead
+// of posting its amount. Untagged full refunds can also belong to a direct sale.
 func refund(notice *notices.Notice, raw json.RawMessage) error {
 	var charge stripe.Charge
 	if err := json.Unmarshal(raw, &charge); err != nil {
@@ -287,22 +303,23 @@ func refund(notice *notices.Notice, raw json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	if !charge.Livemode && charge.Currency == stripe.CurrencyEUR && charge.AmountRefunded > 0 &&
+	if charge.Currency == stripe.CurrencyEUR && charge.AmountRefunded > 0 &&
 		charge.AmountRefunded <= charge.Amount && charge.Amount <= math.MaxUint32 &&
-		charge.Refunded == (charge.AmountRefunded == charge.Amount) && charge.ID != "" && charge.PaymentIntent != nil &&
+		charge.Refunded == (charge.AmountRefunded == charge.Amount) && chargeID.MatchString(charge.ID) && charge.PaymentIntent != nil &&
+		(charge.PaymentMethodDetails == nil || charge.PaymentMethodDetails.Type == stripe.ChargePaymentMethodDetailsTypeCard) &&
 		charge.Paid && charge.Captured && charge.Status == stripe.ChargeStatusSucceeded &&
 		charge.AmountCaptured == charge.Amount && notice.At.Unix() > 0 &&
 		charge.Metadata[cosmeticKey] == "" && charge.Metadata["plan"] == "" {
 		var proof struct {
 			Refunded *bool `json:"refunded"`
 		}
-		if json.Unmarshal(raw, &proof) != nil || proof.Refunded == nil || charge.PaymentIntent.Livemode {
+		if json.Unmarshal(raw, &proof) != nil || proof.Refunded == nil {
 			return errors.New("ambiguous Stripe top-up refund")
 		}
 		if err := takenBack(notice, charge.PaymentIntent); err != nil {
 			return err
 		}
-		notice.Reversal = wallet.Reversal{Intent: notice.Intent, Cents: uint32(charge.AmountRefunded), At: notice.At}
+		notice.Reversal = wallet.Reversal{Intent: notice.Intent, Charge: charge.ID, At: notice.At}
 		if tagged || !charge.Refunded {
 			notice.Kind = notices.TopUpRefund
 		}
@@ -331,13 +348,11 @@ func dispute(notice *notices.Notice, raw json.RawMessage) error {
 	if err := takenBack(notice, dispute.PaymentIntent); err != nil {
 		return err
 	}
-	if !dispute.Livemode && dispute.Charge != nil && dispute.Charge.ID != "" && dispute.ID != "" && notice.At.Unix() > 0 {
-		if dispute.Charge.Livemode || dispute.PaymentIntent.Livemode ||
-			(dispute.Charge.PaymentIntent != nil && dispute.Charge.PaymentIntent.ID != dispute.PaymentIntent.ID) {
-			return errors.New("ambiguous Stripe dispute")
-		}
-		notice.Reversal = wallet.Reversal{Intent: notice.Intent, At: notice.At}
+	if dispute.Charge == nil || dispute.Charge.ID == "" || dispute.ID == "" || notice.At.Unix() <= 0 ||
+		(dispute.Charge.PaymentIntent != nil && dispute.Charge.PaymentIntent.ID != dispute.PaymentIntent.ID) {
+		return errors.New("ambiguous Stripe dispute")
 	}
+	notice.Reversal = wallet.Reversal{Intent: notice.Intent, At: notice.At}
 	return nil
 }
 
@@ -444,8 +459,8 @@ func oneOffNotice(n *notices.Notice, e stripe.Event) (bool, error) {
 	}
 	if tagged {
 		sessionID, err := checkouts.ParseSessionID(session.ID)
-		if err != nil || e.Livemode || e.Created <= 0 {
-			return false, fmt.Errorf("%w: invalid test top-up session", notices.ErrInvalidNote)
+		if err != nil || e.Created <= 0 {
+			return false, fmt.Errorf("%w: invalid top-up session", notices.ErrInvalidNote)
 		}
 		n.Kind = notices.TopUp
 		n.TopUp = wallet.Notice{Order: wallet.ID(session.Metadata[topUpKey]), Session: sessionID}

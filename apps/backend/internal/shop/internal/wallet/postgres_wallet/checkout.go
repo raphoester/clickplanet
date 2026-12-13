@@ -15,19 +15,22 @@ import (
 )
 
 const topUpColumns = `SELECT id,account_id,request_id,quantity,cents,sku,agreed_at,source,state,
- COALESCE(session_id,''),COALESCE(intent,''),paid_at,refunded_cents FROM wallet_orders WHERE kind='topup' `
+ COALESCE(session_id,''),COALESCE(intent,''),paid_at,refunded_cents,livemode,tax_code FROM wallet_orders WHERE kind='topup' `
 
-func readOrder(row *sql.Row) (wallet.TopUp, error) {
+func (s Store) readOrder(row *sql.Row) (wallet.TopUp, error) {
 	var o wallet.TopUp
 	var buyer uuid.UUID
 	var paid sql.NullTime
 	err := row.Scan(&o.ID, &buyer, &o.RequestID, &o.Quote.Quantity, &o.Quote.Cents, &o.SKU, &o.AgreedAt, &o.Source,
-		&o.State, &o.Session, &o.Intent, &paid, &o.RefundedCents)
+		&o.State, &o.Session, &o.Intent, &paid, &o.RefundedCents, &o.LiveMode, &o.TaxCode)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, wallet.ErrUnknown
 	}
 	if err != nil {
 		return o, fmt.Errorf("read wallet order: %w", err)
+	}
+	if o.LiveMode != s.live {
+		return wallet.TopUp{}, wallet.ErrMismatch
 	}
 	o.Buyer = orders.AccountID(buyer)
 	o.PaidAt = paid.Time
@@ -35,7 +38,7 @@ func readOrder(row *sql.Row) (wallet.TopUp, error) {
 }
 
 func (s Store) Order(ctx context.Context, id wallet.ID) (wallet.TopUp, error) {
-	return readOrder(s.db.On(ctx).QueryRowContext(ctx, topUpColumns+`AND id=$1`, id))
+	return s.readOrder(s.db.On(ctx).QueryRowContext(ctx, topUpColumns+`AND id=$1`, id))
 }
 
 func previous(ctx context.Context, db cppg.Querier, buyer orders.AccountID, requestID, kind string) (wallet.ID, error) {
@@ -56,6 +59,9 @@ func previous(ctx context.Context, db cppg.Querier, buyer orders.AccountID, requ
 }
 
 func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) (wallet.TopUp, error) {
+	if o.LiveMode != s.live || (s.live && o.TaxCode == "") {
+		return wallet.TopUp{}, wallet.ErrMismatch
+	}
 	var kept wallet.TopUp
 	err := s.db.InTx(ctx, func(ctx context.Context) error {
 		db := s.db.On(ctx)
@@ -100,13 +106,14 @@ func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) 
 
 		// Different tabs may choose the same pack with different UUIDs. Keep
 		// both keys, and preserve the original checkout and attribution.
-		kept, err = readOrder(db.QueryRowContext(ctx, topUpColumns+`AND account_id=$1 AND quantity=$2 AND cents=$3
+		kept, err = s.readOrder(db.QueryRowContext(ctx, topUpColumns+`AND account_id=$1 AND quantity=$2 AND cents=$3
 			AND sku=$4 AND state IN ('pending','processing')`, o.Buyer.String(), o.Quote.Quantity, o.Quote.Cents, o.SKU))
 		if errors.Is(err, wallet.ErrUnknown) {
 			_, err = db.ExecContext(ctx, `INSERT INTO wallet_orders
-			(id,account_id,request_id,kind,quantity,cents,sku,agreed_at,source,state,check_at)
-			VALUES ($1,$2,$3,'topup',$4,$5,$6,$7,$8,'pending',$9)`,
-				o.ID, o.Buyer.String(), o.RequestID, o.Quote.Quantity, o.Quote.Cents, o.SKU, o.AgreedAt, o.Source, o.ExpiresAt())
+			(id,account_id,request_id,kind,quantity,cents,sku,agreed_at,source,state,check_at,livemode,tax_code)
+			VALUES ($1,$2,$3,'topup',$4,$5,$6,$7,$8,'pending',$9,$10,$11)`,
+				o.ID, o.Buyer.String(), o.RequestID, o.Quote.Quantity, o.Quote.Cents, o.SKU, o.AgreedAt, o.Source,
+				o.ExpiresAt(), o.LiveMode, o.TaxCode)
 			kept = o
 		}
 		if err != nil {
@@ -118,13 +125,13 @@ func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) 
 }
 
 func (s Store) Bind(ctx context.Context, o wallet.TopUp, at time.Time) error {
-	if o.Session == "" || !at.Before(o.ExpiresAt()) {
+	if o.LiveMode != s.live || o.Session == "" || !at.Before(o.ExpiresAt()) {
 		return wallet.ErrMismatch
 	}
 	var id wallet.ID
 	err := s.db.On(ctx).QueryRowContext(ctx, `UPDATE wallet_orders SET session_id=$2,check_at=$3
 	WHERE kind='topup' AND id=$1 AND state='pending' AND (session_id IS NULL OR session_id=$2)
-	RETURNING id`, o.ID, o.Session, at.Add(2*time.Minute)).Scan(&id)
+	AND livemode=$4 AND tax_code=$5 RETURNING id`, o.ID, o.Session, at.Add(2*time.Minute), s.live, o.TaxCode).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return wallet.ErrMismatch
 	}

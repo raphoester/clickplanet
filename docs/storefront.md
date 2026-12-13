@@ -34,7 +34,7 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
 
 ## Shekels in the test store
 
-The direct store above remains the production default. In the test store a buyer funds an account once,
+The direct store above remains the production default. In wallet mode a buyer funds an account,
 then confirms each item in Shekels. There is no automatic spend, recurring top-up, conversion to Coins,
 cash withdrawal, transfer or expiry. The two balances have separate icons and histories. The five funding
 offers use the smallest pack's unit price as the basis for quantity savings.
@@ -69,12 +69,25 @@ Bonuses remain available for earned Coins only. No new subscription or direct it
 wallet mode. Existing flag rights, credits, receipts, pending grants and cancellation remain valid.
 
 Use the [local test store](../apps/frontend/docs/storefront.md#testing-shekels) or an isolated database
-with test keys. Standard Checkout handles test top-ups. The existing [Managed Payments terms](https://stripe.com/en-bg/legal/ssa-service-terms)
-exclude virtual currency. Do not enable live funding with the existing merchant setup. A live release needs
-a confirmed seller and tax process, payment provider approval, consumer disclosures, refund handling for
-unused balances and sign-off on prices and regional price presentation. Review the
-[CPC guidance on virtual currencies](https://commission.europa.eu/document/download/8af13e88-6540-436c-b137-9853e7fe866a_en?filename=Key+principles+on+in-game+virtual+currencies.pdf)
-on showing the undiscounted real-money price alongside an item. The test store shows item costs in Shekels.
+with test keys. For a live launch, follow the [wallet runbook](../apps/backend/docs/wallet.md#operating-the-wallet).
+
+- **Seller.** Standard Checkout makes the game operator responsible for the sale. The
+  [Managed Payments terms, section 7(f)](https://stripe.com/en-bg/legal/ssa-service-terms) exclude virtual
+  currency. Disable Managed Payments on the individual top-up session only. The
+  [Stripe restrictions](https://stripe.com/en-bg/legal/restricted-businesses) exempt game operators
+  from the in-game currency resale restriction. Check any separate limits on stored credits. Seek
+  [written approval](https://stripe.com/en-bg/legal/ssa) if Stripe classifies the use as restricted.
+- **VAT.** Confirm the operator's registrations and the tax treatment of the top-up. In
+  [case C-472/24](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A62024CJ0472), the EU Court
+  rejected automatic treatment of the game currency in that case as exempt money or a voucher.
+  Add applicable [registrations](https://docs.stripe.com/tax/supported-countries/european-union)
+  and verify the [product tax code](https://docs.stripe.com/tax/tax-codes) before enabling real funding.
+  Each price is tax-inclusive, so tax does not increase the approved total.
+- **Player terms.** Confirm the refund process for unused balances, seller disclosures, prices
+  and regional price presentation. Review the
+  [CPC guidance on virtual currencies](https://commission.europa.eu/document/download/8af13e88-6540-436c-b137-9853e7fe866a_en?filename=Key+principles+on+in-game+virtual+currencies.pdf)
+  on showing the undiscounted real-money price alongside an item. Item screens show costs in Shekels.
+
 Report test funding separately from live receipts. A debit for an item never creates another cash sale.
 
 ## Season winners

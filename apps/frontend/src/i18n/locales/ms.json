@@ -1209,5 +1209,8 @@
   "freeze.item": "1 pembeku rentetan",
   "freeze.full": "Had pembeku dicapai",
   "freeze.protection": "Satu pembeku melindungi rentetan kamu jika kamu terlepas satu hari.",
-  "wallet.net": "Jumlah bersih"
+  "wallet.net": "Jumlah bersih",
+  "wallet.live": "Tambah Shekel perlu wang sebenar",
+  "wallet.payNow": "Saya setuju bayar {price} sekali sahaja untuk {amount}. Tambahkan ke akaun saya sebaik sahaja pembayaran disahkan.",
+  "wallet.paused": "Tambah Shekel sementara dihentikan. Kamu masih boleh belanja Shekel dan semak pesanan lalu."
 }

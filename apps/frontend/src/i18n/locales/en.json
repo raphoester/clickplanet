@@ -1209,5 +1209,8 @@
   "freeze.item": "1 streak freeze",
   "freeze.full": "Freeze limit reached",
   "freeze.protection": "One freeze protects your streak for one missed day.",
-  "wallet.net": "Net total"
+  "wallet.net": "Net total",
+  "wallet.live": "Top-ups cost real money",
+  "wallet.payNow": "I agree to pay {price} once for {amount}. Add them to my account as soon as payment is confirmed.",
+  "wallet.paused": "Top-ups are paused. You can still spend your Shekels and check past orders."
 }
