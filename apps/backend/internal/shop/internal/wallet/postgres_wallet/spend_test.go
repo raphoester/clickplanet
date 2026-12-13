@@ -18,7 +18,7 @@ import (
 func TestSpendOnlyAcceptsServerOffersAndExplicitAgreement(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	f.fund(t, 250)
+	f.fund(t, 350)
 	in := f.purchase("freeze", 1)
 	_, err := f.Spend(ctx, in)
 	require.ErrorIs(t, err, wallet.ErrUnavailable)
@@ -32,21 +32,21 @@ func TestSpendOnlyAcceptsServerOffersAndExplicitAgreement(t *testing.T) {
 	require.ErrorIs(t, err, wallet.ErrInvalid)
 	_, err = f.Spend(ctx, f.purchase("bonus", 5))
 	require.ErrorIs(t, err, wallet.ErrUnavailable)
-	_, err = f.Spend(ctx, f.purchase("flag.week", 100))
+	_, err = f.Spend(ctx, f.purchase("flag.week", 125))
 	require.ErrorIs(t, err, wallet.ErrInvalid)
 	in = f.purchase("freeze", 5)
 	in.Target, err = orders.ParseTarget("", "pl")
 	require.NoError(t, err)
 	_, err = f.Spend(ctx, in)
 	require.ErrorIs(t, err, wallet.ErrInvalid)
-	f.balance(t, 250)
+	f.balance(t, 350)
 	require.Empty(t, f.grants.attempts)
 }
 
 func TestWalletAndLegacyCosmeticGrantsExcludeOverlappingItems(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	o := f.fund(t, 250)
+	o := f.fund(t, 350)
 	legacy := postgres_cosmetics.New(f.db)
 	req := cosmetics.Order{
 		ID: cosmetics.OrderID(uuid.NewString()), Buyer: f.buyer, Offer: f.catalog.Offers(f.clock.Now())[1],
@@ -57,12 +57,12 @@ func TestWalletAndLegacyCosmeticGrantsExcludeOverlappingItems(t *testing.T) {
 	buy := f.purchase("pack.pl", 125)
 	_, err = f.Spend(ctx, buy)
 	require.ErrorIs(t, err, cosmetics.ErrReserved)
-	f.balance(t, 250)
+	f.balance(t, 350)
 	require.NoError(t, legacy.Apply(ctx, old, cosmetics.Result{State: cosmetics.Expired}))
 	r, err := f.Spend(ctx, buy)
 	require.NoError(t, err)
 	require.Equal(t, wallet.Delivered, r.State)
-	f.balance(t, 125)
+	f.balance(t, 225)
 	again, err := f.restart().Spend(ctx, buy)
 	require.NoError(t, err)
 	require.Equal(t, r.ID, again.ID)
@@ -91,7 +91,7 @@ func TestWalletAndLegacyCosmeticGrantsExcludeOverlappingItems(t *testing.T) {
 func TestCompetingSpendsCannotOverdrawOrChargeForAGift(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	f.fund(t, 250)
+	f.fund(t, 350)
 	db := f.db.On(ctx)
 	_, err := db.ExecContext(ctx, `INSERT INTO cosmetic_gifts(account_id,product_id,reason) VALUES ($1,'pack.pl','gift')`, f.buyer.String())
 	require.NoError(t, err)
@@ -99,8 +99,8 @@ func TestCompetingSpendsCannotOverdrawOrChargeForAGift(t *testing.T) {
 	require.NoError(t, err)
 	_, err = f.Spend(ctx, f.purchase("pack.pl", 125))
 	require.ErrorIs(t, err, cosmetics.ErrOwned)
-	f.balance(t, 250)
-	_, err = f.Reverse(ctx, wallet.Reversal{Intent: f.gateway.result.Intent, Cents: 760, At: f.clock.Now()})
+	f.balance(t, 350)
+	_, err = f.Reverse(ctx, wallet.Reversal{Intent: f.gateway.result.Intent, Cents: 840, At: f.clock.Now()})
 	require.NoError(t, err)
 	f.balance(t, 50)
 	const n = 20
@@ -180,12 +180,12 @@ func TestLostDeliveryReplyRetriesSameGrantAndRefundsOnceOnRefusal(t *testing.T) 
 func TestRejectedSubmissionRestoresPendingAndDeliveredButNotAnAppeal(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	f.fund(t, 250)
+	f.fund(t, 350)
 	submission := uuid.NewString()
 	target, err := orders.ParseTarget(submission, "")
 	require.NoError(t, err)
 	buy := func() wallet.Purchase {
-		in := f.purchase("flag.week", 100)
+		in := f.purchase("flag.week", 125)
 		in.Target = target
 		return in
 	}
@@ -196,7 +196,7 @@ func TestRejectedSubmissionRestoresPendingAndDeliveredButNotAnAppeal(t *testing.
 	pending, err := f.Spend(ctx, buy())
 	require.NoError(t, err)
 	require.Equal(t, wallet.Processing, pending.State)
-	f.balance(t, 50)
+	f.balance(t, 100)
 	flag, err := orders.ParseTarget("", "pl")
 	require.NoError(t, err)
 	same := []orders.Target{flag, target}
@@ -210,12 +210,12 @@ func TestRejectedSubmissionRestoresPendingAndDeliveredButNotAnAppeal(t *testing.
 	require.ErrorIs(t, err, wallet.ErrUnavailable)
 	rejected := f.clock.Now()
 	require.ErrorIs(t, f.Reject(ctx, submission, rejected), errLost)
-	f.balance(t, 50)
+	f.balance(t, 100)
 	f.grants.err = nil
 	require.NoError(t, f.restart().Reject(ctx, submission, rejected))
 	require.Len(t, f.grants.revoked, 3)
 	require.ElementsMatch(t, []wallet.Delivery{delivered.Delivery(), pending.Delivery()}, f.grants.revoked[1:])
-	f.balance(t, 250)
+	f.balance(t, 350)
 	blocked, err = f.store.Pending(ctx, f.buyer, same)
 	require.NoError(t, err)
 	require.False(t, blocked)
@@ -229,15 +229,15 @@ func TestRejectedSubmissionRestoresPendingAndDeliveredButNotAnAppeal(t *testing.
 	require.NoError(t, err)
 	require.Equal(t, wallet.Delivered, appeal.State)
 	require.NoError(t, f.Reject(ctx, submission, rejected))
-	f.balance(t, 150)
+	f.balance(t, 225)
 	require.Len(t, f.grants.revoked, 3)
 }
 
 func TestRejectionDuringPreflightPreventsALateGrant(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	f.fund(t, 250)
-	in := f.purchase("flag.week", 100)
+	f.fund(t, 350)
+	in := f.purchase("flag.week", 125)
 	var err error
 	in.Target, err = orders.ParseTarget(uuid.NewString(), "")
 	require.NoError(t, err)
@@ -247,15 +247,15 @@ func TestRejectionDuringPreflightPreventsALateGrant(t *testing.T) {
 	}
 	_, err = f.Spend(ctx, in)
 	require.ErrorIs(t, err, wallet.ErrUnavailable)
-	f.balance(t, 250)
+	f.balance(t, 350)
 	require.Empty(t, f.grants.attempts)
 }
 
 func TestRecoveryRevokesDeliveredTimeAfterTheSubscriberStopsRetrying(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	f.fund(t, 250)
-	in := f.purchase("flag.week", 100)
+	f.fund(t, 350)
+	in := f.purchase("flag.week", 125)
 	var err error
 	in.Target, err = orders.ParseTarget(uuid.NewString(), "")
 	require.NoError(t, err)
@@ -272,13 +272,13 @@ func TestRecoveryRevokesDeliveredTimeAfterTheSubscriberStopsRetrying(t *testing.
 	revoking, err := f.Receipt(ctx, f.buyer, in.RequestID)
 	require.NoError(t, err)
 	require.True(t, revoking.Revoking)
-	f.balance(t, 150)
+	f.balance(t, 225)
 	f.clock.Advance(time.Minute)
 	require.ErrorIs(t, f.restart().Recover(ctx), errLost)
 	f.grants.err = nil
 	f.clock.Advance(3 * time.Minute)
 	require.NoError(t, f.restart().Recover(ctx))
-	f.balance(t, 250)
+	f.balance(t, 350)
 	require.Len(t, f.grants.attempts, 1)
 	require.Len(t, f.grants.revoked, 3)
 	require.NoError(t, f.store.Finish(ctx, r.Delivery(), wallet.Delivered, f.clock.Now()))
@@ -288,6 +288,6 @@ func TestRecoveryRevokesDeliveredTimeAfterTheSubscriberStopsRetrying(t *testing.
 	require.False(t, got.Revoking)
 	f.clock.Advance(3 * time.Minute)
 	require.NoError(t, f.restart().Recover(ctx))
-	f.balance(t, 250)
+	f.balance(t, 350)
 	require.Len(t, f.grants.revoked, 3)
 }

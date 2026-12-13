@@ -1212,5 +1212,7 @@
   "wallet.net": "净额",
   "wallet.live": "充值需要花真钱",
   "wallet.payNow": "我同意一次性支付{price}，购买{amount}。付款确认后，立即把它们加入我的账户。",
-  "wallet.paused": "充值已暂停。你仍可花用谢克尔，也能查看过往订单。"
+  "wallet.paused": "充值已暂停。你仍可花用谢克尔，也能查看过往订单。",
+  "wallet.unitPrice": "每谢克尔 {price}",
+  "wallet.unitSaving": "每谢克尔比 {count} 个装便宜 {percent}"
 }

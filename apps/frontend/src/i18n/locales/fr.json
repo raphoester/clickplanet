@@ -1212,5 +1212,7 @@
   "wallet.net": "Total net",
   "wallet.live": "Les recharges coûtent de l’argent réel",
   "wallet.payNow": "J’accepte de payer {price} une seule fois pour {amount}. Ajoute-les à mon compte dès que le paiement est confirmé.",
-  "wallet.paused": "Les recharges sont en pause. Tu peux encore dépenser tes Shekels et voir tes commandes passées."
+  "wallet.paused": "Les recharges sont en pause. Tu peux encore dépenser tes Shekels et voir tes commandes passées.",
+  "wallet.unitPrice": "{price} par Shekel",
+  "wallet.unitSaving": "{percent} de moins par Shekel que dans le lot de {count}"
 }

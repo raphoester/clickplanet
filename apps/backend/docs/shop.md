@@ -18,8 +18,8 @@ test, so an older screen promising a simulated payment cannot create a real orde
 The public wallet catalog supplies the pack tiers and each available product's cost in Shekels. The
 smallest pack supplies a reference for comparing packs. There is no fixed conversion for a purchase.
 An exact shortfall is tied to one offer and the buyer's current balance. Shop rounds the quantity up
-to a multiple of five between 15 and 1,875, then rounds the interpolated pack price up to a whole cent.
-If the gap exceeds 1,875 the buyer can choose a standard pack instead. Funding and spending
+to a multiple of five between 15 and 3,000, then rounds the interpolated pack price up to a whole cent.
+If the gap exceeds 3,000 the buyer can choose a standard pack instead. Funding and spending
 each require a linked buyer, a fresh decision with explicit consent and the expected amount. A retry
 keeps that decision's UUID. Two tabs can share a pending page for the same quote. Each receives its
 own request UUID, and both refer to the same order.

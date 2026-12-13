@@ -1,4 +1,4 @@
-import {useState} from "react"
+import {useId, useState} from "react"
 import {samePack, shortfall, type Pack, type WalletCatalog} from "../../domain/wallet.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
@@ -12,19 +12,41 @@ import "./WalletReview.css"
 
 type CatalogProps = {catalog: WalletCatalog}
 
+// Compare the cost of the same quantity at the smallest pack's rate. The euro
+// total always comes directly from the offer, never from a displayed unit rate.
+function packRates({quantity, cents}: Pack, {packs, referenceUnitCents}: WalletCatalog) {
+    const price = translator().number(cents / (100 * quantity), {style: "currency", currency: "EUR", maximumFractionDigits: 3})
+    const reference = referenceUnitCents * quantity
+    const saving = (reference - cents) / reference
+    const comparison = saving > 0 ? t("wallet.unitSaving", {
+        percent: translator().number(saving, {style: "percent"}), count: translator().number(packs[0].quantity),
+    }) : undefined
+    return {unitPrice: t("wallet.unitPrice", {price}), comparison, saving}
+}
+
 export function WalletPacks({catalog}: CatalogProps) {
     const {choose, busy, loading} = useWallet()
+    const id = useId()
     return <div className="wallet-packs">
         {catalog.packs.map((pack, tier) => {
             const {quantity, cents} = pack
-            const saving = 1 - cents / (catalog.referenceUnitCents * quantity)
+            const {unitPrice, comparison, saving} = packRates(pack, catalog)
+            const rateId = id + tier
+            const comparisonId = rateId + "-comparison"
             return <button type="button" className="wallet-pack" key={quantity} disabled={busy || loading}
                            aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
+                           aria-describedby={comparison ? `${rateId} ${comparisonId}` : rateId}
                            onClick={() => choose(pack)}>
                 <ShekelPile tier={tier}/>
-                <span className="wallet-pack-count">
-                    <bdi>{translator().number(quantity)}</bdi>
-                    {saving > 0 && <bdi className="wallet-pack-cut">{translator().number(-saving, {style: "percent"})}</bdi>}
+                <span className="wallet-pack-info">
+                    <bdi className="wallet-pack-count">{translator().number(quantity)}</bdi>
+                    <span className="wallet-pack-rate">
+                        <span id={rateId}>{unitPrice}</span>
+                        {comparison && <>
+                            <bdi aria-hidden="true">{translator().number(-saving, {style: "percent"})}</bdi>
+                            <span id={comparisonId} className="sr-only">{comparison}</span>
+                        </>}
+                    </span>
                 </span>
                 <bdi className="wallet-pack-price">{euros(cents)}</bdi>
             </button>
@@ -49,15 +71,18 @@ export function WalletReview() {
         if (!current) return <p role="alert">{t("shop.refusal.priceChanged")}</p>
         const after = balance + quote.quantity
         const tier = catalog.packs.filter(pack => pack.quantity < quote.quantity).length
+        const rates = exact ? undefined : packRates(quote, catalog)
         return <>
             <div className="wallet-order">
                 <ShekelPile tier={tier}/>
                 <strong className="wallet-order-price">
                     <ShekelAmount amount={quote.quantity} signed/>
                     <bdi>{euros(quote.cents)}</bdi>
+                    {rates && <span className="wallet-pack-rate">{rates.unitPrice}</span>}
                 </strong>
             </div>
             <Balance now={balance} after={after}/>
+            {rates?.comparison && <p>{rates.comparison}</p>}
             {exact && cost !== undefined && label && <p className="wallet-left">
                 <span>{t("wallet.left", {item: label})}</span>
                 <ShekelAmount amount={after - cost}/>

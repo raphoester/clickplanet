@@ -3,8 +3,8 @@ import {shortfall, validSelection, type WalletCatalog} from "./wallet.ts"
 
 const catalog: WalletCatalog = {
     prices: {}, enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, packs: [
-        {quantity: 50, cents: 200}, {quantity: 250, cents: 950}, {quantity: 500, cents: 1800},
-        {quantity: 1000, cents: 3400}, {quantity: 1875, cents: 6000},
+        {quantity: 50, cents: 200}, {quantity: 125, cents: 400}, {quantity: 350, cents: 980},
+        {quantity: 1000, cents: 2400}, {quantity: 3000, cents: 6000},
     ],
 }
 
@@ -13,13 +13,13 @@ describe("the shortfall for an offer", () => {
         for (const pack of catalog.packs) expect(shortfall(catalog, pack.quantity, 0)).toEqual(pack)
         expect(shortfall(catalog, 5, 0)).toEqual({quantity: 15, cents: 60})
         expect(shortfall(catalog, 75, 74)).toEqual({quantity: 15, cents: 60})
-        expect(shortfall(catalog, 75, 22)).toEqual({quantity: 55, cents: 219})
-        expect(shortfall(catalog, 75, 0)).toEqual({quantity: 75, cents: 294})
-        expect(shortfall(catalog, 125, -1)).toEqual({quantity: 130, cents: 500})
-        expect(shortfall(catalog, 250, -3)).toEqual({quantity: 255, cents: 967})
-        expect(shortfall(catalog, 1875, 1000)).toEqual({quantity: 875, cents: 3000})
-        expect(shortfall(catalog, 1875, 855)).toEqual({quantity: 1020, cents: 3460})
-        expect(shortfall(catalog, 1875, -1)).toBeUndefined()
+        expect(shortfall(catalog, 75, 22)).toEqual({quantity: 55, cents: 214})
+        expect(shortfall(catalog, 75, 0)).toEqual({quantity: 75, cents: 267})
+        expect(shortfall(catalog, 125, -1)).toEqual({quantity: 130, cents: 413})
+        expect(shortfall(catalog, 350, -3)).toEqual({quantity: 355, cents: 991})
+        expect(shortfall(catalog, 3000, 2125)).toEqual({quantity: 875, cents: 2127})
+        expect(shortfall(catalog, 3000, 1980)).toEqual({quantity: 1020, cents: 2436})
+        expect(shortfall(catalog, 3000, -1)).toBeUndefined()
         expect(shortfall(catalog, 5, 5)).toBeUndefined()
         expect(shortfall(catalog, 0, -5)).toBeUndefined()
         expect(shortfall(catalog, NaN, 0)).toBeUndefined()

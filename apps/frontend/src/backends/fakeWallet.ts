@@ -6,12 +6,12 @@ const CATALOG: WalletCatalog = {
     enabled: true, liveMode: false, topUpsPaused: false,
     referenceUnitCents: 4,
     packs: [
-        {quantity: 50, cents: 200}, {quantity: 250, cents: 950}, {quantity: 500, cents: 1800},
-        {quantity: 1000, cents: 3400}, {quantity: 1875, cents: 6000},
+        {quantity: 50, cents: 200}, {quantity: 125, cents: 400}, {quantity: 350, cents: 980},
+        {quantity: 1000, cents: 2400}, {quantity: 3000, cents: 6000},
     ],
     prices: {
         "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
-        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "flag.week": 100, "flag.month": 250, "flag.year": 1875, freeze: 5,
+        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5,
     },
 }
 

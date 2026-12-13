@@ -11,12 +11,15 @@ import {WalletRefused} from "./wallet.ts"
 const operationId = crypto.randomUUID()
 const id = crypto.randomUUID()
 const pack = {quantity: 50, cents: 200}
+const tiers = [
+    pack, {quantity: 125, cents: 400}, {quantity: 350, cents: 980}, {quantity: 1000, cents: 2400}, {quantity: 3000, cents: 6000},
+]
 const terms = {...pack, operationId, startsNow: true, liveMode: false}
 const sku = "flag.week"
 const target = {kind: "flag", flag: "r-ana"} as const
-const spend = {sku, cost: 100, target, startsNow: true, liveMode: false, operationId}
+const spend = {sku, cost: 125, target, startsNow: true, liveMode: false, operationId}
 const order = new WalletTopUp({...pack, id, operationId, state: WalletState.PENDING, url: "https://checkout.stripe.com/x"})
-const receipt = new WalletSpend({id, operationId, sku, cost: 100, state: WalletState.DELIVERED, target: {case: "flag", value: "r-ana"}})
+const receipt = new WalletSpend({id, operationId, sku, cost: 125, state: WalletState.DELIVERED, target: {case: "flag", value: "r-ana"}})
 function adapter(client: Record<string, unknown>, session = new NoSession()) {
     return new ConnectWallet(client as unknown as PromiseClient<typeof WalletService>, session)
 }
@@ -35,7 +38,7 @@ describe("ConnectWallet", () => {
         const replies = [
             new GetWalletCatalogResponse(),
             new GetMyWalletResponse({balance: -18n, activity: [{
-                id, operationId, sku, delta: -100n, state: WalletState.PROCESSING, at: Timestamp.fromDate(new Date(1_000)),
+                id, operationId, sku, delta: -125n, state: WalletState.PROCESSING, at: Timestamp.fromDate(new Date(1_000)),
             }]}),
             order, order, receipt, receipt,
         ]
@@ -46,12 +49,12 @@ describe("ConnectWallet", () => {
         const backend = new ConnectWallet(gameClients({baseUrl: "https://api.test"}).wallet, linked())
         expect(await backend.catalog()).toMatchObject({enabled: false, liveMode: false})
         expect(await backend.mine()).toEqual({
-            liveMode: false, balance: -18, activity: [{id, operationId, sku, delta: -100, cents: 0, refundedCents: 0, revokedShekels: 0, returnedShekels: 0, state: "processing", at: 1000}],
+            liveMode: false, balance: -18, activity: [{id, operationId, sku, delta: -125, cents: 0, refundedCents: 0, revokedShekels: 0, returnedShekels: 0, state: "processing", at: 1000}],
         })
         expect(await backend.create(terms)).toMatchObject({url: order.url, balance: 0})
         expect((await backend.topUp(id)).url).toBeUndefined()
         expect(await backend.spend(spend)).toMatchObject({target, state: "delivered"})
-        expect(await backend.receipt(operationId)).toMatchObject({cost: 100, balance: 0})
+        expect(await backend.receipt(operationId)).toMatchObject({cost: 125, balance: 0})
         expect(calls.map(call => call.method)).toEqual(["GET", "POST", "POST", "POST", "POST", "POST"])
         expect(calls.map(call => new Headers(call.headers).get(SESSION_HEADER))).toEqual([null, ...Array(5).fill("linked")])
     })
@@ -60,25 +63,43 @@ describe("ConnectWallet", () => {
         const getWalletCatalog = vi.fn().mockRejectedValueOnce(new ConnectError("", Code.Unimplemented))
             .mockResolvedValueOnce({enabled: true, packs: [], offers: []})
             .mockResolvedValueOnce({enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4,
-                packs: [pack, {quantity: 250, cents: 950}, {quantity: 500, cents: 1800}, {quantity: 1000, cents: 3400}, {quantity: 1875, cents: 6000}],
-                offers: [{sku, cost: 100}, {sku: "bomb", cost: 25}, {sku: "__proto__", cost: 5}]})
+                packs: [...tiers].reverse(),
+                offers: [{sku, cost: 125}, {sku: "bomb", cost: 25}, {sku: "__proto__", cost: 5}]})
         const backend = adapter({getWalletCatalog})
         expect(await backend.catalog()).toBeUndefined()
         await expect(backend.catalog()).rejects.toThrow("tiers")
-        expect((await backend.catalog())?.prices).toEqual({[sku]: 100})
+        const catalog = await backend.catalog()
+        expect(catalog?.prices).toEqual({[sku]: 125})
+        expect(catalog?.packs).toEqual(tiers)
+    })
+
+    it("rejects a mismatched reference or a missing tier but can still read retired offers", async () => {
+        const getWalletCatalog = vi.fn()
+            .mockResolvedValueOnce({enabled: true, referenceUnitCents: 5, packs: tiers, offers: []})
+            .mockResolvedValueOnce({enabled: true, referenceUnitCents: 4, packs: tiers.slice(0, -1), offers: []})
+        const retired = {quantity: 1875, cents: 6000}
+        const backend = adapter({
+            getWalletCatalog,
+            getMyTopUp: async () => new WalletTopUp({...order, ...retired, state: WalletState.PAID}),
+            getMySpend: async () => new WalletSpend({...receipt, sku: "flag.year", cost: retired.quantity}),
+        }, linked())
+        await expect(backend.catalog()).rejects.toThrow("tiers")
+        await expect(backend.catalog()).rejects.toThrow("tiers")
+        expect(await backend.topUp(id)).toMatchObject({...retired, state: "paid"})
+        expect(await backend.receipt(operationId)).toMatchObject({sku: "flag.year", cost: 1875, state: "delivered"})
     })
 
     it("keeps live mode when funding is paused or the store closes, including on private reads", async () => {
         const getWalletCatalog = vi.fn().mockResolvedValueOnce(new GetWalletCatalogResponse({
-            enabled: true, liveMode: true, topUpsPaused: true, referenceUnitCents: 4, offers: [{sku, cost: 100}],
-            packs: [pack, {quantity: 250, cents: 950}, {quantity: 500, cents: 1800}, {quantity: 1000, cents: 3400}, {quantity: 1875, cents: 6000}],
+            enabled: true, liveMode: true, topUpsPaused: true, referenceUnitCents: 4, offers: [{sku, cost: 125}],
+            packs: tiers,
         })).mockResolvedValueOnce(new GetWalletCatalogResponse({liveMode: true}))
         const backend = adapter({
             getWalletCatalog, getMyWallet: async () => new GetMyWalletResponse({liveMode: true}),
             getMyTopUp: async () => new WalletTopUp({...order, liveMode: true}),
             getMySpend: async () => new WalletSpend({...receipt, liveMode: true}),
         }, linked())
-        expect(await backend.catalog()).toMatchObject({enabled: true, liveMode: true, topUpsPaused: true, prices: {[sku]: 100}})
+        expect(await backend.catalog()).toMatchObject({enabled: true, liveMode: true, topUpsPaused: true, prices: {[sku]: 125}})
         expect(await backend.catalog()).toMatchObject({enabled: false, liveMode: true, prices: {}, packs: []})
         expect((await backend.mine()).liveMode).toBe(true)
         expect(await backend.topUp(id)).toMatchObject({liveMode: true, url: undefined})
@@ -110,7 +131,7 @@ describe("ConnectWallet", () => {
         expect(createTopUp.mock.calls[0][0]).toEqual({operationId, expectedCents: 200, quantity: 50, startsNow: true, liveMode: false, sku, source: "mail:demo"})
         await expect(backend.spend({...spend, target: {kind: "submission", id}})).rejects.toThrow("different spend")
         expect(spendShekels.mock.calls[0][0]).toEqual({
-            operationId, expectedShekels: 100, sku, startsNow: true, liveMode: false, target: {case: "submissionId", value: id},
+            operationId, expectedShekels: 125, sku, startsNow: true, liveMode: false, target: {case: "submissionId", value: id},
         })
     })
 
@@ -120,13 +141,13 @@ describe("ConnectWallet", () => {
             getMyTopUp: async () => new WalletTopUp({...order, ...refund, state: WalletState.PAID}),
             getMyWallet: async () => new GetMyWalletResponse({activity: [
                 {...refund, id, operationId, delta: 38n, cents: 150, state: WalletState.PAID},
-                {id: crypto.randomUUID(), operationId: crypto.randomUUID(), sku, delta: 0n, returnedShekels: 100, state: WalletState.REFUNDED},
+                {id: crypto.randomUUID(), operationId: crypto.randomUUID(), sku, delta: 0n, returnedShekels: 125, state: WalletState.REFUNDED},
             ]}),
         }, linked())
         expect(await backend.topUp(id)).toMatchObject({...pack, ...refund, state: "paid"})
         const {activity} = await backend.mine()
         expect(activity[0]).toMatchObject({...refund, delta: 38, cents: 150, returnedShekels: 0})
-        expect(activity[1]).toMatchObject({delta: 0, cents: 0, returnedShekels: 100, state: "refunded"})
+        expect(activity[1]).toMatchObject({delta: 0, cents: 0, returnedShekels: 125, state: "refunded"})
     })
 
     it("never treats a future state or PAID on a spend as delivery and rejects mismatched references", async () => {

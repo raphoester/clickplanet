@@ -18,10 +18,20 @@ Check the turquoise portrait at the smallest balance size (18 px) and on all fiv
 stays still on hover and keyboard focus. The price button shows the response. The amount and currency
 remain in the accessible label, so players do not need to recognize the portrait.
 
+Compare the rate on each pack with the 50-pack's €0.04 per Shekel. Keep the third decimal where
+needed. Rounding €0.032 and €0.028 to cents would make the two offers look identical. The percentage
+compares unit prices. The player sees the full euro charge on the button and confirms that amount once.
+The checkout page names the comparison pack, as does each button's accessible description.
+
 Start at zero, add the largest pack and check the balance before spending it on one year of flag time.
-Verify that the purchase uses all 1,875 Shekels and creates no renewal. Change accounts while a request
+Verify that the purchase uses all 3,000 Shekels and creates no renewal. Change accounts while a request
 is pending. The next player must see only their own activity. After a payment redirect, trust the order
 read for the signed-in buyer. A successful top-up still needs a separate item confirmation.
+
+The client checks the complete set of pack sizes for new offers because a missing tier changes the
+shortfall quote. Test the 75-Shekel frame from zero (€2.67) and a single freeze from zero (€0.60 for
+15 Shekels, with 10 left after spending). A custom top-up uses the interpolated whole-cent charge.
+Keep earlier receipts and refunds at their original amounts when the catalog changes.
 
 Keep the payment mode attached to the confirmation and the returned receipt. A test screen cannot
 authorize a live debit. During a funding pause, check that the player can read earlier receipts and

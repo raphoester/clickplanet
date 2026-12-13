@@ -118,10 +118,10 @@
     <a class="back" href="/">← Back to the planet</a>
 
     <h1>Terms of sale</h1>
-    <p class="updated">Last updated: 12 December 2026</p>
+    <p class="updated">Last updated: 13 December 2026</p>
 
-    <p>These terms cover time for regional flags and purchases for your
-        <a href="#cosmetics">cosmetic collection</a> in ClickPlanet. ClickPlanet is run by
+    <p>These terms cover time for regional flags, your <a href="#cosmetics">cosmetic collection</a>
+        and, where offered, <a href="#shekels">Shekels</a>. ClickPlanet is run by
         <span lang="bg">Рафаел Остер ЕООД</span> (Raphael Oester EOOD), a company registered in Bulgaria, EIK 206853249.
         Its registered address is <span lang="bg">БЪЛГАРИЯ, гр. София (1000), р-н Оборище, ул. Екзарх Йосиф 93, ет.
         партер</span> (93 Ekzarh Yosif St., ground floor, Oborishte district, Sofia 1000, Bulgaria). On this page, "we"
@@ -140,13 +140,14 @@
         have paid.</p>
     <p>Approval alone does not reserve the name. A new flag needs both approval and confirmed payment to open.
         Its time starts when it opens.</p>
-    <p>If we reject your flag, we close any payment page still open for it. We automatically refund everything
-        you paid for it and stop its renewal.</p>
+    <p>If we reject your flag, we close any direct payment page still open for it. We automatically refund
+        everything you paid for it and stop any renewal. If you paid in Shekels, we return those Shekels
+        to your balance.</p>
     <p>If Claude rejected your flag, you can ask a person to look at it again, once: press "Ask a person to look again"
         on your flag in the game. A person of our team then decides, and that decision is final. If they approve it,
         you pay for it then.</p>
 
-    <h2>Plans and prices</h2>
+    <h2>Plans and prices for direct payments</h2>
     <ul>
         <li><strong>1 week</strong>: €4, paid once.</li>
         <li><strong>1 month</strong>: €10, paid again at the start of each month until you stop it.</li>
@@ -167,9 +168,10 @@
     <p>If someone else buys time for a flag you held, a payment of your old plan that comes later buys nothing: we
         refund it in full, automatically, and stop that plan.</p>
 
-    <h2>Payments</h2>
-    <p>Payments are handled by Stripe, through Link, which acts as the merchant of record. This means that Link is the
-        seller on your receipt. It charges the VAT, sends the receipts and answers questions about payments.</p>
+    <h2>Direct payments for flag time and cosmetics</h2>
+    <p>These purchases use Stripe Managed Payments. Link is the merchant of record and appears as the
+        seller on your receipt. It charges the VAT, sends the receipts and answers questions about payments.
+        For Shekel top-ups, see <a href="#shekels">Shekels</a>.</p>
 
     <h2>When we remove a flag</h2>
     <p>We can remove a flag that breaks the terms of service or the review rules: for example a hateful or political
@@ -182,8 +184,8 @@
     <p>In the EU, you normally have 14 days to cancel a purchase. Until your flag opens, you can cancel and get a full
         refund by emailing us. A new flag's time starts when it opens after approval and confirmed payment.
         If you add time to an open flag or buy time for a flag whose time ended, we apply the time at once.
-        Before Stripe's payment page, we ask you to confirm that you want it to start then, and that you lose
-        your right to cancel once it starts.</p>
+        If you pay directly, before you go to Stripe we ask you to confirm that you want the time to start
+        then and that you lose your right to cancel once it starts.</p>
 
     <h2>Buyers under 18</h2>
     <p>If you are under 18, you need the permission of a parent or guardian to buy. They should make the payment with
@@ -195,9 +197,11 @@
 
     <!-- DRAFT: the owner reviews this text before the merge. -->
     <h2 id="cosmetics">Cosmetic collection</h2>
-    <p><strong>You pay once for all the items listed in the offer.</strong> The price includes tax.
-        There is no renewal. Stripe may offer a price in your local currency. Check the total and currency
-        on Stripe’s page before you pay. Only a checkout marked as a test uses a simulated payment.</p>
+    <p><strong>You pay once for all the items listed in the offer.</strong> There is no renewal.
+        If you pay in <a href="#shekels">Shekels</a>, you confirm the purchase in the game.</p>
+    <p>For direct payments, the price includes tax. Stripe may offer a price in your local currency.
+        Check the total and currency on Stripe’s page before you pay. Only a checkout marked as a test
+        uses a simulated payment.</p>
     <p>Before you go to Stripe, we ask you to confirm that you want the items as soon as payment is confirmed.
         We add them to the account that started checkout. If your order is still pending when you return,
         check its status in the collection before trying to pay again.</p>
@@ -214,6 +218,24 @@
         a new account cannot access its collection. Read about
         <a href="/refunds#cosmetics">refunds and payment support</a> and
         <a href="/privacy#cosmetics">what we record</a>.</p>
+
+    <!-- DRAFT: the owner reviews this text before the merge. -->
+    <h2 id="shekels">Shekels</h2>
+    <p>If the shop offers Shekel top-ups, you buy them from Raphael Oester EOOD, the company that runs
+        ClickPlanet. We use standard Stripe Checkout. <strong>The euro price (EUR) shown before you pay
+        is final and includes any applicable tax.</strong> You pay once. There is no automatic top-up or renewal.
+        Test top-ups are labelled and cost no real money.</p>
+    <p>Shekels are in-game currency for the signed-in account that buys them. They never expire.
+        You cannot transfer them or cash them out. Earned Coins and flag credits stay separate.</p>
+    <p>We add the Shekels to your balance as soon as we confirm payment. <strong>A top-up never buys
+        an item automatically.</strong> Check the quantity first. A suggested top-up can leave you with
+        more Shekels than you need for the item.</p>
+    <p>You confirm each purchase separately in the game. You can spend Shekels on the offers shown, such as
+        cosmetics, a streak freeze or flag time. Flag time bought this way never renews. A new flag still
+        needs approval. Existing subscriptions keep their renewal settings.</p>
+    <p>If a payment is reversed after you spend the Shekels, your balance can go negative.
+        See <a href="/refunds#shekels">missing purchases, refunds and balance changes</a> and
+        <a href="/privacy#shekels">what we record</a>.</p>
 
     <h2>Contact</h2>
     <p>Email <a href="mailto:privacy@clickplanet.lol">privacy@clickplanet.lol</a>.</p>

@@ -9,7 +9,7 @@ afterEach(cleanup)
 it("keeps all five piles and the counter self-contained when another wallet closes", () => {
     const wallet = <>
         {[0, 1, 2, 3, 4].map(tier => <ShekelPile key={tier} tier={tier}/>)}
-        <ShekelAmount amount={1875}/>
+        <ShekelAmount amount={3000}/>
     </>
     const first = render(wallet)
     const second = render(wallet)
@@ -17,7 +17,7 @@ it("keeps all five piles and the counter self-contained when another wallet clos
     expect(new Set(ids).size).toBe(ids.length)
     first.unmount()
 
-    expect(screen.getByRole("img", {name: "1,875 Shekels"}).textContent).toBe("1,875")
+    expect(screen.getByRole("img", {name: "3,000 Shekels"}).textContent).toBe("3,000")
     const pictures = second.container.querySelectorAll("svg")
     expect(pictures).toHaveLength(6)
     for (const svg of pictures) {

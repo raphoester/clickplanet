@@ -39,29 +39,29 @@ func (f fixture) checkPostings(t *testing.T, order wallet.TopUp, want ...[3]int)
 func TestPartialRefundFailurePreservesOtherIDsAndRoundsOnTheNetAmount(t *testing.T) {
 	f := setupLive(t)
 	ctx := t.Context()
-	o := f.fund(t, 250)
+	o := f.fund(t, 350)
 	first := wallet.Refund{ID: "re_first", Cents: 1}
-	second := wallet.Refund{ID: "re_second", Cents: 189}
+	second := wallet.Refund{ID: "re_second", Cents: 139}
 	f.refunds(t, o, first)
 	f.refunds(t, o, second)
-	f.balance(t, 200)
+	f.balance(t, 300)
 
 	// A smaller snapshot, a pending-only result or a failed attempt with a
 	// different ID proves nothing about either posted refund.
 	f.refunds(t, o, first)
-	f.refunds(t, o, wallet.Refund{ID: "re_other", Cents: 189, Failed: true})
+	f.refunds(t, o, wallet.Refund{ID: "re_other", Cents: 139, Failed: true})
 	require.NoError(t, f.store.Apply(ctx, o, f.gateway.result))
-	f.balance(t, 200)
+	f.balance(t, 300)
 	first.Failed = true
 	f.refunds(t, o, first)
-	f.balance(t, 201)
+	f.balance(t, 301)
 	activity, err := f.Activity(ctx, f.buyer)
 	require.NoError(t, err)
 	require.Len(t, activity, 1)
-	require.EqualValues(t, 189, activity[0].RefundedCents)
+	require.EqualValues(t, 139, activity[0].RefundedCents)
 	require.EqualValues(t, 49, activity[0].RevokedShekels)
-	require.EqualValues(t, 761, activity[0].Cents)
-	require.EqualValues(t, 201, activity[0].Delta)
+	require.EqualValues(t, 841, activity[0].Cents)
+	require.EqualValues(t, 301, activity[0].Delta)
 
 	retry := wallet.Refund{ID: "re_retry", Cents: 1}
 	f.refunds(t, o, first, second, retry)
@@ -69,9 +69,9 @@ func TestPartialRefundFailurePreservesOtherIDsAndRoundsOnTheNetAmount(t *testing
 	f.refunds(t, o, second)
 	retry.Failed = true
 	f.refunds(t, o, retry)
-	f.balance(t, 250)
-	f.checkPostings(t, o, [3]int{1, 1, 0}, [3]int{190, 189, -50}, [3]int{189, -1, 1},
-		[3]int{190, 1, -1}, [3]int{1, -189, 50}, [3]int{0, -1, 0})
+	f.balance(t, 350)
+	f.checkPostings(t, o, [3]int{1, 1, 0}, [3]int{140, 139, -50}, [3]int{139, -1, 1},
+		[3]int{140, 1, -1}, [3]int{1, -139, 50}, [3]int{0, -1, 0})
 }
 
 func TestConcurrentNoticesAndStaleVerificationsCompensateExactlyOnce(t *testing.T) {
@@ -122,10 +122,10 @@ func TestConcurrentNoticesAndStaleVerificationsCompensateExactlyOnce(t *testing.
 func TestEarlyFailureSuppressesAStaleSuccessInItsModeOnly(t *testing.T) {
 	f := setupLive(t)
 	ctx := t.Context()
-	o := f.open(t, 250)
+	o := f.open(t, 350)
 	result := f.paid()
-	canceled := wallet.Refund{ID: "re_canceled", Cents: 760, Failed: true}
-	other := wallet.Refund{ID: "re_other", Cents: 190}
+	canceled := wallet.Refund{ID: "re_canceled", Cents: 840, Failed: true}
+	other := wallet.Refund{ID: "re_other", Cents: 140}
 	event := wallet.Reversal{Intent: result.Intent, At: f.clock.Now(), Charge: "ch_early"}
 	f.gateway.refund = func(string, payments.IntentID) ([]wallet.Refund, error) {
 		return []wallet.Refund{canceled, other}, nil
@@ -138,10 +138,10 @@ func TestEarlyFailureSuppressesAStaleSuccessInItsModeOnly(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, matched)
 	canceled.Failed = false
-	result.Refunds, result.RefundedCents = []wallet.Refund{canceled}, 760
+	result.Refunds, result.RefundedCents = []wallet.Refund{canceled}, 840
 	require.NoError(t, f.store.Apply(ctx, o, result))
-	f.balance(t, 200)
-	f.checkPostings(t, o, [3]int{190, 190, -50})
+	f.balance(t, 300)
+	f.checkPostings(t, o, [3]int{140, 140, -50})
 }
 
 func TestRecoveryRetriesAFailedCorrectionAfterFullReversalAndSpend(t *testing.T) {
@@ -185,7 +185,7 @@ func TestFullyReversedPaymentsShareThePaidRecoveryLimit(t *testing.T) {
 		o := f.fund(t, 50)
 		f.refunds(t, o, wallet.Refund{ID: fmt.Sprintf("re_%d", i), Cents: 200})
 	}
-	f.fund(t, 250)
+	f.fund(t, 350)
 	pending := f.open(t, 50)
 	f.clock.Advance(24 * time.Hour)
 	work, err := f.store.Due(ctx, f.clock.Now())
@@ -266,12 +266,15 @@ func TestRefundIdentityConflictsRejectTheEntireBatch(t *testing.T) {
 func TestLegacyCumulativeAmountsRemainAFloorWithoutMatchingRefundIDs(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	o := f.fund(t, 250)
+	o := f.legacyCheckout(t)
+	require.NoError(t, f.store.Apply(ctx, o, f.paid()))
+	o, err := f.store.Order(ctx, o.ID)
+	require.NoError(t, err)
 	require.NoError(t, f.db.MigrateTo(ctx, migrations.FS, beforeWalletMode))
 	// The old verifier could post without a webhook. The last cent changed
 	// only the receipt, and the two earlier dates are out of order.
 	db := f.db.On(ctx)
-	_, err := db.ExecContext(ctx, `UPDATE wallet_orders SET refunded_cents=101 WHERE id=$1`, o.ID)
+	_, err = db.ExecContext(ctx, `UPDATE wallet_orders SET refunded_cents=101 WHERE id=$1`, o.ID)
 	require.NoError(t, err)
 	_, err = db.ExecContext(ctx, `INSERT INTO wallet_entries(account_id,order_id,reason,delta,refunded_cents,recorded_at)
 		VALUES ($1,$2,'reversal',-10,38,now()), ($1,$2,'reversal',-16,100,now()-interval '1 day')`, o.Buyer.String(), o.ID)

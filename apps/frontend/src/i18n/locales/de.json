@@ -1212,5 +1212,7 @@
   "wallet.net": "Nettosumme",
   "wallet.live": "Aufladungen kosten echtes Geld",
   "wallet.payNow": "Ich stimme zu, {price} einmalig für {amount} zu zahlen. Füge sie meinem Konto hinzu, sobald die Zahlung bestätigt ist.",
-  "wallet.paused": "Aufladungen sind pausiert. Du kannst deine Shekels trotzdem ausgeben und frühere Bestellungen prüfen."
+  "wallet.paused": "Aufladungen sind pausiert. Du kannst deine Shekels trotzdem ausgeben und frühere Bestellungen prüfen.",
+  "wallet.unitPrice": "{price} pro Shekel",
+  "wallet.unitSaving": "{percent} weniger pro Shekel als im Paket mit {count}"
 }

@@ -1212,5 +1212,7 @@
   "wallet.net": "Total bersih",
   "wallet.live": "Isi Shekel pakai uang sungguhan",
   "wallet.payNow": "Saya setuju membayar {price} sekali untuk {amount}. Tambahkan ke akun saya begitu pembayaran dikonfirmasi.",
-  "wallet.paused": "Isi Shekel sedang dijeda. Kamu tetap bisa memakai Shekel dan memeriksa pesanan lama."
+  "wallet.paused": "Isi Shekel sedang dijeda. Kamu tetap bisa memakai Shekel dan memeriksa pesanan lama.",
+  "wallet.unitPrice": "{price} per Shekel",
+  "wallet.unitSaving": "{percent} lebih murah per Shekel dibanding paket {count}"
 }

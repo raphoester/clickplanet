@@ -1212,5 +1212,7 @@
   "wallet.net": "Jumlah bersih",
   "wallet.live": "Tambah Shekel perlu wang sebenar",
   "wallet.payNow": "Saya setuju bayar {price} sekali sahaja untuk {amount}. Tambahkan ke akaun saya sebaik sahaja pembayaran disahkan.",
-  "wallet.paused": "Tambah Shekel sementara dihentikan. Kamu masih boleh belanja Shekel dan semak pesanan lalu."
+  "wallet.paused": "Tambah Shekel sementara dihentikan. Kamu masih boleh belanja Shekel dan semak pesanan lalu.",
+  "wallet.unitPrice": "{price} setiap Shekel",
+  "wallet.unitSaving": "{percent} lebih murah setiap Shekel daripada pek {count}"
 }
