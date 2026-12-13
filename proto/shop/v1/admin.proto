@@ -32,7 +32,8 @@ message GetCommerceReportResponse {
   repeated CommerceCurrency currencies = 3;
   // Absent on older servers that mixed modes. Do not present their totals as live.
   ExcludedReceipts excluded = 4;
-  TestWalletReport test_wallet = 5;
+  WalletReport test_wallet = 5;
+  WalletReport live_wallet = 6;
 }
 
 // Positive payments excluded from live totals, including any later reversed.
@@ -53,7 +54,7 @@ message CommerceCurrency {
   uint32 renewals_by_order = 5;
   uint32 unclassified_invoices = 6;
   int64 gross = 7;
-  // Full refunds and lost disputes together. Partial refunds and the refund-only amount are unavailable.
+  // Full reversals of direct sales only. Live wallet refunds are in live_wallet.funding.
   uint32 reversals = 8;
   int64 reversed_amount = 9;
   // A grant refusal still awaiting a reversal.
@@ -165,33 +166,37 @@ message GetJourneyFunnelResponse {
   bool capped = 8;
   // Earliest report received in this window before any filters. Absent for no observations.
   google.protobuf.Timestamp first_report = 9;
-  TestWalletReport test_wallet = 10;
+  WalletReport test_wallet = 10;
+  WalletReport live_wallet = 11;
 }
 
-// Sandbox only. Funding is available for all products or the Shekels product.
+// Funding is available for all products or the Shekels product.
 // Spends have no source tag and are omitted under a source filter.
-message TestWalletReport {
-  TestWalletFunding funding = 1;
-  repeated TestWalletProduct products = 2;
+message WalletReport {
+  WalletFunding funding = 1;
+  repeated WalletProduct products = 2;
 }
 
-message TestWalletFunding {
+message WalletFunding {
   // Hosted sessions by agreement date and their current unsettled or unsuccessful outcomes.
   uint32 checkouts = 1;
   uint32 pending = 2;
   uint32 failed = 3;
   uint32 expired = 4;
-  // Paid top-ups by paid date, including subsequent full and partial reversals.
+  // Successful top-ups by payment date.
   uint32 top_ups = 5;
   uint32 funders = 6;
   int64 gross_eur_cents = 7;
+  // Net reversals by posting date for live orders. A negative amount restores funds.
+  // Test reports use the original payment date.
   int64 reversed_eur_cents = 8;
   int64 credited_shekels = 9;
+  // Net units revoked on the same basis as reversed_eur_cents. Negative restores units.
   int64 revoked_shekels = 10;
 }
 
 // Game purchases by agreement date and current state. Only delivered purchases count toward buyers and spent.
-message TestWalletProduct {
+message WalletProduct {
   string product = 1;
   uint32 buyers = 2;
   uint32 delivered = 3;

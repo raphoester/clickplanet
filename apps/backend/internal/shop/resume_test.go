@@ -101,7 +101,7 @@ func TestConcurrentTabsShareOneSessionAndSwitchOnlyTheKnownPlan(t *testing.T) {
 		assert.Equal(t, responses[0].GetCheckoutId(), responses[i].GetCheckoutId())
 		assert.Equal(t, responses[0].GetUrl(), responses[i].GetUrl())
 	}
-	opened, err := funnel_query.NewPostgresQuery(c.db).Funnel(t.Context(), []orders.Source{"mail:here"})
+	opened, err := funnel_query.NewPostgresQuery(c.db, nil).Funnel(t.Context(), []orders.Source{"mail:here"})
 	require.NoError(t, err)
 	require.Equal(t, uint32(1), opened.GetFunnels()[0].GetOpened())
 

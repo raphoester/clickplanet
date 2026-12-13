@@ -3,7 +3,7 @@ import {ShopAdmin} from "../clients.ts"
 import {decimal} from "../commerce/figures.ts"
 import {Fact} from "../components/Fact.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import {GetJourneyFunnelRequest, GetJourneyFunnelResponse, JourneySales, TestWalletReport} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {GetJourneyFunnelRequest, GetJourneyFunnelResponse, JourneySales, WalletReport} from "../gen/grpc/shop/v1/admin_pb.ts"
 import {ReceiptScope} from "../commerce/ReceiptScope.tsx"
 import {useCall} from "../useCall.ts"
 
@@ -76,16 +76,40 @@ function rate(n: number, total: number) {
     return total ? (n / total).toLocaleString("en", {style: "percent", maximumFractionDigits: 2}) : "Unavailable"
 }
 
-export function WalletReport({wallet, period, filters}: {wallet?: TestWalletReport, period: string, filters?: Filters}) {
-    const funding = wallet?.funding
-    const selected = walletOnly(filters?.product)
-    if (!wallet) return selected ? <p className="hint">Wallet records are unavailable for this segment.</p> : null
+function euros(cents: bigint) {
+    return cents < 0n ? `-€${decimal(-cents, 2)}` : `€${decimal(cents, 2)}`
+}
+
+type WalletProps = {period: string, filters?: Filters}
+
+export function WalletReports({report, ...props}: WalletProps & {
+    report: {liveWallet?: WalletReport, testWallet?: WalletReport, sales?: JourneySales}
+}) {
+    const {liveWallet, testWallet} = report
+    if (!liveWallet && !testWallet) {
+        return walletOnly(props.filters?.product) ? <p className="hint">Wallet records are unavailable for this segment.</p> : null
+    }
+    const repeats = props.filters?.product === "shekels" ? report.sales?.repeatPayers : undefined
+    return <>
+        {liveWallet && <WalletPanel {...props} wallet={liveWallet} live repeats={repeats}/>}
+        {testWallet && <WalletPanel {...props} wallet={testWallet} live={false}/>}
+    </>
+}
+
+function WalletPanel({wallet, period, filters, live, repeats}: WalletProps & {
+    wallet: WalletReport, live: boolean, repeats?: number
+}) {
+    const funding = wallet.funding
     if (filters?.source && !funding) return null
-    if (!selected && !funding?.checkouts && !funding?.topUps && !wallet.products.length) return null
-    const title = `${period} · Test wallet`
+    if (!walletOnly(filters?.product) && !funding?.checkouts && !funding?.topUps &&
+        !funding?.reversedEurCents && !funding?.revokedShekels && !wallet.products.length) return null
+    const title = `${period} · ${live ? "Live" : "Test"} wallet`
     return <section className="panel" aria-label={title}>
         <h3 className="list-title">{title}</h3>
-        <p className="commerce-warning">Sandbox only. These figures stay separate from direct receipts, payer counts and settlement.</p>
+        {live
+            ? <p className="hint">Paid top-ups already count in live payments and gross. Spending or returning Shekels
+                creates no additional cash transaction.</p>
+            : <p className="commerce-warning">Sandbox only. These figures stay separate from live receipts, payer counts and settlement.</p>}
         {funding && <>
             <dl className="stats">
                 <Fact label="Top-up checkouts">{funding.checkouts}</Fact>
@@ -96,12 +120,16 @@ export function WalletReport({wallet, period, filters}: {wallet?: TestWalletRepo
             <dl className="stats">
                 <Fact label="Paid top-ups">{funding.topUps}</Fact>
                 <Fact label="Funding accounts">{funding.funders}</Fact>
-                <Fact label="Test charges">€{decimal(funding.grossEurCents, 2)}</Fact>
-                <Fact label="Reversed">€{decimal(funding.reversedEurCents, 2)}</Fact>
+                {repeats !== undefined && <Fact label="Repeat funders">{repeats}</Fact>}
+                <Fact label={live ? "Top-up gross" : "Test charges"}>{euros(funding.grossEurCents)}</Fact>
+                <Fact label={live ? "Reversals posted" : "Reversed"}>{euros(funding.reversedEurCents)}</Fact>
                 <Fact label="Shekels credited">{funding.creditedShekels.toString()}</Fact>
                 <Fact label="Shekels revoked">{funding.revokedShekels.toString()}</Fact>
             </dl>
-            <p className="hint">Hosted checkouts count by agreement date. Top-ups count by payment date, including later reversals.</p>
+            <p className="hint">Hosted checkouts count by agreement date. Top-ups count by payment date. {live
+                ? "Reversals include partial refunds and lost disputes posted in this period, even for earlier payments. " +
+                    "Negative totals show net euros returned to the shop or Shekels restored to buyers after failed refunds."
+                : "Reversals follow the original test payment."}</p>
         </>}
         {wallet.products.length > 0 && <>
             <h4 className="list-title">Game purchases in Shekels</h4>
@@ -123,7 +151,7 @@ export function WalletReport({wallet, period, filters}: {wallet?: TestWalletRepo
     </section>
 }
 
-function Sales({sales}: {sales?: JourneySales}) {
+function Sales({sales, topUps}: {sales?: JourneySales, topUps?: number}) {
     if (sales && !sales.excluded) return <ReceiptScope/>
     const active = sales?.active
     const outcomes = sales?.outcomes
@@ -149,19 +177,20 @@ function Sales({sales}: {sales?: JourneySales}) {
                 live mode appear under unknown outcome. A pending page can
                 still be paid. Expiry can include a deliberate plan change. Neither proves abandonment.
                 Older pages without a plan appear only in the all-flags and all-products totals.</p>
-            <h3 className="list-title">Direct payments</h3>
+            <h3 className="list-title">Live payments</h3>
             <ReceiptScope excluded={sales.excluded}/>
             <dl className="stats">
                 <Fact label="Payments">{sales.payments}</Fact>
                 <Fact label="Including cosmetics">{sales.cosmeticPayments}</Fact>
+                {topUps !== undefined && <Fact label="Including top-ups">{topUps}</Fact>}
                 <Fact label="Payers">{sales.payers}</Fact>
                 <Fact label="Repeat payers">{sales.repeatPayers}</Fact>
-                <Fact label="Reversed">{sales.takenBack}</Fact>
+                <Fact label="Direct reversals">{sales.takenBack}</Fact>
                 <Fact label="Refused">{sales.refused}</Fact>
             </dl>
-            <p className="hint">Payments count when paid, including renewals.
-                Repeat payers made at least two payments here. Reversals include full refunds and lost disputes.
-                Refused payments still await reversal.</p>
+            <p className="hint">Payments include renewals and live Shekel top-ups by payment date.
+                Repeat payers made at least two matching payments in this window. Direct reversals include
+                full refunds and lost disputes on flags and cosmetics. Refused payments still await reversal.</p>
             <p className="hint">A browser redirect cannot identify a payment. A mail tag alone does not establish
                 acquisition. Renewals have no mail tag.</p>
         </> : <p className="hint">Sales are unavailable for this segment. Shop records support product and mail tag filters only.</p>}
@@ -236,12 +265,12 @@ function Report({data, filters}: {data: GetJourneyFunnelResponse, filters: Filte
                     <p className="hint">Filters apply to the prompt. A linked return within 30 minutes counts once per tab journey,
                         even after an account switch. The rate excludes still-open prompts. A closed tab or blocked storage can hide a return.</p>
                 </section>
-                {!walletOnly(filters.product) && <Sales sales={data.sales}/>}
+                {!walletOnly(filters.product) && <Sales sales={data.sales} topUps={data.liveWallet?.funding?.topUps}/>}
             </div>
         </div>
-        {data.testWallet && filters.source && filters.product !== "shekels" &&
+        {(data.liveWallet || data.testWallet) && filters.source && filters.product !== "shekels" &&
             <p className="hint">Clear the source filter to see game purchases. Only top-ups carry a wallet source tag.</p>}
-        <WalletReport wallet={data.testWallet} period="Recent" filters={filters}/>
+        <WalletReports report={data} period="Recent" filters={filters}/>
     </>
 }
 

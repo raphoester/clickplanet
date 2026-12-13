@@ -74,9 +74,14 @@ export class GetCommerceReportResponse extends Message<GetCommerceReportResponse
   excluded?: ExcludedReceipts;
 
   /**
-   * @generated from field: shop.v1.TestWalletReport test_wallet = 5;
+   * @generated from field: shop.v1.WalletReport test_wallet = 5;
    */
-  testWallet?: TestWalletReport;
+  testWallet?: WalletReport;
+
+  /**
+   * @generated from field: shop.v1.WalletReport live_wallet = 6;
+   */
+  liveWallet?: WalletReport;
 
   constructor(data?: PartialMessage<GetCommerceReportResponse>) {
     super();
@@ -90,7 +95,8 @@ export class GetCommerceReportResponse extends Message<GetCommerceReportResponse
     { no: 2, name: "repeat_buyers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "currencies", kind: "message", T: CommerceCurrency, repeated: true },
     { no: 4, name: "excluded", kind: "message", T: ExcludedReceipts },
-    { no: 5, name: "test_wallet", kind: "message", T: TestWalletReport },
+    { no: 5, name: "test_wallet", kind: "message", T: WalletReport },
+    { no: 6, name: "live_wallet", kind: "message", T: WalletReport },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCommerceReportResponse {
@@ -203,7 +209,7 @@ export class CommerceCurrency extends Message<CommerceCurrency> {
   gross = protoInt64.zero;
 
   /**
-   * Full refunds and lost disputes together. Partial refunds and the refund-only amount are unavailable.
+   * Full reversals of direct sales only. Live wallet refunds are in live_wallet.funding.
    *
    * @generated from field: uint32 reversals = 8;
    */
@@ -909,9 +915,14 @@ export class GetJourneyFunnelResponse extends Message<GetJourneyFunnelResponse> 
   firstReport?: Timestamp;
 
   /**
-   * @generated from field: shop.v1.TestWalletReport test_wallet = 10;
+   * @generated from field: shop.v1.WalletReport test_wallet = 10;
    */
-  testWallet?: TestWalletReport;
+  testWallet?: WalletReport;
+
+  /**
+   * @generated from field: shop.v1.WalletReport live_wallet = 11;
+   */
+  liveWallet?: WalletReport;
 
   constructor(data?: PartialMessage<GetJourneyFunnelResponse>) {
     super();
@@ -930,7 +941,8 @@ export class GetJourneyFunnelResponse extends Message<GetJourneyFunnelResponse> 
     { no: 7, name: "sales", kind: "message", T: JourneySales },
     { no: 8, name: "capped", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 9, name: "first_report", kind: "message", T: Timestamp },
-    { no: 10, name: "test_wallet", kind: "message", T: TestWalletReport },
+    { no: 10, name: "test_wallet", kind: "message", T: WalletReport },
+    { no: 11, name: "live_wallet", kind: "message", T: WalletReport },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetJourneyFunnelResponse {
@@ -951,55 +963,55 @@ export class GetJourneyFunnelResponse extends Message<GetJourneyFunnelResponse> 
 }
 
 /**
- * Sandbox only. Funding is available for all products or the Shekels product.
+ * Funding is available for all products or the Shekels product.
  * Spends have no source tag and are omitted under a source filter.
  *
- * @generated from message shop.v1.TestWalletReport
+ * @generated from message shop.v1.WalletReport
  */
-export class TestWalletReport extends Message<TestWalletReport> {
+export class WalletReport extends Message<WalletReport> {
   /**
-   * @generated from field: shop.v1.TestWalletFunding funding = 1;
+   * @generated from field: shop.v1.WalletFunding funding = 1;
    */
-  funding?: TestWalletFunding;
+  funding?: WalletFunding;
 
   /**
-   * @generated from field: repeated shop.v1.TestWalletProduct products = 2;
+   * @generated from field: repeated shop.v1.WalletProduct products = 2;
    */
-  products: TestWalletProduct[] = [];
+  products: WalletProduct[] = [];
 
-  constructor(data?: PartialMessage<TestWalletReport>) {
+  constructor(data?: PartialMessage<WalletReport>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "shop.v1.TestWalletReport";
+  static readonly typeName = "shop.v1.WalletReport";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "funding", kind: "message", T: TestWalletFunding },
-    { no: 2, name: "products", kind: "message", T: TestWalletProduct, repeated: true },
+    { no: 1, name: "funding", kind: "message", T: WalletFunding },
+    { no: 2, name: "products", kind: "message", T: WalletProduct, repeated: true },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TestWalletReport {
-    return new TestWalletReport().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletReport {
+    return new WalletReport().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TestWalletReport {
-    return new TestWalletReport().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WalletReport {
+    return new WalletReport().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TestWalletReport {
-    return new TestWalletReport().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WalletReport {
+    return new WalletReport().fromJsonString(jsonString, options);
   }
 
-  static equals(a: TestWalletReport | PlainMessage<TestWalletReport> | undefined, b: TestWalletReport | PlainMessage<TestWalletReport> | undefined): boolean {
-    return proto3.util.equals(TestWalletReport, a, b);
+  static equals(a: WalletReport | PlainMessage<WalletReport> | undefined, b: WalletReport | PlainMessage<WalletReport> | undefined): boolean {
+    return proto3.util.equals(WalletReport, a, b);
   }
 }
 
 /**
- * @generated from message shop.v1.TestWalletFunding
+ * @generated from message shop.v1.WalletFunding
  */
-export class TestWalletFunding extends Message<TestWalletFunding> {
+export class WalletFunding extends Message<WalletFunding> {
   /**
    * Hosted sessions by agreement date and their current unsettled or unsuccessful outcomes.
    *
@@ -1023,7 +1035,7 @@ export class TestWalletFunding extends Message<TestWalletFunding> {
   expired = 0;
 
   /**
-   * Paid top-ups by paid date, including subsequent full and partial reversals.
+   * Successful top-ups by payment date.
    *
    * @generated from field: uint32 top_ups = 5;
    */
@@ -1040,6 +1052,9 @@ export class TestWalletFunding extends Message<TestWalletFunding> {
   grossEurCents = protoInt64.zero;
 
   /**
+   * Net reversals by posting date for live orders. A negative amount restores funds.
+   * Test reports use the original payment date.
+   *
    * @generated from field: int64 reversed_eur_cents = 8;
    */
   reversedEurCents = protoInt64.zero;
@@ -1050,17 +1065,19 @@ export class TestWalletFunding extends Message<TestWalletFunding> {
   creditedShekels = protoInt64.zero;
 
   /**
+   * Net units revoked on the same basis as reversed_eur_cents. Negative restores units.
+   *
    * @generated from field: int64 revoked_shekels = 10;
    */
   revokedShekels = protoInt64.zero;
 
-  constructor(data?: PartialMessage<TestWalletFunding>) {
+  constructor(data?: PartialMessage<WalletFunding>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "shop.v1.TestWalletFunding";
+  static readonly typeName = "shop.v1.WalletFunding";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "checkouts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "pending", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
@@ -1074,29 +1091,29 @@ export class TestWalletFunding extends Message<TestWalletFunding> {
     { no: 10, name: "revoked_shekels", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TestWalletFunding {
-    return new TestWalletFunding().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletFunding {
+    return new WalletFunding().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TestWalletFunding {
-    return new TestWalletFunding().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WalletFunding {
+    return new WalletFunding().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TestWalletFunding {
-    return new TestWalletFunding().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WalletFunding {
+    return new WalletFunding().fromJsonString(jsonString, options);
   }
 
-  static equals(a: TestWalletFunding | PlainMessage<TestWalletFunding> | undefined, b: TestWalletFunding | PlainMessage<TestWalletFunding> | undefined): boolean {
-    return proto3.util.equals(TestWalletFunding, a, b);
+  static equals(a: WalletFunding | PlainMessage<WalletFunding> | undefined, b: WalletFunding | PlainMessage<WalletFunding> | undefined): boolean {
+    return proto3.util.equals(WalletFunding, a, b);
   }
 }
 
 /**
  * Game purchases by agreement date and current state. Only delivered purchases count toward buyers and spent.
  *
- * @generated from message shop.v1.TestWalletProduct
+ * @generated from message shop.v1.WalletProduct
  */
-export class TestWalletProduct extends Message<TestWalletProduct> {
+export class WalletProduct extends Message<WalletProduct> {
   /**
    * @generated from field: string product = 1;
    */
@@ -1132,13 +1149,13 @@ export class TestWalletProduct extends Message<TestWalletProduct> {
    */
   returnedShekels = protoInt64.zero;
 
-  constructor(data?: PartialMessage<TestWalletProduct>) {
+  constructor(data?: PartialMessage<WalletProduct>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "shop.v1.TestWalletProduct";
+  static readonly typeName = "shop.v1.WalletProduct";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "product", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "buyers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
@@ -1149,20 +1166,20 @@ export class TestWalletProduct extends Message<TestWalletProduct> {
     { no: 7, name: "returned_shekels", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TestWalletProduct {
-    return new TestWalletProduct().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletProduct {
+    return new WalletProduct().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TestWalletProduct {
-    return new TestWalletProduct().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WalletProduct {
+    return new WalletProduct().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TestWalletProduct {
-    return new TestWalletProduct().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WalletProduct {
+    return new WalletProduct().fromJsonString(jsonString, options);
   }
 
-  static equals(a: TestWalletProduct | PlainMessage<TestWalletProduct> | undefined, b: TestWalletProduct | PlainMessage<TestWalletProduct> | undefined): boolean {
-    return proto3.util.equals(TestWalletProduct, a, b);
+  static equals(a: WalletProduct | PlainMessage<WalletProduct> | undefined, b: WalletProduct | PlainMessage<WalletProduct> | undefined): boolean {
+    return proto3.util.equals(WalletProduct, a, b);
   }
 }
 

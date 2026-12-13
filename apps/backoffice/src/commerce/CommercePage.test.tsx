@@ -59,6 +59,55 @@ it("shows test wallet activity even in a month with no live charges or costs", a
     expect(screen.queryByRole("region", {name: "EUR"})).toBeNull()
 })
 
+it("shows wallet funding within EUR gross and uses only actual settlement for break-even", async () => {
+    const shop = new FakeAdmin()
+    shop.commerce.set(month, new GetCommerceReportResponse({
+        excluded: {}, payers: 1, repeatBuyers: 1,
+        currencies: [
+            {currency: "eur", charges: 2, oneOffs: 2, gross: 1350n, reversedAmount: 400n, reversals: 1,
+                inputs: {costs: [{name: "Host", amount: 1000n}], costsComplete: true, netSettlement: 720n}},
+            {currency: "usd", gross: 600n, charges: 1, oneOffs: 1},
+        ],
+        liveWallet: {funding: {topUps: 1, funders: 1, grossEurCents: 950n, reversedEurCents: 190n,
+            creditedShekels: 250n, revokedShekels: 50n}, products: [{product: "freeze", spentShekels: 5n, delivered: 1}]},
+    }))
+    render(<CommercePage shop={shop} item={month} open={vi.fn()}/>)
+    const live = within(await screen.findByRole("region", {name: "2024-02 · Live wallet"}))
+    expect(live.getByText("Reversals posted").nextSibling?.textContent).toBe("€1.90")
+    expect(live.getByText("Shekels spent").nextSibling?.textContent).toBe("5")
+    const eur = within(screen.getByRole("region", {name: "EUR"}))
+    expect(eur.getByText("Gross charged").nextSibling?.textContent).toBe("13.50")
+    expect(eur.getByText("Successful charges").nextSibling?.textContent).toBe("2")
+    expect(eur.getByText("Of which Shekel top-ups").nextSibling?.textContent).toBe("1")
+    expect(eur.getByText("Top-ups in gross").nextSibling?.textContent).toBe("9.50")
+    expect(eur.getByText("Reversed direct charges").nextSibling?.textContent).toBe("4.00")
+    expect(eur.getByText("Actual net settlement").nextSibling?.textContent).toBe("7.20")
+    expect(eur.getByText("Break-even gap").nextSibling?.textContent).toBe("2.80")
+    expect(eur.getByText("Cost coverage").nextSibling?.textContent).toBe("72.0%")
+    expect(within(screen.getByRole("region", {name: "USD"})).queryByText("Top-ups in gross")).toBeNull()
+})
+
+it.each([
+    {reversedEurCents: 1n, revokedShekels: 0n, amount: "€0.01"},
+    {reversedEurCents: -1n, revokedShekels: 0n, amount: "-€0.01"},
+    {reversedEurCents: -90n, revokedShekels: -22n, amount: "-€0.90"},
+])("shows a $amount wallet adjustment without creating a charge or settlement", async ({reversedEurCents, revokedShekels, amount}) => {
+    const shop = new FakeAdmin()
+    shop.commerce.set(month, new GetCommerceReportResponse({
+        excluded: {}, liveWallet: {funding: {reversedEurCents, revokedShekels}},
+    }))
+    render(<CommercePage shop={shop} item={month} open={vi.fn()}/>)
+    const panel = within(await screen.findByRole("region", {name: "2024-02 · Live wallet"}))
+    expect(panel.getByText("Reversals posted").nextSibling?.textContent).toBe(amount)
+    expect(panel.getByText("Shekels revoked").nextSibling?.textContent).toBe(revokedShekels.toString())
+    expect(panel.getByText(/euros returned to the shop/)).toBeTruthy()
+    expect(panel.getByText("Paid top-ups").nextSibling?.textContent).toBe("0")
+    expect(panel.getByText("Top-up gross").nextSibling?.textContent).toBe("€0.00")
+    expect(screen.queryByRole("region", {name: "EUR"})).toBeNull()
+    expect(screen.queryByText("Cost coverage")).toBeNull()
+    expect(screen.queryByText("Actual net settlement")).toBeNull()
+})
+
 it("shows charges and limits by currency and never uses gross for coverage", async () => {
     const {shop, open} = setup()
     const eur = within(await screen.findByRole("region", {name: "EUR"}))

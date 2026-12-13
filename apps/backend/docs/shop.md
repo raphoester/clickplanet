@@ -2,13 +2,18 @@
 
 [Permanent cosmetics](cosmetics.md) and flag time share one checkout mode. Direct sales are the default.
 
-## Shekels sandbox
+## Shekels
 
-Set `shop.wallet.enabled: true` only with a separate test database and Redis, a test Stripe key
+For the sandbox, set `shop.wallet.enabled: true` with a separate test database and Redis, a test Stripe key
 (`sk_test_` or `rk_test_`), its webhook secret and the game's return URL. Leave `shop.cosmetics.liveMode`
-false. Use `shop.cosmetics.enabled` and the existing offers to include the reviewed art. The direct Stripe
-price IDs for flag plans are optional in this mode. Top-ups use standard hosted Checkout with an inline
-EUR price. The Managed Payments setup below still applies to earlier direct orders.
+and `shop.wallet.liveMode` false. Use `shop.cosmetics.enabled` and the existing offers to include the
+reviewed art. The direct Stripe price IDs for flag plans are optional in this mode. Top-ups use standard
+hosted Checkout with an inline EUR price. The Managed Payments setup below still applies to earlier
+direct orders.
+
+The production configuration keeps direct sales. Review the [wallet activation checks](wallet.md#operating-the-wallet)
+before switching. The browser echoes the mode it displayed on each top-up and spend. Missing mode means
+test, so an older screen promising a simulated payment cannot create a real order.
 
 The public wallet catalog supplies the pack tiers and each available product's cost in Shekels. The
 smallest pack supplies a reference for comparing packs. There is no fixed conversion for a purchase.
@@ -20,13 +25,16 @@ keeps that decision's UUID. Two tabs can share a pending page for the same quote
 own request UUID, and both refer to the same order.
 
 **A redirect never grants anything.** A signed notice, recovery or a buyer's `GetMyTopUp` can verify
-the bound session. Keep the test key authorized to read expanded payment intents, charges and disputes.
-Subscribe the test webhook to Checkout completion, expiry, asynchronous success and failure, refunds and
+the bound session. The key needs access to Checkout Sessions, prices, products, payment intents, charges,
+refunds and disputes. With a restricted key, check permission to list refunds for a charge.
+Subscribe the matching webhook to Checkout completion, expiry, asynchronous success and failure, refunds and
 closed disputes. A verified payment credits the balance once. A reversal can take it below zero.
 A purchase requires a separate `SpendShekels` request. `GetMySpend` finds the buyer's receipt by operation
 UUID if the initial answer was lost. The top-up receipt keeps the original quantity and price alongside
 the cumulative refund and units revoked. Activity reports each recent order's net change and EUR amount.
-Sandbox funding and spend totals stay separate from live receipts in [Commerce](../../backoffice/docs/commerce.md).
+[Commerce](../../backoffice/docs/commerce.md) counts verified live funding as a one-time payment.
+Only the top-up adds cash revenue. Spending draws down that balance. A source on the top-up does
+not establish what prompted a later spend. Test reports remain separate.
 
 **Switching modes closes new and resumed direct checkouts** while the wallet is enabled. `ListPlans`
 and `GetSale` return no plans or sale. Older clients format every plan as a cash price and require a
@@ -40,11 +48,11 @@ use a durable debit and a repeatable grant keyed by the server's receipt ID. A l
 pending. A definitive refusal restores the debit. A rejected flag submission requires revoking the grant
 before restoring the balance.
 
-To switch back to direct sales, restore the direct test prices and set `shop.wallet.enabled: false`.
-Keep the same test key and webhook for outstanding orders. A database with wallet history keeps receipt
-reads, recovery, reversals and the guard against conflicting flag purchases. Shop refuses to mix wallet
-orders with live receipts or live keys. A direct-only installation checks for wallet history once at boot
-and skips the extra workers and purchase checks.
+To pause new funding, use `shop.wallet.pauseTopUps`. Players can keep spending existing balances.
+Disabling the wallet instead restores configured direct sales and stops new wallet purchases. Keep
+the original key and webhook for receipt reads, recovery and reversals. Earlier orders still protect
+their flag targets. A direct-only installation checks for wallet history once at boot and skips the
+extra workers and purchase checks.
 
 ## Direct flag sales
 

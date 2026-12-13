@@ -258,10 +258,16 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.ShopService: %w", err)
 	}
+	// Startup verified the mode against any earlier orders, including paused wallets.
+	// Direct-only reports need no wallet tables.
+	var reportWalletLive *bool
+	if needsWallet {
+		reportWalletLive = &walletLive
+	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return shopv1connect.NewInternalServiceHandler(shopv1controller.InternalService{
 			GetSaleHandler:         get_sale_handler.New(plansListed),
-			GetSourceFunnelHandler: get_source_funnel_handler.New(funnel_query.NewPostgresQuery(db)),
+			GetSourceFunnelHandler: get_source_funnel_handler.New(funnel_query.NewPostgresQuery(db, reportWalletLive)),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.InternalService: %w", err)
@@ -271,8 +277,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(commerceLimiter)
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return shopv1connect.NewAdminServiceHandler(shopv1controller.AdminService{
-			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db, needsWallet), clock),
-			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock, needsWallet)),
+			GetCommerceReportHandler:  get_commerce_report_handler.New(report_query.NewPostgresQuery(db, reportWalletLive), clock),
+			GetJourneyFunnelHandler:   get_journey_funnel_handler.New(journey_query.NewPostgresQuery(db, clock, reportWalletLive)),
 			SaveCommerceInputsHandler: save_commerce_inputs_handler.New(save_inputs_usecase.New(postgres_inputs.New(db), clock)),
 		}, append(options, connect.WithReadMaxBytes(16<<10))...)
 	}, shopv1controller.NewOperatorInterceptor(), shopv1controller.NewAdminRateLimitInterceptor(commerceLimiter)); err != nil {

@@ -33,7 +33,7 @@ func TestJourneys(t *testing.T) {
 	start := time.Date(2026, 12, 1, 23, 59, 0, 0, time.UTC)
 	clock := cptime.NewFixedClock(start)
 	reports := postgres_journey_store.New(db, clock, slog.Default())
-	query := journey_query.NewPostgresQuery(db, clock, false)
+	query := journey_query.NewPostgresQuery(db, clock, nil)
 	read := func(f *shopv1.GetJourneyFunnelRequest) *shopv1.GetJourneyFunnelResponse {
 		t.Helper()
 		got, err := query.Funnel(ctx, f)
@@ -171,7 +171,7 @@ func TestCheckoutOutcomesAreIndependentOfChargeDateAndBrowserReports(t *testing.
 	at := time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
 	now := at.Add(time.Hour)
 	clock := cptime.NewFixedClock(now)
-	query := journey_query.NewPostgresQuery(db, clock, false)
+	query := journey_query.NewPostgresQuery(db, clock, nil)
 	read := func(product string) *shopv1.JourneySales {
 		t.Helper()
 		got, err := query.Funnel(ctx, &shopv1.GetJourneyFunnelRequest{Days: 1, Product: product})
