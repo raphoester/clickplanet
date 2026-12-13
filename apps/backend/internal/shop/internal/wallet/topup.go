@@ -25,6 +25,8 @@ type Checkout struct {
 
 type TopUp struct {
 	ID            ID
+	LiveMode      bool
+	TaxCode       string
 	Buyer         orders.AccountID
 	RequestID     string
 	Quote         Quote
@@ -41,6 +43,8 @@ type TopUp struct {
 func (o TopUp) ExpiresAt() time.Time { return o.AgreedAt.Add(2 * time.Hour) }
 
 func (o TopUp) outstanding() bool { return o.State == Pending || o.State == Processing }
+
+func (o TopUp) needsCheck() bool { return o.outstanding() || o.State == Paid || o.State == Reversed }
 
 // NetCredited uses the original pack amount for a cumulative refund. Rounding
 // down only once means two partial refunds revoke the same units as one.
@@ -78,6 +82,18 @@ type Gateway interface {
 	TopUpResult(context.Context, TopUp) (Result, error)
 }
 
+type refundGateway interface {
+	TopUpRefund(context.Context, string, payments.IntentID) ([]Refund, error)
+}
+
+// Refund identifies a verified succeeded refund or its terminal failure.
+// Pending refunds provide no evidence in either direction.
+type Refund struct {
+	ID     string
+	Cents  uint32
+	Failed bool // Failed or canceled, including after an earlier success.
+}
+
 type Result struct {
 	State         State
 	Intent        payments.IntentID
@@ -85,6 +101,7 @@ type Result struct {
 	LiveMode      *bool
 	URL           string
 	RefundedCents uint32
+	Refunds       []Refund
 	Disputed      bool
 }
 
@@ -94,16 +111,18 @@ type Notice struct {
 }
 
 type Reversal struct {
-	Intent payments.IntentID
-	Cents  uint32 // Cumulative amount refunded. Zero denotes a lost dispute.
-	At     time.Time
+	Intent  payments.IntentID
+	Charge  string // A refund notice requests verification of this charge.
+	Cents   uint32 // Legacy cumulative refund. Zero without a charge or refunds denotes a lost dispute.
+	Refunds []Refund
+	At      time.Time
 }
 
 func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	if err := validate(in.Buyer, in.RequestID, in.StartsNow); err != nil {
 		return Page{}, err
 	}
-	if s.catalog.LiveMode || s.gateway == nil {
+	if s.catalog.LiveMode != s.live || s.gateway == nil || (s.live && s.taxCode == "") {
 		return Page{}, ErrUnavailable
 	}
 	if _, err := orders.ParseSource(in.Source.String()); err != nil {
@@ -114,6 +133,7 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	offer := s.offer(in.SKU)
 	order, err := s.store.Reserve(ctx, TopUp{
 		ID: ID(uuid.NewString()), Buyer: in.Buyer, RequestID: in.RequestID, Quote: in.Quote, SKU: in.SKU,
+		LiveMode: s.live, TaxCode: s.taxCode,
 		AgreedAt: s.clock.Now().UTC().Truncate(time.Second), Source: in.Source, State: Pending,
 	}, offer)
 	if err != nil {
@@ -140,6 +160,9 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 }
 
 func (s *Service) resume(ctx context.Context, order TopUp) (Page, error) {
+	if order.LiveMode != s.live {
+		return Page{}, ErrMismatch
+	}
 	if !order.outstanding() {
 		return Page{Order: order}, nil
 	}
@@ -173,7 +196,7 @@ func (s *Service) Order(ctx context.Context, buyer orders.AccountID, id ID) (Top
 	if err != nil {
 		return TopUp{}, fmt.Errorf("read top-up: %w", err)
 	}
-	if order.Buyer != buyer {
+	if order.Buyer != buyer || order.LiveMode != s.live {
 		return TopUp{}, ErrUnknown
 	}
 	if order.outstanding() && order.Session != "" && s.gateway != nil {
@@ -194,10 +217,10 @@ func (s *Service) Confirm(ctx context.Context, n Notice) error {
 	if err != nil {
 		return fmt.Errorf("read top-up notice: %w", err)
 	}
-	if order.Session == "" || order.Session != n.Session {
+	if order.LiveMode != s.live || order.Session == "" || order.Session != n.Session {
 		return ErrMismatch
 	}
-	if !order.outstanding() && order.State != Paid {
+	if !order.needsCheck() {
 		return nil
 	}
 	_, err = s.check(ctx, order)
@@ -205,7 +228,10 @@ func (s *Service) Confirm(ctx context.Context, n Notice) error {
 }
 
 func (s *Service) check(ctx context.Context, order TopUp) (Page, error) {
-	if s.gateway == nil || s.catalog.LiveMode {
+	if order.LiveMode != s.live {
+		return Page{}, ErrMismatch
+	}
+	if s.gateway == nil || s.catalog.LiveMode != s.live {
 		return Page{}, ErrUnavailable
 	}
 	result, err := s.gateway.TopUpResult(ctx, order)
@@ -226,11 +252,28 @@ func (s *Service) check(ctx context.Context, order TopUp) (Page, error) {
 }
 
 func (s *Service) Reverse(ctx context.Context, r Reversal) (bool, error) {
-	if s.catalog.LiveMode {
+	if s.catalog.LiveMode != s.live {
 		return false, ErrUnavailable
 	}
 	if _, err := payments.ParseIntentID(r.Intent.String()); err != nil || r.At.IsZero() {
 		return false, ErrInvalid
+	}
+	if r.Charge != "" {
+		// A charge can include a pending refund. Verify individual refunds
+		// before taking locks, even if the first payment has yet to bind its
+		// intent. Zero here must never become the lost-dispute sentinel.
+		gateway, ok := s.gateway.(refundGateway)
+		if !ok {
+			return false, ErrUnavailable
+		}
+		refunds, err := gateway.TopUpRefund(ctx, r.Charge, r.Intent)
+		if err != nil {
+			return false, fmt.Errorf("verify top-up refund: %w", err)
+		}
+		if len(refunds) == 0 {
+			return false, nil
+		}
+		r.Charge, r.Cents, r.Refunds = "", 0, refunds
 	}
 	matched, err := s.store.Reverse(ctx, r)
 	if err != nil {

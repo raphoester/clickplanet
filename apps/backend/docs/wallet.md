@@ -5,22 +5,31 @@ Only a separate confirmation spends them. Even an exact shortfall leaves the buy
 item later. The balance has no expiry, transfer, cash-out or automatic refill. Earned [Coins](coins.md), flag
 credits and existing direct purchases retain their own rules.
 
-## Operating the sandbox
+## Operating the wallet
 
-Use the [Shop sandbox configuration](shop.md#shekels-sandbox) with isolated test data, Redis and Stripe.
+Use the [Shop sandbox configuration](shop.md#shekels) with isolated test data, Redis and Stripe.
 `shop.wallet.enabled` defaults to false. Enabling it replaces direct checkout creation and resumption for
 cosmetics and flag time together. Earlier hosted pages can still settle. Keep the original credentials, webhook
 and prices needed to verify them. Keep one Shop writer because choices between flag credits, cash and Shekels
 share an in-process guard.
 
-To pause wallet purchases, restore the direct **test** configuration and disable the wallet switch. Keep the
-same test key and webhook. A database with orders still runs delivery, rejection handling and reconciliation
-and serves private receipts. Removing the key interrupts provider verification. Live keys and recorded live
-receipts block the sandbox. An old receipt with no recorded mode cannot establish that a database is safe.
-Use a fresh database for a different environment.
+For live funding, the operator sells game credits through standard Checkout. Confirm the
+[seller, product classification and registrations](../../../docs/storefront.md#shekels-in-the-test-store)
+before accepting money. Prices include any applicable tax. Check a test payment with the chosen code,
+including an address that incurs tax. The checkout total must equal the agreed euro amount.
 
-After the first deployment, any rollback image must include both Shop migration
-`20261212232016_shekels` and Progression migration `20261212232408_paid_freeze_decisions`. The server
+- Use the matching key, webhook, HTTPS return URL and cosmetics mode. Set `shop.wallet.liveMode` only
+  for real orders. The two switches `enabled` and `liveMode` must both be true to create live orders.
+- Set `shop.wallet.taxCode` to the verified Stripe product tax code. Validation checks the format only.
+  The order preserves its code and mode for recovery. A code in sandbox mode exercises the tax path.
+- Check the database before switching. Earlier wallet orders are test orders. Recorded modes for wallet,
+  flag and cosmetic purchases must agree. Old flag receipts without mode evidence stay unclassified.
+- Pause **new funding** with `shop.wallet.pauseTopUps` while keeping the wallet enabled. Already issued
+  hosted pages can still settle. Keep the key and webhook so paid orders and reversals can be processed.
+  Disabling the wallet also stops spending. Prefer the funding pause while players hold balances.
+
+After migration, any rollback image must include Shop migrations `20261212232016_shekels` and
+`20261213063701_wallet_mode`, plus Progression migration `20261212232408_paid_freeze_decisions`. The server
 checks each recorded version at startup, even when the wallet is off. Retain the freeze decisions so a
 retried delivery cannot grant a second freeze. The Shop down migration refuses to discard wallet orders
 or reversal evidence. A direct-only server checks for wallet history once at startup and skips the
@@ -59,14 +68,25 @@ Every posting holds the same transaction-scoped buyer lock as [permanent cosmeti
 Payment and reversal also take the intent lock first. An early reversal leaves a digest of the unknown
 intent so a later verification can post the credit and compensation in one commit.
 
-Only a matching test session, price, buyer, PaymentIntent and successful captured card charge can credit an
+Only a matching session, price, buyer, PaymentIntent and successful captured card charge can credit an
 order. Confirmation, a buyer's status check and recovery can race. Only the first successful verification
-adds funds. Subsequent evidence can increase the cumulative refund. A lost dispute reverses the full pack.
+adds funds. A refund notice triggers a check of the actual refunds for that charge. Shop records each
+refund by a digest of its ID and checks that its amount and payment match. Only successful refunds count.
+
+Stripe can [report a failure after an initial success](https://docs.stripe.com/testing#refunds).
+A failed or canceled refund overrides earlier evidence for that same ID. Shop restores the affected
+units with a new ledger entry. A duplicate notice or an older successful read cannot remove them again.
+A lost dispute still reverses the full pack. Earlier test orders can have a cumulative reversal without
+any refund IDs. The recorded amount is a minimum because a later read cannot establish which refund
+or dispute produced it.
 
 For each top-up the revoked units are `floor(original units × cumulative refunded cents / original cents)`.
-Shop posts only increases. A small refund can change the cents before it revokes any units. Repeated or
-older notices cannot reduce the total. A 190-cent refund on 250 units for 950 cents revokes 50 units. The receipt keeps
-the original 250 and 950 alongside the adjustment. The latest 50 activity rows show net changes and net prices.
+Shop records each change in refunded cents, including a posting of zero units when rounding leaves the
+balance unchanged. The signed `refund_delta_cents` is positive for money returned to the buyer and
+negative for a correction. Live reports use the UTC date when the database records the adjustment.
+A late notice cannot move a refund into a previous month.
+A 190-cent refund on 250 units for 950 cents revokes 50 units. The receipt keeps the original 250 and
+950 alongside the adjustment. The latest 50 activity rows show net changes and net prices.
 A reversal can put a buyer in debt. Existing purchases stay delivered and spending requires enough funds again.
 
 ## Delivery and compensation
@@ -94,12 +114,13 @@ The worker wakes once a minute and handles two independent quotas. It claims the
 | Work | Maximum per tick | Next attempt |
 |---|---:|---|
 | Outstanding checkouts, grants and revocations | 32 combined | Two minutes after claim |
-| Paid orders checked for missed refunds and lost disputes | 8 | 24 hours after claim |
+| Paid and reversed orders checked for refund changes and lost disputes | 8 | 24 hours after claim |
 
 New deliveries first become due after one minute and bound checkouts after two. The first paid recheck is
-due 24 hours after payment. Full reversal ends the checks. The paid quota allows at most 11,520 scheduled
+due 24 hours after payment. A fully refunded payment still needs checks in case a refund fails later.
+The paid quota allows at most 11,520 scheduled
 checks per day. Larger histories or slow providers extend the interval. Each bound checkout check retrieves
-one expanded session and may also query disputes. Provider retries, webhooks and buyer requests are additional
+one expanded session and may also query refunds and disputes. Provider retries, webhooks and buyer requests are additional
 traffic. Each Stripe HTTP request has a 15-second timeout and each delivery RPC has ten seconds. These
 are per-call limits. A batch can take longer than a minute. Look for `wallet recovery failed` in the logs
 and check the oldest due `check_at` alongside the state and `revoking` flag before investigating a backlog.

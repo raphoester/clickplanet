@@ -49,7 +49,7 @@ func (s *Service) retry(ctx context.Context, w Work) error {
 	if err != nil {
 		return fmt.Errorf("recover checkout: %w", err)
 	}
-	if !order.outstanding() && order.State != Paid {
+	if !order.needsCheck() {
 		return nil
 	}
 	if order.Session != "" {

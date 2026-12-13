@@ -73,7 +73,7 @@ func TopUp(order wallet.TopUp, url string, balance int64) *shopv1.WalletTopUp {
 	}
 	return &shopv1.WalletTopUp{
 		Id: string(order.ID), OperationId: order.RequestID, Quantity: order.Quote.Quantity, Cents: order.Quote.Cents,
-		Sku: order.SKU, State: State(order.State), Url: url, Balance: balance,
+		Sku: order.SKU, State: State(order.State), Url: url, Balance: balance, LiveMode: order.LiveMode,
 		RefundedCents: order.RefundedCents, RevokedShekels: revoked,
 	}
 }
@@ -81,7 +81,7 @@ func TopUp(order wallet.TopUp, url string, balance int64) *shopv1.WalletTopUp {
 func Spend(receipt wallet.Receipt, balance int64) *shopv1.WalletSpend {
 	answer := &shopv1.WalletSpend{
 		Id: string(receipt.ID), OperationId: receipt.RequestID, Sku: receipt.SKU, Cost: receipt.Cost,
-		State: State(receipt.State), Balance: balance,
+		State: State(receipt.State), Balance: balance, LiveMode: receipt.LiveMode,
 	}
 	if id := receipt.Target.Submission(); id != "" {
 		answer.Target = &shopv1.WalletSpend_SubmissionId{SubmissionId: id}

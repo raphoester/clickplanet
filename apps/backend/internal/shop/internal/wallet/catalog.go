@@ -48,7 +48,7 @@ type Offer struct {
 }
 
 func (s *Service) Offers() []Offer {
-	if s.catalog.LiveMode {
+	if s.catalog.LiveMode != s.live {
 		return nil
 	}
 	offers := []Offer{

@@ -31,7 +31,7 @@ func New(client *stripe.Client, returnURL *url.URL) Gateway {
 // Gateway is Stripe's API, in the shop's words. It decides nothing.
 type Gateway struct {
 	cosmeticLive bool
-	testTopUps   bool
+	topUpLive    *bool
 	client       *stripe.Client
 	returnURL    *url.URL
 }

@@ -66,9 +66,14 @@ func gateway(t *testing.T, answer string) (stripe_gateway.Gateway, *fakeStripe) 
 
 func gatewayFor(t *testing.T, handler http.Handler) stripe_gateway.Gateway {
 	t.Helper()
+	return gatewayWithKey(t, handler, testKey)
+}
+
+func gatewayWithKey(t *testing.T, handler http.Handler, key string) stripe_gateway.Gateway {
+	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	client := stripe.NewClient("sk_test_fake", stripe.WithBackends(stripe.NewBackendsWithConfig(&stripe.BackendConfig{
+	client := stripe.NewClient(key, stripe.WithBackends(stripe.NewBackendsWithConfig(&stripe.BackendConfig{
 		URL: stripe.String(server.URL), HTTPClient: server.Client(), MaxNetworkRetries: stripe.Int64(0),
 	})))
 	back, err := url.Parse("https://clickplanet.lol/play")

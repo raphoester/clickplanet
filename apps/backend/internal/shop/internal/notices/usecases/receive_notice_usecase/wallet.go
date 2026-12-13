@@ -13,6 +13,7 @@ type Receiver interface {
 }
 
 type TopUps interface {
+	LiveMode() bool
 	Confirm(context.Context, wallet.Notice) error
 	Reverse(context.Context, wallet.Reversal) (bool, error)
 }
@@ -28,8 +29,8 @@ func (u WithWallet) Execute(ctx context.Context, n notices.Notice) error {
 	if n.Kind != notices.TopUp && n.Kind != notices.TopUpRefund && n.Reversal.Intent == "" {
 		return u.Next.Execute(ctx, n)
 	}
-	if n.LiveMode == nil || *n.LiveMode {
-		return fmt.Errorf("%w: expected a test top-up", notices.ErrInvalidNote)
+	if n.LiveMode == nil || *n.LiveMode != u.Wallet.LiveMode() {
+		return fmt.Errorf("%w: missing or mismatched wallet mode", notices.ErrInvalidNote)
 	}
 	if n.Kind == notices.TopUp {
 		if err := u.Wallet.Confirm(ctx, n.TopUp); err != nil {

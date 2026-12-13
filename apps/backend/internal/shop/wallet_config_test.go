@@ -33,8 +33,10 @@ func walletConfig() Config {
 	}
 }
 
-func TestWalletRequiresAnExplicitSandboxAndNoManagedPricesForFlagTime(t *testing.T) {
+func TestWalletDefaultsToSandboxAndNeedsNoManagedPricesForFlagTime(t *testing.T) {
 	assert.False(t, Config{}.Wallet.Enabled)
+	assert.False(t, Config{}.Wallet.LiveMode)
+	assert.Empty(t, Config{}.Wallet.TaxCode)
 	for _, key := range []string{"rk_test_example", "sk_test_example"} {
 		c := walletConfig()
 		c.Stripe.SecretKey = key
@@ -50,6 +52,7 @@ func TestWalletRequiresAnExplicitSandboxAndNoManagedPricesForFlagTime(t *testing
 	for _, change := range []func(*Config){
 		func(c *Config) { c.Stripe.WebhookSecret = "" },
 		func(c *Config) { c.Stripe.WebhookSecret = "whsec_" },
+		func(c *Config) { c.Wallet.TaxCode = "malformed" },
 		func(c *Config) { c.Cosmetics.LiveMode = true },
 		func(c *Config) { c.Stripe.SecretKey, c.Cosmetics.LiveMode = "sk_live_example", true },
 	} {
@@ -57,6 +60,44 @@ func TestWalletRequiresAnExplicitSandboxAndNoManagedPricesForFlagTime(t *testing
 		change(&c)
 		require.ErrorContains(t, c.Validate(), "shop.wallet")
 	}
+}
+
+func TestLiveWalletRequiresExplicitModeTaxCodeAndMatchingStripeConfiguration(t *testing.T) {
+	live := walletConfig()
+	live.Wallet.LiveMode, live.Cosmetics.LiveMode = true, true
+	live.Stripe.ReturnURL = "https://game.example/play"
+	live.Wallet.TaxCode = "txcd_12345678"
+	for _, key := range []string{"rk_live_example", "sk_live_example"} {
+		live.Stripe.SecretKey = key
+		require.NoError(t, live.Validate())
+	}
+	for _, change := range []func(*Config){
+		func(c *Config) { c.Wallet.LiveMode = false },
+		func(c *Config) { c.Cosmetics.LiveMode = false },
+		func(c *Config) { c.Stripe.SecretKey = "rk_test_example" },
+		func(c *Config) { c.Stripe.SecretKey = "sk_live_" },
+		func(c *Config) { c.Stripe.WebhookSecret = "whsec_" },
+		func(c *Config) { c.Stripe.WebhookSecret = "whsec_ " },
+		func(c *Config) { c.Stripe.ReturnURL = "http://localhost/play" },
+		func(c *Config) { c.Stripe.ReturnURL = "https:///play" },
+		func(c *Config) { c.Wallet.TaxCode = "" },
+		func(c *Config) { c.Wallet.TaxCode = "txcd_1234567" },
+		func(c *Config) { c.Wallet.TaxCode = "txcd_1234567x" },
+	} {
+		c := live
+		change(&c)
+		require.ErrorContains(t, c.Validate(), "shop.wallet")
+	}
+	live.Wallet.PauseTopUps = true
+	require.NoError(t, live.Validate())
+	art, err := live.cosmeticCatalog()
+	require.NoError(t, err)
+	direct := live.directCosmetics(art)
+	assert.Empty(t, direct.Offers(time.Now()))
+	sales := cosmetics.New(cptime.SystemClock{}, direct, nil, nil)
+	assert.True(t, sales.AcceptsMode(&live.Cosmetics.LiveMode), "earlier direct orders still accept live notices")
+	live.Wallet = WalletConfig{}
+	assert.True(t, live.walletLiveMode(), "recovery follows the original live credentials")
 }
 
 func TestWalletSwitchPreservesBrowsingButRefusesNewAndResumedDirectCheckouts(t *testing.T) {

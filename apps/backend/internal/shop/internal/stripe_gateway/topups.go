@@ -5,13 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/stripe/stripe-go/v87"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
@@ -28,13 +31,45 @@ func (Off) TopUpResult(context.Context, wallet.TopUp) (wallet.Result, error) {
 	return wallet.Result{}, wallet.ErrUnavailable
 }
 
-// WithTestTopUps checks the key used by the SDK before any call. The same client
-// may still be serving earlier Managed Payments checkouts.
-func (g Gateway) WithTestTopUps(key string) Gateway {
-	g.testTopUps = g.client != nil && g.client.V1CheckoutSessions != nil && g.client.V1Disputes != nil &&
+var taxCodeID = regexp.MustCompile(`^txcd_[0-9]{8}$`)
+
+// ValidTaxCode checks the ID format. Stripe validates the code on session creation.
+func ValidTaxCode(code string) bool { return taxCodeID.MatchString(code) }
+
+// WithTopUps checks the Stripe clients independently of the order's mode.
+// Historical sessions use the tax code reserved with the order, even while
+// new sales are paused and no tax code is configured.
+func (g Gateway) WithTopUps(key string, live bool) Gateway {
+	g.topUpLive = nil
+	mode := "test_"
+	if live {
+		mode = "live_"
+	}
+	if g.client != nil && g.client.V1CheckoutSessions != nil && g.client.V1Disputes != nil &&
+		g.client.V1Charges != nil && g.client.V1Refunds != nil &&
 		g.client.V1CheckoutSessions.Key == key && g.client.V1Disputes.Key == key &&
-		(strings.HasPrefix(key, "sk_test_") || strings.HasPrefix(key, "rk_test_")) && len(key) > len("sk_test_")
+		g.client.V1Charges.Key == key && g.client.V1Refunds.Key == key &&
+		(strings.HasPrefix(key, "sk_"+mode) || strings.HasPrefix(key, "rk_"+mode)) && len(key) > len("sk_")+len(mode) {
+		g.topUpLive = &live
+	}
 	return g
+}
+
+func (g Gateway) checkTopUp(o wallet.TopUp) error {
+	if g.topUpLive == nil {
+		return wallet.ErrUnavailable
+	}
+	if *g.topUpLive != o.LiveMode || ((o.LiveMode || o.TaxCode != "") && !ValidTaxCode(o.TaxCode)) {
+		return wallet.ErrMismatch
+	}
+	return nil
+}
+
+func topUpLines(o wallet.TopUp) string {
+	if o.TaxCode != "" {
+		return "line_items.data.price.product"
+	}
+	return "line_items"
 }
 
 func topUpMetadata(o wallet.TopUp) map[string]string {
@@ -56,8 +91,8 @@ func topUpMetadata(o wallet.TopUp) map[string]string {
 // OpenTopUp uses the stored quote even on an idempotent retry. Each line is a
 // single pack because its cost per Shekel need not be a whole cent.
 func (g Gateway) OpenTopUp(ctx context.Context, o wallet.TopUp) (checkouts.Page, error) {
-	if !g.testTopUps {
-		return checkouts.Page{}, wallet.ErrUnavailable
+	if err := g.checkTopUp(o); err != nil {
+		return checkouts.Page{}, err
 	}
 	if orders.ParseCheckoutID(string(o.ID)) == "" || o.Buyer == (orders.AccountID{}) || o.AgreedAt.IsZero() ||
 		o.Quote.Quantity == 0 || o.Quote.Cents == 0 {
@@ -91,7 +126,13 @@ func (g Gateway) OpenTopUp(ctx context.Context, o wallet.TopUp) (checkouts.Page,
 		SuccessURL: stripe.String(back(paidQuery)), CancelURL: stripe.String(back(cancelledQuery)),
 		ExpiresAt: stripe.Int64(o.ExpiresAt().Unix()),
 	}
-	params.AddExpand("line_items")
+	if o.TaxCode != "" {
+		params.AutomaticTax = &stripe.CheckoutSessionCreateAutomaticTaxParams{Enabled: stripe.Bool(true)}
+		price := params.LineItems[0].PriceData
+		price.TaxBehavior = stripe.String(string(stripe.PriceTaxBehaviorInclusive))
+		price.ProductData.TaxCode = stripe.String(o.TaxCode)
+	}
+	params.AddExpand(topUpLines(o))
 	params.SetIdempotencyKey("shekels-" + string(o.ID))
 	s, err := g.client.V1CheckoutSessions.Create(ctx, params)
 	if err != nil {
@@ -107,12 +148,17 @@ func (g Gateway) OpenTopUp(ctx context.Context, o wallet.TopUp) (checkouts.Page,
 
 // Stripe's Go structs use false and zero for omitted fields. Neither a missing
 // mode nor missing refund or authorization data can prove a safe outcome.
-func testTopUpEvidence(s *stripe.CheckoutSession) bool {
+func topUpEvidence(o wallet.TopUp, s *stripe.CheckoutSession) bool {
 	var modes struct {
 		stripeMode
 		Items struct {
-			HasMore *bool                        `json:"has_more"`
-			Data    []struct{ Price stripeMode } `json:"data"`
+			HasMore *bool `json:"has_more"`
+			Data    []struct {
+				Price struct {
+					stripeMode
+					Product json.RawMessage `json:"product"`
+				} `json:"price"`
+			} `json:"data"`
 		} `json:"line_items"`
 		Intent *struct {
 			stripeMode
@@ -120,31 +166,39 @@ func testTopUpEvidence(s *stripe.CheckoutSession) bool {
 			Capturable *int64 `json:"amount_capturable"`
 			Charge     *struct {
 				stripeMode
-				Refunded       *bool  `json:"refunded"`
-				AmountRefunded *int64 `json:"amount_refunded"`
-				Disputed       *bool  `json:"disputed"`
+				Refunded       *bool           `json:"refunded"`
+				AmountRefunded *int64          `json:"amount_refunded"`
+				Disputed       *bool           `json:"disputed"`
+				Intent         json.RawMessage `json:"payment_intent"`
 			} `json:"latest_charge"`
 		} `json:"payment_intent"`
 	}
 	if s.LastResponse == nil || json.Unmarshal(s.LastResponse.RawJSON, &modes) != nil ||
-		!modes.matches(false) || modes.Items.HasMore == nil || *modes.Items.HasMore ||
-		len(modes.Items.Data) != 1 || !modes.Items.Data[0].Price.matches(false) {
+		!modes.matches(o.LiveMode) || modes.Items.HasMore == nil || *modes.Items.HasMore ||
+		len(modes.Items.Data) != 1 || !modes.Items.Data[0].Price.matches(o.LiveMode) {
 		return false
+	}
+	if o.TaxCode != "" {
+		var product stripeMode
+		if json.Unmarshal(modes.Items.Data[0].Price.Product, &product) != nil || !product.matches(o.LiveMode) {
+			return false
+		}
 	}
 	if s.PaymentIntent == nil {
 		return true
 	}
 	pi := modes.Intent
-	if pi == nil || !pi.matches(false) || pi.Received == nil || pi.Capturable == nil {
+	if pi == nil || !pi.matches(o.LiveMode) || pi.Received == nil || pi.Capturable == nil {
 		return false
 	}
 	ch := pi.Charge
 	return s.PaymentIntent.LatestCharge == nil ||
-		(ch != nil && ch.matches(false) && ch.AmountRefunded != nil && ch.Refunded != nil && ch.Disputed != nil)
+		(ch != nil && ch.matches(o.LiveMode) && ch.AmountRefunded != nil && ch.Refunded != nil && ch.Disputed != nil &&
+			matchingReference(ch.Intent, o.LiveMode))
 }
 
 func matchesTopUp(o wallet.TopUp, s *stripe.CheckoutSession) bool {
-	if !testTopUpEvidence(s) || s.Mode != stripe.CheckoutSessionModePayment || s.Subscription != nil || s.Invoice != nil ||
+	if !topUpEvidence(o, s) || s.Mode != stripe.CheckoutSessionModePayment || s.Subscription != nil || s.Invoice != nil ||
 		len(s.AllowedPaymentMethodTypes) != 1 || s.AllowedPaymentMethodTypes[0] != string(stripe.PaymentMethodTypeCard) ||
 		(s.ManagedPayments != nil && s.ManagedPayments.Enabled) || (s.AdaptivePricing != nil && s.AdaptivePricing.Enabled) ||
 		s.ClientReferenceID != o.Buyer.String() || !maps.Equal(s.Metadata, topUpMetadata(o)) ||
@@ -155,21 +209,47 @@ func matchesTopUp(o wallet.TopUp, s *stripe.CheckoutSession) bool {
 	line := s.LineItems.Data[0]
 	return line != nil && line.Quantity == 1 && line.AmountTotal == s.AmountTotal && line.Currency == s.Currency &&
 		line.Price != nil && line.Price.ID != "" && line.Price.Type == stripe.PriceTypeOneTime && line.Price.Recurring == nil &&
-		line.Price.UnitAmount == s.AmountTotal && line.Price.Currency == s.Currency
+		line.Price.UnitAmount == s.AmountTotal && line.Price.Currency == s.Currency && matchesTax(o, s, line.Price)
+}
+
+func matchesTax(o wallet.TopUp, s *stripe.CheckoutSession, price *stripe.Price) bool {
+	if o.TaxCode == "" {
+		return s.AutomaticTax == nil || !s.AutomaticTax.Enabled
+	}
+	tax := s.AutomaticTax
+	if tax == nil || !tax.Enabled || price.TaxBehavior != stripe.PriceTaxBehaviorInclusive ||
+		price.Product == nil || price.Product.ID == "" || price.Product.TaxCode == nil || price.Product.TaxCode.ID != o.TaxCode {
+		return false
+	}
+	// Checkout may still need the buyer's location before calculating tax.
+	// Never publish a failed calculation or require a calculation to expire a page.
+	if s.PaymentStatus == stripe.CheckoutSessionPaymentStatusUnpaid {
+		if s.Status != stripe.CheckoutSessionStatusOpen || tax.Status == "" ||
+			tax.Status == stripe.CheckoutSessionAutomaticTaxStatusRequiresLocationInputs {
+			return true
+		}
+	}
+	return tax.Status == stripe.CheckoutSessionAutomaticTaxStatusComplete
 }
 
 // TopUpResult is the only source of payment evidence, whether a signed event,
 // a buyer's return or recovery after a missed webhook triggered the lookup.
 func (g Gateway) TopUpResult(ctx context.Context, o wallet.TopUp) (wallet.Result, error) {
-	if !g.testTopUps {
-		return wallet.Result{}, wallet.ErrUnavailable
+	if err := g.checkTopUp(o); err != nil {
+		return wallet.Result{}, err
 	}
 	if _, err := checkouts.ParseSessionID(o.Session.String()); err != nil {
 		return wallet.Result{}, wallet.ErrMismatch
 	}
 	params := &stripe.CheckoutSessionRetrieveParams{}
-	params.AddExpand("line_items")
-	params.AddExpand("payment_intent.latest_charge")
+	params.AddExpand(topUpLines(o))
+	// A refund notice can precede the first settlement. Even if its amount
+	// has since cleared, the charge's refund history prompts a full lookup.
+	if o.State == wallet.Paid || o.RefundedCents > 0 {
+		params.AddExpand("payment_intent.latest_charge")
+	} else {
+		params.AddExpand("payment_intent.latest_charge.refunds")
+	}
 	s, err := g.client.V1CheckoutSessions.Retrieve(ctx, o.Session.String(), params)
 	if err != nil {
 		return wallet.Result{}, fmt.Errorf("retrieve Stripe top-up: %w", err)
@@ -197,7 +277,7 @@ func (g Gateway) TopUpResult(ctx context.Context, o wallet.TopUp) (wallet.Result
 		pi == nil || pi.Status != stripe.PaymentIntentStatusSucceeded || pi.AmountReceived != s.AmountTotal {
 		return wallet.Result{}, wallet.ErrMismatch
 	}
-	return g.paidTopUp(ctx, pi, intent)
+	return g.paidTopUp(ctx, pi, intent, o.RefundedCents > 0)
 }
 
 func unpaidTopUp(s *stripe.CheckoutSession, intent payments.IntentID) (wallet.Result, error) {
@@ -231,7 +311,7 @@ func unpaidTopUp(s *stripe.CheckoutSession, intent payments.IntentID) (wallet.Re
 // Only automatically captured cards use the successful charge's creation time.
 // Delayed methods would need their own settlement evidence. The cumulative
 // refund covers a missed or out-of-order notice.
-func (g Gateway) paidTopUp(ctx context.Context, pi *stripe.PaymentIntent, intent payments.IntentID) (wallet.Result, error) {
+func (g Gateway) paidTopUp(ctx context.Context, pi *stripe.PaymentIntent, intent payments.IntentID, previouslyRefunded bool) (wallet.Result, error) {
 	ch := pi.LatestCharge
 	if ch == nil || ch.ID == "" || ch.PaymentIntent == nil || ch.PaymentIntent.ID != pi.ID ||
 		ch.PaymentMethodDetails == nil || ch.PaymentMethodDetails.Type != stripe.ChargePaymentMethodDetailsTypeCard ||
@@ -242,7 +322,21 @@ func (g Gateway) paidTopUp(ctx context.Context, pi *stripe.PaymentIntent, intent
 	}
 	r := wallet.Result{
 		State: wallet.Paid, Intent: intent, LiveMode: stripe.Bool(ch.Livemode),
-		PaidAt: time.Unix(ch.Created, 0).UTC(), RefundedCents: uint32(ch.AmountRefunded),
+		PaidAt: time.Unix(ch.Created, 0).UTC(),
+	}
+	// A refund initially reported as successful can later fail and disappear
+	// from amount_refunded. Its ID is still present in the refund history.
+	if ch.AmountRefunded > 0 || previouslyRefunded || (ch.Refunds != nil && (ch.Refunds.HasMore || len(ch.Refunds.Data) > 0)) {
+		refunds, err := g.confirmedRefunds(ctx, ch)
+		if err != nil {
+			return wallet.Result{}, err
+		}
+		r.Refunds = refunds
+		for _, refund := range refunds {
+			if !refund.Failed {
+				r.RefundedCents += refund.Cents
+			}
+		}
 	}
 	if !ch.Disputed {
 		return r, nil
@@ -252,13 +346,17 @@ func (g Gateway) paidTopUp(ctx context.Context, pi *stripe.PaymentIntent, intent
 	if err := list.Err(); err != nil {
 		return wallet.Result{}, fmt.Errorf("retrieve Stripe top-up disputes: %w", err)
 	}
-	if list.Meta().HasMore || len(list.Data()) == 0 {
+	var page struct {
+		HasMore *bool `json:"has_more"`
+	}
+	if list.LastResponse() == nil || json.Unmarshal(list.LastResponse().RawJSON, &page) != nil ||
+		page.HasMore == nil || *page.HasMore || len(list.Data()) == 0 {
 		return wallet.Result{}, wallet.ErrMismatch
 	}
 	for _, d := range list.Data() {
-		var m stripeMode
-		if d == nil || d.LastResponse == nil || json.Unmarshal(d.LastResponse.RawJSON, &m) != nil || !m.matches(false) ||
-			d.ID == "" || d.Charge == nil || d.Charge.ID != ch.ID || d.PaymentIntent == nil || d.PaymentIntent.ID != pi.ID {
+		if d == nil || d.LastResponse == nil || !matchingObject(d.LastResponse.RawJSON, ch.Livemode) ||
+			d.ID == "" || d.Charge == nil || d.Charge.ID != ch.ID || d.PaymentIntent == nil || d.PaymentIntent.ID != pi.ID ||
+			(d.Charge.PaymentIntent != nil && d.Charge.PaymentIntent.ID != pi.ID) {
 			return wallet.Result{}, wallet.ErrMismatch
 		}
 		switch d.Status {
@@ -274,4 +372,104 @@ func (g Gateway) paidTopUp(ctx context.Context, pi *stripe.PaymentIntent, intent
 		}
 	}
 	return r, nil
+}
+
+var chargeID = regexp.MustCompile(`^ch_[A-Za-z0-9_]+$`)
+
+// TopUpRefund rechecks the charge named by a signed notice. The first notice
+// can precede both the payment receipt and the completion of a pending refund.
+func (g Gateway) TopUpRefund(ctx context.Context, id string, intent payments.IntentID) ([]wallet.Refund, error) {
+	if g.topUpLive == nil {
+		return nil, wallet.ErrUnavailable
+	}
+	if _, err := payments.ParseIntentID(intent.String()); err != nil || !chargeID.MatchString(id) {
+		return nil, wallet.ErrMismatch
+	}
+	ch, err := g.client.V1Charges.Retrieve(ctx, id, &stripe.ChargeRetrieveParams{})
+	if err != nil {
+		return nil, fmt.Errorf("retrieve Stripe top-up charge: %w", err)
+	}
+	var evidence struct {
+		Refunded       *bool  `json:"refunded"`
+		AmountRefunded *int64 `json:"amount_refunded"`
+	}
+	if ch.LastResponse == nil || !matchingObject(ch.LastResponse.RawJSON, *g.topUpLive) ||
+		json.Unmarshal(ch.LastResponse.RawJSON, &evidence) != nil || evidence.Refunded == nil || evidence.AmountRefunded == nil ||
+		ch.ID != id || ch.PaymentIntent == nil || ch.PaymentIntent.ID != intent.String() ||
+		ch.Currency != stripe.CurrencyEUR || !ch.Paid || !ch.Captured || ch.Status != stripe.ChargeStatusSucceeded ||
+		ch.Amount <= 0 || ch.Amount > math.MaxUint32 || ch.AmountCaptured != ch.Amount ||
+		ch.AmountRefunded < 0 || ch.AmountRefunded > ch.Amount || ch.Refunded != (ch.AmountRefunded == ch.Amount) {
+		return nil, wallet.ErrMismatch
+	}
+	return g.confirmedRefunds(ctx, ch)
+}
+
+// Stripe's charge total can include refunds that later fail or get canceled.
+// Return successes and terminal failures by ID so the wallet can compensate
+// for a late failure without undoing other refunds on the same payment.
+func (g Gateway) confirmedRefunds(ctx context.Context, ch *stripe.Charge) ([]wallet.Refund, error) {
+	seen := cpcolls.NewSet[string]()
+	params := &stripe.RefundListParams{Charge: stripe.String(ch.ID), ListParams: stripe.ListParams{Limit: stripe.Int64(100)}}
+	var outcomes []wallet.Refund
+	var succeeded, listed int64
+	for {
+		list := g.client.V1Refunds.List(ctx, params)
+		if err := list.Err(); err != nil {
+			return nil, fmt.Errorf("retrieve Stripe top-up refunds: %w", err)
+		}
+		var page struct {
+			HasMore *bool `json:"has_more"`
+		}
+		if list.LastResponse() == nil || json.Unmarshal(list.LastResponse().RawJSON, &page) != nil ||
+			page.HasMore == nil || list.Data() == nil || (len(list.Data()) == 0 && (*page.HasMore || !seen.Empty())) {
+			return nil, wallet.ErrMismatch
+		}
+		for _, refund := range list.Data() {
+			if !refundForCharge(refund, ch) || seen.Contains(refund.ID) {
+				return nil, wallet.ErrMismatch
+			}
+			seen.Add(refund.ID)
+			listed += refund.Amount
+			switch refund.Status {
+			case stripe.RefundStatusSucceeded:
+				if refund.FailureReason != "" || refund.FailureBalanceTransaction != nil {
+					return nil, wallet.ErrMismatch
+				}
+				succeeded += refund.Amount
+			case stripe.RefundStatusFailed, stripe.RefundStatusCanceled:
+				// A failure supersedes an earlier success for this refund only.
+			case stripe.RefundStatusPending, stripe.RefundStatusRequiresAction:
+				continue
+			default:
+				return nil, wallet.ErrMismatch
+			}
+			outcomes = append(outcomes, wallet.Refund{
+				ID: refund.ID, Cents: uint32(refund.Amount), Failed: refund.Status != stripe.RefundStatusSucceeded,
+			})
+		}
+		if !*page.HasMore {
+			break
+		}
+		params.StartingAfter = stripe.String(list.Data()[len(list.Data())-1].ID)
+	}
+	if listed < ch.AmountRefunded || succeeded > ch.AmountRefunded {
+		return nil, wallet.ErrMismatch
+	}
+	return outcomes, nil
+}
+
+func refundForCharge(r *stripe.Refund, ch *stripe.Charge) bool {
+	// Stripe refunds have no livemode. Use the same key as the verified charge
+	// and check any expanded references as well as both foreign keys.
+	var refs struct {
+		stripeMode
+		Charge json.RawMessage `json:"charge"`
+		Intent json.RawMessage `json:"payment_intent"`
+	}
+	return r != nil && r.ID != "" && r.Amount > 0 && r.Amount <= ch.Amount && r.Currency == ch.Currency &&
+		r.Charge != nil && r.Charge.ID == ch.ID && r.PaymentIntent != nil && r.PaymentIntent.ID == ch.PaymentIntent.ID &&
+		(r.Charge.PaymentIntent == nil || r.Charge.PaymentIntent.ID == r.PaymentIntent.ID) &&
+		r.LastResponse != nil && json.Unmarshal(r.LastResponse.RawJSON, &refs) == nil &&
+		(refs.LiveMode == nil || refs.matches(ch.Livemode)) &&
+		matchingReference(refs.Charge, ch.Livemode) && matchingReference(refs.Intent, ch.Livemode)
 }

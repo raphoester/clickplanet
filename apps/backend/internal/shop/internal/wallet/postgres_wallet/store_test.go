@@ -32,6 +32,7 @@ type gateway struct {
 	openErr error
 	onOpen  func()
 	result  wallet.Result
+	refund  func(string, payments.IntentID) ([]wallet.Refund, error)
 }
 
 func (g *gateway) OpenTopUp(_ context.Context, o wallet.TopUp) (checkouts.Page, error) {
@@ -43,6 +44,10 @@ func (g *gateway) OpenTopUp(_ context.Context, o wallet.TopUp) (checkouts.Page, 
 
 func (g *gateway) TopUpResult(context.Context, wallet.TopUp) (wallet.Result, error) {
 	return g.result, nil
+}
+
+func (g *gateway) TopUpRefund(_ context.Context, charge string, intent payments.IntentID) ([]wallet.Refund, error) {
+	return g.refund(charge, intent)
 }
 
 type grants struct {
@@ -80,6 +85,7 @@ type fixture struct {
 	buyer   orders.AccountID
 	clock   *cptime.FixedClock
 	catalog cosmetics.Catalog
+	taxCode string
 }
 
 func setup(t *testing.T) fixture {
@@ -102,7 +108,17 @@ func setup(t *testing.T) fixture {
 }
 
 func (f fixture) restart() *wallet.Service {
-	return wallet.New(f.clock, f.catalog, f.store, f.gateway, f.grants)
+	return wallet.New(f.clock, f.catalog, f.store, f.gateway, f.grants).InMode(f.catalog.LiveMode).WithTaxCode(f.taxCode)
+}
+
+func setupLive(t *testing.T) fixture {
+	t.Helper()
+	f := setup(t)
+	f.catalog.LiveMode = true
+	f.store = f.store.InMode(true)
+	f.taxCode = "txcd_12345678"
+	f.Service = f.restart()
+	return f
 }
 
 func (f fixture) checkout(t *testing.T, quantity uint32) wallet.Checkout {
@@ -121,7 +137,7 @@ func (f fixture) open(t *testing.T, quantity uint32) wallet.TopUp {
 }
 
 func (f fixture) paid() wallet.Result {
-	live := false
+	live := f.LiveMode()
 	return wallet.Result{
 		State: wallet.Paid, Intent: payments.IntentID("pi_" + strings.ReplaceAll(uuid.NewString(), "-", "")),
 		PaidAt: f.clock.Now(), LiveMode: &live,
@@ -149,7 +165,7 @@ func (f fixture) purchase(sku string, cost uint32) wallet.Purchase {
 	return wallet.Purchase{Buyer: f.buyer, RequestID: uuid.NewString(), SKU: sku, Cost: cost, StartsNow: true}
 }
 
-func TestWalletRequiresSandboxAndRetainsImmutableTerms(t *testing.T) {
+func TestSandboxWalletRetainsImmutableTermsAndRejectsLiveHistory(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
 	has, err := f.store.HasOrders(ctx)
@@ -163,7 +179,10 @@ func TestWalletRequiresSandboxAndRetainsImmutableTerms(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, has)
 	db := f.db.On(ctx)
-	for _, q := range []string{"UPDATE wallet_orders SET quantity=500", "DELETE FROM wallet_entries", "UPDATE wallet_entries SET delta=1"} {
+	for _, q := range []string{
+		"UPDATE wallet_orders SET quantity=500", "UPDATE wallet_orders SET livemode=true",
+		"UPDATE wallet_orders SET tax_code='txcd_12345678'", "DELETE FROM wallet_entries", "UPDATE wallet_entries SET delta=1",
+	} {
 		_, err := db.ExecContext(ctx, q)
 		require.ErrorContains(t, err, "Cannot change wallet")
 	}

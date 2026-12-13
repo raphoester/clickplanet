@@ -19,14 +19,17 @@ import (
 func (s Store) Receipt(ctx context.Context, buyer orders.AccountID, requestID string) (wallet.Receipt, error) {
 	r := wallet.Receipt{Buyer: buyer, RequestID: requestID}
 	var submission, flag string
-	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT id,sku,quantity,state,submission,flag,agreed_at,revoking
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT id,sku,quantity,state,submission,flag,agreed_at,revoking,livemode
 	FROM wallet_orders WHERE kind='spend' AND account_id=$1 AND request_id=$2`, buyer.String(), requestID).
-		Scan(&r.ID, &r.SKU, &r.Cost, &r.State, &submission, &flag, &r.AgreedAt, &r.Revoking)
+		Scan(&r.ID, &r.SKU, &r.Cost, &r.State, &submission, &flag, &r.AgreedAt, &r.Revoking, &r.LiveMode)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, wallet.ErrUnknown
 	}
 	if err != nil {
 		return r, fmt.Errorf("read spend: %w", err)
+	}
+	if r.LiveMode != s.live {
+		return wallet.Receipt{}, wallet.ErrMismatch
 	}
 	if submission != "" || flag != "" {
 		r.Target, err = orders.ParseTarget(submission, flag)
@@ -63,6 +66,9 @@ func available(ctx context.Context, db cppg.Querier, buyer orders.AccountID, ite
 }
 
 func (s Store) Debit(ctx context.Context, r wallet.Receipt, offer wallet.Offer, same []orders.Target) (wallet.Receipt, error) {
+	if r.LiveMode != s.live {
+		return wallet.Receipt{}, wallet.ErrMismatch
+	}
 	var kept wallet.Receipt
 	err := s.db.InTx(ctx, func(ctx context.Context) error {
 		db := s.db.On(ctx)
@@ -102,16 +108,17 @@ func (s Store) Debit(ctx context.Context, r wallet.Receipt, offer wallet.Offer, 
 			items = sql.NullString{String: string(encoded), Valid: true}
 		}
 		_, err = db.ExecContext(ctx, `INSERT INTO wallet_orders
-		(id,account_id,request_id,kind,quantity,sku,agreed_at,items,submission,flag,state,check_at)
-		VALUES ($1,$2,$3,'spend',$4,$5,$6,$7,$8,$9,$10,$11)`,
-			r.ID, r.Buyer.String(), r.RequestID, r.Cost, r.SKU, r.AgreedAt, items, r.Target.Submission(), r.Target.Flag(), r.State, r.AgreedAt.Add(time.Minute))
+		(id,account_id,request_id,kind,quantity,sku,agreed_at,items,submission,flag,state,check_at,livemode)
+		VALUES ($1,$2,$3,'spend',$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+			r.ID, r.Buyer.String(), r.RequestID, r.Cost, r.SKU, r.AgreedAt, items, r.Target.Submission(), r.Target.Flag(),
+			r.State, r.AgreedAt.Add(time.Minute), r.LiveMode)
 		if err != nil {
 			return fmt.Errorf("record wallet spend: %w", err)
 		}
 		if err := remember(ctx, db, r.Buyer, r.RequestID, r.ID); err != nil {
 			return err
 		}
-		if err := post(ctx, db, r.ID, "spend", -int64(r.Cost), 0, r.AgreedAt); err != nil {
+		if err := post(ctx, db, r.ID, "spend", -int64(r.Cost), r.AgreedAt); err != nil {
 			return err
 		}
 		if items.Valid {
@@ -145,8 +152,8 @@ func (s Store) finish(ctx context.Context, d wallet.Delivery, state wallet.State
 		}
 		var cost int64
 		err := db.QueryRowContext(ctx, `UPDATE wallet_orders SET state=$3,revoking=false WHERE id=$1 AND account_id=$2
-		AND kind='spend' AND items IS NULL AND state='processing' AND revoking=$4
-		RETURNING quantity`, d.ID, d.Buyer.String(), state, revoking).Scan(&cost)
+		AND kind='spend' AND items IS NULL AND state='processing' AND revoking=$4 AND livemode=$5
+		RETURNING quantity`, d.ID, d.Buyer.String(), state, revoking, s.live).Scan(&cost)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -154,7 +161,7 @@ func (s Store) finish(ctx context.Context, d wallet.Delivery, state wallet.State
 			return fmt.Errorf("finish wallet spend: %w", err)
 		}
 		if state == wallet.Refunded {
-			return post(ctx, db, d.ID, "refund", cost, 0, at)
+			return post(ctx, db, d.ID, "refund", cost, at)
 		}
 		return nil
 	})

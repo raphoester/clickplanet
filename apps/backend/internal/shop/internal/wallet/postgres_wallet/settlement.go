@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
@@ -20,10 +21,22 @@ func lockIntent(ctx context.Context, db cppg.Querier, intent payments.IntentID) 
 	return nil
 }
 
+// Keep pre-migration digests for sandbox refunds. A live intent with the
+// same identifier must never consume a sandbox reversal, even before binding.
+func (s Store) reversalKey(intent payments.IntentID) string {
+	if s.live {
+		return "live:" + intent.String()
+	}
+	return intent.String()
+}
+
 func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) error {
+	if o.LiveMode != s.live || (result.LiveMode != nil && *result.LiveMode != s.live) {
+		return wallet.ErrMismatch
+	}
 	switch result.State {
 	case wallet.Paid:
-		if result.LiveMode == nil || *result.LiveMode || result.PaidAt.IsZero() || result.Intent == "" || result.RefundedCents > o.Quote.Cents {
+		if result.LiveMode == nil || result.PaidAt.IsZero() || result.Intent == "" || result.RefundedCents > o.Quote.Cents {
 			return wallet.ErrMismatch
 		}
 	case wallet.Processing, wallet.Failed:
@@ -49,18 +62,18 @@ func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) 
 		}
 		// Recheck binding under a row lock. An unpublished expiry can race
 		// Bind, which never needs to take the buyer lock itself.
-		current, err := readOrder(db.QueryRowContext(ctx, topUpColumns+`AND id=$1 FOR UPDATE`, o.ID))
+		current, err := s.readOrder(db.QueryRowContext(ctx, topUpColumns+`AND id=$1 FOR UPDATE`, o.ID))
 		if err != nil {
 			return err
 		}
-		if current.Session != o.Session || current.Buyer != o.Buyer || current.Quote != o.Quote ||
+		if current.Session != o.Session || current.Buyer != o.Buyer || current.Quote != o.Quote || current.TaxCode != o.TaxCode ||
 			(current.Intent != "" && current.Intent != result.Intent) {
 			return wallet.ErrMismatch
 		}
-		// Concurrent verifications can see different cumulative refunds. Keep
-		// the stronger result even after the first verification posted credit.
-		if current.State == wallet.Paid && result.State == wallet.Paid {
-			return reconcile(ctx, db, current, result)
+		// An already credited payment can gain or lose refunds. Never
+		// credit it a second time, even when the last refund was in full.
+		if (current.State == wallet.Paid || current.State == wallet.Reversed) && result.State == wallet.Paid {
+			return s.reconcile(ctx, db, current, result)
 		}
 		if current.State != wallet.Pending && current.State != wallet.Processing {
 			return nil
@@ -77,96 +90,119 @@ func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) 
 		if !paid.Valid {
 			return nil
 		}
-		if err := post(ctx, db, current.ID, "credit", int64(current.Quote.Quantity), 0, result.PaidAt); err != nil {
+		if err := post(ctx, db, current.ID, "credit", int64(current.Quote.Quantity), result.PaidAt); err != nil {
 			return err
 		}
-		current.State = wallet.Paid
-		return reconcile(ctx, db, current, result)
+		current.State, current.Intent = wallet.Paid, result.Intent
+		return s.reconcile(ctx, db, current, result)
 	})
 }
 
-func reconcile(ctx context.Context, db cppg.Querier, o wallet.TopUp, result wallet.Result) error {
-	// A signed notice may have preceded the first verification. A fresh
-	// provider read may instead be the first evidence of a reversal.
-	r := wallet.Reversal{Intent: result.Intent}
-	err := db.QueryRowContext(ctx, `SELECT cents,reversed_at FROM wallet_reversals WHERE intent_hash=sha256($1::bytea)`,
-		result.Intent).Scan(&r.Cents, &r.At)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("read early reversal: %w", err)
+func (s Store) reconcile(ctx context.Context, db cppg.Querier, o wallet.TopUp, result wallet.Result) error {
+	// Never promote the sum accompanying an ID snapshot to a permanent
+	// floor. A stale snapshot can include a refund already known to have failed.
+	if err := s.keepRefunds(ctx, db, result.Intent, result.Refunds, time.Time{}); err != nil {
+		return err
 	}
-	if err == nil && r.Cents == 0 {
-		r.Cents = o.Quote.Cents
+	if result.Disputed || (len(result.Refunds) == 0 && result.RefundedCents > 0) {
+		cents := result.RefundedCents
+		if result.Disputed {
+			cents = 0
+		}
+		if err := s.keepReversal(ctx, db, result.Intent, cents, time.Time{}); err != nil {
+			return err
+		}
 	}
-	cents := result.RefundedCents
-	if result.Disputed {
-		cents = o.Quote.Cents
-	}
-	if cents > r.Cents {
-		// Retrieval has no refund timestamp. Use the posting time instead
-		// of dating a newly discovered reversal to the original purchase.
-		r = wallet.Reversal{Intent: result.Intent, Cents: cents}
-	}
-	if r.Cents == 0 {
-		return nil
-	}
-	return reverse(ctx, db, o, r)
+	return s.adjust(ctx, db, o)
 }
 
 func (s Store) Reverse(ctx context.Context, r wallet.Reversal) (bool, error) {
+	if r.Charge != "" || r.Intent == "" || r.At.IsZero() {
+		return false, wallet.ErrMismatch
+	}
+	if r.Refunds != nil && len(r.Refunds) == 0 {
+		return false, nil
+	}
 	var matched bool
 	err := s.db.InTx(ctx, func(ctx context.Context) error {
 		db := s.db.On(ctx)
 		if err := lockIntent(ctx, db, r.Intent); err != nil {
 			return err
 		}
-		// The zero sentinel is a full loss, stronger than any partial refund.
-		_, err := db.ExecContext(ctx, `INSERT INTO wallet_reversals(intent_hash,cents,reversed_at) VALUES (sha256($1::bytea),$2,$3)
-		ON CONFLICT (intent_hash) DO UPDATE SET cents=excluded.cents,reversed_at=excluded.reversed_at
-		WHERE wallet_reversals.cents>0 AND (excluded.cents=0 OR excluded.cents>wallet_reversals.cents)`, r.Intent, r.Cents, r.At)
-		if err != nil {
-			return fmt.Errorf("keep reversal watermark: %w", err)
-		}
-		o, err := readOrder(db.QueryRowContext(ctx, topUpColumns+`AND intent=$1`, r.Intent))
-		if errors.Is(err, wallet.ErrUnknown) {
-			return nil
-		}
-		if err != nil {
+		o, err := s.readOrder(db.QueryRowContext(ctx, topUpColumns+`AND intent=$1`, r.Intent))
+		if err != nil && !errors.Is(err, wallet.ErrUnknown) {
 			return err
 		}
-		matched = true
-		if o.State != wallet.Paid {
-			return nil
+		matched = err == nil
+		settled := o.State == wallet.Paid || o.State == wallet.Reversed
+		if settled {
+			if err := lockBuyer(ctx, db, o.Buyer); err != nil {
+				return err
+			}
 		}
-		if err := lockBuyer(ctx, db, o.Buyer); err != nil {
+		// Retain the evidence even for an untagged charge whose intent
+		// isn't bound yet. The first payment will apply it under this lock.
+		if len(r.Refunds) > 0 {
+			if err := s.keepRefunds(ctx, db, r.Intent, r.Refunds, r.At); err != nil {
+				return err
+			}
+		} else if err := s.keepReversal(ctx, db, r.Intent, r.Cents, r.At); err != nil {
 			return err
 		}
-		return reverse(ctx, db, o, r)
+		if !settled {
+			return nil
+		}
+		return s.adjust(ctx, db, o)
 	})
 	return matched, err
 }
 
-// Round down on the cumulative refund, then subtract what was already
-// revoked. Splitting a refund or replaying an older event cannot alter it.
-func reverse(ctx context.Context, db cppg.Querier, o wallet.TopUp, r wallet.Reversal) error {
-	if r.Cents == 0 {
-		r.Cents = o.Quote.Cents
+// Zero is reserved for a lost dispute. Positive legacy totals have no refund
+// IDs to match against a failure, so those amounts can only increase.
+func (s Store) keepReversal(ctx context.Context, db cppg.Querier, intent payments.IntentID, cents uint32, at time.Time) error {
+	_, err := db.ExecContext(ctx, `INSERT INTO wallet_reversals(intent_hash,cents,reversed_at,livemode)
+	VALUES (sha256($1::bytea),$2,COALESCE($3::timestamptz,clock_timestamp()),$4)
+	ON CONFLICT (intent_hash) DO UPDATE SET cents=excluded.cents,reversed_at=excluded.reversed_at
+	WHERE wallet_reversals.cents>0 AND (excluded.cents=0 OR excluded.cents>wallet_reversals.cents)`,
+		s.reversalKey(intent), cents, sql.NullTime{Time: at, Valid: !at.IsZero()}, s.live)
+	if err != nil {
+		return fmt.Errorf("keep reversal watermark: %w", err)
 	}
-	if r.Cents > o.Quote.Cents {
+	return nil
+}
+
+// ID evidence and legacy cumulative totals can overlap. Only count the larger
+// amount, and keep the full loss even if a subsequent lookup omits a dispute.
+func (s Store) adjust(ctx context.Context, db cppg.Querier, o wallet.TopUp) error {
+	var cents uint32
+	err := db.QueryRowContext(ctx, `SELECT GREATEST(
+		(SELECT CASE WHEN cents=0 THEN $2::bigint ELSE cents END FROM wallet_reversals WHERE intent_hash=sha256($1::bytea)),
+		(SELECT COALESCE(sum(cents) FILTER (WHERE NOT failed),0) FROM wallet_refunds WHERE intent_hash=sha256($1::bytea))
+	)`, s.reversalKey(o.Intent), o.Quote.Cents).Scan(&cents)
+	if err != nil {
+		return fmt.Errorf("read wallet reversal evidence: %w", err)
+	}
+	if cents > o.Quote.Cents {
 		return wallet.ErrMismatch
 	}
-	if r.Cents <= o.RefundedCents {
+	if cents == o.RefundedCents {
 		return nil
 	}
-	_, err := db.ExecContext(ctx, `UPDATE wallet_orders SET refunded_cents=$2,
-		state=CASE WHEN cents=$2 THEN 'reversed' ELSE 'paid' END WHERE id=$1`, o.ID, r.Cents)
-	if err != nil {
-		return fmt.Errorf("record top-up reversal: %w", err)
-	}
+
+	// Round once on each net total so an unwind exactly undoes the original
+	// rounding. Both directions post on the database clock, even at zero units.
 	before := o.NetCredited()
-	o.RefundedCents = r.Cents
+	money := int64(cents) - int64(o.RefundedCents)
+	o.State, o.RefundedCents = wallet.Paid, cents
 	delta := int64(o.NetCredited()) - int64(before)
-	if delta == 0 {
-		return nil
+	_, err = db.ExecContext(ctx, `WITH adjusted AS (
+		UPDATE wallet_orders SET refunded_cents=$2, state=CASE WHEN cents=$2 THEN 'reversed' ELSE 'paid' END
+		WHERE id=$1 RETURNING account_id,id,refunded_cents
+	)
+	INSERT INTO wallet_entries(account_id,order_id,reason,delta,refunded_cents,refund_delta_cents,recorded_at)
+	SELECT account_id,id,'reversal',$3,refunded_cents,$4,clock_timestamp() FROM adjusted`, o.ID, cents, delta, money)
+	if err != nil {
+		return fmt.Errorf("post top-up reversal: %w", err)
 	}
-	return post(ctx, db, o.ID, "reversal", delta, r.Cents, r.At)
+	return nil
 }
