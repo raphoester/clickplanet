@@ -361,8 +361,8 @@
 }
 
 .shop-card-buy .coin-icon {
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
 }
 
 .shop-card-lock {
@@ -561,8 +561,8 @@
 }
 
 .shop-ticket-daily .coin-icon {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
     vertical-align: -1px;
 }
 
@@ -578,8 +578,8 @@
 }
 
 .shop-ticket-coins .coin-icon {
-    width: 0.8em;
-    height: 0.8em;
+    width: 1em;
+    height: 1em;
 }
 
 .shop-ticket-euros {
