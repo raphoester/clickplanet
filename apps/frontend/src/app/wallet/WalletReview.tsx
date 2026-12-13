@@ -24,7 +24,7 @@ function packRates({quantity, cents}: Pack, {packs, referenceUnitCents}: WalletC
     return {unitPrice: t("wallet.unitPrice", {price}), comparison, saving}
 }
 
-export function WalletPacks({catalog}: CatalogProps) {
+export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boolean}) {
     const {choose, busy, loading} = useWallet()
     const id = useId()
     return <div className="wallet-packs">
@@ -33,7 +33,7 @@ export function WalletPacks({catalog}: CatalogProps) {
             const {unitPrice, comparison, saving} = packRates(pack, catalog)
             const rateId = id + tier
             const comparisonId = rateId + "-comparison"
-            return <button type="button" className="wallet-pack" key={quantity} disabled={busy || loading}
+            return <button type="button" className="wallet-pack" key={quantity} disabled={disabled || busy || loading}
                            aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
                            aria-describedby={comparison ? `${rateId} ${comparisonId}` : rateId}
                            onClick={() => choose(pack)}>
