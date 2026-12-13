@@ -372,8 +372,10 @@ price (`shop.wallet.taxCode: txcd_10000000`). Each top-up disables Managed Payme
 Wallet mode blocks new and resumed direct checkouts for flags and cosmetics. Keep the existing Managed
 Payments products, price IDs and amounts below for earlier receipts, open pages and subscriptions.
 
-**Deploy the game client first.** Check that recorded payment modes agree with the live key, then start
-one Shop writer. Verify the [wallet catalog](../../apps/backend/docs/wallet.md#prices-and-retries) and check
+**Deploy the game client first.** If the same release changes both services, [hold the backend deployment](#holding-backend-deployments)
+until the new client is available. Complete the [wallet checks](../../apps/backend/docs/wallet.md#operating-the-wallet)
+and verify that recorded payment modes agree with the live key. Start one Shop writer.
+Verify the [wallet catalog](../../apps/backend/docs/wallet.md#prices-and-retries) and check
 the logs for `wallet recovery failed`. Every rollback image must include Shop migrations through
 `20261213070945_wallet_quantity` and Progression's `20261212232408_paid_freeze_decisions`.
 
