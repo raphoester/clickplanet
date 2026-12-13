@@ -38,8 +38,8 @@ additional workers when there is none.
 
 ## Local payment methods
 
-`shop.wallet.localPayments` defaults to false. When enabled for a new top-up, Stripe Checkout can
-offer cards, BLIK, Revolut Pay, Przelewy24, Bancontact, EPS, MB WAY and Satispay. Stripe filters that
+`shop.wallet.localPayments` defaults to false. Production enables it so Stripe Checkout can
+offer cards, BLIK, Bancontact, EPS, MB WAY and Satispay on new orders. Stripe filters that
 list by the merchant's settings, buyer, currency and amount. Keep card support enabled. No bank
 selection, account numbers or payment codes pass through the game.
 

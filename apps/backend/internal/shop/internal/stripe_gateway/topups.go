@@ -93,8 +93,6 @@ func topUpMetadata(o wallet.TopUp) map[string]string {
 var topUpMethods = [...]string{
 	string(stripe.PaymentMethodTypeCard),
 	string(stripe.PaymentMethodTypeBLIK),
-	string(stripe.PaymentMethodTypeRevolutPay),
-	string(stripe.PaymentMethodTypeP24),
 	string(stripe.PaymentMethodTypeBancontact),
 	string(stripe.PaymentMethodTypeEPS),
 	string(stripe.PaymentMethodTypeMbWay),

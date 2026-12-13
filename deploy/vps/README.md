@@ -379,7 +379,7 @@ Verify the [wallet catalog](../../apps/backend/docs/wallet.md#prices-and-retries
 the logs for `wallet recovery failed`. Every rollback image must include Shop migrations through
 `20261213151812_wallet_local_payments` and Progression's `20261212232408_paid_freeze_decisions`.
 
-**Local payments** default off. Before enabling `shop.wallet.localPayments`, verify the active payment
+**Local payments** are enabled here with `shop.wallet.localPayments`. Check the active payment
 methods in Stripe's live configuration and read access to balance transactions. Test a localized
 checkout, a refund, and a card-only retry with the previous settings. Only Stripe Checkout chooses
 which eligible methods to show. To stop offering them on new orders, set the switch to false.

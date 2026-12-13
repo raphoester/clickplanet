@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	localMethods     = `["card","blik","revolut_pay","p24","bancontact","eps","mb_way","satispay"]`
+	localMethods     = `["card","blik","bancontact","eps","mb_way","satispay"]`
 	localAdaptive    = `"adaptive_pricing":{"enabled":true}`
 	localPresentment = `"presentment_details":{"presentment_amount":4075,"presentment_currency":"pln"}`
 	localBalance     = `"balance_transaction":{"id":"txn_top","source":"ch_top","created":1796083265,
@@ -31,7 +31,7 @@ func localSession(body string) string {
 func localPaidTopUp(method string) string {
 	presentment := ""
 	switch method {
-	case "card", "blik", "p24", "revolut_pay":
+	case "card", "blik":
 		presentment = localPresentment + ","
 	}
 	sessionMethods := `["card"]`
@@ -52,7 +52,7 @@ func TestLocalTopUpUsesTheSameFixedEURPriceAndIdempotencyKey(t *testing.T) {
 	o.LocalPayments, o.TaxCode = true, fixtureTaxCode
 	// Stripe can offer a regional subset of the configured methods at any point in Checkout.
 	body := localSession(taxedSession(openTopUp, false))
-	body = strings.Replace(body, localAdaptive, localAdaptive+`,"payment_method_types":["card","revolut_pay","p24"]`, 1)
+	body = strings.Replace(body, localAdaptive, localAdaptive+`,"payment_method_types":["card","bancontact","mb_way"]`, 1)
 	g, fake := gateway(t, body)
 	client := g.WithTopUps(testKey, false)
 	for range 2 {
@@ -66,9 +66,8 @@ func TestLocalTopUpUsesTheSameFixedEURPriceAndIdempotencyKey(t *testing.T) {
 	assert.Equal(t, "shekels-"+topUpID, req.header.Get("Idempotency-Key"))
 	for key, want := range map[string]string{
 		"allowed_payment_method_types[0]": "card", "allowed_payment_method_types[1]": "blik",
-		"allowed_payment_method_types[2]": "revolut_pay", "allowed_payment_method_types[3]": "p24",
-		"allowed_payment_method_types[4]": "bancontact", "allowed_payment_method_types[5]": "eps",
-		"allowed_payment_method_types[6]": "mb_way", "allowed_payment_method_types[7]": "satispay",
+		"allowed_payment_method_types[2]": "bancontact", "allowed_payment_method_types[3]": "eps",
+		"allowed_payment_method_types[4]": "mb_way", "allowed_payment_method_types[5]": "satispay",
 		"adaptive_pricing[enabled]": "true", "managed_payments[enabled]": "false",
 		"payment_intent_data[capture_method]": "automatic", "line_items[0][price_data][currency]": "eur",
 		"line_items[0][price_data][unit_amount]": "950", "line_items[0][price_data][tax_behavior]": "inclusive",
@@ -76,13 +75,13 @@ func TestLocalTopUpUsesTheSameFixedEURPriceAndIdempotencyKey(t *testing.T) {
 	} {
 		assert.Equal(t, want, req.form.Get(key), key)
 	}
-	assert.False(t, req.form.Has("allowed_payment_method_types[8]"))
+	assert.False(t, req.form.Has("allowed_payment_method_types[6]"))
 }
 
 func TestOnlyAnAllowedCapturedPaymentCanFundALocalTopUp(t *testing.T) {
 	o := topUp(t)
 	o.LocalPayments, o.TaxCode = true, fixtureTaxCode
-	for _, method := range []string{"card", "blik", "revolut_pay", "p24", "bancontact", "eps", "mb_way", "satispay"} {
+	for _, method := range []string{"card", "blik", "bancontact", "eps", "mb_way", "satispay"} {
 		t.Run(method, func(t *testing.T) {
 			g, fake := gateway(t, taxedSession(localPaidTopUp(method), false))
 			client := g.WithTopUps(testKey, false)
@@ -97,15 +96,15 @@ func TestOnlyAnAllowedCapturedPaymentCanFundALocalTopUp(t *testing.T) {
 		})
 	}
 
-	base := taxedSession(localPaidTopUp("p24"), false)
+	base := taxedSession(localPaidTopUp("bancontact"), false)
 	for _, tc := range []struct{ field, changed string }{
 		{localAdaptive + ",", ""},
 		{localAdaptive, `"adaptive_pricing":{"enabled":false}`},
-		{localMethods, `["card","blik","revolut_pay","p24","bancontact","eps","mb_way","blik"]`},
-		{localMethods, `["card","blik","revolut_pay","p24","bancontact","eps","mb_way","sepa_debit"]`},
-		{`"payment_method_types":["card","p24"],"status":"complete"`, `"payment_method_types":["card"],"status":"complete"`},
-		{`"payment_method_types":["p24"],"amount_received":950`, `"payment_method_types":["card"],"amount_received":950`},
-		{`"type":"p24"`, `"type":"sepa_debit"`},
+		{localMethods, `["card","blik","bancontact","eps","mb_way","blik"]`},
+		{localMethods, `["card","blik","bancontact","eps","mb_way","sepa_debit"]`},
+		{`"payment_method_types":["card","bancontact"],"status":"complete"`, `"payment_method_types":["card"],"status":"complete"`},
+		{`"payment_method_types":["bancontact"],"amount_received":950`, `"payment_method_types":["card"],"amount_received":950`},
+		{`"type":"bancontact"`, `"type":"sepa_debit"`},
 		{`"capture_method":"automatic"`, `"capture_method":"manual"`},
 		{`"captured":true`, `"captured":false`},
 		{`"amount_captured":950`, `"amount_captured":4075`},
@@ -126,18 +125,41 @@ func TestOnlyAnAllowedCapturedPaymentCanFundALocalTopUp(t *testing.T) {
 		_, err := g.WithTopUps(testKey, false).TopUpResult(t.Context(), o)
 		require.ErrorIs(t, err, wallet.ErrMismatch, tc.field)
 	}
-	for _, body := range []string{paidTopUp, strings.Replace(paidTopUp, `"type":"card"`, `"type":"p24"`, 1)} {
-		g, _ := gateway(t, body)
-		_, err := g.WithTopUps(testKey, false).TopUpResult(t.Context(), o)
-		require.ErrorIs(t, err, wallet.ErrMismatch)
-	}
-	o.LocalPayments = false
-	g, _ := gateway(t, base)
+	g, _ := gateway(t, taxedSession(paidTopUp, false))
 	_, err := g.WithTopUps(testKey, false).TopUpResult(t.Context(), o)
 	require.ErrorIs(t, err, wallet.ErrMismatch)
-	g, _ = gateway(t, strings.Replace(taxedSession(paidTopUp, false), `"type":"card"`, `"type":"p24"`, 1))
+	o.LocalPayments = false
+	g, _ = gateway(t, base)
 	_, err = g.WithTopUps(testKey, false).TopUpResult(t.Context(), o)
 	require.ErrorIs(t, err, wallet.ErrMismatch)
+	g, _ = gateway(t, strings.Replace(taxedSession(paidTopUp, false), `"type":"card"`, `"type":"bancontact"`, 1))
+	_, err = g.WithTopUps(testKey, false).TopUpResult(t.Context(), o)
+	require.ErrorIs(t, err, wallet.ErrMismatch)
+}
+
+func TestLocalTopUpsRejectP24AndRevolutPay(t *testing.T) {
+	o := topUp(t)
+	o.LocalPayments = true
+	for _, method := range []string{"p24", "revolut_pay"} {
+		t.Run(method, func(t *testing.T) {
+			// Stripe's effective lists alone cannot authorize an unapproved method.
+			g, _ := gateway(t, localPaidTopUp(method))
+			result, err := g.WithTopUps(testKey, false).TopUpResult(t.Context(), o)
+			require.ErrorIs(t, err, wallet.ErrMismatch)
+			assert.Empty(t, result)
+
+			charge := localRefundCharge(method)
+			var object map[string]any
+			require.NoError(t, json.Unmarshal([]byte(charge), &object))
+			body, sig := stripe_gateway.Signed("evt_test", stripe.EventTypeChargeRefunded, object, time.Now())
+			_, err = stripe_gateway.NewReader(stripe_gateway.TestSecret).Read(body, sig)
+			require.ErrorIs(t, err, notices.ErrInvalidNote)
+			g, _ = gateway(t, charge)
+			refunds, err := g.WithTopUps(testKey, false).TopUpRefund(t.Context(), "ch_top", "pi_top")
+			require.ErrorIs(t, err, wallet.ErrMismatch)
+			assert.Empty(t, refunds)
+		})
+	}
 }
 
 func TestLocalPaymentCanWaitForAuthorizationCaptureAndBalanceEvidence(t *testing.T) {
@@ -145,8 +167,8 @@ func TestLocalPaymentCanWaitForAuthorizationCaptureAndBalanceEvidence(t *testing
 	o.LocalPayments = true
 	awaitingBuyer := localSession(topUpSession + `"status":"open","payment_status":"unpaid","url":"https://checkout.stripe.com/c/pay/cs_test",` + topUpIntent + `,"status":"requires_action","amount_received":0}}`)
 	processing := strings.NewReplacer(`"status":"open"`, `"status":"complete"`, `"requires_action"`, `"processing"`).Replace(awaitingBuyer)
-	awaitingBalance := strings.Replace(localPaidTopUp("p24"), localBalance+",", "", 1)
-	paid := localPaidTopUp("p24")
+	paid := localPaidTopUp("blik")
+	awaitingBalance := strings.Replace(paid, localBalance+",", "", 1)
 	beforeCharge, _, found := strings.Cut(paid, `"latest_charge":`)
 	require.True(t, found)
 	awaitingCharge := beforeCharge + `"latest_charge":null}}`
@@ -182,15 +204,19 @@ func TestLocalPaymentCanWaitForAuthorizationCaptureAndBalanceEvidence(t *testing
 	assert.Equal(t, wallet.Failed, r.State)
 }
 
+func localRefundCharge(method string) string {
+	return strings.NewReplacer(
+		`"type":"card"`, `"type":"`+method+`"`, `"amount_refunded":0`, `"amount_refunded":125`,
+		`"id":"ch_top"`, `"id":"ch_top","metadata":`+topUpMeta,
+	).Replace(topUpCharge)
+}
+
 func TestLocalTopUpRefundsReconcileInEUR(t *testing.T) {
 	o := topUp(t)
 	o.LocalPayments = true
-	for _, method := range []string{"blik", "revolut_pay", "p24", "bancontact", "eps", "mb_way", "satispay"} {
+	for _, method := range []string{"blik", "bancontact", "eps", "mb_way", "satispay"} {
 		t.Run(method, func(t *testing.T) {
-			charge := strings.NewReplacer(
-				`"type":"card"`, `"type":"`+method+`"`, `"amount_refunded":0`, `"amount_refunded":125`,
-				`"id":"ch_top"`, `"id":"ch_top","metadata":`+topUpMeta,
-			).Replace(topUpCharge)
+			charge := localRefundCharge(method)
 			var object map[string]any
 			require.NoError(t, json.Unmarshal([]byte(charge), &object))
 			body, sig := stripe_gateway.Signed("evt_test", stripe.EventTypeChargeRefunded, object, time.Now())
