@@ -88,6 +88,7 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [Guides](docs/guides.md) — what the page showed once, per account; facts first; union and later time; newest 50.
 - [Missions](docs/missions.md) — the rolling slate, the cap, running totals, rewards owned by listeners.
 - [Flag missions](docs/flagmissions.md) — points favour underdogs, goals from yesterday's attacks, one rules document.
+- [Minigames](docs/minigames.md) — a Go interface with a strict ranking; matches in memory, a restart ends them; testers' room.
 - [Coins](docs/coins.md) — from missions only, never bought; paid by delta; the purchase saga; the flag-time gate.
 - [The flags module](docs/flags.md) — sold flags: ids, names, holders, paid time, credits, the judge, appeals, pictures.
 - [The shop](docs/shop.md) — Stripe Managed Payments, pay before review, refunds, the sale, webhook traps.

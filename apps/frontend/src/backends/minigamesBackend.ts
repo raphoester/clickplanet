@@ -1,0 +1,203 @@
+import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
+import {type Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
+import {absent, clientTransport} from "./clientTransport.ts"
+import {MinigameService} from "../gen/grpc/minigames/v1/minigames_connect.ts"
+import {
+    MatchOver as MatchOverPb,
+    MinigameEvent as MinigameEventPb,
+    PlaneEvent as PlaneEventPb,
+    PlaneMatch as PlaneMatchPb,
+    PlaneState as PlaneStatePb,
+    PlaneTick as PlaneTickPb,
+    Practice as PracticePb,
+} from "../gen/grpc/minigames/v1/minigames_pb.ts"
+import {
+    MatchOver,
+    MinigameEvent,
+    MinigamesBackend,
+    PlaneCommand,
+    PlaneEvent,
+    PlaneMatch,
+    PlaneState,
+    PlaneTick,
+    Practice,
+    PracticeRefused,
+} from "./minigames.ts"
+import {SESSION_HEADER, SessionProvider} from "./session.ts"
+
+export function minigamesBackendOf(config: Config, session: SessionProvider): MinigamesBackend {
+    return new ConnectMinigamesBackend(createPromiseClient(MinigameService, clientTransport(config)), session)
+}
+
+export class ConnectMinigamesBackend implements MinigamesBackend {
+    constructor(
+        private readonly client: PromiseClient<typeof MinigameService>,
+        private readonly session: SessionProvider,
+    ) {
+    }
+
+    public follow(onEvent: (event: MinigameEvent) => void): () => void {
+        const {client, session} = this
+        return openStream(
+            async function* (signal) {
+                const token = await session.token()
+                if (!token || signal.aborted) return
+                try {
+                    yield* client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT, headers: {[SESSION_HEADER]: token}})
+                } catch (e) {
+                    if (!signal.aborted && e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate()
+                    throw e
+                }
+            },
+            (message: MinigameEventPb) => {
+                const event = eventOf(message)
+                if (event) onEvent(event)
+            },
+            "minigames",
+            {stopsOn: absent},
+        )
+    }
+
+    public async joinPractice(country: string): Promise<void> {
+        try {
+            await this.client.joinPractice({countryId: country}, {headers: await this.headers()})
+        } catch (e) {
+            throw refusalOf(e)
+        }
+    }
+
+    public async leavePractice(): Promise<void> {
+        await this.client.leavePractice({}, {headers: await this.headers()})
+    }
+
+    public async sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void> {
+        await this.client.sendInputs({matchId, commands}, {headers: await this.headers()})
+    }
+
+    private async headers(): Promise<Headers> {
+        const token = await this.session.token()
+        const headers = new Headers()
+        if (token) headers.set(SESSION_HEADER, token)
+        return headers
+    }
+}
+
+function refusalOf(e: unknown): unknown {
+    if (!(e instanceof ConnectError)) return e
+    switch (e.code) {
+        case Code.FailedPrecondition:
+            return new PracticeRefused("closed")
+        case Code.Aborted:
+            return new PracticeRefused("inMatch")
+        case Code.ResourceExhausted:
+            return new PracticeRefused("full")
+        case Code.AlreadyExists:
+            return new PracticeRefused("countryTaken")
+        case Code.PermissionDenied:
+        case Code.Unauthenticated:
+            return new PracticeRefused("signedOut")
+        default:
+            return e
+    }
+}
+
+function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
+    const {event} = message
+    switch (event.case) {
+        case "practice":
+            return {kind: "practice", practice: practiceOf(event.value)}
+        case "planeMatch":
+            return {kind: "match", match: matchOf(event.value)}
+        case "planeTick":
+            return {kind: "tick", tick: tickOf(event.value)}
+        case "matchOver":
+            return {kind: "over", over: overOf(event.value)}
+        case "heartbeat":
+        case undefined:
+            return undefined
+    }
+}
+
+function practiceOf(p: PracticePb): Practice {
+    return {
+        open: p.open,
+        seated: p.seated,
+        seats: p.seats.map((s) => ({accountId: s.accountId, country: s.countryId})),
+        ...(p.startsAtUnixMs === undefined ? {} : {startsAt: Number(p.startsAtUnixMs)}),
+    }
+}
+
+function matchOf(m: PlaneMatchPb): PlaneMatch {
+    const g = m.ground
+    const r = m.rules
+    return {
+        matchId: m.matchId,
+        board: m.board,
+        provinceId: m.provinceId,
+        grid: {
+            centre: {x: g?.centreX ?? 0, y: g?.centreY ?? 0, z: g?.centreZ ?? 1},
+            unit: g?.unit ?? 0, cols: g?.cols ?? 0, rows: g?.rows ?? 0, x0: g?.x0 ?? 0, y0: g?.y0 ?? 0, cells: g?.cells ?? [],
+        },
+        teams: m.teams.map((t) => t.countryId),
+        pilots: m.pilots.map((p) => ({accountId: p.accountId, team: p.team})),
+        plane: m.plane,
+        rules: {
+            speed: r?.speed ?? 0, turnRate: r?.turnRate ?? 0, bombRadius: r?.bombRadius ?? 0, bombs: r?.bombs ?? 0,
+            reload: r?.reload ?? 0, roundSeconds: r?.roundSeconds ?? 0, loopAngle: r?.loopAngle ?? 0,
+            loopRecharge: r?.loopRecharge ?? 0, knockout: r?.knockout ?? 0,
+        },
+        owners: m.owners,
+        forts: m.forts.map((f) => ({tile: f.tile, capital: f.capital, home: f.home})),
+        pads: m.pads.map((p) => ({x: p.x, y: p.y})),
+        time: m.time,
+    }
+}
+
+function tickOf(t: PlaneTickPb): PlaneTick {
+    return {time: t.time, ack: t.ack, planes: t.planes.map(planeOf), events: t.events.flatMap((e) => planeEventOf(e) ?? [])}
+}
+
+function planeOf(p: PlaneStatePb): PlaneState {
+    return {
+        x: p.x, y: p.y, heading: p.heading, want: p.want, turn: p.turn, clock: p.clock, alive: p.alive, hp: p.hp,
+        bombs: p.bombs, reload: p.reload, loopAt: p.loopAt, loopFrom: p.loopFrom, loopTo: p.loopTo,
+        loopReadyAt: p.loopReadyAt, boostUntil: p.boostUntil, shieldUntil: p.shieldUntil, respawnAt: p.respawnAt,
+        downAt: p.downAt, comebackX: p.comebackX, comebackY: p.comebackY, kills: p.kills, deaths: p.deaths,
+        repairing: p.repairing, cmd: p.cmd, gunAt: p.gunAt, padReady: p.padReady,
+    }
+}
+
+function planeEventOf(e: PlaneEventPb): PlaneEvent | undefined {
+    const {event} = e
+    switch (event.case) {
+        case "shot":
+            return {kind: "shot", ...pick(event.value, "plane", "cmd", "x", "y", "vx", "vy", "target", "at")}
+        case "hit":
+            return {kind: "hit", plane: event.value.plane, by: event.value.by ?? -1, bullet: event.value.bullet ?? -1, hp: event.value.hp, at: event.value.at}
+        case "kill": {
+            const {plane, by, at, comebackX, comebackY, respawnAt} = event.value
+            return {kind: "kill", plane, by: by ?? -1, at, comebackX, comebackY, respawnAt}
+        }
+        case "drop":
+            return {kind: "drop", ...pick(event.value, "plane", "cmd", "x0", "y0", "x", "y", "at", "lands")}
+        case "landing":
+            return {kind: "landing", ...pick(event.value, "plane", "cmd", "x", "y", "team", "at", "tiles")}
+        case "shell":
+            return {kind: "shell", ...pick(event.value, "x0", "y0", "x", "y", "at", "bursts", "team", "target")}
+        case undefined:
+            return undefined
+    }
+}
+
+function pick<T, K extends keyof T>(value: T, ...keys: K[]): Pick<T, K> {
+    const out = {} as Pick<T, K>
+    for (const key of keys) out[key] = value[key]
+    return out
+}
+
+function overOf(o: MatchOverPb): MatchOver {
+    return {
+        matchId: o.matchId,
+        standings: o.standings.map((s) => ({country: s.countryId, tiles: s.tiles, kills: s.kills, deaths: s.deaths, forfeited: s.forfeited})),
+    }
+}

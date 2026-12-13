@@ -31,6 +31,7 @@ import {useNameplates} from '../nameplates/nameplatesStore.ts';
 import {nameOf, paintOf} from '../nameplates/nameplate.ts';
 import {authorStyle} from '../chat/authorStyle.ts';
 import type {BoardAsset} from '@clickplanet/globe/domain/board.ts';
+import type {GlobePoint} from '../../backends/backend.ts';
 
 export type GlobeStatus =
     | {state: 'loading', territories?: number}
@@ -300,6 +301,8 @@ export function useGlobe(options: UseGlobeOptions) {
     const flyToLastLoss = useCallback(() => globeRef.current?.flyToLastLoss(), [])
     const flyToMission = useCallback((target: MissionTarget) => globeRef.current?.flyToMission(target), [])
     const flyToTile = useCallback((tile: number) => globeRef.current?.flyToTile(tile), [])
+    const flyToPoint = useCallback((direction: GlobePoint) => globeRef.current?.flyToPoint(direction) ?? 0, [])
+    const sleep = useCallback((asleep: boolean) => globeRef.current?.sleep(asleep), [])
 
     const toggleBomb = useCallback(() => globeRef.current?.setArmed(!useBonus.getState().bombArmed), [])
     const toggleVirus = useCallback(() => globeRef.current?.setVirusAimed(!useBonus.getState().virusAimed), [])
@@ -330,5 +333,7 @@ export function useGlobe(options: UseGlobeOptions) {
         flyToLastLoss,
         flyToMission,
         flyToTile,
+        flyToPoint,
+        sleep,
     }
 }

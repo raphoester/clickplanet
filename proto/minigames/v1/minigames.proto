@@ -1,0 +1,269 @@
+syntax = "proto3";
+
+package minigames.v1;
+
+service MinigameService {
+  // Seats the signed-in caller in the testers' room, for the flag it plays. FailedPrecondition while the practice is
+  // off, or while the caller plays a match. With two countries seated, a match starts a few seconds later.
+  rpc JoinPractice(JoinPracticeRequest) returns (JoinPracticeResponse);
+
+  rpc LeavePractice(LeavePracticeRequest) returns (LeavePracticeResponse);
+
+  // The caller's commands for its plane, one a tick, in order; a command sent twice counts once. NotFound when the caller
+  // plays no such match, InvalidArgument for a command no page sends.
+  rpc SendInputs(SendInputsRequest) returns (SendInputsResponse);
+
+  // The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
+  rpc ListenForEvents(ListenForEventsRequest) returns (stream MinigameEvent);
+}
+
+message JoinPracticeRequest {
+  string country_id = 1;
+}
+
+message JoinPracticeResponse {}
+
+message LeavePracticeRequest {}
+
+message LeavePracticeResponse {}
+
+message SendInputsRequest {
+  string match_id = 1;
+  repeated PlaneCommand commands = 2;
+}
+
+message SendInputsResponse {}
+
+// One tick of a thumb.
+message PlaneCommand {
+  uint32 seq = 1;
+  // Headings in radians, in the order the thumb drew them.
+  repeated float steers = 2;
+  bool loop = 3;
+  uint32 bombs = 4;
+  // The battle time the page drew the rivals at: the server aims this plane's guns at them as they were then.
+  double view = 5;
+}
+
+message ListenForEventsRequest {}
+
+message MinigameEvent {
+  oneof event {
+    Heartbeat heartbeat = 1;
+    Practice practice = 2;
+    PlaneMatch plane_match = 3;
+    PlaneTick plane_tick = 4;
+    MatchOver match_over = 5;
+  }
+}
+
+message Heartbeat {}
+
+// The testers' room as the caller sees it.
+message Practice {
+  bool open = 1;
+  bool seated = 2;
+  repeated PracticeSeat seats = 3;
+  optional int64 starts_at_unix_ms = 4;
+}
+
+message PracticeSeat {
+  string account_id = 1;
+  string country_id = 2;
+}
+
+// A plane match the caller plays: told as it starts, and again to a stream that opens during it.
+message PlaneMatch {
+  string match_id = 1;
+  string board = 2;
+  uint32 province_id = 3;
+  PlaneGround ground = 4;
+  repeated PlaneTeam teams = 5;
+  repeated PlanePilot pilots = 6;
+  // The caller's plane, an index into pilots.
+  uint32 plane = 7;
+  PlaneRules rules = 8;
+  // Each tile's team, in tile order: 0 for nobody, else an index into teams plus one.
+  repeated uint32 owners = 9;
+  repeated PlaneFort forts = 10;
+  repeated PlanePad pads = 11;
+  // The battle's time now: below 0 before it starts.
+  double time = 12;
+}
+
+// The battle's own hex grid over the province, on its tangent plane: x east and y north, in battle tiles.
+message PlaneGround {
+  double centre_x = 1;
+  double centre_y = 2;
+  double centre_z = 3;
+  // Radians of the globe a battle tile spans.
+  double unit = 4;
+  uint32 cols = 5;
+  uint32 rows = 6;
+  double x0 = 7;
+  double y0 = 8;
+  // The province's tiles, each a cell index (row by row from x0, y0), in tile order.
+  repeated uint32 cells = 9;
+}
+
+message PlaneTeam {
+  string country_id = 1;
+}
+
+message PlanePilot {
+  string account_id = 1;
+  // An index into teams.
+  uint32 team = 2;
+}
+
+message PlaneRules {
+  double speed = 1;
+  double turn_rate = 2;
+  double bomb_radius = 3;
+  uint32 bombs = 4;
+  double reload = 5;
+  double round_seconds = 6;
+  double loop_angle = 7;
+  double loop_recharge = 8;
+  double knockout = 9;
+  double shield = 10;
+}
+
+message PlaneFort {
+  uint32 tile = 1;
+  bool capital = 2;
+  // The team it was built for, as owners count them.
+  uint32 home = 3;
+}
+
+message PlanePad {
+  float x = 1;
+  float y = 2;
+}
+
+// One tick of the match: every plane, and what happened in it.
+message PlaneTick {
+  double time = 1;
+  // The caller's last command the server applied.
+  uint32 ack = 2;
+  repeated PlaneState planes = 3;
+  repeated PlaneEvent events = 4;
+}
+
+message PlaneState {
+  float x = 1;
+  float y = 2;
+  float heading = 3;
+  float want = 4;
+  float turn = 5;
+  float clock = 6;
+  bool alive = 7;
+  float hp = 8;
+  uint32 bombs = 9;
+  float reload = 10;
+  float loop_at = 11;
+  float loop_from = 12;
+  float loop_to = 13;
+  float loop_ready_at = 14;
+  float boost_until = 15;
+  float shield_until = 16;
+  float respawn_at = 17;
+  float down_at = 18;
+  float comeback_x = 19;
+  float comeback_y = 20;
+  uint32 kills = 21;
+  uint32 deaths = 22;
+  bool repairing = 23;
+  uint32 cmd = 24;
+  float gun_at = 25;
+  repeated float pad_ready = 26;
+}
+
+message PlaneEvent {
+  oneof event {
+    PlaneShot shot = 1;
+    PlaneHit hit = 2;
+    PlaneKill kill = 3;
+    PlaneDrop drop = 4;
+    PlaneLanding landing = 5;
+    PlaneShell shell = 6;
+  }
+}
+
+message PlaneShot {
+  uint32 plane = 1;
+  uint32 cmd = 2;
+  float x = 3;
+  float y = 4;
+  float vx = 5;
+  float vy = 6;
+  uint32 target = 7;
+  float at = 8;
+}
+
+message PlaneHit {
+  uint32 plane = 1;
+  // Unset for a fort's shell.
+  optional uint32 by = 2;
+  float hp = 3;
+  float at = 4;
+  // The command the bullet was fired under, so the shooter's page names the shot it drew.
+  optional uint32 bullet = 5;
+}
+
+message PlaneKill {
+  uint32 plane = 1;
+  optional uint32 by = 2;
+  float at = 3;
+  float comeback_x = 4;
+  float comeback_y = 5;
+  float respawn_at = 6;
+}
+
+message PlaneDrop {
+  uint32 plane = 1;
+  uint32 cmd = 2;
+  float x0 = 3;
+  float y0 = 4;
+  float x = 5;
+  float y = 6;
+  float at = 7;
+  float lands = 8;
+}
+
+// A bomb that landed, and the tiles its team took.
+message PlaneLanding {
+  uint32 plane = 1;
+  uint32 cmd = 2;
+  float x = 3;
+  float y = 4;
+  uint32 team = 5;
+  float at = 6;
+  repeated uint32 tiles = 7;
+}
+
+message PlaneShell {
+  float x0 = 1;
+  float y0 = 2;
+  float x = 3;
+  float y = 4;
+  float at = 5;
+  float bursts = 6;
+  uint32 team = 7;
+  uint32 target = 8;
+}
+
+// The match's end: the teams from first to last.
+message MatchOver {
+  string match_id = 1;
+  repeated Standing standings = 2;
+}
+
+message Standing {
+  string country_id = 1;
+  uint32 tiles = 2;
+  uint32 kills = 3;
+  uint32 deaths = 4;
+  // Gone over ten seconds: ranked last.
+  bool forfeited = 5;
+}

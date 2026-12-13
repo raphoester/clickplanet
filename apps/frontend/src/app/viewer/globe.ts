@@ -334,6 +334,8 @@ export type Globe = {
     showTerritory(place: Place | undefined): void
     flyToLastLoss(): void
     flyToTile(tile: number): void
+    flyToPoint(direction: GlobePoint): number
+    sleep(asleep: boolean): void
     setMissions(targets: readonly MissionTarget[]): void
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
@@ -2377,7 +2379,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return true
     }
 
-    const {stop: stopAnimation} = startAnimation(frames, renderer, scene, camera, uniforms, scale, director, pilot, () => mapView, () => {
+    const {stop: stopAnimation, sleep} = startAnimation(frames, renderer, scene, camera, uniforms, scale, director, pilot, () => mapView, () => {
         const was = dirty
         dirty = false
         return was
@@ -2541,6 +2543,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             pilot.cancel()
             flyDown(tile)
         },
+        flyToPoint: (direction: GlobePoint) => {
+            pilot.cancel()
+            const {least} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
+            fly({direction, zoom: Math.min(least, maxZoom)})
+            return flight?.seconds ?? 0
+        },
+        sleep,
         setMissions: (targets: readonly MissionTarget[]) => {
             markMissions(missionMarks.follow(targets))
             const grounds = groundsOf(targets)
@@ -2676,7 +2685,7 @@ function startAnimation(
     rest: () => void,
     // Something over the globe changes by the clock, as a tag that fades: the loop ticks on, and draws no frame for it.
     clocked: () => boolean,
-): {stop: () => void} {
+): {stop: () => void, sleep: (asleep: boolean) => void} {
     const starfield = createStarfield();
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -2722,7 +2731,7 @@ function startAnimation(
     let tickedAt: number | undefined;
     const viewport = new THREE.Vector2();
 
-    frames.start((time: number) => {
+    const tick = (time: number) => {
         const sinceLastTick = tickedAt === undefined ? 0 : time - tickedAt;
         tickedAt = time;
 
@@ -2774,9 +2783,20 @@ function startAnimation(
         starfield.render(renderer, camera, () => renderer.render(scene, camera));
         afterRender();
         return true;
-    });
+    };
+    frames.start(tick);
 
     return {
+        sleep: (asleep: boolean) => {
+            controls.enabled = !asleep && director === undefined;
+            if (asleep) {
+                frames.stop();
+                return;
+            }
+            moved = true;
+            tickedAt = undefined;
+            frames.start(tick);
+        },
         stop: () => {
             frames.stop();
             document.documentElement.removeAttribute(UNWATCHED_ATTRIBUTE);

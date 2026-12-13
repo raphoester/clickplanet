@@ -1,0 +1,228 @@
+package practice
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/records"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
+)
+
+const (
+	checkEvery  = 100 * time.Millisecond
+	seatsAtMost = 2
+)
+
+var (
+	ErrClosed       = errors.New("the practice battle is off on this server")
+	ErrInMatch      = errors.New("the caller plays a battle already")
+	ErrNoCountry    = errors.New("a seat names the country it plays")
+	ErrFull         = errors.New("the practice battle seats two pilots")
+	ErrCountryTaken = errors.New("another pilot flies for this country")
+	ErrRecordAfter  = errors.New("a battle ended, but its record failed")
+)
+
+type Config struct {
+	Enabled    bool
+	Province   minigame.Province
+	StartDelay time.Duration
+}
+
+type Recorder interface {
+	Record(ctx context.Context, record records.Record) error
+}
+
+type Teller interface {
+	Tell(account minigame.AccountID, event live.Event)
+}
+
+type Practice struct {
+	config   Config
+	game     minigame.Minigame
+	kind     records.Kind
+	recorder Recorder
+	hub      Teller
+	clock    cptime.Clock
+
+	mu       sync.Mutex
+	seats    []live.Seat
+	startsAt *time.Time
+	away     *cpcolls.Set[minigame.AccountID]
+}
+
+func New(config Config, game minigame.Minigame, kind records.Kind, recorder Recorder, hub Teller, clock cptime.Clock) *Practice {
+	return &Practice{
+		config: config, game: game, kind: kind, recorder: recorder, hub: hub, clock: clock,
+		away: cpcolls.NewSet[minigame.AccountID](),
+	}
+}
+
+func (p *Practice) Join(account minigame.AccountID, country minigame.Country) error {
+	if !p.config.Enabled {
+		return ErrClosed
+	}
+	if country == "" {
+		return ErrNoCountry
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.away.Contains(account) {
+		return ErrInMatch
+	}
+	at := slices.IndexFunc(p.seats, func(s live.Seat) bool { return s.Account == account })
+	if slices.ContainsFunc(p.seats, func(s live.Seat) bool { return s.Account != account && s.Country == country }) {
+		return ErrCountryTaken
+	}
+	if at < 0 && len(p.seats) >= seatsAtMost {
+		return ErrFull
+	}
+	if at < 0 {
+		p.seats = append(p.seats, live.Seat{Account: account, Country: country})
+	} else {
+		p.seats[at].Country = country
+	}
+	p.changed()
+	return nil
+}
+
+func (p *Practice) Leave(account minigame.AccountID) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	before := len(p.seats)
+	p.seats = slices.DeleteFunc(p.seats, func(s live.Seat) bool { return s.Account == account })
+	if len(p.seats) == before {
+		return
+	}
+	p.changed()
+	p.hub.Tell(account, p.state(account))
+}
+
+func (p *Practice) State(account minigame.AccountID) live.Practice {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.state(account)
+}
+
+func (p *Practice) state(account minigame.AccountID) live.Practice {
+	return live.Practice{
+		Open:     p.config.Enabled,
+		Seated:   slices.ContainsFunc(p.seats, func(s live.Seat) bool { return s.Account == account }),
+		Seats:    slices.Clone(p.seats),
+		StartsAt: p.startsAt,
+	}
+}
+
+func (p *Practice) changed() {
+	switch {
+	case len(p.teams()) < 2:
+		p.startsAt = nil
+	case p.startsAt == nil:
+		at := p.clock.Now().Add(p.config.StartDelay)
+		p.startsAt = &at
+	}
+	for _, s := range p.seats {
+		p.hub.Tell(s.Account, p.state(s.Account))
+	}
+}
+
+func (p *Practice) teams() []minigame.Team {
+	var teams []minigame.Team
+	for _, s := range p.seats {
+		at := slices.IndexFunc(teams, func(t minigame.Team) bool { return t.Country == s.Country })
+		if at < 0 {
+			teams = append(teams, minigame.Team{Country: s.Country})
+			at = len(teams) - 1
+		}
+		teams[at].Players = append(teams[at].Players, s.Account)
+	}
+	return teams
+}
+
+func (p *Practice) launch() (minigame.Setup, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.startsAt == nil || p.clock.Now().Before(*p.startsAt) {
+		return minigame.Setup{}, false
+	}
+	setup := minigame.Setup{
+		Match: minigame.NewMatchID(), Teams: p.teams(), Province: p.config.Province,
+		Seed: rand.Uint64(), //nolint:gosec // a battle's dice, not a secret.
+	}
+	seated := p.seats
+	p.seats = nil
+	p.startsAt = nil
+	for _, s := range seated {
+		p.away.Add(s.Account)
+		p.hub.Tell(s.Account, p.state(s.Account))
+	}
+	return setup, true
+}
+
+func (p *Practice) back(setup minigame.Setup) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, team := range setup.Teams {
+		for _, account := range team.Players {
+			p.away.Delete(account)
+		}
+	}
+}
+
+func (p *Practice) play(ctx context.Context, setup minigame.Setup) error {
+	defer p.back(setup)
+	startedAt := p.clock.Now()
+	ranking, err := p.game.Play(ctx, setup)
+	if err != nil {
+		return fmt.Errorf("the practice battle %s did not end: %w", setup.Match, err)
+	}
+	record := records.Record{
+		Match: setup.Match, Kind: p.kind, Province: setup.Province, Seed: setup.Seed,
+		StartedAt: startedAt, EndedAt: p.clock.Now(), Ranking: ranking,
+	}
+	if err := p.recorder.Record(context.WithoutCancel(ctx), record); err != nil {
+		return fmt.Errorf("%w: %s: %w", ErrRecordAfter, setup.Match, err)
+	}
+	return nil
+}
+
+type Runner struct {
+	practice *Practice
+	failed   func(err error)
+}
+
+func (p *Practice) Runner(failed func(err error)) Runner {
+	return Runner{practice: p, failed: failed}
+}
+
+func (Runner) Name() string { return "minigames practice" }
+
+func (r Runner) Run(ctx context.Context) {
+	var battles sync.WaitGroup
+	defer battles.Wait()
+	ticker := time.NewTicker(checkEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			setup, ok := r.practice.launch()
+			if !ok {
+				continue
+			}
+			battles.Go(func() {
+				if err := r.practice.play(ctx, setup); err != nil {
+					r.failed(err)
+				}
+			})
+		}
+	}
+}

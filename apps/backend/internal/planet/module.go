@@ -149,6 +149,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_move_offer_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler/play_days_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_ground_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_ground_handler/province_ground_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_handler/province_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rallies_handler"
@@ -596,9 +598,10 @@ func NewModule(config Config) cpbootstrap.Module {
 				GrantChargesHandler: internal_grant_charges_handler.New(
 					pay_usecase.New(db, inmemory_grant_store.New(briefGrantsKept), hands, board, clock),
 					pay_usecase.New(db, grantStore, hands, board, clock)),
-				FillChargesHandler: internal_fill_charges_handler.New(fill_usecase.New(db, grantStore, hands, board, clock)),
-				GetFreezeHandler:   get_freeze_handler.New(freezing),
-				GetTilesHandler:    get_tiles_handler.New(played, tiles_query.NewMemoryQuery(tilesStorage, played)),
+				FillChargesHandler:       internal_fill_charges_handler.New(fill_usecase.New(db, grantStore, hands, board, clock)),
+				GetFreezeHandler:         get_freeze_handler.New(freezing),
+				GetTilesHandler:          get_tiles_handler.New(played, tiles_query.NewMemoryQuery(tilesStorage, played)),
+				GetProvinceGroundHandler: get_province_ground_handler.New(province_ground_query.NewMemoryQuery(registry)),
 				GetSharedScopeTakesHandler: get_shared_scope_takes_handler.New(
 					shared_scope_takes_query.NewMemoryQuery(takings, grounds, config.Ledger.Kept(), clock)),
 			}

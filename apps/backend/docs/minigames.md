@@ -1,0 +1,57 @@
+# Minigames (`internal/minigames/`)
+
+**A minigame is a short battle a few players fight over one province: the plane battle is the first.** The server
+decides everything; the page sends only what the player pressed and draws what it hears. The page's side: the
+frontend's [Minigames](../../frontend/docs/minigames.md).
+
+## The contract
+
+- **A minigame is a Go interface (`minigame.Minigame`): `Play(ctx, Setup)` runs one match to its end and returns a
+  strict ranking of its teams.** The caller (today the practice room, later a lobby) seats the players, the minigame
+  plays them. A second game is a second implementation, not a change to the room.
+- **The ranking is strict, never a tie**: land held at the end, then kills, then fewer deaths, then the match's seed.
+  A team that forfeits ranks after every team that did not. A lobby that pays by rank must never split a pot.
+- **`log_minigame` is the only decorator**: logs, per the decorator rule.
+
+## In memory, records in postgres
+
+- **A running match lives in the process's memory only**, as Country Clicker's matches do. A tick (1/30 s) is too
+  often for a database, and a match lasts two minutes.
+- **A restart ends every running match.** The match is lost, not resumed: its ranking is never written. The page sees
+  its stream come back with no match and says the battle ended (see the frontend's doc).
+- **The result is the record (`records`, the module's own schema)**: one row per match with its teams and ranking.
+  Nothing else is kept.
+
+## The wire
+
+- **One server stream (`ListenForEvents`) carries the room, the match start, every tick and the end**, in one envelope
+  with heartbeats, as every other stream (see [Live streams](live-streams.md)). A tick is told only to its match's
+  pilots.
+- **Inputs go up by unary calls (`SendInputs`)**, never a second stream: Connect on the browser has no client stream.
+  The page batches its 30 commands a second into about 15 calls a second, one call in flight at a time.
+- **Join, leave and inputs need a signed-in player** (`caller.PilotOf`): a guest is refused. The stream needs only a
+  session, so a guest page can listen and see the room closed.
+- **No interceptor limits the input rate.** Only the session check and the shared error net sit on these calls.
+  Measured: about 15 calls a second per pilot.
+- **No new case was added to an old envelope.** Old tabs never hear a minigame event: only a page that opens this
+  service's stream does.
+
+## The plane battle (`planes`, `planematches`)
+
+- **`planes` is the lab's simulation (`apps/battle-lab-plane` on its branch, round 5.1) ported to Go**, step for step,
+  with its tests' numbers (forts, loops, bombs, pads, knock-out). A change to the feel changes `planes.DefaultRules`
+  and those tests, never the page.
+- **The server keeps an input buffer per pilot and plays each command at the time it was sent for** (lag compensation
+  by the command's `view`), as the lab did. The page predicts only its own plane.
+- **The ground comes from planet** (`planet.v1.InternalService/GetProvinceGround`, over loopback): a province's tiles on
+  the board it names, resampled to the battle's density. The battle never reads planet's map: no tile is at stake.
+- **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent
+  of a core (see the measure test in `minigamemessage`).
+
+## The practice room (`practice`)
+
+- **The testers' entry, off by default** (`minigames.practice.enabled`; off on the droplet). Two pilots, one country
+  each, start a battle `startDelay` (5 s) later over one fixed province (`board`, `province`). No lobby, no bets, no
+  tiles at stake.
+- **Two seats only, one per country**: the page draws a duel. A third pilot is refused (`ResourceExhausted`), and so is
+  a second pilot for a country already seated (`AlreadyExists`). The Go battle itself plays teams.

@@ -75,6 +75,7 @@ Before the tile map loads:
 | `GetRecentMapHistory` | the world's map on the board it plays, from its era's start |
 | `GetLedger` (backoffice, clips, vandal squad) | the world's map on the board it plays |
 | `GetTileHolder`, `GetProvince` | the stage that plays |
+| `GetProvinceGround` (minigames) | the board it names |
 | `RevertPlayer` | every era of the world since the reset, each on its board; gives back only while the world plays |
 | `FindPlayers`, `TopPlayers` | the board that plays |
 | the ledger relay | every event, each tile's ground and point from its event's board |

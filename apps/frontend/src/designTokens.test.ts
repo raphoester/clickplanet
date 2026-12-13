@@ -18,6 +18,7 @@ const FONT_NAME = /Luckiest|Rubik|Oswald|Segoe|Tahoma|Helvetica|Verdana|Inter\b/
 
 const BRANDS = new Set(["app/account/ProviderButton.tsx"])
 const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts"])
+const DRAWN_PLANE_BATTLE = /^app\/minigames\/plane\/\w+\.ts$/
 const DOM_IN_GLOBE = ["questionMark.ts", "blastMark.ts", "clickJuice.ts"]
 
 type Declaration = {property: string, value: string}
@@ -95,6 +96,7 @@ describe("the design tokens", () => {
             .map((file) => `app/${file}`)
             .filter((file) => !file.includes(".test.") && !BRANDS.has(file))
             .filter((file) => !file.startsWith("app/viewer/") || DOM_IN_VIEWER.has(file))
+            .filter((file) => !DRAWN_PLANE_BATTLE.test(file))
             .filter((file) => TS_HEX.test(read(`${SRC}${file}`)))
 
         expect(found).toEqual([])

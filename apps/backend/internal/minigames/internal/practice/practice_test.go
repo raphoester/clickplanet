@@ -1,0 +1,165 @@
+package practice_test
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/practice"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/records"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
+)
+
+var (
+	ada  = minigame.AccountID{15: 1}
+	bob  = minigame.AccountID{15: 2}
+	cleo = minigame.AccountID{15: 3}
+	ohio = minigame.Province{Board: "earth-2", ID: 173}
+)
+
+type game struct {
+	played chan minigame.Setup
+}
+
+func (g game) Play(_ context.Context, setup minigame.Setup) (minigame.Ranking, error) {
+	g.played <- setup
+	ranking := make(minigame.Ranking, 0, len(setup.Teams))
+	for _, team := range setup.Teams {
+		ranking = append(ranking, minigame.Standing{Country: team.Country})
+	}
+	return ranking, nil
+}
+
+type book struct {
+	mu   sync.Mutex
+	kept []records.Record
+}
+
+func (b *book) Record(_ context.Context, record records.Record) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.kept = append(b.kept, record)
+	return nil
+}
+
+func (b *book) records() []records.Record {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]records.Record(nil), b.kept...)
+}
+
+type hub struct{}
+
+func (hub) Tell(minigame.AccountID, live.Event) {}
+
+type fixture struct {
+	practice *practice.Practice
+	played   chan minigame.Setup
+	book     *book
+	clock    *cptime.FixedClock
+}
+
+func newFixture(enabled bool) fixture {
+	played := make(chan minigame.Setup, 4)
+	clock := cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC))
+	shelf := &book{}
+	config := practice.Config{Enabled: enabled, Province: ohio, StartDelay: 5 * time.Second}
+	return fixture{
+		practice: practice.New(config, game{played: played}, records.Planes, shelf, hub{}, clock),
+		played:   played, book: shelf, clock: clock,
+	}
+}
+
+func (f fixture) run(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		f.practice.Runner(func(error) {}).Run(ctx)
+		close(done)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+}
+
+func TestTwoCountriesSeatedStartFiveSecondsLater(t *testing.T) {
+	f := newFixture(true)
+	require.NoError(t, f.practice.Join(ada, "fr"))
+	require.Nil(t, f.practice.State(ada).StartsAt)
+	require.NoError(t, f.practice.Join(bob, "de"))
+
+	startsAt := f.practice.State(ada).StartsAt
+	require.NotNil(t, startsAt)
+	assert.Equal(t, f.clock.Now().Add(5*time.Second), *startsAt)
+	f.run(t)
+	time.Sleep(300 * time.Millisecond)
+	assert.Empty(t, f.played)
+	f.clock.Advance(5 * time.Second)
+
+	setup := <-f.played
+	assert.Equal(t, ohio, setup.Province)
+	assert.Equal(t, []minigame.Team{
+		{Country: "fr", Players: []minigame.AccountID{ada}},
+		{Country: "de", Players: []minigame.AccountID{bob}},
+	}, setup.Teams)
+	assert.Eventually(t, func() bool { return len(f.book.records()) == 1 }, time.Second, 10*time.Millisecond)
+	assert.Equal(t, setup.Match, f.book.records()[0].Match)
+	assert.Equal(t, records.Planes, f.book.records()[0].Kind)
+	assert.False(t, f.practice.State(ada).Seated)
+}
+
+func TestOneCountryAloneWaits(t *testing.T) {
+	f := newFixture(true)
+	require.NoError(t, f.practice.Join(ada, "fr"))
+
+	assert.Nil(t, f.practice.State(ada).StartsAt)
+}
+
+func TestACountryFliesOnePilot(t *testing.T) {
+	f := newFixture(true)
+	require.NoError(t, f.practice.Join(ada, "fr"))
+
+	assert.ErrorIs(t, f.practice.Join(bob, "fr"), practice.ErrCountryTaken)
+	assert.False(t, f.practice.State(bob).Seated)
+}
+
+func TestTheRoomSeatsTwoPilots(t *testing.T) {
+	f := newFixture(true)
+	require.NoError(t, f.practice.Join(ada, "fr"))
+	require.NoError(t, f.practice.Join(bob, "de"))
+
+	assert.ErrorIs(t, f.practice.Join(cleo, "it"), practice.ErrFull)
+	require.NoError(t, f.practice.Join(ada, "es"))
+}
+
+func TestALeaveBelowTwoCountriesStopsTheCountdown(t *testing.T) {
+	f := newFixture(true)
+	require.NoError(t, f.practice.Join(ada, "fr"))
+	require.NoError(t, f.practice.Join(bob, "de"))
+
+	f.practice.Leave(bob)
+
+	assert.Nil(t, f.practice.State(ada).StartsAt)
+	assert.False(t, f.practice.State(bob).Seated)
+}
+
+func TestTheSwitchOffRefusesEverySeat(t *testing.T) {
+	f := newFixture(false)
+
+	assert.ErrorIs(t, f.practice.Join(ada, "fr"), practice.ErrClosed)
+	assert.False(t, f.practice.State(ada).Open)
+}
+
+func TestASeatNamesItsCountry(t *testing.T) {
+	f := newFixture(true)
+
+	assert.ErrorIs(t, f.practice.Join(ada, ""), practice.ErrNoCountry)
+}

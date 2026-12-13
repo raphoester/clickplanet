@@ -109,7 +109,7 @@ const saturation = new Float32Array(1024).map((_, i) => {
     return Math.tanh(3 * x)
 })
 
-type Rig = {
+export type Rig = {
     bus: GainNode
     release: (lastsUntil: number) => void
 }
@@ -179,7 +179,7 @@ export function fall(ctx: AudioContext, at: number, bus: AudioNode): number {
     return impact
 }
 
-function landBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
+export function landBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
     const tail = 4.5
 
     filteredNoise(ctx, impact, bus, {start: 0, length: 0.12, attack: 0.001, gain: 1.4, filter: "highpass", from: 1500})
@@ -208,7 +208,7 @@ function landBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
     release(impact + tail)
 }
 
-function waterBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
+export function waterBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
     const tail = 3
 
     tone(ctx, impact, 1, {type: "sine", from: 95, to: 32, start: 0, length: 1.1, gain: 1.6}, bus)

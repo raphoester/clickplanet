@@ -288,3 +288,19 @@ publishing:
     dbName: postgres
     sslMode: disable
     schema: publishing
+
+# The testers' plane battle is on in the local stack: two signed-in tabs on two countries start one over Ohio.
+minigames:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: minigames
+  practice:
+    enabled: true
+    board: earth-2
+    province: 173
+    startDelay: 5s

@@ -690,6 +690,25 @@ vandalSquad:
     address: redis:6379
     password: env://REDIS_PASSWORD
 
+# Short battles played in memory over a province, and their results. The practice (the testers' plane battle) is off:
+# see apps/backend/docs/minigames.md before turning it on.
+minigames:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: minigames
+    pool:
+      maxOpenConns: 2
+  practice:
+    enabled: false
+    board: earth-2
+    province: 173
+    startDelay: 5s
+
 # A battle's teaser: each rule set's cards, over the backgrounds the operator uploads on the backoffice's Promo page.
 # Same bucket and key as the support files, under promo/backgrounds/; Cloudflare serves that prefix alone on
 # media.clickplanet.lol. See deploy/vps/README.md, "Battle teasers". And the marketing mails, which send themselves

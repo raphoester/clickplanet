@@ -157,6 +157,12 @@ service InternalService {
   rpc GetSharedScopeTakes(GetSharedScopeTakesRequest) returns (GetSharedScopeTakesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // A province's tiles and the tiles that touch it, on any board this app carries, each with where it is on the
+  // globe, and the board's spacing: the ground a minigame plays. NotFound for a board or a province it has not.
+  rpc GetProvinceGround(GetProvinceGroundRequest) returns (GetProvinceGroundResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message GetSharedScopeTakesRequest {
@@ -462,4 +468,22 @@ message MoveTilesRequest {
 
 message MoveTilesResponse {
   uint32 tiles = 1;
+}
+
+message GetProvinceGroundRequest {
+  string board = 1;
+  uint32 province_id = 2;
+}
+
+message GetProvinceGroundResponse {
+  repeated GroundTile tiles = 1;
+  // The median arc between two touching tiles, in radians.
+  double spacing = 2;
+}
+
+message GroundTile {
+  uint32 tile_id = 1;
+  GlobePoint point = 2;
+  // In the province; else a tile that touches it.
+  bool inside = 3;
 }

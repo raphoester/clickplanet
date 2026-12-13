@@ -1,4 +1,6 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import type {MinigamesBackend} from "../../backends/minigames.ts";
+import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
 import {
     AllegianceSource,
     MoveOfferSource,
@@ -268,6 +270,7 @@ export type Backends = {
     wallet: Wallet
     // Goes to Stripe's page.
     toCheckout: (url: string) => void
+    minigames?: Promise<MinigamesBackend>
 }
 
 export type PlayScreenProps = {
@@ -427,6 +430,8 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToLastLoss,
         flyToMission,
         flyToTile,
+        flyToPoint,
+        sleep,
     } = useGlobe({
         container,
         board: backends.board,
@@ -770,8 +775,21 @@ export default function PlayScreen(props: PlayScreenProps) {
             <WelcomeBackModal onClose={() => backends.account.welcomedBack()}/>}
 
         <SessionUnavailableModal/>
+
+        {ready && backends.minigames && <Suspense fallback={null}>
+            <MinigameLayer backend={backends.minigames}
+                           board={backends.board}
+                           country={countryState.code}
+                           flyToPoint={flyToPoint}
+                           sleep={sleep}/>
+        </Suspense>}
     </>
 }
+
+const MinigameLayer = lazy<ComponentType<MinigameLayerProps>>(() => import("../minigames/MinigameLayer.tsx").catch((e: unknown) => {
+    console.error("could not load the minigames", e)
+    return {default: () => null}
+}))
 
 function haloOf(battle: Battle | undefined): Halo {
     return battle ? "war" : "calm"

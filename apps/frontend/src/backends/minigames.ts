@@ -1,0 +1,111 @@
+export type Practice = {
+    open: boolean
+    seated: boolean
+    seats: {accountId: string, country: string}[]
+    startsAt?: number
+}
+
+export type PlaneGrid = {
+    centre: {x: number, y: number, z: number}
+    unit: number
+    cols: number
+    rows: number
+    x0: number
+    y0: number
+    cells: number[]
+}
+
+export type PlaneRules = {
+    speed: number
+    turnRate: number
+    bombRadius: number
+    bombs: number
+    reload: number
+    roundSeconds: number
+    loopAngle: number
+    loopRecharge: number
+    knockout: number
+}
+
+export type PlaneMatch = {
+    matchId: string
+    board: string
+    provinceId: number
+    grid: PlaneGrid
+    teams: string[]
+    pilots: {accountId: string, team: number}[]
+    plane: number
+    rules: PlaneRules
+    owners: number[]
+    forts: {tile: number, capital: boolean, home: number}[]
+    pads: {x: number, y: number}[]
+    time: number
+}
+
+export type PlaneState = {
+    x: number
+    y: number
+    heading: number
+    want: number
+    turn: number
+    clock: number
+    alive: boolean
+    hp: number
+    bombs: number
+    reload: number
+    loopAt: number
+    loopFrom: number
+    loopTo: number
+    loopReadyAt: number
+    boostUntil: number
+    shieldUntil: number
+    respawnAt: number
+    downAt: number
+    comebackX: number
+    comebackY: number
+    kills: number
+    deaths: number
+    repairing: boolean
+    cmd: number
+    gunAt: number
+    padReady: number[]
+}
+
+export type PlaneEvent =
+    | {kind: "shot", plane: number, cmd: number, x: number, y: number, vx: number, vy: number, target: number, at: number}
+    | {kind: "hit", plane: number, by: number, bullet: number, hp: number, at: number}
+    | {kind: "kill", plane: number, by: number, at: number, comebackX: number, comebackY: number, respawnAt: number}
+    | {kind: "drop", plane: number, cmd: number, x0: number, y0: number, x: number, y: number, at: number, lands: number}
+    | {kind: "landing", plane: number, cmd: number, x: number, y: number, team: number, at: number, tiles: number[]}
+    | {kind: "shell", x0: number, y0: number, x: number, y: number, at: number, bursts: number, team: number, target: number}
+
+export type PlaneTick = {time: number, ack: number, planes: PlaneState[], events: PlaneEvent[]}
+
+export type Standing = {country: string, tiles: number, kills: number, deaths: number, forfeited: boolean}
+
+export type MatchOver = {matchId: string, standings: Standing[]}
+
+export type MinigameEvent =
+    | {kind: "practice", practice: Practice}
+    | {kind: "match", match: PlaneMatch}
+    | {kind: "tick", tick: PlaneTick}
+    | {kind: "over", over: MatchOver}
+
+export type PlaneCommand = {seq: number, steers: number[], loop: boolean, bombs: number, view: number}
+
+export interface MinigamesBackend {
+    follow(onEvent: (event: MinigameEvent) => void): () => void
+
+    joinPractice(country: string): Promise<void>
+
+    leavePractice(): Promise<void>
+
+    sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void>
+}
+
+export class PracticeRefused extends Error {
+    constructor(readonly reason: "closed" | "inMatch" | "full" | "countryTaken" | "signedOut") {
+        super(`the practice room refused: ${reason}`)
+        this.name = "PracticeRefused"
+    }
+}

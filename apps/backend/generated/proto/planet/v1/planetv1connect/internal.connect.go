@@ -105,6 +105,9 @@ const (
 	// InternalServiceGetSharedScopeTakesProcedure is the fully-qualified name of the InternalService's
 	// GetSharedScopeTakes RPC.
 	InternalServiceGetSharedScopeTakesProcedure = "/planet.v1.InternalService/GetSharedScopeTakes"
+	// InternalServiceGetProvinceGroundProcedure is the fully-qualified name of the InternalService's
+	// GetProvinceGround RPC.
+	InternalServiceGetProvinceGroundProcedure = "/planet.v1.InternalService/GetProvinceGround"
 )
 
 // InternalServiceClient is a client for the planet.v1.InternalService service.
@@ -188,6 +191,9 @@ type InternalServiceClient interface {
 	// by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
 	// account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
 	GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error)
+	// A province's tiles and the tiles that touch it, on any board this app carries, each with where it is on the
+	// globe, and the board's spacing: the ground a minigame plays. NotFound for a board or a province it has not.
+	GetProvinceGround(context.Context, *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the planet.v1.InternalService service. By
@@ -367,6 +373,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getProvinceGround: connect.NewClient[v1.GetProvinceGroundRequest, v1.GetProvinceGroundResponse](
+			httpClient,
+			baseURL+InternalServiceGetProvinceGroundProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetProvinceGround")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -396,6 +409,7 @@ type internalServiceClient struct {
 	refuseCaller        *connect.Client[v1.RefuseCallerRequest, v1.RefuseCallerResponse]
 	admitCaller         *connect.Client[v1.AdmitCallerRequest, v1.AdmitCallerResponse]
 	getSharedScopeTakes *connect.Client[v1.GetSharedScopeTakesRequest, v1.GetSharedScopeTakesResponse]
+	getProvinceGround   *connect.Client[v1.GetProvinceGroundRequest, v1.GetProvinceGroundResponse]
 }
 
 // GetMoveOffer calls planet.v1.InternalService.GetMoveOffer.
@@ -518,6 +532,11 @@ func (c *internalServiceClient) GetSharedScopeTakes(ctx context.Context, req *co
 	return c.getSharedScopeTakes.CallUnary(ctx, req)
 }
 
+// GetProvinceGround calls planet.v1.InternalService.GetProvinceGround.
+func (c *internalServiceClient) GetProvinceGround(ctx context.Context, req *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error) {
+	return c.getProvinceGround.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
 type InternalServiceHandler interface {
 	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
@@ -599,6 +618,9 @@ type InternalServiceHandler interface {
 	// by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
 	// account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
 	GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error)
+	// A province's tiles and the tiles that touch it, on any board this app carries, each with where it is on the
+	// globe, and the board's spacing: the ground a minigame plays. NotFound for a board or a province it has not.
+	GetProvinceGround(context.Context, *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -774,6 +796,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetProvinceGroundHandler := connect.NewUnaryHandler(
+		InternalServiceGetProvinceGroundProcedure,
+		svc.GetProvinceGround,
+		connect.WithSchema(internalServiceMethods.ByName("GetProvinceGround")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGetMoveOfferProcedure:
@@ -824,6 +853,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceAdmitCallerHandler.ServeHTTP(w, r)
 		case InternalServiceGetSharedScopeTakesProcedure:
 			internalServiceGetSharedScopeTakesHandler.ServeHTTP(w, r)
+		case InternalServiceGetProvinceGroundProcedure:
+			internalServiceGetProvinceGroundHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -927,4 +958,8 @@ func (UnimplementedInternalServiceHandler) AdmitCaller(context.Context, *connect
 
 func (UnimplementedInternalServiceHandler) GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetSharedScopeTakes is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetProvinceGround(context.Context, *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetProvinceGround is not implemented"))
 }

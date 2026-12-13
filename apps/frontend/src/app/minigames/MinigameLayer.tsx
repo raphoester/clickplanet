@@ -1,0 +1,163 @@
+import {useEffect, useRef, useState} from "react"
+import {createPortal} from "react-dom"
+import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
+import {t, translator} from "../../i18n/page.ts"
+import {type MinigamesBackend, type PlaneMatch, PracticeRefused} from "../../backends/minigames.ts"
+import type {GlobePoint} from "../../backends/backend.ts"
+import {useMinigames} from "./minigamesStore.ts"
+import PlaneBattle from "./plane/PlaneBattle.tsx"
+import "./MinigameLayer.css"
+
+export type MinigameLayerProps = {
+    backend: Promise<MinigamesBackend>
+    board: Promise<BoardAsset>
+    country: string
+    flyToPoint: (direction: GlobePoint) => number
+    sleep: (asleep: boolean) => void
+}
+
+type Stage = "idle" | "flying" | "playing" | "leaving"
+
+const FADE_MS = 400
+const FLIGHT_AT_LEAST_MS = 300
+
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep}: MinigameLayerProps) {
+    const [backend, setBackend] = useState<MinigamesBackend>()
+    const practice = useMinigames((store) => store.practice)
+    const match = useMinigames((store) => store.match)
+    const over = useMinigames((store) => store.over)
+    const cut = useMinigames((store) => store.cut)
+    const refused = useMinigames((store) => store.refused)
+    const [stage, setStage] = useState<Stage>("idle")
+    const [shown, setShown] = useState(false)
+    const [now, setNow] = useState(() => Date.now())
+    const flown = useRef<string>()
+
+    useEffect(() => {
+        let stopped = false
+        let stop = () => {
+        }
+        loading.then((ready) => {
+            if (stopped) return
+            setBackend(ready)
+            stop = ready.follow(useMinigames.getState().take)
+        }, (e: unknown) => console.error("could not open the minigames", e))
+        return () => {
+            stopped = true
+            stop()
+        }
+    }, [loading])
+
+    const globe = useRef({flyToPoint, sleep})
+    globe.current = {flyToPoint, sleep}
+    const matchId = match?.matchId
+    useEffect(() => {
+        const started = useMinigames.getState().match
+        if (!started || flown.current === started.matchId) return
+        flown.current = started.matchId
+        setStage("flying")
+        hideGame(true)
+        const seconds = globe.current.flyToPoint(centreOf(started))
+        const landed = window.setTimeout(() => {
+            globe.current.sleep(true)
+            setStage("playing")
+            requestAnimationFrame(() => setShown(true))
+        }, Math.max(FLIGHT_AT_LEAST_MS, seconds * 1000))
+        return () => window.clearTimeout(landed)
+    }, [matchId])
+
+    useEffect(() => () => {
+        hideGame(false)
+    }, [])
+
+    useEffect(() => {
+        if (!practice?.startsAt) return
+        setNow(Date.now())
+        const timer = window.setInterval(() => setNow(Date.now()), 250)
+        return () => window.clearInterval(timer)
+    }, [practice?.startsAt])
+
+    const leave = () => {
+        if (stage === "idle" || stage === "leaving") {
+            useMinigames.getState().close()
+            return
+        }
+        setStage("leaving")
+        setShown(false)
+        globe.current.sleep(false)
+        window.setTimeout(() => {
+            hideGame(false)
+            useMinigames.getState().close()
+            setStage("idle")
+        }, FADE_MS)
+    }
+
+    const join = () => {
+        if (!backend) return
+        useMinigames.getState().refuse(undefined)
+        backend.joinPractice(country).catch((e: unknown) => {
+            if (e instanceof PracticeRefused) useMinigames.getState().refuse(e.reason)
+            else console.error("could not join the plane battle", e)
+        })
+    }
+
+    const leaveSeat = () => {
+        backend?.leavePractice().catch((e: unknown) => console.error("could not leave the plane battle", e))
+    }
+
+    const battle = match && backend && (stage === "playing" || stage === "leaving")
+    const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
+
+    return <>
+        {stage === "idle" && !match && !cut && <div className="minigame-entry">
+            {practice?.seated
+                ? <div className="panel minigame-card" role="status">
+                    <p>{seconds !== undefined
+                        ? t("battle.startsIn", {time: translator().number(seconds, {style: "unit", unit: "second"})})
+                        : t("battleTest.waiting")}</p>
+                    <button className="button button-mini" type="button" onClick={leaveSeat}>{t("battleTest.leave")}</button>
+                </div>
+                : <button className="button button-secondary minigame-button" type="button" disabled={!backend || practice?.open === false}
+                          onClick={join}>{t("battleTest.button")}</button>}
+            {refused && <p className="panel minigame-refused" role="alert">{t(REFUSALS[refused])}</p>}
+        </div>}
+
+        {cut && stage === "idle" && <div className="minigame-entry">
+            <div className="panel minigame-card" role="alert">
+                <p>{t("battleTest.ended")}</p>
+                <button className="button button-mini" type="button" onClick={leave}>{t("common.ok")}</button>
+            </div>
+        </div>}
+
+        {battle && createPortal(<div className={shown ? "minigame-battle shown" : "minigame-battle"}>
+            <PlaneBattle key={match.matchId} match={match} over={over} board={board} backend={backend} onDone={leave}/>
+            {cut && <div className="minigame-cut">
+                <div className="panel minigame-card" role="alert">
+                    <p>{t("battleTest.ended")}</p>
+                    <button className="button button-action" type="button" onClick={leave}>{t("battleTest.back")}</button>
+                </div>
+            </div>}
+        </div>, document.body)}
+    </>
+}
+
+const REFUSALS = {
+    closed: "battleTest.closed",
+    inMatch: "battleTest.inMatch",
+    full: "battleTest.full",
+    countryTaken: "battleTest.countryTaken",
+    signedOut: "battleTest.signIn",
+} as const
+
+function centreOf(match: PlaneMatch): GlobePoint {
+    const {x, y, z} = match.grid.centre
+    const length = Math.hypot(x, y, z) || 1
+    return {x: x / length, y: y / length, z: z / length}
+}
+
+function hideGame(hidden: boolean) {
+    const root = document.getElementById("root")
+    if (!root) return
+    root.inert = hidden
+    root.classList.toggle("minigame-asleep", hidden)
+}

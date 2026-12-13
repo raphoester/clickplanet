@@ -4,6 +4,7 @@ import {StrictMode} from "react"
 import './tokens.css'
 import './index.css'
 
+import type {Config} from "@clickplanet/net/transport.ts"
 import {gameClients} from "./backends/clients.ts"
 import {PlanetBackend} from "./backends/planetBackend.ts"
 import {QuizzesBackend} from "./backends/quizzesBackend.ts"
@@ -199,7 +200,7 @@ function nameLandmasses(board: Promise<BoardAsset>) {
     }).catch((e) => console.error("could not read the names of the board's provinces: they read as their landmasses", e))
 }
 
-const clients = gameClients({
+const clientConfig: Config = {
     baseUrl: API_BASE_URL,
     timeoutMs: 10_000,
     interceptors: [
@@ -207,7 +208,8 @@ const clients = gameClients({
         restartInterceptor(new Restarts(() => window.location.reload())),
         languageInterceptor(speaking.then((translator) => translator.language)),
     ],
-})
+}
+const clients = gameClients(clientConfig)
 
 const holder: Recruiters = import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND
     ? chatterNamed
@@ -825,5 +827,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: new ConnectShop(clients.shop, session),
         wallet: new ConnectWallet(clients.wallet, session),
         toCheckout: (url) => window.location.assign(url),
+        minigames: page.searchParams.get("battleTest") === "1"
+            ? import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))
+            : undefined,
     }, visitFromMail(mailLink, new ConnectEmailKeyBackend(clients.emails)), decideFrontGuide(browserTakes, progression))
 }
