@@ -11,8 +11,10 @@ type Quote struct {
 	Cents    uint32
 }
 
+const maxQuantity = 3000
+
 func Packs() []Quote {
-	return []Quote{{50, 200}, {250, 950}, {500, 1800}, {1000, 3400}, {1875, 6000}}
+	return []Quote{{50, 200}, {125, 400}, {350, 980}, {1000, 2400}, {maxQuantity, 6000}}
 }
 
 // Price interpolates within one tier and rounds the total up once, to a whole cent.
@@ -35,7 +37,7 @@ func Price(quantity uint32) (Quote, error) {
 // Covers checks an exact shortfall while holding the buyer lock. Reversals can
 // leave an odd or negative balance, so round up to the next five units.
 func (q Quote) Covers(cost uint32, balance int64) bool {
-	if balance >= int64(cost) || balance < int64(cost)-1875 {
+	if balance >= int64(cost) || balance < int64(cost)-maxQuantity {
 		return false
 	}
 	return q.Quantity == max(15, (uint32(int64(cost)-balance)+4)/5*5)
@@ -53,9 +55,9 @@ func (s *Service) Offers() []Offer {
 	}
 	offers := []Offer{
 		{SKU: "freeze", Cost: 5},
-		{SKU: "flag.week", Cost: 100},
-		{SKU: "flag.month", Cost: 250},
-		{SKU: "flag.year", Cost: 1875},
+		{SKU: "flag.week", Cost: 125},
+		{SKU: "flag.month", Cost: 350},
+		{SKU: "flag.year", Cost: 3000},
 	}
 	for _, o := range s.catalog.Offers(s.clock.Now()) {
 		var cost uint32

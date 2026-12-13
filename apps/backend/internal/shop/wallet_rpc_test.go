@@ -93,7 +93,7 @@ func TestWalletOnlyCatalogIsPublicAndPauseBlocksWrites(t *testing.T) {
 	for _, o := range catalog.Msg.GetOffers() {
 		costs[o.GetSku()] = o.GetCost()
 	}
-	assert.Equal(t, map[string]uint32{"freeze": 5, "flag.week": 100, "flag.month": 250, "flag.year": 1875, "frame.orbit": 75}, costs)
+	assert.Equal(t, map[string]uint32{"freeze": 5, "flag.week": 125, "flag.month": 350, "flag.year": 3000, "frame.orbit": 75}, costs)
 	for token, code := range map[string]connect.Code{"": connect.CodeUnauthenticated, "guest": connect.CodePermissionDenied} {
 		_, err = client.GetMyWallet(ctx, asWalletBuyer(token, &shopv1.GetMyWalletRequest{}))
 		assert.Equal(t, code, connect.CodeOf(err))
@@ -182,7 +182,7 @@ func testWalletRPC(t *testing.T, live bool) {
 	assert.Equal(t, live, catalog.Msg.GetLiveMode())
 	assert.False(t, catalog.Msg.GetTopUpsPaused())
 	operation := uuid.NewString()
-	start := &shopv1.CreateTopUpRequest{Quantity: 250, ExpectedCents: 950, OperationId: operation, Source: "mail:example", LiveMode: live}
+	start := &shopv1.CreateTopUpRequest{Quantity: 3000, ExpectedCents: 6000, OperationId: operation, Source: "mail:example", LiveMode: live}
 	_, err = client.CreateTopUp(ctx, asWalletBuyer("buyer", start))
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	start.StartsNow = true
@@ -224,11 +224,11 @@ func testWalletRPC(t *testing.T, live bool) {
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_PAID, paid.Msg.GetState())
 	assert.Empty(t, paid.Msg.GetUrl())
 	assert.Equal(t, operation, paid.Msg.GetOperationId())
-	assert.Equal(t, int64(250), paid.Msg.GetBalance())
+	assert.Equal(t, int64(3000), paid.Msg.GetBalance())
 
 	clock.Advance(time.Minute)
 	purchase := &shopv1.SpendShekelsRequest{
-		OperationId: uuid.NewString(), Sku: "flag.week", ExpectedShekels: 100, LiveMode: live,
+		OperationId: uuid.NewString(), Sku: "flag.year", ExpectedShekels: 3000, LiveMode: live,
 		Target: &shopv1.SpendShekelsRequest_SubmissionId{SubmissionId: submission},
 	}
 	_, err = client.SpendShekels(ctx, asWalletBuyer("buyer", purchase))
@@ -243,7 +243,7 @@ func testWalletRPC(t *testing.T, live bool) {
 	assert.Equal(t, live, spent.Msg.GetLiveMode())
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_PROCESSING, spent.Msg.GetState())
 	assert.Equal(t, submission, spent.Msg.GetSubmissionId())
-	assert.Equal(t, int64(150), spent.Msg.GetBalance())
+	assert.Zero(t, spent.Msg.GetBalance())
 	purchase.Target = &shopv1.SpendShekelsRequest_Flag{Flag: "pl"}
 	_, err = client.SpendShekels(ctx, asWalletBuyer("buyer", purchase))
 	assert.Equal(t, connect.CodeAlreadyExists, connect.CodeOf(err))
@@ -270,25 +270,25 @@ func testWalletRPC(t *testing.T, live bool) {
 	read, err := paused.GetMySpend(ctx, asWalletBuyer("buyer", check))
 	require.NoError(t, err)
 	assert.True(t, proto.Equal(spent.Msg, read.Msg))
-	matched, err := recovery.Reverse(ctx, wallet.Reversal{Intent: "pi_test_one", At: clock.Now(), Cents: 191})
+	matched, err := recovery.Reverse(ctx, wallet.Reversal{Intent: "pi_test_one", At: clock.Now(), Cents: 101})
 	require.NoError(t, err)
 	require.True(t, matched)
 	partial, err := paused.GetMyTopUp(ctx, asWalletBuyer("buyer", ref))
 	require.NoError(t, err)
 	assert.Equal(t, live, partial.Msg.GetLiveMode())
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_PAID, partial.Msg.GetState())
-	assert.Equal(t, uint32(950), partial.Msg.GetCents())
-	assert.Equal(t, uint32(250), partial.Msg.GetQuantity())
-	assert.Equal(t, uint32(191), partial.Msg.GetRefundedCents())
+	assert.Equal(t, uint32(6000), partial.Msg.GetCents())
+	assert.Equal(t, uint32(3000), partial.Msg.GetQuantity())
+	assert.Equal(t, uint32(101), partial.Msg.GetRefundedCents())
 	assert.Equal(t, uint32(50), partial.Msg.GetRevokedShekels())
 	activity, err := paused.GetMyWallet(ctx, asWalletBuyer("buyer", &shopv1.GetMyWalletRequest{}))
 	require.NoError(t, err)
 	assert.Equal(t, live, activity.Msg.GetLiveMode())
 	require.Len(t, activity.Msg.GetActivity(), 2)
 	funding := activity.Msg.GetActivity()[1]
-	assert.Equal(t, int64(200), funding.GetDelta())
-	assert.Equal(t, uint32(759), funding.GetCents())
-	assert.Equal(t, uint32(191), funding.GetRefundedCents())
+	assert.Equal(t, int64(2950), funding.GetDelta())
+	assert.Equal(t, uint32(5899), funding.GetCents())
+	assert.Equal(t, uint32(101), funding.GetRefundedCents())
 	assert.Equal(t, uint32(50), funding.GetRevokedShekels())
 
 	matched, err = recovery.Reverse(ctx, wallet.Reversal{Intent: "pi_test_one", At: clock.Now()})
@@ -296,14 +296,14 @@ func testWalletRPC(t *testing.T, live bool) {
 	require.True(t, matched)
 	mine, err := paused.GetMyWallet(ctx, asWalletBuyer("buyer", &shopv1.GetMyWalletRequest{}))
 	require.NoError(t, err)
-	assert.Equal(t, int64(-100), mine.Msg.GetBalance())
+	assert.Equal(t, int64(-3000), mine.Msg.GetBalance())
 	require.Len(t, mine.Msg.GetActivity(), 2)
-	assert.Equal(t, int64(-100), mine.Msg.GetActivity()[0].GetDelta())
+	assert.Equal(t, int64(-3000), mine.Msg.GetActivity()[0].GetDelta())
 	assert.Equal(t, purchase.GetOperationId(), mine.Msg.GetActivity()[0].GetOperationId())
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_REVERSED, mine.Msg.GetActivity()[1].GetState())
 	reversed, err := paused.GetMyTopUp(ctx, asWalletBuyer("buyer", ref))
 	require.NoError(t, err)
 	assert.Equal(t, shopv1.WalletState_WALLET_STATE_REVERSED, reversed.Msg.GetState())
-	assert.Equal(t, uint32(950), reversed.Msg.GetRefundedCents())
-	assert.Equal(t, uint32(250), reversed.Msg.GetRevokedShekels())
+	assert.Equal(t, uint32(6000), reversed.Msg.GetRefundedCents())
+	assert.Equal(t, uint32(3000), reversed.Msg.GetRevokedShekels())
 }

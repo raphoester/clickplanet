@@ -28,9 +28,10 @@ including an address that incurs tax. The checkout total must equal the agreed e
   hosted pages can still settle. Keep the key and webhook so paid orders and reversals can be processed.
   Disabling the wallet also stops spending. Prefer the funding pause while players hold balances.
 
-After migration, any rollback image must include Shop migrations `20261212232016_shekels` and
-`20261213063701_wallet_mode`, plus Progression migration `20261212232408_paid_freeze_decisions`. The server
-checks each recorded version at startup, even when the wallet is off. Retain the freeze decisions so a
+After migration, any rollback image must include Shop migrations through `20261213070945_wallet_quantity`
+and Progression migration `20261212232408_paid_freeze_decisions`. The server checks each recorded version
+at startup, even when the wallet is off. The quantity limit applies to both funding and spending.
+Restoring the old limit fails if any order exceeds 1,875 Shekels. Retain the freeze decisions so a
 retried delivery cannot grant a second freeze. The Shop down migration refuses to discard wallet orders
 or reversal evidence. A direct-only server checks for wallet history once at startup and skips the
 additional workers when there is none.
@@ -39,13 +40,16 @@ additional workers when there is none.
 
 The public catalog uses integer quantities and EUR cents. Only top-ups have a euro price.
 
-| Shekels | 50 | 250 | 500 | 1,000 | 1,875 |
+| Shekels | 50 | 125 | 350 | 1,000 | 3,000 |
 |---|---:|---:|---:|---:|---:|
-| EUR cents | 200 | 950 | 1,800 | 3,400 | 6,000 |
+| EUR cents | 200 | 400 | 980 | 2,400 | 6,000 |
+| Saving per Shekel vs. the 50 pack | 0% | 20% | 30% | 40% | 50% |
+
+One week, month and year of flag time cost 125, 350 and 3,000 Shekels respectively.
 
 For a requested product, Shop subtracts the current signed balance from its cost. A positive gap up to
-1,875 rounds up to the nearest five with a minimum of 15. Shop interpolates between the surrounding pack
-points, starting at zero, and rounds the total **up once** to a whole cent. A 75-unit gap costs 294 cents.
+3,000 rounds up to the nearest five with a minimum of 15. Shop interpolates between the surrounding pack
+points, starting at zero, and rounds the total **up once** to a whole cent. A 75-unit gap costs 267 cents.
 A five-unit gap buys 15 for 60 cents, leaving ten after the purchase. Larger gaps require a separate pack.
 There is no arbitrary quantity input. The smallest pack supplies a comparison for other packs only.
 
@@ -56,8 +60,10 @@ Each request key retains that association after settlement. An exact quote names
 distinct from an unscoped pack of the same size. Attribution stays with the first request.
 
 Shop reserves before contacting Stripe, binds the session before publishing a URL and rechecks the shortfall
-and cosmetic ownership before returning the URL. A settled replay can return the receipt after a product leaves
-the catalog. Each session has a fixed two-hour expiry. An uncertain creation can reuse its key until the final
+and cosmetic ownership before returning the URL. New and pending checkouts must match the current catalog
+before Shop returns a link. An already issued page can still settle at its original price. A settled replay
+returns the original receipt even after the pack or product leaves the catalog.
+Each session has a fixed two-hour expiry. An uncertain creation can reuse its key until the final
 31 minutes. Recovery expires an unpublished reservation only while it remains unbound. Bound orders require
 provider verification. Closing Checkout or following a return link proves nothing about payment.
 
@@ -85,8 +91,8 @@ Shop records each change in refunded cents, including a posting of zero units wh
 balance unchanged. The signed `refund_delta_cents` is positive for money returned to the buyer and
 negative for a correction. Live reports use the UTC date when the database records the adjustment.
 A late notice cannot move a refund into a previous month.
-A 190-cent refund on 250 units for 950 cents revokes 50 units. The receipt keeps the original 250 and
-950 alongside the adjustment. The latest 50 activity rows show net changes and net prices.
+A 140-cent refund on 350 units for 980 cents revokes 50 units. The receipt keeps the original 350 and
+980 alongside the adjustment. The latest 50 activity rows show net changes and net prices.
 A reversal can put a buyer in debt. Existing purchases stay delivered and spending requires enough funds again.
 
 ## Delivery and compensation

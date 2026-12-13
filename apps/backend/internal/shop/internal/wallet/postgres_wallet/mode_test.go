@@ -20,7 +20,7 @@ const beforeWalletMode = 20261212232016
 func TestExistingWalletHistoryRemainsSandboxAfterMigration(t *testing.T) {
 	ctx := t.Context()
 	f := setup(t)
-	f.fund(t, 250)
+	f.fund(t, 350)
 	purchase := f.purchase("freeze", 5)
 	spend, err := f.Spend(ctx, purchase)
 	require.NoError(t, err)
@@ -47,7 +47,7 @@ func TestExistingWalletHistoryRemainsSandboxAfterMigration(t *testing.T) {
 	require.Equal(t, spend.ID, again.ID)
 	require.False(t, again.LiveMode)
 	require.Len(t, f.grants.attempts, 1)
-	f.balance(t, 270)
+	f.balance(t, 370)
 }
 
 func TestLiveWalletKeepsPreviousDirectSalesAndRejectsOppositeOrders(t *testing.T) {
@@ -67,10 +67,10 @@ func TestLiveWalletKeepsPreviousDirectSalesAndRejectsOppositeOrders(t *testing.T
 	require.NoError(t, err)
 	require.NoError(t, f.store.CheckMode(ctx, true))
 	require.ErrorIs(t, f.store.InMode(false).CheckMode(ctx, false), wallet.ErrUnavailable)
-	f.fund(t, 250)
+	f.fund(t, 350)
 	_, err = f.Spend(ctx, f.purchase("pack.pl", 125))
 	require.ErrorIs(t, err, cosmetics.ErrReserved)
-	f.balance(t, 250)
+	f.balance(t, 350)
 	require.NoError(t, f.store.CheckMode(ctx, true))
 	// Even a stray unpaid reservation in another mode must prevent startup.
 	_, err = db.ExecContext(ctx, `INSERT INTO wallet_orders
@@ -84,7 +84,7 @@ func TestLiveWalletKeepsPreviousDirectSalesAndRejectsOppositeOrders(t *testing.T
 func TestLivePaymentRequiresOriginalModeAndTaxCodeEvenWhenFundingIsPaused(t *testing.T) {
 	ctx := t.Context()
 	f := setupLive(t)
-	req := f.checkout(t, 250)
+	req := f.checkout(t, 350)
 	unconfigured := wallet.New(f.clock, f.catalog, f.store, f.gateway, f.grants)
 	require.False(t, unconfigured.LiveMode())
 	require.Empty(t, unconfigured.Offers())
@@ -107,7 +107,7 @@ func TestLivePaymentRequiresOriginalModeAndTaxCodeEvenWhenFundingIsPaused(t *tes
 	require.Equal(t, originalCode, order.TaxCode)
 	sandbox := f.store.InMode(false)
 	payment := f.paid()
-	reversal := wallet.Reversal{Intent: payment.Intent, Cents: 950, At: f.clock.Now()}
+	reversal := wallet.Reversal{Intent: payment.Intent, Cents: order.Quote.Cents, At: f.clock.Now()}
 	matched, err := sandbox.Reverse(ctx, reversal)
 	require.NoError(t, err)
 	require.False(t, matched)
@@ -128,7 +128,7 @@ func TestLivePaymentRequiresOriginalModeAndTaxCodeEvenWhenFundingIsPaused(t *tes
 	f.gateway.result = payment
 	f.clock.Advance(3 * time.Minute)
 	require.NoError(t, paused.Recover(ctx))
-	f.balance(t, 250)
+	f.balance(t, 350)
 	_, err = sandbox.Reverse(ctx, reversal)
 	require.ErrorIs(t, err, wallet.ErrMismatch)
 	replay, err := f.restart().Create(ctx, req)
@@ -179,7 +179,7 @@ func TestRefundsPostAtDatabaseInsertionEvenForLastMonthsNotices(t *testing.T) {
 	lastMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC).Add(-time.Hour)
 	f.clock = cptime.NewFixedClock(lastMonth.Add(-time.Hour))
 	f.Service = f.restart()
-	order := f.open(t, 250)
+	order := f.open(t, 350)
 	payment := f.paid()
 	event := wallet.Reversal{Charge: "ch_original", Intent: payment.Intent, At: lastMonth}
 	var succeeded []wallet.Refund
@@ -215,23 +215,23 @@ func TestRefundsPostAtDatabaseInsertionEvenForLastMonthsNotices(t *testing.T) {
 	require.False(t, matched)
 	f.gateway.result = payment
 	require.NoError(t, f.Confirm(ctx, wallet.Notice{Order: order.ID, Session: order.Session}))
-	f.balance(t, 250)
-	succeeded = append(succeeded, wallet.Refund{ID: "re_second", Cents: 189})
+	f.balance(t, 350)
+	succeeded = append(succeeded, wallet.Refund{ID: "re_second", Cents: 139})
 	event.At = lastMonth.Add(-time.Minute)
 	matched, err = f.Reverse(ctx, event)
 	require.NoError(t, err)
 	require.True(t, matched)
-	f.balance(t, 200)
-	f.gateway.result.RefundedCents = 380
+	f.balance(t, 300)
+	f.gateway.result.RefundedCents = 280
 	f.clock.Advance(24 * time.Hour)
 	require.NoError(t, f.restart().Recover(ctx))
-	f.balance(t, 150)
+	f.balance(t, 250)
 	succeeded = succeeded[:1]
 	_, err = f.Reverse(ctx, wallet.Reversal{Charge: event.Charge, Intent: event.Intent, At: lastMonth})
 	require.NoError(t, err)
-	f.balance(t, 150)
+	f.balance(t, 250)
 	var signed time.Time
-	require.NoError(t, db.QueryRowContext(ctx, `SELECT observed_at FROM wallet_refunds WHERE cents=189`).Scan(&signed))
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT observed_at FROM wallet_refunds WHERE cents=139`).Scan(&signed))
 	require.True(t, event.At.Equal(signed))
 
 	// A lost dispute carries no charge lookup. Only the remaining balance

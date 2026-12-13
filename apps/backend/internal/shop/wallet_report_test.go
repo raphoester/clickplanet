@@ -145,12 +145,12 @@ func checkWalletReports(t *testing.T, live bool) {
 		return result.Intent
 	}
 	shortfall := topUp(15, wallet.Paid)
-	topUp(250, wallet.Paid)
+	topUp(350, wallet.Paid)
 	pack := topUp(50, wallet.Paid)
 	topUp(50, wallet.Expired)
 	topUp(50, wallet.Failed)
 	topUp(50, wallet.Processing)
-	topUp(500, wallet.Pending)
+	topUp(125, wallet.Pending)
 	setPostingTime := reversalClock(t, db)
 	setPostingTime(start.Add(time.Minute))
 	for _, r := range []wallet.Reversal{{Intent: shortfall, Cents: 20}, {Intent: shortfall, Cents: 40}, {Intent: pack, Cents: 200}} {
@@ -167,7 +167,7 @@ func checkWalletReports(t *testing.T, live bool) {
 			LiveMode: live, SKU: "freeze", Cost: 5, AgreedAt: start.Add(2 * time.Minute), State: wallet.Processing,
 		}
 		if state == wallet.Refunded {
-			r.SKU, r.Cost, r.Target = "flag.week", 100, flag
+			r.SKU, r.Cost, r.Target = "flag.week", 125, flag
 		}
 		_, err := store.Debit(ctx, r, wallet.Offer{SKU: r.SKU, Cost: r.Cost}, []orders.Target{r.Target})
 		require.NoError(t, err)
@@ -187,10 +187,10 @@ func checkWalletReports(t *testing.T, live bool) {
 	want := &shopv1.WalletReport{
 		Funding: &shopv1.WalletFunding{
 			Checkouts: 5, Pending: 1, Failed: 1, Expired: 1, TopUps: 3, Funders: 1,
-			GrossEurCents: 1210, ReversedEurCents: 240, CreditedShekels: 315, RevokedShekels: 60,
+			GrossEurCents: 1240, ReversedEurCents: 240, CreditedShekels: 415, RevokedShekels: 60,
 		},
 		Products: []*shopv1.WalletProduct{
-			{Product: "flag.week", Refunded: 1, ReturnedShekels: 100},
+			{Product: "flag.week", Refunded: 1, ReturnedShekels: 125},
 			{Product: "freeze", Buyers: 1, Delivered: 2, Processing: 1, SpentShekels: 10},
 		},
 	}
@@ -214,14 +214,14 @@ func checkWalletReports(t *testing.T, live bool) {
 		expected.LiveWallet, expected.Payers = want, 1
 		// All three payments tied. Only the recent window counts that as a repeat.
 		expected.Currencies = []*shopv1.CommerceCurrency{{
-			Currency: "eur", Gross: 1210, Charges: 3, OneOffs: 3, Inputs: &shopv1.CommerceInputs{},
+			Currency: "eur", Gross: 1240, Charges: 3, OneOffs: 3, Inputs: &shopv1.CommerceInputs{},
 		}}
 		assert.Nil(t, all.GetTestWallet())
 		assert.EqualValues(t, 3, all.GetSales().GetPayments())
 		assert.EqualValues(t, 1, all.GetSales().GetPayers())
 		assert.EqualValues(t, 1, all.GetSales().GetRepeatPayers())
 		assert.EqualValues(t, 1, all.GetSales().GetActive().GetPayers())
-		assert.EqualValues(t, 1210, all.GetSales().GetActive().GetGrossEurCents())
+		assert.EqualValues(t, 1240, all.GetSales().GetActive().GetGrossEurCents())
 		assert.EqualValues(t, 1, tagged.GetSales().GetPayments())
 		assert.EqualValues(t, 2, read("", "unknown", "").GetSales().GetPayments())
 		assert.EqualValues(t, 1, source.GetOpened())

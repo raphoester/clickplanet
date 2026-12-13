@@ -42,10 +42,10 @@ offers use the smallest pack's unit price as the basis for quantity savings.
 | Shekels | One payment | Saving per Shekel |
 |---:|---:|---:|
 | 50 | €2.00 | 0% |
-| 250 | €9.50 | 5% |
-| 500 | €18.00 | 10% |
-| 1,000 | €34.00 | 15% |
-| 1,875 | €60.00 | 20% |
+| 125 | €4.00 | 20% |
+| 350 | €9.80 | 30% |
+| 1,000 | €24.00 | 40% |
+| 3,000 | €60.00 | 50% |
 
 | Purchase | Shekels |
 |---|---:|
@@ -53,11 +53,14 @@ offers use the smallest pack's unit price as the basis for quantity savings.
 | Rivals emotes | 50 |
 | Any standalone frame | 75 |
 | Poland or Palau set | 125 |
-| Flag week | 100 |
-| Flag month | 250 |
-| Flag year | 1,875 |
+| Flag week | 125 |
+| Flag month | 350 |
+| Flag year | 3,000 |
 
-The largest pack covers a year from an empty balance. If a buyer is short, offer a single top-up for the
+Each flag duration matches a pack so buyers can start from zero without having to buy extra units.
+The €60 pack costs two cents per Shekel. The comparison uses the four-cent rate of the 50 pack.
+Show the pack price, the unit price and the basis of comparison. Avoid time pressure or urgency.
+If a buyer is short, offer a single top-up for the
 gap, rounded up to the next five units with a minimum of 15. Interpolate between adjacent packs and round
 the total up once to a whole cent. Show the actual euro charge and resulting balance before payment.
 Show the item cost and balance after spending before committing a purchase. Funding can complete without
