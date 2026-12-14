@@ -66,6 +66,29 @@
     border-end-end-radius: var(--radius-m);
 }
 
+/* The heads stick as one band, not cell by cell: a head centred on its column runs over the cells beside it, and a
+   sticky cell's own background, painted after it, hid that end ("Felde"). */
+.board-sheet .leaderboard-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--panel);
+}
+
+.board-sheet .leaderboard-table .leaderboard-table-head {
+    position: static;
+    background-color: transparent;
+}
+
+/* The same widths at the head's ends, unseen: the first and last columns' heads stay on their values' centre. */
+.leaderboard-table thead th:first-child {
+    border-inline-start: var(--outline) solid transparent;
+}
+
+.leaderboard-table thead th:last-child {
+    border-inline-end: var(--outline) solid transparent;
+}
+
 /* The name's cell takes the free width: max-width 0 keeps its text from widening it. */
 .leaderboard-entry-country {
     width: 100%;
@@ -113,30 +136,30 @@
     box-shadow: 0 0 0 var(--outline-thin) var(--ink);
 }
 
-/* As wide as its widest number: a width of 1px grows to its content in an automatic table. */
-.leaderboard-table-number {
+/* A number column has one centre line: its head, its values and their second lines are centred on it. As wide as its
+   widest number: a width of 1px grows to its content in an automatic table. The padding is the same on both sides, or
+   the centre moves. */
+.leaderboard-table-number,
+.leaderboard-table-today {
     width: 1px;
     white-space: nowrap;
-    text-align: end;
-    padding-inline-start: var(--space-3);
+    text-align: center;
+    padding-inline: var(--space-2);
+}
+
+/* Every number column as wide as the widest head, so the column centres keep one rhythm. A cell's own width gives way to
+   the name's 100%: a flat block inside it does not. */
+.leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today)::after {
+    content: "";
+    display: block;
+    width: 4rem;
+    height: 0;
 }
 
 /* A number is never cut: its column grows to it, and the name gives way. */
 .leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today) {
     overflow: visible;
     text-overflow: clip;
-}
-
-/* Its sort arrow sits in the gap before its word, as every head's does. */
-.leaderboard-table-today {
-    width: 1px;
-    white-space: nowrap;
-    padding-inline-start: 10px;
-    text-align: start;
-}
-
-.leaderboard-table :is(th, td):last-child {
-    padding-inline-end: var(--space-2);
 }
 
 .leaderboard-hint {
@@ -211,13 +234,11 @@
     color: var(--text);
 }
 
-/* In the gap before the word, so the word stays over its column's numbers and no column widens. */
+/* Before the word, inside the head: the arrow and the word are one group, centred on the column. */
 .leaderboard-sort {
-    position: absolute;
-    top: 50%;
-    inset-inline-end: calc(100% + 1px);
-    display: flex;
-    transform: translateY(-50%);
+    display: inline-flex;
+    margin-inline-end: 2px;
+    vertical-align: middle;
     color: var(--text-faint);
 }
 
@@ -239,15 +260,13 @@
     color: var(--gold);
 }
 
-/* A box of one width, so the counts above and below line up. */
+/* Centred with the count: a box wider than its words would move the line's ink off the column's centre. */
 .leaderboard-map-share {
     display: inline-block;
-    min-width: 2.1em;
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
-    text-align: end;
     -webkit-text-stroke-width: 0;
     text-shadow: none;
 }
@@ -255,7 +274,6 @@
 /* "<1%" is written left to right in every language: right to left mirrors its sign into "1%>". */
 .leaderboard-map-share:dir(rtl) {
     direction: ltr;
-    text-align: left;
 }
 
 /* "+54" keeps its sign before the number in every language: right to left moves it after, "54+". */
@@ -281,13 +299,10 @@
     text-shadow: none;
 }
 
-/* As wide as the widest rank on screen, a three-figure country or a four-figure player: never over the flag. */
-.leaderboard-table-rank {
-    width: 1px;
-}
-
-/* Scoped under .leaderboard-entry so it outranks `.leaderboard-entry td`, whose ellipsis cut a wide coin. */
-.leaderboard-entry .leaderboard-entry-index {
+/* As wide as the widest rank on screen, a three-figure country or a four-figure player: never over the flag. The "#"
+   is centred over the ranks, with their padding. Scoped under the table so it outranks `.leaderboard-entry td`, whose
+   ellipsis cut a wide coin, and the head's own padding. */
+.leaderboard-table :is(.leaderboard-table-rank, .leaderboard-entry-index) {
     width: 1px;
     white-space: nowrap;
     text-align: center;
@@ -358,6 +373,20 @@
     position: relative;
     overflow: visible;
     transition: color 300ms ease;
+}
+
+/* The share goes under the count, both centred on the column, at every width. The trend arrow hangs just before the
+   count it marks, out of the centred line. */
+.leaderboard-entry .leaderboard-table-tiles .leaderboard-count {
+    position: relative;
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
+}
+
+.leaderboard-entry .leaderboard-table-tiles .leaderboard-map-share {
+    display: block;
+    margin-top: 1px;
 }
 
 .leaderboard-entry .leaderboard-tiles-up {
@@ -558,10 +587,11 @@
     color: var(--text-muted);
 }
 
+/* The points over their unit, on one centre line. */
 .leader-frame-share {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     flex-shrink: 0;
     padding-top: 0.12em;
     font-family: var(--font-display);
@@ -611,7 +641,7 @@
     }
 
     /* The country's name needs the room: the rank keeps 6px to the flag and no more. */
-    .leaderboard-entry .leaderboard-entry-index {
+    .leaderboard-table :is(.leaderboard-table-rank, .leaderboard-entry-index) {
         padding-inline: 4px 6px;
     }
 
@@ -622,26 +652,16 @@
         font-size: var(--text-m);
     }
 
-    .leaderboard-table-number,
-    .leaderboard-table-today {
-        padding-inline-start: var(--space-2);
-        text-align: end;
-    }
-
-    .leaderboard-table :is(th, td):last-child {
-        padding-inline-end: 6px;
-    }
-
     /* A column is as wide as its numbers, not as its head: "Obsazeno", "Сегодня" are wider than "+94K". So a head may be
-       wider than its column: it ends over its numbers and runs back over the column before, whose head is on the other
-       line. The players' table has three heads with room for them: one line. */
+       wider than its column: centred on it, it runs over the columns beside, whose heads are on the other line. The
+       players' table has three heads with room for them: one line. */
     .leaderboard-table-head {
         vertical-align: bottom;
     }
 
     .leaderboard-table-head .leaderboard-hint {
         display: inline-block;
-        margin-inline-start: -40px;
+        margin-inline: -40px;
         white-space: nowrap;
     }
 
@@ -664,50 +684,28 @@
         font-size: var(--display-s);
     }
 
-    .leaderboard-entry .leaderboard-entry-index {
+    .leaderboard-table :is(.leaderboard-table-rank, .leaderboard-entry-index) {
         padding-inline: 4px 6px;
     }
 
+    /* 4px a side: two values of columns side by side keep 8px between them. */
     .leaderboard-table-number,
     .leaderboard-table-today {
-        padding-inline-start: var(--space-2);
-        text-align: end;
+        padding-inline: 4px;
     }
 
-    /* The gain and the points lie between two heads of one line: each is at least two figures wide, so those heads never
+    /* Every number column at least two figures wide, so their centres keep one rhythm and two heads of one line never
        touch. A cell's own width gives way to the name's 100%: a flat block inside it does not. */
-    .leaderboard-entry :is(.leaderboard-table-gain, .leaderboard-table-points)::after {
-        content: "";
-        display: block;
+    .leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today)::after {
         width: 2em;
-        height: 0;
     }
 
-    /* The trend arrow stands in the cell's own gap, before a count as wide as its digits: never over the name. */
     .leaderboard-entry .leaderboard-table-tiles {
-        padding-inline-start: 14px;
         line-height: 1;
     }
 
-    /* The share goes under the count, so the column is as narrow as the count. */
-    .leaderboard-entry .leaderboard-table-tiles .leaderboard-count {
-        display: block;
-        width: fit-content;
-        margin-inline-start: auto;
-    }
-
-    .leaderboard-entry .leaderboard-table-tiles .leaderboard-map-share {
-        display: block;
-        min-width: 0;
-        margin-top: 1px;
-    }
-
-    .leaderboard-table :is(th, td):last-child {
-        padding-inline-end: 6px;
-    }
-
-    /* A head may be wider than its column: it ends over its numbers and runs back over the column before, whose head is
-       on the other line. */
+    /* A head may be wider than its column: centred on it, it runs over the columns beside, whose heads are on the other
+       line. */
     .leaderboard-table-head {
         vertical-align: bottom;
     }
@@ -718,7 +716,7 @@
 
     .leaderboard-table-head .leaderboard-hint {
         display: inline-block;
-        margin-inline-start: -40px;
+        margin-inline: -40px;
         white-space: nowrap;
     }
 }
