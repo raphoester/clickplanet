@@ -50,12 +50,12 @@
     overflow-wrap: anywhere;
 }
 
-/* The scrollbar sits in the panel's padding, so the text has as much room on the right as on the left. The room at
+/* The scrollbar sits in the panel's padding, so the text has as much room at its end as at its start. The room at
    the bottom keeps the last box's ink drop, which the scroll edge would cut. */
 .modal-body {
     overscroll-behavior: contain;
-    margin-right: calc(-1 * var(--space-3));
-    padding-right: var(--space-3);
+    margin-inline-end: calc(-1 * var(--space-3));
+    padding-inline-end: var(--space-3);
     padding-bottom: var(--space-2);
 }
 
