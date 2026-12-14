@@ -49,7 +49,8 @@ from a bank cannot establish payment.
 **Card-free methods are sold by Xsolla, not by us** (off until the owner signs Xsolla's agreement). Players without a
 card, often teenagers, pay with a paysafecard voucher, phone credit or, in Turkey, an E-PIN, at the same euro price and
 quantity. Xsolla is the merchant of record: it sells, taxes, refunds and pays out, so its fees are the price of not
-holding those methods ourselves (the sandbox paid out 55 to 69%). The decisions:
+holding those methods ourselves: a card-free sale pays out much less than a card sale. The figures stay out of this
+public repository ([wallet](../apps/backend/docs/wallet.md)). The decisions:
 
 - **Cards stay on Stripe**, which keeps more of the price. A method appears only where the operator lists it for the
   buyer's country; a country with none sees the wallet unchanged. paysafecard goes to every country Xsolla lists for it
