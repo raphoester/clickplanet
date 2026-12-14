@@ -19,12 +19,14 @@ export type BetPickerProps = {
     busy?: boolean
     onBet: (bet: Bet) => void
     onChange?: (bet: Bet) => void
+    // In the foot beside the action: a button after the sticky foot left the planet under it.
+    onBack?: () => void
 }
 
 // A server read this long after the last tap: a player tapping around asks once.
 const READ_AFTER_MS = 400
 
-export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange}: BetPickerProps) {
+export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange, onBack}: BetPickerProps) {
     const canvas = useRef<HTMLCanvasElement>(null)
     const planet = useRef<SmallPlanet>()
     const [held, setHeld] = useState<readonly number[]>()
@@ -140,12 +142,15 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
                 <span>{translator().number(most)}</span>
             </span>
         </label>
-        <button type="button"
-                className="button button-action display clash-picker-action"
-                disabled={busy || held === undefined || (shown > 0 && epicentre === undefined)}
-                onClick={() => onBet({epicentre: placed, count: shown})}>
-            {action}
-        </button>
+        <div className="clash-picker-actions">
+            {onBack && <button type="button" className="button button-secondary" onClick={onBack}>{t("common.back")}</button>}
+            <button type="button"
+                    className="button button-action display clash-picker-action"
+                    disabled={busy || held === undefined || (shown > 0 && epicentre === undefined)}
+                    onClick={() => onBet({epicentre: placed, count: shown})}>
+                {action}
+            </button>
+        </div>
         </div>
     </div>
 }

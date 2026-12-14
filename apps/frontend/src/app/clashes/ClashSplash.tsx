@@ -43,27 +43,20 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
 
     if (gone) return null
     const own = clash.players.find((player) => player.accountId === accountId)?.country
-    const [home, ...away] = teamsOf(clash, own)
+    const teams = teamsOf(clash, own)
+    const cells = teams.map((team, i) => <div key={team.country} className={`clash-splash-side clash-splash-side--${i % 2 === 0 ? "home" : "away"}`}>
+        <CountryFlag code={team.country}/>
+        <span className="clash-splash-name">{translator().country(team.country)}</span>
+    </div>)
+    const vs = <span key="vs" className="clash-splash-vs" aria-hidden="true">{t("clashes.versus")}</span>
     const pot = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
 
     return createPortal(
         <div className={going ? "clash-splash clash-splash--go" : "clash-splash"} role="status" aria-live="assertive">
             <div className="clash-splash-stage">
-                <div className="clash-splash-face">
-                    <div className="clash-splash-side clash-splash-side--home">
-                        {home && <>
-                            <CountryFlag code={home.country}/>
-                            <span className="clash-splash-name">{translator().country(home.country)}</span>
-                        </>}
-                    </div>
-                    <span className="clash-splash-vs" aria-hidden="true">{t("clashes.versus")}</span>
-                    <div className="clash-splash-side clash-splash-side--away">
-                        {away.map((team) => <span key={team.country} className="clash-splash-team">
-                            <CountryFlag code={team.country}/>
-                            <span className="clash-splash-name">{translator().country(team.country)}</span>
-                        </span>)}
-                    </div>
-                </div>
+                {teams.length > 2
+                    ? <div className="clash-splash-face clash-splash-face--four">{cells.slice(0, 2)}{vs}{cells.slice(2)}</div>
+                    : <div className="clash-splash-face clash-splash-face--two">{cells[0]}{vs}{cells[1]}</div>}
                 <p className="clash-splash-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
                 <p className="clash-splash-pot">
                     <span className="clash-tile clash-tile--big" aria-hidden="true"/>

@@ -60,8 +60,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   at half size and scaled up: the whole planet took 17 ms a frame at a 4x slower CPU, and now takes about 8.
 - **The picker opens on the bet**: the bet's tiles and the epicentre fill about a third of the view; a bet of no tile
   is framed as 40 tiles would be. The player zooms out for the rest.
+- **The planet is a round lens with the game's ink outline**, as the quiz's round marks are: a square canvas in a
+  sunk disc, so the planet reads as an object, not as a map cut by the panel's edges.
 - **The bet and its button stay in view**: the planet takes the height the panel has left (a size container), at
-  least 160 px, and the foot sticks to the bottom of the place as the settings' foot does.
+  least 96 px (an 800 px desktop frame leaves it about 107), and the foot sticks to the bottom of the place as the settings' foot does. Back is in the foot,
+  beside the action: a button after the foot made the place scroll, and the stuck foot covered the planet's bottom.
 - **The open form lives in `clashDoor`** (`draft`): a phone turned sideways moves the place from the sheet to the menu,
   and the form goes with it.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
@@ -104,16 +107,35 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **A tap on a slot flies to that player's stake, then back to the region** (`globe.peekStake`, asked through
   `clashDoor.peek`). A drag on the globe meanwhile keeps the camera where the player put it.
 
+## Icons in the bonus bar's recipe
+
+- **The clash's own icons (`clashes/icons/`, `minigames/plane/bomb.svg`, `loop.svg`) copy the bonus icons of
+  `packages/ui/src/bonus/`**: the same viewBox, gradients, thick dark outline and white gloss, drawn as `<img>` as
+  `BonusIcon` does. A flat glyph beside them read as from another game.
+- **The trophy is the winner, never the crown**: the crown is the capital's ([Capitals](capitals.md)). The stack of
+  gold tiles is "at stake" wherever a count of tiles is bet: the pot, the chips, the picker.
+
 ## The list is posters
 
 - **Each open clash is a poster, drawn as its room's head**: the region and the pot on top, the flags facing across a
-  VS with their seats taken, the organiser and Join at the foot. A country with no rival yet faces a "?".
+  VS with their seats taken, the organiser and Join at the foot. A country with no rival yet faces a "+": any country
+  may join.
 
 ## The room is a stake screen
 
 - **The countries face each other across a VS; the pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
+- **The organiser picks no country**: any country may join, up to the rules' `mostCountries`. While the room is open,
+  each country that may still join has a spot, "Any country" with a "+"; a single "?" read as a pick.
+- **Every clash screen is one symmetric grid, checked by its boxes**: two countries are side, VS, side, the VS on the
+  centre line; three or four are two by two with the VS in its own row between them, a third country alone in the
+  middle of its row. Each flag sits in a box of one size (`CountryFlag`'s box, without its margin for text), so flags
+  of other shapes keep their names on one line. With three or four countries the seats get compact, so that four
+  countries of five fit a phone.
+- **Under the pot, the rule in one line: the 1st country takes all.** There is no 2nd prize: the 1st country takes
+  every tile the others bet, and its players keep their own. The mode card says it as its third step, with the
+  trophy.
 - **A slot shows the player's level as the "LV" chip** (`ClashPlayer.level`): the level it sat with, which the server
   sends on each player and on `PlayerJoined`.
 - **Short sounds mark a join, a bet, a ready mark and everyone ready**, built from the game's own synths: the owner
@@ -122,7 +144,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 ## The lock's tease
 
 - **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`, the title reveal's slam, shake, rays
-  and flash): the flags slam in from each side with a thump, the region and the pot, 3-2-1 with a tick each, then
+  and flash): one column centred both ways inside the safe areas, its countries in the room's grid. The flags slam in
+  from each side with a thump, the region and the pot, 3-2-1 with a tick each, then
   "Clash!" while the globe dives into the region. It is timed on the clash's `startsAt`, not on the page's clock of the
   lock, so a late or reloaded page shows the same moment.
 - **It is a moment, not a place**: the runtime shows it wherever the player looks, it holds no button and catches no
@@ -151,11 +174,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 - **The lock, a closed room and a result the player did not see open the place wherever it looks**
   (`useClashDoor.show`).
-- **One card ends a clash: the plane match's.** It shows the player's tiles won or lost (`ClashStakes`, given to the
-  minigame through `clashDoor.matchEnd`), or "Moving the tiles…" until the server tells them. Its button closes the
-  match and the clash's end.
-- **The ranking card is only for a player who did not see the end card**: one who closed it before the result came, or
-  who comes back after the match.
+- **One card ends a clash: the plane match's.** It shows who took the tiles (`Takings`, given to the minigame
+  through `clashDoor.matchEnd`): the 1st country with the trophy, each of its players' share (+N), every other
+  player's loss (−N); or "Moving the tiles…" until the server tells them. No rank is shown past the 1st: there is no
+  prize for it. Its button closes the match and the clash's end.
+- **The result card is only for a player who did not see the end card**: one who closed it before the result came, or
+  who comes back after the match. It shows the same takings.
 - **Closing the card plays the payoff on the globe** (`payoffOf` → `clashDoor.payoff` → `globe.playPayoff`): the
   sheet closes, the globe flies to the region, and a wave from its centre turns each loser's tiles at stake to the
   winning flag, as a fortification's wave shows its shields, each tile with a click's glint. The player's own tiles won

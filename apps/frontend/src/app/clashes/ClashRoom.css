@@ -85,6 +85,21 @@
     color: var(--text-muted);
 }
 
+.clash-pot-rule {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-s);
+    font-weight: 600;
+    color: var(--gold);
+}
+
+.clash-pot-rule-icon {
+    width: 20px;
+    height: 20px;
+}
+
 .clash-note {
     margin: var(--space-1) 0 0;
     font-size: var(--text-s);
@@ -98,25 +113,38 @@
     font-size: var(--text-s);
 }
 
-/* The two sides face each other: the home side on the start, the rivals on the end, the VS between. */
+/* The countries face each other in one symmetric grid, the VS on its centre line. Two: side, VS, side. Three or four:
+   two by two, the VS in its own row between them; a third country alone takes the middle of its row. */
 .clash-sides {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: start;
     gap: var(--space-2);
 }
 
-.clash-away {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-width: 0;
+.clash-sides--two {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.clash-sides--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.clash-sides--four > .clash-vs {
+    grid-column: 1 / -1;
+    justify-self: center;
+}
+
+.clash-sides--four > .clash-side:nth-child(4):last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - var(--space-2)) / 2);
 }
 
 .clash-vs {
     align-self: center;
     font-family: var(--font-display);
     font-size: var(--display-xl);
+    line-height: 1;
     color: var(--gold);
     text-shadow: var(--text-outline);
     transform: rotate(-8deg);
@@ -140,6 +168,7 @@
 }
 
 .clash-side-head .country-flag {
+    margin: 0;
     font-size: 48px;
 }
 
@@ -151,16 +180,24 @@
     transform: rotate(2deg);
 }
 
+/* The size of a flag's box (CountryFlag at 48px), so that a side with no flag yet keeps its name on the same line. */
 .clash-side-unknown {
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 38px;
+    box-sizing: border-box;
+    width: 48px;
+    height: calc(48px * 0.716);
     border: var(--outline-thin) dashed var(--text-faint);
     border-radius: var(--radius-s);
     font-family: var(--font-display);
     font-size: var(--display-l);
     color: var(--text-faint);
+}
+
+/* A spot any country may still take. */
+.clash-side--open .clash-side-name {
+    color: var(--text-faint);
+    text-shadow: none;
 }
 
 .clash-side-name {
@@ -326,30 +363,25 @@
 }
 
 /* A tile of the stake: a gold square in ink, as the globe rings a staked tile. */
+/* Tiles at stake: a stack of gold tiles in the bonus icons' look (icons/tiles.svg). */
 .clash-tile {
     display: inline-block;
     flex-shrink: 0;
-    width: 10px;
-    height: 10px;
-    background: var(--gold);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: 2px;
-    transform: rotate(45deg);
+    width: 16px;
+    height: 16px;
+    background: url("./icons/tiles.svg") center / contain no-repeat;
 }
 
 .clash-tile--big {
-    width: 22px;
-    height: 22px;
-    border-width: var(--outline);
-    border-radius: 4px;
-    box-shadow: var(--drop-s);
+    width: 32px;
+    height: 32px;
 }
 
 /* A tile flying from a slot to the pot: over everything, moved by transform alone. */
 .clash-tile--flying {
     position: fixed;
     z-index: 1000;
-    margin: -5px 0 0 -5px;
+    margin: -8px 0 0 -8px;
     pointer-events: none;
 }
 
@@ -394,4 +426,37 @@
         animation: none;
         opacity: 0.6;
     }
+}
+
+/* Three or four countries: the seats get compact, so that four countries of five fit a phone's sheet. */
+.clash-sides--four .clash-slots {
+    gap: var(--space-1);
+}
+
+.clash-sides--four .clash-slot {
+    min-height: 0;
+    padding: var(--space-1) var(--space-2);
+}
+
+.clash-sides--four .clash-slot--empty {
+    min-height: 28px;
+}
+
+.clash-sides--four .clash-side-head .country-flag {
+    font-size: 36px;
+}
+
+.clash-sides--four .clash-side-unknown {
+    width: 36px;
+    height: calc(36px * 0.716);
+    font-size: var(--display-m);
+}
+
+.clash-sides--four .clash-side-name {
+    font-size: var(--display-s);
+}
+
+.clash-sides--four .clash-kick {
+    width: 24px;
+    height: 24px;
 }

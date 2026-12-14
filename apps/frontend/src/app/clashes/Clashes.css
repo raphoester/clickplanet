@@ -96,11 +96,20 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* A symmetric row: the VS on the poster's centre line, each side centred in its own column; rivals share theirs. */
 .clash-poster-sides {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
+    gap: var(--space-3);
+}
+
+.clash-poster-team {
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-3);
+    min-width: 0;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -114,7 +123,14 @@
 }
 
 .clash-poster-side .country-flag {
+    margin: 0;
     font-size: 36px;
+}
+
+.clash-poster-side .clash-side-unknown {
+    width: 36px;
+    height: calc(36px * 0.716);
+    font-size: var(--display-m);
 }
 
 .clash-poster-side--home {
@@ -155,8 +171,7 @@
     font-size: var(--text-s);
 }
 
-.clashes-name,
-.clash-seat-name {
+.clashes-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -295,16 +310,23 @@
 .clash-planet-frame {
     /* Takes the height the panel has left above the foot, so the planet is whole and the foot needs no scroll. */
     flex: 1 1 0;
-    min-height: 160px;
+    min-height: 96px;
     container-type: size;
     display: flex;
     justify-content: center;
 }
 
+/* A round lens on the grey planet, ringed in ink as the quiz's round marks are (Quiz.css): an outline, so the canvas
+   keeps its size and a tap its place. */
 .clash-planet {
     display: block;
-    width: min(100cqw, 100cqh, 360px);
+    width: min(calc(100cqw - 2 * var(--outline)), calc(100cqh - 2 * var(--outline)), 360px);
     aspect-ratio: 1;
+    margin: var(--outline);
+    border-radius: 50%;
+    outline: var(--outline) solid var(--ink);
+    background: var(--panel-sunk);
+    box-shadow: var(--drop-m);
     touch-action: none;
     cursor: crosshair;
 }
@@ -366,22 +388,6 @@
     color: var(--text);
 }
 
-.clash-team-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: var(--display-s);
-}
-
-.clash-team-name {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
 /* A closed room: its poster greyed under a stamp that slams in, as the splash's numbers do (ClashSplash.css). */
 .clash-closed {
     display: flex;
@@ -411,6 +417,7 @@
 }
 
 .clash-closed-art .country-flag {
+    margin: 0;
     font-size: 48px;
 }
 
@@ -480,54 +487,6 @@
     color: var(--text-soft);
 }
 
-.clash-result-mine {
-    display: flex;
-    justify-content: center;
-    gap: var(--space-2);
-    margin: 0;
-}
-
-.clash-result-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.clash-result-team {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-}
-
-.clash-result-team--mine {
-    border-color: var(--action);
-}
-
-.clash-result-rank {
-    min-width: 1.5ch;
-    color: var(--gold);
-}
-
-.clash-result-players {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.clash-result-players li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-s);
-}
-
 /* The bet and the button stay in view while the planet scrolls: the settings' foot. */
 .clash-picker-foot {
     position: sticky;
@@ -540,6 +499,16 @@
     background: var(--panel);
     /* A sheet's body has padding under the foot, and the planet would show in it. */
     box-shadow: 0 var(--space-4) 0 var(--panel);
+}
+
+/* The room's action row (.clash-actions): Back keeps its width, the action takes the rest. */
+.clash-picker-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.clash-picker-actions .clash-picker-action {
+    flex: 1 1 auto;
 }
 
 /* Ready is on: a player present and set, as the seat's check says; never a disabled look. */
@@ -559,15 +528,68 @@
 /* The clash's land on the plane match's end card. */
 .clash-stakes {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    align-items: stretch;
     gap: var(--space-2);
     margin: 0;
 }
 
-.clash-stakes-label,
 .clash-stakes-wait {
     color: var(--text-muted);
+    text-align: center;
+}
+
+/* Who took the tiles: the 1st country with the trophy, then each player's share or loss, two to a row. */
+.clash-takings-winner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    color: var(--gold);
+    text-shadow: var(--text-outline);
+}
+
+.clash-takings-icon {
+    width: 32px;
+    height: 32px;
+}
+
+.clash-takings-winner .country-flag {
+    margin: 0;
+}
+
+.clash-takings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.clash-takings-player {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--text-s);
+}
+
+.clash-takings-player--mine .clash-takings-name {
+    color: var(--text);
+}
+
+.clash-takings-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--text-soft);
 }
 
 /* In a clash's room the globe is the stage: on a phone the sheet takes the bottom half and the region shows above it

@@ -11,6 +11,7 @@ import type {PlaySound} from "../sound/soundPlayer.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {flashKey, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
+import {WinnerIcon} from "./ClashIcons.tsx"
 import {teamsOf} from "./clashTeams.ts"
 import "./ClashRoom.css"
 
@@ -38,10 +39,11 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     const me = clash.players.find((player) => player.accountId === accountId)
     const organising = clash.organiser === accountId
     const open = isOpen(clash)
-    const [first, ...others] = teamsOf(clash, me?.country)
+    const teams = teamsOf(clash, me?.country)
     const allReady = clash.players.length > 0 && clash.players.every((player) => player.ready)
-    const full = first !== undefined && others.length >= 1 && [first, ...others].every((team) => team.players.length === clash.teamSize)
+    const full = teams.length >= 2 && teams.every((team) => team.players.length === clash.teamSize)
     const set = allReady && full && open
+    const mostCountries = useClashes((state) => state.rules?.mostCountries ?? 2)
     const short = useClashes((state) => accountId === undefined ? undefined : state.shorts[flashKey(clash.id, accountId)])
     const stop = useClashes((state) => state.stops[clash.id])
     const pot = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
@@ -51,19 +53,27 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     useRoomSounds(clash, set, play)
     useTileFlights(clash, room, potRef)
 
-    const side = (team: typeof first | undefined, at: "home" | "away") => <Side key={team?.country ?? at}
-                                                                                 clash={clash}
-                                                                                 country={team?.country}
-                                                                                 players={team?.players ?? []}
-                                                                                 at={at}
-                                                                                 accountId={accountId}
-                                                                                 onKick={organising && open ? onKick : undefined}/>
+    // The countries in, then a spot for each that may still join while the room is open: any country may.
+    const spots = open ? Math.max(0, mostCountries - teams.length) : 0
+    const cells = [
+        ...teams.map((team, i) => <Side key={team.country}
+                                        clash={clash}
+                                        country={team.country}
+                                        players={team.players}
+                                        at={i % 2 === 0 ? "home" : "away"}
+                                        accountId={accountId}
+                                        onKick={organising && open ? onKick : undefined}/>),
+        ...Array.from({length: spots}, (_, i) => <OpenSpot key={`open-${i}`}/>),
+    ]
+    const vs = <span key="vs" className="clash-vs display" aria-hidden="true">{t("clashes.versus")}</span>
+    const crowded = cells.length > 2
 
     return <div ref={room} className={set ? "clash-room clash-room--set" : "clash-room"}>
         <header className="clash-pot">
             <h3 className="clash-pot-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</h3>
             <Pot count={pot} potRef={potRef}/>
             <p className="clash-pot-label">{t("clashes.potLabel", {count: pot})}</p>
+            <p className="clash-pot-rule"><WinnerIcon className="clash-pot-rule-icon"/>{t("clashes.firstTakesAll")}</p>
             {clash.phase === "locking" && <p className="clash-note" role="status">{t("clashes.locking")}</p>}
             {(clash.phase === "reopening" || clash.phase === "cancelling") &&
                 <p className="clash-note" role="status">{t("clashes.givingBack")}</p>}
@@ -73,13 +83,9 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
         {me?.short && short && <p className="clash-short panel-box" role="status">
             {t("clashes.shortHeld", {held: translator().number(short.held), count: short.count})}
         </p>}
-        <div className="clash-sides">
-            {side(first, "home")}
-            <span className="clash-vs display" aria-hidden="true">{t("clashes.versus")}</span>
-            <div className="clash-away">
-                {others.length > 0 ? others.map((team) => side(team, "away")) : side(undefined, "away")}
-            </div>
-        </div>
+        {crowded
+            ? <div className="clash-sides clash-sides--four">{cells.slice(0, 2)}{vs}{cells.slice(2)}</div>
+            : <div className="clash-sides clash-sides--two">{cells[0]}{vs}{cells[1]}</div>}
         {open && me && <div className="clash-actions">
             <button type="button"
                     className={me.ready ? "button display clash-ready clash-ready--on" : "button button-action display clash-ready"}
@@ -102,19 +108,29 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
 
 type SideProps = {
     clash: Clash
-    country: string | undefined
+    country: string
     players: ClashPlayer[]
     at: "home" | "away"
     accountId?: string
     onKick?: (accountId: string) => void
 }
 
-// One country's column: its flag and name, its players, its empty seats. A side with no country yet waits for one.
+// A spot a country may still take: any country, not one the organiser picks.
+function OpenSpot() {
+    return <section className="clash-side clash-side--open">
+        <h4 className="clash-side-head">
+            <span className="clash-side-unknown" aria-hidden="true">+</span>
+            <span className="clash-side-name display">{t("clashes.anyCountry")}</span>
+        </h4>
+    </section>
+}
+
+// One country's cell: its flag and name, its players, its empty seats.
 function Side({clash, country, players, at, accountId, onKick}: SideProps) {
     return <section className={`clash-side clash-side--${at}`}>
         <h4 className="clash-side-head">
-            {country ? <CountryFlag code={country}/> : <span className="clash-side-unknown" aria-hidden="true">?</span>}
-            <span className="clash-side-name display">{country ? translator().country(country) : t("clashes.rival")}</span>
+            <CountryFlag code={country}/>
+            <span className="clash-side-name display">{translator().country(country)}</span>
         </h4>
         <ul className="clash-slots">
             {players.map((player) => <Slot key={player.accountId}

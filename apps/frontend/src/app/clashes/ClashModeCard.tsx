@@ -1,9 +1,9 @@
 import Modal from "@clickplanet/ui/Modal.tsx"
-import {CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../i18n/page.ts"
 import {BombIcon, LoopIcon} from "../minigames/plane/PlaneIcons.tsx"
 import {HAND} from "../viewer/tapPointer.ts"
 import clip from "./clash-dogfight.mp4"
+import {WinnerIcon} from "./ClashIcons.tsx"
 import "./ClashModeCard.css"
 
 export type ClashModeCardProps = {onClose: () => void}
@@ -21,7 +21,7 @@ export default function ClashModeCard({onClose}: ClashModeCardProps) {
         <ol className="clash-mode-steps">
             <li><span className="clash-mode-icon"><span className="clash-tile clash-tile--big"/></span>{t("clashes.modeStepBet")}</li>
             <li><span className="clash-mode-icon"><BombIcon className="clash-mode-svg"/></span>{t("clashes.modeStepFight")}</li>
-            <li><span className="clash-mode-icon clash-mode-icon--gold"><CrownIcon/></span>{t("clashes.modeStepWin")}</li>
+            <li><span className="clash-mode-icon"><WinnerIcon className="clash-mode-svg"/></span>{t("clashes.modeStepWin")}</li>
         </ol>
         <ul className="clash-mode-controls">
             <li><Glove/>{t("clashes.modeSteer")}</li>

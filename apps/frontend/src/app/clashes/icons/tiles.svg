@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffed" />
+      <stop offset="0.25" stop-color="#fff47e" />
+      <stop offset="0.5" stop-color="#ffc010" />
+      <stop offset="0.75" stop-color="#ff7a00" />
+      <stop offset="1" stop-color="#ffee45" />
+    </linearGradient>
+    <linearGradient id="side" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#ff9a00" />
+      <stop offset="1" stop-color="#c44400" />
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-10 50 50) translate(50 56) scale(1.18) translate(-49 -57)">
+    <path d="M72 76 59.0 88.4 33.0 88.4 20 76 20 85 33.0 97.4 59.0 97.4 72 85Z" fill="url(#side)" stroke="#090e26" stroke-width="4" />
+    <path d="M72 76 59.0 88.4 33.0 88.4 20 76 33.0 63.6 59.0 63.6Z" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
+    <path d="M80 57 67.0 69.4 41.0 69.4 28 57 28 66 41.0 78.4 67.0 78.4 80 66Z" fill="url(#side)" stroke="#090e26" stroke-width="4" />
+    <path d="M80 57 67.0 69.4 41.0 69.4 28 57 41.0 44.6 67.0 44.6Z" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
+    <path d="M73 38 60.0 50.4 34.0 50.4 21 38 21 47 34.0 59.4 60.0 59.4 73 47Z" fill="url(#side)" stroke="#090e26" stroke-width="4" />
+    <path d="M73 38 60.0 50.4 34.0 50.4 21 38 34.0 25.6 60.0 25.6Z" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
+    <ellipse cx="40" cy="35" rx="10" ry="3" fill="white" transform="rotate(-8 40 35)" />
+  </g>
+  <g transform="translate(80 16) scale(0.99)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="#fff79755" />
+  </g>
+  <g transform="translate(80 16) scale(0.6)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="white" />
+  </g>
+</svg>

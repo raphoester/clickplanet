@@ -9,7 +9,7 @@ import CountryFlag from "../components/CountryFlag.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
 import type {BoardGround} from "../viewer/globe.ts"
 import BetPicker from "./BetPicker.tsx"
-import {Delta} from "./ClashStakes.tsx"
+import {Takings} from "./ClashStakes.tsx"
 import {Room} from "./ClashRoom.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 import {type BattleResult, type ClosedReason, myClash, openClashes, useClashes} from "./clashesStore.ts"
@@ -168,15 +168,15 @@ function PosterSides({clash, country}: {clash: Clash, country: string | undefine
             <CountryFlag code={team.country}/>
             <span className="clash-poster-seats" aria-hidden="true">{t("clashes.seatsTaken", {taken: team.players.length, seats: clash.teamSize})}</span>
         </li>
-        : <li key={at} className={`clash-poster-side clash-poster-side--${at}`} aria-label={t("clashes.rival")}>
-            <span className="clash-side-unknown" aria-hidden="true">?</span>
+        : <li key={at} className={`clash-poster-side clash-poster-side--${at}`} aria-label={t("clashes.anyCountry")}>
+            <span className="clash-side-unknown" aria-hidden="true">+</span>
         </li>
 
-    return <ul className="clash-poster-sides">
-        {side(first, "home")}
-        <li className="clash-poster-vs display" aria-hidden="true">{t("clashes.versus")}</li>
-        {others.length > 0 ? others.map((team) => side(team, "away")) : side(undefined, "away")}
-    </ul>
+    return <div className="clash-poster-sides">
+        <ul className="clash-poster-team">{side(first, "home")}</ul>
+        <span className="clash-poster-vs display" aria-hidden="true">{t("clashes.versus")}</span>
+        <ul className="clash-poster-team">{others.length > 0 ? others.map((team) => side(team, "away")) : side(undefined, "away")}</ul>
+    </div>
 }
 
 function Create({backend, ground, level, accountId, act, reread, onBack}: Shared & {ground: BoardGround, onBack: () => void}) {
@@ -223,8 +223,8 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
                            useClashDoor.getState().draw(undefined)
                            reread()
                        })
-                   }}/>
-        <button type="button" className="button button-secondary" onClick={onBack}>{t("common.back")}</button>
+                   }}
+                   onBack={onBack}/>
     </div>
 }
 
@@ -272,7 +272,8 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
                 setBusy(false)
                 if (placed) setBetting(false)
             })
-        }}/>
+        }}
+        onBack={() => setBetting(false)}/>
 
     return <Room clash={clash}
                  play={play}
@@ -290,39 +291,15 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
 export function Result({clash, result, ground, accountId, onDone}: {
     clash: Clash, result: BattleResult, ground?: BoardGround, accountId?: string, onDone: () => void
 }) {
-    const mine = result.outcomes.find((outcome) => outcome.accountId === accountId)
     const country = clash.players.find((player) => player.accountId === accountId)?.country
     const won = country !== undefined && result.ranking[0] === country
-    const outcomes = new Map(result.outcomes.map((outcome) => [outcome.accountId, outcome]))
 
     return <div className="clash-result">
         <h3 className={won ? "clash-result-head clash-result-head--won display" : "clash-result-head display"}>
             {t(won ? "clashes.won" : "clashes.lost")}
         </h3>
         <p className="clash-room-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
-        {mine && <p className="clash-result-mine">
-            <Delta won={mine.won} lost={mine.lost}/>
-        </p>}
-        <ol className="clash-result-list">
-            {result.ranking.map((team, i) => <li key={team}
-                                                 className={team === country ? "clash-result-team panel-box clash-result-team--mine" : "clash-result-team panel-box"}
-                                                 aria-current={team === country ? "true" : undefined}>
-                <h4 className="clash-team-head">
-                    <span className="clash-result-rank display">{translator().number(i + 1)}</span>
-                    <CountryFlag code={team}/>
-                    <span className="clash-team-name">{translator().country(team)}</span>
-                </h4>
-                <ul className="clash-result-players">
-                    {clash.players.filter((player) => player.country === team).map((player) => {
-                        const outcome = outcomes.get(player.accountId)
-                        return <li key={player.accountId}>
-                            <PlayerName accountId={player.accountId} className="clash-seat-name"/>
-                            {outcome && <Delta won={outcome.won} lost={outcome.lost}/>}
-                        </li>
-                    })}
-                </ul>
-            </li>)}
-        </ol>
+        <Takings clash={clash} result={result} accountId={accountId}/>
         <button type="button" className="button button-action display" onClick={onDone}>{t("common.ok")}</button>
     </div>
 }
