@@ -143,7 +143,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         </div>}
 
         {dogfight && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
-            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} title={title} onDone={leave}/>
+            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     {calledOff}

@@ -29,6 +29,9 @@ type ClashDoor = {
     setStage: (stage: ClashStage | undefined) => void
     preview: BetPreview | undefined
     previewBet: (preview: BetPreview | undefined) => void
+    // A bet picker shows: on a phone it needs the whole sheet, so the room is no stage meanwhile.
+    picking: boolean
+    pick: (picking: boolean) => void
     // The end the globe is asked to play once the player is done with the result: `asked` tells two ends apart.
     payoff: (Payoff & {asked: number}) | undefined
     payOff: (payoff: Payoff) => void
@@ -60,6 +63,8 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     setStage: (stage) => set({stage}),
     preview: undefined,
     previewBet: (preview) => set({preview}),
+    picking: false,
+    pick: (picking) => set({picking}),
     payoff: undefined,
     // The end plays on the whole map: the clashes' place steps aside, the phone's sheet as the desktop's panel.
     payOff: (payoff) => {

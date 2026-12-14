@@ -71,7 +71,7 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
                 </div>
                 {going && <div className="clash-splash-start">
                     <span className="clash-splash-rays" aria-hidden="true"/>
-                    <span className="clash-splash-go">{t("clashes.go")}</span>
+                    <span className="clash-splash-go" style={{"--letters": Array.from(t("clashes.go")).length} as React.CSSProperties}>{t("clashes.go")}</span>
                 </div>}
             </div>
             {going && <div className="clash-splash-flash" aria-hidden="true"/>}

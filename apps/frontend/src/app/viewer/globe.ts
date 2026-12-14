@@ -97,7 +97,8 @@ import {captureEffect} from "../cosmetics/effects/captureEffect.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
 import {createStakeArrows} from "./stakeArrows.ts";
-import {createPayoffWave, type Payoff} from "./clashPayoff.ts";
+import {createPayoffWave, type Payoff, payoffLegs} from "./clashPayoff.ts";
+import {FORTIFY_WAVE_SECONDS} from "@clickplanet/globe/domain/fortifyWave.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
 import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
@@ -188,6 +189,10 @@ type Uniforms = BlastUniforms & FortifyUniforms & {
 const HOLD_TO_DROP_SECONDS = 0.7
 // A peek at a player's stake looks this long before it flies back to the clash's region.
 const STAKE_LOOK_MS = 1_500
+// After a payoff's stop has turned, the camera rests this long before it flies to the next.
+const PAYOFF_REST_SECONDS = 0.8
+// The share of the screen's half a payoff's stop may fill: its tiles and the pop over them stay in sight.
+const MARKS_FRAME = 0.8
 
 const HOLD_TOLERANCE_PX = 6
 
@@ -1061,17 +1066,32 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const flyDown = (tile: number) => fly(downTo(tile))
 
-    // The territory card's flight to a province, its zoom fit to the part of the screen a sheet leaves, the province
-    // lifted into it: north stays up, so the screen's up is the meridian's.
-    const stageShot = (province: number, raise: number): Shot | undefined => {
-        const shot = territoryShot(tilesOfProvince(province))
-        if (!shot) return undefined
-        // Never out to the painted flags: the tiles at stake wear their marks.
-        let zoom = shot.zoom * (1 - raise)
+    // Never out to the painted flags: the tiles at stake wear their marks. The least zoom from `zoom` that shows them.
+    const marksZoomFrom = (zoom: number): number => {
         const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
         const top = Math.min(most, maxZoom)
         const viewHeight = renderer.getSize(viewSize).y
         while (zoom < top && flagPaint(zoom, viewHeight, mapView, scale) > 0) zoom = Math.min(top, zoom * 1.15)
+        return zoom
+    }
+
+    // The widest angle from a shot's middle to a tile that one camera at the marks' zoom still shows, with a margin:
+    // territoryShotOf's zoom z shows 1/z of the globe's radius up and aspect/z across.
+    const marksSpread = (): number => {
+        const {width, height} = renderer.domElement
+        const {least} = flownZoomsOf(height / renderer.getPixelRatio(), scale)
+        return Math.asin(Math.min(1, MARKS_FRAME * Math.min(1, width / height) / marksZoomFrom(least)))
+    }
+
+    // The territory card's flight to a province, its zoom fit to the part of the screen a sheet leaves, the province
+    // lifted into it: north stays up, so the screen's up is the meridian's.
+    const stageShot = (province: number, raise: number): Shot | undefined => tilesShot(tilesOfProvince(province), raise)
+
+    // The same framing for any tiles: a payoff's stop.
+    const tilesShot = (tiles: ArrayLike<number>, raise: number): Shot | undefined => {
+        const shot = territoryShot(tiles)
+        if (!shot) return undefined
+        const zoom = marksZoomFrom(shot.zoom * (1 - raise))
         const to = new THREE.Vector3(shot.direction.x, shot.direction.y, shot.direction.z).normalize()
         const up = new THREE.Vector3(0, 1, 0).addScaledVector(to, -to.y).normalize()
         // The camera's half height, in the globe's radius at zoom 1: the screen's centre to its top.
@@ -1088,6 +1108,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // A peek at a stake: the flight there, the look, and the flight back to the stage, as a first visit's flight that a
     // player's own drag takes over (taken).
     let stakeReturn: ReturnType<typeof setTimeout> | undefined
+    // The board's ground last given out.
+    let givenGround: BoardGround | undefined
+    // A payoff's flights to its later stops.
+    let payoffFlights: ReturnType<typeof setTimeout>[] = []
     const peekStake = (account: string) => {
         const bet = clash?.bets.find((each) => each.account === account)
         const shot = bet && territoryShot(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
@@ -2296,7 +2320,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         repaint(turned)
         for (const tile of turned) plainClicks.playClick(tile, camera)
         invalidate()
-    }, (delta) => delta > 0 ? `+${translator().number(delta)}` : `−${translator().number(-delta)}`)
+    }, (delta) => translator().number(delta, {signDisplay: "always"}))
 
     const waves = createFortifyWaves(uniforms, geometryData.positions, (tiles) => {
         field.setShields(Array.from(tiles, (tile) => ({tile, shields: shielded.shieldsOf(tile), was: 0})))
@@ -2641,17 +2665,24 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         showTerritory: (place: Place | undefined) => {
             shownTerritory = place
         },
-        ground: () => ({
-            board: board.name,
-            positions: geometryData.positions,
-            province: provinces.province,
-            provinceTiles: provinces.tiles,
-            provinceLandmass: provinces.landmass,
-            landmassCodes: borders.codes,
-            cells: geometryData.cells,
-            chunks: geometryData.chunks,
-            scale,
-        }),
+        // The same object while its parts are the same: a reader keyed on it reads once (ClashesPlace's useRegions).
+        ground: () => {
+            const now: BoardGround = {
+                board: board.name,
+                positions: geometryData.positions,
+                province: provinces.province,
+                provinceTiles: provinces.tiles,
+                provinceLandmass: provinces.landmass,
+                landmassCodes: borders.codes,
+                cells: geometryData.cells,
+                chunks: geometryData.chunks,
+                scale,
+            }
+            const was = givenGround
+            if (was && (Object.keys(now) as (keyof BoardGround)[]).every((key) => now[key] === was[key])) return was
+            givenGround = now
+            return now
+        },
         flyToLastLoss: () => {
             if (lost !== undefined) flyDown(lost)
         },
@@ -2700,13 +2731,33 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         },
         peekStake,
         playPayoff: (payoff: Payoff) => {
-            pilot.cancel()
-            flyDown(payoff.centre)
+            for (const timer of payoffFlights) clearTimeout(timer)
+            payoffFlights = []
+            payoffWave.finish()
             // Only a tile the winners still hold turns: one taken since keeps its new paint.
             const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner && ghosts.flagOf(tile) === undefined)
+            const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
+            if (legs.length === 0) return
+            pilot.cancel()
+            taken = false
             field.setOwners(turning.map(({tile, from}) => ({tile, country: from})))
-            const seconds = performance.now() / 1000 + (flight?.seconds ?? 0)
-            payoffWave.start(turning.map(({tile}) => tile), payoff.centre, seconds, payoff.delta)
+            // Each stop in turn: the flight, its wave, a rest. A player's own drag keeps the camera, and the waves still turn.
+            const flightSeconds = prefersReducedMotion() ? 0 : FLIGHT_SECONDS
+            const now = performance.now() / 1000
+            let after = 0
+            for (const leg of legs) {
+                const go = () => {
+                    const shot = tilesShot(leg.tiles, 0)
+                    if (shot) fly(shot)
+                    invalidate()
+                }
+                if (after === 0) go()
+                else payoffFlights.push(setTimeout(() => {
+                    if (!taken) go()
+                }, after * 1000))
+                payoffWave.start(leg.tiles, leg.centre, now + after + flightSeconds, leg.delta)
+                after += flightSeconds + FORTIFY_WAVE_SECONDS + PAYOFF_REST_SECONDS
+            }
             invalidate()
         },
         flyToMission: (target: MissionTarget) => {
@@ -2775,6 +2826,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             stakeArrows.dispose()
             payoffWave.dispose()
             clearTimeout(stakeReturn)
+            for (const timer of payoffFlights) clearTimeout(timer)
             tapPointer?.dispose()
             blasts.dispose()
             field.dispose()

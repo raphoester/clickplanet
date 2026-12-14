@@ -11,6 +11,7 @@ import {Game, type Hud, type Phase, type Result} from "./run.ts"
 import {IDENTITY, loadAtlas} from "./draw.ts"
 import {Province} from "./province.ts"
 import {InputSender} from "./inputs.ts"
+import {claimMatch, type MatchClaim} from "./oneTab.ts"
 import {BombIcon, LoopIcon} from "./PlaneIcons.tsx"
 import "./plane.css"
 
@@ -22,12 +23,23 @@ export type PlaneScreenProps = {
     // What the match won or lost outside the plane, shown on the end card: a clash's land.
     stakes?: React.ReactNode
     title?: string
+    // The match was cut short: it stops where it is, under the card that says so.
+    cut?: boolean
     onDone: () => void
 }
 
-type Running = {game: Game, province: Province, sender: InputSender}
+type Running = {game: Game, province: Province, sender: InputSender, claim: MatchClaim}
 
-export default function PlaneScreen({match, over, board, backend, stakes, title, onDone}: PlaneScreenProps) {
+// Where else the account flies this match: another tab of this browser, or another device the server tells of.
+type Elsewhere = "tab" | "device"
+
+// The end card opens under a thumb still on the bomb or the loop, so Back takes no tap for this long after it shows, as
+// a pick's Confirm does (knockout/OutModal.tsx, CONFIRM_ARM_MS).
+export const BACK_ARM_MS = 1000
+
+const TIE_LINES = {kills: "battleTest.tieKills", deaths: "battleTest.tieDeaths", lot: "battleTest.tieLot"} as const
+
+export default function PlaneScreen({match, over, board, backend, stakes, title, cut, onDone}: PlaneScreenProps) {
     const fieldRef = useRef<HTMLDivElement>(null)
     const overlayRef = useRef<HTMLCanvasElement>(null)
     const hudRef = useRef<HTMLDivElement>(null)
@@ -36,6 +48,8 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const [failed, setFailed] = useState(false)
     const [result, setResult] = useState<Result>()
     const [bannerFlag, setBannerFlag] = useState("")
+    const [armed, setArmed] = useState(false)
+    const [elsewhere, setElsewhere] = useState<Elsewhere>()
     const flags = flagsOf(match)
     const first = useRef(match)
     const loaded = phase !== "loading"
@@ -67,6 +81,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 banner: pick(".plane-banner"),
                 hint: pick(".plane-hint"),
                 share: (share) => translator().number(share, {style: "percent", maximumFractionDigits: 0}),
+                signed: (count) => translator().number(count, {signDisplay: "always"}),
             }
             hud.banner.addEventListener("flag", (e) => setBannerFlag((e as CustomEvent<string>).detail), {signal: controller.signal})
             const game = new Game(field, overlayRef.current!, hud, match)
@@ -74,9 +89,13 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 setPhase(next)
                 if (outcome) setResult(outcome)
             })
-            const sender = new InputSender(backend, match.matchId)
+            const sender = new InputSender(backend, match.matchId, () => setElsewhere((was) => was ?? "device"))
+            const claim = claimMatch(match.matchId, () => {
+                sender.hold(true)
+                setElsewhere("tab")
+            })
             game.startNet(match, province, sender)
-            started = {game, province, sender}
+            started = {game, province, sender, claim}
             running.current = started
             stopTicks = useMinigames.getState().listenForTicks((tick) => game.receive(tick))
             if (import.meta.env.DEV) (window as unknown as {__planeScreen: Running}).__planeScreen = started
@@ -90,6 +109,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
             controller.abort()
             stopTicks()
             started?.sender.stop()
+            started?.claim.close()
             started?.game.dispose()
             if (import.meta.env.DEV) delete (window as unknown as {__planeScreen?: Running}).__planeScreen
             running.current = undefined
@@ -101,12 +121,34 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         if (now) now.game.startNet(match, now.province, now.sender)
     }, [match])
 
+    // This tab takes the plane: the other tabs stand down; a device the server refused for gets its chance again.
+    const playHere = () => {
+        const now = running.current
+        now?.claim.claim()
+        now?.sender.hold(false)
+        setElsewhere(undefined)
+    }
+
+    const ended = phase === "over" && result !== undefined
+    useEffect(() => {
+        if (!ended) return
+        const timer = setTimeout(() => setArmed(true), BACK_ARM_MS)
+        return () => clearTimeout(timer)
+    }, [ended])
+
     useEffect(() => {
         const now = running.current
         if (!now || !over) return
         now.sender.stop()
         now.game.finishNet(over)
     }, [over, loaded])
+
+    useEffect(() => {
+        const now = running.current
+        if (!now || !cut) return
+        now.sender.stop()
+        now.game.halt()
+    }, [cut, loaded])
 
     return <div className="plane-screen">
         <div className="plane-field" ref={fieldRef}/>
@@ -140,6 +182,13 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
             </div>
         </div>
 
+        {elsewhere && phase !== "over" && !cut && <div className="plane-screen">
+            <div className="panel plane-card" role="alert">
+                <p>{t(elsewhere === "tab" ? "battleTest.elsewhereTab" : "battleTest.elsewhereDevice")}</p>
+                <button className="button button-action display" type="button" onClick={playHere}>{t("battleTest.playHere")}</button>
+            </div>
+        </div>}
+
         {phase === "loading" && failed && <div className="plane-screen">
             <div className="panel plane-card">
                 <p>{t("battleTest.failed")}</p>
@@ -156,12 +205,13 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                     {result.rows.map((row) => <li key={row.flag} className={row.player ? "plane-standing plane-standing-you" : "plane-standing"}>
                         <CountryFlag code={row.flag}/>
                         <span className="plane-bar"><span style={{width: `${Math.round(row.share * 100)}%`, "--identity": row.colour} as React.CSSProperties}/></span>
-                        <span className="plane-standing-share">{translator().number(row.share, {style: "percent", maximumFractionDigits: 0})}</span>
+                        <span className="plane-standing-share">{translator().number(row.share, {style: "percent", minimumFractionDigits: result.digits, maximumFractionDigits: result.digits})}</span>
                         <span className="plane-standing-kills">{t("battleTest.killsCount", {count: row.kills})}</span>
+                        {row.tie && <span className="plane-standing-tie">{t(TIE_LINES[row.tie])}</span>}
                     </li>)}
                 </ul>
                 {stakes}
-                <button className="button button-action display plane-back" type="button" onClick={onDone}>{t("battleTest.back")}</button>
+                <button className="button button-action display plane-back" type="button" disabled={!armed} onClick={onDone}>{t("battleTest.back")}</button>
             </div>
         </div>}
     </div>

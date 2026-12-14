@@ -10,13 +10,15 @@ import {PLANE_SPAN, Stage} from "./stage.ts"
 import {type Tuning, tuningOf} from "./tuning.ts"
 import {type Link, NetPlay} from "./play.ts"
 import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames.ts"
+import {shareDigits, type TieBreak, tieBreakOf} from "./standings.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
 
 export type Result = {
     won: boolean
-    rows: {flag: string, share: number, kills: number, player: boolean, colour: string}[]
+    rows: {flag: string, share: number, kills: number, player: boolean, colour: string, tie?: TieBreak}[]
+    digits: number
     kills: number
     deaths: number
 }
@@ -33,6 +35,7 @@ export type Hud = {
     banner: HTMLElement
     hint: HTMLElement
     share: (share: number) => string
+    signed: (count: number) => string
 }
 
 const REGIONS: Record<string, {x: number, y: number, width: number, height: number} | undefined> = atlasRegions
@@ -189,10 +192,14 @@ export class Game {
         if (!net || !dogfight || this.phase === "over") return
         net.playing = false
         const total = dogfight.province.count
-        const rows = over.standings.map((standing) => {
+        const standings = over.standings
+        const rows = standings.map((standing, k) => {
             const player = standing.country === dogfight.flags[0]
-            return {flag: standing.country, share: standing.tiles / total, kills: standing.kills, player, colour: IDENTITY[Math.max(0, dogfight.flags.indexOf(standing.country))]}
+            const next = standings[k + 1]
+            const tie = next === undefined ? undefined : tieBreakOf(standing, next)
+            return {flag: standing.country, share: standing.tiles / total, kills: standing.kills, player, colour: IDENTITY[Math.max(0, dogfight.flags.indexOf(standing.country))], tie}
         })
+        const digits = shareDigits(standings.map((standing) => standing.tiles), total)
         const mine = over.standings.find((standing) => standing.country === dogfight.flags[0])
         const won = over.standings[0]?.country === dogfight.flags[0]
         sound.play(won ? "shatter" : "refused", {volume: 0.8})
@@ -200,7 +207,7 @@ export class Game {
         this.overAt = this.clock
         this.steering = undefined
         this.fingers.clear()
-        this.setPhase("over", {won, rows, kills: mine?.kills ?? 0, deaths: mine?.deaths ?? 0})
+        this.setPhase("over", {won, rows, digits, kills: mine?.kills ?? 0, deaths: mine?.deaths ?? 0})
     }
 
     paintTiles(tiles: number[], faction: number) {
@@ -210,6 +217,13 @@ export class Game {
         this.field.setOwners(tiles.map((i) => cells[i]), faction)
         this.flagFrames?.set(tiles, faction)
         this.paintMinimap(tiles, faction)
+    }
+
+    // A match cut short stops where it is: its clock, its commands and its frames; the last frame stays under the card.
+    halt() {
+        if (this.net) this.net.playing = false
+        cancelAnimationFrame(this.raf)
+        this.listening.abort()
     }
 
     dispose() {
@@ -755,7 +769,7 @@ export class Game {
             let y = s.y - k * 26
             while (placed.some((o) => Math.abs(o.x - x) < 56 && Math.abs(o.y - y) < 28)) y -= 30
             placed.push({x, y})
-            const text = `${f.sign > 0 ? "+" : "−"}${f.count}`
+            const text = this.hud.signed(f.sign * f.count)
             ctx.font = `${Math.round(24 + 8 * Math.max(0, 1 - k * 5))}px ${this.font}`
             ctx.lineWidth = 5
             ctx.strokeStyle = INK

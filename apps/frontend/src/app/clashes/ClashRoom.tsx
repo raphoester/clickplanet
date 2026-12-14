@@ -2,6 +2,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from "react"
 import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {isOpen, type Clash, type ClashPlayer} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
+import Modal from "../components/Modal.tsx"
 import LevelChip from "../level/LevelChip.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
 import {nameOf} from "../nameplates/nameplate.ts"
@@ -135,6 +136,7 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
     const flashed = useClashes((state) => state.flashes[flashKey(clash.id, player.accountId)])
     const flashing = useFlashing(flashed)
     const name = nameOf(useNameplate(player.accountId))
+    const [kicking, setKicking] = useState(false)
     const classes = ["clash-slot", mine && "clash-slot--mine", player.ready && "clash-slot--ready", flashing && "clash-slot--flash",
         player.short && "clash-slot--short"]
 
@@ -155,7 +157,19 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
         {player.bet.count > 0 && <button type="button" className="clash-slot-peek" aria-label={t("clashes.showStake", {player: name})}
                                          onClick={() => useClashDoor.getState().peekAt(player.accountId)}/>}
         {onKick && <button type="button" className="icon-button clash-kick" aria-label={t("clashes.kick", {player: name})}
-                           onClick={() => onKick(player.accountId)}><CloseIcon/></button>}
+                           onClick={() => setKicking(true)}><CloseIcon/></button>}
+        {/* A kick is for good: it asks first, as deleting the account does (account/DeleteAccountModal.tsx). */}
+        {onKick && kicking && <Modal title={t("clashes.kickTitle", {player: name})}
+                                     footer={<div className="clash-confirm">
+                                         <button type="button" className="button" onClick={() => setKicking(false)}>{t("common.cancel")}</button>
+                                         <button type="button" className="button button-action display" onClick={() => {
+                                             setKicking(false)
+                                             onKick(player.accountId)
+                                         }}>{t("clashes.kickConfirm")}</button>
+                                     </div>}
+                                     onClose={() => setKicking(false)}>
+            <p className="clash-confirm-text">{t("clashes.kickFinal", {player: name})}</p>
+        </Modal>}
     </li>
 }
 

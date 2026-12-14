@@ -115,7 +115,8 @@ export interface ClashesBackend {
 
     lock(clashId: string): Promise<void>
 
-    heldTiles(near: number): Promise<HeldTiles>
+    // A read the server refuses for its pace waits and asks again: it never answers a refusal.
+    heldTiles(near: number, signal?: AbortSignal): Promise<HeldTiles>
 }
 
 export type ClashRefusal =

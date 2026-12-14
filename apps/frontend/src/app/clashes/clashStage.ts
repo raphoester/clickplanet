@@ -33,16 +33,16 @@ export function sameStage(a: ClashStage | undefined, b: ClashStage | undefined):
     return JSON.stringify(a) === JSON.stringify(b)
 }
 
-// A clash's end on the globe: every loser's tiles at stake turn to the winning flag, from the region's centre, and the
-// player's own tiles won or lost rise from it.
+// A clash's end on the globe: every loser's tiles at stake turn to the winning flag, bet by bet, and the player's own
+// tiles won or lost rise where they turn (payoffLegs).
 export function payoffOf(clash: Clash, result: BattleResult, me: string | undefined): Payoff {
     const winner = result.ranking[0] ?? ""
     const mine = result.outcomes.find((outcome) => outcome.accountId === me)
     return {
-        centre: clash.centre,
         winner,
         tiles: clash.players.filter((player) => player.country !== winner)
-            .flatMap((player) => player.stake.map((tile) => ({tile, from: player.country}))),
+            .flatMap((player) => player.stake.map((tile) => ({tile, from: player.country, account: player.accountId}))),
         delta: mine ? mine.won - mine.lost : 0,
+        me,
     }
 }

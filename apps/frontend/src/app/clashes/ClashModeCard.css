@@ -125,7 +125,6 @@
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         grid-template-rows: auto auto;
-        align-content: center;
         align-items: start;
         column-gap: var(--space-5);
         row-gap: var(--space-4);

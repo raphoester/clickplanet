@@ -105,6 +105,14 @@ export interface MinigamesBackend {
     sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void>
 }
 
+// The server took no more of the account's plane commands this second: another tab or device flies its plane too.
+export class InputsRefused extends Error {
+    constructor() {
+        super("the server refused the plane's commands: too many this second")
+        this.name = "InputsRefused"
+    }
+}
+
 export class PracticeRefused extends Error {
     constructor(readonly reason: "closed" | "inMatch" | "full" | "countryTaken" | "signedOut") {
         super(`the practice room refused: ${reason}`)

@@ -41,6 +41,8 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const creating = useClashDoor((door) => door.draft !== undefined)
     const [asked, setAsked] = useState(false)
     const unseen = useGuides((guides) => guides.known && !marked(guides.marks, "clash", MODE_CARD))
+    // Read once while the list or the form shows, for both: the server reads a player's tiles once a second.
+    const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
 
     if (!backend || !rules) return null
     const moding = asked || (unseen && !mine)
@@ -70,8 +72,8 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
         {mine
             ? <Seated {...props} clash={mine} backend={backend} ground={ground} mostBet={rules.mostBet} act={act} reread={reread}/>
             : creating && ground
-                ? <Create {...props} backend={backend} ground={ground} act={act} reread={reread} onBack={() => useClashDoor.getState().draw(undefined)}/>
-                : <List {...props} backend={backend} ground={ground} act={act} reread={reread} onCreate={() => useClashDoor.getState().draw({seats: 1, count: 0})}
+                ? <Create {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread} onBack={() => useClashDoor.getState().draw(undefined)}/>
+                : <List {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread} onCreate={() => useClashDoor.getState().draw({seats: 1, count: 0})}
                         onMode={() => setAsked(true)}/>}
     </div>
 }
@@ -90,24 +92,26 @@ type Act = (call: () => Promise<unknown>) => Promise<boolean>
 
 type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act: Act, reread: () => void}
 
-function List({backend, ground, accountId, country, level, act, reread, onCreate, onMode}: Shared & {
-    ground?: BoardGround, onCreate: () => void, onMode: () => void
+function List({backend, ground, regions, accountId, country, act, reread, onCreate, onMode}: Shared & {
+    ground?: BoardGround, regions?: readonly Region[], onCreate: () => void, onMode: () => void
 }) {
     const clashes = useClashes(useShallow(openClashes))
     const rules = useClashes((state) => state.rules)!
     const shown = useClashDoor((door) => door.shown)
-    const regions = useRegions(backend, ground, level, accountId)
     const ordered = useMemo(() => shown === undefined ? clashes : [
         ...clashes.filter((clash) => clash.id === shown),
         ...clashes.filter((clash) => clash.id !== shown),
     ], [clashes, shown])
 
     return <>
+        {/* With no clash to open, the mode's button says its name rather than stand alone as a "?" over the list. */}
         <div className="clashes-head">
-            {regions && regions.length > 0 && <button type="button" className="button button-action display clashes-open" onClick={onCreate}>
-                {t("clashes.open")}
-            </button>}
-            <button type="button" className="icon-button clashes-mode" aria-label={t("clashes.modeHelp")} onClick={onMode}>?</button>
+            {regions && regions.length > 0
+                ? <>
+                    <button type="button" className="button button-action display clashes-open" onClick={onCreate}>{t("clashes.open")}</button>
+                    <button type="button" className="icon-button clashes-mode" aria-label={t("clashes.modeHelp")} onClick={onMode}>?</button>
+                </>
+                : <button type="button" className="button button-secondary display clashes-how" onClick={onMode}>{t("clashes.modeHelp")}</button>}
         </div>
         {ordered.length === 0
             ? <p className="clashes-empty">{t("clashes.empty")}</p>
@@ -160,9 +164,8 @@ function ListRow({clash, ground, country, mostCountries, shown, onJoin}: {
     </li>
 }
 
-function Create({backend, ground, level, accountId, act, reread, onBack}: Shared & {ground: BoardGround, onBack: () => void}) {
+function Create({backend, ground, regions, act, reread, onBack}: Shared & {ground: BoardGround, regions?: readonly Region[], onBack: () => void}) {
     const rules = useClashes((state) => state.rules)!
-    const regions = useRegions(backend, ground, level, accountId)
     // The form lives in the door: a phone turned sideways moves the place, and the form goes with it.
     const draft = useClashDoor((door) => door.draft) ?? {seats: 1, count: 0}
     const draw = (change: Partial<typeof draft>) => useClashDoor.getState().draw({...draft, ...change})
@@ -212,7 +215,8 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
                            reread()
                        })
                    }}
-                   onBack={onBack}/>
+                   onBack={onBack}
+                   under/>
     </div>
 }
 
@@ -229,11 +233,13 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
     }
 
     if (result) return <Result clash={clash} result={result} ground={ground} accountId={accountId} onDone={done}/>
+    const own = clash.players.find((player) => player.accountId === accountId)
     // A closed room is its poster stamped with what happened, then why, then the list back.
     if (closed) return <div className="clash-closed panel-box" role="status">
         <p className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
         <div className="clash-closed-art">
-            <ClashStrip clash={clash} own={clash.players.find((player) => player.accountId === accountId)?.country} spots={0}/>
+            {/* The room as it is now: a player sent out of it is no longer in it, and its flags would be the others'. */}
+            {own && <ClashStrip clash={clash} own={own.country} spots={0}/>}
             <p className="clash-closed-stamp display">{t(closedHead(closed))}</p>
         </div>
         <p className="clash-closed-why">{t(`clashes.cancelled.${closed}`)}</p>
@@ -330,27 +336,28 @@ function RegionCards({regions, picked, ground, onPick}: {
     </div>
 }
 
-// The regions the player may open a clash over, from the tiles it holds now: undefined until read.
-function useRegions(backend: ClashesBackend, ground: BoardGround | undefined, level: number | undefined, accountId: string | undefined): Region[] | undefined {
+// The regions the player may open a clash over, from the tiles it holds now: undefined until read. Read once each time
+// the list or the form shows (`reading`), whatever renders: the board's ground is one object (globe.ts ground()).
+function useRegions(backend: ClashesBackend | undefined, ground: BoardGround | undefined, level: number | undefined, accountId: string | undefined, reading: boolean): Region[] | undefined {
     const rules = useClashes((state) => state.rules)
     const [regions, setRegions] = useState<Region[]>()
     const eligible = rules !== undefined && ground !== undefined && accountId !== undefined && (level ?? 0) >= rules.organiserLevel
     useEffect(() => {
+        if (!reading || !backend) return
         if (!eligible || !rules || !ground) {
             setRegions([])
             return
         }
-        let stopped = false
-        backend.heldTiles(1).then((held) => {
-            if (stopped) return
+        const stop = new AbortController()
+        backend.heldTiles(1, stop.signal).then((held) => {
+            if (stop.signal.aborted) return
             setRegions(held.board === ground.board ? organisableRegions(held.tiles, ground, rules, level ?? 0) : [])
         }, (e: unknown) => {
+            if (stop.signal.aborted) return
             console.error("could not read the tiles held", e)
-            if (!stopped) setRegions([])
+            setRegions([])
         })
-        return () => {
-            stopped = true
-        }
-    }, [backend, eligible, ground, rules, level])
+        return () => stop.abort()
+    }, [backend, eligible, ground, rules, level, reading])
     return regions
 }

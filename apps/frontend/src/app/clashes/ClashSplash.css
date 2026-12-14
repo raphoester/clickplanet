@@ -246,10 +246,16 @@
     animation: clash-splash-number 900ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
+/* One line, never cut: the word's size also fits its letters across the screen (--letters, from the page), with a
+   display face's letter at most 0.6 of its size wide. Spanish's "¡Enfrentamiento!" is 16 of them. */
 .clash-splash-go {
+    --letters: 6;
     position: relative;
     font-family: var(--font-display);
-    font-size: clamp(var(--display-xxl), 20vw, calc(var(--display-hero) * 1.4));
+    font-size: min(
+        clamp(var(--display-xxl), 20vw, calc(var(--display-hero) * 1.4)),
+        (100cqw - 2 * var(--space-4)) / (var(--letters) * 0.6)
+    );
     line-height: 1;
     white-space: nowrap;
     color: var(--gold);

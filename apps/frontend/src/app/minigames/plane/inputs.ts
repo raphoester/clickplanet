@@ -1,4 +1,4 @@
-import type {MinigamesBackend, PlaneCommand} from "../../../backends/minigames.ts"
+import {InputsRefused, type MinigamesBackend, type PlaneCommand} from "../../../backends/minigames.ts"
 import type {Link} from "./play.ts"
 
 const BATCH = 16
@@ -6,6 +6,9 @@ const QUEUED_AT_MOST = 64
 const IN_FLIGHT_AT_MOST = 8
 const RTT_WEIGHT = 0.2
 const CALLS_APART_MS = 66
+// One tab sends at most 15 calls a second, under the server's 20: refusals this close together mean another sender.
+const REFUSALS_ELSEWHERE = 3
+const REFUSALS_WITHIN_MS = 3_000
 
 export class InputSender implements Link {
     calls = 0
@@ -16,12 +19,14 @@ export class InputSender implements Link {
     private measured = 0
     private lastAt = -Infinity
     private waiting: ReturnType<typeof setTimeout> | undefined
+    private held = false
+    private refusedAt: number[] = []
 
-    constructor(private readonly backend: MinigamesBackend, private readonly matchId: string) {
+    constructor(private readonly backend: MinigamesBackend, private readonly matchId: string, private readonly elsewhere: () => void = () => undefined) {
     }
 
     send(command: PlaneCommand) {
-        if (this.stopped) return
+        if (this.stopped || this.held) return
         this.queue.push(command)
         if (this.queue.length > QUEUED_AT_MOST) this.queue.splice(0, this.queue.length - QUEUED_AT_MOST)
         this.flush()
@@ -29,6 +34,13 @@ export class InputSender implements Link {
 
     rtt(): number {
         return this.measured
+    }
+
+    // Another tab flies the plane: this one sends nothing until it takes the plane back.
+    hold(held: boolean) {
+        this.held = held
+        this.refusedAt = []
+        if (held) this.queue = []
     }
 
     stop() {
@@ -56,10 +68,20 @@ export class InputSender implements Link {
             const took = performance.now() - at
             this.measured = this.measured === 0 ? took : this.measured + (took - this.measured) * RTT_WEIGHT
         }, (e: unknown) => {
-            if (!this.stopped) console.error("could not send the plane's inputs", e)
+            if (this.stopped) return
+            if (e instanceof InputsRefused) this.refused()
+            else console.error("could not send the plane's inputs", e)
         }).finally(() => {
             this.inFlight--
             this.flush()
         })
+    }
+
+    private refused() {
+        const now = performance.now()
+        this.refusedAt = [...this.refusedAt.filter((at) => now - at < REFUSALS_WITHIN_MS), now]
+        if (this.refusedAt.length < REFUSALS_ELSEWHERE) return
+        this.refusedAt = []
+        this.elsewhere()
     }
 }

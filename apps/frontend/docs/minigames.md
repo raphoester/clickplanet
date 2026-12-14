@@ -86,9 +86,24 @@ the page sends what the player pressed and draws what it hears. The backend's si
   restarted. This also holds after a reload.
 - **A match the server calls off (`MatchCalledOff`) ends the same way at once**: its clash was cancelled, or the
   server stopped it. The page never waits the 1.5 s, and shows no result: the match counts for nothing.
+- **A match cut short stops under its card** (`Game.halt`): its clock, its commands and its frames. The timer ran on
+  behind "Called off".
+
+## One sender per account
+
+- **One tab of a browser flies a match: the last to claim it** (`oneTab.ts`, a `BroadcastChannel` as the moments use).
+  The other tabs stop sending and say the match is open in another tab, with "Play here" to claim it back. Two tabs
+  sent twice the commands, the server refused many, and the plane froze with no word.
+- **Another device is known only by the server's refusals**: the server takes 20 calls of commands a second per
+  account and a tab sends at most 15, so three refused calls within 3 s mean another sender. The page says so, with
+  "Play here".
 
 ## Colours and sound
 
 - **The match's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that
   hunts hex colours skips `app/minigames/plane/*.ts`. The HUD over them is DOM and uses the tokens.
+- **Enemy fire is red whoever shoots** (`LOSS` in `stage.ts`), never the shooter's colour: red is the threat cue, and
+  a bullet in a teammate's or a rival's colour reads as harmless.
+- **An end card that comes up under a thumb on the bomb or the loop takes no tap for 1 s** (`BACK_ARM_MS`, as
+  `OutModal`'s confirm), and scrolls from its title when it is taller than the screen.
 - **Its sounds follow the page's sound setting**, and the phone buzzes only where `navigator.vibrate` exists.

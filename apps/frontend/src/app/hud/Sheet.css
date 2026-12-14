@@ -54,6 +54,21 @@
     min-width: 0;
 }
 
+/* The close button is drawn 36 px on a phone; a finger's 44 px around it still closes (Modal.css). */
+.sheet-title-row > .icon-button {
+    position: relative;
+}
+
+.sheet-title-row > .icon-button::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    translate: -50% -50%;
+}
+
 .sheet-title {
     margin: 0;
     padding-top: 3px;

@@ -1,4 +1,5 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
+import {pause} from "@clickplanet/net/pause.ts"
 import {type Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
 import {absent, clientTransport} from "./clientTransport.ts"
 import {ClashService} from "../gen/grpc/clashes/v1/clashes_connect.ts"
@@ -43,6 +44,8 @@ export function clashesBackendOf(config: Config, session: SessionProvider): Clas
         clicks: createPromiseClient(ClickService, transport),
     }, session)
 }
+
+const HELD_READ_WAITS_MS = [1_000, 2_000, 4_000, 8_000, 8_000, 8_000]
 
 export class ConnectClashesBackend implements ClashesBackend {
     constructor(private readonly clients: Clients, private readonly session: SessionProvider) {
@@ -112,9 +115,19 @@ export class ConnectClashesBackend implements ClashesBackend {
         await this.refusing((headers) => this.clients.clashes.lockClash({clashId}, {headers}))
     }
 
-    public async heldTiles(near: number): Promise<HeldTiles> {
-        const {board, tileIds} = await this.clients.clicks.getHeldTiles({nearTileId: near}, {headers: await this.headers()})
-        return {board, tiles: tileIds}
+    // The server reads a player's tiles held once a second, two at once at most: a read it refuses waits, longer each
+    // time, and asks again, as the transport's reads do after a miss (net/transport.ts READS).
+    public async heldTiles(near: number, signal?: AbortSignal): Promise<HeldTiles> {
+        for (let attempt = 0; ; attempt++) {
+            try {
+                const {board, tileIds} = await this.clients.clicks.getHeldTiles({nearTileId: near}, {headers: await this.headers(), signal})
+                return {board, tiles: tileIds}
+            } catch (e) {
+                const wait = HELD_READ_WAITS_MS[attempt]
+                if (!(e instanceof ConnectError) || e.code !== Code.ResourceExhausted || wait === undefined) throw e
+                await pause(wait, signal)
+            }
+        }
     }
 
     private async refusing<T>(call: (headers: Headers) => Promise<T>): Promise<T> {

@@ -284,11 +284,15 @@
     height: 28px;
 }
 
-/* The kick's hit area is 44 px however small it is drawn. */
+/* The kick's hit area is 44 px however small it is drawn, centred on it whatever its border. */
 .clash-kick::before {
     content: "";
     position: absolute;
-    inset: -8px;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    translate: -50% -50%;
 }
 
 /* A bet that changed: a gold flash over the slot, once. */
@@ -345,12 +349,13 @@
 }
 
 /* The actions stay in sight under the seats, as the picker's foot does (Clashes.css .clash-picker-foot): one row of
-   equal buttons. */
+   buttons, as wide as their words, that goes on a second row when they do not fit. A word never breaks. */
 .clash-actions {
     position: sticky;
     bottom: 0;
     z-index: 1;
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     padding: var(--space-2) 0 var(--space-1);
     background: var(--panel);
@@ -358,11 +363,10 @@
 }
 
 .clash-actions .button {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 auto;
     min-height: 44px;
-    padding-inline: var(--space-1);
-    overflow-wrap: anywhere;
+    padding-inline: var(--space-3);
+    white-space: nowrap;
 }
 
 /* Everyone is ready: the organiser's start beats. */
@@ -432,6 +436,17 @@
     height: 24px;
 }
 
-.clash-sides--four .clash-kick::before {
-    inset: -10px;
+
+/* A kick's question: two buttons side by side, as deleting the account asks (account/Account.css .account-confirm). */
+.clash-confirm {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.clash-confirm > * {
+    flex: 1 1 0;
+}
+
+.clash-confirm-text {
+    margin: 0;
 }

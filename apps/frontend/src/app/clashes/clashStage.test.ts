@@ -16,10 +16,10 @@ describe("payoffOf", () => {
         const payoff = payoffOf(clash, {ranking: ["fr", "de"], outcomes: [{accountId: "me", won: 2, lost: 0}], gifts: []}, "me")
 
         expect(payoff).toEqual({
-            centre: 40,
             winner: "fr",
-            tiles: [{tile: 7, from: "de"}, {tile: 8, from: "de"}, {tile: 9, from: "de"}],
+            tiles: [{tile: 7, from: "de", account: "rival"}, {tile: 8, from: "de", account: "rival"}, {tile: 9, from: "de", account: "rival"}],
             delta: 2,
+            me: "me",
         })
     })
 

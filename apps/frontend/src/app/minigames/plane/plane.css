@@ -332,9 +332,18 @@
     padding: var(--space-4);
 }
 
+/* The end card sits at the bottom, and scrolls from its title when it is taller than the screen: a phone held sideways
+   with twenty pilots. A margin, not justify-content, keeps its top reachable (as Modal.css's body does). */
 .plane-screen-bottom {
-    justify-content: flex-end;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding-bottom: max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-4)));
+}
+
+.plane-screen-bottom > .plane-card {
+    flex: none;
+    margin-top: auto;
 }
 
 .plane-card {
@@ -378,9 +387,10 @@
     gap: var(--space-2);
 }
 
+/* The share and the kills take the width their text needs in every language, so neither wraps. */
 .plane-standing {
     display: grid;
-    grid-template-columns: 28px 1fr 48px 64px;
+    grid-template-columns: 28px minmax(0, 1fr) max-content max-content;
     align-items: center;
     gap: var(--space-2);
     font-size: 22px;
@@ -412,9 +422,16 @@
 }
 
 .plane-standing-kills {
+    white-space: nowrap;
     font-size: var(--text-s);
     color: var(--text-muted);
     text-align: end;
+}
+
+.plane-standing-tie {
+    grid-column: 2 / -1;
+    font-size: var(--text-s);
+    color: var(--text-muted);
 }
 
 .plane-back {

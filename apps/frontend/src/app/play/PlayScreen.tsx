@@ -110,7 +110,7 @@ import {useSignInNudge} from "../account/useSignInNudge.ts";
 import {useSignInRefill} from "../account/useSignInRefill.ts";
 import {LeaderboardEntry, rankOf} from "../../domain/leaderboard.ts";
 import {HallOfFameSeasons} from "../season/HallOfFame.tsx";
-import {useCompact} from "../compact.ts";
+import {useCompact, useLandscape} from "../compact.ts";
 import Sheet from "../hud/Sheet.tsx";
 import StatusBar from "../hud/StatusBar.tsx";
 import TabBar from "../hud/TabBar.tsx";
@@ -619,7 +619,10 @@ export default function PlayScreen(props: PlayScreenProps) {
     const matchEnd = useClashDoor((door) => door.matchEnd)
     // In a clash's room the globe is the stage: on a phone the sheet leaves it the top of the screen.
     const clashStage = useClashDoor((door) => door.stage)
-    const onStage = compact && sheet === "clashes" && clashSeated
+    // Held sideways the sheet is a drawer beside the globe, and a bet picker needs the whole sheet: no stage then.
+    const landscape = useLandscape()
+    const picking = useClashDoor((door) => door.picking)
+    const onStage = compact && !landscape && sheet === "clashes" && clashSeated && !picking
     useEffect(() => {
         setClashStage(clashStage, onStage ? STAGE_COVER : 0)
     }, [clashStage, onStage, setClashStage])

@@ -57,7 +57,7 @@ export function Takings({clash, result, accountId}: {clash: Clash, result: Battl
 export function Delta({won, lost}: {won: number, lost: number}) {
     if (won === 0 && lost === 0) return <span className="chip">{translator().number(0)}</span>
     return <>
-        {won > 0 && <span className="chip chip-gain">{`+${translator().number(won)}`}</span>}
-        {lost > 0 && <span className="chip chip-loss">{`−${translator().number(lost)}`}</span>}
+        {won > 0 && <span className="chip chip-gain"><bdi>{translator().number(won, {signDisplay: "always"})}</bdi></span>}
+        {lost > 0 && <span className="chip chip-loss"><bdi>{translator().number(-lost, {signDisplay: "always"})}</bdi></span>}
     </>
 }

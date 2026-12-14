@@ -21,12 +21,14 @@ export type BetPickerProps = {
     onChange?: (bet: Bet) => void
     // In the foot beside the action: a button after the sticky foot left the planet under it.
     onBack?: () => void
+    // Choices above the picker stay in view: the panel is never scrolled to show the whole planet.
+    under?: boolean
 }
 
 // A server read this long after the last tap: a player tapping around asks once.
 const READ_AFTER_MS = 400
 
-export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange, onBack}: BetPickerProps) {
+export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange, onBack, under}: BetPickerProps) {
     const canvas = useRef<HTMLCanvasElement>(null)
     const foot = useRef<HTMLDivElement>(null)
     const planet = useRef<SmallPlanet>()
@@ -37,9 +39,13 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const asked = useRef(0)
 
     const first = useRef(fixed ? start : bet.epicentre || start)
+    // One read at a time: a newer one, or the picker's end, drops the read under way and its waits.
+    const reading = useRef<AbortController>()
     const read = useRef((near: number) => {
         const ask = ++asked.current
-        backend.heldTiles(near).then((answer) => {
+        reading.current?.abort()
+        const signal = (reading.current = new AbortController()).signal
+        backend.heldTiles(near, signal).then((answer) => {
             if (ask !== asked.current) return
             if (answer.board !== ground.board) {
                 setHeld([])
@@ -49,11 +55,14 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
             setHeld((was) => was ?? answer.tiles)
             setNearest(answer.tiles)
             setEpicentre((was) => was ?? answer.tiles[0])
-        }, (e: unknown) => console.error("could not read the tiles held", e))
+        }, (e: unknown) => {
+            if (!signal.aborted) console.error("could not read the tiles held", e)
+        })
     })
 
     useEffect(() => {
         read.current(first.current)
+        return () => reading.current?.abort()
     }, [])
 
     const most = mostBetOf(mostBet, held?.length ?? 0)
@@ -61,8 +70,8 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const chosen = useMemo(() => betTiles(nearest, shown), [nearest, shown])
 
     // The planet is built again when the board's ground changes: it takes the marks known by then, and frames the bet
-    // once its tiles are known. The door gives a new ground object on each render, so the planet is keyed on the
-    // ground's arrays: keyed on the object, each render built it again and undid the player's drag.
+    // once its tiles are known. It is keyed on the ground's arrays, not on the object: a planet built again undoes the
+    // player's drag.
     const {positions, cells, chunks, scale} = ground
     const marks = useRef<PlanetMarks>({own: [], chosen: [], epicentre: undefined})
     marks.current = {own: held ?? [], chosen, epicentre}
@@ -90,11 +99,11 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         // is laid out, it is scrolled so the whole planet shows above the foot (ReactionBar's "nearest", with the foot
         // as a margin).
         const lens = canvas.current
-        if (lens && foot.current) {
+        if (lens && foot.current && !under) {
             lens.style.scrollMarginBottom = `${foot.current.offsetHeight}px`
             lens.scrollIntoView?.({block: "nearest"})
         }
-    }, [positions, held, chosen, epicentre])
+    }, [positions, held, chosen, epicentre, under])
 
     useEffect(() => {
         planet.current?.show(marks.current)
@@ -110,7 +119,13 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     useEffect(() => {
         useClashDoor.getState().previewBet(epicentre === undefined ? undefined : {epicentre, tiles: chosen})
     }, [epicentre, chosen])
-    useEffect(() => () => useClashDoor.getState().previewBet(undefined), [])
+    useEffect(() => {
+        useClashDoor.getState().pick(true)
+        return () => {
+            useClashDoor.getState().previewBet(undefined)
+            useClashDoor.getState().pick(false)
+        }
+    }, [])
 
     const placed = shown > 0 ? epicentre ?? 0 : 0
     const changed = useRef(onChange)

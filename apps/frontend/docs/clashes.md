@@ -66,12 +66,18 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The bet's button stays in view, and the planet is never under 220 px**: the planet takes the height the panel has
   left (a size container), at least 220 px; below that, as the 107 px an 800 px desktop frame left, its tiles could not
   be picked. A panel too short for it scrolls, and the foot (Back beside the action) sticks to its bottom as the
-  settings' foot does. The picker scrolls that panel once as it opens, so the whole planet shows above the foot.
+  settings' foot does. The picker scrolls that panel once as it opens, so the whole planet shows above the foot; the
+  open form's picker never does (`under`), since its region cards above must stay in view.
 - **The open form lives in `clashDoor`** (`draft`): a phone turned sideways moves the place from the sheet to the menu,
   and the form goes with it.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
   tap shows the page's own order at once (`nearestFirst`, a port of planet's `NearestFirst`, tested on its fixture),
   and the server's answer 400 ms after the last tap replaces it.
+- **The server reads a player's held tiles once a second, two at once at most** (`heldTilesLimiter` in production). So
+  the page reads once per player action: the list and the form share one read of the regions (`useRegions` in
+  `ClashesPlace`), keyed on the board's ground, which `globe.ground()` gives as the same object while its parts are the
+  same; a new read in the picker drops the one under way. A read the server refuses waits and asks again
+  (`heldTiles`), never shows a refusal: one refused read once said "You can't open a clash there".
 - **The organiser's epicentre is the region's centre** (`regionCentre`, the server's rule): its picker only sets the
   count.
 - **The page sends only tiles of the board it draws**: the picker opens only when the page's board is the clash's. The
@@ -95,6 +101,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The flight frames the region above the sheet.** On a phone the room's sheet takes at most half the screen
   (`sheet--stage`, `STAGE_COVER`), and the camera is lifted so the region sits in the half left. It zooms in until the
   tiles show rather than the painted flags: a stake on a painted flag cannot be seen.
+- **The room is no stage while a bet picker shows, nor on a phone held sideways** (`clashDoor.picking`,
+  `useLandscape`). The picker needs its planet, its hint and its foot, more than half a phone's screen; sideways the
+  sheet is a drawer beside the globe, and half its height left 127 px for the room.
 - **The globe paints the server's stake tiles, never a guess of its own** (`stake_tile_ids` on each player, on
   `BetChanged` and `BetShort`; `ClashLocked.stakes` once locked). Only the player's own bet, while its picker shows,
   is the page's: the tiles the picker counted. A short bet's stake holds only the tiles the player still has.
@@ -146,8 +155,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   as a pair. The seats get compact, so that four countries of five fit a phone.
 - **The player's own seat has a gold ring**, gold being the player's own in the plane match too; green stays the ready
   mark, and red is never on a seat: it read as "not ready".
-- **The room's buttons are a foot that sticks to the panel's bottom**, as the picker's foot does, one row of equal
-  buttons in the display face: a room of four countries is taller than a phone's sheet, and Ready was under the dock.
+- **The room's buttons are a foot that sticks to the panel's bottom**, as the picker's foot does, in the display
+  face: a room of four countries is taller than a phone's sheet, and Ready was under the dock. Each button is as wide
+  as its words and a word never breaks: four buttons go on two rows ("READ / Y" was the price of one row).
+- **A kick asks first**: it is for good, the player cannot join that clash again.
+- **The pot's label never holds the number**: the number is drawn big above it, so a label with `#` or `{count}`
+  showed it twice, and "no tiles" under a 0. `catalogue.test.ts` refuses such a line in any language.
 - **Every button of the place is 44 px tall at least**, a finger's size; a small one, as the kick, gets a 44 px hit
   area round it.
 - **Under the pot, the rule in one line: the 1st country takes all.** There is no 2nd prize: the 1st country takes
@@ -207,15 +220,27 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **A match cut short is a clash called off at once** (`endedAs`): the server calls the match off before the clash's
   cancel comes, or a restart lost it and the cancel follows. Either way no tile moves and the bets are kept, so the
   card never says "Moving the tiles…": it says the clash is off until the cancel brings its reason.
+- **The kicked card shows no flags**: it shows the room as it is now, and the player is no longer in it, so its strip
+  was another country's lone flag, as if that country had sent the player out.
 - **The result card is only for a player who did not see the end card**: one who closed it before the result came, or
   who comes back after the match. It shows the same takings.
-- **Closing the card plays the payoff on the globe** (`payoffOf` → `clashDoor.payoff` → `globe.playPayoff`): the sheet
-  closes on a phone and the menu on a desktop, so the "−40" is never under the panel, the globe flies to the region, and
-  a wave from its centre turns each loser's tiles at stake to the winning flag, as a fortification's wave shows its
-  shields, each tile with a click's glint. The player's own tiles won ("+40", `--gain`) or lost (`--loss`) rise from the
-  centre, as a rally's "2×". The tiles already wear the winner's flag when the card closes: the globe paints them back
-  in the loser's flag for the flight, and only a tile the winner still holds turns. The server tells no tile of each
-  gift, so the turned tiles are the losers' stakes.
+- **Closing the card plays the payoff on the globe where the tiles turn** (`payoffOf` → `clashDoor.payoff` →
+  `globe.playPayoff`): the sheet closes on a phone and the menu on a desktop, so the "−40" is never under the panel. A
+  joiner's stake lies round its own epicentre, often far outside the region, so the globe frames the tiles that turn,
+  not the region (`payoffLegs`). The camera never zooms out past the stake marks, so one look is only as wide as the
+  screen shows at that zoom (`marksSpread`): tiles within it turn in one look, far ones each in turn, and a bet wider
+  than one look is cut. The player's own lost tiles come first. A wider look put the pop's tile off the screen, and
+  `rallyPops` draws no pop off the screen. In each stop a wave from its middle tile turns the losers' tiles to the winning flag, as a fortification's
+  wave shows its shields, each tile with a click's glint. The player's own tiles won ("+40", `--gain`) rise on the first
+  stop; tiles lost (`--loss`) rise only from the player's own stake. Where nothing turns, nothing rises and the camera
+  stays. The tiles already wear the winner's flag when the card closes: the globe paints them back in the loser's flag
+  for the flight, and only a tile the winner still holds turns. The server tells no tile of each gift, so the turned
+  tiles are the losers' stakes.
+- **The end card never shows two countries alike unless they are**: shares get decimals until two different lands
+  read apart (`shareDigits`), and when two hold the same land a line says what put one first, in the server's order:
+  more kills, then fewer planes lost, then a draw by lot (`tieBreakOf`, `planes/rank.go`).
+- **A signed number comes from Intl** (`signDisplay`), in a `<bdi>` on the page: a "+" written by hand landed after
+  the number in Arabic.
 - **Ready on is green, with its check, as the seat's mark**, and never looks disabled: a player must see at a glance
   that it is set. Both use `--online`: a player present and set.
 
