@@ -185,6 +185,7 @@
   "chat.composer.message": "A noun: the name of the box where the player types a chat message.",
   "chat.composer.as": "Under the message box: the name the message goes out under.",
   "chat.composer.asGuest": "Under the message box: the message goes out under a guest's name.",
+  "player.guest": "On a guest's player card, where a signed player's title would be: one guest, a noun. The singular of player.guests.",
   "chat.lockedRoom.title": "{country} is the flag and the country's name: the chat of the players of that country.",
   "gif.search": "KLIPY is the name of the GIF service; keep it as it is.",
   "reaction.count": "Read by screen readers on a reaction: its name, then how many players gave it.",

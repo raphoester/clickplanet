@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "今は誰もプレイしていません。",
   "player.players": "プレイヤー",
   "player.guests": "ゲスト",
+  "player.guest": "ゲスト",
   "player.deletedAccount": "削除されたアカウント",
   "player.deletedName": "[削除済み]",
   "holder.youTookIt": "{ago}、{country}のために自分が奪った",

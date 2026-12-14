@@ -1,6 +1,6 @@
 import {CSSProperties, ReactNode, RefObject, useLayoutEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
-import {buttonsOverflow, titleOverflows} from "./fit.ts"
+import {buttonsOverflow, buttonsWrap, titleOverflows} from "./fit.ts"
 import "./Moment.css"
 
 // The default sunburst is yellow and pink, a battle's is orange, and a loss has none.
@@ -32,7 +32,7 @@ export default function Moment({dialog, headId, head, labelledBy, mood = "defaul
     const headRef = useRef<HTMLHeadingElement>(null)
     const actionsRef = useRef<HTMLDivElement>(null)
     useStepDown(headRef, titleOverflows)
-    useStepDown(actionsRef, buttonsOverflow)
+    useStepDown(actionsRef, buttonsOverflow, buttonsWrap)
 
     return createPortal(
         <div ref={dialog}
@@ -55,9 +55,10 @@ export default function Moment({dialog, headId, head, labelledBy, mood = "defaul
     )
 }
 
-// Measures with the big size, and marks the element data-step="down" when it does not fit. Again on each render (the
-// buttons show late), on a resize and once the fonts are in.
-function useStepDown(ref: RefObject<HTMLElement | null>, overflows: (element: HTMLElement) => boolean) {
+// Measures with the big size, and marks the element data-step="down" when it does not fit, then data-wrap when its
+// words still take more than one line. Again on each render (the buttons show late), on a resize and once the fonts
+// are in.
+function useStepDown(ref: RefObject<HTMLElement | null>, overflows: (element: HTMLElement) => boolean, wraps?: (element: HTMLElement) => boolean) {
     const [, setFontsIn] = useState(false)
 
     useLayoutEffect(() => {
@@ -65,7 +66,10 @@ function useStepDown(ref: RefObject<HTMLElement | null>, overflows: (element: HT
         if (!element) return
         const fit = () => {
             element.removeAttribute("data-step")
-            if (overflows(element)) element.setAttribute("data-step", "down")
+            element.removeAttribute("data-wrap")
+            if (!overflows(element)) return
+            element.setAttribute("data-step", "down")
+            if (wraps?.(element)) element.setAttribute("data-wrap", "")
         }
         fit()
         window.addEventListener("resize", fit)
