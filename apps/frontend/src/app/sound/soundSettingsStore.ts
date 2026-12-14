@@ -30,6 +30,12 @@ export const useSoundSettings = create<SoundSettingsStore>()((set) => ({
     setSettings: (settings) => set({settings}),
 }))
 
+// A recording the player asks to hear plays on the live site whatever the switch says, and on a local page only once
+// sound is on.
+export function previewMuted(): boolean {
+    return LOCAL && !useSoundSettings.getState().settings.enabled
+}
+
 useSoundSettings.subscribe(({settings}) => {
     try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))

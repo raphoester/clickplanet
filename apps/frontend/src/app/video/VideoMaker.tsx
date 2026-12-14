@@ -12,6 +12,7 @@ import {rich} from "../../i18n/rich.tsx"
 import Modal from "../components/Modal.tsx"
 import ShareActions from "../share/ShareActions.tsx"
 import {videoDeliveriesOffered} from "../share/deliverShare.ts"
+import {previewMuted} from "../sound/soundSettingsStore.ts"
 import {makeVideo} from "./makeVideo.ts"
 import {videoHeadline} from "./videoHeadline.ts"
 import {readHistory, stale, useVideo} from "./videoStore.ts"
@@ -103,7 +104,8 @@ function Body({making, onSignIn}: {making: Making, onSignIn?: () => void}) {
         case "ready":
             return <div className="video-ready">
                 <p className="video-tag">{rich("video.tag", {handle: <strong className="video-handle">{TIKTOK_HANDLE}</strong>})}</p>
-                <video className="video-preview" src={making.url} controls playsInline loop autoPlay muted/>
+                <video className="video-preview" src={making.url} controls playsInline loop autoPlay muted
+                       onVolumeChange={(e) => { if (previewMuted()) e.currentTarget.muted = true }}/>
                 {onSignIn && <button type="button" className="button button-action" onClick={onSignIn}>{t("video.signInForName")}</button>}
             </div>
         case "empty":
