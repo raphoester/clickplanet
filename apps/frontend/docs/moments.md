@@ -18,7 +18,8 @@ rest, so a change to it changes them all.
   battle teaser alone lays its cards beside the words on a wide screen, with the frame's title size.
 - **A short screen (500px tall or less, a phone held sideways) starts the title one token down** (`--display-xl`,
   then `--display-l` when it does not fit), with a smaller hero and less room around the zones. The sale's tag is
-  smaller there, so its plans show above the button.
+  smaller there, so its plans show above the button. Stacked buttons go in one row there, the main one first, stepped
+  down as any row: stacked, they covered the moment. The battle teaser puts its cards beside its words there too.
 - **The title is one size in every moment and language (`--display-xxl`)**, and steps down one token
   (`--display-xl`) when its words do not fit on two lines or one word is wider than the screen ("Congratulations!"). The rule is measured, not set per language, so a new language needs nothing. It is
   measured again on a resize and once the fonts have loaded (`fit.ts`).

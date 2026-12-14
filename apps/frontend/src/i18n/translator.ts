@@ -228,13 +228,14 @@ export class Translator {
         return said.charAt(0).toLocaleUpperCase(this.locale) + said.slice(1)
     }
 
-    // "2d 05h 03m 09s" from its largest unit that is not 0; `units` keeps that many.
+    // "2d 05h 03m 09s", "3m 09s", "28s": from its largest unit that is not 0, never a zero part in front; the units
+    // after the first are padded. `units` keeps that many.
     countdown(countdown: Countdown, units: number = COUNTDOWN_UNITS.length): string {
         const amounts = [countdown.days, countdown.hours, countdown.minutes, countdown.seconds]
-        const first = Math.min(amounts.findIndex((amount) => amount > 0), 2)
-        const from = first < 0 ? 2 : first
+        const first = amounts.findIndex((amount) => amount > 0)
+        const from = first < 0 ? COUNTDOWN_UNITS.length - 1 : first
         return COUNTDOWN_UNITS.slice(from, from + units).map((unit, i) => this.numberFormat({
-            style: "unit", unit, unitDisplay: "narrow", minimumIntegerDigits: i === 0 && unit !== "minute" ? 1 : 2,
+            style: "unit", unit, unitDisplay: "narrow", minimumIntegerDigits: i === 0 ? 1 : 2,
         }).format(amounts[from + i])).join(" ")
     }
 
