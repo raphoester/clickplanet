@@ -166,6 +166,22 @@
     animation: moment-rise 260ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 
+/* More than two choices: one under the other, each full width, the main one on top. */
+.moment-frame-actions--stacked {
+    flex-direction: column;
+}
+
+.moment-frame-actions--stacked .button {
+    flex: none;
+}
+
+/* An icon beside a label is as tall as its capitals. */
+.moment-frame-actions .button svg {
+    flex: none;
+    width: 0.9em;
+    height: 0.9em;
+}
+
 .moment-frame-actions .button::after {
     inset-inline-start: 10px;
     top: 8px;

@@ -17,6 +17,8 @@ export type MomentProps = {
     style?: CSSProperties
     // The buttons, at the bottom: the main one, and a navy second choice beside it.
     actions?: ReactNode
+    // More than two choices: the buttons stack, the main one on top.
+    stacked?: boolean
     // Drawn over the stage: a flash, a close icon.
     over?: ReactNode
     // The hero, then its lines or a panel of rows.
@@ -26,7 +28,7 @@ export type MomentProps = {
 // Every full-screen moment's frame: an opaque ground with its sunburst and halftone, the title at the top, the hero
 // and its lines in the middle, the buttons at the bottom. Behaviour (what closes it, when its buttons show) is the
 // moment's own.
-export default function Moment({dialog, headId, head, labelledBy, mood = "default", className, style, actions, over, children}: MomentProps) {
+export default function Moment({dialog, headId, head, labelledBy, mood = "default", className, style, actions, stacked, over, children}: MomentProps) {
     const headRef = useRef<HTMLHeadingElement>(null)
     const actionsRef = useRef<HTMLDivElement>(null)
     useStepDown(headRef, titleOverflows)
@@ -45,7 +47,7 @@ export default function Moment({dialog, headId, head, labelledBy, mood = "defaul
             <div className="moment-frame-stage">
                 <h2 ref={headRef} id={headId} className="moment-frame-head">{head}</h2>
                 <div className="moment-frame-body">{children}</div>
-                <div ref={actionsRef} className="moment-frame-actions">{actions}</div>
+                <div ref={actionsRef} className={stacked ? "moment-frame-actions moment-frame-actions--stacked" : "moment-frame-actions"}>{actions}</div>
             </div>
             {over}
         </div>,

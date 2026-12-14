@@ -30,5 +30,8 @@ rest, so a change to it changes them all.
 - **A hero that lands (`MomentMedal`)** has its own rays, a ring going out and sparks at `--impact`, then floats: the
   title's emblem, the level's coin.
 
-**Not on the frame yet**: the clip notice, the video moment, and the season's, battles' and "the world grew" moments
+- **Long labels or more than two choices stack** (`stacked`: the clip notice's links, its video and Close), each full width, the
+  main one on top, in one size of type as a row.
+
+**Not on the frame yet**: the season's, battles' and "the world grew" moments
 still use the old `title-reveal` classes, kept in `titles/TitleUnlocked.css` for them alone; that ground is opaque too.

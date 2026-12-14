@@ -12,8 +12,8 @@
     color: var(--gold);
 }
 
-/* The old frame of the moments, kept only for those not yet on app/moment/Moment.tsx: the clip notice, the video
-   moment, the season's and the battles'. */
+/* The old frame of the moments, kept only for those not yet on app/moment/Moment.tsx: the season's, the battles' and
+   "the world grew". */
 .title-reveal {
     --reach: min(44vmin, 340px);
     --medal: min(260px, 32vh, 56vw);
