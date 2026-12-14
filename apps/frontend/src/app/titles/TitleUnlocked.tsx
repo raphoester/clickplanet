@@ -99,8 +99,8 @@ export default function TitleUnlocked({title, play, onWear, onClose}: TitleUnloc
                 {line && <p className="title-reveal-rank">{line}</p>}
                 <div className="title-reveal-actions">
                     {ready && <>
-                        <button type="button" className="button" onClick={onClose}>{t("common.close")}</button>
-                        <button type="button" className="button button-gold title-wear-button" disabled={wearing} onClick={wear}>
+                        <button type="button" className="button button-secondary" onClick={onClose}>{t("common.close")}</button>
+                        <button type="button" className="button button-action title-wear-button" disabled={wearing} onClick={wear}>
                             {t("title.wear")}
                         </button>
                     </>}

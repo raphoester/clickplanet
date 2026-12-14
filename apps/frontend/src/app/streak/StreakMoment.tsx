@@ -87,7 +87,7 @@ export default function StreakMoment({moment, play, onClose}: StreakMomentProps)
                 </p>
                 {held !== undefined && held > 0 && <FreezesLeft held={held}/>}
                 <div className="title-reveal-actions streak-moment-actions">
-                    {ready && <button type="button" className="button button-gold" onClick={onClose}>{t("common.ok")}</button>}
+                    {ready && <button type="button" className="button button-action" onClick={onClose}>{t("common.ok")}</button>}
                 </div>
             </div>
         </div>,

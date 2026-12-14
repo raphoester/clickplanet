@@ -31,7 +31,7 @@ export default function MissionsPlace({onSignIn, onGo}: MissionsPlaceProps) {
     if (state.day.missions.length === 0 && !state.day.flagMission) return <div className="missions missions-empty">
         <TargetIcon size={48}/>
         <p className="missions-text">{onSignIn ? t("mission.signInForMissions") : t("mission.none")}</p>
-        {onSignIn && <button type="button" className="button" onClick={onSignIn}>{t("common.signIn")}</button>}
+        {onSignIn && <button type="button" className="button button-action" onClick={onSignIn}>{t("common.signIn")}</button>}
     </div>
 
     return <div className="missions">
@@ -48,18 +48,19 @@ export default function MissionsPlace({onSignIn, onGo}: MissionsPlaceProps) {
 function FlagMissionRow({mission, onGo}: {mission: FlagMission, onGo?: (target: MissionTarget) => void}) {
     const parts = partsOf(mission.order)
 
-    return <section className={`panel-box mission${mission.done ? " mission--paid" : ""}`}
+    return <section className={`prism mission-hero${mission.done ? " mission--paid" : ""}`}
                     aria-label={t("mission.flagMission")}>
-        <p className="mission-kicker">{t("mission.flagMission")}</p>
-        <div className="mission-head">
-            <span className="mission-order">{parts.line}</span>
-            <span className="mission-reward mission-points">{t("mission.flagPoints", {points: mission.points})}</span>
-        </div>
-        <div className="mission-foot">
-            {parts.progress}
-            {mission.done
-                ? <span className="chip mission-done">{t("mission.done")}</span>
-                : <GoButton order={mission.order} onGo={onGo}/>}
+        <span className="display mission-hero-tag" aria-hidden="true">{t("mission.flagMission")}</span>
+        <span className="burst mission-hero-points">{t("mission.flagPoints", {points: mission.points})}</span>
+        <div className="prism-in halftone mission-hero-in">
+            <span className="mission-hero-rays" aria-hidden="true"/>
+            <p className="mission-hero-order">{parts.line}</p>
+            <div className="mission-hero-foot">
+                <div className="mission-progress-block">{parts.progress}</div>
+                {mission.done
+                    ? <span className="chip chip-display chip-gain mission-done">{t("mission.done")}</span>
+                    : <GoButton order={mission.order} onGo={onGo} big/>}
+            </div>
         </div>
     </section>
 }
@@ -75,30 +76,31 @@ function MissionRow({mission, onSignIn, onGo}: MissionRowProps) {
     const xp = useLevel((level) => xpOf(mission.order, level.missionRates))
 
     return <li className={`panel-box mission${mission.paid ? " mission--paid" : ""}`}>
-        <div className="mission-head">
+        <div className="mission-main">
             <span className="mission-order">{parts.line}</span>
-            <span className="mission-rewards">
-                {xp !== undefined && <span className="mission-reward mission-points">{t("mission.xp", {xp})}</span>}
-                <MissionCoins order={mission.order}/>
-            </span>
+            <div className="mission-foot">
+                <span className="mission-rewards">
+                    {xp !== undefined && <span className="chip chip-display chip-xp mission-reward">{t("mission.xp", {xp})}</span>}
+                    <MissionCoins order={mission.order}/>
+                </span>
+                {parts.progress}
+            </div>
         </div>
-        <div className="mission-foot">
-            {parts.progress}
-            {mission.done
-                ? (!mission.paid && onSignIn
-                    ? <button type="button" className="button button-mini" onClick={onSignIn}>{t("mission.signInToGetIt")}</button>
-                    : <span className="chip mission-done">{t("mission.done")}</span>)
-                : <GoButton order={mission.order} onGo={onGo}/>}
-        </div>
+        {mission.done
+            ? (!mission.paid && onSignIn
+                ? <button type="button" className="button button-mini button-action mission-go" onClick={onSignIn}>{t("mission.signInToGetIt")}</button>
+                : <span className="chip chip-display chip-gain mission-done">{t("mission.done")}</span>)
+            : <GoButton order={mission.order} onGo={onGo}/>}
     </li>
 }
 
-function GoButton({order, onGo}: {order: MissionOrder | FlagMissionOrder, onGo?: (target: MissionTarget) => void}) {
+function GoButton({order, onGo, big = false}: {order: MissionOrder | FlagMissionOrder, onGo?: (target: MissionTarget) => void, big?: boolean}) {
     const target = targetOf(order)
     if (!target || !onGo) return null
 
-    return <button type="button" className="button button-mini button-secondary mission-go" onClick={() => onGo(target)}>
-        <TargetIcon size={16}/>
+    return <button type="button"
+                   className={`button button-action mission-go${big ? " mission-go--big" : " button-mini"}`}
+                   onClick={() => onGo(target)}>
         {t("mission.go")}
     </button>
 }

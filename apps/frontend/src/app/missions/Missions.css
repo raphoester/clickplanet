@@ -1,7 +1,7 @@
 .missions {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 10px;
 }
 
 .missions-text {
@@ -26,90 +26,209 @@
 .missions-list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-.mission {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
 }
 
 .mission--paid {
     opacity: 0.6;
 }
 
-.mission-kicker {
+/* ───── The flag mission: the one hero of the sheet, in the prism frame, its tag over the top edge ───── */
+
+.mission-hero {
+    position: relative;
+    margin: 20px 2px var(--space-2) 0;
+    rotate: -1deg;
+}
+
+.mission-hero-tag {
+    position: absolute;
+    inset-inline-start: 14px;
+    top: -18px;
+    z-index: 2;
+    padding: 7px 12px 1px;
+    font-size: var(--display-m);
+    line-height: 1;
+    background: var(--alert);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-xs);
+    box-shadow: inset 0 var(--edge-s) 0 var(--alert-light), inset 0 calc(-1 * var(--edge)) 0 var(--alert-shade), var(--drop-s);
+    rotate: -4deg;
+    white-space: nowrap;
+}
+
+.mission-hero-points {
+    --burst-fill: var(--gold);
+    --burst-size: 86px;
+    --burst-turn: 12deg;
+    position: absolute;
+    inset-inline-end: 34px;
+    top: -40px;
+    z-index: 2;
+    padding: 12px 10px 4px;
+    color: var(--gold-ink);
+    -webkit-text-stroke-width: 0;
+    font-size: var(--display-m);
+    overflow-wrap: anywhere;
+}
+
+.mission-hero-in {
+    --halftone-ink: color-mix(in srgb, var(--gold) 22%, transparent);
+    position: relative;
+    overflow: hidden;
+    padding: 26px var(--space-3) var(--space-4);
+}
+
+/* A slow yellow sun behind the burst: it turns, and nothing else moves. */
+.mission-hero-rays {
+    position: absolute;
+    inset-inline-end: -120px;
+    top: -140px;
+    z-index: -1;
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--gold) 40%, transparent) 0deg 9deg, transparent 9deg 22deg);
+    -webkit-mask-image: radial-gradient(circle, var(--ink) 20%, transparent 68%);
+    mask-image: radial-gradient(circle, var(--ink) 20%, transparent 68%);
+    animation: mission-turn 16s linear infinite var(--endless, running);
+}
+
+.mission-hero-order {
     margin: 0;
-    font-size: var(--text-s);
-    font-weight: 700;
-    color: var(--gold);
+    padding-inline-end: 64px;
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
+    line-height: 1.25;
+    color: var(--text);
+    text-shadow: var(--text-drop);
 }
 
-.mission-points {
-    font-size: var(--text-m);
+.mission-hero-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
 }
 
-.mission-head,
-.mission-foot {
+.mission-progress-block {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.mission-progress-block .mission-bar {
+    flex: none;
+    height: 22px;
+}
+
+.mission-progress-block .mission-count {
+    min-width: 0;
+    font-size: var(--display-m);
+    text-align: start;
+}
+
+.button.mission-go--big {
+    min-width: 108px;
+    height: 58px;
+    padding-inline: var(--space-4);
+    font-size: var(--display-xl);
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+}
+
+.button.mission-go--big::after {
+    inset-inline-start: 10px;
+    top: 8px;
+    width: 22px;
+    height: 7px;
+}
+
+/* ───── A mission: a raised box, its line, its rewards and its progress, Go at the end ───── */
+
+.mission {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--lip-s)) var(--space-3);
+}
+
+.mission-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
 }
 
 .mission-order {
-    flex: 1;
-    min-width: 0;
-    font-weight: 700;
-    font-size: var(--text-m);
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
+    line-height: 1.2;
     color: var(--text);
 }
 
-/* What a mission pays, its XP then its coins: one thing on the line. */
+.mission-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+/* What a mission pays, its XP then its coins: chips by job. */
 .mission-rewards {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
 }
 
 .mission-reward {
-    display: inline-flex;
     flex-shrink: 0;
-    align-items: center;
-    gap: var(--space-1);
+}
+
+/* The coins a mission pays, drawn by coins/ as a bare amount: here it takes the coins chip's plate. */
+.mission-rewards .coin-amount,
+.missions-done .coin-amount {
+    min-height: 24px;
+    padding: 4px 8px 0;
+    color: var(--gold);
+    background: var(--panel-shade);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-s);
+    box-shadow: var(--drop-xs);
     font-family: var(--font-display);
     font-size: var(--display-s);
-    color: var(--gold);
-    text-shadow: var(--text-drop);
+    line-height: 1;
+}
+
+.mission-rewards .coin-icon,
+.missions-done .coin-icon {
+    margin-top: -4px;
 }
 
 .mission-bar {
-    flex: 1;
-    height: 12px;
-    overflow: hidden;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
-    background: var(--panel-sunk);
-}
-
-.mission-bar-filled {
-    height: 100%;
-    background: var(--gold);
-    box-shadow: inset 0 -3px 0 var(--gold-shade);
+    flex: 1 1 48px;
+    min-width: 40px;
 }
 
 .mission-count {
     flex-shrink: 0;
-    min-width: 52px;
-    font-size: var(--text-s);
+    padding-top: 0.15em;
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    line-height: 1;
     font-variant-numeric: tabular-nums;
     text-align: end;
-    color: var(--text-soft);
+    color: var(--text);
+    white-space: nowrap;
 }
 
 .mission-done,
@@ -117,9 +236,42 @@
     flex-shrink: 0;
 }
 
-.mission-go {
-    height: 30px;
-    padding: 3px 10px 0;
+.button.mission-go.button-mini {
+    min-width: 60px;
+    height: 46px;
+    font-size: var(--display-m);
+}
+
+/* ───── Missions done: the card that passes by itself, on a sun ───── */
+
+.missions-done-card {
+    position: relative;
+    gap: var(--space-3);
+}
+
+/* The sun behind the card, for as long as the card shows. */
+.missions-done-award::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 160vmin;
+    height: 160vmin;
+    border-radius: 50%;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--gold) 55%, transparent) 0deg 8deg, color-mix(in srgb, var(--alert) 35%, transparent) 8deg 16deg, transparent 16deg 24deg);
+    -webkit-mask-image: radial-gradient(circle, var(--ink) 20%, transparent 62%);
+    mask-image: radial-gradient(circle, var(--ink) 20%, transparent 62%);
+    translate: -50% -50%;
+    animation: mission-sun 2.9s ease-out forwards, mission-turn 30s linear infinite var(--endless, running);
+    pointer-events: none;
+}
+
+.missions-done-title {
+    padding-top: 0.12em;
+    font-size: var(--display-xl);
+    line-height: 1;
+    color: var(--gold);
+    rotate: -4deg;
 }
 
 .missions-done {
@@ -137,13 +289,16 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + var(--lip-s));
 }
 
 .missions-done-order {
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: clamp(var(--text-m), 1.8vw, var(--text-l));
     color: var(--text);
 }
+
+/* ───── The progress line in the moments strip ───── */
 
 .bomb-news-line.mission-progress-line {
     animation: mission-progress-in 0.2s ease-out;
@@ -156,30 +311,40 @@
 }
 
 .mission-progress-kicker {
+    padding: 4px 6px 0;
+    font-family: var(--font-display);
     font-size: var(--text-s);
-    font-weight: 700;
-    color: var(--gold);
+    line-height: 1;
+    color: var(--text);
+    background: var(--alert);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-xs);
+    box-shadow: var(--drop-xs);
+    rotate: -3deg;
 }
 
 .mission-progress-order {
     color: var(--text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
 }
 
-.mission-progress-bar {
+.mission-bar.mission-progress-bar {
     flex: none;
     width: 72px;
-    height: 10px;
+    height: 12px;
 }
 
-.mission-progress-bar .mission-bar-filled {
+.mission-progress-bar .bar-fill {
     transition: width 0.3s ease-out;
 }
 
 .mission-progress-count {
-    font-size: var(--text-s);
+    padding-top: 0.15em;
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    line-height: 1;
     font-variant-numeric: tabular-nums;
-    color: var(--text-soft);
+    color: var(--text);
 }
 
 @keyframes mission-progress-in {
@@ -189,18 +354,40 @@
     }
 }
 
+@keyframes mission-sun {
+    0% { opacity: 0; }
+    10%, 80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes mission-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 @media (max-width: 768px), (max-height: 600px) {
-    .mission-progress-bar {
+    .mission-bar.mission-progress-bar {
         width: 48px;
+    }
+
+    .button.mission-go--big {
+        font-size: var(--display-xl);
+    }
+
+    .button.mission-go.button-mini {
+        font-size: var(--display-m);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bomb-news-line.mission-progress-line {
-        animation: none;
+    .bomb-news-line.mission-progress-line,
+    .mission-hero-rays,
+    .missions-done-award::before {
+        animation: mission-sun 2.9s ease-out forwards;
     }
 
-    .mission-progress-bar .mission-bar-filled {
+    .mission-progress-bar .bar-fill {
         transition: none;
     }
 }

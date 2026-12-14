@@ -13,8 +13,9 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    color: var(--text-soft);
+    padding: var(--space-2) var(--space-4) calc(var(--space-2) + var(--lip-s));
+    color: var(--text);
+    font-weight: var(--weight-text);
     font-size: var(--text-m);
     /* One line, unless two long names do not fit the screen: "Îles Vierges britanniques a bombardé Libéria". */
     text-wrap: balance;
@@ -24,9 +25,12 @@
 .bomb-news-line strong {
     font-family: var(--font-display);
     font-weight: normal;
-    font-size: var(--display-s);
-    color: var(--text);
-    text-shadow: var(--text-drop);
+    font-size: var(--display-m);
+    line-height: 1;
+    color: var(--gold);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 @keyframes bomb-news {

@@ -54,7 +54,7 @@ export default function FlagMissionDone({mission, country, play, onClose}: FlagM
                 <p className="flag-mission-done-points">{t("mission.flagDone.points", {points: mission.points})}</p>
                 <p className="title-reveal-rank">{rich("mission.flagDone.order", {order: partsOf(mission.order).line})}</p>
                 <div className="title-reveal-actions flag-mission-done-actions">
-                    {ready && <button type="button" className="button button-gold" onClick={onClose}>{t("common.close")}</button>}
+                    {ready && <button type="button" className="button button-action" onClick={onClose}>{t("common.close")}</button>}
                 </div>
             </div>
             <div className="title-reveal-flash" aria-hidden="true"/>

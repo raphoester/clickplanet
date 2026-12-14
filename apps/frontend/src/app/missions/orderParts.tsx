@@ -1,4 +1,4 @@
-import {Fragment, ReactNode} from "react"
+import {CSSProperties, Fragment, ReactNode} from "react"
 import {FlagMissionOrder, MissionOrder} from "../../backends/missions.ts"
 import {reachedOf} from "../../domain/missions.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -67,13 +67,14 @@ function progressOf(order: Order): ReactNode {
     const reached = reachedOf(order)
 
     return <>
-        <div className="mission-bar"
+        <div className="bar mission-bar"
              role="progressbar"
              aria-valuemin={0}
              aria-valuemax={order.goal}
              aria-valuenow={reached}
-             aria-label={orderText(order)}>
-            <div className="mission-bar-filled" style={{width: `${reached / order.goal * 100}%`}}/>
+             aria-label={orderText(order)}
+             style={{"--bar-value": reached / order.goal} as CSSProperties}>
+            <div className="bar-fill"/>
         </div>
         <span className="mission-count">{t("mission.reachedOfGoal", {reached, goal: order.goal})}</span>
     </>

@@ -1,17 +1,8 @@
-/* The sale's screen is black and gold: the title reveal's stage on ink, a gold light behind a gold tag. */
-.sale-nudge {
-    background-color: var(--ink);
-}
-
-.sale-nudge::before {
-    background:
-        radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--gold) 24%, transparent), transparent 52%),
-        repeating-linear-gradient(-45deg, color-mix(in srgb, var(--gold) 6%, transparent) 0 14px, transparent 14px 28px);
-}
-
+/* The sale is a moment like the others: the sunburst, the title, the cut on a pink tag (the discount's colour). */
 /* The sale makes no sound: the stage lands with no shake. Wider than a title's, so "Black Friday" holds on one line. */
 .sale-nudge-stage {
     max-width: 680px;
+    padding-top: calc(var(--space-6) + var(--space-5));
     animation: title-reveal-thud 240ms ease-out 420ms;
 }
 
@@ -23,7 +14,7 @@
 }
 
 .sale-nudge-head {
-    font-size: clamp(var(--display-l), min(14vw, 9vh), var(--display-hero));
+    font-size: clamp(var(--display-l), min(12vw, 9vh), var(--display-hero));
     color: var(--gold);
 }
 
@@ -40,17 +31,17 @@
     opacity: 0.4;
 }
 
-/* A gold swing tag on its string, the cut on it. */
+/* A pink swing tag on its string, the cut on it. */
 .sale-nudge-tag {
     position: relative;
     z-index: 1;
     display: flex;
     align-items: center;
     padding: var(--space-2) var(--space-5) 0 calc(var(--space-6) + var(--space-3));
-    background: var(--gold);
+    background: var(--alert);
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-l) var(--radius-m) var(--radius-m) var(--radius-l);
-    box-shadow: var(--drop-l), inset 0 -6px 0 var(--gold-shade), inset 0 4px 0 var(--gold-light);
+    box-shadow: var(--drop-l), inset 0 calc(-1 * var(--lip)) 0 var(--alert-shade), inset 0 var(--edge) 0 var(--alert-light);
     rotate: 5deg;
     animation: title-reveal-slam 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--impact) both;
 }
@@ -65,7 +56,7 @@
     margin-top: -7px;
     background: var(--ink);
     border-radius: 50%;
-    box-shadow: inset 0 3px 0 var(--gold-shade), 0 0 0 var(--outline-thin) var(--gold-shade);
+    box-shadow: inset 0 3px 0 var(--alert-shade), 0 0 0 var(--outline-thin) var(--alert-shade);
 }
 
 .sale-nudge-tag::after {
@@ -76,7 +67,7 @@
     width: 64px;
     height: 3px;
     margin-top: -1px;
-    background: var(--cream);
+    background: var(--text);
     border-radius: var(--radius-pill);
     box-shadow: 0 0 0 1px var(--ink);
     transform-origin: 0 50%;
@@ -85,10 +76,13 @@
 
 .sale-nudge-cut {
     font-family: var(--font-display);
+    padding-top: 0.1em;
     font-size: clamp(72px, min(24vw, 16vh), var(--display-hero));
     line-height: 1;
-    color: var(--gold-ink);
-    text-shadow: 0 4px 0 var(--gold-light);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     white-space: nowrap;
 }
 
@@ -97,8 +91,9 @@
     z-index: 1;
     margin: var(--space-2) 0 var(--space-4);
     font-size: var(--text-l);
-    font-weight: 600;
-    color: var(--cream);
+    font-weight: var(--weight-text);
+    color: var(--text);
+    text-shadow: var(--text-drop);
     text-wrap: balance;
 }
 
@@ -121,11 +116,11 @@
     align-items: center;
     gap: 2px;
     min-width: 0;
-    padding: var(--space-2) var(--space-1) var(--space-3);
-    background: color-mix(in srgb, var(--gold) 12%, var(--ink));
-    border: var(--outline-thin) solid color-mix(in srgb, var(--gold) 55%, var(--ink));
+    padding: var(--space-2) var(--space-1) calc(var(--space-3) + var(--lip-s));
+    background: var(--panel-raised);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
-    box-shadow: var(--drop-s);
+    box-shadow: var(--depth-box);
 }
 
 .sale-nudge-plan-name {
@@ -158,7 +153,9 @@
     font-size: var(--display-xl);
     line-height: 1;
     color: var(--gold);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     white-space: nowrap;
 }
 
@@ -172,11 +169,12 @@
     z-index: 1;
     margin: var(--space-4) 0 0;
     padding: 3px var(--space-3) 2px;
-    color: var(--gold-light);
-    background: color-mix(in srgb, var(--gold) 12%, var(--ink));
+    color: var(--text);
+    background: var(--panel-sunk);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
-    box-shadow: inset 0 0 0 var(--outline-thin) color-mix(in srgb, var(--gold) 45%, var(--ink));
-    font-weight: 700;
+    box-shadow: var(--depth-well);
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     font-variant-numeric: tabular-nums;
     text-wrap: balance;
@@ -184,7 +182,10 @@
 
 .sale-nudge-actions {
     justify-content: center;
-    margin-top: var(--space-4);
+}
+
+.sale-nudge .sale-nudge-actions .button {
+    font-size: var(--display-l);
 }
 
 .sale-nudge-fine {
@@ -193,7 +194,7 @@
     max-width: 360px;
     margin: var(--space-3) 0 0;
     font-size: var(--text-xs);
-    color: var(--text-muted);
+    color: var(--text-soft);
     text-wrap: balance;
 }
 

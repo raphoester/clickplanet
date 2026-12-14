@@ -8,7 +8,7 @@
 
 .streak-moment-head {
     max-width: 100%;
-    font-size: clamp(var(--display-l), min(11vw, 9vh), var(--display-hero));
+    font-size: clamp(var(--display-xl), min(13vw, 9vh), var(--display-hero));
     white-space: normal;
     text-wrap: balance;
 }
@@ -49,7 +49,9 @@
     font-size: calc(var(--medal) * 0.5);
     line-height: 1.1;
     color: var(--streak);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     font-variant-numeric: tabular-nums;
 }
 
@@ -79,7 +81,9 @@
     font-size: clamp(var(--display-l), min(8vw, 6vh), var(--display-xxl));
     line-height: 1;
     color: var(--cream);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     overflow-wrap: anywhere;
     animation: title-reveal-rise 300ms ease-out calc(var(--impact) + 250ms) both;
 }
@@ -88,9 +92,6 @@
     justify-content: center;
 }
 
-.streak-moment-actions .button {
-    flex: 0 1 220px;
-}
 
 /* A freeze kept a missed day: the ice drops on a cold flame, then breaks as the count turns. */
 .streak-moment--frozen .title-reveal-stage {
@@ -136,7 +137,9 @@
     font-size: calc(var(--medal) * 0.2);
     line-height: 1;
     color: var(--text);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
 }
 
 .streak-moment-freezes {
@@ -151,7 +154,9 @@
     font-size: var(--display-l);
     line-height: 1;
     color: var(--freeze);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     animation: title-reveal-rise 300ms ease-out calc(var(--impact) + 450ms) both;
 }
 
@@ -160,6 +165,10 @@
 }
 
 /* The streak broke: no rays, no thud and no sound, the flame grey and the count it had. */
+.streak-moment--broken::before {
+    display: none;
+}
+
 .streak-moment--broken .title-reveal-stage {
     animation: none;
 }
