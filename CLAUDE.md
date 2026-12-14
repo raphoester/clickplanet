@@ -51,6 +51,8 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [A server restart reloads the page](docs/reload-on-restart.md) — the boot id; a wire change is a hard switch; deploy order.
 - [Git hooks](docs/git-hooks.md) — `./.githooks/install` once per clone; hooks check and never write.
 - [Local full stack](docs/local-stack.md) — `deploy/docker-compose.yaml`: build, compose up, Country Clicker's database.
+- [Silent local pages](docs/local-sound.md) — no sound from a local host; every Chrome an agent starts passes
+  `--mute-audio`.
 - [Production](deploy/vps/README.md) — why one droplet, traps, secrets, a new box, outside services, rollback.
 - [The backend's context map](apps/backend/docs/context-map.md) — each PR's comment draws the arrows it changes.
 - [The video lab](docs/video-lab.md) — the owner's rules for video experiments, how one runs and is judged, what was dropped.

@@ -70,16 +70,10 @@ a loop, with a player in the leader's frame. So the frame and the music always n
 
 ## A local page is silent
 
-**A page served from this machine starts with every sound off**: `npm run dev`, and any build on a local host
-(`localhost` or a `.localhost` name, `0.0.0.0`, `[::1]`, `[::]`, a loopback or private IPv4 address, a `.local` name:
-`isLocalHost` in `packages/globe`). Agents drive headless Chromes on the owner's computer, and their sound reaches its
-speakers. A production build served on `127.0.0.1` is not `DEV`, so the host decides too. Turn sound on in Settings
-to hear it there.
+**A page on a local host starts with every sound off** (see [Silent local pages](../../../docs/local-sound.md)). Turn
+sound on in Settings to hear it there.
 
-- **A local page keeps its settings under its own key** (`…-local`), so a setting stored on that origin before, by any
-  build, never turns the sound on.
+- **A local page keeps its settings under its own key** (`…-local`), so what the live key holds on that origin never
+  turns the sound on there. Sound turned on there is saved under that key and stays on in that browser.
 - **A recording the player asks for plays muted there until sound is on** (`previewMuted`): the anthem preview of the
   flag forms, and the video preview's own volume button. The live site plays them whatever the switch says.
-- **Country Clicker has no sound setting**, so its local page plays nothing.
-- **Every Chrome a script or an agent starts must pass `--mute-audio`**, headless or not: the live site plays its
-  sounds, and a local page plays the ones turned on. The frontend's scripts do.

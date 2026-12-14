@@ -33,7 +33,9 @@ const builtOn = (hostname: string) => {
 }
 
 describe("the sounds", () => {
-    it("stay silent under the dev server", async () => {
+    it("stay silent under the dev server, whatever the host", async () => {
+        vi.stubGlobal("location", {hostname: "countryclicker.example"})
+
         expect(await audible()).toBe(false)
     })
 

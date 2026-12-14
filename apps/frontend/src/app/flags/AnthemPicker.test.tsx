@@ -14,6 +14,7 @@ beforeEach(() => {
         aloud.push(!this.muted)
         return Promise.resolve()
     })
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined)
 })
 
 afterEach(() => {
@@ -36,6 +37,12 @@ const listen = async () => {
 
 describe("the anthem preview", () => {
     it("plays muted on a local page while sound is off", async () => {
+        expect(await listen()).toEqual([false])
+    })
+
+    it("plays muted under the dev server, whatever the host", async () => {
+        vi.stubGlobal("location", LIVE)
+
         expect(await listen()).toEqual([false])
     })
 

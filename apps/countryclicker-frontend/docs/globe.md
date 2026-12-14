@@ -44,7 +44,7 @@ server said, and `owners`, what shows, your clicks in flight included. `strike` 
 server spoke of the tile since, and once the truth reaches the version a take named, the tile shows the server's owner
 whatever click is in flight. ClickPlanet's juice, buzz and sounds go with it. No setting turns the juice off: the page
 has no settings. A local page plays no sound: see
-[A local page is silent](../../frontend/docs/sound.md#a-local-page-is-silent).
+[Silent local pages](../../../docs/local-sound.md).
 
 ## The seats' names
 

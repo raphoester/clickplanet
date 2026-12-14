@@ -34,6 +34,13 @@ describe("the sound settings", () => {
         expect(JSON.parse(window.localStorage.getItem(LOCAL_KEY)!)).toEqual(DEFAULT_SOUND_SETTINGS)
     })
 
+    it("start muted under the dev server, whatever the host", async () => {
+        vi.stubGlobal("location", {hostname: "clickplanet.lol"})
+        window.localStorage.setItem(SOUND_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_SOUND_SETTINGS))
+
+        expect((await loaded()).getState().settings).toEqual(MUTED_SOUND_SETTINGS)
+    })
+
     it("start muted in a build served from this machine, whatever the live key holds", async () => {
         builtOn("127.0.0.1")
         window.localStorage.setItem(SOUND_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_SOUND_SETTINGS))
