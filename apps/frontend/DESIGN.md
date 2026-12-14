@@ -113,6 +113,7 @@ One piece, one name. Use these before writing a new one; a component adds only w
 |---|---|
 | `panel` | A floating surface over the globe: a sheet, the status bar, the play bar, a modal, a card |
 | `panel-box` | A box inside a panel: a row, a card in a list, a slot |
+| `panel-box-picked` + `panel-box-name` | The picked card of a set of cards (a plan, a piece): a yellow plate inside the outline; the card's `panel-box-name` turns yellow. With `aria-pressed` or `aria-checked` on the card |
 | `well` | A sunk track inside a panel: a meter, a list's frame |
 | `bar` + `bar-fill` (`--bar-value` 0–1), `bar-xp`, `bar-action` | A progress bar in a well; gold by default, cyan for XP, lime for clicks |
 | `button` | The base of every text button; never alone |

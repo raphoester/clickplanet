@@ -22,7 +22,7 @@ export type PlanCardsProps = Choice & {
 
 function Card({plan, best, picked, onPick, disabled, children}: Choice & {plan: Plan, best?: Plan, children: ReactNode}) {
     const chosen = plan === picked
-    const classes = ["shop-plan", plan === best && "shop-plan--best", chosen && "shop-plan--picked"]
+    const classes = ["shop-plan panel-box", plan === best && "shop-plan--best", chosen && "shop-plan--picked panel-box-picked"]
     return <button type="button"
                    role="radio"
                    aria-checked={chosen}
@@ -30,7 +30,7 @@ function Card({plan, best, picked, onPick, disabled, children}: Choice & {plan: 
                    className={classes.filter(Boolean).join(" ")}
                    onClick={() => onPick(plan)}>
         {plan === best && <span className="shop-plan-ribbon">{t("shop.bestValue")}</span>}
-        <span className="shop-plan-name">{planName(plan)}</span>
+        <span className="shop-plan-name panel-box-name">{planName(plan)}</span>
         {children}
         <span className="shop-plan-radio">{chosen && <CheckIcon size={14}/>}</span>
     </button>

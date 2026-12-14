@@ -90,10 +90,6 @@
     min-width: 0;
     padding: var(--space-4) var(--space-1) var(--space-3);
     color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--depth-box);
     font-family: var(--font-text);
     text-align: center;
     cursor: pointer;
@@ -115,9 +111,8 @@
     cursor: default;
 }
 
-/* The plan picked: a yellow edge and a yellow check, the selected colour. */
+/* The plan picked is a panel-box-picked; it also stands up a little and its check turns yellow. */
 .shop-plan--picked {
-    box-shadow: var(--depth-box), inset 0 0 0 3px var(--gold);
     transform: translateY(-3px);
 }
 

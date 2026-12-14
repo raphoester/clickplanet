@@ -133,6 +133,15 @@ th {
     box-shadow: var(--depth-box);
 }
 
+/* The picked card of a set: a yellow plate inside its ink outline, and its name in yellow. */
+.panel-box-picked {
+    box-shadow: inset 0 0 0 var(--outline) var(--gold), inset 0 calc(-1 * var(--lip-s) - var(--outline)) 0 var(--gold-shade), 0 4px 0 var(--ink);
+}
+
+.panel-box-picked .panel-box-name {
+    color: var(--gold);
+}
+
 .well {
     background: var(--panel-sunk);
     border: var(--outline) solid var(--ink);
