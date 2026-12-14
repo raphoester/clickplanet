@@ -40,7 +40,7 @@
     color: var(--text);
     font-family: var(--font-text);
     font-weight: var(--weight-text);
-    font-size: min(var(--text-m), max(var(--text-xs), calc(14cqi / var(--choices-columns))));
+    font-size: min(var(--text-m), max(var(--text-xs), calc(12.5cqi / var(--choices-columns))));
     line-height: 1.1;
     overflow-wrap: break-word;
     -webkit-hyphens: auto;
