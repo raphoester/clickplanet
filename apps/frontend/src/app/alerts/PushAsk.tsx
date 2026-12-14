@@ -55,7 +55,7 @@ export default function PushAsk({answer, turnOn, onDone}: PushAskProps) {
             {(phase === "asking" || phase === "prompting") && <>
                 <span className="push-ask-question">{t("alerts.push.question")}</span>
                 <span className="push-ask-buttons">
-                    <button type="button" className="button button-mini button-gold" disabled={phase === "prompting"}
+                    <button type="button" className="button button-mini button-action" disabled={phase === "prompting"}
                             onClick={yes}>
                         {t("alerts.push.yes")}
                     </button>
@@ -63,7 +63,7 @@ export default function PushAsk({answer, turnOn, onDone}: PushAskProps) {
                             onClick={no}>
                         {t("alerts.push.no")}
                     </button>
-                    <button type="button" className="push-ask-close" aria-label={t("common.close")} onClick={onDone}>
+                    <button type="button" className="icon-button push-ask-close" aria-label={t("common.close")} onClick={onDone}>
                         <CloseIcon size={16}/>
                     </button>
                 </span>

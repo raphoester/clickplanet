@@ -4,10 +4,11 @@
     min-height: 0;
     overflow: hidden;
     gap: var(--space-2);
-    padding: var(--space-2);
-    border: var(--outline-thin) solid var(--ink);
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--lip-s));
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     background: var(--panel-raised);
+    box-shadow: var(--depth-box);
 }
 
 .gif-picker-head,
@@ -24,33 +25,17 @@
 
 .gif-picker-lock {
     display: flex;
-    color: var(--text-muted);
+    color: var(--gold);
 }
 
 .gif-picker-search {
     flex: 1 1 auto;
     min-width: 0;
-    height: 36px;
 }
 
 .gif-picker-close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-.gif-picker-close:hover {
-    background: var(--secondary-light);
-    color: var(--text);
+    width: 40px;
+    height: 40px;
 }
 
 .gif-picker-grid {

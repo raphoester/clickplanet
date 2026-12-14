@@ -21,8 +21,9 @@ a pixel is drawn.
 
 ## The picture
 
-- **The camera is a tile in Share, not a button on the globe**: it was one of six things over the globe on a phone, and
-  is pressed rarely.
+- **The camera is a button in Share, not on the globe**: it was one of six things over the globe on a phone, and is
+  pressed rarely. It sits under the recruit card, which is the place's hero (the prism frame, the lime Share): the link
+  is what brings a newcomer in.
 - **Pressing it opens a preview, and the choice lives there**: the framing is the one thing a player cannot check after
   the fact. A capture that fails opens the preview too, saying so.
 - **`preserveDrawingBuffer` stays off**: it would make the driver keep a second copy of the buffer on every frame of
