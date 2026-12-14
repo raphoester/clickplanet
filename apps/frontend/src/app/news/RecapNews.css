@@ -61,7 +61,8 @@
 .recap-news-taker {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
     width: 100%;
     padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--lip-s)) var(--space-3);
     color: var(--text);
@@ -76,17 +77,28 @@
     box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--panel-shade);
 }
 
+/* A country's name shows whole: it takes the free width, and the loss chip goes under it when both do not fit. */
+.recap-news-who {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    max-width: 100%;
+}
+
+.recap-news-who .country-flag {
+    margin: 0;
+    margin-inline-end: var(--space-2);
+}
+
 .recap-news-name {
-    flex: 1;
     padding-top: 0.15em;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .recap-news-tiles {
     flex-shrink: 0;
+    margin-inline-start: auto;
 }
 
 .recap-news-strike {
