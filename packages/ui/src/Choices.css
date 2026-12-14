@@ -24,18 +24,21 @@
 }
 
 .choices-options {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(var(--choices-columns), minmax(0, 1fr));
     gap: var(--space-2);
 }
 
+/* A label is one word in most languages, so it cannot wrap: on a narrow row it gets smaller, never cut. */
 .choice {
+    min-width: 0;
     min-height: 44px;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1);
     color: var(--text);
     font-family: var(--font-text);
     font-weight: var(--weight-text);
-    font-size: var(--text-m);
+    font-size: min(var(--text-m), max(var(--text-xs) - 1px, calc(14cqi / var(--choices-columns))));
     cursor: pointer;
 }
 
