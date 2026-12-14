@@ -6,7 +6,7 @@ the page sends what the player pressed and draws what it hears. The backend's si
 
 ## Testers only, and out of the main bundle
 
-- **The entry is behind `?planeTest=1`**, as `?shekelsDemo=1` is, and the server's practice switch is off in
+- **The entry is behind `?planeTest=1`**, as `?xsollaDemo=1` is, and the server's practice switch is off in
   production. Without the switch the page builds no minigames backend and opens no stream: a normal player holds the
   same streams as before.
 - **Everything of it loads lazily**: `main.tsx` imports the backend with `import()`, and `PlayScreen` loads

@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {Code, ConnectError, type PromiseClient} from "@connectrpc/connect"
 import {Timestamp} from "@bufbuild/protobuf"
 import type {WalletService} from "../gen/grpc/shop/v1/wallet_connect.ts"
-import {GetMyWalletResponse, GetWalletCatalogResponse, WalletPaymentMethod, WalletSpend, WalletState, WalletTopUp} from "../gen/grpc/shop/v1/wallet_pb.ts"
+import {GetMyWalletResponse, GetWalletCatalogResponse, ShekelSaleName, WalletPaymentMethod, WalletSpend, WalletState, WalletTopUp} from "../gen/grpc/shop/v1/wallet_pb.ts"
 import {gameClients} from "./clients.ts"
 import {NoSession, SESSION_HEADER} from "./session.ts"
 import {ConnectWallet} from "./walletBackend.ts"
@@ -116,7 +116,7 @@ describe("ConnectWallet", () => {
     it("rejects incomplete tiers, excludes unknown goods, and distinguishes a missing service from a bad catalog", async () => {
         const getWalletCatalog = vi.fn().mockRejectedValueOnce(new ConnectError("", Code.Unimplemented))
             .mockResolvedValueOnce({enabled: true, packs: [], offers: []})
-            .mockResolvedValueOnce({enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4,
+            .mockResolvedValueOnce({enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, smallestTopUp: 15,
                 packs: [...tiers].reverse(),
                 offers: [{sku, cost: 125}, {sku: "bomb", cost: 25}, {sku: "__proto__", cost: 5}]})
         const backend = adapter({getWalletCatalog})
@@ -129,8 +129,8 @@ describe("ConnectWallet", () => {
 
     it("rejects a mismatched reference or a missing tier but can still read retired offers", async () => {
         const getWalletCatalog = vi.fn()
-            .mockResolvedValueOnce({enabled: true, referenceUnitCents: 5, packs: tiers, offers: []})
-            .mockResolvedValueOnce({enabled: true, referenceUnitCents: 4, packs: tiers.slice(0, -1), offers: []})
+            .mockResolvedValueOnce({enabled: true, referenceUnitCents: 5, smallestTopUp: 15, packs: tiers, offers: []})
+            .mockResolvedValueOnce({enabled: true, referenceUnitCents: 4, smallestTopUp: 15, packs: tiers.slice(0, -1), offers: []})
         const retired = {quantity: 1875, cents: 6000}
         const backend = adapter({
             getWalletCatalog,
@@ -145,7 +145,7 @@ describe("ConnectWallet", () => {
 
     it("keeps live mode when funding is paused or the store closes, including on private reads", async () => {
         const getWalletCatalog = vi.fn().mockResolvedValueOnce(new GetWalletCatalogResponse({
-            enabled: true, liveMode: true, topUpsPaused: true, referenceUnitCents: 4, offers: [{sku, cost: 125}],
+            enabled: true, liveMode: true, topUpsPaused: true, referenceUnitCents: 4, smallestTopUp: 15, offers: [{sku, cost: 125}],
             packs: tiers,
         })).mockResolvedValueOnce(new GetWalletCatalogResponse({liveMode: true}))
         const backend = adapter({
@@ -203,12 +203,32 @@ describe("ConnectWallet", () => {
         ]
         for (const liveMode of [false, true]) {
             const getWalletCatalog = vi.fn().mockResolvedValue(new GetWalletCatalogResponse({
-                enabled: true, liveMode, referenceUnitCents: 4, packs: tiers.map((tier, i) => ({...tier, methods: methods[i]})),
+                enabled: true, liveMode, referenceUnitCents: 4, smallestTopUp: 15, packs: tiers.map((tier, i) => ({...tier, methods: methods[i]})),
             }))
             expect((await adapter({getWalletCatalog}).catalog())?.packs.map(pack => pack.methods)).toEqual([
                 ["card", "paysafecard", "phoneCredit"], ["card", "epin"], ["card"], ["card"], ["card"],
             ])
         }
+    })
+
+    it("reads a sale as facts, an unknown name as a plain sale, and refuses a sale without its list prices", async () => {
+        const endsAt = Date.UTC(2026, 11, 1)
+        const onSale = tiers.map(tier => ({...tier, cents: Math.ceil(tier.cents * 0.7), listCents: tier.cents}))
+        const sold = (name: number, packs: {quantity: number, cents: number, listCents?: number}[] = onSale) => new GetWalletCatalogResponse({
+            enabled: true, referenceUnitCents: 4, smallestTopUp: 20, packs,
+            sale: {name, percentOff: 30, endsAt: Timestamp.fromDate(new Date(endsAt))},
+        })
+        const getWalletCatalog = vi.fn()
+            .mockResolvedValueOnce(sold(ShekelSaleName.CHRISTMAS))
+            .mockResolvedValueOnce(sold(99))
+            .mockResolvedValueOnce(sold(ShekelSaleName.SALE, tiers))
+        const backend = adapter({getWalletCatalog})
+        const catalog = await backend.catalog()
+        expect(catalog?.sale).toEqual({name: "christmas", percentOff: 30, endsAt})
+        expect(catalog?.smallestTopUp).toBe(20)
+        expect(catalog?.packs[2]).toMatchObject({quantity: tiers[2].quantity, cents: Math.ceil(tiers[2].cents * 0.7), listCents: tiers[2].cents})
+        expect((await backend.catalog())?.sale?.name).toBe("sale")
+        await expect(backend.catalog()).rejects.toThrow("invalid wallet sale")
     })
 
     it("sends the chosen method, checks its echo and reads an order paid by an unknown method as unknown", async () => {

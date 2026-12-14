@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import {shortfall, validSelection, type WalletCatalog} from "./wallet.ts"
 
 const catalog: WalletCatalog = {
-    prices: {}, enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, packs: [
+    prices: {}, enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, smallestTopUp: 15, packs: [
         {quantity: 50, cents: 200}, {quantity: 125, cents: 400}, {quantity: 350, cents: 980},
         {quantity: 1000, cents: 2400}, {quantity: 3000, cents: 6000},
     ],

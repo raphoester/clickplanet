@@ -1,4 +1,5 @@
-import type {CheckoutTarget, Plan} from "../../domain/shop.ts"
+import type {CheckoutTarget, Plan, Sale} from "../../domain/shop.ts"
+import type {ShekelSale} from "../../domain/wallet.ts"
 import {sameTarget} from "../../domain/shopReturn.ts"
 import type {Key} from "../../i18n/translator.ts"
 import {useWallet} from "../wallet/walletStore.ts"
@@ -24,10 +25,21 @@ export function useFlagSale() {
 }
 
 // An unavailable catalog still needs a door to the shop's retry control.
+export function useShekelSale(): ShekelSale | undefined {
+    return useWallet((state) => state.mode === "shekels" ? state.catalog?.sale : undefined)
+}
+
+// The sale the shop runs in its mode: the flag's plans' in direct mode, the Shekel packs' in wallet mode.
+export function useShopSale(): Sale | undefined {
+    const flag = useFlagSale()
+    const shekels = useShekelSale()
+    return flag ?? shekels
+}
+
 export function useShopDoor() {
     const mode = useWallet((state) => state.mode)
     const direct = useShop((state) => state.plans.length > 0)
-    const sale = useFlagSale()
+    const sale = useShopSale()
     return {selling: mode === "direct" ? direct : mode !== "loading", promo: !!sale}
 }
 

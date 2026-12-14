@@ -20,23 +20,20 @@ const (
 	smallestQuantity = 15
 )
 
-// Packs are the list prices.
 func Packs() []Quote {
 	return []Quote{{50, 200}, {125, 400}, {350, 980}, {1000, 2400}, {maxQuantity, 6000}}
 }
 
-// Price is a list price: it interpolates within one tier and rounds the total up once, to a whole cent.
+// Price interpolates within one tier and rounds the total up once, to a whole cent.
 func Price(quantity uint32) (Quote, error) {
 	return Tariff{}.Price(quantity)
 }
 
-// Pricing is the list, the sale the operator set and the rule no charge may break.
 type Pricing struct {
 	sale packsale.Sale
 	rule margins.Rule
 }
 
-// NewPricing refuses a list or a sale under which a pack or the smallest shortfall would leave no money.
 func NewPricing(sale packsale.Sale, rule margins.Rule) (Pricing, error) {
 	p := Pricing{sale: sale, rule: rule}
 	tariffs := []Tariff{p.tariff(packsale.Sale{})}
@@ -66,13 +63,10 @@ func (p Pricing) tariff(sale packsale.Sale) Tariff {
 	return Tariff{sale: sale, floor: p.rule.Floor()}
 }
 
-// At is what a top-up agreed at that moment costs.
 func (p Pricing) At(now time.Time) Tariff {
 	return p.tariff(p.sale.At(now))
 }
 
-// Tariff is the price of every quantity at one moment: the list, or the sale's while it runs. No charge is under
-// its floor. The zero Tariff is the list with no floor.
 type Tariff struct {
 	sale  packsale.Sale
 	floor uint32
@@ -80,15 +74,15 @@ type Tariff struct {
 
 type Pack struct {
 	Quote
-	// Zero outside a sale.
 	ListCents uint32
 }
 
 func (t Tariff) Sale() packsale.Sale { return t.sale }
 
 func (t Tariff) Packs() []Pack {
-	packs := []Pack{}
-	for _, list := range Packs() {
+	list := Packs()
+	packs := make([]Pack, 0, len(list))
+	for _, list := range list {
 		pack := Pack{Quote: Quote{list.Quantity, t.sale.Price(list.Cents)}}
 		if t.sale.On() {
 			pack.ListCents = list.Cents
@@ -99,15 +93,14 @@ func (t Tariff) Packs() []Pack {
 }
 
 func (t Tariff) quotes() []Quote {
-	quotes := []Quote{}
-	for _, pack := range t.Packs() {
+	packs := t.Packs()
+	quotes := make([]Quote, 0, len(packs))
+	for _, pack := range packs {
 		quotes = append(quotes, pack.Quote)
 	}
 	return quotes
 }
 
-// Price interpolates between this tariff's pack points, starting at zero, and rounds the total up once, to a whole
-// cent. A sale's shortfall so never costs more than the sale's next pack.
 func (t Tariff) Price(quantity uint32) (Quote, error) {
 	if quantity < smallestQuantity || quantity%5 != 0 {
 		return Quote{}, ErrInvalid
@@ -124,8 +117,6 @@ func (t Tariff) Price(quantity uint32) (Quote, error) {
 	return Quote{}, ErrInvalid
 }
 
-// Smallest is the fewest Shekels a shortfall buys: 15, or more while 15 would cost less than the floor. The buyer
-// then gets every Shekel the charge pays for at this tariff's rate.
 func (t Tariff) Smallest() uint32 {
 	for quantity := uint32(smallestQuantity); quantity < maxQuantity; quantity += 5 {
 		if price, err := t.Price(quantity); err == nil && price.Cents >= t.floor {
@@ -144,7 +135,6 @@ func (t Tariff) Covers(q Quote, cost uint32, balance int64) bool {
 	return q.Quantity == max(t.Smallest(), (uint32(int64(cost)-balance)+4)/5*5)
 }
 
-// terms are what an order keeps of a sale: the list price it was cut from, and the cut.
 func (t Tariff) terms(quantity uint32) (listCents, percentOff uint32) {
 	if !t.sale.On() {
 		return 0, 0
@@ -203,7 +193,6 @@ func (s *Service) offer(sku string) Offer {
 	return Offer{}
 }
 
-// Tariff is the price of a top-up agreed now.
 func (s *Service) Tariff() Tariff {
 	return s.pricing.At(s.clock.Now())
 }

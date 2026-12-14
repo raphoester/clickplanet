@@ -162,6 +162,28 @@
     line-height: 1;
 }
 
+/* A Shekel pack on the poster: its pile, how many, the struck list price and the price today. */
+.sale-nudge-pack .shekel-pile {
+    width: 64px;
+    max-width: 100%;
+}
+
+.sale-nudge-pack-count {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--display-m);
+    line-height: 1;
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    white-space: nowrap;
+}
+
+.sale-nudge-pack-count .shekel-icon {
+    width: 0.9em;
+    height: 0.9em;
+}
+
 .sale-nudge-clock {
     position: relative;
     z-index: 1;
@@ -211,6 +233,10 @@
 
     .sale-nudge-cut {
         font-size: var(--display-xxl);
+    }
+
+    .sale-nudge-pack .shekel-pile {
+        width: 40px;
     }
 }
 

@@ -92,6 +92,13 @@
     translate: 0 calc(-1 * var(--display-sink));
 }
 
+/* During a sale the button carries the list price, struck, before the price asked. */
+.wallet-pack .wallet-pack-price > .wallet-pack-was {
+    margin-inline-end: 0.3em;
+    font-size: 0.6em;
+    color: var(--text-soft);
+}
+
 .wallet-pack-price .shop-currency {
     margin-inline-end: 0.04em;
     font-weight: 900;
@@ -142,6 +149,11 @@
     color: var(--gold-ink);
     -webkit-text-stroke: 0;
     font-size: var(--display-m);
+}
+
+/* A sale's cut is pink on every card, the hero's too: one percent per card, the sale's. */
+.wallet-pack--hero .wallet-pack-saving.wallet-pack-sale.burst {
+    --burst-fill: var(--alert);
 }
 
 /* The rays are clipped to the card; the burst is not. */
@@ -486,4 +498,29 @@
 .wallet-order > .shop-currency {
     color: var(--text);
     font: var(--weight-text) var(--text-l)/1.2 var(--font-text);
+}
+
+.wallet-order-was {
+    color: var(--text-faint);
+}
+
+/* The sale's line over the packs: its name, its cut and the time it has left. */
+.wallet-sale {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    color: var(--text);
+    background: var(--panel-sunk);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--depth-well);
+    font-weight: var(--weight-text);
+    text-align: center;
+    text-wrap: balance;
+    font-variant-numeric: tabular-nums;
+}
+
+.wallet-sale-cut {
+    color: var(--alert);
+    font-style: italic;
+    font-weight: 900;
 }

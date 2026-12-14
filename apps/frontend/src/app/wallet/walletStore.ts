@@ -58,6 +58,8 @@ export type WalletStore = {
     confirm: (review: WalletStore) => void
     retry: () => void
     refresh: () => void
+    // Reads the catalog again without leaving the shop's mode: a sale that starts or ends.
+    refreshCatalog: () => void
     check: (item: WalletActivity) => void
     serve: (backend: Wallet, account: Account, navigate: Navigate, visit?: WalletVisit) => () => void
 }
@@ -211,17 +213,31 @@ export const useWallet = create<WalletStore>()((set, get) => {
         }
     }
 
-    async function readMode() {
+    let saleEnd: ReturnType<typeof setTimeout> | undefined
+
+    // A sale's prices are refused from its end: read the list again then, with no reload.
+    function watchSale(catalog?: WalletCatalog) {
+        clearTimeout(saleEnd)
+        saleEnd = undefined
+        if (!catalog?.sale) return
+        const wait = catalog.sale.endsAt - Date.now()
+        saleEnd = setTimeout(() => void readMode(true), Math.min(Math.max(wait, 0) + 500, 2 ** 31 - 1))
+    }
+
+    async function readMode(quiet = false) {
         const read = ++catalogRead
-        set({mode: "loading"})
+        if (!quiet || get().mode !== "shekels") set({mode: "loading"})
         try {
             const catalog = await backend.catalog()
             if (read !== catalogRead) return
             if (catalog && typeof catalog.liveMode !== "boolean") throw new Error("missing wallet mode")
             set({catalog, mode: catalog?.enabled ? "shekels" : "direct"})
+            watchSale(catalog)
             follow()
         } catch {
-            if (read === catalogRead) set({mode: "error", catalog: undefined})
+            if (read !== catalogRead) return
+            if (!quiet || get().mode !== "shekels") set({mode: "error", catalog: undefined})
+            else if (get().catalog?.sale) saleEnd = setTimeout(() => void readMode(true), 30_000)
         }
     }
 
@@ -563,6 +579,9 @@ export const useWallet = create<WalletStore>()((set, get) => {
             begin(item.cents > 0 || !item.sku ? {kind: "topUp", id: item.id} : {kind: "spend", operationId: item.operationId})
             void verify()
         },
+        refreshCatalog: () => {
+            if (backend) void readMode(true)
+        },
         refresh: () => {
             if (get().mode === "error") void readMode()
             else if (buyer && !buyer.accountId && get().linked) void account.load()
@@ -580,6 +599,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
             return () => {
                 stop()
                 catalogRead++
+                watchSale()
                 resetBuyer()
                 set({mode: "direct", catalog: undefined, demo: false})
             }

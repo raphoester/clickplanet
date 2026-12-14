@@ -33,7 +33,8 @@ import {wonTheDay} from "../../domain/roundReveal.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useCountry} from "../countryStore.ts"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
-import {useFlagSale} from "../shop/flagOffers.ts"
+import {useShopSale} from "../shop/flagOffers.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
 import {useMomentsAcrossTabs} from "./useMomentsAcrossTabs.ts"
 
@@ -83,7 +84,7 @@ export default function Moments(props: MomentsProps) {
     const streak = useStreakMoment(props.streak)
     const scene = {guided: held, battlePlays: battle !== undefined}
     const sale = useSaleNudge(scene, now)
-    const saleRuns = useFlagSale() !== undefined
+    const saleRuns = useShopSale() !== undefined
     const asks = useAsk({...scene, saleRuns}, battleTeaser.teased, now)
     const laneOpen = useNudgeLane(props.shown)
 
@@ -218,7 +219,8 @@ export default function Moments(props: MomentsProps) {
                               onOpen={() => {
                                   sale.seen(current.sale)
                                   dismiss()
-                                  useShopPanel.getState().show("flagTime", "flag")
+                                  if (useWallet.getState().mode === "shekels") useWallet.getState().open()
+                                  else useShopPanel.getState().show("flagTime", "flag")
                               }}
                               onClose={() => {
                                   sale.seen(current.sale)

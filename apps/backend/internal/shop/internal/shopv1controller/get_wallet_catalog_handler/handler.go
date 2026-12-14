@@ -27,7 +27,7 @@ type GetWalletCatalogHandler struct {
 }
 
 func (h GetWalletCatalogHandler) GetWalletCatalog(
-	ctx context.Context, req *connect.Request[shopv1.GetWalletCatalogRequest],
+	_ context.Context, req *connect.Request[shopv1.GetWalletCatalogRequest],
 ) (*connect.Response[shopv1.GetWalletCatalogResponse], error) {
 	answer := &shopv1.GetWalletCatalogResponse{
 		Enabled: h.Catalog != nil && h.Enabled, LiveMode: h.Catalog != nil && h.Catalog.LiveMode(),
