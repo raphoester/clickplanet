@@ -136,6 +136,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_charge_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_country_sizes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_flag_playable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler/fortresses_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_freeze_handler"
@@ -620,6 +621,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetTerritoriesHandler:  getTerritories,
 				GetCountrySizesHandler: get_country_sizes_handler.New(played),
 				GetAllegianceOfHandler: get_allegiance_of_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
+				GetFlagPlayableHandler: get_flag_playable_handler.New(flagCatalog),
 				GetRuleSetNamesHandler: get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
 				GetRuleSetHandler:      get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
 				RefuseCallerHandler:    refuse_caller_handler.New(refusalBook),

@@ -120,6 +120,11 @@ service InternalService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
+  // Whether a player may play for a flag now: one the game ships with, or one opened and not closed since.
+  rpc GetFlagPlayable(GetFlagPlayableRequest) returns (GetFlagPlayableResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   rpc GetRuleSetNames(GetRuleSetNamesRequest) returns (GetRuleSetNamesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -362,6 +367,14 @@ message GetAllegianceOfRequest {
 // Unset for an account that never pledged a flag.
 message GetAllegianceOfResponse {
   Allegiance allegiance = 1;
+}
+
+message GetFlagPlayableRequest {
+  string country_id = 1;
+}
+
+message GetFlagPlayableResponse {
+  bool playable = 1;
 }
 
 

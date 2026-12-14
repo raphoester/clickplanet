@@ -77,3 +77,5 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   tiles at stake.
 - **Two seats only, one per country**: the page draws a duel. A third pilot is refused (`ResourceExhausted`), and so is
   a second pilot for a country already seated (`AlreadyExists`). The Go battle itself plays teams.
+- **A seat's country is a flag planet lets players play now** (`InvalidArgument` if not). The pilot still chooses it.
+  Planet owns that rule, so the room asks it at each join (`GetFlagPlayable`) and keeps no flag list of its own.

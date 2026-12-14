@@ -68,7 +68,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `lobbies → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetHeldTilesOf`, `InternalService/GetProvinceGround`, `InternalService/GetProvinceHolders`, `InternalService/GetTiles`, `InternalService/LockTiles`, `InternalService/TransferTiles`, `InternalService/UnlockTiles` |
 | `lobbies → progression` | call (sync Connect) | `InternalService/GetLevel` |
 | `mcp → auth` | call (sync Connect) | `InternalService/GetTokenOperator` |
-| `minigames → planet` | call (sync Connect) | `InternalService/GetProvinceGround` |
+| `minigames → planet` | call (sync Connect) | `InternalService/GetFlagPlayable`, `InternalService/GetProvinceGround` |
 | `missions → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `missions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
 | `missions → planet` | event (Redis Streams) | `BombLanded`, `Fortified`, `ShieldPlaced`, `TilesTaken` |
