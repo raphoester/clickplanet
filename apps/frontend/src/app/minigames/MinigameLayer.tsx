@@ -1,3 +1,4 @@
+import type React from "react"
 import {useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
@@ -16,6 +17,9 @@ export type MinigameLayerProps = {
     sleep: (asleep: boolean) => void
     // The testers' practice room: its entry and its seat. A lobby's battle has its own.
     practice?: boolean
+    // A lobby's land, on the end card, and what closing the battle also closes.
+    stakes?: React.ReactNode
+    onClosed?: () => void
 }
 
 type Stage = "idle" | "flying" | "playing" | "leaving"
@@ -23,7 +27,7 @@ type Stage = "idle" | "flying" | "playing" | "leaving"
 const FADE_MS = 400
 const FLIGHT_AT_LEAST_MS = 300
 
-export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true}: MinigameLayerProps) {
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, stakes, onClosed}: MinigameLayerProps) {
     const [backend, setBackend] = useState<MinigamesBackend>()
     const practice = useMinigames((store) => store.practice)
     const match = useMinigames((store) => store.match)
@@ -91,6 +95,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             hideGame(false)
             useMinigames.getState().close()
             setStage("idle")
+            onClosed?.()
         }, FADE_MS)
     }
 
@@ -132,7 +137,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         </div>}
 
         {battle && createPortal(<div className={shown ? "minigame-battle shown" : "minigame-battle"}>
-            <PlaneBattle key={match.matchId} match={match} over={over} board={board} backend={backend} onDone={leave}/>
+            <PlaneBattle key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} onDone={leave}/>
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     <p>{t("battleTest.ended")}</p>

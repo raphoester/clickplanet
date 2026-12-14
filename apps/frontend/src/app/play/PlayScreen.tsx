@@ -613,6 +613,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const ready = status.state === 'ready'
     const lobbiesOn = useLobbyDoor((door) => door.on)
     const lobbySeated = useLobbyDoor((door) => door.seated)
+    const battleEnd = useLobbyDoor((door) => door.battleEnd)
     const level = useLevel((levels) => levels.own?.level)
     const lobbies = lobbiesOn && backends.lobbies ? <Suspense fallback={null}>
         <LobbiesPlace backend={backends.lobbies}
@@ -809,7 +810,11 @@ export default function PlayScreen(props: PlayScreenProps) {
                            country={countryState.code}
                            flyToPoint={flyToPoint}
                            sleep={sleep}
-                           practice={!backends.lobbies}/>
+                           practice={!backends.lobbies}
+                           stakes={battleEnd && <battleEnd.Stakes/>}
+                           onClosed={battleEnd && (() => {
+                               if (battleEnd.close()) closeSheet()
+                           })}/>
         </Suspense>}
     </>
 }

@@ -121,7 +121,8 @@ import {ALL_OFF, atRest, BonusNotice, BonusReward, BonusRules, Charges, NO_CHARG
 import {canClick, ClickBudget, ClickBudgetSource, now as monotonicNow} from "../../backends/clickBudget.ts";
 import {BlastUniforms, blastUniforms, createBlasts} from "@clickplanet/globe/blasts.ts";
 import {aimedAtSea, BLAST_TIMELINE, groundsHit, IMPACT_DELAY, landingsOf, mineBlastRadius} from "@clickplanet/globe/domain/blast.ts";
-import {latticeFaces, tileAt} from "@clickplanet/globe/domain/latticeCells.ts";
+import {latticeFaces, tileAt, type TileCells} from "@clickplanet/globe/domain/latticeCells.ts";
+import type {TileChunks} from "@clickplanet/globe/domain/tileChunks.ts";
 import {HoldToDrop} from "@clickplanet/globe/domain/holdToDrop.ts";
 import {ClickOrDrag} from "@clickplanet/globe/domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
@@ -320,6 +321,10 @@ export type BoardGround = {
     provinceTiles: Uint32Array
     provinceLandmass: Uint16Array
     landmassCodes: readonly string[]
+    // The lattice's cells, to find the tile under a point; the tiles' chunks, to skip those out of sight.
+    cells: TileCells
+    chunks: TileChunks
+    scale: BoardScale
 }
 
 export type Globe = {
@@ -2556,6 +2561,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             provinceTiles: provinces.tiles,
             provinceLandmass: provinces.landmass,
             landmassCodes: borders.codes,
+            cells: geometryData.cells,
+            chunks: geometryData.chunks,
+            scale,
         }),
         flyToLastLoss: () => {
             if (lost !== undefined) flyDown(lost)

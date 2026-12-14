@@ -22,8 +22,6 @@ export type BetPickerProps = {
 
 // A server read this long after the last tap: a player tapping around asks once.
 const READ_AFTER_MS = 400
-// A press that moves this far, in CSS pixels, turns the planet instead of aiming.
-const DRAG_PX = 8
 
 export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange}: BetPickerProps) {
     const canvas = useRef<HTMLCanvasElement>(null)
@@ -58,19 +56,19 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const shown = Math.min(count, most)
     const chosen = useMemo(() => betTiles(nearest, shown), [nearest, shown])
 
-    // The planet is built again when the board's ground changes: it takes the marks and the frame known by then.
+    // The planet is built again when the board's ground changes: it takes the marks known by then, and frames the bet
+    // once its tiles are known.
     const marks = useRef<PlanetMarks>({own: [], chosen: [], epicentre: undefined})
     marks.current = {own: held ?? [], chosen, epicentre}
-    const anchored = useRef(fixed)
     const framed = useRef(false)
+    const tapped = useRef<(tile: number) => void>(() => undefined)
 
     useEffect(() => {
         const element = canvas.current
         if (!element) return
-        const made = new SmallPlanet(element, ground.positions)
+        const made = new SmallPlanet(element, ground, (tile) => tapped.current(tile))
         planet.current = made
-        framed.current = framedOn(made, marks.current.own, anchored.current ? first.current : undefined)
-        if (!framed.current) made.face(first.current)
+        framed.current = false
         made.show(marks.current)
         return () => {
             made.dispose()
@@ -79,9 +77,10 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     }, [ground])
 
     useEffect(() => {
-        if (framed.current || !planet.current) return
-        framed.current = framedOn(planet.current, held ?? [], anchored.current ? first.current : undefined)
-    }, [held])
+        if (framed.current || !planet.current || held === undefined || epicentre === undefined) return
+        framed.current = true
+        planet.current.fit(epicentre, chosen)
+    }, [ground, held, chosen, epicentre])
 
     useEffect(() => {
         planet.current?.show(marks.current)
@@ -106,56 +105,17 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         if (held) setNearest(nearestFirst(ground.positions, tile, held))
     }
 
-    const press = useRef<{x: number, y: number, id: number, dragged: boolean}>()
-    const pinch = useRef(new Map<number, {x: number, y: number}>())
+    tapped.current = aim
 
     return <div className="lobby-picker">
-        <canvas ref={canvas}
-                className="lobby-planet"
-                role="img"
-                aria-label={t("lobbies.yourBet")}
-                onWheel={(e) => planet.current?.zoomBy(Math.exp(-e.deltaY * 0.002))}
-                onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    pinch.current.set(e.pointerId, {x: e.clientX, y: e.clientY})
-                    if (pinch.current.size === 1) press.current = {x: e.clientX, y: e.clientY, id: e.pointerId, dragged: false}
-                    else if (press.current) press.current.dragged = true
-                }}
-                onPointerMove={(e) => {
-                    const points = pinch.current
-                    const was = points.get(e.pointerId)
-                    if (!was) return
-                    if (points.size === 2) {
-                        const [a, b] = [...points.values()]
-                        const before = Math.hypot(a.x - b.x, a.y - b.y)
-                        points.set(e.pointerId, {x: e.clientX, y: e.clientY})
-                        const [c, d] = [...points.values()]
-                        const after = Math.hypot(c.x - d.x, c.y - d.y)
-                        if (before > 0) planet.current?.zoomBy(after / before)
-                        return
-                    }
-                    points.set(e.pointerId, {x: e.clientX, y: e.clientY})
-                    const down = press.current
-                    if (!down) return
-                    if (!down.dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) < DRAG_PX) return
-                    down.dragged = true
-                    planet.current?.turn(e.clientX - was.x, e.clientY - was.y)
-                }}
-                onPointerUp={(e) => {
-                    pinch.current.delete(e.pointerId)
-                    const down = press.current
-                    if (!down || down.id !== e.pointerId) return
-                    press.current = undefined
-                    if (down.dragged) return
-                    const box = e.currentTarget.getBoundingClientRect()
-                    const tile = planet.current?.tileAt(e.clientX - box.left, e.clientY - box.top)
-                    if (tile !== undefined) aim(tile)
-                }}
-                onPointerCancel={(e) => {
-                    pinch.current.delete(e.pointerId)
-                    press.current = undefined
-                }}/>
+        <div className="lobby-planet-frame">
+            <canvas ref={canvas}
+                    className="lobby-planet"
+                    role="img"
+                    aria-label={t("lobbies.yourBet")}/>
+        </div>
         {!fixed && <p className="lobby-hint">{t("lobbies.betHint")}</p>}
+        <div className="lobby-picker-foot">
         <label className="lobby-count">
             <span className="lobby-count-label">{t("lobbies.yourBet")}</span>
             <span className="lobby-count-value display">{t("lobbies.tilesBet", {count: shown})}</span>
@@ -179,13 +139,6 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
                 onClick={() => onBet({epicentre: placed, count: shown})}>
             {action}
         </button>
+        </div>
     </div>
-}
-
-// Frames the player's tiles around the organiser's fixed epicentre, or around a joiner's nearest tile: a joiner's start
-// is the lobby's centre, which can lie far from its tiles.
-function framedOn(planet: SmallPlanet, tiles: readonly number[], anchor: number | undefined): boolean {
-    if (tiles.length === 0) return false
-    planet.fit(anchor ?? tiles[0], tiles)
-    return true
 }

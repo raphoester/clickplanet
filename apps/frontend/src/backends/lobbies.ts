@@ -121,8 +121,6 @@ export type LobbyRefusal =
     | "noFlag"
     | "signedOut"
     | "tooFast"
-    // The caller pledged another flag while the bets locked: it left the battle.
-    | "flagChanged"
     // The server does not know the bet's tile: the map changed under the page.
     | "mapChanged"
 

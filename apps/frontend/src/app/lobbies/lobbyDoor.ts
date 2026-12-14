@@ -1,3 +1,4 @@
+import type {ComponentType} from "react"
 import {create} from "zustand"
 import type {BoardGround} from "../viewer/globe.ts"
 import {translator} from "../../i18n/page.ts"
@@ -15,7 +16,18 @@ type LobbyDoor = {
     seat: (seated: boolean) => void
     // Opens the lobbies' place: a sheet on a phone, the menu's place on a desktop.
     show: (lobbyId?: string) => void
+    // The lobby's part of the plane battle's end card, and what closing the card closes: set once the lobbies load.
+    // The battle being opened, while its form shows.
+    draft: Draft | undefined
+    draw: (draft: Draft | undefined) => void
+    battleEnd: BattleEnd | undefined
+    endBattlesWith: (end: BattleEnd | undefined) => void
 }
+
+// close answers whether the lobby's end was seen there.
+export type Draft = {province?: number, seats: number, count: number}
+
+export type BattleEnd = {Stakes: ComponentType, close: () => boolean}
 
 export const useLobbyDoor = create<LobbyDoor>()((set) => ({
     on: false,
@@ -24,6 +36,10 @@ export const useLobbyDoor = create<LobbyDoor>()((set) => ({
     shown: undefined,
     serve: (on, ground) => set({on, ground}),
     seat: (seated) => set({seated}),
+    draft: undefined,
+    draw: (draft) => set({draft}),
+    battleEnd: undefined,
+    endBattlesWith: (battleEnd) => set({battleEnd}),
     show: (shown) => {
         set({shown})
         const screen = useScreen.getState()

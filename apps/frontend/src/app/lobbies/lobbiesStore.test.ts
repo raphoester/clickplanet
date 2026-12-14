@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {Lobby, LobbyPlayer} from "../../backends/lobbies.ts"
-import {flashKey, myLobby, openLobbies, useLobbies} from "./lobbiesStore.ts"
+import {closeBattle, flashKey, myLobby, openLobbies, useLobbies} from "./lobbiesStore.ts"
 
 const ME = "acc-me"
 
@@ -144,15 +144,30 @@ describe("the lobbies store", () => {
         expect(useLobbies.getState().stops.l1).toBeUndefined()
     })
 
-    it("tells the caller it left when it pledged another flag while the bets locked", () => {
+    it("closes the caller's room when it pledged another flag while the bets locked", () => {
         const {take, list, setMe} = useLobbies.getState()
         setMe(ME)
         list([lobby("l1", 6, [seat("acc-org", "fr", true), seat(ME, "de", true)], {phase: "locking"})])
         useLobbies.setState({mine: "l1"})
 
         take({kind: "left", lobbyId: "l1", version: 7, accountId: ME, reason: "flagChanged"})
+        expect(useLobbies.getState().mine).toBe("l1")
+        expect(useLobbies.getState().closed.l1).toBe("flagChanged")
+
+        useLobbies.getState().dismiss()
         expect(useLobbies.getState().mine).toBeUndefined()
-        expect(useLobbies.getState().refused).toBe("flagChanged")
+        expect(useLobbies.getState().closed.l1).toBeUndefined()
+    })
+
+    it("lets a caller that left by choice go back to the list at once", () => {
+        const {take, list, setMe} = useLobbies.getState()
+        setMe(ME)
+        list([lobby("l1", 6, [seat("acc-org", "fr"), seat(ME, "de")])])
+        useLobbies.setState({mine: "l1"})
+
+        take({kind: "left", lobbyId: "l1", version: 7, accountId: ME, reason: "chose"})
+        expect(useLobbies.getState().mine).toBeUndefined()
+        expect(useLobbies.getState().closed.l1).toBeUndefined()
     })
 
     it("follows a battle through its settling and a cancel through its cancelling", () => {
@@ -201,14 +216,35 @@ describe("the lobbies store", () => {
         expect(useLobbies.getState().mine).toBe("new")
     })
 
-    it("tells the caller it was kicked", () => {
+    it("closes the room of a caller that was kicked, and keeps the lobby for the others", () => {
         const {take, list, setMine} = useLobbies.getState()
         list([lobby("l1", 2, [seat("acc-org", "fr"), seat(ME, "de")])])
         setMine(useLobbies.getState().lobbies.l1)
 
         take({kind: "kicked", lobbyId: "l1", version: 3, accountId: ME})
+        expect(useLobbies.getState().closed.l1).toBe("kicked")
 
+        // The server seats the caller nowhere now: the card stays until it is seen.
+        setMine(undefined)
+        expect(useLobbies.getState().mine).toBe("l1")
+
+        useLobbies.getState().dismiss()
         expect(useLobbies.getState().mine).toBeUndefined()
-        expect(useLobbies.getState().refused).toBe("kicked")
+        expect(useLobbies.getState().lobbies.l1?.players.map((p) => p.accountId)).toEqual(["acc-org"])
+    })
+
+    it("lets the battle's end card close the lobby only once its result is known", () => {
+        const {take, list, setMe} = useLobbies.getState()
+        setMe(ME)
+        list([lobby("l1", 9, [seat("acc-org", "fr"), seat(ME, "de")], {phase: "playing"})])
+        useLobbies.setState({mine: "l1"})
+
+        expect(closeBattle()).toBe(false)
+        expect(useLobbies.getState().mine).toBe("l1")
+
+        take({kind: "finished", lobbyId: "l1", version: 10, ranking: ["de", "fr"], outcomes: [{accountId: ME, won: 12, lost: 0}], gifts: []})
+        expect(closeBattle()).toBe(true)
+        expect(useLobbies.getState().mine).toBeUndefined()
+        expect(useLobbies.getState().results.l1).toBeUndefined()
     })
 })

@@ -10,6 +10,7 @@ import {nameOf} from "../nameplates/nameplate.ts"
 import {useNameplate} from "../nameplates/nameplatesStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import BetPicker from "./BetPicker.tsx"
+import {Delta} from "./LobbyStakes.tsx"
 import {type BattleResult, flashKey, myLobby, openLobbies, useLobbies} from "./lobbiesStore.ts"
 import {regionName, useLobbyDoor} from "./lobbyDoor.ts"
 import {teamsOf} from "./lobbyTeams.ts"
@@ -35,7 +36,7 @@ export default function LobbiesPlace(props: LobbiesPlaceProps) {
     const rules = useLobbies((state) => state.rules)
     const mine = useLobbies(myLobby)
     const refused = useLobbies((state) => state.refused)
-    const [view, setView] = useState<"list" | "create">("list")
+    const creating = useLobbyDoor((door) => door.draft !== undefined)
 
     if (!backend || !rules) return null
 
@@ -58,9 +59,9 @@ export default function LobbiesPlace(props: LobbiesPlaceProps) {
         </p>}
         {mine
             ? <Seated {...props} lobby={mine} backend={backend} ground={ground} mostBet={rules.mostBet} act={act} reread={reread}/>
-            : view === "create" && ground
-                ? <Create {...props} backend={backend} ground={ground} act={act} reread={reread} onBack={() => setView("list")}/>
-                : <List {...props} backend={backend} ground={ground} act={act} reread={reread} onCreate={() => setView("create")}/>}
+            : creating && ground
+                ? <Create {...props} backend={backend} ground={ground} act={act} reread={reread} onBack={() => useLobbyDoor.getState().draw(undefined)}/>
+                : <List {...props} backend={backend} ground={ground} act={act} reread={reread} onCreate={() => useLobbyDoor.getState().draw({seats: 1, count: 0})}/>}
     </div>
 }
 
@@ -135,10 +136,12 @@ function ListRow({lobby, ground, country, mostCountries, shown, onJoin}: {
 function Create({backend, ground, level, accountId, act, reread, onBack}: Shared & {ground: BoardGround, onBack: () => void}) {
     const rules = useLobbies((state) => state.rules)!
     const regions = useRegions(backend, ground, level, accountId)
-    const [picked, setPicked] = useState<number>()
-    const [seats, setSeats] = useState(1)
+    // The form lives in the door: a phone turned sideways moves the place, and the form goes with it.
+    const draft = useLobbyDoor((door) => door.draft) ?? {seats: 1, count: 0}
+    const draw = (change: Partial<typeof draft>) => useLobbyDoor.getState().draw({...draft, ...change})
+    const seats = draft.seats
     const [busy, setBusy] = useState(false)
-    const region = regions?.find((r) => r.province === picked) ?? regions?.[0]
+    const region = regions?.find((r) => r.province === draft.province) ?? regions?.[0]
     const centre = useMemo(() => region && regionCentre(ground.positions, ground.province, region.province), [ground, region])
 
     if (!regions) return null
@@ -150,7 +153,7 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
     return <div className="lobby-create">
         <label className="lobby-field">
             <span className="lobby-field-label">{t("lobbies.region")}</span>
-            <select className="field" value={region.province} onChange={(e) => setPicked(Number(e.target.value))}>
+            <select className="field" value={region.province} onChange={(e) => draw({province: Number(e.target.value), count: 0})}>
                 {regions.map((r) => <option key={r.province} value={r.province}>
                     {`${regionName(ground, ground.board, r.province) ?? r.province} · ${t("lobbies.heldOf", {held: translator().number(r.held), tiles: translator().number(r.tiles)})}`}
                 </option>)}
@@ -160,10 +163,10 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
             <span className="lobby-field-label" id="lobby-seats">{t("lobbies.playersPerCountry")}</span>
             <div className="lobby-stepper" role="group" aria-labelledby="lobby-seats">
                 <button type="button" className="icon-button" aria-label={t("lobbies.fewer")} disabled={seats <= 1}
-                        onClick={() => setSeats(seats - 1)}>−</button>
+                        onClick={() => draw({seats: seats - 1})}>−</button>
                 <span className="lobby-stepper-value display" aria-live="polite">{translator().number(seats)}</span>
                 <button type="button" className="icon-button" aria-label={t("lobbies.more")} disabled={seats >= rules.mostTeamSize}
-                        onClick={() => setSeats(seats + 1)}>+</button>
+                        onClick={() => draw({seats: seats + 1})}>+</button>
             </div>
         </div>
         <BetPicker key={region.province}
@@ -172,14 +175,19 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
                    mostBet={rules.mostBet}
                    start={centre}
                    fixed
-                   bet={{epicentre: centre, count: 0}}
+                   bet={{epicentre: centre, count: draft.count}}
                    action={t("lobbies.openIt")}
                    busy={busy}
+                   onChange={(bet) => {
+                       if (bet.count !== draft.count) draw({count: bet.count})
+                   }}
                    onBet={(bet) => {
                        setBusy(true)
                        void act(() => backend.create(region.province, seats, bet.count)).then((made) => {
                            setBusy(false)
-                           if (made) reread()
+                           if (!made) return
+                           useLobbyDoor.getState().draw(undefined)
+                           reread()
                        })
                    }}/>
         <button type="button" className="button button-secondary" onClick={onBack}>{t("common.back")}</button>
@@ -188,7 +196,7 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
 
 function Seated({lobby, backend, ground, accountId, mostBet, act, reread, onRegion}: Shared & {lobby: Lobby, ground?: BoardGround, mostBet: number}) {
     const result = useLobbies((state) => state.results[lobby.id])
-    const cancelled = useLobbies((state) => state.cancelled[lobby.id])
+    const closed = useLobbies((state) => state.closed[lobby.id])
     const [betting, setBetting] = useState(false)
     const [busy, setBusy] = useState(false)
     const done = () => {
@@ -197,9 +205,11 @@ function Seated({lobby, backend, ground, accountId, mostBet, act, reread, onRegi
     }
 
     if (result) return <Result lobby={lobby} result={result} ground={ground} accountId={accountId} onDone={done}/>
-    if (cancelled) return <div className="lobby-note-card panel-box" role="status">
-        <p>{t(`lobbies.cancelled.${cancelled}`)}</p>
-        <button type="button" className="button button-action" onClick={done}>{t("common.ok")}</button>
+    // A closed room says why, then gives the list back.
+    if (closed) return <div className="lobby-note-card panel-box" role="status">
+        <p className="lobby-room-region display">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</p>
+        <p>{t(`lobbies.cancelled.${closed}`)}</p>
+        <button type="button" className="button button-action" onClick={() => useLobbies.getState().dismiss()}>{t("common.ok")}</button>
     </div>
     if (lobby.phase === "locked" && lobby.startsAt !== undefined) return <Count lobby={lobby} ground={ground}/>
     if (lobby.phase === "playing" || lobby.phase === "settling") return <div className="lobby-note-card panel-box" role="status">
@@ -287,8 +297,12 @@ export function Room({lobby, ground, accountId, onReady, onBet, onLeave, onKick,
             </ul>
         </section>)}
         {open && me && <div className="lobby-actions">
-            <button type="button" className="button button-action display" disabled={me.ready} onClick={onReady}>
-                {me.ready ? <><CheckIcon/> {t("lobbies.ready")}</> : t("lobbies.ready")}
+            <button type="button"
+                    className={me.ready ? "button display lobby-ready lobby-ready--on" : "button button-action display lobby-ready"}
+                    aria-pressed={me.ready}
+                    onClick={me.ready ? undefined : onReady}>
+                {me.ready && <CheckIcon/>}
+                {t("lobbies.ready")}
             </button>
             <button type="button" className="button button-secondary" onClick={onBet}>{t("lobbies.changeBet")}</button>
             {organising && <button type="button" className="button button-gold display" disabled={!allReady || !full} onClick={onLock}>
@@ -331,8 +345,8 @@ function Count({lobby, ground}: {lobby: Lobby, ground?: BoardGround}) {
 
     return <div className="lobby-count-card panel-box" role="status">
         <p className="lobby-room-region display">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</p>
+        <p className="lobby-count-label">{t("lobbies.startsIn")}</p>
         <p className="lobby-count-seconds display" key={seconds}>{translator().number(seconds)}</p>
-        <p>{t("battle.startsIn", {time: translator().number(seconds, {style: "unit", unit: "second"})})}</p>
     </div>
 }
 
@@ -374,13 +388,6 @@ export function Result({lobby, result, ground, accountId, onDone}: {
         </ol>
         <button type="button" className="button button-action display" onClick={onDone}>{t("common.ok")}</button>
     </div>
-}
-
-function Delta({won, lost}: {won: number, lost: number}) {
-    return <>
-        {won > 0 && <span className="chip chip-gain">{`+${translator().number(won)}`}</span>}
-        {lost > 0 && <span className="chip chip-loss">{`−${translator().number(lost)}`}</span>}
-    </>
 }
 
 // The regions the player may open a battle over, from the tiles it holds now: undefined until read.

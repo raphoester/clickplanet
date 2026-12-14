@@ -3,9 +3,11 @@ import type {LobbiesBackend} from "../../backends/lobbies.ts"
 import {useCompact} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
-import {myLobby, useLobbies} from "./lobbiesStore.ts"
+import {closeBattle, myLobby, useLobbies} from "./lobbiesStore.ts"
 import {lookingAtLobbies, useLobbyDoor} from "./lobbyDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
+import {useMinigames} from "../minigames/minigamesStore.ts"
+import LobbyStakes from "./LobbyStakes.tsx"
 
 export type LobbiesRuntimeProps = {
     backend: Promise<LobbiesBackend>
@@ -75,14 +77,20 @@ export default function LobbiesRuntime({backend: loading, accountId, ground}: Lo
         }
     }, [backend, following, rereads, accountId])
 
-    // The count, the battle's end and a forced leave come to the player wherever it looks.
+    // The plane battle's end card tells the lobby's land, and closing it closes the lobby's end.
+    useEffect(() => {
+        useLobbyDoor.getState().endBattlesWith({Stakes: LobbyStakes, close: closeBattle})
+        return () => useLobbyDoor.getState().endBattlesWith(undefined)
+    }, [])
+
+    // The count, the battle's end and a closed room come to the player wherever it looks.
     useEffect(() => useLobbies.subscribe((state, was) => {
-        const out = state.refused !== was.refused && (state.refused === "kicked" || state.refused === "flagChanged")
-        if (out) useLobbyDoor.getState().show()
         const lobby = myLobby(state)
         if (!lobby) return
         const before = myLobby(was)
-        const ended = state.results[lobby.id] !== was.results[lobby.id] || state.cancelled[lobby.id] !== was.cancelled[lobby.id]
+        // A result the plane's end card shows needs no second card: the place opens for it only after the battle.
+        const told = state.results[lobby.id] !== was.results[lobby.id] && useMinigames.getState().match === undefined
+        const ended = told || state.closed[lobby.id] !== was.closed[lobby.id]
         if (ended || (lobby.phase === "locked" && before?.phase !== "locked")) useLobbyDoor.getState().show()
     }), [])
 

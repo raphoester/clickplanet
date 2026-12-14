@@ -1,8 +1,13 @@
 # Lobbies (`src/app/lobbies/`)
 
-**A lobby is a battle players organise over a region, betting their own tiles; the page shows the server's facts and
+**A lobby is a fight players organise over a region, betting their own tiles; the page shows the server's facts and
 decides no rule.** The plane battle is the [minigame](minigames.md)'s. The backend's side: the backend's
 [Lobbies](../../backend/docs/lobbies.md).
+
+**Players see "Clash"; the code says lobbies; "Battle" is the world battles' word.** The owner's choice: a world
+battle (the Final Battle, a scheduled battle) and a clash two players open are different things, and one word for both
+mixed them up. Every line a player reads says clash, in each language's own word (the glossary's `clash`); the code,
+the wire and the chat's kinds (`lobby`, `lobby_battle`) keep their names.
 
 ## Testers only, and out of the main bundle
 
@@ -34,23 +39,38 @@ decides no rule.** The plane battle is the [minigame](minigames.md)'s. The backe
   battle is over, and the result lives only in the stream's `finished` fact. A reload after the end loses it.
 - **A locking that stopped keeps its reason until the next locking** (`stops`). A map that takes no lock (an arena, a
   reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
-  with a reason; its seat shows empty, and the player itself is told why it left.
+  with a reason; its seat shows empty.
+- **A room closed on the player shows a card saying why** (`closed`): each cancel reason the server sends, and the
+  player kicked or gone for its flag, whose lobby goes on for the others. The card stays until its OK, then the list
+  shows. A player who leaves by choice goes back to the list at once.
 
-## The bet picker: a 2D canvas, not a second globe
+## The bet picker: a planet on a 2D canvas, not a second globe
 
-- **The small planet (`smallPlanet.ts`) draws the globe's own tile points on a 2D canvas**, orthographic, from
-  `globe.ground()`: no copy of the board, no second WebGL context. Land is grey, the player's tiles `--action` at
-  half strength, the bet's tiles `--war` at full: the bet must stand out from what the player holds. Land is sampled
-  with a hashed jitter, not a fixed stride, which drew stripes.
-- **The picker frames the player's tiles once**: on the region's centre for the organiser, on the nearest held tile for
-  a joiner (the lobby's centre may be far from its land). A ground rebuild keeps the frame and the marks.
+- **The small planet (`smallPlanet.ts`) is the main globe's camera and controls with a 2D drawing**: a Three.js
+  `OrthographicCamera` turned by `OrbitControls` (one finger turns, a pinch and the wheel zoom), the tile under a tap
+  from `TilePicker`, the tiles out of sight skipped by `ChunkSight`, a tap told from a drag by `ClickOrDrag`, and
+  `endStrayFingers` for iOS. No renderer: a second WebGL context would cost a phone's GPU memory. `globe.ground()`
+  hands over the positions, the cells, the chunks and the scale it already holds: nothing is copied.
+- **Only the drawing is the picker's own**: a dark sea disc, grey land darkening toward the rim, the player's tiles
+  light, the bet's tiles in `--war`, the epicentre ringed. The picture keeps its own colours, as the globe does
+  (DESIGN.md).
+- **The land is solid at every zoom.** Past a budget of tiles a frame, one tile of each run of tiles is drawn, as wide
+  as the run: drawing fewer, smaller dots left gaps that read as bands. When a tile is under a pixel, the land is drawn
+  at half size and scaled up: the whole planet took 17 ms a frame at a 4x slower CPU, and now takes about 8.
+- **The picker opens on the bet**: the bet's tiles and the epicentre fill about a third of the view; a bet of no tile
+  is framed as 40 tiles would be. The player zooms out for the rest.
+- **The bet and its button stay in view**: the planet takes the height the panel has left (a size container), at
+  least 160 px, and the foot sticks to the bottom of the place as the settings' foot does.
+- **The open form lives in `lobbyDoor`** (`draft`): a phone turned sideways moves the place from the sheet to the menu,
+  and the form goes with it.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
   tap shows the page's own order at once (`nearestFirst`, a port of planet's `NearestFirst`, tested on its fixture),
   and the server's answer 400 ms after the last tap replaces it.
 - **The organiser's epicentre is the region's centre** (`regionCentre`, the server's rule): its picker only sets the
   count.
 - **The page sends only tiles of the board it draws**: the picker opens only when the page's board is the lobby's. The
-  server refuses a tile it does not know (`InvalidArgument`); the page says the map changed.
+  server refuses a tile it does not know (`InvalidArgument`); the page says the map changed. It reads that refusal from
+  the sentence, as the others: the server sends no code for it yet.
 - **The regions a player may open come from its held tiles and the board's provinces** (`organisableRegions`). The
   server checks again; the page leaves out tiles already locked in another lobby.
 
@@ -59,12 +79,20 @@ decides no rule.** The plane battle is the [minigame](minigames.md)'s. The backe
 - **The server's refusals share codes**: a full country and the day's limit are both `ResourceExhausted`. The backend
   adapter tells them apart by the domain error's sentence (`refusalOf`); a sentence that changes falls through to a
   plain error in the console. Keep `lobbiesBackend.test.ts` in step with the backend's errors.
+- **The page never shows the server's sentence**: it says "battle", and it is English. Each refusal shows a line of the
+  catalogue.
 
 ## The end
 
-- **The count, the battle's end and a cancel open the place wherever the player looks** (`useLobbyDoor.show`).
-- **The plane battle's own card comes first**; its Back wakes the globe on the region. The lobby's result (the
-  ranking, the tiles each player won or lost) waits in the place below it; its OK flies to the region's centre.
+- **The count, a closed room and a result the player did not see open the place wherever it looks**
+  (`useLobbyDoor.show`).
+- **One card ends a clash: the plane battle's.** It shows the player's tiles won or lost (`LobbyStakes`, given to the
+  minigame through `lobbyDoor.battleEnd`), or "Moving the tiles…" until the server tells them. Its button closes the
+  battle and the lobby's end.
+- **The ranking card is only for a player who did not see the end card**: one who closed it before the result came, or
+  who comes back after the battle. Its OK flies to the region's centre.
+- **Ready on is green, with its check, as the seat's mark**, and never looks disabled: a player must see at a glance
+  that it is set. Both use `--online`: a player present and set.
 
 ## Chat lines
 

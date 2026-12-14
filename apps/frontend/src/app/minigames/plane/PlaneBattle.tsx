@@ -18,12 +18,14 @@ export type PlaneBattleProps = {
     over: MatchOver | undefined
     board: Promise<BoardAsset>
     backend: MinigamesBackend
+    // What the battle won or lost outside the plane, shown on the end card: a lobby's land.
+    stakes?: React.ReactNode
     onDone: () => void
 }
 
 type Running = {game: Game, province: Province, sender: InputSender}
 
-export default function PlaneBattle({match, over, board, backend, onDone}: PlaneBattleProps) {
+export default function PlaneBattle({match, over, board, backend, stakes, onDone}: PlaneBattleProps) {
     const fieldRef = useRef<HTMLDivElement>(null)
     const overlayRef = useRef<HTMLCanvasElement>(null)
     const hudRef = useRef<HTMLDivElement>(null)
@@ -163,6 +165,7 @@ export default function PlaneBattle({match, over, board, backend, onDone}: Plane
                         <span className="plane-standing-kills">{t("battleTest.killsCount", {count: row.kills})}</span>
                     </li>)}
                 </ul>
+                {stakes}
                 <button className="button button-action display plane-back" type="button" onClick={onDone}>{t("battleTest.back")}</button>
             </div>
         </div>}

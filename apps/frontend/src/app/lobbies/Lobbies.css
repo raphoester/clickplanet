@@ -1,6 +1,8 @@
 .lobbies {
     display: flex;
     flex-direction: column;
+    /* Fills the panel, so the bet picker's planet can take the height left. */
+    flex: 1 0 auto;
     gap: var(--space-3);
 }
 
@@ -110,6 +112,7 @@
 .lobby-create {
     display: flex;
     flex-direction: column;
+    flex: 1 0 auto;
     gap: var(--space-3);
 }
 
@@ -140,15 +143,23 @@
 .lobby-picker {
     display: flex;
     flex-direction: column;
+    flex: 1 0 auto;
     gap: var(--space-2);
+}
+
+.lobby-planet-frame {
+    /* Takes the height the panel has left above the foot, so the planet is whole and the foot needs no scroll. */
+    flex: 1 1 0;
+    min-height: 160px;
+    container-type: size;
+    display: flex;
+    justify-content: center;
 }
 
 .lobby-planet {
     display: block;
-    width: 100%;
-    max-width: 360px;
+    width: min(100cqw, 100cqh, 360px);
     aspect-ratio: 1;
-    margin: 0 auto;
     touch-action: none;
     cursor: crosshair;
 }
@@ -306,7 +317,7 @@
 }
 
 .lobby-seat-ready--on {
-    color: var(--gain);
+    color: var(--online);
     opacity: 1;
 }
 
@@ -372,6 +383,10 @@
 .lobby-note-card p,
 .lobby-count-card p {
     margin: 0;
+}
+
+.lobby-count-label {
+    color: var(--text-muted);
 }
 
 .lobby-count-seconds {
@@ -461,4 +476,46 @@
     align-items: center;
     gap: var(--space-2);
     font-size: var(--text-s);
+}
+
+/* The bet and the button stay in view while the planet scrolls: the settings' foot. */
+.lobby-picker-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) 0 var(--space-1);
+    background: var(--panel);
+    /* A sheet's body has padding under the foot, and the planet would show in it. */
+    box-shadow: 0 var(--space-4) 0 var(--panel);
+}
+
+/* Ready is on: a player present and set, as the seat's check says; never a disabled look. */
+.lobby-ready--on,
+.lobby-ready--on:hover {
+    color: var(--ink);
+    background: var(--online);
+    text-shadow: none;
+    cursor: default;
+}
+
+.lobby-ready--on:active {
+    transform: none;
+    box-shadow: var(--drop-m);
+}
+
+/* The lobby's land on the plane battle's end card. */
+.lobby-stakes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.lobby-stakes-label,
+.lobby-stakes-wait {
+    color: var(--text-muted);
 }

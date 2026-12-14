@@ -16,6 +16,9 @@ export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[
 
 export type ShortBet = {count: number, held: number}
 
+// Why the caller's room closed: the server's cancel, or the caller sent out of a lobby that goes on.
+export type ClosedReason = CancelReason | "kicked" | "flagChanged"
+
 export type LobbiesState = {
     // The caller's account: a fact about it seats or unseats the caller.
     me: string | undefined
@@ -27,7 +30,8 @@ export type LobbiesState = {
     flashes: Readonly<Record<string, number>>
     shorts: Readonly<Record<string, ShortBet>>
     results: Readonly<Record<string, BattleResult>>
-    cancelled: Readonly<Record<string, CancelReason>>
+    // The rooms closed on the caller, until it saw why.
+    closed: Readonly<Record<string, ClosedReason>>
     // Why each lobby's last locking stopped, until it locks again.
     stops: Readonly<Record<string, StopReason>>
     refused: LobbyRefusal | undefined
@@ -57,7 +61,7 @@ const INITIAL = {
     flashes: {},
     shorts: {},
     results: {},
-    cancelled: {},
+    closed: {},
     stops: {},
     refused: undefined,
     rereads: 0,
@@ -78,13 +82,13 @@ export const useLobbies = create<LobbiesState>()((set, get) => ({
         for (const fact of pending) get().take(fact)
     },
     setMine: (lobby) => {
-        const {lobbies, mine, results, cancelled} = get()
+        const {lobbies, mine, results, closed} = get()
         if (lobby) {
             set({lobbies: {...lobbies, [lobby.id]: newer(lobbies[lobby.id], lobby)}, mine: lobby.id})
             return
         }
         // The server seats the caller nowhere: an end it has not seen yet stays until it is seen.
-        if (mine !== undefined && (results[mine] || cancelled[mine])) return
+        if (mine !== undefined && (results[mine] || closed[mine])) return
         set({mine: undefined})
     },
     take: (fact) => {
@@ -116,16 +120,20 @@ export const useLobbies = create<LobbiesState>()((set, get) => ({
     },
     refuse: (refused) => set({refused}),
     dismiss: () => {
-        const {mine, lobbies} = get()
+        const {mine, lobbies, results, closed} = get()
         if (mine === undefined) return
         const lobby = lobbies[mine]
         const rest = {...lobbies}
         if (lobby && isOver(lobby)) delete rest[mine]
-        set({mine: undefined, lobbies: rest})
+        // A player sent out of a lobby may come back into another, or this one if it was not kicked.
+        const seen = {...results}, told = {...closed}
+        delete seen[mine]
+        delete told[mine]
+        set({mine: undefined, lobbies: rest, results: seen, closed: told})
     },
 }))
 
-type Applied = Partial<Pick<LobbiesState, "lobbies" | "mine" | "flashes" | "shorts" | "results" | "cancelled" | "stops" | "refused">>
+type Applied = Partial<Pick<LobbiesState, "lobbies" | "mine" | "flashes" | "shorts" | "results" | "closed" | "stops">>
 
 function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {kind: "live" | "opened"}>): Applied {
     const {me} = state
@@ -146,9 +154,10 @@ function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {ki
         case "kicked":
             next.players = next.players.filter((p) => p.accountId !== fact.accountId)
             if (fact.accountId === me && mine) {
-                out.mine = undefined
-                if (fact.kind === "kicked") out.refused = "kicked"
-                if (fact.kind === "left" && fact.reason === "flagChanged") out.refused = "flagChanged"
+                // Sent out, the caller sees a card saying why; leaving by choice goes back to the list.
+                if (fact.kind === "kicked") out.closed = {...state.closed, [lobby.id]: "kicked"}
+                else if (fact.reason === "flagChanged") out.closed = {...state.closed, [lobby.id]: "flagChanged"}
+                else out.mine = undefined
             }
             break
         case "betChanged": {
@@ -202,7 +211,7 @@ function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {ki
             break
         case "cancelled":
             next.phase = "cancelled"
-            out.cancelled = {...state.cancelled, [lobby.id]: fact.reason}
+            out.closed = {...state.closed, [lobby.id]: fact.reason}
             break
     }
     const lobbies = {...state.lobbies, [lobby.id]: next}
@@ -225,4 +234,13 @@ export function openLobbies(state: Pick<LobbiesState, "lobbies">): Lobby[] {
 
 export function myLobby(state: Pick<LobbiesState, "lobbies" | "mine">): Lobby | undefined {
     return state.mine === undefined ? undefined : state.lobbies[state.mine]
+}
+
+// Closing the end card lets the lobby go once its result is known, and says so; before it, the room shows the ranking
+// when it comes.
+export function closeBattle(): boolean {
+    const state = useLobbies.getState()
+    if (state.mine === undefined || !state.results[state.mine]) return false
+    state.dismiss()
+    return true
 }
