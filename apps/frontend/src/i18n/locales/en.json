@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Kills: {count}",
   "battleTest.back": "Back to the map",
   "battleTest.ended": "The server restarted. The battle ended.",
-  "battleTest.forfeit": "A pilot left the battle.",
   "battleTest.failed": "The battle did not load.",
   "battleTest.bomb": "Drop a bomb",
   "battleTest.loop": "Loop",

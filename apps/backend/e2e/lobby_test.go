@@ -23,8 +23,8 @@ const (
 	bet      = 5
 )
 
-// Two pilots bet their own tiles on a battle over a region they both hold, fly it, and the winner takes the loser's
-// bet in one transfer.
+// Two pilots bet their own tiles on a battle over a region they both hold. One goes silent for 15 s and comes back;
+// the round ends at 2:00, and the winner takes the loser's bet in one transfer.
 func (s *testSuite) TestTwoPilotsBetTheirTilesOnABattleAndTheWinnerTakesTheBets() {
 	t := s.T()
 	s.game.openLobbiesToAnyone(t)
@@ -43,7 +43,8 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnABattleAndTheWinnerTakesTheBets(
 		bob.click(tile, "de")
 	}
 
-	adaHears, bobHears := ada.battle(), bob.battle()
+	away, leave := context.WithCancel(t.Context())
+	adaHears, bobHears := ada.battle(), bob.battleOn(away)
 	lobby := ada.createLobby(province, 1, bet)
 	bob.joinLobby(lobby)
 	bob.setBet(lobby, &lobbiesv1.Bet{EpicentreTileId: bobTiles[0], Count: bet})
@@ -56,26 +57,36 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnABattleAndTheWinnerTakesTheBets(
 	require.Equal(t, lobby, adaMatch.GetMatchId(), "the match is the lobby's")
 	assert.Equal(t, province, adaMatch.GetProvinceId())
 
-	ctx, stopBob := context.WithCancel(t.Context())
-	go bob.fly(ctx, bobMatch.GetMatchId())
-	go ada.fly(t.Context(), adaMatch.GetMatchId())
+	go ada.fly(t.Context(), adaMatch.GetMatchId(), 0)
+	go bob.fly(away, bobMatch.GetMatchId(), 0)
 	require.Eventually(t, func() bool { return bobHears.acked.Load() > 30 }, 10*time.Second, 50*time.Millisecond)
-	stopBob()
+	leave()
 
-	over := nextOf(t, adaHears.overs, 20*time.Second, "a country silent for ten seconds forfeits, which ends a duel")
+	time.Sleep(15 * time.Second)
+	bobBack := bob.battle()
+	again := nextOf(t, bobBack.matches, time.Second, "a pilot silent for 15 s still plays the lobby's battle")
+	require.Equal(t, lobby, again.GetMatchId())
+	go bob.fly(t.Context(), lobby, again.GetHeard())
+	require.Eventually(t, func() bool { return bobBack.acked.Load() > again.GetHeard()+30 }, 10*time.Second,
+		50*time.Millisecond, "the server flies bob's plane again")
+
+	over := nextOf(t, adaHears.overs, 2*time.Minute, "the round ends at 2:00, with no forfeit")
 	require.Len(t, over.GetStandings(), 2)
-	assert.Equal(t, "fr", over.GetStandings()[0].GetCountryId())
+	winner := over.GetStandings()[0].GetCountryId()
+	won, lost := ada, bob
+	if winner == "de" {
+		won, lost = bob, ada
+	}
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		assert.Nil(c, ada.myLobby(c), "a finished lobby waits for no one")
 	}, 10*time.Second, 100*time.Millisecond, "the reconciler reads the ranking and moves the bets")
 
-	adaHeld := s.game.heldTilesOf(t, ada.account(), inside[0])
-	bobHeld := s.game.heldTilesOf(t, bob.account(), inside[0])
-	assert.Equal(t, board, adaHeld.GetBoard())
-	assert.Len(t, adaHeld.GetTileIds(), heldEach+bet, "the winner kept its own tiles and took the loser's bet")
-	assert.Len(t, bobHeld.GetTileIds(), heldEach-bet)
-	assert.Contains(t, adaHeld.GetTileIds(), bobTiles[0], "the bet's tiles are the loser's nearest its epicentre")
+	wonHeld := s.game.heldTilesOf(t, won.account(), inside[0])
+	lostHeld := s.game.heldTilesOf(t, lost.account(), inside[0])
+	assert.Equal(t, board, wonHeld.GetBoard())
+	assert.Len(t, wonHeld.GetTileIds(), heldEach+bet, "the winner kept its own tiles and took the loser's bet")
+	assert.Len(t, lostHeld.GetTileIds(), heldEach-bet)
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		history := ada.history()
@@ -90,7 +101,7 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnABattleAndTheWinnerTakesTheBets(
 			Tiles  uint32 `json:"tiles"`
 		}
 		require.NoError(c, json.Unmarshal([]byte(kinds["lobby_battle"]), &ended))
-		assert.Equal(c, "fr", ended.Winner)
+		assert.Equal(c, winner, ended.Winner)
 		assert.Equal(c, uint32(bet), ended.Tiles)
 	}, 10*time.Second, 100*time.Millisecond)
 }

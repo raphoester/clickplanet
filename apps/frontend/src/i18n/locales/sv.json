@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Nedskjutna: {count}",
   "battleTest.back": "Tillbaka till kartan",
   "battleTest.ended": "Servern startade om. Striden är slut.",
-  "battleTest.forfeit": "En pilot lämnade striden.",
   "battleTest.failed": "Striden laddades inte.",
   "battleTest.bomb": "Släpp en bomb",
   "battleTest.loop": "Looping",

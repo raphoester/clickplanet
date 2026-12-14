@@ -470,7 +470,6 @@
   "battleTest.killsCount": "الإسقاطات: {count}",
   "battleTest.back": "العودة إلى الخريطة",
   "battleTest.ended": "أُعيد تشغيل الخادم. انتهت المعركة.",
-  "battleTest.forfeit": "غادر طيار المعركة.",
   "battleTest.failed": "لم يتم تحميل المعركة.",
   "battleTest.bomb": "إلقاء قنبلة",
   "battleTest.loop": "حلقة",

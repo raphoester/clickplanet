@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Düşürülen: {count}",
   "battleTest.back": "Haritaya dön",
   "battleTest.ended": "Sunucu yeniden başladı. Savaş bitti.",
-  "battleTest.forfeit": "Bir pilot savaştan ayrıldı.",
   "battleTest.failed": "Savaş yüklenmedi.",
   "battleTest.bomb": "Bomba bırak",
   "battleTest.loop": "Takla",

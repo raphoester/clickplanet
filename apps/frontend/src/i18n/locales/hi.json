@@ -470,7 +470,6 @@
   "battleTest.killsCount": "गिराए: {count}",
   "battleTest.back": "नक्शे पर वापस",
   "battleTest.ended": "सर्वर फिर से शुरू हुआ। लड़ाई खत्म हो गई।",
-  "battleTest.forfeit": "एक पायलट लड़ाई छोड़ गया।",
   "battleTest.failed": "लड़ाई लोड नहीं हुई।",
   "battleTest.bomb": "बम गिराएँ",
   "battleTest.loop": "लूप",

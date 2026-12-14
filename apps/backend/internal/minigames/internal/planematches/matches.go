@@ -15,16 +15,15 @@ import (
 )
 
 const (
-	IntroSeconds   = 2.2
-	offlineSeconds = 10
-	onlineSeconds  = 1
-	maxHeld        = 8
-	maxDepth       = 5
-	window         = 60
-	maxQueued      = 60
-	MaxCommands    = 16
-	maxSteers      = 8
-	maxBombs       = 4
+	IntroSeconds  = 2.2
+	onlineSeconds = 1
+	maxHeld       = 8
+	maxDepth      = 5
+	window        = 60
+	maxQueued     = 60
+	MaxCommands   = 16
+	maxSteers     = 8
+	maxBombs      = 4
 )
 
 var (

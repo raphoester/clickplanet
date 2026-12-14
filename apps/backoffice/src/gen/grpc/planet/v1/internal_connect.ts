@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdmitCallerRequest, AdmitCallerResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFreezeRequest, GetFreezeResponse, GetHeldTilesOfRequest, GetHeldTilesOfResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetProvinceGroundRequest, GetProvinceGroundResponse, GetProvinceHoldersRequest, GetProvinceHoldersResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, LockTilesRequest, LockTilesResponse, MoveArenaEndRequest, MoveArenaEndResponse, MoveTilesRequest, MoveTilesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, RefuseCallerRequest, RefuseCallerResponse, ResetMapRequest, ResetMapResponse, TransferTilesRequest, TransferTilesResponse, UnlockTilesRequest, UnlockTilesResponse } from "./internal_pb.js";
+import { AdmitCallerRequest, AdmitCallerResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFlagPlayableRequest, GetFlagPlayableResponse, GetFreezeRequest, GetFreezeResponse, GetHeldTilesOfRequest, GetHeldTilesOfResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetProvinceGroundRequest, GetProvinceGroundResponse, GetProvinceHoldersRequest, GetProvinceHoldersResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, LockTilesRequest, LockTilesResponse, MoveArenaEndRequest, MoveArenaEndResponse, MoveTilesRequest, MoveTilesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, RefuseCallerRequest, RefuseCallerResponse, ResetMapRequest, ResetMapResponse, TransferTilesRequest, TransferTilesResponse, UnlockTilesRequest, UnlockTilesResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 
@@ -256,6 +256,18 @@ export const InternalService = {
       name: "GetAllegianceOf",
       I: GetAllegianceOfRequest,
       O: GetAllegianceOfResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Whether a player may play for a flag now: one the game ships with, or one opened and not closed since.
+     *
+     * @generated from rpc planet.v1.InternalService.GetFlagPlayable
+     */
+    getFlagPlayable: {
+      name: "GetFlagPlayable",
+      I: GetFlagPlayableRequest,
+      O: GetFlagPlayableResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

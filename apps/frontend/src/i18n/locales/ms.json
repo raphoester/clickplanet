@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Tembak jatuh: {count}",
   "battleTest.back": "Kembali ke peta",
   "battleTest.ended": "Pelayan dimulakan semula. Pertempuran tamat.",
-  "battleTest.forfeit": "Seorang juruterbang meninggalkan pertempuran.",
   "battleTest.failed": "Pertempuran tidak dimuatkan.",
   "battleTest.bomb": "Jatuhkan bom",
   "battleTest.loop": "Pusing",

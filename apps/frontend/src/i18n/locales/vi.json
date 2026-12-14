@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Hạ gục: {count}",
   "battleTest.back": "Quay lại bản đồ",
   "battleTest.ended": "Máy chủ đã khởi động lại. Trận đấu đã kết thúc.",
-  "battleTest.forfeit": "Một phi công đã rời trận.",
   "battleTest.failed": "Trận đấu không tải được.",
   "battleTest.bomb": "Thả bom",
   "battleTest.loop": "Nhào lộn",

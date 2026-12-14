@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Свалени: {count}",
   "battleTest.back": "Към картата",
   "battleTest.ended": "Сървърът се рестартира. Боят приключи.",
-  "battleTest.forfeit": "Пилот напусна боя.",
   "battleTest.failed": "Боят не се зареди.",
   "battleTest.bomb": "Пусни бомба",
   "battleTest.loop": "Лупинг",

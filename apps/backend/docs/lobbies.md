@@ -24,8 +24,7 @@ minigame only plays a match. The page's side: the frontend's [Lobbies](../../fro
 - **The ranking is strict; the first country takes all.** Winners keep their own bets. The losers' tiles go to the
   winners by bet size with largest remainders, or equally when the winners bet 0 in all, each winner taking the tiles
   nearest its own epicentre. The split is copied from the stakes settlement of commit `60a2446b1`.
-- **A dropped player may come back; there is no forfeit in the lobby.** The plane battle still forfeits a country
-  silent for 10 s: that rule is the minigame's.
+- **A dropped player may come back; there is no forfeit.** The battle plays its whole round.
 - **A cancel gives everything back**: every lock freed, no tile moved, and the battle not counted in the day.
 - **Each game day (to 21:00 UTC), 3 organised and 10 joined battles are free**; past that the call is refused. A
   battle counts once locked, unless cancelled.

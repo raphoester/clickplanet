@@ -15,8 +15,11 @@ the page sends what the player pressed and draws what it hears. The backend's si
   `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The main bundle carries only that stub, the
   `minigames` field of `Backends`, and the globe's `sleep` and `flyToPoint`.
 - **One cost is not lazy: Three.js is one module**, so the bundler keeps it in one chunk, the one `/play` loads first.
-  The Three.js classes that only the battle uses (cone, cylinder, ring, shape and sphere geometries) land there too:
-  about 11 KB gzipped on `/play`. A new Three.js class in `plane/` grows `/play`, not the battle's chunk.
+  A Three.js class that only the battle uses lands there too, so `plane/shapes.ts` builds the battle's cylinders,
+  cones, domes, rings, flat shapes and merges from `BufferGeometry` alone, vertex for vertex as Three.js's own
+  geometries do (its tests compare them). Four classes stay, about 2 KB gzipped on `/play`: `DirectionalLight` and
+  `HemisphereLight` (0.7 and 0.2 KB), `MeshLambertMaterial` (0.4 KB) and `InstancedMesh` (0.7 KB). A new Three.js
+  class in `plane/` grows `/play`, not the battle's chunk.
 
 ## One page: the globe sleeps under the battle
 
@@ -33,11 +36,40 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Battle`
   class is a mirror: it predicts the player's own flight, shots and bombs at once, and draws every other thing from the
   server's ticks. The rival is drawn from interpolated ticks, a p90 jitter behind.
-- **Inputs go up in batches** (`InputSender`): one `SendInputs` call in flight, the commands queued since in the next
-  one, at most 16, and calls at least 66 ms apart (`CALLS_APART_MS`): on a fast link the page would otherwise send one
-  call per frame, and no interceptor limits these calls. Its round trip is the latency the prediction corrects with.
+- **Inputs go up as clicks do** (`InputSender`): one `SendInputs` call every 66 ms (`CALLS_APART_MS`) with the
+  commands queued since, without waiting for the calls before it, up to 8 in flight. A call that waited for the one
+  before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
+  server's limit of 20. The commands' numbers keep the order: the server drops one it has passed. The calls' round trip
+  is the latency the prediction corrects with.
+- **The round starts on the server's clock, not the page's** (`NetPlay.serverNow`, from the ticks). The page reaches
+  the battle after the globe's flight and the fade, so a countdown of its own starts late: the server then flies the
+  plane with no command, and each such tick corrects it. A command carries at most 8 steers, the server's limit: one
+  more and the server refuses the whole call.
+- **The shooter's view wins, and the page shows it.** The server judges a shot against the rival as the shooter's page
+  drew it. A rival's bullet that the server says hit you turns toward your plane as drawn and lives until it lands
+  there, because your plane is drawn ahead of the server's. The killing bullets land on the wreck: the kill arrives
+  before them, since the rival's bullets are drawn in the past.
+- **A bullet on a shielded plane is drawn as the server plays it**: the bullet stops on the plane, the shield's bubble
+  flashes, and nothing of a hit shows (no flash of the plane, no sound). The server spends such a bullet and deals no
+  damage in the shield's 2 s after a spawn. This holds for both planes; for your own plane the page takes the shield's
+  end in the server's time, because the rival's bullets fly at the server's time.
 - **The match's board must be the board the page draws.** A battle on another board does not load and says so: its
   ground is read from the page's own terrain and lattice.
+
+## A lost connection is not a lost battle
+
+- **A pilot who drops keeps the seat until the round ends**: there is no forfeit. When the stream comes back,
+  `JoinPractice` hands the page the same match; the page numbers its next command after the match's `heard`, so the
+  server does not drop what it sends after a reload.
+- **A short network drop needs no code of its own.** Inputs sent while offline are lost, and the server flies the plane
+  on with its last steer. If the socket survives, or the browser closes it, the page steers again within 0.5 s. A
+  socket that dies silently holds every call until Chrome's HTTP/2 ping fails (about 20 s). Reopening the stream does
+  not help, because the new stream takes the same dead connection.
+- **The battle frees its GPU objects when it ends**: the stage disposes its geometries, materials and textures, and
+  the field disposes its renderer and loses its WebGL context, so five battles in a row leave the heap where one did.
+- **No three.js object lives at module level in `plane/`.** A renderer hangs a `dispose` listener on each geometry,
+  material and texture it draws; a shared one is never disposed, so it keeps every past battle's WebGL context and
+  canvas alive. Each `Stage` builds its own.
 
 ## A restart ends the battle, and the page says so
 

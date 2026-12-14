@@ -25,6 +25,7 @@ var (
 	ErrClosed       = errors.New("the practice battle is off on this server")
 	ErrInMatch      = errors.New("the caller plays a battle already")
 	ErrNoCountry    = errors.New("a seat names the country it plays")
+	ErrNotPlayable  = errors.New("no player may play for this country now")
 	ErrFull         = errors.New("the practice battle seats two pilots")
 	ErrCountryTaken = errors.New("another pilot flies for this country")
 	ErrRecordAfter  = errors.New("a battle ended, but its record failed")
@@ -40,6 +41,10 @@ type Recorder interface {
 	Record(ctx context.Context, record records.Record) error
 }
 
+type Flags interface {
+	Playable(ctx context.Context, country minigame.Country) (bool, error)
+}
+
 type Teller interface {
 	Tell(account minigame.AccountID, event live.Event)
 }
@@ -49,6 +54,7 @@ type Practice struct {
 	game     minigame.Minigame
 	kind     records.Kind
 	recorder Recorder
+	flags    Flags
 	hub      Teller
 	clock    cptime.Clock
 
@@ -65,19 +71,28 @@ type flight struct {
 	withdrawn bool
 }
 
-func New(config Config, game minigame.Minigame, kind records.Kind, recorder Recorder, hub Teller, clock cptime.Clock) *Practice {
+func New(
+	config Config, game minigame.Minigame, kind records.Kind, recorder Recorder, flags Flags, hub Teller, clock cptime.Clock,
+) *Practice {
 	return &Practice{
-		config: config, game: game, kind: kind, recorder: recorder, hub: hub, clock: clock,
+		config: config, game: game, kind: kind, recorder: recorder, flags: flags, hub: hub, clock: clock,
 		away: cpcolls.NewSet[minigame.AccountID](), flights: map[minigame.MatchID]*flight{},
 	}
 }
 
-func (p *Practice) Join(account minigame.AccountID, country minigame.Country) error {
+func (p *Practice) Join(ctx context.Context, account minigame.AccountID, country minigame.Country) error {
 	if !p.config.Enabled {
 		return ErrClosed
 	}
 	if country == "" {
 		return ErrNoCountry
+	}
+	playable, err := p.flags.Playable(ctx, country)
+	if err != nil {
+		return fmt.Errorf("failed to learn whether %s is playable: %w", country, err)
+	}
+	if !playable {
+		return ErrNotPlayable
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()

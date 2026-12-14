@@ -40,7 +40,7 @@ func (s *testSuite) record() records.Record {
 		Seed: 1 << 63, StartedAt: start, EndedAt: start.Add(2 * time.Minute),
 		Ranking: minigame.Ranking{
 			{Country: "fr", Tiles: 2000, Kills: 3, Deaths: 1},
-			{Country: "de", Tiles: 1600, Kills: 1, Deaths: 3, Forfeited: true},
+			{Country: "de", Tiles: 1600, Kills: 1, Deaths: 3},
 		},
 	}
 }

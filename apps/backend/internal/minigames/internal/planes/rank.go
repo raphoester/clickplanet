@@ -7,10 +7,9 @@ import (
 )
 
 type Score struct {
-	Tiles     int
-	Kills     int
-	Deaths    int
-	Forfeited bool
+	Tiles  int
+	Kills  int
+	Deaths int
 }
 
 func (b *Battle) Scores() []Score {
@@ -33,14 +32,7 @@ func Rank(scores []Score, seed uint64) []int {
 	}
 	slices.SortFunc(order, func(a, b int) int {
 		x, y := scores[a], scores[b]
-		forfeit := func(s Score) int {
-			if s.Forfeited {
-				return 1
-			}
-			return 0
-		}
 		return cmp.Or(
-			cmp.Compare(forfeit(x), forfeit(y)),
 			cmp.Compare(y.Tiles, x.Tiles),
 			cmp.Compare(y.Kills, x.Kills),
 			cmp.Compare(x.Deaths, y.Deaths),

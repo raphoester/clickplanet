@@ -470,7 +470,6 @@
   "battleTest.killsCount": "击落：{count}",
   "battleTest.back": "返回地图",
   "battleTest.ended": "服务器已重启。战斗已结束。",
-  "battleTest.forfeit": "一名飞行员离开了战斗。",
   "battleTest.failed": "战斗未能加载。",
   "battleTest.bomb": "投下炸弹",
   "battleTest.loop": "翻筋斗",

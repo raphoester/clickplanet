@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Сбито: {count}",
   "battleTest.back": "Назад к карте",
   "battleTest.ended": "Сервер перезапустился. Бой окончен.",
-  "battleTest.forfeit": "Пилот покинул бой.",
   "battleTest.failed": "Бой не загрузился.",
   "battleTest.bomb": "Сбросить бомбу",
   "battleTest.loop": "Петля",

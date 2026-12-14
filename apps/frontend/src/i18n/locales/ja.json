@@ -470,7 +470,6 @@
   "battleTest.killsCount": "撃墜数: {count}",
   "battleTest.back": "地図に戻る",
   "battleTest.ended": "サーバーが再起動しました。バトルは終了しました。",
-  "battleTest.forfeit": "パイロットがバトルを離れました。",
   "battleTest.failed": "バトルを読み込めませんでした。",
   "battleTest.bomb": "爆弾を落とす",
   "battleTest.loop": "宙返り",

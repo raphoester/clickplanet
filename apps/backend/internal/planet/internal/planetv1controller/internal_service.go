@@ -7,6 +7,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_account_takes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_of_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_country_sizes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_flag_playable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_freeze_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_held_tiles_of_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_handler"
@@ -50,6 +51,7 @@ type InternalService struct {
 	get_territories_handler.GetTerritoriesHandler
 	get_country_sizes_handler.GetCountrySizesHandler
 	get_allegiance_of_handler.GetAllegianceOfHandler
+	get_flag_playable_handler.GetFlagPlayableHandler
 	get_rule_set_names_handler.GetRuleSetNamesHandler
 	get_rule_set_handler.GetRuleSetHandler
 	internal_grant_charges_handler.GrantChargesHandler

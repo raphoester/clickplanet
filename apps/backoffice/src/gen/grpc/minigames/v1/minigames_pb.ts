@@ -582,6 +582,13 @@ export class PlaneMatch extends Message<PlaneMatch> {
    */
   time = 0;
 
+  /**
+   * The last command the server heard from the caller: a page numbers its next command after it.
+   *
+   * @generated from field: uint32 heard = 13;
+   */
+  heard = 0;
+
   constructor(data?: PartialMessage<PlaneMatch>) {
     super();
     proto3.util.initPartial(data, this);
@@ -602,6 +609,7 @@ export class PlaneMatch extends Message<PlaneMatch> {
     { no: 10, name: "forts", kind: "message", T: PlaneFort, repeated: true },
     { no: 11, name: "pads", kind: "message", T: PlanePad, repeated: true },
     { no: 12, name: "time", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 13, name: "heard", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlaneMatch {
@@ -1816,13 +1824,6 @@ export class Standing extends Message<Standing> {
    */
   deaths = 0;
 
-  /**
-   * Gone over ten seconds: ranked last.
-   *
-   * @generated from field: bool forfeited = 5;
-   */
-  forfeited = false;
-
   constructor(data?: PartialMessage<Standing>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1835,7 +1836,6 @@ export class Standing extends Message<Standing> {
     { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "kills", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "deaths", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 5, name: "forfeited", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Standing {
