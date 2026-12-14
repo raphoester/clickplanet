@@ -241,8 +241,8 @@
     }
 }
 
-/* A wide screen puts the words beside the cards, so the cards take the screen's height. */
-@media (min-width: 1024px) and (min-aspect-ratio: 5 / 4) {
+/* A wide screen, or a phone held sideways, puts the words beside the cards, so the cards take the screen's height. */
+@media (min-width: 1024px) and (min-aspect-ratio: 5 / 4), (max-height: 500px) and (min-width: 640px) {
     .battle-teaser .moment-frame-body {
         display: contents;
     }
