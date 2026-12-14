@@ -107,7 +107,7 @@ disabled one is `--panel-off`, faint text, no stroke, no gloss.
 - **A glow only says that something is happening** (a bonus switched on, a message arriving), and the shop uses a
   static halo to separate glossy artwork from its card. No `filter`, `backdrop-filter` or SVG filter on live UI.
 - **A small tilt makes a tag** (the rank tag, a toast's author): 3 to 6 degrees, never on body text. A sheet's title stays
-  upright, inside the frame and centred on Close: tilted, a long one climbed out of the frame.
+  upright: tilted, a long one climbed out of the frame (see Layout, "A title sits inside its frame").
 - **Radii**: `--radius-xs` 6, `-s` 10, `-m` 16, `-l` 22, `-pill`. **Spacing** is in 4px steps (`--space-*`).
 - **Bonus artwork** lives in `packages/ui/src/bonus/`, with streak ice in `src/app/streak/freeze.svg`. Render each SVG
   as an image so its gradient IDs stay local when the same reward appears in several places at once.
@@ -134,7 +134,7 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `button-shekels` | Buy with Shekels; the price is on the button. Cyan, with white stroked words like every candy button: one text style for every fill |
 | `button-discord` | A door to Discord: Discord's blurple, so the brand reads before the words |
 | `button-mini` | With a colour above: a small button inside a row or card |
-| `icon-button`, `icon-button-gold` | A button that is only an icon: close, back, a chevron; gold for the shop's door. **Close sits in its frame's top end corner at one inset, the same gap to the top and to the end**, and the frame's title is on its row, inside the frame (the owner's rule) |
+| `icon-button`, `icon-button-gold` | A button that is only an icon: close, back, a chevron; gold for the shop's door. Where Close and a title sit: Layout |
 | `ink-drop` | An icon's hard drop without a filter: the icon twice, an ink copy under it (`--ink-rise`) |
 | `check` | A checkbox: a fat well with a lime tick, a yellow ring when focused by keyboard. On the `input` itself. The tick is not mirrored in Arabic |
 | `chip` | A small tag of text or a count. `chip-display` sets it in Luckiest Guy |
@@ -182,6 +182,15 @@ phone and a desktop, and why: [The screen](docs/screen.md).
 
 - **The phone's tabs have no words.** The owner's decision: symbols are enough. Each place needs a symbol that reads
   alone, and its name stays for a screen reader and a mouse; in 19 languages a word made tabs of uneven widths and was cut.
+  The dock is 76px tall (`--tab-bar-height`), its plates square: the owner found a 58px dock "too small" to hit and to
+  read. A sheet and the play bar stand on that height, so a change of it is a change of the token, never of one screen.
+- **A title sits inside its frame, on the Close button's row.** Nothing rides over a frame's edge, whatever the room
+  below: the owner rejected a sheet title over the top edge. A long title steps down a size, then wraps, and is never
+  cut; it never takes a negative margin to stand out.
+- **Close sits in its frame's top end corner at one inset**: the same gap to the inner top edge as to the inner end side
+  (1px at most apart), the owner's "equal distance from both sides". The inset is the frame's padding, so Close aligns
+  to the top of its row (`align-self: flex-start`), never centred on a title taller than itself. A Back button takes
+  the top start corner at the same inset.
 - **Ask in this order.** A moment? Moments. Needed on every click? Play, and that is rare. Anything else is a place, or
   a line inside one.
 - **A place holds one kind of thing, and there is no place for the rest.** A "More" drawer was tried: it filled with
