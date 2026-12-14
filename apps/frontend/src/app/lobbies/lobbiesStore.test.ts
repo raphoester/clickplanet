@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {Lobby, LobbyPlayer} from "../../backends/lobbies.ts"
 import {flashKey, myLobby, openLobbies, useLobbies} from "./lobbiesStore.ts"
 
@@ -20,6 +20,9 @@ describe("the lobbies store", () => {
         useLobbies.setState(useLobbies.getInitialState(), true)
         useLobbies.getState().setMe(ME)
     })
+    afterEach(() => {
+        vi.useRealTimers()
+    })
 
     it("holds the facts told before the list until the list is read, then plays the newer ones", () => {
         const {take, list} = useLobbies.getState()
@@ -32,14 +35,14 @@ describe("the lobbies store", () => {
         expect(useLobbies.getState().lobbies.l1.version).toBe(4)
     })
 
-    it("drops a fact it applied already or an older one", () => {
+    it("drops an older fact, and changes nothing with a fact of the version it read", () => {
         const {take, list} = useLobbies.getState()
-        list([lobby("l1", 5, [seat("acc-org", "fr")])])
+        list([lobby("l1", 5, [seat("acc-org", "fr"), seat("acc-late", "de")])])
 
         take({kind: "joined", lobbyId: "l1", version: 5, accountId: "acc-late", country: "de"})
         take({kind: "joined", lobbyId: "l1", version: 3, accountId: "acc-older", country: "de"})
 
-        expect(useLobbies.getState().lobbies.l1.players).toHaveLength(1)
+        expect(useLobbies.getState().lobbies.l1.players.map((p) => p.accountId)).toEqual(["acc-org", "acc-late"])
         expect(useLobbies.getState().rereads).toBe(0)
     })
 
@@ -62,7 +65,7 @@ describe("the lobbies store", () => {
         take({kind: "joined", lobbyId: "l1", version: 2, accountId: ME, country: "de"})
         expect(myLobby(useLobbies.getState())?.id).toBe("l1")
 
-        take({kind: "left", lobbyId: "l1", version: 3, accountId: ME})
+        take({kind: "left", lobbyId: "l1", version: 3, accountId: ME, reason: "chose"})
         expect(useLobbies.getState().mine).toBeUndefined()
         expect(useLobbies.getState().lobbies.l1.players.map((p) => p.accountId)).toEqual(["acc-org"])
     })
@@ -80,7 +83,7 @@ describe("the lobbies store", () => {
         expect(state.flashes[flashKey("l1", "acc-b")]).toBeGreaterThan(0)
     })
 
-    it("marks a short bet, then opens the lobby again once every ready mark is cleared", () => {
+    it("marks a short bet, then opens the lobby again once every lock is given back", () => {
         const {take, list} = useLobbies.getState()
         list([lobby("l1", 6, [seat("acc-org", "fr", true), seat("acc-b", "de", true)], {phase: "locking"})])
 
@@ -88,10 +91,80 @@ describe("the lobbies store", () => {
         expect(useLobbies.getState().lobbies.l1.phase).toBe("reopening")
         expect(useLobbies.getState().shorts[flashKey("l1", "acc-b")]).toEqual({count: 40, held: 31})
 
+        take({kind: "reopened", lobbyId: "l1", version: 8})
         take({kind: "readyCleared", lobbyId: "l1", version: 8})
         const l1 = useLobbies.getState().lobbies.l1
         expect(l1.phase).toBe("open")
+        expect(l1.players.map((p) => p.ready)).toEqual([false, false])
         expect(l1.players[1].short).toBe(true)
+    })
+
+    it("applies every fact of one version, and again on a lobby read at that version without a second flash", () => {
+        vi.useFakeTimers({now: 10_000})
+        const {take, list} = useLobbies.getState()
+        const players = [seat("acc-org", "fr", true), seat("acc-b", "de", true), seat("acc-c", "it", true)]
+        list([lobby("l1", 6, players, {phase: "locking"})])
+
+        const facts = [
+            {kind: "left", lobbyId: "l1", version: 7, accountId: "acc-c", reason: "flagChanged"},
+            {kind: "stopped", lobbyId: "l1", version: 7, reason: "flagChanged"},
+            {kind: "readyCleared", lobbyId: "l1", version: 7},
+        ] as const
+        for (const fact of facts) take(fact)
+        const told = useLobbies.getState().lobbies.l1
+        expect(told.players.map((p) => p.accountId)).toEqual(["acc-org", "acc-b"])
+        expect(told.players.map((p) => p.ready)).toEqual([false, false])
+        expect(told.phase).toBe("reopening")
+
+        list([told])
+        for (const fact of facts) take(fact)
+        expect(useLobbies.getState().lobbies.l1).toEqual(told)
+
+        take({kind: "betChanged", lobbyId: "l1", version: 8, accountId: "acc-b", bet: {epicentre: 5, count: 3}})
+        const flashed = useLobbies.getState().flashes[flashKey("l1", "acc-b")]
+        vi.setSystemTime(flashed + 5_000)
+        take({kind: "betChanged", lobbyId: "l1", version: 8, accountId: "acc-b", bet: {epicentre: 5, count: 3}})
+        expect(useLobbies.getState().flashes[flashKey("l1", "acc-b")]).toBe(flashed)
+    })
+
+    it("opens the lobby again when the map takes no lock, with no bet short, until it locks again", () => {
+        const {take, list} = useLobbies.getState()
+        list([lobby("l1", 6, [seat("acc-org", "fr", true), seat("acc-b", "de", true)], {phase: "locking"})])
+
+        take({kind: "stopped", lobbyId: "l1", version: 7, reason: "mapBusy"})
+        take({kind: "readyCleared", lobbyId: "l1", version: 7})
+        take({kind: "reopened", lobbyId: "l1", version: 8})
+        const state = useLobbies.getState()
+        expect(state.lobbies.l1.phase).toBe("open")
+        expect(state.lobbies.l1.players.some((p) => p.short)).toBe(false)
+        expect(state.shorts).toEqual({})
+        expect(state.stops.l1).toBe("mapBusy")
+
+        take({kind: "locking", lobbyId: "l1", version: 9})
+        expect(useLobbies.getState().stops.l1).toBeUndefined()
+    })
+
+    it("tells the caller it left when it pledged another flag while the bets locked", () => {
+        const {take, list, setMe} = useLobbies.getState()
+        setMe(ME)
+        list([lobby("l1", 6, [seat("acc-org", "fr", true), seat(ME, "de", true)], {phase: "locking"})])
+        useLobbies.setState({mine: "l1"})
+
+        take({kind: "left", lobbyId: "l1", version: 7, accountId: ME, reason: "flagChanged"})
+        expect(useLobbies.getState().mine).toBeUndefined()
+        expect(useLobbies.getState().refused).toBe("flagChanged")
+    })
+
+    it("follows a battle through its settling and a cancel through its cancelling", () => {
+        const {take, list} = useLobbies.getState()
+        list([
+            lobby("l1", 9, [seat("acc-org", "fr")], {phase: "playing"}),
+            lobby("l2", 3, [seat("acc-x", "de")], {phase: "locked"}),
+        ])
+        take({kind: "settling", lobbyId: "l1", version: 10, ranking: ["fr", "de"]})
+        take({kind: "cancelling", lobbyId: "l2", version: 4, reason: "switchedOff"})
+        expect(useLobbies.getState().lobbies.l1.phase).toBe("settling")
+        expect(useLobbies.getState().lobbies.l2.phase).toBe("cancelling")
     })
 
     it("keeps the caller's finished lobby and its result until the caller saw them, and drops others' at once", () => {

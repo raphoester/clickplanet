@@ -24,15 +24,17 @@ decides no rule.** The plane battle is the [minigame](minigames.md)'s. The backe
 
 ## The store applies facts by version
 
-- **A fact older than the lobby the page holds is dropped**; the same version is dropped too, except the ready marks
-  cleared by the same change. The stream can send facts out of order.
-- **A gap in the versions is applied, then the lobbies are read again** (`rereads`). The server bumps a version with
-  no fact in some steps (a lock freed), so a gap is not an error. A stream that opens again is a gap too: its first
-  message counts as one.
+- **A fact older than the lobby the page holds is dropped; a fact of the version it holds applies again.** One version
+  can tell several facts (a player left, the locking stopped, the ready marks cleared), and a lobby read at that
+  version already holds them, so each fact must change nothing when applied twice. A bet told again does not flash.
+- **A gap in the versions is applied, then the lobbies are read again** (`rereads`). The server tells every version in
+  order, but a restart can still leave a gap. A stream that opens again is a gap too: its first message counts as one.
 - **Facts before the first list wait in `pending`** and are replayed on it.
 - **A finished or cancelled lobby stays while it is the player's and unseen**: `GetMyLobby` answers none once a
   battle is over, and the result lives only in the stream's `finished` fact. A reload after the end loses it.
-- **A reopening shows as ready marks cleared**: the wire has no fact for "open again".
+- **A locking that stopped keeps its reason until the next locking** (`stops`). A map that takes no lock (an arena, a
+  reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
+  with a reason; its seat shows empty, and the player itself is told why it left.
 
 ## The bet picker: a 2D canvas, not a second globe
 
@@ -44,6 +46,8 @@ decides no rule.** The plane battle is the [minigame](minigames.md)'s. The backe
   and the server's answer 400 ms after the last tap replaces it.
 - **The organiser's epicentre is the region's centre** (`regionCentre`, the server's rule): its picker only sets the
   count.
+- **The page sends only tiles of the board it draws**: the picker opens only when the page's board is the lobby's. The
+  server refuses a tile it does not know (`InvalidArgument`); the page says the map changed.
 - **The regions a player may open come from its held tiles and the board's provinces** (`organisableRegions`). The
   server checks again; the page leaves out tiles already locked in another lobby.
 

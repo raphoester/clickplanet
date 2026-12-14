@@ -9,6 +9,7 @@ import {
     type LobbyRefusal,
     type LobbyRules,
     type Outcome,
+    type StopReason,
 } from "../../backends/lobbies.ts"
 
 export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[]}
@@ -27,6 +28,8 @@ export type LobbiesState = {
     shorts: Readonly<Record<string, ShortBet>>
     results: Readonly<Record<string, BattleResult>>
     cancelled: Readonly<Record<string, CancelReason>>
+    // Why each lobby's last locking stopped, until it locks again.
+    stops: Readonly<Record<string, StopReason>>
     refused: LobbyRefusal | undefined
     // Counts the times the page must read the lobbies again: a gap in a lobby's versions, or a stream that reopened.
     rereads: number
@@ -55,6 +58,7 @@ const INITIAL = {
     shorts: {},
     results: {},
     cancelled: {},
+    stops: {},
     refused: undefined,
     rereads: 0,
     listed: false,
@@ -103,8 +107,9 @@ export const useLobbies = create<LobbiesState>()((set, get) => ({
             else if (fact.kind !== "finished" && fact.kind !== "cancelled") set({rereads: state.rereads + 1})
             return
         }
-        // A fact the page applied, or older: a companion of the same change (its ready marks cleared) still applies.
-        if (fact.version < lobby.version || (fact.version === lobby.version && fact.kind !== "readyCleared")) return
+        // One version can tell several facts (a player left, the locking stopped, the ready marks cleared), and a
+        // lobby read at that version already holds them: each fact applies again without changing anything.
+        if (fact.version < lobby.version) return
         const gap = fact.version > lobby.version + 1
         set(applied(state, lobby, fact))
         if (gap) set(({rereads}) => ({rereads: rereads + 1}))
@@ -120,7 +125,7 @@ export const useLobbies = create<LobbiesState>()((set, get) => ({
     },
 }))
 
-type Applied = Partial<Pick<LobbiesState, "lobbies" | "mine" | "flashes" | "shorts" | "results" | "cancelled" | "refused">>
+type Applied = Partial<Pick<LobbiesState, "lobbies" | "mine" | "flashes" | "shorts" | "results" | "cancelled" | "stops" | "refused">>
 
 function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {kind: "live" | "opened"}>): Applied {
     const {me} = state
@@ -143,23 +148,29 @@ function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {ki
             if (fact.accountId === me && mine) {
                 out.mine = undefined
                 if (fact.kind === "kicked") out.refused = "kicked"
+                if (fact.kind === "left" && fact.reason === "flagChanged") out.refused = "flagChanged"
             }
             break
-        case "betChanged":
+        case "betChanged": {
+            const was = lobby.players.find((p) => p.accountId === fact.accountId)
             player(fact.accountId, (p) => ({...p, bet: fact.bet, short: false}))
-            out.flashes = {...state.flashes, [flashKey(lobby.id, fact.accountId)]: Date.now()}
+            const told = fact.version === lobby.version && was?.bet.epicentre === fact.bet.epicentre && was.bet.count === fact.bet.count
+            if (!told) out.flashes = {...state.flashes, [flashKey(lobby.id, fact.accountId)]: Date.now()}
             break
+        }
         case "readyMarked":
             player(fact.accountId, (p) => ({...p, ready: true}))
             break
         case "readyCleared":
             next.players = next.players.map((p) => ({...p, ready: false}))
-            // The last step of a reopening: every lock given back, the lobby waits again.
-            if (next.phase === "reopening") next.phase = "open"
             break
-        case "locking":
+        case "locking": {
             next.phase = "locking"
+            const stops = {...state.stops}
+            delete stops[lobby.id]
+            out.stops = stops
             break
+        }
         case "locked":
             next.phase = "locked"
             next.startsAt = fact.startsAt
@@ -169,8 +180,21 @@ function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {ki
             player(fact.accountId, (p) => ({...p, short: true}))
             out.shorts = {...state.shorts, [flashKey(lobby.id, fact.accountId)]: {count: fact.count, held: fact.held}}
             break
+        case "stopped":
+            next.phase = "reopening"
+            out.stops = {...state.stops, [lobby.id]: fact.reason}
+            break
+        case "reopened":
+            next.phase = "open"
+            break
         case "started":
             next.phase = "playing"
+            break
+        case "settling":
+            next.phase = "settling"
+            break
+        case "cancelling":
+            next.phase = "cancelling"
             break
         case "finished":
             next.phase = "finished"

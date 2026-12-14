@@ -6,9 +6,11 @@ import {ClickService} from "../gen/grpc/planet/v1/planet_connect.ts"
 import {
     Bet as BetPb,
     CancelReason as CancelReasonPb,
+    LeaveReason as LeaveReasonPb,
     Lobby as LobbyPb,
     LobbyEvent as LobbyEventPb,
     Phase as PhasePb,
+    StopReason as StopReasonPb,
 } from "../gen/grpc/lobbies/v1/lobbies_pb.ts"
 import type {Rules as RulesPb} from "../gen/grpc/lobbies/v1/rules_pb.ts"
 import {
@@ -17,10 +19,12 @@ import {
     type HeldTiles,
     type LobbiesBackend,
     type Lobby,
+    type LeaveReason,
     type LobbyFact,
     type LobbyPhase,
     LobbyRefused,
     type LobbyRules,
+    type StopReason,
 } from "./lobbies.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
@@ -148,6 +152,9 @@ export function refusalOf(e: unknown): unknown {
             if (said.includes("locked or plays")) return new LobbyRefused("busy")
             if (said.includes("not open") || said.includes("over")) return new LobbyRefused("notOpen")
             return e
+        case Code.InvalidArgument:
+            if (said.includes("board")) return new LobbyRefused("mapChanged")
+            return e
         case Code.Unauthenticated:
             return new LobbyRefused("signedOut")
         default:
@@ -164,8 +171,10 @@ export function factOf(message: LobbyEventPb): LobbyFact | undefined {
             const {lobbyId, version, accountId, countryId} = event.value
             return {kind: "joined", lobbyId, version: Number(version), accountId, country: countryId}
         }
-        case "left":
-            return {kind: "left", lobbyId: event.value.lobbyId, version: Number(event.value.version), accountId: event.value.accountId}
+        case "left": {
+            const {lobbyId, version, accountId, reason} = event.value
+            return {kind: "left", lobbyId, version: Number(version), accountId, reason: LEAVES[reason] ?? "unknown"}
+        }
         case "kicked":
             return {kind: "kicked", lobbyId: event.value.lobbyId, version: Number(event.value.version), accountId: event.value.accountId}
         case "betChanged": {
@@ -184,6 +193,14 @@ export function factOf(message: LobbyEventPb): LobbyFact | undefined {
             const {lobbyId, version, accountId, count, held} = event.value
             return {kind: "short", lobbyId, version: Number(version), accountId, count, held}
         }
+        case "lockingStopped":
+            return {kind: "stopped", lobbyId: event.value.lobbyId, version: Number(event.value.version), reason: STOPS[event.value.reason] ?? "unknown"}
+        case "reopened":
+            return {kind: "reopened", lobbyId: event.value.lobbyId, version: Number(event.value.version)}
+        case "settling":
+            return {kind: "settling", lobbyId: event.value.lobbyId, version: Number(event.value.version), ranking: event.value.ranking}
+        case "cancelling":
+            return {kind: "cancelling", lobbyId: event.value.lobbyId, version: Number(event.value.version), reason: reasonOf(event.value.reason)}
         case "matchStarted":
             return {kind: "started", lobbyId: event.value.lobbyId, version: Number(event.value.version), matchId: event.value.matchId}
         case "finished": {
@@ -243,6 +260,17 @@ const REASONS: Partial<Record<CancelReasonPb, CancelReason>> = {
     [CancelReasonPb.MATCH_LOST]: "matchLost",
     [CancelReasonPb.PLANET_REFUSED]: "planetRefused",
     [CancelReasonPb.OPERATOR]: "operator",
+    [CancelReasonPb.SWITCHED_OFF]: "switchedOff",
+}
+
+const LEAVES: Partial<Record<LeaveReasonPb, LeaveReason>> = {
+    [LeaveReasonPb.CHOSE]: "chose",
+    [LeaveReasonPb.ALLEGIANCE_CHANGED]: "flagChanged",
+}
+
+const STOPS: Partial<Record<StopReasonPb, StopReason>> = {
+    [StopReasonPb.ALLEGIANCE_CHANGED]: "flagChanged",
+    [StopReasonPb.MAP_BUSY]: "mapBusy",
 }
 
 function reasonOf(reason: CancelReasonPb): CancelReason {

@@ -53,14 +53,20 @@ export type Outcome = {accountId: string, won: number, lost: number}
 
 export type Gift = {from: string, to: string, tiles: number}
 
-export type CancelReason = "organiserLeft" | "matchLost" | "planetRefused" | "operator" | "unknown"
+export type CancelReason = "organiserLeft" | "matchLost" | "planetRefused" | "operator" | "switchedOff" | "unknown"
+
+// A player left by choice, or it pledged another flag before the bets were locked.
+export type LeaveReason = "chose" | "flagChanged" | "unknown"
+
+// Why a locking stopped: a player's flag changed, or the map takes no lock for now (no bet is short).
+export type StopReason = "flagChanged" | "mapBusy" | "unknown"
 
 export type LobbyFact =
     // The stream (re)opened: what it told before is not known to be whole.
     | {kind: "live"}
     | {kind: "opened", lobby: Lobby}
     | {kind: "joined", lobbyId: string, version: number, accountId: string, country: string}
-    | {kind: "left", lobbyId: string, version: number, accountId: string}
+    | {kind: "left", lobbyId: string, version: number, accountId: string, reason: LeaveReason}
     | {kind: "kicked", lobbyId: string, version: number, accountId: string}
     | {kind: "betChanged", lobbyId: string, version: number, accountId: string, bet: Bet}
     | {kind: "readyMarked", lobbyId: string, version: number, accountId: string}
@@ -68,8 +74,12 @@ export type LobbyFact =
     | {kind: "locking", lobbyId: string, version: number}
     | {kind: "locked", lobbyId: string, version: number, startsAt: number}
     | {kind: "short", lobbyId: string, version: number, accountId: string, count: number, held: number}
+    | {kind: "stopped", lobbyId: string, version: number, reason: StopReason}
+    | {kind: "reopened", lobbyId: string, version: number}
     | {kind: "started", lobbyId: string, version: number, matchId: string}
+    | {kind: "settling", lobbyId: string, version: number, ranking: string[]}
     | {kind: "finished", lobbyId: string, version: number, ranking: string[], outcomes: Outcome[], gifts: Gift[]}
+    | {kind: "cancelling", lobbyId: string, version: number, reason: CancelReason}
     | {kind: "cancelled", lobbyId: string, version: number, reason: CancelReason}
 
 // The caller's free tiles nearest a tile, nearest first, on the board the world plays.
@@ -111,6 +121,10 @@ export type LobbyRefusal =
     | "noFlag"
     | "signedOut"
     | "tooFast"
+    // The caller pledged another flag while the bets locked: it left the battle.
+    | "flagChanged"
+    // The server does not know the bet's tile: the map changed under the page.
+    | "mapChanged"
 
 export class LobbyRefused extends Error {
     constructor(readonly reason: LobbyRefusal) {

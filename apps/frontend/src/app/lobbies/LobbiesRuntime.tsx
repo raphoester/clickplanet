@@ -75,8 +75,10 @@ export default function LobbiesRuntime({backend: loading, accountId, ground}: Lo
         }
     }, [backend, following, rereads, accountId])
 
-    // The count, and the battle's end, come to the player wherever it looks.
+    // The count, the battle's end and a forced leave come to the player wherever it looks.
     useEffect(() => useLobbies.subscribe((state, was) => {
+        const out = state.refused !== was.refused && (state.refused === "kicked" || state.refused === "flagChanged")
+        if (out) useLobbyDoor.getState().show()
         const lobby = myLobby(state)
         if (!lobby) return
         const before = myLobby(was)

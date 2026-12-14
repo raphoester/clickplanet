@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {factOf, lobbyOf, refusalOf} from "./lobbiesBackend.ts"
 import {LobbyRefused} from "./lobbies.ts"
-import {Lobby as LobbyPb, LobbyEvent, Phase} from "../gen/grpc/lobbies/v1/lobbies_pb.ts"
+import {CancelReason, LeaveReason, Lobby as LobbyPb, LobbyEvent, Phase, StopReason} from "../gen/grpc/lobbies/v1/lobbies_pb.ts"
 
 const refused = (code: Code, message: string) => refusalOf(new ConnectError(message, code))
 
@@ -20,6 +20,7 @@ describe("the lobbies' refusals", () => {
         expect(refused(Code.PermissionDenied, "the player was kicked from this lobby")).toEqual(new LobbyRefused("kicked"))
         expect(refused(Code.PermissionDenied, "a battle is for a signed-in player; sign in first")).toEqual(new LobbyRefused("signedOut"))
         expect(refused(Code.NotFound, "no such lobby")).toEqual(new LobbyRefused("notOpen"))
+        expect(refused(Code.InvalidArgument, "this bet cannot be placed: tile 9 is on no board")).toEqual(new LobbyRefused("mapChanged"))
     })
 
     it("leave any other error as it came", () => {
@@ -32,6 +33,23 @@ describe("the lobbies' refusals", () => {
 })
 
 describe("the lobbies' facts", () => {
+    it("tell why a player left, why a locking stopped and why a battle is cancelled", () => {
+        const left = new LobbyEvent({event: {case: "left", value: {lobbyId: "l-1", version: 3n, accountId: "a-1", reason: LeaveReason.ALLEGIANCE_CHANGED}}})
+        expect(factOf(left)).toEqual({kind: "left", lobbyId: "l-1", version: 3, accountId: "a-1", reason: "flagChanged"})
+
+        const stopped = new LobbyEvent({event: {case: "lockingStopped", value: {lobbyId: "l-1", version: 4n, reason: StopReason.MAP_BUSY}}})
+        expect(factOf(stopped)).toEqual({kind: "stopped", lobbyId: "l-1", version: 4, reason: "mapBusy"})
+
+        const reopened = new LobbyEvent({event: {case: "reopened", value: {lobbyId: "l-1", version: 5n}}})
+        expect(factOf(reopened)).toEqual({kind: "reopened", lobbyId: "l-1", version: 5})
+
+        const settling = new LobbyEvent({event: {case: "settling", value: {lobbyId: "l-1", version: 6n, ranking: ["fr", "de"]}}})
+        expect(factOf(settling)).toEqual({kind: "settling", lobbyId: "l-1", version: 6, ranking: ["fr", "de"]})
+
+        const cancelling = new LobbyEvent({event: {case: "cancelling", value: {lobbyId: "l-1", version: 7n, reason: CancelReason.SWITCHED_OFF}}})
+        expect(factOf(cancelling)).toEqual({kind: "cancelling", lobbyId: "l-1", version: 7, reason: "switchedOff"})
+    })
+
     it("carry each its lobby's version", () => {
         const joined = new LobbyEvent({event: {case: "joined", value: {lobbyId: "l-1", version: 7n, accountId: "a-1", countryId: "fr"}}})
         expect(factOf(joined)).toEqual({kind: "joined", lobbyId: "l-1", version: 7, accountId: "a-1", country: "fr"})

@@ -256,12 +256,17 @@ export function Room({lobby, ground, accountId, onReady, onBet, onLeave, onKick,
     const allReady = lobby.players.length > 0 && lobby.players.every((player) => player.ready)
     const full = teams.length >= 2 && teams.every((team) => team.players.length === lobby.teamSize)
     const short = useLobbies((state) => accountId === undefined ? undefined : state.shorts[flashKey(lobby.id, accountId)])
+    const stop = useLobbies((state) => state.stops[lobby.id])
 
     return <div className="lobby-room">
         <div className="lobby-room-head">
             <h3 className="lobby-room-region display">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</h3>
             {lobby.phase === "locking" && <p className="lobby-room-phase" role="status">{t("lobbies.locking")}</p>}
+            {(lobby.phase === "reopening" || lobby.phase === "cancelling") &&
+                <p className="lobby-room-phase" role="status">{t("lobbies.givingBack")}</p>}
         </div>
+        {stop === "mapBusy" && (open || lobby.phase === "reopening") &&
+            <p className="lobby-room-short panel-box" role="status">{t("lobbies.mapBusy")}</p>}
         {me?.short && short && <p className="lobby-room-short panel-box" role="status">
             {t("lobbies.shortHeld", {held: translator().number(short.held), count: short.count})}
         </p>}
