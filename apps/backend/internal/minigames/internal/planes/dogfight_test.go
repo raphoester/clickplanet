@@ -310,3 +310,28 @@ func TestABombTakesTheTilesWithinItsRadius(t *testing.T) {
 	}
 	assert.Equal(t, 1, b.holderOf(enemy))
 }
+
+func TestASplitOfNoTileHasNoMiddle(t *testing.T) {
+	random := rand.New(rand.NewPCG(1, 1)) //nolint:gosec // a test's dice.
+	part, middles := testGround(t).splitTiles([]int{}, 3, random)
+
+	assert.Empty(t, part)
+	assert.Equal(t, []int{-1, -1, -1}, middles)
+}
+
+func TestAFactionWithNoTileGetsNoFort(t *testing.T) {
+	ground := testGround(t)
+	owner := make([]uint8, ground.Count())
+	for i := range owner {
+		owner[i] = 1
+	}
+	random := rand.New(rand.NewPCG(1, 1)) //nolint:gosec // a test's dice.
+	_, middles := ground.split(1, random)
+
+	forts := fortsOf(ground, owner, []int{middles[0], -1}, 3, random)
+
+	require.NotEmpty(t, forts)
+	for _, fort := range forts {
+		assert.Equal(t, 1, fort.Home, "faction 2 holds no tile: no capital, no fort")
+	}
+}

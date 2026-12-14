@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} hat ein Gefecht in {region} eröffnet mit {count, plural, one {# Feld} other {# Feldern}}",
   "announcement.clashEnded": "{country} hat das Gefecht in {region} gewonnen und {count, plural, one {# Feld} other {# Felder}} genommen",
   "announcement.clashOpenedSomewhere": "{player} hat ein Gefecht eröffnet mit {count, plural, one {# Feld} other {# Feldern}}",
-  "announcement.clashEndedSomewhere": "{country} hat ein Gefecht gewonnen und {count, plural, one {# Feld} other {# Felder}} genommen"
+  "announcement.clashEndedSomewhere": "{country} hat ein Gefecht gewonnen und {count, plural, one {# Feld} other {# Felder}} genommen",
+  "wallet.paymentMethod": "Wie möchtest du bezahlen?",
+  "wallet.card": "Karte",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Handyguthaben",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla verkauft dir dieses Aufladen. Xsolla nimmt die Zahlung an, schickt den Beleg und übernimmt Erstattungen."
 }

@@ -1,0 +1,108 @@
+{
+  "items": [
+    {
+      "sku": "cp_shekel_50",
+      "type": "virtual_good",
+      "is_pre_order": false,
+      "quantity": 1,
+      "amount": "2.0000",
+      "promotions": []
+    }
+  ],
+  "notification_type": "order_paid",
+  "order": {
+    "id": 822146342,
+    "mode": "sandbox",
+    "currency_type": "real",
+    "currency": "EUR",
+    "amount": "2.0000",
+    "status": "paid",
+    "platform": "xsolla",
+    "comment": null,
+    "invoice_id": "1000000001",
+    "promotions": []
+  },
+  "user": {
+    "external_id": "035f36d3-7710-4ce0-a0cf-88429e933d45",
+    "email": "buyer@example.org",
+    "country": "DE"
+  },
+  "billing": {
+    "notification_type": "payment",
+    "settings": {
+      "project_id": 42,
+      "merchant_id": 7
+    },
+    "purchase": {
+      "total": {
+        "currency": "EUR",
+        "amount": 2
+      }
+    },
+    "transaction": {
+      "id": 1000000001,
+      "payment_method_order_id": "testPayment1",
+      "dry_run": 1,
+      "agreement": 1,
+      "payment_date": "2026-12-14T10:10:26+03:00",
+      "payment_method": 1380,
+      "payment_method_name": "Bank card"
+    },
+    "payment_details": {
+      "payment": {
+        "currency": "USD",
+        "amount": 2.49
+      },
+      "payment_method_sum": {
+        "currency": "USD",
+        "amount": 2.49
+      },
+      "xsolla_balance_sum": {
+        "currency": "USD",
+        "amount": 0
+      },
+      "payout": {
+        "currency": "EUR",
+        "amount": 1.78
+      },
+      "xsolla_fee": {
+        "currency": "USD",
+        "amount": 0.12
+      },
+      "payment_method_fee": {
+        "currency": "USD",
+        "amount": 0.13
+      },
+      "vat": {
+        "currency": "USD",
+        "amount": 0,
+        "percent": 0
+      },
+      "sales_tax": {
+        "currency": "USD",
+        "amount": 0.19,
+        "percent": 8
+      },
+      "direct_wht": {
+        "currency": "USD",
+        "amount": 0,
+        "percent": 0
+      },
+      "payout_currency_rate": "0.869088734",
+      "repatriation_commission": {
+        "currency": "USD",
+        "amount": 0
+      },
+      "country_wht": {
+        "currency": "USD",
+        "amount": 0,
+        "percent": 0
+      },
+      "user_acquisition_fee": {
+        "currency": "USD",
+        "amount": 0,
+        "percent": 0
+      }
+    }
+  }
+}

@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} öppnade en drabbning i {region} med {count, plural, one {# ruta} other {# rutor}}",
   "announcement.clashEnded": "{country} vann drabbningen i {region} och tog {count, plural, one {# ruta} other {# rutor}}",
   "announcement.clashOpenedSomewhere": "{player} öppnade en drabbning med {count, plural, one {# ruta} other {# rutor}}",
-  "announcement.clashEndedSomewhere": "{country} vann en drabbning och tog {count, plural, one {# ruta} other {# rutor}}"
+  "announcement.clashEndedSomewhere": "{country} vann en drabbning och tog {count, plural, one {# ruta} other {# rutor}}",
+  "wallet.paymentMethod": "Hur vill du betala?",
+  "wallet.card": "Kort",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefonkredit",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla säljer den här påfyllningen till dig. Xsolla tar emot betalningen, skickar kvittot och hanterar återbetalningar."
 }

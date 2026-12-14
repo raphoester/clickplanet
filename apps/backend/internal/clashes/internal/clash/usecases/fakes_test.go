@@ -36,6 +36,8 @@ type planet struct {
 	stealFrom clash.AccountID
 	// The map takes no lock: an arena plays, or a reset runs.
 	busy bool
+	// A flag closed: planet moves no tile to it.
+	closed clash.Country
 }
 
 // tiles is the board's size: a tile past it is on no board.
@@ -196,6 +198,9 @@ func (p *planet) Transfer(
 	if board != p.board {
 		return fmt.Errorf("%w: board %s", clash.ErrPlanetRefused, board)
 	}
+	if country == p.closed {
+		return fmt.Errorf("%w: flag %s is closed", clash.ErrPlanetRefused, country)
+	}
 	for _, lock := range locks {
 		if found, ok := p.locks[lock]; !ok || found.freed {
 			return fmt.Errorf("%w: lock %s", clash.ErrPlanetRefused, lock)
@@ -236,11 +241,36 @@ type matches struct {
 	mu       sync.Mutex
 	booked   map[clash.ID][]clash.Team
 	rankings map[clash.ID][]clash.Country
+	stopped  *cpcolls.Set[clash.ID]
 	refuse   bool
+	// The next stops fail with no answer.
+	failStop int
 }
 
 func newMatches() *matches {
-	return &matches{booked: map[clash.ID][]clash.Team{}, rankings: map[clash.ID][]clash.Country{}}
+	return &matches{
+		booked: map[clash.ID][]clash.Team{}, rankings: map[clash.ID][]clash.Country{}, stopped: cpcolls.NewSet[clash.ID](),
+	}
+}
+
+func (m *matches) Stop(_ context.Context, id clash.ID) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.failStop > 0 {
+		m.failStop--
+		return errAway
+	}
+	if _, ok := m.booked[id]; ok {
+		m.stopped.Add(id)
+	}
+	delete(m.booked, id)
+	return nil
+}
+
+func (m *matches) wasStopped(id clash.ID) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.stopped.Contains(id)
 }
 
 func (m *matches) Play(_ context.Context, id clash.ID, _ string, _ uint32, teams []clash.Team) error {

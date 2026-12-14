@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} membuka bentrokan di {region} dengan {count, plural, other {# petak}}",
   "announcement.clashEnded": "{country} memenangkan bentrokan di {region} dan mengambil {count, plural, other {# petak}}",
   "announcement.clashOpenedSomewhere": "{player} membuka bentrokan dengan {count} petak",
-  "announcement.clashEndedSomewhere": "{country} memenangkan bentrokan dan mengambil {count} petak"
+  "announcement.clashEndedSomewhere": "{country} memenangkan bentrokan dan mengambil {count} petak",
+  "wallet.paymentMethod": "Mau bayar pakai apa?",
+  "wallet.card": "Kartu",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Pulsa",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla menjual top-up ini ke kamu. Xsolla yang menerima pembayaran, mengirim struk, dan menangani pengembalian dana."
 }

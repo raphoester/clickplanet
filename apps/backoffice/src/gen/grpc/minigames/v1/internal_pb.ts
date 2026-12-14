@@ -218,3 +218,71 @@ export class GetMatchResponse extends Message<GetMatchResponse> {
   }
 }
 
+/**
+ * @generated from message minigames.v1.StopMatchRequest
+ */
+export class StopMatchRequest extends Message<StopMatchRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  constructor(data?: PartialMessage<StopMatchRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.StopMatchRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StopMatchRequest {
+    return new StopMatchRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StopMatchRequest {
+    return new StopMatchRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StopMatchRequest {
+    return new StopMatchRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StopMatchRequest | PlainMessage<StopMatchRequest> | undefined, b: StopMatchRequest | PlainMessage<StopMatchRequest> | undefined): boolean {
+    return proto3.util.equals(StopMatchRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.StopMatchResponse
+ */
+export class StopMatchResponse extends Message<StopMatchResponse> {
+  constructor(data?: PartialMessage<StopMatchResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.StopMatchResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StopMatchResponse {
+    return new StopMatchResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StopMatchResponse {
+    return new StopMatchResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StopMatchResponse {
+    return new StopMatchResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StopMatchResponse | PlainMessage<StopMatchResponse> | undefined, b: StopMatchResponse | PlainMessage<StopMatchResponse> | undefined): boolean {
+    return proto3.util.equals(StopMatchResponse, a, b);
+  }
+}
+

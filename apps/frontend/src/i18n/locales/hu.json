@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} összecsapást nyitott itt: {region}, tét: {count, plural, one {# mező} other {# mező}}",
   "announcement.clashEnded": "{country} megnyerte az összecsapást itt: {region}, és elvitt {count, plural, one {# mezőt} other {# mezőt}}",
   "announcement.clashOpenedSomewhere": "{player} összecsapást nyitott, tét: {count, plural, one {# mező} other {# mező}}",
-  "announcement.clashEndedSomewhere": "{country} megnyert egy összecsapást, és elvitt {count, plural, one {# mezőt} other {# mezőt}}"
+  "announcement.clashEndedSomewhere": "{country} megnyert egy összecsapást, és elvitt {count, plural, one {# mezőt} other {# mezőt}}",
+  "wallet.paymentMethod": "Hogyan szeretnél fizetni?",
+  "wallet.card": "Bankkártya",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefonegyenleg",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Az Xsolla eladja neked ezt a feltöltést. Az Xsolla intézi a fizetést, elküldi a nyugtát és kezeli a visszatérítéseket."
 }

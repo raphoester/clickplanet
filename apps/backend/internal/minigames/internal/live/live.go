@@ -58,10 +58,16 @@ type MatchOver struct {
 	Ranking minigame.Ranking
 }
 
-func (Practice) live()     {}
-func (MatchStarted) live() {}
-func (MatchTick) live()    {}
-func (MatchOver) live()    {}
+// MatchCalledOff: the match stopped before its end, and counts for nothing.
+type MatchCalledOff struct {
+	Match minigame.MatchID
+}
+
+func (Practice) live()       {}
+func (MatchStarted) live()   {}
+func (MatchTick) live()      {}
+func (MatchOver) live()      {}
+func (MatchCalledOff) live() {}
 
 type Hub struct {
 	mu        sync.Mutex

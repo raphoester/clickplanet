@@ -31,9 +31,11 @@ type RecordJourneyRequest struct {
 	Entry     string `protobuf:"bytes,5,opt,name=entry,proto3" json:"entry,omitempty"`
 	Device    string `protobuf:"bytes,6,opt,name=device,proto3" json:"device,omitempty"`
 	// Only the channel, never a mail id or a URL.
-	Source        string `protobuf:"bytes,7,opt,name=source,proto3" json:"source,omitempty"`
-	Experiment    string `protobuf:"bytes,8,opt,name=experiment,proto3" json:"experiment,omitempty"`
-	Promo         *bool  `protobuf:"varint,9,opt,name=promo,proto3,oneof" json:"promo,omitempty"`
+	Source     string `protobuf:"bytes,7,opt,name=source,proto3" json:"source,omitempty"`
+	Experiment string `protobuf:"bytes,8,opt,name=experiment,proto3" json:"experiment,omitempty"`
+	Promo      *bool  `protobuf:"varint,9,opt,name=promo,proto3,oneof" json:"promo,omitempty"`
+	// Only on a Shekels checkout.
+	Method        WalletPaymentMethod `protobuf:"varint,10,opt,name=method,proto3,enum=shop.v1.WalletPaymentMethod" json:"method,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -131,6 +133,13 @@ func (x *RecordJourneyRequest) GetPromo() bool {
 	return false
 }
 
+func (x *RecordJourneyRequest) GetMethod() WalletPaymentMethod {
+	if x != nil {
+		return x.Method
+	}
+	return WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED
+}
+
 type RecordJourneyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -171,7 +180,7 @@ var File_shop_v1_journey_proto protoreflect.FileDescriptor
 
 const file_shop_v1_journey_proto_rawDesc = "" +
 	"\n" +
-	"\x15shop/v1/journey.proto\x12\ashop.v1\"\x8b\x02\n" +
+	"\x15shop/v1/journey.proto\x12\ashop.v1\x1a\x14shop/v1/wallet.proto\"\xc1\x02\n" +
 	"\x14RecordJourneyRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1d\n" +
 	"\n" +
@@ -184,7 +193,9 @@ const file_shop_v1_journey_proto_rawDesc = "" +
 	"\n" +
 	"experiment\x18\b \x01(\tR\n" +
 	"experiment\x12\x19\n" +
-	"\x05promo\x18\t \x01(\bH\x00R\x05promo\x88\x01\x01B\b\n" +
+	"\x05promo\x18\t \x01(\bH\x00R\x05promo\x88\x01\x01\x124\n" +
+	"\x06method\x18\n" +
+	" \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06methodB\b\n" +
 	"\x06_promo\"\x17\n" +
 	"\x15RecordJourneyResponse2e\n" +
 	"\x0eJourneyService\x12S\n" +
@@ -207,15 +218,17 @@ var file_shop_v1_journey_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_shop_v1_journey_proto_goTypes = []any{
 	(*RecordJourneyRequest)(nil),  // 0: shop.v1.RecordJourneyRequest
 	(*RecordJourneyResponse)(nil), // 1: shop.v1.RecordJourneyResponse
+	(WalletPaymentMethod)(0),      // 2: shop.v1.WalletPaymentMethod
 }
 var file_shop_v1_journey_proto_depIdxs = []int32{
-	0, // 0: shop.v1.JourneyService.RecordJourney:input_type -> shop.v1.RecordJourneyRequest
-	1, // 1: shop.v1.JourneyService.RecordJourney:output_type -> shop.v1.RecordJourneyResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: shop.v1.RecordJourneyRequest.method:type_name -> shop.v1.WalletPaymentMethod
+	0, // 1: shop.v1.JourneyService.RecordJourney:input_type -> shop.v1.RecordJourneyRequest
+	1, // 2: shop.v1.JourneyService.RecordJourney:output_type -> shop.v1.RecordJourneyResponse
+	2, // [2:3] is the sub-list for method output_type
+	1, // [1:2] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_shop_v1_journey_proto_init() }
@@ -223,6 +236,7 @@ func file_shop_v1_journey_proto_init() {
 	if File_shop_v1_journey_proto != nil {
 		return
 	}
+	file_shop_v1_wallet_proto_init()
 	file_shop_v1_journey_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

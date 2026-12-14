@@ -203,7 +203,8 @@ const (
 	CancelReason_CANCEL_REASON_ORGANISER_LEFT CancelReason = 1
 	// The minigame refused the match or ended without a result: a failure or a server restart.
 	CancelReason_CANCEL_REASON_MATCH_LOST CancelReason = 2
-	// Planet refused a lock or the transfer for good: a season reset or a new board freed the locks.
+	// Planet refused a lock or the transfer for good: a season reset or a new board freed the locks, or the winner's flag
+	// closed during the match.
 	CancelReason_CANCEL_REASON_PLANET_REFUSED CancelReason = 3
 	CancelReason_CANCEL_REASON_OPERATOR       CancelReason = 4
 	// The switch was turned off.

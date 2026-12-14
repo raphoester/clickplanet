@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} ने {region} में {count, plural, one {# टाइल} other {# टाइलों}} के साथ भिड़ंत खोली",
   "announcement.clashEnded": "{country} ने {region} की भिड़ंत जीती और {count, plural, one {# टाइल} other {# टाइलें}} ले लीं",
   "announcement.clashOpenedSomewhere": "{player} ने {count, plural, one {# टाइल} other {# टाइलों}} के साथ भिड़ंत खोली",
-  "announcement.clashEndedSomewhere": "{country} ने एक भिड़ंत जीती और {count, plural, one {# टाइल} other {# टाइलें}} ले लीं"
+  "announcement.clashEndedSomewhere": "{country} ने एक भिड़ंत जीती और {count, plural, one {# टाइल} other {# टाइलें}} ले लीं",
+  "wallet.paymentMethod": "पेमेंट कैसे करना चाहते हो?",
+  "wallet.card": "कार्ड",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "फ़ोन क्रेडिट",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla यह टॉप-अप तुम्हें बेचता है। Xsolla पेमेंट लेता है, रसीद भेजता है और रिफ़ंड संभालता है।"
 }

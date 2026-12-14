@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} otevřel střet v oblasti {region} s {count, plural, one {# polem} few {# poli} many {# pole} other {# poli}}",
   "announcement.clashEnded": "{country} vyhrál střet v oblasti {region} a získal {count, plural, one {# pole} few {# pole} many {# pole} other {# polí}}",
   "announcement.clashOpenedSomewhere": "{player} otevřel střet s {count, plural, one {# polem} few {# poli} many {# pole} other {# poli}}",
-  "announcement.clashEndedSomewhere": "{country} vyhrál střet a získal {count, plural, one {# pole} few {# pole} many {# pole} other {# polí}}"
+  "announcement.clashEndedSomewhere": "{country} vyhrál střet a získal {count, plural, one {# pole} few {# pole} many {# pole} other {# polí}}",
+  "wallet.paymentMethod": "Jak chceš platit?",
+  "wallet.card": "Karta",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefonní kredit",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Toto dobití ti prodává Xsolla. Xsolla přijme platbu, pošle potvrzení a vyřizuje vratky."
 }

@@ -19,6 +19,7 @@ func TestRulesThatCannotPlayAreRefused(t *testing.T) {
 		"a huge bet":      func(s *clash.RulesSnapshot) { s.MostBet = 1001 },
 		"no team":         func(s *clash.RulesSnapshot) { s.MostTeamSize = 0 },
 		"one country":     func(s *clash.RulesSnapshot) { s.MostCountries = 1 },
+		"five countries":  func(s *clash.RulesSnapshot) { s.MostCountries = 5 },
 		"a long wait":     func(s *clash.RulesSnapshot) { s.StartDelay = 2 * time.Minute },
 	} {
 		bad := good

@@ -274,6 +274,86 @@ func (x *GetMatchResponse) GetStandings() []*Standing {
 	return nil
 }
 
+type StopMatchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopMatchRequest) Reset() {
+	*x = StopMatchRequest{}
+	mi := &file_minigames_v1_internal_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopMatchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopMatchRequest) ProtoMessage() {}
+
+func (x *StopMatchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_internal_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopMatchRequest.ProtoReflect.Descriptor instead.
+func (*StopMatchRequest) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_internal_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *StopMatchRequest) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+type StopMatchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopMatchResponse) Reset() {
+	*x = StopMatchResponse{}
+	mi := &file_minigames_v1_internal_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopMatchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopMatchResponse) ProtoMessage() {}
+
+func (x *StopMatchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_internal_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopMatchResponse.ProtoReflect.Descriptor instead.
+func (*StopMatchResponse) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_internal_proto_rawDescGZIP(), []int{6}
+}
+
 var File_minigames_v1_internal_proto protoreflect.FileDescriptor
 
 const file_minigames_v1_internal_proto_rawDesc = "" +
@@ -295,10 +375,14 @@ const file_minigames_v1_internal_proto_rawDesc = "" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"^\n" +
 	"\x10GetMatchResponse\x12\x14\n" +
 	"\x05ended\x18\x01 \x01(\bR\x05ended\x124\n" +
-	"\tstandings\x18\x02 \x03(\v2\x16.minigames.v1.StandingR\tstandings2\xb4\x01\n" +
+	"\tstandings\x18\x02 \x03(\v2\x16.minigames.v1.StandingR\tstandings\"-\n" +
+	"\x10StopMatchRequest\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"\x13\n" +
+	"\x11StopMatchResponse2\x87\x02\n" +
 	"\x0fInternalService\x12Q\n" +
 	"\tPlayMatch\x12\x1e.minigames.v1.PlayMatchRequest\x1a\x1f.minigames.v1.PlayMatchResponse\"\x03\x90\x02\x02\x12N\n" +
-	"\bGetMatch\x12\x1d.minigames.v1.GetMatchRequest\x1a\x1e.minigames.v1.GetMatchResponse\"\x03\x90\x02\x01B\xca\x01\n" +
+	"\bGetMatch\x12\x1d.minigames.v1.GetMatchRequest\x1a\x1e.minigames.v1.GetMatchResponse\"\x03\x90\x02\x01\x12Q\n" +
+	"\tStopMatch\x12\x1e.minigames.v1.StopMatchRequest\x1a\x1f.minigames.v1.StopMatchResponse\"\x03\x90\x02\x02B\xca\x01\n" +
 	"\x10com.minigames.v1B\rInternalProtoP\x01ZVgithub.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1;minigamesv1\xa2\x02\x03MXX\xaa\x02\fMinigames.V1\xca\x02\fMinigames\\V1\xe2\x02\x18Minigames\\V1\\GPBMetadata\xea\x02\rMinigames::V1b\x06proto3"
 
 var (
@@ -313,24 +397,28 @@ func file_minigames_v1_internal_proto_rawDescGZIP() []byte {
 	return file_minigames_v1_internal_proto_rawDescData
 }
 
-var file_minigames_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_minigames_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_minigames_v1_internal_proto_goTypes = []any{
 	(*PlayMatchRequest)(nil),  // 0: minigames.v1.PlayMatchRequest
 	(*MatchTeam)(nil),         // 1: minigames.v1.MatchTeam
 	(*PlayMatchResponse)(nil), // 2: minigames.v1.PlayMatchResponse
 	(*GetMatchRequest)(nil),   // 3: minigames.v1.GetMatchRequest
 	(*GetMatchResponse)(nil),  // 4: minigames.v1.GetMatchResponse
-	(*Standing)(nil),          // 5: minigames.v1.Standing
+	(*StopMatchRequest)(nil),  // 5: minigames.v1.StopMatchRequest
+	(*StopMatchResponse)(nil), // 6: minigames.v1.StopMatchResponse
+	(*Standing)(nil),          // 7: minigames.v1.Standing
 }
 var file_minigames_v1_internal_proto_depIdxs = []int32{
 	1, // 0: minigames.v1.PlayMatchRequest.teams:type_name -> minigames.v1.MatchTeam
-	5, // 1: minigames.v1.GetMatchResponse.standings:type_name -> minigames.v1.Standing
+	7, // 1: minigames.v1.GetMatchResponse.standings:type_name -> minigames.v1.Standing
 	0, // 2: minigames.v1.InternalService.PlayMatch:input_type -> minigames.v1.PlayMatchRequest
 	3, // 3: minigames.v1.InternalService.GetMatch:input_type -> minigames.v1.GetMatchRequest
-	2, // 4: minigames.v1.InternalService.PlayMatch:output_type -> minigames.v1.PlayMatchResponse
-	4, // 5: minigames.v1.InternalService.GetMatch:output_type -> minigames.v1.GetMatchResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
+	5, // 4: minigames.v1.InternalService.StopMatch:input_type -> minigames.v1.StopMatchRequest
+	2, // 5: minigames.v1.InternalService.PlayMatch:output_type -> minigames.v1.PlayMatchResponse
+	4, // 6: minigames.v1.InternalService.GetMatch:output_type -> minigames.v1.GetMatchResponse
+	6, // 7: minigames.v1.InternalService.StopMatch:output_type -> minigames.v1.StopMatchResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -348,7 +436,7 @@ func file_minigames_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_minigames_v1_internal_proto_rawDesc), len(file_minigames_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

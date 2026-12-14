@@ -1,0 +1,14 @@
+{
+  "notification_type": "user_validation",
+  "settings": {
+    "project_id": 42,
+    "merchant_id": 7
+  },
+  "user": {
+    "ip": "203.0.113.7",
+    "email": "buyer@example.org",
+    "id": "035f36d3-7710-4ce0-a0cf-88429e933d45",
+    "country": "US",
+    "zip": "12345"
+  }
+}

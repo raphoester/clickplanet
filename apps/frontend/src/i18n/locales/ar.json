@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} فتح مواجهة في {region} مع {count, plural, zero {لا مربعات} one {مربعاً واحداً} two {مربعين} few {# مربعات} many {# مربعاً} other {# مربعاً}}",
   "announcement.clashEnded": "{country} فاز بالمواجهة في {region} وأخذ {count, plural, zero {لا مربعات} one {مربعاً واحداً} two {مربعين} few {# مربعات} many {# مربعاً} other {# مربعاً}}",
   "announcement.clashOpenedSomewhere": "{player} فتح مواجهة مع {count, plural, zero {لا مربعات} one {مربعاً واحداً} two {مربعين} few {# مربعات} many {# مربعاً} other {# مربعاً}}",
-  "announcement.clashEndedSomewhere": "{country} فاز بمواجهة وأخذ {count, plural, zero {لا مربعات} one {مربعاً واحداً} two {مربعين} few {# مربعات} many {# مربعاً} other {# مربعاً}}"
+  "announcement.clashEndedSomewhere": "{country} فاز بمواجهة وأخذ {count, plural, zero {لا مربعات} one {مربعاً واحداً} two {مربعين} few {# مربعات} many {# مربعاً} other {# مربعاً}}",
+  "wallet.paymentMethod": "كيف تريد الدفع؟",
+  "wallet.card": "بطاقة",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "رصيد الهاتف",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "تبيع لك Xsolla هذا الشحن. تأخذ Xsolla الدفع، وترسل الإيصال، وتتولى الاسترداد."
 }

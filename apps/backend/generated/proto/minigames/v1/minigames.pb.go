@@ -385,6 +385,7 @@ type MinigameEvent struct {
 	//	*MinigameEvent_PlaneMatch
 	//	*MinigameEvent_PlaneTick
 	//	*MinigameEvent_MatchOver
+	//	*MinigameEvent_MatchCalledOff
 	Event         isMinigameEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -472,6 +473,15 @@ func (x *MinigameEvent) GetMatchOver() *MatchOver {
 	return nil
 }
 
+func (x *MinigameEvent) GetMatchCalledOff() *MatchCalledOff {
+	if x != nil {
+		if x, ok := x.Event.(*MinigameEvent_MatchCalledOff); ok {
+			return x.MatchCalledOff
+		}
+	}
+	return nil
+}
+
 type isMinigameEvent_Event interface {
 	isMinigameEvent_Event()
 }
@@ -496,6 +506,10 @@ type MinigameEvent_MatchOver struct {
 	MatchOver *MatchOver `protobuf:"bytes,5,opt,name=match_over,json=matchOver,proto3,oneof"`
 }
 
+type MinigameEvent_MatchCalledOff struct {
+	MatchCalledOff *MatchCalledOff `protobuf:"bytes,6,opt,name=match_called_off,json=matchCalledOff,proto3,oneof"`
+}
+
 func (*MinigameEvent_Heartbeat) isMinigameEvent_Event() {}
 
 func (*MinigameEvent_Practice) isMinigameEvent_Event() {}
@@ -505,6 +519,8 @@ func (*MinigameEvent_PlaneMatch) isMinigameEvent_Event() {}
 func (*MinigameEvent_PlaneTick) isMinigameEvent_Event() {}
 
 func (*MinigameEvent_MatchOver) isMinigameEvent_Event() {}
+
+func (*MinigameEvent_MatchCalledOff) isMinigameEvent_Event() {}
 
 type Heartbeat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2313,6 +2329,51 @@ func (x *MatchOver) GetStandings() []*Standing {
 	return nil
 }
 
+// The match stopped before its end and counts for nothing: its clash was cancelled, or the server stopped it.
+type MatchCalledOff struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MatchCalledOff) Reset() {
+	*x = MatchCalledOff{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MatchCalledOff) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MatchCalledOff) ProtoMessage() {}
+
+func (x *MatchCalledOff) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MatchCalledOff.ProtoReflect.Descriptor instead.
+func (*MatchCalledOff) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *MatchCalledOff) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
 type Standing struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CountryId     string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
@@ -2325,7 +2386,7 @@ type Standing struct {
 
 func (x *Standing) Reset() {
 	*x = Standing{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2337,7 +2398,7 @@ func (x *Standing) String() string {
 func (*Standing) ProtoMessage() {}
 
 func (x *Standing) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2350,7 +2411,7 @@ func (x *Standing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Standing.ProtoReflect.Descriptor instead.
 func (*Standing) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{29}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *Standing) GetCountryId() string {
@@ -2402,7 +2463,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x04loop\x18\x03 \x01(\bR\x04loop\x12\x14\n" +
 	"\x05bombs\x18\x04 \x01(\rR\x05bombs\x12\x12\n" +
 	"\x04view\x18\x05 \x01(\x01R\x04view\"\x18\n" +
-	"\x16ListenForEventsRequest\"\xb8\x02\n" +
+	"\x16ListenForEventsRequest\"\x82\x03\n" +
 	"\rMinigameEvent\x127\n" +
 	"\theartbeat\x18\x01 \x01(\v2\x17.minigames.v1.HeartbeatH\x00R\theartbeat\x124\n" +
 	"\bpractice\x18\x02 \x01(\v2\x16.minigames.v1.PracticeH\x00R\bpractice\x12;\n" +
@@ -2411,7 +2472,8 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\n" +
 	"plane_tick\x18\x04 \x01(\v2\x17.minigames.v1.PlaneTickH\x00R\tplaneTick\x128\n" +
 	"\n" +
-	"match_over\x18\x05 \x01(\v2\x17.minigames.v1.MatchOverH\x00R\tmatchOverB\a\n" +
+	"match_over\x18\x05 \x01(\v2\x17.minigames.v1.MatchOverH\x00R\tmatchOver\x12H\n" +
+	"\x10match_called_off\x18\x06 \x01(\v2\x1c.minigames.v1.MatchCalledOffH\x00R\x0ematchCalledOffB\a\n" +
 	"\x05event\"\v\n" +
 	"\tHeartbeat\"\xae\x01\n" +
 	"\bPractice\x12\x12\n" +
@@ -2586,7 +2648,9 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x06target\x18\b \x01(\rR\x06target\"\\\n" +
 	"\tMatchOver\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x124\n" +
-	"\tstandings\x18\x02 \x03(\v2\x16.minigames.v1.StandingR\tstandings\"m\n" +
+	"\tstandings\x18\x02 \x03(\v2\x16.minigames.v1.StandingR\tstandings\"+\n" +
+	"\x0eMatchCalledOff\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"m\n" +
 	"\bStanding\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x14\n" +
@@ -2613,7 +2677,7 @@ func file_minigames_v1_minigames_proto_rawDescGZIP() []byte {
 	return file_minigames_v1_minigames_proto_rawDescData
 }
 
-var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_minigames_v1_minigames_proto_goTypes = []any{
 	(*JoinPracticeRequest)(nil),    // 0: minigames.v1.JoinPracticeRequest
 	(*JoinPracticeResponse)(nil),   // 1: minigames.v1.JoinPracticeResponse
@@ -2644,7 +2708,8 @@ var file_minigames_v1_minigames_proto_goTypes = []any{
 	(*PlaneLanding)(nil),           // 26: minigames.v1.PlaneLanding
 	(*PlaneShell)(nil),             // 27: minigames.v1.PlaneShell
 	(*MatchOver)(nil),              // 28: minigames.v1.MatchOver
-	(*Standing)(nil),               // 29: minigames.v1.Standing
+	(*MatchCalledOff)(nil),         // 29: minigames.v1.MatchCalledOff
+	(*Standing)(nil),               // 30: minigames.v1.Standing
 }
 var file_minigames_v1_minigames_proto_depIdxs = []int32{
 	6,  // 0: minigames.v1.SendInputsRequest.commands:type_name -> minigames.v1.PlaneCommand
@@ -2653,35 +2718,36 @@ var file_minigames_v1_minigames_proto_depIdxs = []int32{
 	12, // 3: minigames.v1.MinigameEvent.plane_match:type_name -> minigames.v1.PlaneMatch
 	19, // 4: minigames.v1.MinigameEvent.plane_tick:type_name -> minigames.v1.PlaneTick
 	28, // 5: minigames.v1.MinigameEvent.match_over:type_name -> minigames.v1.MatchOver
-	11, // 6: minigames.v1.Practice.seats:type_name -> minigames.v1.PracticeSeat
-	13, // 7: minigames.v1.PlaneMatch.ground:type_name -> minigames.v1.PlaneGround
-	14, // 8: minigames.v1.PlaneMatch.teams:type_name -> minigames.v1.PlaneTeam
-	15, // 9: minigames.v1.PlaneMatch.pilots:type_name -> minigames.v1.PlanePilot
-	16, // 10: minigames.v1.PlaneMatch.rules:type_name -> minigames.v1.PlaneRules
-	17, // 11: minigames.v1.PlaneMatch.forts:type_name -> minigames.v1.PlaneFort
-	18, // 12: minigames.v1.PlaneMatch.pads:type_name -> minigames.v1.PlanePad
-	20, // 13: minigames.v1.PlaneTick.planes:type_name -> minigames.v1.PlaneState
-	21, // 14: minigames.v1.PlaneTick.events:type_name -> minigames.v1.PlaneEvent
-	22, // 15: minigames.v1.PlaneEvent.shot:type_name -> minigames.v1.PlaneShot
-	23, // 16: minigames.v1.PlaneEvent.hit:type_name -> minigames.v1.PlaneHit
-	24, // 17: minigames.v1.PlaneEvent.kill:type_name -> minigames.v1.PlaneKill
-	25, // 18: minigames.v1.PlaneEvent.drop:type_name -> minigames.v1.PlaneDrop
-	26, // 19: minigames.v1.PlaneEvent.landing:type_name -> minigames.v1.PlaneLanding
-	27, // 20: minigames.v1.PlaneEvent.shell:type_name -> minigames.v1.PlaneShell
-	29, // 21: minigames.v1.MatchOver.standings:type_name -> minigames.v1.Standing
-	0,  // 22: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
-	2,  // 23: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
-	4,  // 24: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
-	7,  // 25: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
-	1,  // 26: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
-	3,  // 27: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
-	5,  // 28: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
-	8,  // 29: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
-	26, // [26:30] is the sub-list for method output_type
-	22, // [22:26] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	29, // 6: minigames.v1.MinigameEvent.match_called_off:type_name -> minigames.v1.MatchCalledOff
+	11, // 7: minigames.v1.Practice.seats:type_name -> minigames.v1.PracticeSeat
+	13, // 8: minigames.v1.PlaneMatch.ground:type_name -> minigames.v1.PlaneGround
+	14, // 9: minigames.v1.PlaneMatch.teams:type_name -> minigames.v1.PlaneTeam
+	15, // 10: minigames.v1.PlaneMatch.pilots:type_name -> minigames.v1.PlanePilot
+	16, // 11: minigames.v1.PlaneMatch.rules:type_name -> minigames.v1.PlaneRules
+	17, // 12: minigames.v1.PlaneMatch.forts:type_name -> minigames.v1.PlaneFort
+	18, // 13: minigames.v1.PlaneMatch.pads:type_name -> minigames.v1.PlanePad
+	20, // 14: minigames.v1.PlaneTick.planes:type_name -> minigames.v1.PlaneState
+	21, // 15: minigames.v1.PlaneTick.events:type_name -> minigames.v1.PlaneEvent
+	22, // 16: minigames.v1.PlaneEvent.shot:type_name -> minigames.v1.PlaneShot
+	23, // 17: minigames.v1.PlaneEvent.hit:type_name -> minigames.v1.PlaneHit
+	24, // 18: minigames.v1.PlaneEvent.kill:type_name -> minigames.v1.PlaneKill
+	25, // 19: minigames.v1.PlaneEvent.drop:type_name -> minigames.v1.PlaneDrop
+	26, // 20: minigames.v1.PlaneEvent.landing:type_name -> minigames.v1.PlaneLanding
+	27, // 21: minigames.v1.PlaneEvent.shell:type_name -> minigames.v1.PlaneShell
+	30, // 22: minigames.v1.MatchOver.standings:type_name -> minigames.v1.Standing
+	0,  // 23: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
+	2,  // 24: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
+	4,  // 25: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
+	7,  // 26: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
+	1,  // 27: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
+	3,  // 28: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
+	5,  // 29: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
+	8,  // 30: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
+	27, // [27:31] is the sub-list for method output_type
+	23, // [23:27] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_minigames_v1_minigames_proto_init() }
@@ -2695,6 +2761,7 @@ func file_minigames_v1_minigames_proto_init() {
 		(*MinigameEvent_PlaneMatch)(nil),
 		(*MinigameEvent_PlaneTick)(nil),
 		(*MinigameEvent_MatchOver)(nil),
+		(*MinigameEvent_MatchCalledOff)(nil),
 	}
 	file_minigames_v1_minigames_proto_msgTypes[10].OneofWrappers = []any{}
 	file_minigames_v1_minigames_proto_msgTypes[21].OneofWrappers = []any{
@@ -2713,7 +2780,7 @@ func file_minigames_v1_minigames_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_minigames_v1_minigames_proto_rawDesc), len(file_minigames_v1_minigames_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   30,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

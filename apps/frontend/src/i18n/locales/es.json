@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} abrió un enfrentamiento en {region} con {count, plural, one {# casilla} many {# casillas} other {# casillas}}",
   "announcement.clashEnded": "{country} ganó el enfrentamiento en {region} y se llevó {count, plural, one {# casilla} many {# casillas} other {# casillas}}",
   "announcement.clashOpenedSomewhere": "{player} abrió un enfrentamiento con {count, plural, one {# casilla} many {# casillas} other {# casillas}}",
-  "announcement.clashEndedSomewhere": "{country} ganó un enfrentamiento y se llevó {count, plural, one {# casilla} many {# casillas} other {# casillas}}"
+  "announcement.clashEndedSomewhere": "{country} ganó un enfrentamiento y se llevó {count, plural, one {# casilla} many {# casillas} other {# casillas}}",
+  "wallet.paymentMethod": "¿Cómo quieres pagar?",
+  "wallet.card": "Tarjeta",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Saldo del móvil",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla te vende esta recarga. Xsolla cobra el pago, envía el recibo y gestiona los reembolsos."
 }

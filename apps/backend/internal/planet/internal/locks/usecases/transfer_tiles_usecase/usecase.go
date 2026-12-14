@@ -43,18 +43,19 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	if err := locks.CheckTransfer(in.Locks, in.Items); err != nil {
 		return 0, err //nolint:wrapcheck // the rule names it.
 	}
+	// A transfer asked again answers what it moved, even when a flag it gave tiles to closed since.
+	if moved, found, err := u.kept(ctx, in.Transfer); err != nil || found {
+		return moved, err
+	}
 	if err := u.checkFlags(ctx, in.Items); err != nil {
 		return 0, err
 	}
 	moved := 0
 	err := u.Desk.Hold(func() error {
-		done, found, err := u.Desk.Store.Transfer(ctx, in.Transfer)
-		if err != nil {
-			return fmt.Errorf("could not read transfer %s: %w", in.Transfer, err)
-		}
-		if found {
-			moved = done.TakeSnapshot().Moved
-			return nil
+		done, found, err := u.kept(ctx, in.Transfer)
+		if err != nil || found {
+			moved = done
+			return err
 		}
 		held, err := u.open(ctx, in.Locks)
 		if err != nil {
@@ -70,6 +71,17 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 		return 0, err //nolint:wrapcheck // the steps name it.
 	}
 	return moved, nil
+}
+
+func (u UseCase) kept(ctx context.Context, transfer locks.TransferID) (int, bool, error) {
+	done, found, err := u.Desk.Store.Transfer(ctx, transfer)
+	if err != nil {
+		return 0, false, fmt.Errorf("could not read transfer %s: %w", transfer, err)
+	}
+	if !found {
+		return 0, false, nil
+	}
+	return done.TakeSnapshot().Moved, true, nil
 }
 
 func (u UseCase) checkFlags(ctx context.Context, items []clicks.Handover) error {

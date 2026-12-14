@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} откри сблъсък в {region} с {count, plural, one {# клетка} other {# клетки}}",
   "announcement.clashEnded": "{country} спечели сблъсъка в {region} и взе {count, plural, one {# клетка} other {# клетки}}",
   "announcement.clashOpenedSomewhere": "{player} откри сблъсък с {count, plural, one {# клетка} other {# клетки}}",
-  "announcement.clashEndedSomewhere": "{country} спечели сблъсък и взе {count, plural, one {# клетка} other {# клетки}}"
+  "announcement.clashEndedSomewhere": "{country} спечели сблъсък и взе {count, plural, one {# клетка} other {# клетки}}",
+  "wallet.paymentMethod": "Как искаш да платиш?",
+  "wallet.card": "Карта",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Телефонен кредит",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla ти продава това зареждане. Xsolla приема плащането, изпраща касовата бележка и се занимава с възстановяванията."
 }

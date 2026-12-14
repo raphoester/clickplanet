@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} otwiera starcie w regionie {region}, stawka: {count, plural, one {# kafelek} few {# kafelki} many {# kafelków} other {# kafelka}}",
   "announcement.clashEnded": "{country} wygrywa starcie w regionie {region} i zdobywa {count, plural, one {# kafelek} few {# kafelki} many {# kafelków} other {# kafelka}}",
   "announcement.clashOpenedSomewhere": "{player} otwiera starcie, stawka: {count, plural, one {# kafelek} few {# kafelki} many {# kafelków} other {# kafelka}}",
-  "announcement.clashEndedSomewhere": "{country} wygrywa starcie i zdobywa {count, plural, one {# kafelek} few {# kafelki} many {# kafelków} other {# kafelka}}"
+  "announcement.clashEndedSomewhere": "{country} wygrywa starcie i zdobywa {count, plural, one {# kafelek} few {# kafelki} many {# kafelków} other {# kafelka}}",
+  "wallet.paymentMethod": "Jak chcesz zapłacić?",
+  "wallet.card": "Karta",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Kredyt telefoniczny",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla sprzedaje ci to doładowanie. Xsolla pobiera płatność, wysyła paragon i obsługuje zwroty."
 }

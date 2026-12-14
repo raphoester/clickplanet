@@ -17,13 +17,16 @@ type Minigames interface {
 	GetMatch(
 		ctx context.Context, req *connect.Request[minigamesv1.GetMatchRequest],
 	) (*connect.Response[minigamesv1.GetMatchResponse], error)
+	StopMatch(
+		ctx context.Context, req *connect.Request[minigamesv1.StopMatchRequest],
+	) (*connect.Response[minigamesv1.StopMatchResponse], error)
 }
 
 func New(minigames Minigames) Matches {
 	return Matches{minigames: minigames}
 }
 
-// Matches books a clash's match with the minigames module, under the clash's id, and reads its ranking.
+// Matches books a clash's match with the minigames module, under the clash's id, reads its ranking, and stops it.
 type Matches struct {
 	minigames Minigames
 }
@@ -66,4 +69,12 @@ func (m Matches) Ranking(ctx context.Context, id clash.ID) ([]clash.Country, boo
 		ranking = append(ranking, clash.Country(standing.GetCountryId()))
 	}
 	return ranking, true, nil
+}
+
+// Stop stops the clash's match: its players are free and its pilots told. A match that does not play changes nothing.
+func (m Matches) Stop(ctx context.Context, id clash.ID) error {
+	if _, err := m.minigames.StopMatch(ctx, connect.NewRequest(&minigamesv1.StopMatchRequest{MatchId: id.String()})); err != nil {
+		return fmt.Errorf("failed to stop match %s: %w", id, err)
+	}
+	return nil
 }

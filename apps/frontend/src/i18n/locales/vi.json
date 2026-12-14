@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} đã mở một đụng độ ở {region} với {count, plural, other {# ô}}",
   "announcement.clashEnded": "{country} thắng đụng độ ở {region} và chiếm {count, plural, other {# ô}}",
   "announcement.clashOpenedSomewhere": "{player} đã mở một đụng độ với {count, plural, other {# ô}}",
-  "announcement.clashEndedSomewhere": "{country} thắng một đụng độ và chiếm {count, plural, other {# ô}}"
+  "announcement.clashEndedSomewhere": "{country} thắng một đụng độ và chiếm {count, plural, other {# ô}}",
+  "wallet.paymentMethod": "Bạn muốn thanh toán bằng cách nào?",
+  "wallet.card": "Thẻ",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Tiền điện thoại",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla bán cho bạn lần nạp này. Xsolla thu tiền, gửi biên lai và xử lý hoàn tiền."
 }

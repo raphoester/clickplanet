@@ -46,6 +46,22 @@ choose an eligible bank or wallet method there. The hosted page displays any con
 payment. The shop keeps the original EUR quote and credits exactly the agreed quantity. A redirect
 from a bank cannot establish payment.
 
+**Card-free methods are sold by Xsolla, not by us** (off until the owner signs Xsolla's agreement). Players without a
+card, often teenagers, pay with a paysafecard voucher, phone credit or, in Turkey, an E-PIN, at the same euro price and
+quantity. Xsolla is the merchant of record: it sells, taxes, refunds and pays out, so its fees are the price of not
+holding those methods ourselves (the sandbox paid out 55 to 69%). The decisions:
+
+- **Cards stay on Stripe**, which keeps more of the price. A method appears only where the operator lists it for the
+  buyer's country; a country with none sees the wallet unchanged. paysafecard goes to every country Xsolla lists for it
+  but Turkey; phone credit to Germany only, at 50 and 125 Shekels; Turkey gets E-PIN Gpay.
+- **The €60 pack stays card-only**: the big spend keeps the method that can be refunded and disputed by the payer.
+- **The review screen names Xsolla as the seller.** The terms pages (`/sale`, `/refunds`, `/privacy`) say so only
+  when the methods are switched on: their paragraphs wait in their own pull request, merged with the switch. The
+  guardian rule of the terms stays as it is.
+- **No method is ever shown as a button that cannot work**, no surcharge, no urgency.
+
+The engineering and the runbook are in the backend's [wallet doc](../apps/backend/docs/wallet.md#card-free-top-ups-through-xsolla).
+
 | Shekels | One payment | Saving per Shekel |
 |---:|---:|---:|
 | 50 | €2.00 | 0% |

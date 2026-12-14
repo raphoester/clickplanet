@@ -307,6 +307,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeCrowd = new FakeCrowd()
     const fakeAccount = new FakeAccountBackend(fakePresence)
     const shekelsDemo = page.searchParams.get("shekelsDemo") === "1"
+    const demoCountry = shekelsDemo ? page.searchParams.get("xsollaDemo") : null
+    const xsollaDemo = demoCountry === "tr" ? "tr" : demoCountry === "1" ? "de" : undefined
     if (shekelsDemo) fakeAccount.offerSignIn(["google"])
     const fakeEmails = new FakeEmailsBackend()
     const fakePushAsks = new FakePushAsks()
@@ -647,7 +649,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         if (spend.sku === "freeze") return fakePresence.grantFreezes(1) === 1
         if (spend.target) return fakeShop.grantTime(spend.sku.slice(5) as Plan, spend.target, () => linkedAccount() === buyer, onRejected)
         return fakeCosmetics.grant(buyer, spend.sku)
-    }, useWallet.getState().refresh)
+    }, useWallet.getState().refresh, xsollaDemo)
     if (shekelsDemo) Object.assign(window, {fakeWallet, wallet: useWallet.getState})
     Object.assign(window, {fakeCosmetics, cosmetics: useCosmetics.getState})
     Object.assign(window, battleCommands(fakeTurn))

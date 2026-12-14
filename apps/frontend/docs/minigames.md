@@ -84,6 +84,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **A backend restart loses the match** (it lives in memory). The store keeps the match played in `sessionStorage`; a
   stream that comes back with no match within 1.5 s means the match is gone, and the layer tells the player the server
   restarted. This also holds after a reload.
+- **A match the server calls off (`MatchCalledOff`) ends the same way at once**: its clash was cancelled, or the
+  server stopped it. The page never waits the 1.5 s, and shows no result: the match counts for nothing.
 
 ## Colours and sound
 

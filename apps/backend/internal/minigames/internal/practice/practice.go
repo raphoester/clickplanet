@@ -29,6 +29,7 @@ var (
 	ErrFull         = errors.New("the practice match seats two pilots")
 	ErrCountryTaken = errors.New("another pilot flies for this country")
 	ErrRecordAfter  = errors.New("a match ended, but its record failed")
+	ErrPanicked     = errors.New("a practice match panicked")
 )
 
 type Config struct {
@@ -240,8 +241,14 @@ func (p *Practice) withdrawn(match minigame.MatchID) bool {
 	return ok && f.withdrawn
 }
 
-func (p *Practice) play(ctx context.Context, setup minigame.Setup) error {
+// play runs a practice match and records it. A panic in the match ends it as a failure, its pilots free.
+func (p *Practice) play(ctx context.Context, setup minigame.Setup) (err error) {
 	defer p.back(setup)
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			err = fmt.Errorf("%w: match %s: %v", ErrPanicked, setup.Match, recovered)
+		}
+	}()
 	startedAt := p.clock.Now()
 	ranking, err := p.game.Play(ctx, setup)
 	if err != nil && p.withdrawn(setup.Match) {

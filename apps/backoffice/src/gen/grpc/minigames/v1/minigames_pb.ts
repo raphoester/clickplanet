@@ -345,6 +345,12 @@ export class MinigameEvent extends Message<MinigameEvent> {
      */
     value: MatchOver;
     case: "matchOver";
+  } | {
+    /**
+     * @generated from field: minigames.v1.MatchCalledOff match_called_off = 6;
+     */
+    value: MatchCalledOff;
+    case: "matchCalledOff";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MinigameEvent>) {
@@ -360,6 +366,7 @@ export class MinigameEvent extends Message<MinigameEvent> {
     { no: 3, name: "plane_match", kind: "message", T: PlaneMatch, oneof: "event" },
     { no: 4, name: "plane_tick", kind: "message", T: PlaneTick, oneof: "event" },
     { no: 5, name: "match_over", kind: "message", T: MatchOver, oneof: "event" },
+    { no: 6, name: "match_called_off", kind: "message", T: MatchCalledOff, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MinigameEvent {
@@ -1797,6 +1804,45 @@ export class MatchOver extends Message<MatchOver> {
 
   static equals(a: MatchOver | PlainMessage<MatchOver> | undefined, b: MatchOver | PlainMessage<MatchOver> | undefined): boolean {
     return proto3.util.equals(MatchOver, a, b);
+  }
+}
+
+/**
+ * The match stopped before its end and counts for nothing: its clash was cancelled, or the server stopped it.
+ *
+ * @generated from message minigames.v1.MatchCalledOff
+ */
+export class MatchCalledOff extends Message<MatchCalledOff> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  constructor(data?: PartialMessage<MatchCalledOff>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.MatchCalledOff";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchCalledOff {
+    return new MatchCalledOff().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MatchCalledOff {
+    return new MatchCalledOff().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MatchCalledOff {
+    return new MatchCalledOff().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MatchCalledOff | PlainMessage<MatchCalledOff> | undefined, b: MatchCalledOff | PlainMessage<MatchCalledOff> | undefined): boolean {
+    return proto3.util.equals(MatchCalledOff, a, b);
   }
 }
 

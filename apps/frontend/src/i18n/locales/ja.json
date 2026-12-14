@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player}が{region}で対決を開いた。賭け: {count, plural, other {#マス}}",
   "announcement.clashEnded": "{country}が{region}の対決に勝ち、{count, plural, other {#マス}}を獲得",
   "announcement.clashOpenedSomewhere": "{player}が{count, plural, other {#マス}}を賭けて対決を開いた",
-  "announcement.clashEndedSomewhere": "{country}が対決に勝ち、{count, plural, other {#マス}}を獲得"
+  "announcement.clashEndedSomewhere": "{country}が対決に勝ち、{count, plural, other {#マス}}を獲得",
+  "wallet.paymentMethod": "どの方法で払う？",
+  "wallet.card": "カード",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "携帯決済",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "このチャージはXsollaが売ります。支払いの受付、領収書の発行、返金はXsollaが行います。"
 }

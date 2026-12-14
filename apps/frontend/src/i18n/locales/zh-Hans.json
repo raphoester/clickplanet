@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player}在{region}发起了交锋，下注{count, plural, other {# 个格子}}",
   "announcement.clashEnded": "{country}赢得了{region}的交锋，拿下{count, plural, other {# 个格子}}",
   "announcement.clashOpenedSomewhere": "{player}发起了交锋，下注{count, plural, other {# 个格子}}",
-  "announcement.clashEndedSomewhere": "{country}赢得了一场交锋，拿下{count, plural, other {# 个格子}}"
+  "announcement.clashEndedSomewhere": "{country}赢得了一场交锋，拿下{count, plural, other {# 个格子}}",
+  "wallet.paymentMethod": "你想怎么付款？",
+  "wallet.card": "银行卡",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "话费",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "这笔充值由 Xsolla 卖给你。付款由 Xsolla 收取，收据由 Xsolla 发送，退款也由 Xsolla 处理。"
 }

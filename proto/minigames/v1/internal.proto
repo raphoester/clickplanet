@@ -14,9 +14,15 @@ service InternalService {
   }
 
   // Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-  // recorded: one that failed, or one a restart lost.
+  // recorded: one that failed, one stopped, or one a restart lost.
   rpc GetMatch(GetMatchRequest) returns (GetMatchResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
+  // off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
+  rpc StopMatch(StopMatchRequest) returns (StopMatchResponse) {
+    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -43,3 +49,9 @@ message GetMatchResponse {
   // The teams from first to last, once ended.
   repeated Standing standings = 2;
 }
+
+message StopMatchRequest {
+  string match_id = 1;
+}
+
+message StopMatchResponse {}

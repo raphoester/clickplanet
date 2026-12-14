@@ -27,10 +27,14 @@ var (
 type game struct {
 	played  chan minigame.Setup
 	endless bool
+	panics  bool
 }
 
 func (g game) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranking, error) {
 	g.played <- setup
+	if g.panics {
+		panic("index out of range [-1]")
+	}
 	if g.endless {
 		<-ctx.Done()
 		return nil, fmt.Errorf("the match stopped: %w", ctx.Err())
@@ -83,13 +87,17 @@ func newFixture(enabled bool) fixture {
 }
 
 func newFixtureOf(enabled, endless bool) fixture {
-	played := make(chan minigame.Setup, 4)
+	return newFixtureWith(enabled, game{endless: endless})
+}
+
+func newFixtureWith(enabled bool, played game) fixture {
+	played.played = make(chan minigame.Setup, 4)
 	clock := cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC))
 	shelf := &book{}
 	config := practice.Config{Enabled: enabled, Province: ohio, StartDelay: 5 * time.Second}
 	return fixture{
-		practice: practice.New(config, game{played: played, endless: endless}, records.Planes, shelf, flags{}, hub{}, clock),
-		played:   played, book: shelf, clock: clock, failed: make(chan error, 4),
+		practice: practice.New(config, played, records.Planes, shelf, flags{}, hub{}, clock),
+		played:   played.played, book: shelf, clock: clock, failed: make(chan error, 4),
 	}
 }
 
@@ -214,4 +222,18 @@ func TestAWithdrawnPilotsMatchEndsUnrecorded(t *testing.T) {
 		"the match stopped: ada may sit again")
 	assert.Empty(t, f.book.records())
 	assert.Empty(t, f.failed, "a withdrawal is no failure")
+}
+
+func TestAPanicInAPracticeMatchFailsItAndFreesItsPilots(t *testing.T) {
+	f := newFixtureWith(true, game{panics: true})
+	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
+	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
+	f.clock.Advance(5 * time.Second)
+	f.run(t)
+	<-f.played
+
+	require.ErrorIs(t, <-f.failed, practice.ErrPanicked)
+
+	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"), "ada may sit again")
+	assert.Empty(t, f.book.records())
 }

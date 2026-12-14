@@ -34,9 +34,9 @@ export function total(inputs: CommerceInputs): bigint {
     return inputs.costs.reduce((sum, cost) => sum + cost.amount, 0n)
 }
 
-export function breakEven(inputs: CommerceInputs) {
-    const net = inputs.netSettlement
-    if (!inputs.costsComplete || inputs.costs.length === 0 || net === undefined) return undefined
+export function breakEven(inputs: CommerceInputs, xsollaPayouts = 0n) {
+    if (!inputs.costsComplete || inputs.costs.length === 0 || inputs.netSettlement === undefined) return undefined
+    const net = inputs.netSettlement + xsollaPayouts
     const costs = total(inputs)
     const coverage = costs === 0n ? undefined : decimal(net * 1000n / costs, 1) + "%"
     return {coverage, balance: net - costs}

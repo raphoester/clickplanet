@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player} opened a clash in {region} with {count, plural, one {# tile} other {# tiles}}",
   "announcement.clashEnded": "{country} won the clash in {region} and took {count, plural, one {# tile} other {# tiles}}",
   "announcement.clashOpenedSomewhere": "{player} opened a clash with {count, plural, one {# tile} other {# tiles}}",
-  "announcement.clashEndedSomewhere": "{country} won a clash and took {count, plural, one {# tile} other {# tiles}}"
+  "announcement.clashEndedSomewhere": "{country} won a clash and took {count, plural, one {# tile} other {# tiles}}",
+  "wallet.paymentMethod": "How do you want to pay?",
+  "wallet.card": "Card",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Phone credit",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla sells you this top-up. Xsolla takes the payment, sends the receipt and handles refunds."
 }

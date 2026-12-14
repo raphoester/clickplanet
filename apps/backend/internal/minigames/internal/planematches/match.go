@@ -184,3 +184,16 @@ func (mt *match) finish() {
 	}
 	mt.done <- ranking
 }
+
+// callOff tells the pilots of a match that stops before its end that it counts for nothing.
+func (mt *match) callOff() {
+	mt.mu.Lock()
+	defer mt.mu.Unlock()
+	if mt.over {
+		return
+	}
+	mt.over = true
+	for _, s := range mt.seats {
+		mt.hub.Tell(s.account, live.MatchCalledOff{Match: mt.setup.Match})
+	}
+}

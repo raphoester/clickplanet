@@ -762,6 +762,9 @@ func fortsOf(g *Ground, owner []uint8, capitals []int, count int, random *rand.R
 	var forts []Fort
 	for k, capital := range capitals {
 		faction := k + 1
+		if capital < 0 {
+			continue
+		}
 		forts = append(forts, Fort{Tile: capital, X: g.Xs[capital], Y: g.Ys[capital], Capital: true, Home: faction})
 		if count <= 1 {
 			continue

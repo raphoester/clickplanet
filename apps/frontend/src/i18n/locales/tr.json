@@ -1302,5 +1302,11 @@
   "announcement.clashOpened": "{player}, {region} bölgesinde {count, plural, one {# kare} other {# kare}} ile çatışma açtı",
   "announcement.clashEnded": "{country}, {region} bölgesindeki çatışmayı kazandı ve {count, plural, one {# kare} other {# kare}} aldı",
   "announcement.clashOpenedSomewhere": "{player}, {count, plural, one {# kare} other {# kare}} ile çatışma açtı",
-  "announcement.clashEndedSomewhere": "{country} bir çatışmayı kazandı ve {count, plural, one {# kare} other {# kare}} aldı"
+  "announcement.clashEndedSomewhere": "{country} bir çatışmayı kazandı ve {count, plural, one {# kare} other {# kare}} aldı",
+  "wallet.paymentMethod": "Nasıl ödemek istersin?",
+  "wallet.card": "Kart",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefon kredisi",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Bu yüklemeyi sana Xsolla satıyor. Ödemeyi Xsolla alır, makbuzu Xsolla gönderir ve iadeleri Xsolla yapar."
 }
