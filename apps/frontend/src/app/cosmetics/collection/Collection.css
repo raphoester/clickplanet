@@ -42,44 +42,26 @@
     gap: var(--space-2);
 }
 
-/* The categories, the two countries and the two sizes are segment rows. The categories stay one row: where they do
-   not fit, it scrolls sideways and fades on the side that hides more. */
+/* The categories, the two countries and the two sizes are segment rows. The categories are one line where they fit,
+   and two even rows where they do not (rowFit.ts). */
 .collection-categories {
-    --fade: var(--space-6);
     flex-wrap: nowrap;
     gap: var(--space-1);
-    justify-content: flex-start;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-}
-
-.collection-categories::-webkit-scrollbar {
-    display: none;
-}
-
-.collection-categories:dir(rtl) {
-    --fade-from: right;
-    --fade-to: left;
-}
-
-.collection-categories[data-more-end="true"] {
-    -webkit-mask-image: linear-gradient(to var(--fade-from, left), transparent, var(--ink) var(--fade));
-    mask-image: linear-gradient(to var(--fade-from, left), transparent, var(--ink) var(--fade));
-}
-
-.collection-categories[data-more-start="true"] {
-    -webkit-mask-image: linear-gradient(to var(--fade-to, right), transparent, var(--ink) var(--fade));
-    mask-image: linear-gradient(to var(--fade-to, right), transparent, var(--ink) var(--fade));
-}
-
-.collection-categories[data-more-start="true"][data-more-end="true"] {
-    -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade), var(--ink) calc(100% - var(--fade)), transparent);
-    mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade), var(--ink) calc(100% - var(--fade)), transparent);
+    overflow: hidden;
 }
 
 .collection-categories > .segment {
     flex: 1 0 auto;
+}
+
+.collection-categories[data-rows="2"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.collection-categories[data-rows="2"] > .segment {
+    white-space: normal;
+    text-wrap: balance;
 }
 
 .collection-categories > .segment,
@@ -282,35 +264,6 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
     cursor: pointer;
-}
-
-/* A name never breaks inside a word: it gets smaller until the tray's longest word fits its card, and only below the
-   smallest size does it break, at a hyphenation point of its language. */
-.collection-choice-name {
-    /* A display letter's mean width, in em, with its stroke: wider in the faces of the languages Luckiest Guy cannot
-       draw, a whole em where a word is one character. */
-    --name-glyph: 0.62;
-    container-type: inline-size;
-    display: block;
-    inline-size: 100%;
-}
-
-:lang(ru) .collection-choice-name,
-:lang(bg) .collection-choice-name {
-    --name-glyph: 0.66;
-}
-
-:lang(ja) .collection-choice-name,
-:lang(zh) .collection-choice-name {
-    --name-glyph: 1;
-}
-
-.collection-choice-name > span {
-    display: block;
-    font-size: clamp(var(--text-xs), 100cqi / (var(--name-chars, 8) * var(--name-glyph)), 1em);
-    overflow-wrap: anywhere;
-    -webkit-hyphens: auto;
-    hyphens: auto;
 }
 
 .collection-sample {

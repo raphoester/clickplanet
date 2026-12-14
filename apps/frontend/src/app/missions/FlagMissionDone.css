@@ -48,3 +48,8 @@
         animation: moment-appear 300ms ease-out both;
     }
 }
+
+/* The shared flag keeps a gap after it; in the sentence the spaces around it are the gaps, equal on both sides. */
+.flag-mission-done .moment-line .country-flag {
+    margin: 0;
+}

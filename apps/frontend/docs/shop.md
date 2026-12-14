@@ -6,6 +6,10 @@ for this buyer and currency. The game never asks a player to choose a payment pr
 
 ## Flag time with Shekels
 
+- **On a phone (under 481 px) each plan is a full-width row**: its name at the start, its price at the end, the
+  picked one on the picked plate with its check. Three columns under 100 px wide broke the names inside their words
+  ("semain / e"); the owner accepted rows for the same fault before. A desktop keeps the columns. In both, the three
+  names have one size.
 - **Each term is a single purchase.** Only entries for `flag.week`, `flag.month` and `flag.year` in the wallet
   catalog can appear. A cached direct catalog can still contain a sale and subscriptions. While the wallet mode
   is unknown, unavailable or enabled, hide those offers, including badges and queued sale announcements.

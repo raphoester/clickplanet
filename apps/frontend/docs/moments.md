@@ -10,13 +10,22 @@ rest, so a change to it changes them all.
 - **The ground is opaque.** Nothing of the game reads through a moment: the chat's text behind a moment's main line
   was read as part of it.
 - **Three zones, always in the same place**: the title at the top, the hero and its lines centred in the middle, the
-  buttons at the bottom. A moment taller than the screen scrolls; the zones keep their order.
+  buttons at the bottom. A moment taller than the screen scrolls; the zones keep their order, and the button row
+  sticks to the screen's bottom, so the way out is never cut (the day's table on a laptop, any moment sideways).
+  A hero's rays reach past the stage: the stage clips them in height only, so they never make a moment scroll and a
+  spark still flies past the stage's sides.
+- **The content keeps a phone's width (560px at most) on any screen**; on a wide screen the rays fill the rest. The
+  battle teaser alone lays its cards beside the words on a wide screen, with the frame's title size.
+- **A short screen (500px tall or less, a phone held sideways) starts the title one token down** (`--display-xl`,
+  then `--display-l` when it does not fit), with a smaller hero and less room around the zones. The sale's tag is
+  smaller there, so its plans show above the button.
 - **The title is one size in every moment and language (`--display-xxl`)**, and steps down one token
   (`--display-xl`) when its words do not fit on two lines or one word is wider than the screen ("Congratulations!"). The rule is measured, not set per language, so a new language needs nothing. It is
   measured again on a resize and once the fonts have loaded (`fit.ts`).
 - **The button row is full width; every button in it is 68px high in one size of type.** A second choice is a navy
   button beside the main one, as wide. When one button's word does not fit, the whole row steps down one token, so
-  two buttons of one row never differ. A face that rides high in its box (Luckiest Guy) gets more room on top; the
+  two buttons of one row never differ. A label that still takes two lines at that step grows its button
+  (`data-wrap`), with the room over and under that one line has: the sale's money button filled its face. A face that rides high in its box (Luckiest Guy) gets more room on top; the
   faces of other scripts do not (`--moment-lift`).
 - **The main button is lime**: it is the one thing to press, and it sends the player back to the game (OK, Close,
   Play, the sale's offer), whatever the moment paid. **Gold only when the press itself takes or wears something**

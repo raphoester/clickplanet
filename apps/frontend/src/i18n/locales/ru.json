@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Сейчас никто не играет.",
   "player.players": "Игроки",
   "player.guests": "Гости",
+  "player.guest": "Гость",
   "player.deletedAccount": "Удалённый аккаунт",
   "player.deletedName": "[удалён]",
   "holder.youTookIt": "Захвачено тобой для {country}, {ago}",
