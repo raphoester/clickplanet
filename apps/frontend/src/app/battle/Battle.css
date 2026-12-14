@@ -105,7 +105,7 @@
     border-radius: 50%;
     color: var(--cream);
     background: var(--war);
-    box-shadow: var(--drop-l), inset 0 0 0 10px var(--coins), inset 0 0 0 13px var(--ink);
+    box-shadow: var(--drop-l), inset 0 0 0 10px var(--coins), inset 0 0 0 13px var(--ink), inset 0 -18px 0 13px color-mix(in srgb, var(--ink) 25%, var(--war));
     animation: title-reveal-spin-in 750ms cubic-bezier(0.3, 0.6, 0.4, 1) calc(var(--impact) - 600ms) both;
 }
 
@@ -120,15 +120,6 @@
 
 .battle-teaser {
     --medal: min(170px, 22vh, 44vw);
-}
-
-.battle-teaser::after {
-    content: "";
-    position: fixed;
-    inset: 0 0 auto;
-    height: 8px;
-    background: var(--tape);
-    pointer-events: none;
 }
 
 .battle-teaser-left {
@@ -355,15 +346,17 @@
 }
 
 .battle-brief {
-    --row: 42px;
+    --row: 52px;
 }
 
-.battle-brief::after {
+.battle-brief::after,
+.battle-reveal::after {
     content: "";
     position: fixed;
     inset: 0 0 auto;
-    height: 8px;
+    height: 10px;
     background: var(--tape);
+    border-bottom: var(--outline) solid var(--ink);
     pointer-events: none;
 }
 
@@ -377,19 +370,22 @@
     gap: var(--space-2);
     margin: var(--space-3) 0 var(--space-3);
     padding: var(--space-1) var(--space-3);
-    border: var(--outline-thin) solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-pill);
     background: var(--war);
-    box-shadow: var(--drop-xs);
+    box-shadow: inset 0 var(--edge-s) 0 color-mix(in srgb, var(--text) 45%, var(--war)), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 35%, var(--war)), var(--drop-s);
     font-family: var(--font-display);
-    font-size: var(--text-l);
-    color: var(--cream);
-    text-shadow: var(--text-outline);
+    font-size: var(--display-m);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+    rotate: -2deg;
     animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) 520ms both;
 }
 
 .battle-brief-times span {
-    padding-top: 2px;
+    padding-top: 0.16em;
 }
 
 .battle-brief-text {
@@ -412,47 +408,31 @@
     text-align: start;
 }
 
-.battle-brief-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: calc(var(--row) - 6px);
-    padding: 0 var(--space-3);
-    box-sizing: border-box;
-    overflow: hidden;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
-    background: var(--panel-raised);
-    box-shadow: var(--drop-xs);
-    font-family: var(--font-text);
-    font-size: var(--text-m);
-    color: var(--text);
+.battle-brief-list .battle-brief-row {
+    flex-shrink: 0;
+    height: calc(var(--row) - 10px);
     animation: round-reveal-enter 320ms ease-out calc(var(--enter) * 60ms) both;
 }
 
+/* A country's share of the points, a war stripe under the row's words. */
 .battle-brief-row::before {
     content: "";
     position: absolute;
-    inset: 0 auto 0 0;
+    inset-block: 0;
+    inset-inline-start: 0;
     width: calc(var(--share, 0) * 100%);
-    background: color-mix(in srgb, var(--war) 45%, var(--panel-raised));
+    background: color-mix(in srgb, var(--war) 40%, transparent);
     transform-origin: left;
     animation: battle-brief-fill 700ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--enter) * 60ms + 200ms) both;
+}
+
+.battle-brief-row:dir(rtl)::before {
+    transform-origin: right;
 }
 
 .battle-brief-row > * {
     position: relative;
     flex-shrink: 0;
-}
-
-.battle-brief-row .country-flag {
-    margin: 0;
-}
-
-.battle-brief-row-mine {
-    border-color: var(--gold);
-    box-shadow: 0 0 0 2px var(--gold), var(--drop-s);
 }
 
 .battle-brief-flag {
@@ -464,25 +444,28 @@
     flex-shrink: 1;
     min-width: 0;
     overflow: hidden;
-    font-weight: 600;
+    padding-top: 0.14em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+/* A player's own words: Rubik, in the author's colour. */
 .battle-brief-player {
+    padding-top: 0;
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
+    -webkit-text-stroke-width: 0;
+    text-shadow: var(--text-drop);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
 .battle-brief-times-of {
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.battle-brief-tiles {
-    font-family: var(--font-display);
-    font-size: var(--text-l);
-    text-align: end;
+    color: var(--text-soft);
+    -webkit-text-stroke-width: 0;
     font-variant-numeric: tabular-nums;
 }
 
@@ -588,7 +571,7 @@
 
     .battle-chip.panel::after,
     .battle-reveal-disc,
-    .battle-brief-row,
+    .battle-brief-list .battle-brief-row,
     .battle-brief-row::before,
     .battle-over-coming,
     .battle-over--awaiting .battle-over-line {

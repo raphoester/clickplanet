@@ -3,7 +3,7 @@
     --rise-every: 380ms;
     --rise-time: 420ms;
     --impact: calc(var(--rise-start) + max(var(--steps) - 1, 0) * var(--rise-every) + var(--rise-time));
-    --row: 42px;
+    --row: 52px;
 }
 
 .round-reveal-stage {
@@ -85,18 +85,25 @@
 
 .round-reveal-flag .country-flag {
     margin: 0;
-    filter: drop-shadow(0 3px 0 var(--ink));
+}
+
+.round-reveal-flag .country-flag-sprite,
+.round-reveal-champion-flags .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 5px 0 var(--outline) var(--ink);
 }
 
 .round-reveal-country {
     max-width: 100%;
     margin-top: var(--space-2);
     overflow: hidden;
+    padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-s);
+    font-size: var(--display-m);
     line-height: 1.1;
     color: var(--text);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     text-overflow: ellipsis;
     white-space: nowrap;
     animation: title-reveal-rise 300ms ease-out calc(var(--delay) + var(--rise-time) + 120ms) both;
@@ -104,16 +111,19 @@
 
 .round-reveal-gain {
     margin: 2px 0 var(--space-2);
+    padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-m);
+    font-size: var(--display-l);
     line-height: 1;
     color: var(--gain);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--delay) + var(--rise-time) + 240ms) both;
 }
 
 .round-reveal-step-1 .round-reveal-gain {
-    font-size: var(--display-l);
+    font-size: var(--display-xl);
 }
 
 .round-reveal-block {
@@ -124,25 +134,34 @@
     height: min(var(--step), 16vh);
     padding-top: var(--space-2);
     box-sizing: border-box;
+    padding-top: calc(var(--space-2) + 0.12em);
     border: var(--outline) solid var(--ink);
     border-bottom: none;
     border-radius: var(--radius-m) var(--radius-m) 0 0;
-    background: linear-gradient(var(--step-color), var(--step-shade));
+    background: var(--step-color);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 55%, transparent), inset calc(-1 * var(--lip)) 0 0 var(--step-shade);
     font-family: var(--font-display);
-    font-size: clamp(var(--display-m), 7vh, var(--display-xl));
+    font-size: clamp(var(--display-l), 7vh, var(--display-xxl));
     line-height: 1;
-    color: var(--cream);
-    text-shadow: var(--text-outline-l);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     transform-origin: bottom;
     animation: round-reveal-rise var(--rise-time) cubic-bezier(0.2, 1.4, 0.4, 1) var(--delay) both;
 }
 
 .round-reveal-season {
     margin: var(--space-4) 0 var(--space-2);
+    padding: 4px var(--space-3) 0;
     font-family: var(--font-display);
-    font-size: var(--text-l);
-    color: var(--gold);
-    text-shadow: var(--text-outline);
+    font-size: var(--display-m);
+    line-height: 1.2;
+    color: var(--gold-ink);
+    background: var(--gold);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-s);
+    box-shadow: inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), var(--drop-s);
     animation: title-reveal-rise 260ms ease-out both;
 }
 
@@ -156,37 +175,14 @@
     text-align: start;
 }
 
-.round-reveal-row {
+.round-reveal-table .round-reveal-row {
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: calc(var(--row) - 6px);
-    padding: 0 var(--space-3);
-    box-sizing: border-box;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
-    background: var(--panel-raised);
-    box-shadow: var(--drop-xs);
-    font-family: var(--font-text);
-    font-size: var(--text-m);
-    color: var(--text);
+    height: calc(var(--row) - 10px);
     transform: translateY(calc(var(--slot) * var(--row)));
     transition: transform 900ms cubic-bezier(0.6, 0, 0.2, 1);
     animation: round-reveal-enter 320ms ease-out calc(var(--enter) * 40ms) both;
-}
-
-.round-reveal-row .country-flag {
-    flex-shrink: 0;
-    margin: 0;
-}
-
-.round-reveal-row-mine {
-    border-color: var(--gold);
-    background: color-mix(in srgb, var(--gold) 26%, var(--panel-raised));
-    box-shadow: 0 0 0 2px var(--gold), var(--drop-s);
 }
 
 .round-reveal-row-up {
@@ -195,44 +191,40 @@
 
 .round-reveal-row-up .round-reveal-points,
 .round-reveal-row-new .round-reveal-points {
-    color: var(--gold-light);
+    color: var(--gold);
 }
 
 .round-reveal-rank {
-    flex: 0 0 1.6em;
-    font-weight: 700;
+    display: flex;
+    justify-content: center;
+    flex: 0 0 30px;
     color: var(--text-soft);
-    text-align: end;
-    font-variant-numeric: tabular-nums;
 }
 
 .round-reveal-name {
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    font-weight: 600;
+    padding-top: 0.14em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .round-reveal-gained {
-    font-weight: 700;
+    padding-top: 0.14em;
     color: var(--gain);
     animation: title-reveal-pop 360ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
 }
 
-.round-reveal-points {
-    flex: 0 0 2.6em;
-    font-family: var(--font-display);
-    font-size: var(--text-l);
-    text-align: end;
-    font-variant-numeric: tabular-nums;
+.round-reveal-row .round-reveal-points {
+    flex: 0 0 2.4em;
+    margin-inline-start: 0;
 }
 
 .round-reveal-move {
     flex: 0 0 2.4em;
-    font-size: var(--text-s);
-    font-weight: 700;
+    padding-top: 0.14em;
+    font-size: var(--display-s);
     text-align: center;
 }
 
@@ -278,9 +270,8 @@
 }
 
 .round-reveal-trophy {
-    font-size: clamp(96px, 22vh, 168px);
-    line-height: 1;
-    filter: drop-shadow(0 4px 0 var(--ink));
+    width: clamp(120px, 26vh, 200px);
+    height: clamp(120px, 26vh, 200px);
     animation: title-reveal-slam 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
@@ -295,7 +286,6 @@
 
 .round-reveal-champion-flags .country-flag {
     margin: 0;
-    filter: drop-shadow(0 3px 0 var(--ink));
 }
 
 .round-reveal-champion-flash {
@@ -306,8 +296,8 @@
     justify-content: center;
 }
 
-.round-reveal-actions .button {
-    flex: 0 1 220px;
+.round-reveal-actions .round-reveal-close {
+    flex: 0 1 40%;
 }
 
 @keyframes round-reveal-rise {

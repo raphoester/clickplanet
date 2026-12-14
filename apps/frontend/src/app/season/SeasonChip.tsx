@@ -1,3 +1,4 @@
+import {Trophy} from "./SeasonFacts.tsx"
 import {useId, useState} from "react"
 import {Season} from "../../backends/season.ts"
 import {BattleToCome} from "../../backends/turn.ts"
@@ -88,14 +89,14 @@ export function ChampionChip({champion, compact}: {champion: Champion, compact: 
 
     if (compact) {
         return <section className="panel-box season-chip season-chip--compact season-chip--champion" aria-label={winsLine(champion)}>
-            <span className="season-chip-trophy" aria-hidden="true">🏆</span>
+            <Trophy className="season-art season-chip-trophy"/>
             <span className="season-chip-left" aria-hidden="true">{flags}</span>
         </section>
     }
 
     return <section ref={setChip} className="panel season-chip season-chip--champion" aria-label={winsLine(champion)}>
         <div className="season-chip-head" aria-hidden="true">
-            <span className="season-chip-trophy">🏆</span>
+            <Trophy className="season-art season-chip-trophy"/>
             <span className="season-chip-label">{t("season.championOf", {season: champion.season})}</span>
             <span className="season-chip-left">{flags}<span className="season-chip-name">{championNames(champion)}</span></span>
         </div>

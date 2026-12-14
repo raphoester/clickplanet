@@ -353,7 +353,7 @@ describe("ChampionChip", () => {
         const chip = screen.getByRole("region", {name: "Germany wins Season 0"})
         expect(chip.textContent).toContain("Season 0 champion")
         expect(chip.textContent).toContain("Germany")
-        expect(chip.textContent).toContain("🏆")
+        expect(chip.querySelector(".trophy-art")).not.toBeNull()
     })
 
     it("tells the moments at the top where it ends, as the countdown did", () => {
@@ -371,7 +371,8 @@ describe("ChampionChip", () => {
         render(<ChampionChip champion={germany} compact/>)
 
         const chip = screen.getByRole("region", {name: "Germany wins Season 0"})
-        expect(chip.textContent).toBe("🏆")
+        expect(chip.textContent).toBe("")
+        expect(chip.querySelector(".trophy-art")).not.toBeNull()
         expect(chip.querySelectorAll(".country-flag")).toHaveLength(1)
         expect(document.documentElement.style.getPropertyValue(STATUS_BOTTOM)).toBe("")
     })
