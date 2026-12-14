@@ -17,9 +17,9 @@ rest, so a change to it changes them all.
   button beside the main one, as wide. When one button's word does not fit, the whole row steps down one token, so
   two buttons of one row never differ. A face that rides high in its box (Luckiest Guy) gets more room on top; the
   faces of other scripts do not (`--moment-lift`).
-- **The button's colour is its job** ([`DESIGN.md`](../DESIGN.md)): gold when the moment paid something out (season
-  points, a level) or the button wears a title; lime when it sends the player back to act; navy for the second
-  choice.
+- **The main button is lime**: it is the one thing to press, and it sends the player back to the game (OK, Close,
+  Play, the sale's offer), whatever the moment paid. **Gold only when the press itself takes or wears something**
+  ("Wear it"). The second choice is navy. One rule, so a player never reads a colour as a different action.
 - **A mood, not a recolour per moment**: the default sunburst is yellow and pink, `battle` is orange, and `quiet`
   (a loss: "Streak lost") has no rays, no thud and a soft title. Loss is what makes players quit.
 - **The rays are the only endless animation of the ground**: they turn by `transform` and play as
