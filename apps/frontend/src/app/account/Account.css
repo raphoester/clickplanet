@@ -1,7 +1,7 @@
 .account-who {
     margin: 0 0 var(--space-2);
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
     overflow-wrap: anywhere;
@@ -60,11 +60,13 @@
     color: var(--danger);
 }
 
-.account-name {
+.account-name,
+.account-color {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin-bottom: var(--space-2);
+    padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--lip-s));
 }
 
 .account-name-head {
@@ -103,19 +105,12 @@
     color: var(--text-muted);
 }
 
-.account-color {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: var(--space-2);
-}
-
 .account-color-preview {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 700;
+    font-weight: var(--weight-text);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
@@ -132,15 +127,15 @@
     max-width: 32px;
     aspect-ratio: 1;
     padding: 0;
-    border: var(--outline-thin) solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: 50%;
     background: hsl(var(--author-hue, 0) var(--author-saturation) var(--author-name-lightness));
-    box-shadow: var(--drop-xs);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 45%, transparent), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 25%, transparent), var(--drop-s);
     cursor: pointer;
 }
 
 .account-color-swatch[aria-pressed="true"] {
-    box-shadow: 0 0 0 3px var(--gold), 0 0 0 5px var(--ink);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 45%, transparent), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 25%, transparent), 0 0 0 3px var(--gold), 0 0 0 6px var(--ink);
 }
 
 .account-color-swatch:focus-visible {
@@ -162,7 +157,7 @@
 
 .account-legal {
     margin: var(--space-2) 0 0 0;
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
 }
 
@@ -269,16 +264,19 @@
     background: var(--provider-background);
     color: var(--provider-text);
     box-shadow: var(--drop-m), inset 0 0 0 1px var(--provider-border);
-    font-family: var(--font-display);
-    font-size: var(--display-m);
-    text-shadow: var(--text-drop);
+    font-family: var(--font-text);
+    font-weight: 600;
+    font-size: var(--text-l);
     white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.15s, transform 0.12s ease, box-shadow 0.12s ease;
 }
 
+/* The providers' own rules: their colours, a plain sentence-case label, no candy gloss or stroke. */
 .provider-button-label {
-    padding-top: 3px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .provider-button-logo {
@@ -345,7 +343,7 @@
     background: none;
     color: var(--text-soft);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     text-decoration: underline;
     cursor: pointer;
@@ -395,7 +393,8 @@
 }
 
 .account-wear-option[aria-checked="true"] {
-    box-shadow: inset 0 0 0 var(--outline) var(--gold);
+    background: color-mix(in srgb, var(--gold) 16%, var(--panel-raised));
+    box-shadow: inset 0 0 0 var(--outline) var(--gold), var(--drop-s);
 }
 
 .account-wear-option:disabled {
@@ -407,7 +406,9 @@
     font-family: var(--font-display);
     font-size: var(--display-s);
     line-height: 1;
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     text-align: center;
     overflow-wrap: anywhere;
 }
