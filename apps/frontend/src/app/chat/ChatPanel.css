@@ -787,3 +787,15 @@
         transform: none;
     }
 }
+
+/* The game's own art in place of an emoji, at the line's text height. */
+.chat-announcement-art {
+    display: inline-flex;
+    align-self: center;
+    color: var(--xp);
+}
+
+.chat-announcement-art > :is(img, svg) {
+    width: 1.35em;
+    height: 1.35em;
+}

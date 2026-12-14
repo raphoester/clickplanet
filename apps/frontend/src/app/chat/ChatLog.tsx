@@ -18,6 +18,10 @@ import ReactionBar, {AddReactionButton} from "./ReactionBar.tsx";
 import {usePlayerCard} from "../players/playerCardStore.ts";
 import {useChat} from "./chatStore.ts";
 import {partsOf} from "../missions/orderParts.tsx";
+import BonusIcon from "@clickplanet/ui/BonusIcon.tsx";
+import WaveIcon from "../news/WaveIcon.tsx";
+import {Trophy} from "../season/SeasonFacts.tsx";
+import "../season/Season.css";
 import {t, translator} from "../../i18n/page.ts";
 import {rich} from "../../i18n/rich.tsx";
 import {Key} from "../../i18n/translator.ts";
@@ -176,7 +180,7 @@ function MoveLine({announcement}: {announcement: MoveAnnouncement}) {
 
 function WorldGrewLine({announcement}: {announcement: WorldGrewAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true">🌍</span>
+        <span className="chat-announcement-icon chat-announcement-art" aria-hidden="true"><img src="/static/logo.svg" alt="" width={20} height={20}/></span>
         <span className="chat-announcement-text">{t("announcement.worldGrew", {times: announcement.times})}</span>
         <AnnouncedAt at={announcement.announcedAt}/>
     </li>
@@ -234,7 +238,7 @@ function FlagMissionLine({announcement}: {announcement: FlagMissionAnnouncement}
 
 function ChampionLine({announcement}: {announcement: ChampionAnnouncement}) {
     return <li className="chat-announcement chat-announcement-champion" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true">🏆</span>
+        <span className="chat-announcement-icon chat-announcement-art" aria-hidden="true"><Trophy/></span>
         {announcement.countries.map((code) => <CountryFlag key={code} code={code}/>)}
         <strong className="chat-announcement-text">
             {t("announcement.champion", {
@@ -302,8 +306,8 @@ function MuteLine({announcement}: {announcement: MuteAnnouncement}) {
 
 function BombLine({announcement}: {announcement: BombAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true">
-            {announcement.tile === undefined ? "🌊" : "💥"}
+        <span className="chat-announcement-icon chat-announcement-art" aria-hidden="true">
+            {announcement.tile === undefined ? <WaveIcon/> : <BonusIcon kind="bomb"/>}
         </span>
         <CountryFlag code={announcement.country}/>
         <span className="chat-announcement-text">
@@ -315,7 +319,7 @@ function BombLine({announcement}: {announcement: BombAnnouncement}) {
 
 function TsunamiLine({announcement}: {announcement: TsunamiAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true">🌊</span>
+        <span className="chat-announcement-icon chat-announcement-art" aria-hidden="true"><WaveIcon/></span>
         <CountryFlag code={announcement.country}/>
         <span className="chat-announcement-text">
             {rich("announcement.bombedWave", {
