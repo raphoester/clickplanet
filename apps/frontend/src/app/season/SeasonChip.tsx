@@ -22,6 +22,7 @@ import SeasonFacts from "./SeasonFacts.tsx"
 import {championNames, winsLine} from "./seasonLines.ts"
 import {useNow} from "./useNow.ts"
 import {useRotation} from "./useRotation.ts"
+import "../battle/War.css"
 import "./Season.css"
 
 export type SeasonChipProps = {
@@ -49,7 +50,7 @@ export default function SeasonChip({season, nextBattle, finale, dayEndsAt, compa
 
     const name = translator().list(countdowns.map(lineOf))
     const near = finaleNear(finale, now) ? " season-chip--final" : ""
-    const className = `season-chip ${compact ? "season-chip--compact" : "panel"}${near}`
+    const className = `season-chip ${compact ? "season-chip--compact" : "panel"}${near}${near && !compact ? " war-tape" : ""}`
 
     if (compact) {
         return <button type="button"
@@ -153,10 +154,10 @@ export function SeasonDetails({season, nextBattle, finale, dayEndsAt}: SeasonDet
         <div className="panel-box season-details-countdowns">
             {countdowns.map((countdown) => <DetailsCountdown key={countdown.kind} countdown={countdown}/>)}
         </div>
-        {nextBattle && !nextBattle.endsSeason && <div className="panel-box season-details-facts season-details-battle">
+        {nextBattle && !nextBattle.endsSeason && <div className="panel-box season-details-facts season-details-battle war-tape">
             <NextBattleDetails battle={nextBattle}/>
         </div>}
-        {finale && !finale.live && <div className="panel-box season-details-facts season-details-battle">
+        {finale && !finale.live && <div className="panel-box season-details-facts season-details-battle war-tape">
             <FinaleDetails finale={finale}><FinaleRules nextBattle={nextBattle}/></FinaleDetails>
         </div>}
         <div className="panel-box season-details-facts">

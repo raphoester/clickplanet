@@ -1,5 +1,5 @@
 import {ReactNode, useEffect, useId, useRef} from "react"
-import {CloseIcon} from "@clickplanet/ui/icons.tsx"
+import {BackIcon, CloseIcon} from "@clickplanet/ui/icons.tsx"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {usePanelSound} from "../sound/interfaceSounds.ts"
@@ -11,6 +11,8 @@ import "./Sheet.css"
 export type SheetProps = {
     title: ReactNode
     head?: ReactNode
+    // A step inside the place (the country picker): its Back sits on the Close row and Escape walks back to the place.
+    back?: () => void
     className?: string
     onClose: () => void
     children: ReactNode
@@ -23,12 +25,13 @@ export default function Sheet(props: SheetProps) {
     const titleId = useId()
     const transition = useScreen((screen) => screen.tabTransition)
 
+    const stepped = props.back !== undefined
     useEffect(() => {
         title.current?.focus()
-    }, [])
+    }, [stepped])
 
     useFitText(title, TITLE_STEPS)
-    useEscape(props.onClose)
+    useEscape(props.back ?? props.onClose)
     usePanelSound()
 
     return <section className={props.className ? `sheet panel ${props.className}` : "sheet panel"}
@@ -36,6 +39,12 @@ export default function Sheet(props: SheetProps) {
                     aria-labelledby={titleId}>
         <div className="sheet-head">
             <div className="sheet-title-row">
+                {props.back && <button type="button"
+                                       className="icon-button"
+                                       aria-label={t("common.back")}
+                                       onClick={props.back}>
+                    <BackIcon/>
+                </button>}
                 <h2 className={props.head ? "sheet-title sr-only" : "sheet-title"}
                     id={titleId}
                     ref={title}

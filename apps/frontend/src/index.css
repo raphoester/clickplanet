@@ -1,4 +1,5 @@
 @import "@clickplanet/ui/base.css";
+@import "@clickplanet/ui/scripts.css";
 
 /* The chat stops 16px short of the dock, which is centred at the bottom; under 1100px it sits above it. */
 :root {

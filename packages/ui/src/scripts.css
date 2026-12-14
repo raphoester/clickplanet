@@ -1,0 +1,3 @@
+/* Per-language rules a token cannot carry: a shared piece that needs another shape in one script. Imported after
+   base.css. A face's metrics are tokens in tokens.css (--display-sink, --display-leading), never rules here; the
+   pieces of base.css already read them, so every script fits them with no rule of its own (docs/styling.md). */
