@@ -78,6 +78,8 @@ Each color has one job. Using one for another job is the noise this system exist
   [`docs/i18n.md`](docs/i18n.md#the-display-face)).
 - **Luckiest Guy rides high in its box.** A button or a pill in the display face gets more padding on top than below;
   anything centred beside it is aligned on its capitals (`titleFont.ts`, `CountryFlag`).
+  The other scripts' faces sit lower: a box tuned on Luckiest Guy lifts their words by `--display-sink` and gives their
+  marks `--display-leading` (see [Display text in every face](docs/styling.md#display-text-in-every-face)).
 - **Sentence case, no letter-spaced capitals.**
 - **Upright.** No italic and no skew, but for two things: a Shekel amount, and a discount badge in the Shekel store.
 - **One group, one font.** Items of one row (tabs, segments, choices) share a face and a size. The selected one changes
