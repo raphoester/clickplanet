@@ -17,22 +17,8 @@
 }
 
 .push-ask-close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-s);
-    background: none;
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-.push-ask-close:hover {
-    color: var(--text);
-    background: color-mix(in srgb, var(--ink) 25%, transparent);
+    width: 36px;
+    height: 36px;
 }
 
 @keyframes push-ask-in {

@@ -115,7 +115,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
                     <p>{seconds !== undefined
                         ? t("battle.startsIn", {time: translator().number(seconds, {style: "unit", unit: "second"})})
                         : t("battleTest.waiting")}</p>
-                    <button className="button button-mini" type="button" onClick={leaveSeat}>{t("battleTest.leave")}</button>
+                    <button className="button button-secondary button-mini" type="button" onClick={leaveSeat}>{t("battleTest.leave")}</button>
                 </div>
                 : <button className="button button-secondary minigame-button" type="button" disabled={!backend || practice?.open === false}
                           onClick={join}>{t("battleTest.button")}</button>}
@@ -125,7 +125,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         {cut && stage === "idle" && <div className="minigame-entry">
             <div className="panel minigame-card" role="alert">
                 <p>{t("battleTest.ended")}</p>
-                <button className="button button-mini" type="button" onClick={leave}>{t("common.ok")}</button>
+                <button className="button button-secondary button-mini" type="button" onClick={leave}>{t("common.ok")}</button>
             </div>
         </div>}
 
