@@ -17,7 +17,8 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 - **The share of the map sits beside the tiles, in whole percents** (the owner asked for it back on 2026-11-09), and
   under the count on a phone. Two decimals beside the count would cut a country's name to a few letters on a phone.
   `<1%` is written left to right in Arabic too: right to left mirrors its sign.
-- **A phone writes `earth-2`'s big counts short** ("129K"), so the columns keep their widths and the names their room.
+- **A phone writes `earth-2`'s big counts short** ("129K"), so the number columns stay narrow and the names keep their
+  room.
   The desktop menu is wide enough for six-digit counts, so most names show in full from 1200px.
 - **A count that moved wears an arrow in the gap before it, not a "+3" after it**: after it, it sat between the share
   and Gained and read as a change of either. How much moved shows in Gained.
@@ -36,7 +37,9 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   #4", and played Portugal's anthem in Poland's frame.
 - **Each number says what it means in a bubble.** After a tap it stays 7 s or until the next touch anywhere: before
   2026-11-07 a phone had no way to close it. The first time the board shows points, it says what they are, once per
-  browser. **The bubble renders beside its button, not inside**: inside, it mounts before the button's ref is set.
+  browser, on the leader's points and above the whole card, wide so it is short: on the Points head it hid the leader
+  and the heads. A bubble opened while the sheet slides in is placed again where the sheet stops. **The bubble renders
+  beside its button, not inside**: inside, it mounts before the button's ref is set.
 
 ## The players' boards
 
@@ -56,6 +59,14 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 - **The view's list is `position: fixed` under its button**: absolute, it was clipped by the menu's scrolling body.
 - **The whole sheet scrolls, not the table alone**, with the column heads stuck on top. Each row is a raised box of its
   own, so a phone of about 390 × 844 shows about six rows under the leader.
-- **A number column is as wide as its numbers, not as its head**: "Obsazeno" or "Сегодня" is wider than "+94K", and a
-  column sized to its head left a name two letters. The heads sit on two staggered lines, each ending over its numbers
-  and running back over the column before, whose head is on the other line. A name gets 112px at 360 wide.
+- **The name takes the row's free width; every other column is as wide as what it holds**, not as its head: "Obsazeno"
+  or "Сегодня" is wider than "+94K", and a column sized to its head left a name two letters. The tables lay out
+  automatically for it: fixed widths held "Frankreich" at 101px with room left in the row. The countries' heads sit on
+  two staggered lines, each ending over its numbers and running back over the column before, whose head is on the
+  other line; Gained and Points are at least two figures wide, so the two heads on a line never touch over them. The
+  players' table has three heads, on one line. A name gets about 117px at 360 wide.
+- **The rank column is as wide as the widest rank**, three figures for a country and four for a player, and keeps 6px
+  from the flag: a fixed one put "120" on the flag.
+- **A name is cut only when its row has no room** (`standings/nameFit.ts`): it steps down one size, then takes two
+  lines, breaking between words or where the language hyphenates; a name that fits neither is cut on one line, smaller.
+  The leader's name and the anthem's title take the same steps. Nothing is cut by its number of letters.
