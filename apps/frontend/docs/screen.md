@@ -36,6 +36,9 @@ alone (so a turn keeps the open sheet):
   name remains fresh in the public cache.
 - **One sheet at a time on a phone.** A sheet covers the dock: a sheet is for reading, the dock for playing. A tab
   pressed again closes it.
+- **An open sheet covers the moments** (z-index 170, over the quiz's 160 and the news lines' 150). Every tab's sheet
+  reaches from under the status bar to the tab bar, so a moment drawn over it hid the sheet's head and its tabs. The
+  reader chose the sheet; the moment shows again when it closes. Pointer cards, awards and modals stay over the sheet.
 - **The phone's tabs share the space between the bars**, including the bottom safe area in the tab bar. Each place
   mounts its own sheet, so the screen store distinguishes opening the first tab from switching places. Only the first
   slides in. Season, Battle and Clicks still fit their contents when held upright.

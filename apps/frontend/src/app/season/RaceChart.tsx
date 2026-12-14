@@ -41,12 +41,12 @@ export default function RaceChart({steps, active}: {steps: BookStep[], active: b
 
     return <div className="race">
         <div className="race-bar">
-            <div className="race-switch" role="radiogroup" aria-label={t("race.measure")}>
+            <div className="segments race-switch" role="radiogroup" aria-label={t("race.measure")}>
                 {MEASURES.map(([value, name]) => <button key={value}
                                                          type="button"
                                                          role="radio"
                                                          aria-checked={measure === value}
-                                                         className={measure === value ? "race-choice race-choice--on" : "race-choice"}
+                                                         className="segment race-choice"
                                                          onClick={() => setMeasure(value)}>{t(name)}</button>)}
             </div>
             <span className="race-day">{dayAndTime(steps[Math.min(steps.length - 1, Math.round(at))].endedAt)}</span>

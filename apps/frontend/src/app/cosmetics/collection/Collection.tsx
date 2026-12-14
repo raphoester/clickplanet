@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react"
+import EuroPrice from "../../components/EuroPrice.tsx"
 import {UserIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
 import {ShekelAmount} from "../../wallet/ShekelAmount.tsx"
@@ -76,7 +77,7 @@ function Gallery(props: GalleryProps) {
     }
 
     return <div className="collection">
-        <div className="collection-categories segments" role="group" aria-label={t("collection.categories")}>
+        <div className="collection-categories segments segments-quiet" role="group" aria-label={t("collection.categories")}>
             {Object.entries(categories).map(([key, label]) => {
                 const first = products.find(p => categoryOf(p.offer.productId) === key)
                 if (!first) return null
@@ -149,5 +150,5 @@ function shelfDetail(product: Product, owned: readonly string[], equipped: reado
     }
     const price = product.price
     if (order || !price) return
-    return "cash" in price ? price.cash : <ShekelAmount amount={price.shekels}/>
+    return "cash" in price ? <EuroPrice text={price.cash}/> : <ShekelAmount amount={price.shekels}/>
 }

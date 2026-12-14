@@ -90,10 +90,6 @@
     min-width: 0;
     padding: var(--space-4) var(--space-1) var(--space-3);
     color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--depth-box);
     font-family: var(--font-text);
     text-align: center;
     cursor: pointer;
@@ -115,9 +111,8 @@
     cursor: default;
 }
 
-/* The plan picked: a yellow edge and a yellow check, the selected colour. */
+/* The plan picked is a panel-box-picked; it also stands up a little and its check turns yellow. */
 .shop-plan--picked {
-    box-shadow: var(--depth-box), inset 0 0 0 3px var(--gold);
     transform: translateY(-3px);
 }
 
@@ -162,11 +157,6 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
     white-space: nowrap;
-}
-
-.shop-currency {
-    font-family: var(--font-text);
-    font-weight: 700;
 }
 
 .shop-plan-amount .shop-currency {
@@ -332,16 +322,18 @@
     box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
 }
 
-/* Each door to the shop: a band of light crosses it every few seconds. */
+/* Each door to the shop: a band of light crosses it every few seconds. It is the ::before, so a button keeps its
+   gloss, which is the ::after. */
 .shop-shine {
     position: relative;
     overflow: hidden;
 }
 
-.shop-shine::after {
+.shop-shine::before {
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: linear-gradient(105deg, transparent 38%, var(--gold-light) 38% 50%, transparent 50%);
     pointer-events: none;
     transform: translateX(-100%);
@@ -358,7 +350,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .shop-shine::after {
+    .shop-shine::before {
         animation: none;
     }
 }

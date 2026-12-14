@@ -21,7 +21,7 @@
 }
 
 .sheet-title-row > .board-heading .heading-select-button {
-    padding-left: 0;
+    padding-inline-start: 0;
     font-size: var(--display-m);
 }
 
@@ -65,7 +65,7 @@
 }
 
 .standings-table .leaderboard-table-number {
-    padding-right: var(--space-2);
+    padding-inline-end: var(--space-2);
 }
 
 .standings-who {
@@ -76,11 +76,11 @@
 
 .standings-flag {
     flex: none;
-    margin-right: 0.35em;
+    margin-inline-end: 0.35em;
 }
 
 .standings-flag .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .standings-name {
@@ -89,14 +89,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
-    text-shadow: none;
+    -webkit-text-stroke-width: 0;
+    text-shadow: var(--text-drop);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
 .standings-who .title-badge {
-    margin-left: 0.35em;
+    margin-inline-start: 0.35em;
 }
 
 .leaderboard-entry-player .standings-name {

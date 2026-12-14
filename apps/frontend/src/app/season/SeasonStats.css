@@ -14,7 +14,7 @@
 
 .season-stats-dates {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }
@@ -58,7 +58,7 @@
 .season-stats-kicker {
     flex-basis: 100%;
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--gold);
 }
@@ -75,12 +75,14 @@
     font-weight: normal;
     font-size: var(--display-xl);
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 .season-stats-unit {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }
@@ -90,7 +92,7 @@
     max-height: 300px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: var(--space-1);
+    padding-inline-end: var(--space-1);
 }
 
 .season-stats-none {
@@ -102,9 +104,9 @@
 .season-stats-rows {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin: 0;
-    padding: 0;
+    padding: 0 0 var(--space-1);
     list-style: none;
 }
 
@@ -114,11 +116,13 @@
     grid-template-columns: 28px minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2);
-    min-height: 36px;
-    padding: 0 var(--space-3) 0 var(--space-2);
+    min-height: 44px;
+    padding: 0 var(--space-3) var(--lip-s) var(--space-2);
     overflow: hidden;
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     background: var(--panel-raised);
+    box-shadow: var(--depth-box);
     animation: season-stats-enter 0.32s ease-out calc(var(--enter) * 40ms) both;
 }
 
@@ -126,7 +130,8 @@
 .season-stats-row::before {
     content: "";
     position: absolute;
-    inset: 0 auto 0 0;
+    inset-block: 0;
+    inset-inline-start: 0;
     width: calc(var(--share) * 100%);
     background: color-mix(in srgb, var(--gold) 16%, transparent);
 }
@@ -138,6 +143,20 @@
 .season-stats-row .coin,
 .season-stats-row .leaderboard-rank {
     justify-self: center;
+}
+
+.season-stats-row .coin {
+    width: 28px;
+    height: 28px;
+    padding-top: 0.18em;
+    border-width: var(--outline);
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+}
+
+.season-stats-who .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
 }
 
 .season-stats-who {
@@ -155,33 +174,42 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    padding-top: 0.14em;
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
     text-shadow: var(--text-drop);
 }
 
 .season-stats-player {
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-m);
-    text-shadow: none;
+    padding-top: 0;
+    -webkit-text-stroke-width: 0;
+    text-shadow: var(--text-drop);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
 .season-stats-aside {
     flex-shrink: 0;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }
 
 .season-stats-value {
+    padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-m);
+    font-size: var(--display-l);
+    line-height: 1;
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .season-stats-numbers {
@@ -196,10 +224,11 @@
     flex-direction: column-reverse;
     justify-content: flex-end;
     gap: var(--space-1);
-    padding: var(--space-3);
-    border: var(--outline-thin) solid var(--ink);
+    padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--lip-s));
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     background: var(--panel-raised);
+    box-shadow: var(--depth-box);
     animation: season-stats-enter 0.32s ease-out calc(var(--enter) * 60ms) both;
 }
 
@@ -210,7 +239,7 @@
 
 .season-stats-number dt {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-muted);
 }
@@ -218,16 +247,20 @@
 .season-stats-number dd {
     margin: 0;
     font-family: var(--font-display);
+    padding-top: 0.12em;
     font-size: var(--display-l);
     line-height: 1.1;
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .season-stats-number--hero dd {
     font-size: var(--display-xxl);
     color: var(--gold);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke-width: var(--stroke-l);
+    text-shadow: var(--display-drop-l);
 }
 
 .season-stats-nav {
@@ -264,6 +297,7 @@
 
 .season-stats-dot--on {
     background: var(--gold);
+    box-shadow: var(--drop-xs);
 }
 
 @keyframes season-stats-enter {

@@ -14,8 +14,9 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   scored 45 points (2026-11-28).
 - **Today is its own column**, so the points line up: as a badge beside the points, it pushed only the rows that had
   one.
-- **The share of the map sits beside the tiles, in whole percents** (the owner asked for it back on 2026-11-09). Two
-  decimals beside the count would cut a country's name to a few letters on a phone.
+- **The share of the map sits beside the tiles, in whole percents** (the owner asked for it back on 2026-11-09), and
+  under the count on a phone. Two decimals beside the count would cut a country's name to a few letters on a phone.
+  `<1%` is written left to right in Arabic too: right to left mirrors its sign.
 - **A phone writes `earth-2`'s big counts short** ("129K"), so the columns keep their widths and the names their room.
   The desktop menu is wide enough for six-digit counts, so most names show in full from 1200px.
 - **A count that moved wears an arrow in the gap before it, not a "+3" after it**: after it, it sat between the share
@@ -53,5 +54,8 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 - **The view is picked from the board's heading, not from tabs**: the board is already a tab of the menu, and tabs in
   a tab read as one row.
 - **The view's list is `position: fixed` under its button**: absolute, it was clipped by the menu's scrolling body.
-- **The whole sheet scrolls, not the table alone**, with the column heads stuck on top, so a phone of about 390 × 664
-  shows about seventeen rows.
+- **The whole sheet scrolls, not the table alone**, with the column heads stuck on top. Each row is a raised box of its
+  own, so a phone of about 390 × 844 shows about six rows under the leader.
+- **A number column is as wide as its numbers, not as its head**: "Obsazeno" or "Сегодня" is wider than "+94K", and a
+  column sized to its head left a name two letters. The heads sit on two staggered lines, each ending over its numbers
+  and running back over the column before, whose head is on the other line. A name gets 112px at 360 wide.

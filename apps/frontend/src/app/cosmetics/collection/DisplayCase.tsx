@@ -60,7 +60,7 @@ function Stage({player, renderArt, mapBackdrop, itemId, productId, label, celebr
                 <EmoteArt design={emote.design} reaction={emote.reaction}/>
             </button>)}
         </div>}
-        {frame && <div className="collection-size segments" role="group" aria-label={t("collection.frameUse")}>
+        {frame && <div className="collection-size segments segments-quiet" role="group" aria-label={t("collection.frameUse")}>
             <button type="button" className="segment" aria-pressed={view === "showcase"} onClick={() => onView("showcase")}>
                 {t("collection.profilePreview")}
             </button>
@@ -115,12 +115,13 @@ export function Tray({label, choices, selected, onChoose, player, renderArt}: Tr
     if (choices.length < 2) return null
     return <div className="collection-tray" role="group" aria-label={label}>
         {choices.map(({id, itemId, name, detail}) =>
-            <button type="button" key={id} className="collection-choice panel-box halftone" aria-pressed={id === selected}
+            <button type="button" key={id} className={id === selected ? "collection-choice panel-box panel-box-picked halftone" : "collection-choice panel-box halftone"}
+                    aria-pressed={id === selected}
                     onClick={() => onChoose(id)}>
                 <span className="collection-sample" aria-hidden="true">
                     {renderArt({player, itemId, size: "thumbnail"})}
                 </span>
-                <span>{name}</span>{" "}
+                <span className="panel-box-name">{name}</span>{" "}
                 {detail && <span className="collection-choice-detail">{detail}</span>}
             </button>)}
     </div>

@@ -9,8 +9,7 @@
     position: absolute;
     z-index: 2;
     top: var(--space-3);
-    right: var(--space-3);
-    left: var(--space-3);
+    inset-inline: var(--space-3);
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -24,34 +23,14 @@
 
 .season-map-title {
     margin: 0;
-    padding-top: 3px;
-    font-size: var(--display-l);
+    padding-top: 0.12em;
+    font-size: var(--display-xl);
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    rotate: -3deg;
 }
 
 .season-map-switch {
-    display: flex;
-    padding: 3px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    background: var(--panel-sunk);
-}
-
-.season-map-choice {
-    padding: 6px var(--space-3) 4px;
-    border: none;
-    border-radius: var(--radius-pill);
-    background: none;
-    font-family: var(--font-display);
-    font-size: var(--display-s);
-    color: var(--text-soft);
-    cursor: pointer;
-}
-
-.season-map-choice--on {
-    color: var(--text);
-    background: var(--secondary-light);
+    flex: 0 1 auto;
 }
 
 .season-map-stage {
@@ -102,7 +81,7 @@
     position: absolute;
     z-index: 2;
     top: 50%;
-    left: var(--space-3);
+    inset-inline-start: var(--space-3);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -127,6 +106,9 @@
     width: 1.2em;
     font-family: var(--font-display);
     color: var(--gold);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
 }
 
 .season-map-leader-name {
@@ -134,11 +116,18 @@
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
+}
+
+.season-map-leader .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
 }
 
 .season-map-leader-tiles {
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
 }
@@ -164,9 +153,13 @@
 
 .season-map-time {
     min-width: 128px;
+    padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-s);
+    font-size: var(--display-m);
     color: var(--gold);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     text-align: end;
 }
 
@@ -214,10 +207,12 @@
     margin: 0;
     padding: var(--space-2) var(--space-4) var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--display-m);
+    font-size: var(--display-l);
     color: var(--gold);
     text-align: center;
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     transform: translate(-50%, -50%);
     width: max-content;
     max-width: calc(100% - 2 * var(--space-3));

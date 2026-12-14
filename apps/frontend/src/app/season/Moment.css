@@ -1,0 +1,210 @@
+/* A full-screen moment of the board, the season or a battle, on the title reveal's stage (titles/TitleUnlocked.css):
+   a sunburst turning behind, a big tilted title in the ink stroke, the thing at stake shown big, one big lime button.
+   A battle's moment turns the burst to war and ink. */
+
+.moment {
+    --burst-a: var(--gold);
+    --burst-b: var(--alert);
+}
+
+.moment[data-mood="battle"],
+.moment.battle-brief,
+.moment.battle-reveal {
+    --burst-a: var(--war);
+    --burst-b: var(--coins);
+}
+
+/* The rays turn on the compositor: one layer, its transform alone moves. */
+.moment-burst {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.moment-burst::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 36%;
+    width: 150vmax;
+    height: 150vmax;
+    margin: -75vmax 0 0 -75vmax;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--burst-a) 62%, transparent) 0deg 8deg,
+        color-mix(in srgb, var(--burst-b) 40%, transparent) 8deg 16deg,
+        transparent 16deg 24deg
+    );
+    -webkit-mask-image: radial-gradient(circle, var(--ink) 30%, transparent 72%);
+    mask-image: radial-gradient(circle, var(--ink) 30%, transparent 72%);
+    animation: moment-burst-in 600ms ease-out both, moment-burst-turn 40s linear 600ms infinite var(--endless, running);
+}
+
+/* A halftone darkens the top and the bottom, so the title and the button stand on calm ground. */
+.moment-burst::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 55%, transparent) 1.7px, transparent 2.1px);
+    background-size: 9px 9px;
+    -webkit-mask-image: linear-gradient(180deg, var(--ink) 0, transparent 26%, transparent 74%, var(--ink) 100%);
+    mask-image: linear-gradient(180deg, var(--ink) 0, transparent 26%, transparent 74%, var(--ink) 100%);
+}
+
+.moment .title-reveal-stage {
+    z-index: 1;
+}
+
+/* The title: white, a thick ink stroke, a hard drop, tilted as the level-up's. Never skewed. */
+.title-reveal .moment-title {
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
+    rotate: -5deg;
+}
+
+/* What is at stake or won: the biggest line under the title. */
+.moment-stake {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    padding-top: 0.1em;
+    font-family: var(--font-display);
+    font-size: clamp(var(--display-xl), min(12vw, 8vh), calc(var(--display-hero) * 0.7));
+    line-height: 1;
+    color: var(--gain);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
+    rotate: -3deg;
+    overflow-wrap: anywhere;
+}
+
+/* The one button of the moment, big, as the level-up's OK. Should be shared (base.css) as a hero size of .button. */
+.title-reveal-actions .button-hero {
+    --button-lip: 8px;
+    --button-drop: 7px;
+    flex: 1 1 100%;
+    height: 68px;
+    border-radius: var(--radius-l);
+    font-size: var(--display-l);
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+}
+
+.title-reveal-actions .button-hero::after {
+    inset-inline-start: 14px;
+    top: 9px;
+    width: 26px;
+    height: 8px;
+}
+
+.title-reveal-actions .button-hero:disabled {
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+}
+
+/* A result row: a raised box, the country or the player, and the number at its end, big. */
+.moment-row {
+    --row-fill: var(--panel-raised);
+    --row-light: var(--panel-light);
+    --row-ring: transparent;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) var(--lip-s) var(--space-2);
+    overflow: hidden;
+    background: var(--row-fill);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: inset 0 0 0 var(--outline) var(--row-ring), inset 0 var(--edge-s) 0 var(--row-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
+}
+
+/* The player's own row: a pink ring inside the ink, on a pink-tinted plate. */
+.moment-row--mine {
+    --row-fill: color-mix(in srgb, var(--alert) 22%, var(--panel-raised));
+    --row-light: color-mix(in srgb, var(--alert) 45%, var(--panel-raised));
+    --row-ring: var(--alert);
+}
+
+.moment-row .country-flag {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.moment-row .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
+}
+
+/* The number at the row's end: big, lime for a gain, orange for a loss. */
+.moment-row-value {
+    margin-inline-start: auto;
+    padding-top: 0.14em;
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-s);
+}
+
+.moment-row-value--gain {
+    color: var(--gain);
+}
+
+.moment-row-value--loss {
+    color: var(--loss);
+}
+
+/* The rank at a row's start: the first three are coins. */
+.moment-row .coin {
+    width: 30px;
+    height: 30px;
+    padding-top: 0.18em;
+    border-width: var(--outline);
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+}
+
+.moment-row .leaderboard-rank {
+    flex: 0 0 30px;
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    color: var(--text-soft);
+    text-align: center;
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    text-shadow: var(--text-drop);
+}
+
+@keyframes moment-burst-in {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+@keyframes moment-burst-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .moment-burst::before {
+        animation: none;
+    }
+}
