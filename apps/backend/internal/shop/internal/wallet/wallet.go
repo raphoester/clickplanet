@@ -68,6 +68,7 @@ type Store interface {
 	Restore(context.Context, Delivery, time.Time) error
 	Rejected(context.Context, string, time.Time) ([]Delivery, error)
 	Due(context.Context, time.Time) ([]Work, error)
+	XsollaPayment(context.Context, int64) (TopUp, Settlement, error)
 }
 
 type Service struct {
@@ -78,6 +79,8 @@ type Service struct {
 	catalog       cosmetics.Catalog
 	store         Store
 	gateway       Gateway
+	xsolla        XsollaGateway
+	routes        Routes
 	delivery      Fulfillment
 	opening       singleflight.Group
 }

@@ -4,7 +4,7 @@ import {type Wallet, WalletRefused} from "../../backends/wallet.ts"
 import type {CheckoutTarget} from "../../domain/shop.ts"
 import {sameTarget} from "../../domain/shopReturn.ts"
 import {
-    type Pack, samePack, shortfall, type TopUp, validSelection, WALLET_GOODS, WALLET_ID,
+    type Pack, methodsForQuote, samePack, shortfall, type TopUp, type WalletPaymentMethod, validSelection, WALLET_GOODS, WALLET_ID,
     type WalletActivity, type WalletCatalog, type WalletSpend,
 } from "../../domain/wallet.ts"
 import type {AccountStore} from "../account/accountStore.ts"
@@ -35,6 +35,7 @@ export type WalletStore = {
     dialog?: "signIn" | "wallet" | "spend" | "topUp" | "result"
     selection?: WalletSelection
     quote?: Pack
+    method: WalletPaymentMethod
     exact: boolean
     busy: boolean
     error?: "unavailable" | "unconfirmed"
@@ -49,6 +50,7 @@ export type WalletStore = {
     open: () => void
     select: (selection: WalletSelection) => void
     choose: (pack: Pack, exact?: boolean) => void
+    chooseMethod: (method: WalletPaymentMethod) => void
     back: () => void
     close: () => void
     confirm: (review: WalletStore) => void
@@ -59,7 +61,7 @@ export type WalletStore = {
 }
 
 const CLOSED = {
-    dialog: undefined, selection: undefined, quote: undefined, exact: false, error: undefined,
+    dialog: undefined, selection: undefined, quote: undefined, method: "card" as WalletPaymentMethod, exact: false, error: undefined,
     topUp: undefined, spend: undefined, cancelled: false, canRetry: false,
 }
 const EMPTY = {
@@ -80,6 +82,14 @@ function matches({selection: {sku, target}, cost}: PendingSpend, other: Pick<Wal
 
 function product(selection?: WalletSelection) {
     return WALLET_GOODS.find(sku => sku === selection?.sku) ?? "shekels"
+}
+
+// Xsolla's sandbox and live Pay Station have different origins: a test order never opens the live page.
+function validXsollaPage(page: URL, liveMode: boolean) {
+    return page.origin === (liveMode ? "https://secure.xsolla.com" : "https://sandbox-secure.xsolla.com")
+        && page.pathname === "/paystation4/" && !page.username && !page.password && !page.hash
+        && [...page.searchParams.keys()].length === 1 && page.searchParams.has("token")
+        && !!page.searchParams.get("token")
 }
 
 // History is net. A reversal can change a completed receipt, but only its own buyer-scoped
@@ -184,11 +194,11 @@ export const useWallet = create<WalletStore>()((set, get) => {
             begin({kind: "topUp", id: visit.id, liveMode: original?.liveMode})
             void verify()
         } else if (visit?.signIn && catalog) {
-            const {selection, quote} = visit
+            const {selection, quote, method} = visit
             forgetVisit()
             trackShop("auth_return", {product: product(selection)})
             const pack = quote && !catalog.topUpsPaused && catalog.packs.find(pack => samePack(pack, quote))
-            if (pack) set({...CLOSED, dialog: "topUp", quote: pack})
+            if (pack) set({...CLOSED, dialog: "topUp", quote: pack, method: method ?? "card"})
             else set({...CLOSED, dialog: selection && catalog.prices[selection.sku] ? "spend" : "wallet", selection})
         } else if (purchase || payment) {
             const selection = purchase ? purchase.selection : payment?.selection
@@ -298,7 +308,9 @@ export const useWallet = create<WalletStore>()((set, get) => {
             // Match the server order ID and the original terms, never SKU alone.
             if (payment && (payment.id === receipt.id || !payment.id && payment.operationId === receipt.operationId)) {
                 if (payment.liveMode !== receipt.liveMode || !samePack(payment, receipt) ||
-                    (payment.sku ?? "") !== receipt.sku) throw new Error("unrelated top-up")
+                    (payment.sku ?? "") !== receipt.sku || (payment.method ?? "card") !== (receipt.method ?? "card")) {
+                    throw new Error("unrelated top-up")
+                }
                 payment = pending ? {...payment, id: receipt.id} : undefined
             }
             if (visit?.id === receipt.id) {
@@ -400,7 +412,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
     // must not take its mode, balance or prices from a newer review.
     async function confirm(review: WalletStore) {
         if (review !== get()) return
-        const {busy, loading, readError, mode, catalog, balance, selection, dialog, quote, exact} = review
+        const {busy, loading, readError, mode, catalog, balance, selection, dialog, quote, exact, method} = review
         if (busy || loading || readError || mode !== "shekels" || !catalog?.enabled || balance === undefined || !buyer?.accountId) return
         const {liveMode} = catalog
         const {signal} = session
@@ -429,6 +441,8 @@ export const useWallet = create<WalletStore>()((set, get) => {
             }
         } else if (dialog === "topUp" && quote) {
             if (catalog.topUpsPaused) return
+            const offered = methodsForQuote(catalog, quote, exact)
+            if (!offered.includes(method)) return
             const sku = exact ? selection?.sku : undefined
             if (exact ? !sku || !samePack(quote, shortfall(catalog, catalog.prices[sku], balance))
                 : !catalog.packs.some(pack => samePack(pack, quote))) {
@@ -436,28 +450,30 @@ export const useWallet = create<WalletStore>()((set, get) => {
                 return
             }
             const operationId = payment && payment.liveMode === liveMode && samePack(quote, payment)
-                && payment.sku === sku ? payment.operationId : crypto.randomUUID()
-            payment = {...quote, liveMode, sku, operationId, selection}
+                && payment.sku === sku && (payment.method ?? "card") === method ? payment.operationId : crypto.randomUUID()
+            payment = {...quote, liveMode, sku, operationId, selection, method}
             begin({kind: "topUp", liveMode})
             remember()
             const dismissalsAtConfirmation = dismissals
             set({...CLOSED, dialog: "result", selection, busy: true})
             try {
-                const order = await backend.create({...quote, liveMode, sku, operationId, source: visitSource(), startsNow: true}, signal)
+                const order = await backend.create({...quote, liveMode, sku, operationId, source: visitSource(), startsNow: true, method}, signal)
                 if (signal.aborted) return
                 requireMode(order.liveMode, liveMode)
-                if (order.operationId !== operationId || !samePack(quote, order) || order.sku !== (sku ?? "")) throw new Error("different order")
+                if (order.operationId !== operationId || !samePack(quote, order) || order.sku !== (sku ?? "")
+                    || (order.method ?? "card") !== method) throw new Error("different order")
                 begin({kind: "topUp", id: order.id, liveMode})
                 const current = get()
                 // Reopening the pending result does not restore permission to redirect.
                 if (order.state === "pending" && order.url && dismissalsAtConfirmation === dismissals && current.dialog === "result" &&
                     current.mode === "shekels" && current.catalog?.enabled && !current.catalog.topUpsPaused) {
                     const page = new URL(order.url)
-                    if (page.protocol !== "https:" || page.host !== "checkout.stripe.com") throw new Error("invalid checkout page")
+                    if (method === "card" && (page.protocol !== "https:" || page.host !== "checkout.stripe.com")) throw new Error("invalid checkout page")
+                    if (method !== "card" && !validXsollaPage(page, liveMode)) throw new Error("invalid checkout page")
                     payment.id = order.id
                     remember()
                     set({busy: false, topUp: order, canRetry: true})
-                    trackShop("checkout", {product: "shekels"})
+                    trackShop("checkout", {product: "shekels", method})
                     navigate(order.url)
                 } else finish(order)
             } catch (e) {
@@ -501,14 +517,23 @@ export const useWallet = create<WalletStore>()((set, get) => {
                 : dialog !== "wallet" || !catalog.packs.some(p => samePack(pack, p))) return
             trackShop("intent", {product: "shekels"})
             const quote = {quantity: pack.quantity, cents: pack.cents}
+            const method = methodsForQuote(catalog, pack, exact)[0]
             if (!linked) {
-                visit = {signIn: true, liveMode: catalog.liveMode, quote}
+                visit = {signIn: true, liveMode: catalog.liveMode, quote, method}
                 rememberWalletVisit(visit)
                 trackShop("auth_required", {product: "shekels"})
                 set({...CLOSED, dialog: "signIn", quote})
                 return
             }
-            set({dialog: "topUp", quote, exact})
+            set({dialog: "topUp", quote, exact, method: exact ? "card" : method})
+        },
+        chooseMethod: method => {
+            const {catalog, dialog, quote, exact, busy} = get()
+            if (busy || dialog !== "topUp" || !quote) return
+            if (!catalog) return
+            const offered = methodsForQuote(catalog, quote, exact)
+            if (!offered.includes(method)) return
+            set({method})
         },
         back: () => {
             if (get().busy) return

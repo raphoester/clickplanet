@@ -1,12 +1,14 @@
 import type {CheckoutTarget} from "./shop.ts"
 
+export type WalletPaymentMethod = "card" | "paysafecard" | "phoneCredit" | "epin"
 export type Pack = {quantity: number, cents: number}
+export type WalletPack = Pack & {methods?: WalletPaymentMethod[]}
 export type WalletCatalog = {
     enabled: boolean
     liveMode: boolean
     topUpsPaused: boolean
     referenceUnitCents: number
-    packs: Pack[]
+    packs: WalletPack[]
     prices: Record<string, number>
 }
 export type WalletState = "pending" | "processing" | "paid" | "expired" | "failed" | "reversed" | "delivered" | "refunded" | "unknown"
@@ -14,7 +16,7 @@ type Operation = {id: string, operationId: string, sku: string, state: WalletSta
 type Reversal = {refundedCents?: number, revokedShekels?: number}
 export type WalletActivity = Operation & Reversal & {delta: number, cents: number, at: number, returnedShekels?: number}
 type Balance = {liveMode: boolean, balance: number}
-export type TopUp = Operation & Reversal & Pack & Balance & {url?: string}
+export type TopUp = Operation & Reversal & Pack & Balance & {url?: string, method?: WalletPaymentMethod}
 export type WalletSpend = Operation & Balance & {cost: number, target?: CheckoutTarget}
 export type WalletBalance = Balance & {activity: WalletActivity[]}
 
@@ -35,6 +37,12 @@ export function validSelection(sku: string, target?: CheckoutTarget): boolean {
 
 export function samePack(a: Pack, b?: Pack): boolean {
     return a.quantity === b?.quantity && a.cents === b.cents
+}
+
+export function methodsForQuote(catalog: WalletCatalog, quote: Pack, exact: boolean): WalletPaymentMethod[] {
+    if (exact) return ["card"]
+    const methods = catalog.packs.find(pack => samePack(pack, quote))?.methods
+    return methods?.length ? methods : ["card"]
 }
 
 // The first tier starts at zero. Round the shortfall up to a multiple of five and the interpolated

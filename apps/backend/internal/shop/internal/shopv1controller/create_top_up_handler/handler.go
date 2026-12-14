@@ -31,9 +31,14 @@ func (h CreateTopUpHandler) CreateTopUp(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, orders.ErrInvalidSource)
 	}
+	method, ok := walletmessage.Method(req.Msg.GetMethod())
+	if !ok {
+		return nil, connect.NewError(connect.CodeInvalidArgument, wallet.ErrInvalid)
+	}
 	page, err := h.Checkout.Create(ctx, wallet.Checkout{
 		Buyer: buyer, RequestID: req.Msg.GetOperationId(), SKU: req.Msg.GetSku(), Source: source,
-		StartsNow: req.Msg.GetStartsNow(), Quote: wallet.Quote{Quantity: req.Msg.GetQuantity(), Cents: req.Msg.GetExpectedCents()},
+		StartsNow: req.Msg.GetStartsNow(), Method: method, Country: walletmessage.Country(req.Header()),
+		Quote: wallet.Quote{Quantity: req.Msg.GetQuantity(), Cents: req.Msg.GetExpectedCents()},
 	})
 	if err != nil {
 		return nil, walletmessage.Refusal(err) //nolint:wrapcheck // maps the refusal.

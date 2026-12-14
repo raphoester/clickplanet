@@ -21,7 +21,7 @@ const tick = () => vi.advanceTimersByTimeAsync(0)
 const page = (params = "") => new URL("https://game.test/play" + params)
 let stop: (() => void) | undefined
 
-function setup(id: string | undefined = "ana") {
+function setup(id: string | undefined = "ana", xsollaDemo?: "de" | "tr") {
     const listeners = new Set<() => void>()
     let state: AccountState
     let current: string | undefined = id
@@ -39,7 +39,7 @@ function setup(id: string | undefined = "ana") {
         },
     }
     const grant = vi.fn<ConstructorParameters<typeof FakeWallet>[2]>(() => true)
-    const server = new FakeWallet(true, () => current, grant, () => wallet().refresh())
+    const server = new FakeWallet(true, () => current, grant, () => wallet().refresh(), xsollaDemo)
     // Keep an in-memory server across page loads but exercise the real tab recovery path.
     const backend: Wallet = {
         catalog: vi.fn(() => server.catalog()),
@@ -87,6 +87,28 @@ afterEach(() => {
 })
 
 describe("wallet mode, identity and guest intent", () => {
+    it("keeps an Xsolla choice on the reviewed request and checks the pending order without creating a second one", async () => {
+        const {backend, server, start} = setup("ana", "de")
+        server.respondTopUp("processing")
+        await start()
+        await tick()
+        wallet().open()
+        await tick()
+        wallet().choose({quantity: 50, cents: 200})
+        wallet().chooseMethod("paysafecard")
+        expect(wallet()).toMatchObject({dialog: "topUp", method: "paysafecard", quote: {quantity: 50, cents: 200}})
+        confirm()
+        await tick()
+        expect(backend.create).toHaveBeenCalledOnce()
+        expect(vi.mocked(backend.create).mock.calls[0][0]).toMatchObject({method: "paysafecard", quantity: 50, cents: 200})
+        expect(savedRecovery("ana", false).payment?.method).toBe("paysafecard")
+        wallet().retry()
+        await tick()
+        expect(backend.create).toHaveBeenCalledOnce()
+        expect(backend.topUp).toHaveBeenCalledOnce()
+        expect(wallet().topUp).toMatchObject({method: "paysafecard", state: "processing"})
+    })
+
     it("restores only a matching sign-in choice, never the consent or an earlier no-charge prompt", async () => {
         const {backend, start, signIn, live} = setup()
         signIn()
@@ -95,6 +117,8 @@ describe("wallet mode, identity and guest intent", () => {
         wallet().choose(pack)
         const test = visitFromWallet(page(), true)
         expect(test).toMatchObject({signIn: true, liveMode: false, quote: pack})
+        rememberWalletVisit({signIn: true, liveMode: false, quote: {quantity: 50, cents: 200}, method: "paysafecard"})
+        expect(visitFromWallet(page(), true)?.method).toBe("paysafecard")
         stop?.()
         stop = undefined
         signIn("ana")
@@ -117,6 +141,25 @@ describe("wallet mode, identity and guest intent", () => {
         expect(wallet()).toMatchObject({dialog: "wallet", quote: undefined})
         expect(backend.create).not.toHaveBeenCalled()
         expect(backend.spend).not.toHaveBeenCalled()
+    })
+
+    it("keeps a voucher choice across sign-in and recovery, and drops a method this tab does not know", () => {
+        rememberWalletVisit({signIn: true, liveMode: false, quote: {quantity: 50, cents: 200}, method: "paysafecard"})
+        expect(visitFromWallet(page(), true)).toMatchObject({signIn: true, method: "paysafecard"})
+        rememberWalletVisit({signIn: true, liveMode: false, quote: {quantity: 50, cents: 200}, method: "mobileBill" as "card"})
+        expect(visitFromWallet(page(), true)).toBeUndefined()
+        const operationId = crypto.randomUUID()
+        saveRecovery("ana", {payment: {operationId, liveMode: false, quantity: 50, cents: 200, method: "epin"}})
+        expect(savedRecovery("ana", false).payment).toMatchObject({operationId, method: "epin"})
+        saveRecovery("ana", {payment: {operationId, liveMode: false, quantity: 50, cents: 200}})
+        expect(savedRecovery("ana", false).payment).toMatchObject({method: "card"})
+    })
+
+    it("strips the parameters Pay Station adds to the return address", () => {
+        const id = crypto.randomUUID()
+        const back = new URL(`https://clickplanet.lol/play?order=${id}&shekels=paid&user_id=${id}&status=done&invoice_id=42&lang=pl`)
+        expect(visitFromWallet(back, false)).toMatchObject({id, cancelled: false})
+        expect(withoutWalletReturn(back).search).toBe("?lang=pl")
     })
 
     it("keeps mismatched private balances and their activity out of the shop", async () => {

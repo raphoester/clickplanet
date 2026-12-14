@@ -45,6 +45,12 @@ Refunds and lost disputes add to these totals. If a €1 refund fails the next m
 buyers. A replacement refund counts when posted, even for the same amount. Rounding applies per top-up, so
 euro adjustments can cancel out while Shekels still change. Either adjustment keeps the panel visible.
 
+**A card-free top-up is Xsolla's sale, not ours.** Xsolla is the merchant of record, so its top-ups stay out of EUR
+gross, charges and payers in the monthly report; the funnels still count them as purchases. Once one is paid, the
+wallet panel splits paid top-ups by method, with Xsolla's payout and fees as its notices stated them, each in its own
+currency and never converted. The payout is what reaches the shop. **Reversals posted** still include Xsolla's
+refunds, at the euro price. The browser report adds checkouts by method.
+
 The original charge stays in gross once. Direct reversal counts and values cover only full refunds and lost
 disputes on direct sales and follow the original charge month. Direct partial refunds are unknown.
 

@@ -1,5 +1,5 @@
-import {useId, useState} from "react"
-import {samePack, shortfall, type Pack, type WalletCatalog} from "../../domain/wallet.ts"
+import {type ReactNode, useId, useState} from "react"
+import {methodsForQuote, samePack, shortfall, type Pack, type WalletCatalog, type WalletPaymentMethod} from "../../domain/wallet.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
@@ -72,6 +72,7 @@ export function WalletReview() {
         const after = balance + quote.quantity
         const tier = catalog.packs.filter(pack => pack.quantity < quote.quantity).length
         const rates = exact ? undefined : packRates(quote, catalog)
+        const offered = methodsForQuote(catalog, quote, exact)
         return <>
             <div className="wallet-order">
                 <ShekelPile tier={tier}/>
@@ -83,12 +84,21 @@ export function WalletReview() {
             </div>
             <Balance now={balance} after={after}/>
             {rates?.comparison && <p>{rates.comparison}</p>}
+            {offered.length > 1 && <fieldset className="wallet-methods">
+                <legend>{t("wallet.paymentMethod")}</legend>
+                {offered.map(method => <label key={method} className={review.method === method ? "is-selected" : ""}>
+                    <input type="radio" name="wallet-method" value={method} checked={review.method === method}
+                           disabled={disabled} onChange={() => review.chooseMethod(method)}/>
+                    <MethodIcon method={method}/>
+                    {t(METHOD_LABELS[method])}
+                </label>)}
+            </fieldset>}
             {exact && cost !== undefined && label && <p className="wallet-left">
                 <span>{t("wallet.left", {item: label})}</span>
                 <ShekelAmount amount={after - cost}/>
             </p>}
             <p>{t("wallet.separate")}</p>
-            <Confirm key={JSON.stringify([catalog.liveMode, balance, quote, sku, target, exact, cost])}
+            <Confirm key={JSON.stringify([catalog.liveMode, balance, quote, sku, target, exact, cost, review.method])}
                      review={review} pack={quote} disabled={disabled}/>
         </>
     }
@@ -121,6 +131,23 @@ export function WalletReview() {
     </>
 }
 
+const METHOD_LABELS = {
+    card: "wallet.card", paysafecard: "wallet.paysafecard", phoneCredit: "wallet.phoneCredit", epin: "wallet.epin",
+} as const satisfies Record<WalletPaymentMethod, string>
+
+const METHOD_ICONS = {
+    card: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></>,
+    paysafecard: <><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></>,
+    phoneCredit: <><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/></>,
+    epin: <><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M8 12h8"/></>,
+} satisfies Record<WalletPaymentMethod, ReactNode>
+
+function MethodIcon({method}: {method: WalletPaymentMethod}) {
+    return <svg className={`wallet-method-icon wallet-method-icon--${method}`} viewBox="0 0 24 24" aria-hidden="true">
+        {METHOD_ICONS[method]}
+    </svg>
+}
+
 function Balance({now, after}: {now: number, after?: number}) {
     return <div className="wallet-math">
         <div>{t("wallet.balance")}<ShekelAmount amount={now}/></div>
@@ -136,6 +163,7 @@ function Confirm({pack, cost, review, disabled}: Terms & {review: WalletStore, d
     const [agreed, setAgreed] = useState(false)
     const livePayment = pack && review.catalog?.liveMode
     return <>
+        {pack && review.method !== "card" && <p>{t("wallet.xsollaSeller")}</p>}
         {livePayment && <p className="shop-legal">
             <a href="/sale#shekels" target="_blank" rel="noopener noreferrer">{t("shop.sale")}</a>
             <a href="/refunds#shekels" target="_blank" rel="noopener noreferrer">{t("shop.refunds")}</a>

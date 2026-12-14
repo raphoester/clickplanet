@@ -11,6 +11,7 @@ import (
 	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/journeys"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/walletmessage"
 )
 
 type Recorder interface {
@@ -34,6 +35,11 @@ func randomID(s string) bool {
 func valid(r *shopv1.RecordJourneyRequest, linked bool) bool {
 	if !randomID(r.GetJourneyId()) || !randomID(r.GetEventId()) || r.GetEventId() == r.GetJourneyId() ||
 		!journeys.Valid(r) || r.GetSource() == "" || r.GetDevice() == "" {
+		return false
+	}
+	if _, known := walletmessage.Method(r.GetMethod()); !known ||
+		(r.GetMethod() != shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED &&
+			(r.GetEvent() != "checkout" || r.GetProduct() != "shekels")) {
 		return false
 	}
 	switch r.GetEvent() {

@@ -21,7 +21,7 @@ afterEach(() => {
     useWallet.setState(useWallet.getInitialState(), true)
 })
 
-async function shop(linked = true, {liveMode = false, topUpsPaused = false, balance = 0} = {}) {
+async function shop(linked = true, {liveMode = false, topUpsPaused = false, balance = 0, xsollaDemo = undefined as "de" | "tr" | undefined} = {}) {
     const backend = new FakeAccountBackend()
     backend.offerSignIn(["google"])
     if (linked) await backend.completeSignIn("Ana")
@@ -30,16 +30,18 @@ async function shop(linked = true, {liveMode = false, topUpsPaused = false, bala
     })
     await account.load()
     const grant = vi.fn(() => true)
-    const wallet = new FakeWallet(true, () => FAKE_YOU, grant)
+    const wallet = new FakeWallet(true, () => FAKE_YOU, grant, undefined, xsollaDemo)
     const charge = vi.spyOn(wallet, "create")
     const spend = vi.spyOn(wallet, "spend")
     if (liveMode || topUpsPaused) {
-        vi.spyOn(wallet, "catalog").mockResolvedValue({...(await wallet.catalog())!, liveMode, topUpsPaused})
+        const catalog = (await wallet.catalog())!
+        vi.spyOn(wallet, "catalog").mockResolvedValue({...catalog, liveMode, topUpsPaused})
         vi.spyOn(wallet, "mine").mockResolvedValue({liveMode, balance, activity: []})
     }
-    await act(async () => { stop = useWallet.getState().serve(wallet, account, vi.fn()) })
+    const navigate = vi.fn()
+    await act(async () => { stop = useWallet.getState().serve(wallet, account, navigate) })
     render(<WalletLayer account={account}/>)
-    return {account, wallet, charge, spend, grant, user: userEvent.setup()}
+    return {account, wallet, charge, spend, grant, navigate, user: userEvent.setup()}
 }
 
 const button = (name: string | RegExp) => screen.getByRole("button", {name}) as HTMLButtonElement
@@ -79,6 +81,108 @@ describe("Shekels", () => {
         expect(dialog.queryByRole("alert")).toBeNull()
         expect(packs().every(pack => !pack.disabled)).toBe(true)
         expect(dialog.getByRole<HTMLButtonElement>("button", {name: "Recent activity"}).disabled).toBe(false)
+    })
+
+    it("offers card, paysafecard and phone credit, names Xsolla as the seller, and sends the method", async () => {
+        const {user, charge, navigate} = await shop(true, {xsollaDemo: "de"})
+        await open()
+        await user.click(button(/Add 50/))
+        expect(screen.getByRole("radio", {name: "Card"})).toHaveProperty("checked", true)
+        expect(screen.queryByText(/Xsolla sells you this top-up/)).toBeNull()
+        await user.click(screen.getByRole("radio", {name: "paysafecard"}))
+        expect(screen.getByText(/Xsolla sells you this top-up/)).toBeTruthy()
+        expect(screen.getByRole("radio", {name: "Phone credit"})).toBeTruthy()
+        expect(agree()).toHaveProperty("checked", false)
+        await user.click(agree())
+        charge.mockImplementationOnce(async request => ({id: "order", operationId: request.operationId, sku: "", quantity: 50, cents: 200,
+            state: "pending", balance: 0, liveMode: false, method: "paysafecard",
+            url: "https://sandbox-secure.xsolla.com/paystation4/?token=sample"}))
+        await user.click(button(/Pay.*€2.00/))
+        expect(charge).toHaveBeenCalledOnce()
+        expect(charge.mock.calls[0][0]).toMatchObject({method: "paysafecard", quantity: 50, cents: 200, liveMode: false})
+        expect(navigate).toHaveBeenCalledWith("https://sandbox-secure.xsolla.com/paystation4/?token=sample")
+    })
+
+    it("unchecks consent on a method change and offers no phone credit above 125 Shekels", async () => {
+        const {user, charge} = await shop(true, {xsollaDemo: "de"})
+        await open()
+        await user.click(button(/Add 125/))
+        await user.click(screen.getByRole("radio", {name: "paysafecard"}))
+        await user.click(agree())
+        await user.click(screen.getByRole("radio", {name: "Phone credit"}))
+        expect(agree()).toHaveProperty("checked", false)
+        await user.click(agree())
+        await user.click(button(/Pay.*€4.00/))
+        expect(charge.mock.calls[0][0]).toMatchObject({method: "phoneCredit", quantity: 125, cents: 400})
+
+        await act(async () => useWallet.getState().close())
+        await open()
+        await user.click(button(/Add 350/))
+        expect(screen.getByRole("radio", {name: "paysafecard"})).toBeTruthy()
+        expect(screen.queryByRole("radio", {name: "Phone credit"})).toBeNull()
+    })
+
+    it("shows no choice for the 3,000 pack or a country without a card-free method", async () => {
+        const {user} = await shop(true, {xsollaDemo: "de"})
+        await open()
+        await user.click(button(/Add 3,000/))
+        expect(screen.queryByRole("radio")).toBeNull()
+        expect(screen.queryByText(/Xsolla/)).toBeNull()
+        cleanup()
+        useWallet.setState(useWallet.getInitialState(), true)
+        stop?.()
+        await shop(true)
+        await open()
+        await user.click(button(/Add 50/))
+        expect(screen.queryByRole("radio")).toBeNull()
+    })
+
+    it("opens only the live Pay Station for a live order", async () => {
+        const {user, charge, navigate} = await shop(true, {liveMode: true, xsollaDemo: "de"})
+        await open()
+        await user.click(button(/Add 50/))
+        await user.click(screen.getByRole("radio", {name: "paysafecard"}))
+        await user.click(agree())
+        charge.mockImplementationOnce(async request => ({id: "order", operationId: request.operationId, sku: "", quantity: 50, cents: 200,
+            state: "pending", balance: 0, liveMode: true, method: "paysafecard",
+            url: "https://sandbox-secure.xsolla.com/paystation4/?token=sample"}))
+        await user.click(button(/Pay.*€2.00/))
+        expect(navigate).not.toHaveBeenCalled()
+        expect(useWallet.getState().error).toBe("unconfirmed")
+
+        await act(async () => useWallet.getState().close())
+        await open()
+        await user.click(button(/Add 50/))
+        await user.click(screen.getByRole("radio", {name: "paysafecard"}))
+        await user.click(agree())
+        charge.mockImplementationOnce(async request => ({id: "order2", operationId: request.operationId, sku: "", quantity: 50, cents: 200,
+            state: "pending", balance: 0, liveMode: true, method: "paysafecard",
+            url: "https://secure.xsolla.com/paystation4/?token=sample"}))
+        await user.click(button(/Pay.*€2.00/))
+        expect(navigate).toHaveBeenCalledWith("https://secure.xsolla.com/paystation4/?token=sample")
+    })
+
+    it("hides top-up methods while funding is paused", async () => {
+        await shop(true, {topUpsPaused: true, xsollaDemo: "de"})
+        await open()
+        expect(screen.getByText(/Top-ups are paused/)).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /^Add /})).toBeNull()
+        expect(screen.queryByRole("radio")).toBeNull()
+    })
+
+    it("refuses a Pay Station page outside Xsolla's exact origin", async () => {
+        const {user, charge, navigate} = await shop(true, {xsollaDemo: "de"})
+        await open()
+        await user.click(button(/Add 50/))
+        await user.click(screen.getByRole("radio", {name: "paysafecard"}))
+        await user.click(agree())
+        charge.mockImplementationOnce(async request => ({id: "order", operationId: request.operationId, sku: "", quantity: 50, cents: 200,
+            state: "pending", balance: 0, liveMode: false, method: "paysafecard",
+            url: "https://sandbox-secure.xsolla.com.evil/paystation4/?token=sample"}))
+        await user.click(button(/Pay.*€2.00/))
+        expect(charge).toHaveBeenCalledOnce()
+        expect(navigate).not.toHaveBeenCalled()
+        expect(useWallet.getState().error).toBe("unconfirmed")
     })
 
     it("asks the signed-in buyer to approve both real amounts and links to the Shekel terms", async () => {

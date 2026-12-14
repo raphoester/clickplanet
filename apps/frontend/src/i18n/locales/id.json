@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Saya setuju membayar {price} sekali untuk {amount}. Tambahkan ke akun saya begitu pembayaran dikonfirmasi.",
   "wallet.paused": "Isi Shekel sedang dijeda. Kamu tetap bisa memakai Shekel dan memeriksa pesanan lama.",
   "wallet.unitPrice": "{price} per Shekel",
-  "wallet.unitSaving": "{percent} lebih murah per Shekel dibanding paket {count}"
+  "wallet.unitSaving": "{percent} lebih murah per Shekel dibanding paket {count}",
+  "wallet.paymentMethod": "Mau bayar pakai apa?",
+  "wallet.card": "Kartu",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Pulsa",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla menjual top-up ini ke kamu. Xsolla yang menerima pembayaran, mengirim struk, dan menangani pengembalian dana."
 }

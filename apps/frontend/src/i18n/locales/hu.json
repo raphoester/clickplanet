@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Elfogadom, hogy {amount} vásárlásáért egyszeri fizetést teljesítek: {price}. A fizetés megerősítése után a Shekelek azonnal a fiókomba kerülnek.",
   "wallet.paused": "A Shekelek feltöltése szünetel. A Shekelekkel továbbra is fizethetsz, és megnézheted a korábbi rendeléseidet.",
   "wallet.unitPrice": "{price} Shekelenként",
-  "wallet.unitSaving": "{percent} olcsóbb Shekelenként, mint a {count}-es csomagban"
+  "wallet.unitSaving": "{percent} olcsóbb Shekelenként, mint a {count}-es csomagban",
+  "wallet.paymentMethod": "Hogyan szeretnél fizetni?",
+  "wallet.card": "Bankkártya",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefonegyenleg",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Az Xsolla eladja neked ezt a feltöltést. Az Xsolla intézi a fizetést, elküldi a nyugtát és kezeli a visszatérítéseket."
 }

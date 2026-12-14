@@ -77,3 +77,25 @@ func TestOnlyKnownObservationsFromAnAccountWhileSelling(t *testing.T) {
 	_, err = on.RecordJourney(guest, connect.NewRequest(report()))
 	assert.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(err))
 }
+
+func TestAMethodIsKeptOnlyOnAShekelsCheckout(t *testing.T) {
+	player := cpctx.AddLinkedToContext(cpctx.AddAccountToContext(t.Context(), uuid.NewString()))
+	store := &recorder{}
+	h := record_journey_handler.New(store, true)
+	checkout := func(product string, method shopv1.WalletPaymentMethod) *shopv1.RecordJourneyRequest {
+		return &shopv1.RecordJourneyRequest{
+			EventId: uuid.NewString(), JourneyId: uuid.NewString(), Event: "checkout", Product: product,
+			Device: "android", Source: "unknown", Method: method,
+		}
+	}
+
+	_, err := h.RecordJourney(player, connect.NewRequest(checkout("shekels", shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_PAYSAFECARD)))
+	require.NoError(t, err)
+	_, err = h.RecordJourney(player, connect.NewRequest(checkout("supporter.12", shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED)))
+	require.NoError(t, err)
+	_, err = h.RecordJourney(player, connect.NewRequest(checkout("supporter.12", shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_CARD)))
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	_, err = h.RecordJourney(player, connect.NewRequest(checkout("shekels", 99)))
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	assert.Equal(t, 2, store.calls)
+}

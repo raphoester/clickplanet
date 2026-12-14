@@ -3,7 +3,10 @@ import {ShopAdmin} from "../clients.ts"
 import {decimal} from "../commerce/figures.ts"
 import {Fact} from "../components/Fact.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import {GetJourneyFunnelRequest, GetJourneyFunnelResponse, JourneySales, WalletReport} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {
+    GetJourneyFunnelRequest, GetJourneyFunnelResponse, JourneySales, WalletMethodFunding, WalletReport, XsollaPayouts,
+} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {WalletPaymentMethod as Method} from "../gen/grpc/shop/v1/wallet_pb.ts"
 import {ReceiptScope} from "../commerce/ReceiptScope.tsx"
 import {useCall} from "../useCall.ts"
 
@@ -24,6 +27,12 @@ const products: Record<string, string> = {
 
 const defaults = {days: "7", product: "", season: "", entry: "", accountType: "", tenure: "", device: "", source: "", experiment: "", promo: ""}
 type Filters = typeof defaults
+
+const methods: Partial<Record<Method, string>> = {
+    [Method.UNSPECIFIED]: "Not stated", [Method.CARD]: "Card", [Method.PAYSAFECARD]: "paysafecard",
+    [Method.PHONE_CREDIT]: "Phone credit", [Method.EPIN]: "E-PIN",
+}
+const methodName = (method: Method) => methods[method] ?? `Method ${method}`
 
 function walletOnly(product?: string) {
     return product === "shekels" || product === "freeze"
@@ -107,8 +116,8 @@ function WalletPanel({wallet, period, filters, live, repeats}: WalletProps & {
     return <section className="panel" aria-label={title}>
         <h3 className="list-title">{title}</h3>
         {live
-            ? <p className="hint">Paid top-ups already count in live payments and gross. Spending or returning Shekels
-                creates no additional cash transaction.</p>
+            ? <p className="hint">Paid card top-ups already count in live payments and gross. Xsolla sells the card-free
+                ones: only its payout reaches the shop. Spending or returning Shekels creates no additional cash transaction.</p>
             : <p className="commerce-warning">Sandbox only. These figures stay separate from live receipts, payer counts and settlement.</p>}
         {funding && <>
             <dl className="stats">
@@ -126,6 +135,7 @@ function WalletPanel({wallet, period, filters, live, repeats}: WalletProps & {
                 <Fact label="Shekels credited">{funding.creditedShekels.toString()}</Fact>
                 <Fact label="Shekels revoked">{funding.revokedShekels.toString()}</Fact>
             </dl>
+            {funding.methods.length > 0 && <MethodFunding rows={funding.methods}/>}
             <p className="hint">Hosted checkouts count by agreement date. Top-ups count by payment date. {live
                 ? "Reversals include partial refunds and lost disputes posted in this period, even for earlier payments. " +
                     "Negative totals show net euros returned to the shop or Shekels restored to buyers after failed refunds."
@@ -149,6 +159,26 @@ function WalletPanel({wallet, period, filters, live, repeats}: WalletProps & {
         {filters?.product === "freeze" && !filters.source && !wallet.products.length &&
             <p className="hint">No matching purchases in this window.</p>}
     </section>
+}
+
+function MethodFunding({rows}: {rows: WalletMethodFunding[]}) {
+    const sums = (rows: XsollaPayouts[], pick: (row: XsollaPayouts) => [string, string]) =>
+        rows.map(row => pick(row).join(" ")).join(" · ") || "None"
+    return <table className="table" aria-label="Paid top-ups by method">
+        <thead><tr>
+            <th scope="col">Method</th><th scope="col" className="num">Top-ups</th><th scope="col" className="num">Price</th>
+            <th scope="col" className="num">Xsolla payout</th><th scope="col" className="num">Xsolla fee</th>
+            <th scope="col" className="num">Method fee</th>
+        </tr></thead>
+        <tbody>{rows.map(row => <tr key={row.method}>
+            <th scope="row">{methodName(row.method)}</th>
+            <td className="num">{row.topUps}</td>
+            <td className="num">{euros(row.grossEurCents)}</td>
+            <td className="num">{row.method === Method.CARD ? "" : sums(row.xsolla, x => [x.payout, x.payoutCurrency])}</td>
+            <td className="num">{row.method === Method.CARD ? "" : sums(row.xsolla, x => [x.xsollaFee, x.xsollaFeeCurrency])}</td>
+            <td className="num">{row.method === Method.CARD ? "" : sums(row.xsolla, x => [x.methodFee, x.methodFeeCurrency])}</td>
+        </tr>)}</tbody>
+    </table>
 }
 
 function Sales({sales, topUps}: {sales?: JourneySales, topUps?: number}) {
@@ -248,6 +278,14 @@ function Report({data, filters}: {data: GetJourneyFunnelResponse, filters: Filte
                     ? <p className="hint">No experiment observations for this segment. This arm may never have been assigned.
                         Conversion is unavailable.</p>
                     : <p className="hint">No matching browser reports in this window.</p>}
+                {data.methods.length > 0 && <table className="table" aria-label="Shekels checkouts by method">
+                    <thead><tr><th scope="col">Method</th><th scope="col" className="num">Accounts</th><th scope="col" className="num">Reports</th></tr></thead>
+                    <tbody>{data.methods.map(row => <tr key={row.method}>
+                        <th scope="row">{methodName(row.method)}</th>
+                        <td className="num">{row.accounts}</td>
+                        <td className="num">{row.interactions}</td>
+                    </tr>)}</tbody>
+                </table>}
                 <p className="hint">Eligible means a first accepted tile take with offers available, once per account per UTC day.
                     Product, entry, experiment and promotion don’t apply to that step.</p>
                 <p className="hint">Each row counts distinct accounts and received reports independently. Reports can be missing or

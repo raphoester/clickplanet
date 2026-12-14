@@ -50,6 +50,9 @@ func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) 
 	if o.Session == "" && (result.State != wallet.Expired || result.Intent != "") {
 		return wallet.ErrMismatch
 	}
+	if !routed(o, result.Intent) || (result.Settlement.Recorded() && (o.Method.Provider() != wallet.Xsolla || result.State != wallet.Paid)) {
+		return wallet.ErrMismatch
+	}
 	return s.db.InTx(ctx, func(ctx context.Context) error {
 		db := s.db.On(ctx)
 		if result.Intent != "" {
@@ -67,15 +70,19 @@ func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) 
 			return err
 		}
 		if current.Session != o.Session || current.Buyer != o.Buyer || current.Quote != o.Quote || current.TaxCode != o.TaxCode ||
-			current.LocalPayments != o.LocalPayments || (current.Intent != "" && current.Intent != result.Intent) {
+			current.LocalPayments != o.LocalPayments || current.Method != o.Method || current.Country != o.Country ||
+			(current.Intent != "" && current.Intent != result.Intent) {
 			return wallet.ErrMismatch
+		}
+		if err := keepSettlement(ctx, db, current.ID, result.Settlement); err != nil {
+			return err
 		}
 		// An already credited payment can gain or lose refunds. Never
 		// credit it a second time, even when the last refund was in full.
 		if (current.State == wallet.Paid || current.State == wallet.Reversed) && result.State == wallet.Paid {
 			return s.reconcile(ctx, db, current, result)
 		}
-		if current.State != wallet.Pending && current.State != wallet.Processing {
+		if current.State != wallet.Pending && current.State != wallet.Processing && !current.PayableLate(result.State) {
 			return nil
 		}
 		var paid sql.NullTime
@@ -98,6 +105,17 @@ func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) 
 	})
 }
 
+// An Xsolla payment is its order's number under another prefix, and no Stripe payment looks like one.
+func routed(o wallet.TopUp, intent payments.IntentID) bool {
+	if intent == "" {
+		return true
+	}
+	if o.Method.Provider() == wallet.Xsolla {
+		return wallet.IsXsollaOrderID(o.Session.String()) && intent == wallet.XsollaPayment(o.Session)
+	}
+	return !wallet.IsXsollaPaymentID(intent.String())
+}
+
 func (s Store) reconcile(ctx context.Context, db cppg.Querier, o wallet.TopUp, result wallet.Result) error {
 	// Never promote the sum accompanying an ID snapshot to a permanent
 	// floor. A stale snapshot can include a refund already known to have failed.
@@ -117,7 +135,8 @@ func (s Store) reconcile(ctx context.Context, db cppg.Querier, o wallet.TopUp, r
 }
 
 func (s Store) Reverse(ctx context.Context, r wallet.Reversal) (bool, error) {
-	if r.Charge != "" || r.Intent == "" || r.At.IsZero() {
+	if r.Charge != "" || r.Intent == "" || r.At.IsZero() ||
+		(r.Provider == wallet.Xsolla) != wallet.IsXsollaPaymentID(r.Intent.String()) {
 		return false, wallet.ErrMismatch
 	}
 	if r.Refunds != nil && len(r.Refunds) == 0 {
@@ -205,4 +224,41 @@ func (s Store) adjust(ctx context.Context, db cppg.Querier, o wallet.TopUp) erro
 		return fmt.Errorf("post top-up reversal: %w", err)
 	}
 	return nil
+}
+
+// The first signed statement of a payment is kept. A later copy of the same notice changes nothing.
+func keepSettlement(ctx context.Context, db cppg.Querier, id wallet.ID, s wallet.Settlement) error {
+	if !s.Recorded() {
+		return nil
+	}
+	_, err := db.ExecContext(ctx, `INSERT INTO wallet_xsolla_payments(order_id,transaction_id,payment_method_id,
+		payment,payment_currency,payout,payout_currency,xsolla_fee,xsolla_fee_currency,method_fee,method_fee_currency,recorded_at)
+	VALUES ($1,$2,$3,$4::numeric,$5,$6::numeric,$7,$8::numeric,$9,$10::numeric,$11,clock_timestamp())
+	ON CONFLICT (order_id) DO NOTHING`, id, s.Transaction, s.PaymentMethod, s.Payment.Amount, s.Payment.Currency,
+		s.Payout.Amount, s.Payout.Currency, s.XsollaFee.Amount, s.XsollaFee.Currency, s.MethodFee.Amount, s.MethodFee.Currency)
+	if err != nil {
+		return fmt.Errorf("keep Xsolla settlement: %w", err)
+	}
+	return nil
+}
+
+func (s Store) XsollaPayment(ctx context.Context, transaction int64) (wallet.TopUp, wallet.Settlement, error) {
+	var id wallet.ID
+	settlement := wallet.Settlement{Transaction: transaction}
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT order_id,payment_method_id,payment::text,payment_currency,payout::text,
+		payout_currency,xsolla_fee::text,xsolla_fee_currency,method_fee::text,method_fee_currency
+	FROM wallet_xsolla_payments WHERE transaction_id=$1`, transaction).Scan(&id, &settlement.PaymentMethod,
+		&settlement.Payment.Amount, &settlement.Payment.Currency, &settlement.Payout.Amount, &settlement.Payout.Currency,
+		&settlement.XsollaFee.Amount, &settlement.XsollaFee.Currency, &settlement.MethodFee.Amount, &settlement.MethodFee.Currency)
+	if errors.Is(err, sql.ErrNoRows) {
+		return wallet.TopUp{}, wallet.Settlement{}, wallet.ErrUnpaid
+	}
+	if err != nil {
+		return wallet.TopUp{}, wallet.Settlement{}, fmt.Errorf("read Xsolla payment: %w", err)
+	}
+	order, err := s.Order(ctx, id)
+	if err != nil {
+		return wallet.TopUp{}, wallet.Settlement{}, err
+	}
+	return order, settlement, nil
 }

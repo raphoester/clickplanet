@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { WalletPaymentMethod } from "./wallet_pb.js";
 
 /**
  * @generated from message shop.v1.GetCommerceReportRequest
@@ -924,6 +925,13 @@ export class GetJourneyFunnelResponse extends Message<GetJourneyFunnelResponse> 
    */
   liveWallet?: WalletReport;
 
+  /**
+   * Shekels checkouts by the method the buyer chose, under the same filters as steps.
+   *
+   * @generated from field: repeated shop.v1.JourneyMethod methods = 12;
+   */
+  methods: JourneyMethod[] = [];
+
   constructor(data?: PartialMessage<GetJourneyFunnelResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -943,6 +951,7 @@ export class GetJourneyFunnelResponse extends Message<GetJourneyFunnelResponse> 
     { no: 9, name: "first_report", kind: "message", T: Timestamp },
     { no: 10, name: "test_wallet", kind: "message", T: WalletReport },
     { no: 11, name: "live_wallet", kind: "message", T: WalletReport },
+    { no: 12, name: "methods", kind: "message", T: JourneyMethod, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetJourneyFunnelResponse {
@@ -959,6 +968,55 @@ export class GetJourneyFunnelResponse extends Message<GetJourneyFunnelResponse> 
 
   static equals(a: GetJourneyFunnelResponse | PlainMessage<GetJourneyFunnelResponse> | undefined, b: GetJourneyFunnelResponse | PlainMessage<GetJourneyFunnelResponse> | undefined): boolean {
     return proto3.util.equals(GetJourneyFunnelResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.JourneyMethod
+ */
+export class JourneyMethod extends Message<JourneyMethod> {
+  /**
+   * @generated from field: shop.v1.WalletPaymentMethod method = 1;
+   */
+  method = WalletPaymentMethod.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 accounts = 2;
+   */
+  accounts = 0;
+
+  /**
+   * @generated from field: uint32 interactions = 3;
+   */
+  interactions = 0;
+
+  constructor(data?: PartialMessage<JourneyMethod>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.JourneyMethod";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "method", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod) },
+    { no: 2, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "interactions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JourneyMethod {
+    return new JourneyMethod().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): JourneyMethod {
+    return new JourneyMethod().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): JourneyMethod {
+    return new JourneyMethod().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: JourneyMethod | PlainMessage<JourneyMethod> | undefined, b: JourneyMethod | PlainMessage<JourneyMethod> | undefined): boolean {
+    return proto3.util.equals(JourneyMethod, a, b);
   }
 }
 
@@ -1071,6 +1129,13 @@ export class WalletFunding extends Message<WalletFunding> {
    */
   revokedShekels = protoInt64.zero;
 
+  /**
+   * Successful top-ups by payment date and method.
+   *
+   * @generated from field: repeated shop.v1.WalletMethodFunding methods = 11;
+   */
+  methods: WalletMethodFunding[] = [];
+
   constructor(data?: PartialMessage<WalletFunding>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1089,6 +1154,7 @@ export class WalletFunding extends Message<WalletFunding> {
     { no: 8, name: "reversed_eur_cents", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 9, name: "credited_shekels", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 10, name: "revoked_shekels", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "methods", kind: "message", T: WalletMethodFunding, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletFunding {
@@ -1105,6 +1171,138 @@ export class WalletFunding extends Message<WalletFunding> {
 
   static equals(a: WalletFunding | PlainMessage<WalletFunding> | undefined, b: WalletFunding | PlainMessage<WalletFunding> | undefined): boolean {
     return proto3.util.equals(WalletFunding, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.WalletMethodFunding
+ */
+export class WalletMethodFunding extends Message<WalletMethodFunding> {
+  /**
+   * @generated from field: shop.v1.WalletPaymentMethod method = 1;
+   */
+  method = WalletPaymentMethod.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 top_ups = 2;
+   */
+  topUps = 0;
+
+  /**
+   * @generated from field: int64 gross_eur_cents = 3;
+   */
+  grossEurCents = protoInt64.zero;
+
+  /**
+   * Xsolla's own figures, summed per currency triple as its notices gave them. Empty for cards.
+   *
+   * @generated from field: repeated shop.v1.XsollaPayouts xsolla = 4;
+   */
+  xsolla: XsollaPayouts[] = [];
+
+  constructor(data?: PartialMessage<WalletMethodFunding>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.WalletMethodFunding";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "method", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod) },
+    { no: 2, name: "top_ups", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "gross_eur_cents", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "xsolla", kind: "message", T: XsollaPayouts, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletMethodFunding {
+    return new WalletMethodFunding().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WalletMethodFunding {
+    return new WalletMethodFunding().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WalletMethodFunding {
+    return new WalletMethodFunding().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: WalletMethodFunding | PlainMessage<WalletMethodFunding> | undefined, b: WalletMethodFunding | PlainMessage<WalletMethodFunding> | undefined): boolean {
+    return proto3.util.equals(WalletMethodFunding, a, b);
+  }
+}
+
+/**
+ * Decimal strings, never rounded.
+ *
+ * @generated from message shop.v1.XsollaPayouts
+ */
+export class XsollaPayouts extends Message<XsollaPayouts> {
+  /**
+   * @generated from field: string payout_currency = 1;
+   */
+  payoutCurrency = "";
+
+  /**
+   * @generated from field: string payout = 2;
+   */
+  payout = "";
+
+  /**
+   * @generated from field: string xsolla_fee_currency = 3;
+   */
+  xsollaFeeCurrency = "";
+
+  /**
+   * @generated from field: string xsolla_fee = 4;
+   */
+  xsollaFee = "";
+
+  /**
+   * @generated from field: string method_fee_currency = 5;
+   */
+  methodFeeCurrency = "";
+
+  /**
+   * @generated from field: string method_fee = 6;
+   */
+  methodFee = "";
+
+  /**
+   * @generated from field: uint32 payments = 7;
+   */
+  payments = 0;
+
+  constructor(data?: PartialMessage<XsollaPayouts>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.XsollaPayouts";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "payout_currency", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "payout", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "xsolla_fee_currency", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "xsolla_fee", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "method_fee_currency", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "method_fee", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "payments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): XsollaPayouts {
+    return new XsollaPayouts().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): XsollaPayouts {
+    return new XsollaPayouts().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): XsollaPayouts {
+    return new XsollaPayouts().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: XsollaPayouts | PlainMessage<XsollaPayouts> | undefined, b: XsollaPayouts | PlainMessage<XsollaPayouts> | undefined): boolean {
+    return proto3.util.equals(XsollaPayouts, a, b);
   }
 }
 

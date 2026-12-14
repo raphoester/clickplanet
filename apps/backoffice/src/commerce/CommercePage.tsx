@@ -1,7 +1,8 @@
 import {useCallback, useState} from "react"
 import {ShopAdmin} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse, WalletFunding} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {cardFunding} from "../shop/cardFunding.ts"
 import {ShopFunnel, WalletReports} from "../shop/ShopFunnel.tsx"
 import {useCall} from "../useCall.ts"
 import {breakEven, decimal, digitsOf, lastMonth, total, validCurrency} from "./figures.ts"
@@ -110,7 +111,7 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
                                 Edit costs and net
                             </button>}
                         </div>
-                        <Figures row={row} funding={code === "eur" ? report.liveWallet?.funding : undefined}/>
+                        <Figures row={row} funding={code === "eur" && report.liveWallet?.funding ? cardFunding(report.liveWallet.funding) : undefined}/>
                         {editing === code && <InputsEditor shop={shop} month={month} changing={changing} row={row}
                             close={() => setEditing("")} onSaved={() => {
                                 setEditing("")
@@ -141,7 +142,7 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
     )
 }
 
-function Figures({row, funding}: {row: CommerceCurrency, funding?: WalletFunding}) {
+function Figures({row, funding}: {row: CommerceCurrency, funding?: {topUps: number, grossEurCents: bigint}}) {
     const inputs = row.inputs ?? new CommerceInputs()
     const result = breakEven(inputs)
     const places = digitsOf(row.currency)
@@ -162,14 +163,14 @@ function Figures({row, funding}: {row: CommerceCurrency, funding?: WalletFunding
                 </>}
                 <div><dt>Gross charged</dt><dd>{amount(row.gross)}</dd></div>
                 <div><dt>Reversed direct charges</dt><dd>{amount(row.reversedAmount)}</dd></div>
-                {funding && funding.topUps > 0 && <div><dt>Top-ups in gross</dt><dd>{amount(funding.grossEurCents)}</dd></div>}
+                {funding && funding.topUps > 0 && <div><dt>Card top-ups in gross</dt><dd>{amount(funding.grossEurCents)}</dd></div>}
                 {row.cosmeticOrders > 0 && <div><dt>Cosmetics in gross</dt><dd>{amount(row.cosmeticGross)}</dd></div>}
             </dl>
             {!result && <p className="hint">Break-even needs the actual net settlement and confirmed costs in this currency.</p>}
             <dl className="stats">
                 <div><dt>Successful charges</dt><dd>{row.charges}</dd></div>
                 <div><dt>One-offs</dt><dd>{row.oneOffs}</dd></div>
-                {funding && funding.topUps > 0 && <div><dt>Of which Shekel top-ups</dt><dd>{funding.topUps}</dd></div>}
+                {funding && funding.topUps > 0 && <div><dt>Of which card top-ups</dt><dd>{funding.topUps}</dd></div>}
                 {row.cosmeticOrders > 0 && <div><dt>Of which cosmetic orders</dt><dd>{row.cosmeticOrders}</dd></div>}
                 <div><dt>First invoices</dt><dd>{row.firstInvoices}</dd></div>
                 <div><dt>Renewals by order</dt><dd>{row.renewalsByOrder}</dd></div>

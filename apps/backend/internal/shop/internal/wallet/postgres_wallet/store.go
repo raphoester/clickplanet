@@ -124,7 +124,9 @@ func (s Store) Due(ctx context.Context, at time.Time) ([]wallet.Work, error) {
 	ORDER BY check_at LIMIT 32 FOR UPDATE SKIP LOCKED), paid AS (
 	SELECT id FROM wallet_orders WHERE state IN ('paid','reversed') AND check_at<=$1 AND livemode=$4
 	ORDER BY check_at LIMIT 8 FOR UPDATE SKIP LOCKED)
-	UPDATE wallet_orders SET check_at=CASE WHEN state IN ('paid','reversed') THEN $3::timestamptz ELSE $2::timestamptz END
+	UPDATE wallet_orders SET check_at=CASE WHEN state IN ('paid','reversed') THEN $3::timestamptz
+		WHEN payment_method<>'card' AND agreed_at<$1::timestamptz-interval '2 hours' THEN $1::timestamptz+interval '30 minutes'
+		ELSE $2::timestamptz END
 	WHERE id IN (SELECT id FROM pending UNION ALL SELECT id FROM paid)
 	RETURNING id,account_id,CASE WHEN kind='spend' THEN request_id::text ELSE '' END`,
 		at, at.Add(2*time.Minute), at.Add(24*time.Hour), s.live)

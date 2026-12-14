@@ -3,6 +3,7 @@ import {StrictMode} from "react"
 import {act, cleanup, renderHook} from "@testing-library/react"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {RecordJourneyRequest} from "../../gen/grpc/shop/v1/journey_pb.ts"
+import {WalletPaymentMethod} from "../../gen/grpc/shop/v1/wallet_pb.ts"
 import {shopReporter, ShopReport} from "../../backends/journeyBackend.ts"
 import {SESSION_HEADER} from "../../backends/session.ts"
 import {acceptedClicks} from "../clicks/acceptedClicks.ts"
@@ -89,6 +90,21 @@ describe("the shop journey", () => {
         expect(sent[0]).toMatchObject({method: "POST", keepalive: true, credentials: "same-origin"})
         expect(new Headers(sent[0].headers).get(SESSION_HEADER)).toBe("held")
         expect(RecordJourneyRequest.fromBinary(sent[0].body as Uint8Array)).toMatchObject(r)
+    })
+
+    it("sends the payment method of a Shekels checkout as the wire's enum", async () => {
+        const sent: RequestInit[] = []
+        vi.stubGlobal("fetch", async (_input: string, init: RequestInit) => {
+            sent.push(init)
+            return new Response(new Uint8Array(), {headers: {"content-type": "application/proto"}})
+        })
+        reportShopTo(shopReporter("https://example.test", {heldIdentity: () => "held"}))
+        trackShop("checkout", {product: "shekels", method: "phoneCredit"})
+        trackShop("checkout", {product: "shekels"})
+        await vi.waitFor(() => expect(sent).toHaveLength(2))
+        const [voucher, card] = sent.map(init => RecordJourneyRequest.fromBinary(init.body as Uint8Array))
+        expect(voucher).toMatchObject({event: "checkout", product: "shekels", method: WalletPaymentMethod.PHONE_CREDIT})
+        expect(card.method).toBe(WalletPaymentMethod.UNSPECIFIED)
     })
 
     it("lets a return use the token the game resumes after sign-in without minting one", async () => {

@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Съгласен съм да платя {price} веднъж за {amount}. Добави ги в профила ми веднага щом плащането бъде потвърдено.",
   "wallet.paused": "Зарежданията са на пауза. Пак можеш да харчиш Шекелите си и да проверяваш минали поръчки.",
   "wallet.unitPrice": "{price} за Шекел",
-  "wallet.unitSaving": "С {percent} по-ниска цена за Шекел спрямо пакета с {count}"
+  "wallet.unitSaving": "С {percent} по-ниска цена за Шекел спрямо пакета с {count}",
+  "wallet.paymentMethod": "Как искаш да платиш?",
+  "wallet.card": "Карта",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Телефонен кредит",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla ти продава това зареждане. Xsolla приема плащането, изпраща касовата бележка и се занимава с възстановяванията."
 }

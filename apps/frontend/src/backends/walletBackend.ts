@@ -3,11 +3,11 @@ import {outcomeOf} from "@clickplanet/net/connection.ts"
 import {pause} from "@clickplanet/net/pause.ts"
 import {retrying} from "@clickplanet/net/transport.ts"
 import type {WalletService} from "../gen/grpc/shop/v1/wallet_connect.ts"
-import {WalletState as State, type WalletSpend as SpendPb, type WalletTopUp as TopUpPb} from "../gen/grpc/shop/v1/wallet_pb.ts"
+import {WalletPaymentMethod as Method, WalletState as State, type WalletSpend as SpendPb, type WalletTopUp as TopUpPb} from "../gen/grpc/shop/v1/wallet_pb.ts"
 import type {CheckoutTarget} from "../domain/shop.ts"
 import {sameTarget} from "../domain/shopReturn.ts"
 import {samePack, validSelection, WALLET_GOODS, WALLET_ID, type TopUp, type WalletBalance, type WalletCatalog,
-    type WalletSpend, type WalletState} from "../domain/wallet.ts"
+    type WalletSpend, type WalletState, type WalletPaymentMethod} from "../domain/wallet.ts"
 import {absent} from "./clientTransport.ts"
 import {SESSION_HEADER, type SessionProvider} from "./session.ts"
 import {type BuyGood, type BuyPack, type Wallet, WalletRefused} from "./wallet.ts"
@@ -26,17 +26,32 @@ const STATES: Record<State, WalletState> = {
 
 const WALLET_READ_RETRY_DELAY_MS = 500
 
+// A tab older than the server can meet a method it does not know: it drops that method, never the pack.
+const METHODS: Partial<Record<Method, WalletPaymentMethod>> = {
+    [Method.CARD]: "card", [Method.PAYSAFECARD]: "paysafecard", [Method.PHONE_CREDIT]: "phoneCredit", [Method.EPIN]: "epin",
+}
+const ENUM_METHODS: Record<WalletPaymentMethod, Method> = {
+    card: Method.CARD, paysafecard: Method.PAYSAFECARD, phoneCredit: Method.PHONE_CREDIT, epin: Method.EPIN,
+}
+
+function methodOf(method: Method): WalletPaymentMethod | undefined {
+    return method === Method.UNSPECIFIED ? "card" : METHODS[method]
+}
+
 function amount(value: bigint): number {
     const n = Number(value)
     if (!Number.isSafeInteger(n)) throw new Error("invalid wallet amount")
     return n
 }
 
-function orderOf({id, operationId, sku, quantity, cents, state, balance, liveMode, url, refundedCents, revokedShekels}: TopUpPb): TopUp {
+function orderOf({id, operationId, sku, quantity, cents, state, balance, liveMode, url, refundedCents, revokedShekels, method}: TopUpPb): TopUp {
     if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !quantity || !cents) throw new Error("invalid top-up")
+    const paidBy = methodOf(method)
+    if (!paidBy) throw new Error("invalid top-up method")
     const known = STATES[state]
     return {
         id, operationId, sku, quantity, cents, liveMode, balance: amount(balance), url: url || undefined, refundedCents, revokedShekels,
+        method: paidBy,
         state: known === "delivered" || known === "refunded" ? "unknown" : known ?? "unknown",
     }
 }
@@ -63,7 +78,11 @@ export class ConnectWallet implements Wallet {
             // Even a disabled store can have receipts. Keep its mode, but expose no offers.
             const {enabled, liveMode, topUpsPaused, referenceUnitCents} = result
             if (!enabled) return {enabled, liveMode, topUpsPaused, referenceUnitCents, packs: [], prices: {}}
-            const packs = result.packs.map(({quantity, cents}) => ({quantity, cents})).sort((a, b) => a.quantity - b.quantity)
+            const packs = result.packs.map(({quantity, cents, methods}) => {
+                const known = [...new Set((methods ?? []).map(m => METHODS[m]).filter(m => m !== undefined))]
+                // A choice needs the card and one more method. Anything else is a card-only pack.
+                return {quantity, cents, methods: known.includes("card") && known.length > 1 ? known : ["card" as const]}
+            }).sort((a, b) => a.quantity - b.quantity)
             // A missing tier changes the shortfall interpolation. Check new offers only.
             // A receipt retains its original terms, even after a pack leaves the catalog.
             const sizes = [50, 125, 350, 1000, 3000]
@@ -105,12 +124,14 @@ export class ConnectWallet implements Wallet {
         })
     }
 
-    public create({operationId, quantity, cents, startsNow, liveMode, sku, source}: BuyPack, signal?: AbortSignal): Promise<TopUp> {
+    public create({operationId, quantity, cents, startsNow, liveMode, sku, source, method = "card"}: BuyPack, signal?: AbortSignal): Promise<TopUp> {
         return this.buyer(signal, async options => {
             const order = orderOf(await this.client.createTopUp({
                 operationId, quantity, expectedCents: cents, startsNow, liveMode, sku, source,
+                method: ENUM_METHODS[method],
             }, options))
-            if (order.liveMode !== liveMode || order.operationId !== operationId || order.sku !== (sku ?? "") || !samePack(order, {quantity, cents})) {
+            if (order.liveMode !== liveMode || order.operationId !== operationId || order.sku !== (sku ?? "")
+                || !samePack(order, {quantity, cents}) || (order.method ?? "card") !== method) {
                 throw new Error("different top-up")
             }
             return order

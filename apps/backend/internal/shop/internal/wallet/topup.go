@@ -15,6 +15,8 @@ import (
 )
 
 type Checkout struct {
+	Method    Method
+	Country   Country
 	Buyer     orders.AccountID
 	RequestID string
 	Quote     Quote
@@ -25,6 +27,8 @@ type Checkout struct {
 
 type TopUp struct {
 	ID            ID
+	Method        Method
+	Country       Country
 	LiveMode      bool
 	TaxCode       string
 	LocalPayments bool // Chosen at reservation. Earlier orders used card only.
@@ -42,6 +46,14 @@ type TopUp struct {
 }
 
 func (o TopUp) ExpiresAt() time.Time { return o.AgreedAt.Add(2 * time.Hour) }
+
+// A voucher can be bought at a kiosk after the page opens, so a card-free order waits longer than a Stripe page.
+func (o TopUp) AbandonedAt() time.Time { return o.AgreedAt.Add(26 * time.Hour) }
+
+// Pay Station can still take a card-free order Shop closed for lack of news. That payment still credits it.
+func (o TopUp) PayableLate(next State) bool {
+	return o.State == Expired && o.Method.Provider() == Xsolla && next == Paid
+}
 
 func (o TopUp) outstanding() bool { return o.State == Pending || o.State == Processing }
 
@@ -68,6 +80,9 @@ func (o TopUp) Validate(offer Offer) error {
 		return ErrInvalid
 	}
 	if o.Quote != price || (o.SKU != "" && o.SKU != offer.SKU) {
+		return ErrUnavailable
+	}
+	if o.Method.Provider() == Xsolla && (o.SKU != "" || !o.Country.Known() || !slices.Contains(CardFreePacks(), o.Quote)) {
 		return ErrUnavailable
 	}
 	return nil
@@ -104,6 +119,7 @@ type Result struct {
 	RefundedCents uint32
 	Refunds       []Refund
 	Disputed      bool
+	Settlement    Settlement
 }
 
 type Notice struct {
@@ -112,31 +128,53 @@ type Notice struct {
 }
 
 type Reversal struct {
-	Intent  payments.IntentID
-	Charge  string // A refund notice requests verification of this charge.
-	Cents   uint32 // Legacy cumulative refund. Zero without a charge or refunds denotes a lost dispute.
-	Refunds []Refund
-	At      time.Time
+	Provider Provider
+	Intent   payments.IntentID
+	Charge   string // A refund notice requests verification of this charge.
+	Cents    uint32 // Legacy cumulative refund. Zero without a charge or refunds denotes a lost dispute.
+	Refunds  []Refund
+	At       time.Time
+}
+
+// PaymentMethods lists the ways to pay this exact quote in this country. Card always comes first.
+func (s *Service) PaymentMethods(q Quote, country Country) []Method {
+	methods := []Method{Card}
+	if s.xsolla != nil {
+		methods = append(methods, s.routes.Methods(q, country)...)
+	}
+	return methods
 }
 
 func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	if err := validate(in.Buyer, in.RequestID, in.StartsNow); err != nil {
 		return Page{}, err
 	}
-	if s.catalog.LiveMode != s.live || s.gateway == nil || (s.live && s.taxCode == "") {
+	if s.catalog.LiveMode != s.live {
 		return Page{}, ErrUnavailable
+	}
+	order := TopUp{
+		ID: ID(uuid.NewString()), Method: in.Method, Country: in.Country, Buyer: in.Buyer, RequestID: in.RequestID,
+		Quote: in.Quote, SKU: in.SKU, LiveMode: s.live, AgreedAt: s.clock.Now().UTC().Truncate(time.Second),
+		Source: in.Source, State: Pending,
+	}
+	switch in.Method.Provider() {
+	case Stripe:
+		if s.gateway == nil || (s.live && s.taxCode == "") {
+			return Page{}, ErrUnavailable
+		}
+		order.TaxCode, order.LocalPayments = s.taxCode, s.localPayments
+	case Xsolla:
+		if in.SKU != "" || !slices.Contains(s.PaymentMethods(in.Quote, in.Country), in.Method) {
+			return Page{}, ErrUnavailable
+		}
+	default:
+		return Page{}, ErrInvalid
 	}
 	if _, err := orders.ParseSource(in.Source.String()); err != nil {
 		return Page{}, ErrInvalid
 	}
-	// A missing SKU is a zero offer. Resolve the buyer's request key before
-	// validating the current catalog so that a settled replay still works.
 	offer := s.offer(in.SKU)
-	order, err := s.store.Reserve(ctx, TopUp{
-		ID: ID(uuid.NewString()), Buyer: in.Buyer, RequestID: in.RequestID, Quote: in.Quote, SKU: in.SKU,
-		LiveMode: s.live, TaxCode: s.taxCode, LocalPayments: s.localPayments,
-		AgreedAt: s.clock.Now().UTC().Truncate(time.Second), Source: in.Source, State: Pending,
-	}, offer)
+	order, err := s.store.Reserve(ctx, order, offer)
 	if err != nil {
 		return Page{}, fmt.Errorf("reserve top-up: %w", err)
 	}
@@ -146,8 +184,6 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	}
 	answer := page.(Page)
 	if answer.URL != "" && order.SKU != "" {
-		// Funding, another purchase or a legacy grant could have landed
-		// during provider I/O. Recheck under the buyer lock before redirect.
 		offer = s.offer(order.SKU)
 		latest, err := s.store.Reserve(ctx, order, offer)
 		if err != nil {
@@ -160,8 +196,25 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	return answer, nil
 }
 
+func (s *Service) provider(order TopUp) (Gateway, error) {
+	switch order.Method.Provider() {
+	case Stripe:
+		if s.gateway == nil {
+			return nil, ErrUnavailable
+		}
+		return s.gateway, nil
+	case Xsolla:
+		if s.xsolla == nil {
+			return nil, ErrUnavailable
+		}
+		return s.xsolla, nil
+	default:
+		return nil, ErrMismatch
+	}
+}
+
 func (s *Service) resume(ctx context.Context, order TopUp) (Page, error) {
-	if order.LiveMode != s.live {
+	if order.LiveMode != s.live || !order.Method.Known() {
 		return Page{}, ErrMismatch
 	}
 	if !order.outstanding() {
@@ -170,16 +223,18 @@ func (s *Service) resume(ctx context.Context, order TopUp) (Page, error) {
 	if order.Session != "" {
 		return s.check(ctx, order)
 	}
-	// A retry uses the same server key and fixed expiry, only while Stripe can
-	// still open this exact session. No URL escapes before binding succeeds.
 	if !s.clock.Now().Before(order.ExpiresAt().Add(-31 * time.Minute)) {
 		return Page{}, ErrUnavailable
 	}
-	page, err := s.gateway.OpenTopUp(ctx, order)
+	gateway, err := s.provider(order)
+	if err != nil {
+		return Page{}, err
+	}
+	page, err := gateway.OpenTopUp(ctx, order)
 	if err != nil {
 		return Page{}, fmt.Errorf("create checkout: %w", err)
 	}
-	if _, err := checkouts.ParseSessionID(page.Session.String()); err != nil || page.URL == "" {
+	if !validSession(order.Method, page.Session) || page.URL == "" {
 		return Page{}, ErrMismatch
 	}
 	order.Session = page.Session
@@ -187,6 +242,14 @@ func (s *Service) resume(ctx context.Context, order TopUp) (Page, error) {
 		return Page{}, fmt.Errorf("bind checkout: %w", err)
 	}
 	return Page{Order: order, URL: page.URL}, nil
+}
+
+func validSession(method Method, session checkouts.SessionID) bool {
+	if method.Provider() == Xsolla {
+		return IsXsollaOrderID(session.String())
+	}
+	_, err := checkouts.ParseSessionID(session.String())
+	return err == nil
 }
 
 func (s *Service) Order(ctx context.Context, buyer orders.AccountID, id ID) (TopUp, error) {
@@ -200,9 +263,11 @@ func (s *Service) Order(ctx context.Context, buyer orders.AccountID, id ID) (Top
 	if order.Buyer != buyer || order.LiveMode != s.live {
 		return TopUp{}, ErrUnknown
 	}
-	if order.outstanding() && order.Session != "" && s.gateway != nil {
-		page, err := s.check(ctx, order)
-		return page.Order, err
+	if order.outstanding() && order.Session != "" {
+		if _, err := s.provider(order); err == nil {
+			page, err := s.check(ctx, order)
+			return page.Order, err
+		}
 	}
 	return order, nil
 }
@@ -218,7 +283,7 @@ func (s *Service) Confirm(ctx context.Context, n Notice) error {
 	if err != nil {
 		return fmt.Errorf("read top-up notice: %w", err)
 	}
-	if order.LiveMode != s.live || order.Session == "" || order.Session != n.Session {
+	if order.Method.Provider() != Stripe || order.LiveMode != s.live || order.Session == "" || order.Session != n.Session {
 		return ErrMismatch
 	}
 	if !order.needsCheck() {
@@ -232,12 +297,19 @@ func (s *Service) check(ctx context.Context, order TopUp) (Page, error) {
 	if order.LiveMode != s.live {
 		return Page{}, ErrMismatch
 	}
-	if s.gateway == nil || s.catalog.LiveMode != s.live {
+	gateway, err := s.provider(order)
+	if err != nil {
+		return Page{}, err
+	}
+	if s.catalog.LiveMode != s.live {
 		return Page{}, ErrUnavailable
 	}
-	result, err := s.gateway.TopUpResult(ctx, order)
+	result, err := gateway.TopUpResult(ctx, order)
 	if err != nil {
 		return Page{}, fmt.Errorf("verify top-up: %w", err)
+	}
+	if order.Method.Provider() == Xsolla {
+		result = s.observed(order, result)
 	}
 	if result.State == Pending {
 		return Page{Order: order, URL: result.URL}, nil
@@ -252,6 +324,22 @@ func (s *Service) check(ctx context.Context, order TopUp) (Page, error) {
 	return Page{Order: updated}, nil
 }
 
+// Xsolla's order search carries no payment date: a payment it reports is dated when Shop first sees it.
+// An order still unpaid long after its page opened is closed here, and a later paid notice still credits it.
+func (s *Service) observed(order TopUp, result Result) Result {
+	now := s.clock.Now().UTC().Truncate(time.Second)
+	switch {
+	case result.State == Paid && result.PaidAt.IsZero():
+		result.PaidAt = now
+		if !order.PaidAt.IsZero() {
+			result.PaidAt = order.PaidAt
+		}
+	case result.State == Pending && order.outstanding() && !now.Before(order.AbandonedAt()):
+		return Result{State: Expired}
+	}
+	return result
+}
+
 func (s *Service) Reverse(ctx context.Context, r Reversal) (bool, error) {
 	if s.catalog.LiveMode != s.live {
 		return false, ErrUnavailable
@@ -259,6 +347,7 @@ func (s *Service) Reverse(ctx context.Context, r Reversal) (bool, error) {
 	if _, err := payments.ParseIntentID(r.Intent.String()); err != nil || r.At.IsZero() {
 		return false, ErrInvalid
 	}
+	r.Provider = Stripe
 	if r.Charge != "" {
 		// A charge can include a pending refund. Verify individual refunds
 		// before taking locks, even if the first payment has yet to bind its
