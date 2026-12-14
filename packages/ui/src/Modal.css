@@ -34,10 +34,14 @@
     flex-grow: 1;
     min-width: 0;
     margin: 0;
-    padding-top: 3px;
-    font-size: var(--display-l);
+    padding-top: 0.15em;
+    font-size: var(--display-xl);
+    line-height: 1;
     color: var(--gold);
     text-align: start;
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+    overflow-wrap: anywhere;
 }
 
 /* The scrollbar sits in the panel's padding, so the text has as much room on the right as on the left. */
@@ -54,6 +58,6 @@
 
 @media (max-width: 768px), (max-height: 600px) {
     .modal-header h2 {
-        font-size: var(--display-m);
+        font-size: var(--display-l);
     }
 }

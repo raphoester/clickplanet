@@ -12,7 +12,7 @@
 }
 
 .chat-emotes[aria-expanded="true"] {
-    background: var(--secondary);
+    background: var(--secondary-light);
 }
 
 .chat-emotes .cosmetic-emote {
@@ -110,7 +110,7 @@
 }
 
 .chat-emote-choice {
-    background: var(--secondary);
+    background: var(--secondary-light);
     box-shadow: var(--drop-xs);
 }
 

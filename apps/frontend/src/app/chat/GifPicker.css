@@ -49,7 +49,7 @@
 }
 
 .gif-picker-close:hover {
-    background: var(--secondary);
+    background: var(--secondary-light);
     color: var(--text);
 }
 

@@ -45,7 +45,7 @@ figure, article {
 figure {
     background:
         repeating-conic-gradient(from 6deg at 50% 42%, var(--sheen) 0deg, transparent 3deg 18deg),
-        radial-gradient(ellipse at 50% 42%, var(--secondary-light), var(--ground-glow) 53%, var(--ground));
+        radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--euros) 55%, var(--euros-light)), var(--ground-glow) 53%, var(--ground));
 }
 
 .fixture-flag {

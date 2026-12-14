@@ -1,19 +1,15 @@
 .sheet {
-    --sheet-top: calc(var(--status-bar-height) + var(--space-3));
-    --sheet-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) - var(--outline));
+    --sheet-top: calc(var(--status-bar-top) + var(--status-bar-height) + 26px);
+    --sheet-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + var(--space-1));
     position: fixed;
-    left: 0;
-    right: 0;
+    left: 6px;
+    right: 6px;
     bottom: var(--sheet-bottom);
     z-index: 140;
     display: flex;
     flex-direction: column;
     max-height: calc(100% - var(--sheet-top) - var(--sheet-bottom));
-    border-bottom: none;
-    border-left: none;
-    border-right: none;
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
-    box-shadow: inset 0 2px 0 var(--sheen);
+    border-radius: calc(var(--radius-l) + 4px);
     animation: sheet-in 0.2s ease-out;
 }
 
@@ -28,17 +24,8 @@
 .sheet-head {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
     flex-shrink: 0;
-    padding: var(--space-2) var(--space-4) var(--space-3);
-}
-
-.sheet-handle {
-    align-self: center;
-    width: 44px;
-    height: 5px;
-    border-radius: var(--radius-pill);
-    background: var(--text-faint);
+    padding: 0 var(--space-3) var(--space-2);
 }
 
 .sheet-title-row {
@@ -46,7 +33,7 @@
     align-items: center;
     gap: 10px;
     /* Leave room for Chat's tabs so the close button never moves between places. */
-    min-height: 42px;
+    min-height: 50px;
 }
 
 .sheet-title-row > :not(.icon-button):not(.sr-only) {
@@ -54,14 +41,23 @@
     min-width: 0;
 }
 
+/* A place's title: big yellow capitals, tilted a little, that ride over the sheet's top edge. */
 .sheet-title {
-    margin: 0;
-    padding-top: 3px;
-    font-size: var(--display-l);
+    margin: -22px 0 0;
+    padding: 0.25em 6px 0.1em;
+    font-size: var(--display-xl);
+    line-height: 1;
     color: var(--gold);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    transform: rotate(-3deg);
+    transform-origin: left bottom;
+}
+
+:dir(rtl) .sheet-title {
+    transform: rotate(3deg);
+    transform-origin: right bottom;
 }
 
 .sheet-title:focus {
@@ -72,7 +68,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: 0 var(--space-4) var(--space-4);
+    padding: 0 var(--space-3) var(--space-4);
     -webkit-overflow-scrolling: touch;
 }
 
@@ -85,8 +81,6 @@
         right: auto;
         width: min(400px, calc(100vw - var(--rail-room) - 120px));
         max-height: none;
-        border-top: none;
-        border-right: var(--outline) solid var(--ink);
         border-radius: 0 var(--radius-l) var(--radius-l) 0;
         animation-name: sheet-in-side;
     }
@@ -95,8 +89,8 @@
         padding-top: var(--space-3);
     }
 
-    .sheet-handle {
-        display: none;
+    .sheet-title {
+        margin-top: 0;
     }
 }
 

@@ -49,7 +49,7 @@
 }
 
 .shop-move-art > svg:only-child {
-    color: var(--secondary-light);
+    color: color-mix(in srgb, var(--euros) 55%, var(--euros-light));
 }
 
 .shop-move-arrow {

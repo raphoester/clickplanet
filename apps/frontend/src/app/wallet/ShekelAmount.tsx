@@ -25,7 +25,7 @@ export function SpendButton({sku, label, target, onDelivered, disabled, classNam
     const cost = useWallet(state => state.mode === "shekels" ? state.catalog?.prices[sku] : undefined)
     const busy = useWallet(state => state.busy)
     if (!cost) return null
-    return <button type="button" className={`button button-mini button-secondary shekel-buy ${className ?? ""}`}
+    return <button type="button" className={`button button-mini button-euros shekel-buy ${className ?? ""}`}
                    aria-label={t("wallet.buy", {item: label, amount: t("wallet.count", {count: cost})})}
                    disabled={disabled || busy}
                    onClick={event => {

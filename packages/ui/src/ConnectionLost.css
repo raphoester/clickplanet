@@ -13,6 +13,7 @@
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
     color: var(--text-soft);
+    font-weight: var(--weight-text);
     font-size: var(--text-m);
     white-space: nowrap;
     animation: connection-lost 200ms ease-out;
@@ -21,9 +22,12 @@
 .connection-lost-line strong {
     font-family: var(--font-display);
     font-weight: normal;
+    padding-top: 0.15em;
     font-size: var(--display-s);
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 @keyframes connection-lost {

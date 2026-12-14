@@ -81,9 +81,9 @@
 .collection-countries button[aria-pressed="true"],
 .collection-size button[aria-pressed="true"] {
     color: var(--text);
-    background: var(--secondary);
+    background: var(--secondary-light);
     border-color: var(--ink);
-    box-shadow: var(--drop-xs), inset 0 2px var(--secondary-light);
+    box-shadow: var(--drop-xs), inset 0 2px var(--gold);
 }
 
 .collection :focus-visible,
@@ -167,7 +167,7 @@
     padding: var(--space-2);
     background:
         repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--sheen) 30%, transparent) 3px 4px),
-        radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--secondary-light) 35%, var(--panel-raised)),
+        radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--gold) 35%, var(--panel-raised)),
             var(--ground-glow) 52%, var(--panel-sunk) 87%);
 }
 

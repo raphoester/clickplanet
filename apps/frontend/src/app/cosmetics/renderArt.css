@@ -169,11 +169,11 @@
 
 .collection-reactions button[aria-pressed="true"] {
     border-color: var(--gold);
-    background: var(--secondary);
+    background: var(--euros);
 }
 
 .collection-reactions button:hover {
-    background: var(--secondary-light);
+    background: color-mix(in srgb, var(--euros) 55%, var(--euros-light));
 }
 
 .collection-reactions .cosmetic-emote {

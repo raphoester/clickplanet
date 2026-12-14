@@ -76,7 +76,7 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
             name: itemName(item), quantity: t("shop.quantity", {count: item.quantity}), price: t("coin.count", {count: price.coins}),
         })
         return <>
-            <button type="button" className="button button-mini button-action shop-card-buy" aria-label={label}
+            <button type="button" className="button button-mini button-coins shop-card-buy" aria-label={label}
                     disabled={blocked || buying !== undefined || balance === undefined || balance < price.coins}
                     onClick={() => void press(offer)}>
                 {wasBought(offer) ? t("shop.bought") : <CoinAmount count={price.coins}/>}

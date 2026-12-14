@@ -59,7 +59,7 @@
 }
 
 .flag-form-counter--over {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .flag-form .menu-label {

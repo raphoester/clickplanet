@@ -1,18 +1,14 @@
 .status-bar {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: var(--status-bar-top);
+    left: var(--space-2);
+    right: var(--space-2);
     z-index: 150;
     display: flex;
     align-items: center;
     gap: var(--space-2);
     height: var(--status-bar-height);
-    padding: 0 var(--space-3);
-    border-top: none;
-    border-left: none;
-    border-right: none;
-    border-radius: 0 0 var(--radius-l) var(--radius-l);
+    padding: 0 var(--space-2) var(--lip-s) var(--space-2);
 }
 
 .status-bar-lead {
@@ -27,7 +23,9 @@
     flex-shrink: 0;
 }
 
+/* The rank hangs under the name, a tilted pink tag over the bar's edge: it is a mark, not a line of the bar. */
 .status-bar-country {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -48,25 +46,20 @@
 
 .status-bar-name {
     min-width: 0;
-    padding-top: 4px;
-    font-family: var(--font-display);
+    padding: 0.2em 2px 0.05em;
     font-size: var(--display-m);
     line-height: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-shadow: var(--text-drop);
 }
 
 .status-bar-rank {
-    flex-shrink: 0;
-    padding: 4px var(--space-2) 1px;
-    border-radius: var(--radius-s);
-    font-family: var(--font-display);
-    font-size: var(--display-s);
-    line-height: 1.2;
-    color: var(--gold);
-    text-shadow: var(--text-drop);
+    position: absolute;
+    inset-inline-start: 34px;
+    bottom: -21px;
+    z-index: 1;
+    transform: rotate(5deg);
 }
 
 /* Held sideways there is no bar across the top: the lead and the season's chip are two pills over the globe, right of
@@ -93,12 +86,12 @@
     .status-bar-lead {
         flex: 0 1 auto;
         gap: var(--space-1);
-        height: 44px;
-        padding: 0 3px 0 var(--space-1);
+        height: 48px;
+        padding: 0 3px var(--lip-s) var(--space-1);
         background: var(--panel);
-        border: var(--outline-thin) solid var(--ink);
+        border: var(--outline) solid var(--ink);
         border-radius: var(--radius-l);
-        box-shadow: var(--drop-s), inset 0 2px 0 var(--sheen);
+        box-shadow: var(--depth-box);
     }
 
     .status-bar-logo {
@@ -114,5 +107,10 @@
 
     .status-bar-name {
         font-size: var(--display-s);
+    }
+
+    .status-bar-rank {
+        position: static;
+        transform: none;
     }
 }

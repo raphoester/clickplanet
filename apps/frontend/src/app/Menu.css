@@ -62,7 +62,7 @@
 
 .menu-rail-item--on,
 .menu-rail-item--on:hover {
-    background: var(--secondary);
+    background: var(--secondary-light);
     color: var(--text);
     box-shadow: inset 0 0 0 var(--outline-thin) var(--ink);
 }
@@ -221,7 +221,7 @@
     justify-content: center;
     min-width: 20px;
     border-radius: var(--radius-pill);
-    background: var(--action);
+    background: var(--alert);
     box-shadow: var(--drop-xs);
     animation: tab-bar-badge-pop 0.36s cubic-bezier(0.2, 1.5, 0.4, 1);
 }

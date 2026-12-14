@@ -79,7 +79,7 @@ function Joy({id, eagle}: Face) {
     return <>
         <path d="M34 63Q44 39 54 62M74 62Q85 39 95 63" fill="none" stroke="var(--ink)" strokeWidth="7"/>
         <path d="M44 74Q63 80 84 74Q81 100 64 100Q47 100 44 74Z" fill="var(--ink)" stroke="var(--ink)" strokeWidth="4"/>
-        <path d="M53 91Q65 82 75 91Q65 106 53 91Z" fill="var(--action-light)"/>
+        <path d="M53 91Q65 82 75 91Q65 106 53 91Z" fill="var(--danger)"/>
         {eagle ? <Beak id={id}/> : <path d="M48 77Q64 81 80 77L76 83H52Z" fill="var(--text)"/>}
         <g transform="translate(22 61) rotate(-23)"><Mitt id={id}/></g>
         <g transform="translate(107 63) rotate(23)"><Mitt id={id}/></g>
@@ -92,7 +92,7 @@ function Joy({id, eagle}: Face) {
                 <path d="M86 7V42" stroke="var(--ink)" strokeWidth="4"/>
             </g>
             : <path d="M86 17 96 5M101 28 114 23M106 36 115 40" stroke="var(--gold-light)" strokeWidth="6"/>}
-        <path d="M14 93 20 99M103 101 110 95" stroke="var(--action-light)" strokeWidth="6"/>
+        <path d="M14 93 20 99M103 101 110 95" stroke="var(--danger)" strokeWidth="6"/>
         <Glint x={34} y={28} scale={.65}/>
     </>
 }
@@ -119,7 +119,7 @@ function Truce({id, eagle}: Face) {
         <path d="M48 74Q65 95 80 74" fill="none" stroke="var(--ink)" strokeWidth="6"/>
         {eagle && <Beak id={id}/>}
         <path d="M94 32Q69 22 77 10Q83 3 92 11Q101-1 109 9Q116 18 94 32Z"
-              fill="var(--action)" stroke="var(--ink)" strokeWidth="4"/>
+              fill="var(--coins)" stroke="var(--ink)" strokeWidth="4"/>
         <path d="M83 14 85 13" stroke="var(--cream)" strokeWidth="3"/>
         <path d="M105 78Q92 76 96 58Q109 62 105 78ZM110 59Q122 55 119 39Q107 46 110 59Z
                  M96 89Q118 95 122 70Q106 69 96 89Z" fill="var(--gain)" stroke="var(--ink)" strokeWidth="4"/>
@@ -138,7 +138,7 @@ function Betrayal({id, eagle}: Face) {
             <path d="M34 39 51 32M76 32 94 38" fill="none"/>
             <ellipse cx="64" cy="87" rx="11" ry="13" fill="var(--ink)"/>
         </g>
-        <path d="M60 94Q64 88 69 93Q66 98 60 94Z" fill="var(--action-light)"/>
+        <path d="M60 94Q64 88 69 93Q66 98 60 94Z" fill="var(--danger)"/>
         {eagle && <Beak id={id}/>}
         <g fill="var(--ink)">
             <circle cx="42" cy="55" r="6"/>
@@ -146,7 +146,7 @@ function Betrayal({id, eagle}: Face) {
         </g>
         <path d="M21 57Q-14 40-6 22Q1 8 17 21L11 34 23 36 15 45Z
                  M30 54 24 44 32 33 20 30 25 17Q35 1 48 12Q64 25 30 54Z"
-              stroke="var(--ink)" strokeWidth="4" fill="var(--action)"/>
+              stroke="var(--ink)" strokeWidth="4" fill="var(--coins)"/>
         <path d="M-1 29 3 24M35 16 39 16" stroke="var(--cream)" strokeWidth="4"/>
         <path d="M101 26 110 13M108 35 119 31" fill="none" stroke="var(--gold)" strokeWidth="6"/>
     </>

@@ -24,51 +24,79 @@
     --font-display: "Noto Sans SC", system-ui, sans-serif;
 }
 
+/* A stroke drawn round a dense script fills its small closed shapes: Japanese, Chinese and Hindi take a thinner one. */
+:root:lang(ja), :root:lang(zh), :root:lang(hi) {
+    --stroke-s: 3px;
+    --stroke-m: 4px;
+    --stroke-l: 6px;
+}
+
 :root {
     --font-display: "Luckiest Guy", "Rubik", system-ui, sans-serif;
     --font-text: "Rubik", system-ui, sans-serif;
+    --weight-text: 800;
 
     --text-xs: 12px;
     --text-s: 13px;
     --text-m: 14px;
     --text-l: 16px;
-    --display-s: 15px;
-    --display-m: 18px;
-    --display-l: 24px;
-    --display-xl: 30px;
-    --display-xxl: 46px;
+    --display-s: 16px;
+    --display-m: 20px;
+    --display-l: 26px;
+    --display-xl: 34px;
+    --display-xxl: 48px;
     --display-hero: 104px;
 
     --ink: #05070D;
     --ground: #0B1226;
     --ground-glow: #1D2D5C;
     --panel: #18224A;
+    --panel-light: #3B4E98;
+    --panel-shade: #0C142F;
     --panel-raised: #222F61;
     --panel-sunk: #0B1226;
+    --panel-off: #141B38;
+    --panel-off-light: #1E2850;
+    --panel-off-shade: #0A0F22;
     --sheen: #FFFFFF14;
-    --scrim: #05070DB3;
+    --gloss: #FFFFFFD9;
+    --well-shadow: #0000008C;
+    --scrim: #05070DB8;
 
     --text: #FFFFFF;
-    --text-soft: #C9D1F5;
-    --text-muted: #9DAAE0;
-    --text-faint: #7F89B0;
+    --text-soft: #D3DBFF;
+    --text-muted: #A9B6E8;
+    --text-faint: #7C88B8;
 
-    --action: #E5402B;
-    --action-light: #FF6B5B;
-    --secondary: #3A6BFF;
-    --secondary-light: #6B8FFF;
-    --gold: #FFC93C;
-    --gold-light: #FFE58A;
-    --gold-shade: #E09A12;
-    --gold-ink: #4A2C02;
-    --xp: #3CCFF5;
-    --xp-shade: #1A93C2;
-    --xp-ink: #04303E;
-    --gain: #3BD16F;
-    --gain-ink: #0B3D25;
+    --action: #A8FF1A;
+    --action-light: #E6FF9C;
+    --action-shade: #5AAE00;
+    --secondary: #222F61;
+    --secondary-light: #3B4E98;
+    --secondary-shade: #0C142F;
+    --gold: #FFE600;
+    --gold-light: #FFF79A;
+    --gold-shade: #C2A300;
+    --gold-ink: #05070D;
+    --alert: #FF2E9A;
+    --alert-light: #FF9AD0;
+    --alert-shade: #B0126A;
+    --xp: #19E3FF;
+    --xp-light: #A8F5FF;
+    --xp-shade: #0790B0;
+    --xp-ink: #05070D;
+    --coins: #E5402B;
+    --coins-light: #FF9A84;
+    --coins-shade: #951C0E;
+    --euros: #3A6BFF;
+    --euros-light: #A6BEFF;
+    --euros-shade: #1B36A8;
+    --danger: #FF6B5B;
+    --gain: #A8FF1A;
+    --gain-ink: #05070D;
     --online: #4BE38A;
-    --loss: #FF6B5B;
-    --loss-ink: #4A0E07;
+    --loss: #FF6A1F;
+    --loss-ink: #05070D;
     --mission: #C8574C;
     --streak: #FFB13F;
     --freeze: #8FE3FF;
@@ -152,15 +180,34 @@
     --outline: 3px;
     --outline-thin: 2px;
     --radius-xs: 6px;
-    --radius-s: 8px;
-    --radius-m: 14px;
-    --radius-l: 20px;
+    --radius-s: 10px;
+    --radius-m: 16px;
+    --radius-l: 22px;
     --radius-pill: 999px;
+
+    /* Depth: every piece is a toy, a light edge inside its top, a dark lip inside its bottom, an ink drop under it. */
+    --edge: 3px;
+    --edge-s: 2px;
+    --lip: 6px;
+    --lip-s: 4px;
     --drop-xs: 0 2px 0 var(--ink);
     --drop-s: 0 3px 0 var(--ink);
-    --drop-m: 0 4px 0 var(--ink);
-    --drop-l: 0 5px 0 var(--ink);
+    --drop-m: 0 5px 0 var(--ink);
+    --drop-l: 5px 8px 0 var(--ink);
+    --depth-panel: inset 0 var(--edge) 0 var(--panel-light), inset 0 calc(-1 * var(--lip)) 0 var(--panel-shade), var(--drop-l);
+    --depth-box: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
+    --depth-well: inset 0 4px 0 var(--well-shadow), inset 0 -2px 0 var(--sheen);
+    --burst-shape: polygon(50% 0%, 59.6% 14.3%, 75% 6.7%, 76.2% 23.8%, 93.3% 25%, 85.7% 40.4%, 100% 50%, 85.7% 59.6%, 93.3% 75%, 76.2% 76.2%, 75% 93.3%, 59.6% 85.7%, 50% 100%, 40.4% 85.7%, 25% 93.3%, 23.8% 76.2%, 6.7% 75%, 14.3% 59.6%, 0% 50%, 14.3% 40.4%, 6.7% 25%, 23.8% 23.8%, 25% 6.7%, 40.4% 14.3%);
+    --prism: repeating-linear-gradient(-45deg, var(--prism-1) 0 9px, var(--prism-2) 9px 18px, var(--prism-3) 18px 27px, var(--prism-4) 27px 36px);
+
+    /* Display text: an ink stroke drawn under the fill (paint-order), and a hard ink drop. */
+    --stroke-s: 4px;
+    --stroke-m: 6px;
+    --stroke-l: 9px;
     --text-drop: 0 2px 0 var(--ink);
+    --display-drop-s: 0 3px 0 var(--ink);
+    --display-drop-m: 0 4px 0 var(--ink);
+    --display-drop-l: 0 6px 0 var(--ink);
     --text-outline: 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink), 0 4px 0 var(--ink);
     --text-outline-l: 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 0 9px 0 var(--ink);
 
@@ -174,8 +221,13 @@
 
 [data-mood="battle"] {
     --panel: #2A2022;
+    --panel-light: #5A4548;
+    --panel-shade: #140C0D;
     --panel-raised: #3A2D2F;
     --panel-sunk: #140C0D;
-    --secondary: #5A6B8A;
-    --secondary-light: #8A9BB8;
+    --secondary: #4A5468;
+    --secondary-light: #7E8BA6;
+    --secondary-shade: #232A38;
+    --depth-panel: inset 0 var(--edge) 0 var(--panel-light), inset 0 calc(-1 * var(--lip)) 0 var(--panel-shade), var(--drop-l);
+    --depth-box: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
 }

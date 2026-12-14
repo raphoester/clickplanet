@@ -9,7 +9,7 @@
     height: 10px;
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
-    background: var(--action);
+    background: var(--alert);
 }
 
 .video-tile .video-dot {

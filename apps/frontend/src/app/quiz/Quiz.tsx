@@ -86,7 +86,7 @@ function Banner({frame, working, onOpen}: {frame: Frame, working: boolean, onOpe
                 <strong className="quiz-banner-title">{t("quiz.banner.title")}</strong>
                 <span className="quiz-banner-detail">{t("quiz.banner.detail")}</span>
             </span>
-            <span className="quiz-banner-go" aria-hidden="true"><PlayIcon size={16}/></span>
+            <span className="quiz-banner-go" aria-hidden="true"><PlayIcon size={22}/></span>
             <Sparkle place={1}/>
             <Sparkle place={2}/>
             <Sparkle place={3}/>

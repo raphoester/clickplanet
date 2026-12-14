@@ -166,7 +166,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                         </span>}
                     <span className="shop-ticket-buttons">
                         {offer && <button type="button"
-                                          className="button button-mini button-action shop-ticket-coins"
+                                          className="button button-mini button-coins shop-ticket-coins"
                                           aria-label={t("shop.buyFlagTime", {time, price: t("coin.count", {count: offer.price})})}
                                           disabled={locked || balance === undefined || balance < offer.price || buying !== undefined}
                                           onClick={() => void press(offer)}>
@@ -174,7 +174,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                         </button>}
                         {paid && <button type="button"
                                          className={tokens ? "button button-mini button-secondary"
-                                             : "button button-mini button-secondary shop-ticket-euros"}
+                                             : "button button-mini button-euros shop-ticket-euros"}
                                          aria-label={t("shop.buyFlagTime", {time, price: "cost" in paid
                                              ? t("wallet.count", {count: paid.cost}) : moneyText(paid)})}
                                          aria-haspopup="dialog"

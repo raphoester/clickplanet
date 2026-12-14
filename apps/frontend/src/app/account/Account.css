@@ -47,17 +47,17 @@
 }
 
 .account-delete {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .account-delete:hover {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .account-failure {
     margin: var(--space-1) 0 0 0;
     font-size: var(--text-s);
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .account-name {

@@ -65,7 +65,7 @@
 }
 
 .heading-select-option[aria-selected="true"] {
-    background: var(--secondary);
+    background: var(--secondary-light);
 }
 
 @media (prefers-reduced-motion: reduce) {

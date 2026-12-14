@@ -26,13 +26,13 @@
 }
 
 .support-counter-over {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .support-notice {
     margin: 0;
     font-size: var(--text-s);
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .support-sent {

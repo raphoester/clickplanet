@@ -31,7 +31,6 @@ export default function Sheet(props: SheetProps) {
                     data-tab={transition}
                     aria-labelledby={titleId}>
         <div className="sheet-head">
-            <span className="sheet-handle" aria-hidden="true"/>
             <div className="sheet-title-row">
                 <h2 className={props.head ? "sheet-title sr-only" : "sheet-title"}
                     id={titleId}

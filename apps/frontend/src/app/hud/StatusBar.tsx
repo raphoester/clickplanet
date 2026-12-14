@@ -41,12 +41,12 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                     aria-expanded={boardOpen}
                     onClick={() => toggleSheet("board")}>
                 <CountryFlag code={country.code}/>
-                <span className="status-bar-name">{name}</span>
-                <span className="panel-box status-bar-rank" aria-hidden="true">{rank === null ? "—" : t("board.rankNumber", {rank})}</span>
+                <span className="display status-bar-name">{name}</span>
+                <span className="chip chip-alert chip-display status-bar-rank" aria-hidden="true">{rank === null ? "—" : t("board.rankNumber", {rank})}</span>
             </button>
             {selling && <span ref={shopDoor} className="shop-door">
                 <button type="button"
-                        className="icon-button status-bar-shop shop-shine"
+                        className="icon-button icon-button-gold status-bar-shop shop-shine"
                         aria-label={t("menu.shop")}
                         aria-haspopup="dialog"
                         onClick={openShopDoor}>

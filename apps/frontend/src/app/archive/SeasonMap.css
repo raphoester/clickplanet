@@ -51,7 +51,7 @@
 
 .season-map-choice--on {
     color: var(--text);
-    background: var(--secondary);
+    background: var(--secondary-light);
 }
 
 .season-map-stage {

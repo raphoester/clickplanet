@@ -115,7 +115,7 @@
 
 .shop-plan--picked {
     background: color-mix(in srgb, var(--secondary) 30%, var(--panel-raised));
-    box-shadow: var(--drop-m), inset 0 0 0 2px var(--secondary-light);
+    box-shadow: var(--drop-m), inset 0 0 0 2px var(--gold);
     transform: translateY(-3px);
 }
 
@@ -223,7 +223,7 @@
 }
 
 .shop-plan--picked .shop-plan-radio {
-    background: var(--secondary);
+    background: var(--secondary-light);
 }
 
 .shop-offer {

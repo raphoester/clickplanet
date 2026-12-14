@@ -30,14 +30,14 @@
 
 .holder-effect-replay svg {
     box-sizing: content-box;
-    background: var(--secondary);
+    background: var(--euros);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
     padding: var(--space-1);
 }
 
 .holder-effect-replay:is(:hover, :focus-visible) svg {
-    background: var(--secondary-light);
+    background: color-mix(in srgb, var(--euros) 55%, var(--euros-light));
 }
 
 @media (prefers-reduced-motion: reduce) {

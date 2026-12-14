@@ -25,10 +25,10 @@ afterEach(() => {
 describe("TabBar", () => {
     const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))
 
-    it("shows icons alone, each named by its label", () => {
+    it("shows each place's name under its icon, and names the tab by it", () => {
         render(<TabBar you="player"/>)
         const board = screen.getByRole("button", {name: "Board"})
-        expect(board.textContent).toBe("")
+        expect(board.textContent).toBe("Board")
         expect(board.getAttribute("title")).toBe("Board")
     })
 

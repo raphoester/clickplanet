@@ -33,7 +33,7 @@
 
 .race-choice--on {
     color: var(--text);
-    background: var(--secondary);
+    background: var(--secondary-light);
 }
 
 .race-day {

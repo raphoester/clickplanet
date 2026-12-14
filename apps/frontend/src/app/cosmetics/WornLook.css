@@ -59,7 +59,7 @@
 }
 
 .worn-links .item-link:is(:hover, :focus-visible) {
-    background: var(--secondary);
+    background: var(--secondary-light);
     color: var(--text);
 }
 

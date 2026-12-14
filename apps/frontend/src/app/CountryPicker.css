@@ -39,7 +39,7 @@
 }
 
 .country-picker-move input {
-    accent-color: var(--action);
+    accent-color: var(--gold);
     width: var(--space-5);
     height: var(--space-5);
     flex-shrink: 0;

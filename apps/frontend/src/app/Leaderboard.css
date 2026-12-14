@@ -87,7 +87,7 @@
 }
 
 .leaderboard-hint:focus-visible {
-    outline: 2px solid var(--action-light);
+    outline: 2px solid var(--gold);
     outline-offset: 2px;
     border-radius: var(--radius-xs);
 }
@@ -204,11 +204,11 @@
 }
 
 .leaderboard-entry-player td {
-    background: var(--action);
+    background: var(--alert-shade);
 }
 
 .leaderboard-entry-player td:not(:last-child) {
-    box-shadow: 1px 0 0 var(--action);
+    box-shadow: 1px 0 0 var(--alert-shade);
 }
 
 .leaderboard-entry-player td:first-child {
@@ -288,7 +288,7 @@
 }
 
 .leader-frame--you {
-    box-shadow: var(--drop-m), inset 0 0 0 var(--outline-thin) var(--action);
+    box-shadow: var(--drop-m), inset 0 0 0 var(--outline) var(--alert);
 }
 
 .leader-frame-row {

@@ -1,6 +1,6 @@
 /* The home page's actual board behind a fabric flag. Keep the land visible beside the gold name marker. */
 .world-stage {
-    --world-fabric: color-mix(in srgb, var(--action), var(--action-light) 25%);
+    --world-fabric: color-mix(in srgb, var(--coins), var(--danger) 25%);
     --world-fold: color-mix(in srgb, var(--season), var(--ground) 15%);
     --world-ridge: color-mix(in srgb, var(--chatter), var(--ground-glow) 45%);
     position: relative;
@@ -186,7 +186,7 @@
     height: auto;
     padding-block: var(--space-3) var(--space-2);
     font-size: clamp(var(--display-m), 3cqi, var(--display-l));
-    box-shadow: var(--drop-m), inset 0 3px var(--action-light), inset 0 -5px color-mix(in srgb, var(--ink) 22%, transparent);
+    box-shadow: var(--drop-m), inset 0 3px var(--danger), inset 0 -5px color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 .world-make svg {

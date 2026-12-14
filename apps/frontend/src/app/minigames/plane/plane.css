@@ -212,7 +212,7 @@
     border-radius: 50%;
     border: var(--outline) solid var(--ink);
     background: radial-gradient(circle, var(--panel-raised) 0 56%, var(--ink) 56% 60%, transparent 60%),
-        conic-gradient(var(--secondary-light) calc(var(--charge, 1) * 360deg), var(--panel-sunk) 0);
+        conic-gradient(var(--gold) calc(var(--charge, 1) * 360deg), var(--panel-sunk) 0);
     box-shadow: var(--drop-l);
     pointer-events: auto;
     touch-action: none;
@@ -248,7 +248,7 @@
 }
 
 .plane-loop.ready {
-    background: var(--secondary);
+    background: var(--secondary-light);
     box-shadow: var(--drop-l), inset 0 -6px 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
 }
 
