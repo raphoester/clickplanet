@@ -10,7 +10,7 @@
   at phone and desktop width). A bar that wide moves visibly as the player takes tiles; one 40px wide barely moved.
 - **The chip says "Lv 12", never the bare number**, which read as a count beside the clicks.
 - **The level's color is `--xp`, cyan**: in gold, it read as one bar with the clicks' gold bar above it. The level-up
-  moment shows the level on a cyan coin too; only its OK is gold, since the moment paid out a level.
+  moment shows the level on a cyan coin too; its OK is lime, as every moment's main button ([Moments](moments.md)).
 - **No level beside the names in the chat, the roster or the board**: the streak and the worn title are already there.
 - **Each XP gain shows on the line itself, and says why** (the owner, 2026-11-18: players did not see where their XP
   came from). Not a toast over the globe: the gain shows where the XP is, and covers nothing. A full-screen moment was

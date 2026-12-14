@@ -16,6 +16,7 @@ import {BattleRulesButton} from "./NextBattle.tsx"
 import {useSchedule} from "./scheduleStore.ts"
 import "../season/Season.css"
 import "./Battle.css"
+import "./War.css"
 
 function labelOf(battle: Battle): string {
     return t(battle.endsSeason ? "finale.endsIn" : "battle.endsIn")
@@ -63,7 +64,7 @@ export default function BattleChip({battle, season, compact}: BattleChipProps) {
     const shown = open || hovered
 
     return <section ref={setChip}
-                    className="panel season-chip battle-chip"
+                    className="panel season-chip battle-chip war-tape"
                     aria-label={battleName(battle)}
                     onPointerEnter={() => setHovered(true)}
                     onPointerLeave={() => setHovered(false)}>

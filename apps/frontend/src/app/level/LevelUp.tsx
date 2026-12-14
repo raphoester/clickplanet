@@ -52,7 +52,7 @@ export default function LevelUp({level, from, play, onClose}: LevelUpProps) {
                    labelledBy={`${headId} ${nameId}`}
                    className="level-up"
                    style={timing}
-                   actions={ready && <button type="button" className="button button-gold" onClick={onClose}>{t("common.ok")}</button>}
+                   actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("common.ok")}</button>}
                    over={<div className="moment-flash" aria-hidden="true"/>}>
         <MomentMedal sparks={SPARKS}>
             <span className="level-up-badge" aria-hidden="true">{translator().number(level.level)}</span>

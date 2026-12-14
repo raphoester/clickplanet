@@ -2,7 +2,7 @@ import {ReactNode} from "react"
 import {Finale, finaleMinutes} from "../../domain/battle.ts"
 import {t, translator} from "../../i18n/page.ts"
 import SwordsArt from "../components/SwordsArt.tsx"
-import "../battle/Battle.css"
+import "../battle/War.css"
 import {dayAndTimeRange} from "./dates.ts"
 import {Fact, TrophyArt} from "./SeasonFacts.tsx"
 
