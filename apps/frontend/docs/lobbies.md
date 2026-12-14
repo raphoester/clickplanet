@@ -39,8 +39,11 @@ decides no rule.** The plane battle is the [minigame](minigames.md)'s. The backe
 ## The bet picker: a 2D canvas, not a second globe
 
 - **The small planet (`smallPlanet.ts`) draws the globe's own tile points on a 2D canvas**, orthographic, from
-  `globe.ground()`: no copy of the board, no second WebGL context. Land is grey, the player's tiles `--action`, the
-  bet's tiles `--war`.
+  `globe.ground()`: no copy of the board, no second WebGL context. Land is grey, the player's tiles `--action` at
+  half strength, the bet's tiles `--war` at full: the bet must stand out from what the player holds. Land is sampled
+  with a hashed jitter, not a fixed stride, which drew stripes.
+- **The picker frames the player's tiles once**: on the region's centre for the organiser, on the nearest held tile for
+  a joiner (the lobby's centre may be far from its land). A ground rebuild keeps the frame and the marks.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
   tap shows the page's own order at once (`nearestFirst`, a port of planet's `NearestFirst`, tested on its fixture),
   and the server's answer 400 ms after the last tap replaces it.

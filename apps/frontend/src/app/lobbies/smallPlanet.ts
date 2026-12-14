@@ -17,6 +17,9 @@ const MOST_ZOOM = 16
 // About this many land points are drawn at zoom 1: enough to read the coasts on a phone, cheap to redraw on a drag.
 const LAND_POINTS = 90_000
 const MARGIN = 0.94
+const OWN_ALPHA = 0.45
+// The share of the planet's radius a framed set of tiles spans.
+const FRAMED = 0.5
 
 export class SmallPlanet {
     private forward: Vec = [0, 0, 1]
@@ -42,6 +45,23 @@ export class SmallPlanet {
     face(tile: number) {
         const at = (tile - 1) * 3
         this.aim([this.positions[at], this.positions[at + 1], this.positions[at + 2]], this.up)
+        this.draw()
+    }
+
+    // Turns the planet to the tile and zooms in until the tiles fill about half of it: a player's tiles are a dot at
+    // the whole planet's scale.
+    fit(tile: number, tiles: readonly number[]) {
+        const p = this.positions
+        const at = (tile - 1) * 3
+        const centre: Vec = [p[at], p[at + 1], p[at + 2]]
+        let nearest = 1
+        for (const other of tiles) {
+            const i = (other - 1) * 3
+            nearest = Math.min(nearest, p[i] * centre[0] + p[i + 1] * centre[1] + p[i + 2] * centre[2])
+        }
+        const spread = Math.sqrt(Math.max(0, 1 - nearest * nearest))
+        this.zoom = Math.min(MOST_ZOOM, Math.max(LEAST_ZOOM, FRAMED / Math.max(spread, FRAMED / MOST_ZOOM)))
+        this.aim(centre, this.up)
         this.draw()
     }
 
@@ -144,7 +164,9 @@ export class SmallPlanet {
         const p = this.positions
         const stride = Math.max(1, Math.round(this.tiles / (LAND_POINTS * this.zoom * this.zoom)))
         const dot = Math.max(1, Math.round(scale * (this.zoom > 4 ? 2 : 1)))
-        for (let tile = 0; tile < this.tiles; tile += stride) {
+        for (let base = 0; base < this.tiles; base += stride) {
+            // One tile of each stride, picked by a hash: a regular step draws the lattice's rows as stripes.
+            const tile = Math.min(this.tiles - 1, base + (Math.imul(base, 2654435761) >>> 0) % stride)
             const i = tile * 3
             const z = p[i] * f[0] + p[i + 1] * f[1] + p[i + 2] * f[2]
             if (z <= 0) continue
@@ -170,15 +192,18 @@ export class SmallPlanet {
             return [centre + (p[i] * r[0] + p[i + 1] * r[1] + p[i + 2] * r[2]) * radius,
                 centre - (p[i] * u[0] + p[i + 1] * u[1] + p[i + 2] * u[2]) * radius]
         }
-        const dots = (tiles: readonly number[], colour: string) => {
+        const dots = (tiles: readonly number[], colour: string, alpha: number) => {
             context.fillStyle = colour
+            context.globalAlpha = alpha
             for (const tile of tiles) {
                 const at = project(tile)
                 if (at) context.fillRect(at[0] - mark / 2, at[1] - mark / 2, mark, mark)
             }
+            context.globalAlpha = 1
         }
-        dots(this.marks.own, paint.own)
-        dots(this.marks.chosen, paint.chosen)
+        // The player's tiles and the bet's are two reds of the system: the tiles held stay dim so the bet stands out.
+        dots(this.marks.own, paint.own, OWN_ALPHA)
+        dots(this.marks.chosen, paint.chosen, 1)
 
         const epicentre = this.marks.epicentre === undefined ? undefined : project(this.marks.epicentre)
         if (epicentre) {

@@ -3,7 +3,7 @@ import type {Bet, LobbiesBackend} from "../../backends/lobbies.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {betTiles, mostBetOf, nearestFirst} from "../../domain/lobbyBets.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {SmallPlanet} from "./smallPlanet.ts"
+import {type PlanetMarks, SmallPlanet} from "./smallPlanet.ts"
 
 export type BetPickerProps = {
     backend: Pick<LobbiesBackend, "heldTiles">
@@ -54,24 +54,37 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         read.current(first.current)
     }, [])
 
+    const most = mostBetOf(mostBet, held?.length ?? 0)
+    const shown = Math.min(count, most)
+    const chosen = useMemo(() => betTiles(nearest, shown), [nearest, shown])
+
+    // The planet is built again when the board's ground changes: it takes the marks and the frame known by then.
+    const marks = useRef<PlanetMarks>({own: [], chosen: [], epicentre: undefined})
+    marks.current = {own: held ?? [], chosen, epicentre}
+    const anchored = useRef(fixed)
+    const framed = useRef(false)
+
     useEffect(() => {
         const element = canvas.current
         if (!element) return
         const made = new SmallPlanet(element, ground.positions)
         planet.current = made
-        made.face(first.current)
+        framed.current = framedOn(made, marks.current.own, anchored.current ? first.current : undefined)
+        if (!framed.current) made.face(first.current)
+        made.show(marks.current)
         return () => {
             made.dispose()
             planet.current = undefined
         }
     }, [ground])
 
-    const most = mostBetOf(mostBet, held?.length ?? 0)
-    const shown = Math.min(count, most)
-    const chosen = useMemo(() => betTiles(nearest, shown), [nearest, shown])
+    useEffect(() => {
+        if (framed.current || !planet.current) return
+        framed.current = framedOn(planet.current, held ?? [], anchored.current ? first.current : undefined)
+    }, [held])
 
     useEffect(() => {
-        planet.current?.show({own: held ?? [], chosen, epicentre})
+        planet.current?.show(marks.current)
     }, [held, chosen, epicentre])
 
     useEffect(() => {
@@ -167,4 +180,12 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
             {action}
         </button>
     </div>
+}
+
+// Frames the player's tiles around the organiser's fixed epicentre, or around a joiner's nearest tile: a joiner's start
+// is the lobby's centre, which can lie far from its tiles.
+function framedOn(planet: SmallPlanet, tiles: readonly number[], anchor: number | undefined): boolean {
+    if (tiles.length === 0) return false
+    planet.fit(anchor ?? tiles[0], tiles)
+    return true
 }
