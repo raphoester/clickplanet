@@ -1,0 +1,19 @@
+/* An announcement's icon: one square on the line's centre line, drawn or art, the same size on every line. */
+.chat-announcement-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+}
+
+.chat-announcement-icon > svg,
+.chat-announcement-icon > img {
+    display: block;
+    width: 1.5em;
+    height: 1.5em;
+}
+
+.chat-announcement-champion .chat-announcement-icon,
+.chat-round-head .chat-announcement-icon {
+    color: var(--gold);
+}
