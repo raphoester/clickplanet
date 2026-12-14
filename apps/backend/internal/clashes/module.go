@@ -36,6 +36,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/cancel_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/clashes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/create_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_clash_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_my_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler/rules_query"
@@ -107,6 +108,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	clashes := clashtx.New(db, store, feed)
 	allegiances := rpc_planet_allegiance.New(planet)
 	tiles := rpc_planet_tiles.New(planet)
+	levels := rpc_progression_level.New(progression)
 	var advance advance_clashes_usecase.Executor = advance_clashes_usecase.New(clashes,
 		advance_clashes_usecase.Stores{Clashes: store, Rules: rulesStore, Outbox: outbox},
 		advance_clashes_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
@@ -126,16 +128,19 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(limiter)
 
 	query := clashes_query.NewPostgresQuery(db)
+	rulesQuery := rules_query.NewPostgresQuery(db)
 	service := clashesv1controller.ClashService{
+		GetClashRulesHandler:      get_clash_rules_handler.New(rulesQuery),
 		ListCurrentClashesHandler: list_current_clashes_handler.New(query),
 		GetMyClashHandler:         get_my_clash_handler.New(query),
 		CreateClashHandler: create_clash_handler.New(create_clash_usecase.New(clashes,
 			create_clash_usecase.Stores{Rules: rulesStore, Allowances: store, Outbox: outbox},
 			create_clash_usecase.Ports{
-				Levels: rpc_progression_level.New(progression), Allegiances: allegiances, Regions: rpc_planet_region.New(planet),
+				Levels: levels, Allegiances: allegiances, Regions: rpc_planet_region.New(planet),
 				Tiles: tiles,
 			}, clock)),
-		JoinClashHandler:       join_clash_handler.New(join_clash_usecase.New(clashes, rulesStore, store, allegiances, clock)),
+		JoinClashHandler: join_clash_handler.New(join_clash_usecase.New(clashes, rulesStore, store,
+			join_clash_usecase.Ports{Allegiances: allegiances, Levels: levels}, clock)),
 		LeaveClashHandler:      leave_clash_handler.New(leave_clash_usecase.New(clashes, clock)),
 		SetBetHandler:          set_bet_handler.New(set_bet_usecase.New(clashes, store, rulesStore, tiles)),
 		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(clashes)),
@@ -151,7 +156,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	adminService := clashesv1controller.AdminService{
-		GetRulesHandler:    get_rules_handler.New(rules_query.NewPostgresQuery(db)),
+		GetRulesHandler:    get_rules_handler.New(rulesQuery),
 		SaveRulesHandler:   save_rules_handler.New(audit_save_rules.New(save_rules_usecase.New(rulesStore), props.Logger)),
 		ListClashesHandler: list_clashes_handler.New(query, clock),
 		CancelClashHandler: cancel_clash_handler.New(cancel_clash_usecase.New(clashes, clock)),

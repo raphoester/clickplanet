@@ -92,7 +92,8 @@ func (g *game) boot() {
 	g.create = create_clash_usecase.New(runner,
 		create_clash_usecase.Stores{Rules: g.rules, Allowances: g.store, Outbox: cpoutbox.New(g.db)},
 		create_clash_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held, Tiles: g.planet}, g.clock)
-	g.join = join_clash_usecase.New(runner, g.rules, g.store, g.flags, g.clock)
+	g.join = join_clash_usecase.New(runner, g.rules, g.store,
+		join_clash_usecase.Ports{Allegiances: g.flags, Levels: g.levels}, g.clock)
 	g.leave = leave_clash_usecase.New(runner, g.clock)
 	g.bet = set_bet_usecase.New(runner, g.store, g.rules, g.planet)
 	g.ready = mark_ready_usecase.New(runner)
@@ -337,6 +338,16 @@ func TestAJoinOrABetClearsEveryReadyMark(t *testing.T) {
 		Clash: id, Version: g.clash(id).Version, Account: dan, Bet: clash.Bet{Epicentre: 4000, Count: 1},
 		Stake: []clash.TileID{4000},
 	}))
+}
+
+func TestEachPlayerSitsWithItsLevel(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 2, 0)
+
+	g.seat(id, cleo, clash.Bet{})
+
+	players := g.clash(id).Players
+	assert.Equal(t, []uint32{12, 3}, []uint32{players[0].Level, players[1].Level})
 }
 
 func TestABetsStakeIsPickedAsTheLockPicksItAndShowsShort(t *testing.T) {

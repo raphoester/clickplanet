@@ -28,6 +28,9 @@ const (
 func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets() {
 	t := s.T()
 	s.game.openClashesToAnyone(t)
+	rules := s.game.clashRules(t)
+	assert.Zero(t, rules.GetOrganiserLevel(), "a page reads the rules in force, with no session")
+	assert.Equal(t, uint32(1000), rules.GetStartDelayMs())
 	ada := s.game.namedPlayer(t, "clash-ada", "ClashAda")
 	bob := s.game.namedPlayer(t, "clash-bob", "ClashBob")
 
@@ -112,6 +115,15 @@ func (s gameStack) openClashesToAnyone(t *testing.T) {
 			"startDelayMs": 1000}'
 	`)
 	require.NoError(t, err)
+}
+
+func (s gameStack) clashRules(t *testing.T) *clashesv1.Rules {
+	t.Helper()
+
+	res, err := clashesv1connect.NewClashServiceClient(http.DefaultClient, s.baseURL).
+		GetClashRules(t.Context(), connect.NewRequest(&clashesv1.GetClashRulesRequest{}))
+	require.NoError(t, err)
+	return res.Msg.GetRules()
 }
 
 func (s gameStack) planetInside() planetv1connect.InternalServiceClient {

@@ -30,6 +30,7 @@ const (
 	VideoLoss        Guide = "video_loss"
 	FlagSubmission   Guide = "flag_submission"
 	FlagRow          Guide = "flag_row"
+	Clash            Guide = "clash"
 )
 
 type Key string

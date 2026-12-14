@@ -33,7 +33,7 @@ func rules(t *testing.T) clash.Rules {
 
 func opened(t *testing.T, teamSize uint32) *clash.Clash {
 	t.Helper()
-	l, err := clash.Open(clash.NewID(), ada, "fr", ohio, teamSize, 100, near(77, 100), rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, teamSize, 100, near(77, 100), rules(t), now)
 	require.NoError(t, err)
 	return clash.ClashOf(l.Snapshot())
 }
@@ -58,9 +58,9 @@ func ready(t *testing.T, l *clash.Clash, players ...clash.AccountID) {
 func full(t *testing.T) *clash.Clash {
 	t.Helper()
 	l := opened(t, 2)
-	require.NoError(t, l.Join(bob, "fr", rules(t)))
-	require.NoError(t, l.Join(cleo, "de", rules(t)))
-	require.NoError(t, l.Join(dan, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "fr", 0, rules(t)))
+	require.NoError(t, l.Join(cleo, "de", 0, rules(t)))
+	require.NoError(t, l.Join(dan, "de", 0, rules(t)))
 	require.NoError(t, l.SetBet(bob, clash.Bet{Epicentre: 3, Count: 0}, "earth-2", []clash.TileID{}, rules(t)))
 	require.NoError(t, l.SetBet(cleo, clash.Bet{Epicentre: 10, Count: 3}, "earth-2", near(10, 3), rules(t)))
 	require.NoError(t, l.SetBet(dan, clash.Bet{Epicentre: 20, Count: 1}, "earth-2", near(20, 1), rules(t)))
@@ -69,13 +69,13 @@ func full(t *testing.T) *clash.Clash {
 }
 
 func TestTheOrganiserBetsAroundTheRegionsCentre(t *testing.T) {
-	l, err := clash.Open(clash.NewID(), ada, "fr", ohio, 2, 100, near(77, 100), rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 2, 100, near(77, 100), rules(t), now)
 	require.NoError(t, err)
 
 	snapshot := l.Snapshot()
 	assert.Equal(t, clash.PhaseOpen, snapshot.Phase)
 	assert.Equal(t, []clash.Player{{
-		Account: ada, Country: "fr", Bet: clash.Bet{Epicentre: 77, Count: 100}, Stake: near(77, 100),
+		Account: ada, Country: "fr", Level: 12, Bet: clash.Bet{Epicentre: 77, Count: 100}, Stake: near(77, 100),
 	}}, snapshot.Players)
 	assert.Equal(t, []clash.Fact{clash.Opened{Clash: snapshot}}, l.Facts())
 }
@@ -85,19 +85,19 @@ func TestAnOrganiserNeedsMoreThanTheRegionShare(t *testing.T) {
 		"half":      {Board: "earth-2", Province: 1, Tiles: 400, Held: 200, Centre: 1},
 		"too small": {Board: "earth-2", Province: 1, Tiles: 199, Held: 199, Centre: 1},
 	} {
-		_, err := clash.Open(clash.NewID(), ada, "fr", region, 2, 0, []clash.TileID{}, rules(t), now)
+		_, err := clash.Open(clash.NewID(), ada, "fr", 12, region, 2, 0, []clash.TileID{}, rules(t), now)
 		require.ErrorIs(t, err, clash.ErrRegion, name)
 	}
 }
 
 func TestAnOpeningOutsideTheRulesIsRefused(t *testing.T) {
-	_, err := clash.Open(clash.NewID(), ada, "fr", ohio, 6, 0, []clash.TileID{}, rules(t), now)
+	_, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 6, 0, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrTeamSize)
-	_, err = clash.Open(clash.NewID(), ada, "fr", ohio, 0, 0, []clash.TileID{}, rules(t), now)
+	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, 0, 0, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrTeamSize)
-	_, err = clash.Open(clash.NewID(), ada, "fr", ohio, 2, 1001, []clash.TileID{}, rules(t), now)
+	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, 2, 1001, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrInvalidBet)
-	_, err = clash.Open(clash.NewID(), ada, "", ohio, 2, 0, []clash.TileID{}, rules(t), now)
+	_, err = clash.Open(clash.NewID(), ada, "", 12, ohio, 2, 0, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrNoFlag)
 }
 
@@ -106,7 +106,7 @@ func TestAJoinClearsEveryReadyMark(t *testing.T) {
 	ready(t, l, ada)
 	l = clash.ClashOf(l.Snapshot())
 
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 
 	snapshot := l.Snapshot()
 	assert.False(t, snapshot.Players[0].Ready)
@@ -118,40 +118,40 @@ func TestAJoinClearsEveryReadyMark(t *testing.T) {
 
 func TestAJoinTwiceChangesNothing(t *testing.T) {
 	l := opened(t, 2)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	version := l.Snapshot().Version
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	assert.Equal(t, version, l.Snapshot().Version)
 }
 
 func TestEachCountryHasTheTeamSize(t *testing.T) {
 	l := opened(t, 1)
-	require.ErrorIs(t, l.Join(bob, "fr", rules(t)), clash.ErrCountryFull)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
-	require.NoError(t, l.Join(cleo, "it", rules(t)))
-	require.ErrorIs(t, l.Join(dan, "es", rules(t)), clash.ErrTooManyCountries)
+	require.ErrorIs(t, l.Join(bob, "fr", 0, rules(t)), clash.ErrCountryFull)
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.Join(cleo, "it", 0, rules(t)))
+	require.ErrorIs(t, l.Join(dan, "es", 0, rules(t)), clash.ErrTooManyCountries)
 }
 
 func TestAPlayerWithNoFlagCannotJoin(t *testing.T) {
-	require.ErrorIs(t, opened(t, 2).Join(bob, "", rules(t)), clash.ErrNoFlag)
+	require.ErrorIs(t, opened(t, 2).Join(bob, "", 0, rules(t)), clash.ErrNoFlag)
 }
 
 func TestAKickedPlayerNeverComesBack(t *testing.T) {
 	l := opened(t, 2)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	require.ErrorIs(t, l.Kick(bob, ada), clash.ErrNotOrganiser)
 	require.ErrorIs(t, l.Kick(ada, ada), clash.ErrOrganiserStays)
 
 	require.NoError(t, l.Kick(ada, bob))
 
-	require.ErrorIs(t, l.Join(bob, "de", rules(t)), clash.ErrKicked)
+	require.ErrorIs(t, l.Join(bob, "de", 0, rules(t)), clash.ErrKicked)
 	assert.Len(t, l.Snapshot().Players, 1)
 	require.ErrorIs(t, l.Kick(ada, cleo), clash.ErrNotSeated)
 }
 
 func TestTheOrganiserLeavingCancelsTheClash(t *testing.T) {
 	l := opened(t, 2)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	require.NoError(t, l.Leave(bob, now))
 	assert.Len(t, l.Snapshot().Players, 1)
 	l = clash.ClashOf(l.Snapshot())
@@ -169,7 +169,7 @@ func TestTheOrganiserLeavingCancelsTheClash(t *testing.T) {
 
 func TestABetChangeClearsEveryReadyMarkAndTheShortMark(t *testing.T) {
 	l := opened(t, 2)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	ready(t, l, ada, bob)
 	l = clash.ClashOf(l.Snapshot())
 
@@ -191,7 +191,7 @@ func TestABetChangeClearsEveryReadyMarkAndTheShortMark(t *testing.T) {
 
 func TestABetStaysInTheRules(t *testing.T) {
 	l := opened(t, 2)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	require.ErrorIs(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 1001}, "earth-2", near(9, 1000), rules(t)), clash.ErrInvalidBet)
 	require.ErrorIs(t, l.SetBet(bob, clash.Bet{Count: 4}, "earth-2", near(77, 4), rules(t)), clash.ErrInvalidBet)
 	require.ErrorIs(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 4}, "earth-1", near(9, 4), rules(t)), clash.ErrInvalidBet)
@@ -204,9 +204,22 @@ func TestABetStaysInTheRules(t *testing.T) {
 	assert.Equal(t, clash.Bet{Epicentre: 77, Count: 4}, l.Snapshot().Players[0].Bet)
 }
 
+func TestAPlayerSitsWithItsLevel(t *testing.T) {
+	l := opened(t, 2)
+
+	require.NoError(t, l.Join(bob, "de", 7, rules(t)))
+
+	snapshot := l.Snapshot()
+	assert.Equal(t, uint32(12), snapshot.Players[0].Level)
+	assert.Equal(t, uint32(7), snapshot.Players[1].Level)
+	assert.Contains(t, l.Facts(), clash.Fact(clash.Joined{
+		Clash: snapshot.ID, Version: snapshot.Version, Account: bob, Country: "de", Level: 7,
+	}))
+}
+
 func TestABetOverFewerTilesThanItsCountShowsShortWithTheTilesHeld(t *testing.T) {
 	l := opened(t, 2)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 
 	require.NoError(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 40}, "earth-2", near(9, 25), rules(t)))
 
@@ -240,11 +253,11 @@ func TestOnlyAFullReadyClashLocks(t *testing.T) {
 	l := opened(t, 2)
 	ready(t, l, ada)
 	require.ErrorIs(t, l.Lock(ada), clash.ErrTooFewCountries)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	ready(t, l, ada, bob)
 	require.ErrorIs(t, l.Lock(ada), clash.ErrUnevenTeams)
-	require.NoError(t, l.Join(cleo, "de", rules(t)))
-	require.NoError(t, l.Join(dan, "fr", rules(t)))
+	require.NoError(t, l.Join(cleo, "de", 0, rules(t)))
+	require.NoError(t, l.Join(dan, "fr", 0, rules(t)))
 	ready(t, l, ada, bob, cleo)
 	require.ErrorIs(t, l.Lock(ada), clash.ErrNotReady)
 	ready(t, l, dan)
@@ -253,7 +266,7 @@ func TestOnlyAFullReadyClashLocks(t *testing.T) {
 	require.NoError(t, l.Lock(ada))
 
 	assert.Equal(t, clash.PhaseLocking, l.Snapshot().Phase)
-	require.ErrorIs(t, l.Join(eve, "de", rules(t)), clash.ErrNotOpen)
+	require.ErrorIs(t, l.Join(eve, "de", 0, rules(t)), clash.ErrNotOpen)
 	require.ErrorIs(t, l.Leave(bob, now), clash.ErrNotOpen)
 	require.ErrorIs(t, l.SetBet(bob, clash.Bet{}, "earth-2", []clash.TileID{}, rules(t)), clash.ErrNotOpen)
 }
@@ -294,7 +307,7 @@ func TestEveryBetLockedStartsTheClashAfterTheDelay(t *testing.T) {
 func TestAClashOfZeroBetsLocksAtOnce(t *testing.T) {
 	l := opened(t, 1)
 	require.NoError(t, l.SetBet(ada, clash.Bet{}, "earth-2", []clash.TileID{}, rules(t)))
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	ready(t, l, ada, bob)
 	require.NoError(t, l.Lock(ada))
 

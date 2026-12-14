@@ -81,6 +81,8 @@ its schema created on a database that never had a clash.
   `GetHeldTilesOf` (internal, added for this module) for a bet's tiles, `LockTiles`, `UnlockTiles`, `TransferTiles`,
   and `GetTiles` for the points the split reads. `GetHeldTilesOf` is the public `GetHeldTiles` for a named holder:
   the reconciler acts for every player, not as the caller.
+- **Progression**: `GetLevel` for the organiser's gate, and for each player's level when it sits, kept on its seat
+  for the page's badge (`Player.level`). It is not read again: a level gained in the room shows at the next clash.
 - **The minigame**: `PlayMatch` books a match with its teams; `GetMatch` reads whether it ended and its ranking
   (`minigames.v1.InternalService`). The booked matches run as the practice's do, in memory.
 - **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the
@@ -101,6 +103,8 @@ its schema created on a database that never had a clash.
   none per viewer, who reads rows. The lock picks again, and the stake becomes the locked tiles (`ClashLocked` carries
   them); until then a stake can name a tile that changed hands. A player who holds fewer tiles than its bet is short at
   once, its stake the tiles it holds.
+- **`GetClashRules` is public**, as the list and the stream are: the page reads who may organise and the most bet
+  before it shows a door, and a refusal (the switch off) shows none.
 - **Every change needs a signed-in player** and passes a rate limit per account and per address (copied from the
   flags' upload limit; `clashes.calls`, cpratelimit's defaults when empty).
 - **Admin**: `ListClashes` (by ended time, a window of 7 days at most), `CancelClash`, `GetRules`, `SaveRules`.

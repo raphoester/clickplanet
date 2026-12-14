@@ -44,9 +44,9 @@ func rules(t *testing.T) clash.Rules {
 func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
 	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
-	open, err := clash.Open(clash.NewID(), ada, "fr", ohio, 1, 2, []clash.TileID{77, 78}, rules(t), now)
+	open, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 2, []clash.TileID{77, 78}, rules(t), now)
 	require.NoError(t, err)
-	require.NoError(t, open.Join(bob, "de", rules(t)))
+	require.NoError(t, open.Join(bob, "de", 0, rules(t)))
 	require.NoError(t, open.SetBet(bob, clash.Bet{Epicentre: 9, Count: 1}, "earth-2", []clash.TileID{9}, rules(t)))
 	require.NoError(t, open.MarkReady(bob))
 	require.NoError(t, store.Save(t.Context(), open))

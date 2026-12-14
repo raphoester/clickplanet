@@ -63,13 +63,13 @@ func (equator) Position(tile clash.TileID) (clash.Vec3, bool) {
 
 func TestAClashReadsAsItWasKeptInEveryPhase(t *testing.T) {
 	f := newFixture(t)
-	l, err := clash.Open(clash.NewID(), ada, "fr", ohio, 1, 2, []clash.TileID{77, 78}, rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 2, []clash.TileID{77, 78}, rules(t), now)
 	require.NoError(t, err)
 	f.save(t, l)
 	assert.Equal(t, l.Snapshot(), f.read(t, l.Snapshot().ID).Snapshot())
 
-	require.NoError(t, l.Join(bob, "de", rules(t)))
-	require.NoError(t, l.Join(cleo, "it", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.Join(cleo, "it", 0, rules(t)))
 	require.NoError(t, l.Kick(ada, cleo))
 	require.NoError(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 1}, "earth-2", []clash.TileID{9}, rules(t)))
 	require.NoError(t, l.MarkReady(ada))
@@ -103,7 +103,7 @@ func TestAnUnknownClashIsNotFound(t *testing.T) {
 
 func TestAnAccountWaitsInOneClashAtATime(t *testing.T) {
 	f := newFixture(t)
-	first, err := clash.Open(clash.NewID(), ada, "fr", ohio, 1, 0, []clash.TileID{}, rules(t), now)
+	first, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), now)
 	require.NoError(t, err)
 	f.save(t, first)
 
@@ -112,7 +112,7 @@ func TestAnAccountWaitsInOneClashAtATime(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, first.Snapshot().ID, waiting)
 
-	second, err := clash.Open(clash.NewID(), ada, "fr", ohio, 1, 0, []clash.TileID{}, rules(t), now)
+	second, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), now)
 	require.NoError(t, err)
 	require.Error(t, f.store.Save(t.Context(), second), "the table refuses a second clash")
 
@@ -130,9 +130,9 @@ func TestAnAccountWaitsInOneClashAtATime(t *testing.T) {
 // A clash of ada against bob, locked at at, cancelled or not.
 func (f fixture) clash(t *testing.T, at time.Time, cancelled bool) {
 	t.Helper()
-	l, err := clash.Open(clash.NewID(), ada, "fr", ohio, 1, 0, []clash.TileID{}, rules(t), at)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), at)
 	require.NoError(t, err)
-	require.NoError(t, l.Join(bob, "de", rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
 	require.NoError(t, l.MarkReady(ada))
 	require.NoError(t, l.MarkReady(bob))
 	require.NoError(t, l.Lock(ada))
@@ -164,13 +164,13 @@ func TestTheDaysClashesCountUnlessCancelled(t *testing.T) {
 
 func TestTheReconcilerDrivesTheClashesBetweenTheLockAndTheEnd(t *testing.T) {
 	f := newFixture(t)
-	open, err := clash.Open(clash.NewID(), ada, "fr", ohio, 1, 0, []clash.TileID{}, rules(t), now)
+	open, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), now)
 	require.NoError(t, err)
 	f.save(t, open)
 	f.clash(t, now, false)
-	locking, err := clash.Open(clash.NewID(), cleo, "it", ohio, 1, 0, []clash.TileID{}, rules(t), now.Add(time.Second))
+	locking, err := clash.Open(clash.NewID(), cleo, "it", 12, ohio, 1, 0, []clash.TileID{}, rules(t), now.Add(time.Second))
 	require.NoError(t, err)
-	require.NoError(t, locking.Join(bob, "de", rules(t)))
+	require.NoError(t, locking.Join(bob, "de", 0, rules(t)))
 	require.NoError(t, locking.MarkReady(cleo))
 	require.NoError(t, locking.MarkReady(bob))
 	require.NoError(t, locking.Lock(cleo))

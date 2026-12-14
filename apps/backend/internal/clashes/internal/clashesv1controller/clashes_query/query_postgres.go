@@ -148,7 +148,7 @@ func (q *PostgresQuery) players(ctx context.Context, byID map[string]*clashesv1.
 		ids = append(ids, id)
 	}
 	found, err := q.db.On(ctx).QueryContext(ctx, `
-		SELECT clash_id, account_id, country_id, epicentre_tile_id, count, stake, ready, short FROM players
+		SELECT clash_id, account_id, country_id, level, epicentre_tile_id, count, stake, ready, short FROM players
 		WHERE clash_id = ANY($1::uuid[]) ORDER BY clash_id, seat
 	`, pq.Array(ids))
 	if err != nil {
@@ -161,7 +161,7 @@ func (q *PostgresQuery) players(ctx context.Context, byID map[string]*clashesv1.
 			stake  []int64
 			player = &clashesv1.Player{Bet: &clashesv1.Bet{}}
 		)
-		if err := found.Scan(&id, &player.AccountId, &player.CountryId, &player.Bet.EpicentreTileId, &player.Bet.Count,
+		if err := found.Scan(&id, &player.AccountId, &player.CountryId, &player.Level, &player.Bet.EpicentreTileId, &player.Bet.Count,
 			pq.Array(&stake), &player.Ready, &player.Short); err != nil {
 			return fmt.Errorf("failed to read a clash's player: %w", err)
 		}

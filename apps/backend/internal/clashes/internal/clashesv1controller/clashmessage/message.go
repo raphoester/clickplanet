@@ -14,7 +14,7 @@ func Clash(s clash.Snapshot) *clashesv1.Clash {
 	players := make([]*clashesv1.Player, 0, len(s.Players))
 	for _, player := range s.Players {
 		players = append(players, &clashesv1.Player{
-			AccountId: player.Account.String(), CountryId: string(player.Country), Bet: Bet(player.Bet),
+			AccountId: player.Account.String(), CountryId: string(player.Country), Level: player.Level, Bet: Bet(player.Bet),
 			Ready: player.Ready, Short: player.Short, StakeTileIds: TileIDs(player.Stake),
 		})
 	}
@@ -123,6 +123,7 @@ func Event(fact clash.Fact) *clashesv1.ClashEvent {
 	case clash.Joined:
 		return &clashesv1.ClashEvent{Event: &clashesv1.ClashEvent_Joined{Joined: &clashesv1.PlayerJoined{
 			ClashId: f.Clash.String(), Version: f.Version, AccountId: f.Account.String(), CountryId: string(f.Country),
+			Level: f.Level,
 		}}}
 	case clash.Left:
 		return &clashesv1.ClashEvent{Event: &clashesv1.ClashEvent_Left{Left: &clashesv1.PlayerLeft{

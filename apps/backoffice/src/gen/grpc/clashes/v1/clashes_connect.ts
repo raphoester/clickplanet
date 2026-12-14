@@ -3,12 +3,12 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ClashEvent, CreateClashRequest, CreateClashResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
+import { ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesRequest, GetClashRulesResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
  * Clashes where players bet their own tiles on a minigame: the winning country takes every bet. Every call but the
- * list and the stream needs a signed-in player.
+ * rules, the list and the stream needs a signed-in player.
  *
  * @generated from service clashes.v1.ClashService
  */
@@ -24,6 +24,19 @@ export const ClashService = {
       name: "ListCurrentClashes",
       I: ListCurrentClashesRequest,
       O: ListCurrentClashesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
+     * delay.
+     *
+     * @generated from rpc clashes.v1.ClashService.GetClashRules
+     */
+    getClashRules: {
+      name: "GetClashRules",
+      I: GetClashRulesRequest,
+      O: GetClashRulesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

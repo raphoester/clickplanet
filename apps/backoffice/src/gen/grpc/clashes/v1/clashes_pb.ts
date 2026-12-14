@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Rules } from "./rules_pb.js";
 
 /**
  * @generated from enum clashes.v1.Phase
@@ -328,6 +329,13 @@ export class Player extends Message<Player> {
    */
   stakeTileIds: number[] = [];
 
+  /**
+   * Its level when it sat, from progression.
+   *
+   * @generated from field: uint32 level = 7;
+   */
+  level = 0;
+
   constructor(data?: PartialMessage<Player>) {
     super();
     proto3.util.initPartial(data, this);
@@ -342,6 +350,7 @@ export class Player extends Message<Player> {
     { no: 4, name: "ready", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "short", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 6, name: "stake_tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 7, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Player {
@@ -403,6 +412,74 @@ export class Bet extends Message<Bet> {
 
   static equals(a: Bet | PlainMessage<Bet> | undefined, b: Bet | PlainMessage<Bet> | undefined): boolean {
     return proto3.util.equals(Bet, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.GetClashRulesRequest
+ */
+export class GetClashRulesRequest extends Message<GetClashRulesRequest> {
+  constructor(data?: PartialMessage<GetClashRulesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.GetClashRulesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetClashRulesRequest {
+    return new GetClashRulesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetClashRulesRequest {
+    return new GetClashRulesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetClashRulesRequest {
+    return new GetClashRulesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetClashRulesRequest | PlainMessage<GetClashRulesRequest> | undefined, b: GetClashRulesRequest | PlainMessage<GetClashRulesRequest> | undefined): boolean {
+    return proto3.util.equals(GetClashRulesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.GetClashRulesResponse
+ */
+export class GetClashRulesResponse extends Message<GetClashRulesResponse> {
+  /**
+   * @generated from field: clashes.v1.Rules rules = 1;
+   */
+  rules?: Rules;
+
+  constructor(data?: PartialMessage<GetClashRulesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.GetClashRulesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "rules", kind: "message", T: Rules },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetClashRulesResponse {
+    return new GetClashRulesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetClashRulesResponse {
+    return new GetClashRulesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetClashRulesResponse {
+    return new GetClashRulesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetClashRulesResponse | PlainMessage<GetClashRulesResponse> | undefined, b: GetClashRulesResponse | PlainMessage<GetClashRulesResponse> | undefined): boolean {
+    return proto3.util.equals(GetClashRulesResponse, a, b);
   }
 }
 
@@ -1336,6 +1413,13 @@ export class PlayerJoined extends Message<PlayerJoined> {
    */
   countryId = "";
 
+  /**
+   * As the player's.
+   *
+   * @generated from field: uint32 level = 5;
+   */
+  level = 0;
+
   constructor(data?: PartialMessage<PlayerJoined>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1348,6 +1432,7 @@ export class PlayerJoined extends Message<PlayerJoined> {
     { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlayerJoined {

@@ -103,7 +103,7 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 		if err := rules.CheckOrganise(day); err != nil {
 			return err //nolint:wrapcheck // the rule says why.
 		}
-		opened, err := clash.Open(id, in.Organiser, country, region, in.TeamSize, in.Count, held, rules, now)
+		opened, err := clash.Open(id, in.Organiser, country, level, region, in.TeamSize, in.Count, held, rules, now)
 		if err != nil {
 			return err //nolint:wrapcheck // the clash says why.
 		}

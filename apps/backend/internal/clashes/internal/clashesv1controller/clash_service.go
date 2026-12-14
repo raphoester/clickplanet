@@ -3,6 +3,7 @@ package clashesv1controller
 import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/create_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_clash_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_my_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/join_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/kick_player_handler"
@@ -15,6 +16,7 @@ import (
 )
 
 type ClashService struct {
+	get_clash_rules_handler.GetClashRulesHandler
 	list_current_clashes_handler.ListCurrentClashesHandler
 	get_my_clash_handler.GetMyClashHandler
 	create_clash_handler.CreateClashHandler

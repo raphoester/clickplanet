@@ -2,11 +2,19 @@ syntax = "proto3";
 
 package clashes.v1;
 
+import "clashes/v1/rules.proto";
+
 // Clashes where players bet their own tiles on a minigame: the winning country takes every bet. Every call but the
-// list and the stream needs a signed-in player.
+// rules, the list and the stream needs a signed-in player.
 service ClashService {
   // Every clash not over, the newest first.
   rpc ListCurrentClashes(ListCurrentClashesRequest) returns (ListCurrentClashesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
+  // delay.
+  rpc GetClashRules(GetClashRulesRequest) returns (GetClashRulesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
@@ -86,12 +94,20 @@ message Player {
   // The tiles its bet would lock, for the page to paint: picked when the bet was set, the locked ones once locked.
   // Fewer than the count for a short bet. The lock picks them again, so they can differ from the ones locked.
   repeated uint32 stake_tile_ids = 6;
+  // Its level when it sat, from progression.
+  uint32 level = 7;
 }
 
 message Bet {
   // 0 for none: a bet of 0 needs none.
   uint32 epicentre_tile_id = 1;
   uint32 count = 2;
+}
+
+message GetClashRulesRequest {}
+
+message GetClashRulesResponse {
+  Rules rules = 1;
 }
 
 message ListCurrentClashesRequest {}
@@ -192,6 +208,8 @@ message PlayerJoined {
   uint64 version = 2;
   string account_id = 3;
   string country_id = 4;
+  // As the player's.
+  uint32 level = 5;
 }
 
 message PlayerLeft {

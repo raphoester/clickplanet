@@ -34,12 +34,14 @@ CREATE INDEX clashes_organiser_locked_at ON clashes (organiser_id, locked_at) WH
 
 -- A clash's players in the order they came. waiting is true while the clash is not over: an account waits or plays in
 -- one clash at a time. stake is the tiles its bet would lock, picked when the bet was set and again at the lock, for
--- the page to paint: fewer than count when the player held fewer, then short.
+-- the page to paint: fewer than count when the player held fewer, then short. level is the player's when it sat, for
+-- the page's badge.
 CREATE TABLE players (
     clash_id          uuid    NOT NULL REFERENCES clashes ON DELETE CASCADE,
     account_id        uuid    NOT NULL,
     seat              integer NOT NULL CHECK (seat >= 0),
     country_id        text    NOT NULL CHECK (country_id <> ''),
+    level             integer NOT NULL CHECK (level >= 0),
     epicentre_tile_id integer NOT NULL CHECK (epicentre_tile_id >= 0),
     count             integer NOT NULL CHECK (count BETWEEN 0 AND 1000),
     stake             integer[] NOT NULL CHECK (cardinality(stake) <= count),

@@ -36,6 +36,9 @@ const (
 	// ClashServiceListCurrentClashesProcedure is the fully-qualified name of the ClashService's
 	// ListCurrentClashes RPC.
 	ClashServiceListCurrentClashesProcedure = "/clashes.v1.ClashService/ListCurrentClashes"
+	// ClashServiceGetClashRulesProcedure is the fully-qualified name of the ClashService's
+	// GetClashRules RPC.
+	ClashServiceGetClashRulesProcedure = "/clashes.v1.ClashService/GetClashRules"
 	// ClashServiceGetMyClashProcedure is the fully-qualified name of the ClashService's GetMyClash RPC.
 	ClashServiceGetMyClashProcedure = "/clashes.v1.ClashService/GetMyClash"
 	// ClashServiceCreateClashProcedure is the fully-qualified name of the ClashService's CreateClash
@@ -62,6 +65,9 @@ const (
 type ClashServiceClient interface {
 	// Every clash not over, the newest first.
 	ListCurrentClashes(context.Context, *connect.Request[v1.ListCurrentClashesRequest]) (*connect.Response[v1.ListCurrentClashesResponse], error)
+	// The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
+	// delay.
+	GetClashRules(context.Context, *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error)
 	// The clash the caller is in and not over, if any: for a page that comes back.
 	GetMyClash(context.Context, *connect.Request[v1.GetMyClashRequest]) (*connect.Response[v1.GetMyClashResponse], error)
 	// Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
@@ -100,6 +106,13 @@ func NewClashServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+ClashServiceListCurrentClashesProcedure,
 			connect.WithSchema(clashServiceMethods.ByName("ListCurrentClashes")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getClashRules: connect.NewClient[v1.GetClashRulesRequest, v1.GetClashRulesResponse](
+			httpClient,
+			baseURL+ClashServiceGetClashRulesProcedure,
+			connect.WithSchema(clashServiceMethods.ByName("GetClashRules")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -164,6 +177,7 @@ func NewClashServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 // clashServiceClient implements ClashServiceClient.
 type clashServiceClient struct {
 	listCurrentClashes *connect.Client[v1.ListCurrentClashesRequest, v1.ListCurrentClashesResponse]
+	getClashRules      *connect.Client[v1.GetClashRulesRequest, v1.GetClashRulesResponse]
 	getMyClash         *connect.Client[v1.GetMyClashRequest, v1.GetMyClashResponse]
 	createClash        *connect.Client[v1.CreateClashRequest, v1.CreateClashResponse]
 	joinClash          *connect.Client[v1.JoinClashRequest, v1.JoinClashResponse]
@@ -178,6 +192,11 @@ type clashServiceClient struct {
 // ListCurrentClashes calls clashes.v1.ClashService.ListCurrentClashes.
 func (c *clashServiceClient) ListCurrentClashes(ctx context.Context, req *connect.Request[v1.ListCurrentClashesRequest]) (*connect.Response[v1.ListCurrentClashesResponse], error) {
 	return c.listCurrentClashes.CallUnary(ctx, req)
+}
+
+// GetClashRules calls clashes.v1.ClashService.GetClashRules.
+func (c *clashServiceClient) GetClashRules(ctx context.Context, req *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error) {
+	return c.getClashRules.CallUnary(ctx, req)
 }
 
 // GetMyClash calls clashes.v1.ClashService.GetMyClash.
@@ -229,6 +248,9 @@ func (c *clashServiceClient) ListenForEvents(ctx context.Context, req *connect.R
 type ClashServiceHandler interface {
 	// Every clash not over, the newest first.
 	ListCurrentClashes(context.Context, *connect.Request[v1.ListCurrentClashesRequest]) (*connect.Response[v1.ListCurrentClashesResponse], error)
+	// The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
+	// delay.
+	GetClashRules(context.Context, *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error)
 	// The clash the caller is in and not over, if any: for a page that comes back.
 	GetMyClash(context.Context, *connect.Request[v1.GetMyClashRequest]) (*connect.Response[v1.GetMyClashResponse], error)
 	// Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
@@ -263,6 +285,13 @@ func NewClashServiceHandler(svc ClashServiceHandler, opts ...connect.HandlerOpti
 		ClashServiceListCurrentClashesProcedure,
 		svc.ListCurrentClashes,
 		connect.WithSchema(clashServiceMethods.ByName("ListCurrentClashes")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	clashServiceGetClashRulesHandler := connect.NewUnaryHandler(
+		ClashServiceGetClashRulesProcedure,
+		svc.GetClashRules,
+		connect.WithSchema(clashServiceMethods.ByName("GetClashRules")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -325,6 +354,8 @@ func NewClashServiceHandler(svc ClashServiceHandler, opts ...connect.HandlerOpti
 		switch r.URL.Path {
 		case ClashServiceListCurrentClashesProcedure:
 			clashServiceListCurrentClashesHandler.ServeHTTP(w, r)
+		case ClashServiceGetClashRulesProcedure:
+			clashServiceGetClashRulesHandler.ServeHTTP(w, r)
 		case ClashServiceGetMyClashProcedure:
 			clashServiceGetMyClashHandler.ServeHTTP(w, r)
 		case ClashServiceCreateClashProcedure:
@@ -354,6 +385,10 @@ type UnimplementedClashServiceHandler struct{}
 
 func (UnimplementedClashServiceHandler) ListCurrentClashes(context.Context, *connect.Request[v1.ListCurrentClashesRequest]) (*connect.Response[v1.ListCurrentClashesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("clashes.v1.ClashService.ListCurrentClashes is not implemented"))
+}
+
+func (UnimplementedClashServiceHandler) GetClashRules(context.Context, *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("clashes.v1.ClashService.GetClashRules is not implemented"))
 }
 
 func (UnimplementedClashServiceHandler) GetMyClash(context.Context, *connect.Request[v1.GetMyClashRequest]) (*connect.Response[v1.GetMyClashResponse], error) {

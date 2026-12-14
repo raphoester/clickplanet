@@ -101,6 +101,13 @@ export enum Guide {
    * @generated from enum value: GUIDE_FLAG_ROW = 17;
    */
   FLAG_ROW = 17,
+
+  /**
+   * The clash's mode card, shown on the first visit to the Clash tab.
+   *
+   * @generated from enum value: GUIDE_CLASH = 18;
+   */
+  CLASH = 18,
 }
 // Retrieve enum metadata with: proto3.getEnumType(Guide)
 proto3.util.setEnumType(Guide, "guides.v1.Guide", [
@@ -122,6 +129,7 @@ proto3.util.setEnumType(Guide, "guides.v1.Guide", [
   { no: 15, name: "GUIDE_VIDEO_LOSS" },
   { no: 16, name: "GUIDE_FLAG_SUBMISSION" },
   { no: 17, name: "GUIDE_FLAG_ROW" },
+  { no: 18, name: "GUIDE_CLASH" },
 ]);
 
 /**
