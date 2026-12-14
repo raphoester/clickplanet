@@ -83,7 +83,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Discord alerts](docs/discord-alerts.md) — no plain invite, a pledge before the trip, ping links.
 - [Web push](docs/web-push.md) — browser-owned state, the prompt inside the tap, service worker rules, no iPhone.
 - [Click juice](docs/click-juice.md) — the take puff, rising pitch, touch-only buzz; DOM so the globe sleeps.
-- [Sound](docs/sound.md) — synthesized sounds; the audio context only while audible; iOS volume.
+- [Sound](docs/sound.md) — synthesized sounds; the audio context only while audible; iOS volume; silent on a local page.
 
 ## The globe (`src/app/viewer/`)
 

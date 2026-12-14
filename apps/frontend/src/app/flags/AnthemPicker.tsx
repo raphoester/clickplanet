@@ -1,6 +1,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react"
 import {t, translator} from "../../i18n/page.ts"
 import {ANTHEMS} from "../anthem/anthemsAsset.ts"
+import {previewMuted} from "../sound/soundSettingsStore.ts"
 
 type LibraryAnthem = {code: string, title: string, country: string}
 
@@ -46,6 +47,7 @@ export default function AnthemPicker({value, disabled, onChange}: AnthemPickerPr
         }
         const heard = audio.current ?? new Audio(url)
         audio.current = heard
+        heard.muted = previewMuted()
         heard.onended = () => setPlaying(false)
         heard.play().then(() => setPlaying(true), (e: unknown) => console.error("could not play the anthem", e))
     }

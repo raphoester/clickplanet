@@ -192,6 +192,7 @@ async function openRecorder(speaks) {
     const profile = mkdtempSync(join(tmpdir(), "clickplanet-clip-"))
     const chrome = spawn(CHROME, [
         ...(has("headed") ? [] : ["--headless=new"]),
+        "--mute-audio",
         "--remote-debugging-port=0",
         `--user-data-dir=${profile}`,
         "--no-first-run",

@@ -58,7 +58,7 @@ chat, which holds players' own words.
    narrowest window the whole hero fits in, at 2×:
 
    ```bash
-   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --mute-audio \
      --hide-scrollbars --force-device-scale-factor=2 --window-size=1840,962 \
      --user-data-dir="$(mktemp -d)" --virtual-time-budget=5000 \
      --screenshot=static/og-source.png https://clickplanet.lol/
