@@ -7,6 +7,7 @@ import {useNow} from "../season/useNow.ts"
 import {battleWhenLine} from "./battleLines.ts"
 import {useBattleCards} from "./teaserCardsStore.ts"
 import "./Battle.css"
+import "./War.css"
 
 // The next battle, in the season chip's details: when it plays in the player's time, what it is worth, the operator's
 // words, and its rules a press away.

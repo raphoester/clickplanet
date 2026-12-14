@@ -10,21 +10,6 @@
     box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen), 0 0 18px color-mix(in srgb, var(--war) 35%, transparent);
 }
 
-/* No overflow clips the tape, so the glow can stand outside the chip: the tape's box is as tall as the panel's inner corner, and rounds with it. */
-.battle-chip.panel::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--radius-l) - var(--outline));
-    border-radius: calc(var(--radius-l) - var(--outline)) calc(var(--radius-l) - var(--outline)) 0 0;
-    background:
-        linear-gradient(var(--ink), var(--ink)) 0 6px / 100% var(--outline-thin) no-repeat,
-        var(--tape) 0 0 / 100% 6px no-repeat;
-    pointer-events: none;
-}
-
 /* The glow only fades: a box-shadow animated repaints the chip every frame. Its own drop on top keeps the glow under it. */
 .battle-chip.panel::after {
     content: "";
@@ -84,18 +69,6 @@
     text-shadow: var(--display-drop-s);
 }
 
-.battle-reveal {
-    --metal: var(--war);
-}
-
-.battle-reveal .title-reveal-medal::before {
-    background: radial-gradient(circle, color-mix(in srgb, var(--war) 50%, transparent), transparent 65%);
-}
-
-.battle-reveal .title-reveal-rays {
-    background: repeating-conic-gradient(var(--war) 0deg 7deg, transparent 7deg 18deg);
-}
-
 .battle-reveal-disc {
     display: flex;
     align-items: center;
@@ -108,7 +81,6 @@
     color: var(--cream);
     background: var(--war);
     box-shadow: var(--drop-l), inset 0 0 0 10px var(--coins), inset 0 0 0 13px var(--ink), inset 0 -18px 0 13px color-mix(in srgb, var(--ink) 25%, var(--war));
-    animation: title-reveal-spin-in 750ms cubic-bezier(0.3, 0.6, 0.4, 1) calc(var(--impact) - 600ms) both;
 }
 
 .battle-reveal-disc .swords-art {
@@ -118,10 +90,6 @@
 
 .battle-reveal-text {
     color: var(--text);
-}
-
-.battle-teaser {
-    --medal: min(170px, 22vh, 44vw);
 }
 
 .battle-teaser-left {
@@ -135,16 +103,16 @@
 }
 
 /* Asked for, the teaser plays no entrance: it fades in whole, with its parts already in place. */
-.battle-teaser--asked .title-reveal-stage {
-    animation: title-reveal-appear 200ms ease-out both;
+.battle-teaser--asked .moment-frame-stage {
+    animation: moment-appear 200ms ease-out both;
 }
 
-.battle-teaser--asked .title-reveal-head,
+.battle-teaser--asked .moment-frame-head,
 .battle-teaser--asked .battle-brief-times,
-.battle-teaser--asked .title-reveal-rank,
+.battle-teaser--asked .moment-line,
 .battle-teaser--asked .battle-brief-text,
 .battle-teaser--asked .teaser-carousel,
-.battle-teaser--asked .title-reveal-actions .button {
+.battle-teaser--asked .moment-frame-actions .button {
     animation: none;
 }
 
@@ -162,7 +130,7 @@
     justify-items: center;
     gap: var(--space-3);
     margin-top: var(--space-4);
-    animation: title-reveal-rise 300ms ease-out calc(var(--impact) + 600ms) both;
+    animation: moment-rise 300ms ease-out calc(var(--impact) + 600ms) both;
 }
 
 .teaser-track {
@@ -273,7 +241,11 @@
 
 /* A wide screen puts the words beside the cards, so the cards take the screen's height. */
 @media (min-width: 1024px) and (min-aspect-ratio: 5 / 4) {
-    .battle-teaser .title-reveal-stage {
+    .battle-teaser .moment-frame-body {
+        display: contents;
+    }
+
+    .battle-teaser .moment-frame-stage {
         display: grid;
         grid-template-columns: auto minmax(0, 440px);
         grid-template-rows: 1fr repeat(5, auto) 1fr;
@@ -283,11 +255,12 @@
         max-width: none;
     }
 
-    .battle-teaser .title-reveal-stage > * {
+    .battle-teaser .moment-frame-stage > *,
+    .battle-teaser .moment-frame-body > * {
         grid-column: 2;
     }
 
-    .battle-teaser .title-reveal-head {
+    .battle-teaser .moment-frame-head {
         grid-row: 2;
         font-size: clamp(var(--display-l), 9vh, 80px);
     }
@@ -304,7 +277,7 @@
         grid-row: 5;
     }
 
-    .battle-teaser .title-reveal-actions {
+    .battle-teaser .moment-frame-actions {
         grid-row: 6;
     }
 
@@ -353,21 +326,6 @@
     --row: 52px;
 }
 
-.battle-brief::after,
-.battle-reveal::after {
-    content: "";
-    position: fixed;
-    inset: 0 0 auto;
-    height: 10px;
-    background: var(--tape);
-    border-bottom: var(--outline) solid var(--ink);
-    pointer-events: none;
-}
-
-.battle-brief .title-reveal-rays {
-    background: repeating-conic-gradient(var(--war) 0deg 7deg, transparent 7deg 18deg);
-}
-
 .battle-brief-times {
     display: flex;
     align-items: center;
@@ -385,7 +343,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
     rotate: -2deg;
-    animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) 520ms both;
+    animation: moment-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) 520ms both;
 }
 
 .battle-brief-times span {
@@ -398,7 +356,7 @@
     font-size: var(--text-m);
     line-height: 1.38;
     color: var(--text);
-    animation: title-reveal-rise 300ms ease-out 640ms both;
+    animation: moment-rise 300ms ease-out 640ms both;
 }
 
 .battle-brief-list {
@@ -415,7 +373,7 @@
 .battle-brief-list .battle-brief-row {
     flex-shrink: 0;
     height: calc(var(--row) - 10px);
-    animation: round-reveal-enter 320ms ease-out calc(var(--enter) * 60ms) both;
+    animation: moment-row-enter 320ms ease-out calc(var(--enter) * 60ms) both;
 }
 
 /* A country's share of the points, a war stripe under the row's words. */
@@ -443,18 +401,8 @@
     display: flex;
 }
 
-.battle-brief-name {
-    flex: 1;
-    flex-shrink: 1;
-    min-width: 0;
-    overflow: hidden;
-    padding-top: 0.14em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* A player's own words: Rubik, in the author's colour. */
-.battle-brief-player {
+.moment-row .battle-brief-player {
     padding-top: 0;
     font-family: var(--font-text);
     font-weight: var(--weight-text);
@@ -499,42 +447,8 @@
     animation: battle-over 5s ease-out forwards;
 }
 
-.battle-over-line::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--radius-l) - var(--outline));
-    border-radius: calc(var(--radius-l) - var(--outline)) calc(var(--radius-l) - var(--outline)) 0 0;
-    background:
-        linear-gradient(var(--ink), var(--ink)) 0 6px / 100% var(--outline-thin) no-repeat,
-        var(--tape) 0 0 / 100% 6px no-repeat;
-    pointer-events: none;
-}
-
 .battle-over--awaiting .battle-over-line {
     animation: battle-over-in 600ms ease-out both;
-}
-
-/* The battle's swords on a small war disc: the battle-over line, a battle to come in the season's details. */
-.war-disc {
-    --disc: 44px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: var(--disc);
-    height: var(--disc);
-    border: var(--outline) solid var(--ink);
-    border-radius: 50%;
-    color: var(--cream);
-    background: var(--war);
-    box-shadow: inset 0 var(--edge-s) 0 color-mix(in srgb, var(--text) 40%, var(--war)), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 35%, var(--war)), var(--drop-s);
-}
-
-.war-disc .swords-art {
-    width: 64%;
-    height: 64%;
 }
 
 .battle-over-text {
@@ -624,7 +538,7 @@
     .battle-brief-times,
     .battle-brief-text,
     .teaser-carousel {
-        animation: title-reveal-appear 300ms ease-out both;
+        animation: moment-appear 300ms ease-out both;
     }
 
     .battle-over-line {

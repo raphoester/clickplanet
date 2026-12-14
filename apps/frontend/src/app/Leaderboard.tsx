@@ -130,11 +130,13 @@ export default function Leaderboard(props: LeaderboardProps) {
                             aria-sort={sorted("today")}>
                             {battle
                                 ? <Hint {...hint(knockOut ? "battleKnockOut" : "battle", "head")} sort={sortToday} className="leaderboard-battle">
-                                    {rich("board.headBattle", {
-                                        icon: <SwordsIcon size={12}/>,
-                                        hidden: (children) => <span className="sr-only">{children}</span>,
-                                        times: battle.times,
-                                    })}
+                                    <span className="leaderboard-battle-sign">
+                                        {rich("board.headBattle", {
+                                            icon: <SwordsIcon size={12}/>,
+                                            hidden: (children) => <span className="sr-only">{children}</span>,
+                                            times: battle.times,
+                                        })}
+                                    </span>
                                 </Hint>
                                 : <Hint {...hint("today", "head")} sort={sortToday}>{t("board.headToday")}</Hint>}
                         </th>

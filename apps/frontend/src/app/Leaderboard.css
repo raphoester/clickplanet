@@ -162,10 +162,20 @@
 }
 
 .leaderboard-battle {
+    color: var(--war);
+}
+
+.leaderboard-battle-sign {
     display: inline-flex;
     align-items: center;
     gap: 1px;
-    color: var(--war);
+}
+
+/* "⚔ ×3" reads left to right in every language (docs/i18n.md). Only the sign's box turns: the head around it keeps the
+   line's direction, so its margin still runs it back over the column before. */
+.leaderboard-battle-sign:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
 }
 
 .leaderboard-today {
