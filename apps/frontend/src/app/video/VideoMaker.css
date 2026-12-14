@@ -22,16 +22,7 @@
 }
 
 .video-progress {
-    height: 10px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    background: var(--panel-sunk);
-    overflow: hidden;
-}
-
-.video-progress-fill {
-    height: 100%;
-    background: var(--gold);
+    height: 18px;
 }
 
 .video-ready {
@@ -51,9 +42,10 @@
     min-height: 160px;
     aspect-ratio: 9 / 16;
     margin: 0 auto;
-    border: var(--outline-thin) solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     background: var(--ink);
+    box-shadow: var(--drop-m);
 }
 
 .video-tag {

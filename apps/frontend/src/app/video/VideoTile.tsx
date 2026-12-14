@@ -8,7 +8,7 @@ export type VideoTileProps = {
 }
 
 export default function VideoTile({dot, onMake}: VideoTileProps) {
-    return <button type="button" className="panel-box menu-tile video-tile" onClick={onMake}>
+    return <button type="button" className="button button-secondary share-place-button video-tile" onClick={onMake}>
         <FilmIcon size={22}/>
         <span>{t("video.make")}</span>
         {dot && <span className="video-dot" aria-hidden="true"/>}

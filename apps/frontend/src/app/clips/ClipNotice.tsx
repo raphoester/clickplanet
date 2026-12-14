@@ -79,7 +79,7 @@ export default function ClipNotice({appearance, play, onMakeVideo, onClose}: Cli
                             <FilmIcon size={22}/>
                             {t("clip.makeYours")}
                         </button>}
-                        <button type="button" className="button" onClick={onClose}>{t("common.close")}</button>
+                        <button type="button" className="button button-secondary" onClick={onClose}>{t("common.close")}</button>
                     </>}
                 </div>
             </div>

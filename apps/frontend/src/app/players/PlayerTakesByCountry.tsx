@@ -1,4 +1,4 @@
-import {useId} from "react"
+import {CSSProperties, useId} from "react"
 import {CountryTiles, TakesByCountry} from "../../backends/progression.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import Fold from "../components/Fold.tsx"
@@ -64,8 +64,9 @@ export function CountryList({countries}: {countries: CountryTiles[]}) {
                     <span className="player-countries-name" title={name}>{name}</span>
                     <span className="player-countries-tiles">{translator().number(tiles)}</span>
                 </span>
-                <span className="player-countries-bar" aria-hidden="true">
-                    <span className="player-countries-bar-filled" style={{width: `${tiles / most * 100}%`}}/>
+                <span className="bar player-countries-bar" aria-hidden="true"
+                      style={{"--bar-value": tiles / most} as CSSProperties}>
+                    <span className="bar-fill"/>
                 </span>
             </li>
         })}

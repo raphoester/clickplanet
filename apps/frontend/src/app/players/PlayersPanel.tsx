@@ -40,11 +40,11 @@ function PlayersGroup({title, entries}: PlayersGroupProps) {
     return <section className="players-group" aria-labelledby={titleId}>
         <h3 className="menu-section-title players-group-title" id={titleId}>
             {title}
-            <span className="players-group-count">{translator().number(entries.length)}</span>
+            <span className="chip chip-display players-group-count">{translator().number(entries.length)}</span>
         </h3>
         <ul className="players-list">
             {entries.map((entry) => <li key={entry.key}
-                                               className="players-entry"
+                                               className="panel-box players-entry"
                                                style={authorStyle(entry)}>
                 <span className="players-entry-country"
                       role="img"
@@ -61,7 +61,7 @@ function PlayersGroup({title, entries}: PlayersGroupProps) {
                 </button>
                 {entry.admin && <AdminCrown/>}
                 <WornTitle accountId={entry.accountId} size={18}/>
-                <Streak accountId={entry.accountId}/>
+                <span className="players-entry-end"><Streak accountId={entry.accountId}/></span>
             </li>)}
         </ul>
     </section>

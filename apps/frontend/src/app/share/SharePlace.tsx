@@ -16,15 +16,17 @@ export type SharePlaceProps = {
 
 export default function SharePlace({stats, address, onTakePicture, taking, video}: SharePlaceProps) {
     return <div className="share-place">
-        {video && <VideoTile {...video}/>}
-        {onTakePicture && <button type="button"
-                                  className="panel-box menu-tile"
-                                  aria-busy={taking}
-                                  disabled={taking}
-                                  onClick={onTakePicture}>
-            <CameraIcon size={22}/>
-            <span>{t("share.takePicture")}</span>
-        </button>}
         <RecruitLink stats={stats} address={address}/>
+        {(video || onTakePicture) && <div className="share-place-more">
+            {video && <VideoTile {...video}/>}
+            {onTakePicture && <button type="button"
+                                      className="button button-secondary share-place-button"
+                                      aria-busy={taking}
+                                      disabled={taking}
+                                      onClick={onTakePicture}>
+                <CameraIcon size={22}/>
+                <span>{t("share.takePicture")}</span>
+            </button>}
+        </div>}
     </div>
 }

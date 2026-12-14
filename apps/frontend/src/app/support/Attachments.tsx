@@ -30,7 +30,7 @@ export function AttachmentPicker({rules, files, disabled, uploaded, going, onPic
                 <span className="support-file-name">{file.name}</span>
                 <FileMark file={file} uploaded={uploaded(file)} going={going?.place === place ? going.fraction : undefined}/>
                 <button type="button"
-                        className="support-file-remove"
+                        className="icon-button support-file-remove"
                         aria-label={t("support.removeFile", {file: file.name})}
                         disabled={disabled}
                         onClick={() => onRemove(place)}>
@@ -49,7 +49,7 @@ export function AttachmentPicker({rules, files, disabled, uploaded, going, onPic
                    e.target.value = ""
                }}/>
         <button type="button"
-                className="button button-mini support-add"
+                className="button button-secondary button-mini support-add"
                 disabled={disabled || files.length >= rules.maxPerNote}
                 onClick={() => input.current?.click()}>
             <ClipIcon/>

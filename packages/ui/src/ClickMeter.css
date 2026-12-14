@@ -5,11 +5,6 @@
     --click-budget-tokens: 0;
     --click-budget-ink: var(--xp);
     --click-budget-stripe: var(--xp-shade);
-    transition: opacity 0.4s ease;
-}
-
-.click-budget-full {
-    opacity: 0.7;
 }
 
 .click-budget-low,
