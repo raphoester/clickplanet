@@ -35,6 +35,7 @@ const height = Number(flag("h", 844));
 
 const chrome = spawn(CHROME, [
     ...(has("headed") ? [] : ["--headless=new"]),
+    "--mute-audio",
     "--remote-debugging-port=0",
     `--user-data-dir=${PROFILE}`,
     "--no-first-run",

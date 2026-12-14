@@ -67,3 +67,17 @@ a loop, with a player in the leader's frame. So the frame and the music always n
   hidden tab fades out and pauses rather than streaming silence.
 - **The player is built once**, so a tick or a toggle never restarts the music. Play and volume write
   `SoundSettings.anthem`, so the frame and Settings never disagree.
+
+## A local page is silent
+
+**A page served from this machine starts with every sound off**: `npm run dev`, and any build on a local host
+(`localhost`, `0.0.0.0`, `[::1]`, a loopback or private IPv4 address, a `.local` name: `isLocalHost` in
+`packages/globe`). Agents drive headless Chromes on the owner's computer, and their sound reaches its speakers. A
+production build served on `127.0.0.1` is not `DEV`, so the host decides too. Turn a sound on in Settings to hear it
+there.
+
+- **A local page keeps its settings under its own key** (`…-local`), so a setting stored on that origin before, by any
+  build, never turns the sound on.
+- **Country Clicker has no sound setting**, so its local page plays nothing.
+- **Every Chrome a script or an agent starts passes `--mute-audio`**, headless or not: the live site plays its sounds,
+  and a local page plays the ones turned on.
