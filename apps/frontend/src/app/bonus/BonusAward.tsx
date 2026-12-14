@@ -50,8 +50,8 @@ function AwardCard({reward, kept = false, children}: {reward: BonusReward, kept?
     const className = ["bonus-award", `bonus-award--${reward.kind}`, kept && "bonus-award--kept"].filter(Boolean).join(" ")
 
     return <div className={className} role="status" aria-live="polite">
-        <div className="bonus-award-card panel">
-            <span className="bonus-award-box" aria-hidden="true"><BonusIcon kind={reward.kind}/></span>
+        <div className="bonus-award-card panel halftone">
+            <span className="bonus-award-box burst" aria-hidden="true"><BonusIcon kind={reward.kind}/></span>
             <strong className="bonus-award-title">{title}</strong>
             {detail && <span className="bonus-award-detail">{detail}</span>}
             {children}
