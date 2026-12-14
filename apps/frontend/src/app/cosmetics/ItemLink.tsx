@@ -16,7 +16,7 @@ type Props = {
 export default function ItemLink({itemId, entry, onClose, own, children}: Props) {
     if (!useDiscoverable(itemId)) return null
 
-    return <button type="button" className="item-link" aria-haspopup="dialog"
+    return <button type="button" className="button button-mini button-secondary item-link" aria-haspopup="dialog"
                    onClick={() => {
                        if (discover(itemId, entry)) onClose()
                    }}>
