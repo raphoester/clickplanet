@@ -105,7 +105,7 @@ export function BattleFacts({battle, season, now}: {battle: Battle, season?: Sea
     const turn = useSchedule((schedule) => schedule.turn)
 
     return <div className="battle-facts">
-        {battle.description && <p className="battle-facts-text">{battle.description}</p>}
+        {battle.description && <p className="battle-facts-text" dir="auto">{battle.description}</p>}
         <p className="battle-facts-when">{battleEndsLine(battle, now)}</p>
         <BattleRulesButton battle={playingOf(turn)}/>
         {countdowns.map((countdown) => <p key={countdown.kind} className="battle-facts-season">

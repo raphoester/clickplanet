@@ -36,7 +36,6 @@ export default function ReportPlayerModal({accountId, name, reporter, onClose}: 
                       asked={<Choices label={t("report.why")} options={REASONS.map(({value, label}) => ({value, label: t(label)}))} picked={reason} onPick={setReason}/>}
                       ready={reason !== undefined}
                       optional
-                      reports
                       onSend={send}
                       onClose={onClose}/>
 }

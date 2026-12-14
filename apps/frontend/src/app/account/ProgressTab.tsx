@@ -56,13 +56,13 @@ export default function ProgressTab({store, me, stats, listenForClicks}: Progres
                                    type="button"
                                    role="radio"
                                    aria-checked={checked}
-                                   className="panel-box account-wear-option"
+                                   className={checked ? "panel-box panel-box-picked account-wear-option" : "panel-box account-wear-option"}
                                    disabled={wearing !== undefined}
                                    onClick={() => {
                                        if (!checked) wear(title.id)
                                    }}>
                         <TitleEmblem title={title} size={44} ribbon/>
-                        <span className="account-wear-name">{title.name}</span>
+                        <span className="account-wear-name panel-box-name">{title.name}</span>
                     </button>
                 })}
             </div>

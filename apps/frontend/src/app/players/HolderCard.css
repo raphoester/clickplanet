@@ -61,7 +61,7 @@
 
 .holder-card-flags .country-flag,
 .holder-card-take .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .holder-card-take {

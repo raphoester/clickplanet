@@ -1,3 +1,4 @@
+import {CSSProperties} from "react"
 import {MissionSlate} from "../../backends/missions.ts"
 import {PlayerLine} from "../../backends/player.ts"
 import {missionsOnTerritory} from "../../domain/missionTargets.ts"
@@ -74,8 +75,8 @@ export default function TerritoryCard({shown, flag, players, missions, now = Dat
                         <span className="territory-card-tiles">{translator().number(tiles)}</span>
                     </span>
                     <span className="territory-card-share">
-                        <span className="territory-card-bar" aria-hidden="true">
-                            <span className="territory-card-bar-filled" style={{width: `${tiles / size * 100}%`}}/>
+                        <span className="bar territory-card-bar" aria-hidden="true" style={{"--bar-value": tiles / size} as CSSProperties}>
+                            <span className="bar-fill"/>
                         </span>
                         <span className="territory-card-percent">{t("board.mapShare", {share: sharePercent(tiles, size)})}</span>
                     </span>

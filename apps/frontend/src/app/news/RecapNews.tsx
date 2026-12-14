@@ -35,8 +35,10 @@ export default function RecapNews({recap, flag, strikeBack, onDone}: RecapNewsPr
             <ul className="recap-news-takers">
                 {recap.takers.map((taker) => <li key={taker.flag}>
                     <button type="button" className="panel-box recap-news-taker" onClick={() => go(taker.tile)}>
-                        <CountryFlag code={taker.flag}/>
-                        <span className="recap-news-name">{names.country(taker.flag)}</span>
+                        <span className="recap-news-who">
+                            <CountryFlag code={taker.flag}/>
+                            <span className="recap-news-name">{names.country(taker.flag)}</span>
+                        </span>
                         <span className="chip chip-display chip-loss recap-news-tiles">{t("news.recap.taken", {tiles: taker.tiles})}</span>
                     </button>
                 </li>)}

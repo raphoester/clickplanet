@@ -3,7 +3,7 @@ import {FlagMission, FlagMissionOrder, Mission, MissionOrder} from "../../backen
 import {timeLeft, xpOf} from "../../domain/missions.ts"
 import {MissionTarget, targetOf} from "../../domain/missionTargets.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {TargetIcon} from "@clickplanet/ui/icons.tsx"
+import {CheckIcon, TargetIcon} from "@clickplanet/ui/icons.tsx"
 import {useNow} from "../season/useNow.ts"
 import {partsOf} from "./orderParts.tsx"
 import {useLevel} from "../level/levelStore.ts"
@@ -57,9 +57,7 @@ function FlagMissionRow({mission, onGo}: {mission: FlagMission, onGo?: (target: 
             <p className="mission-hero-order">{parts.line}</p>
             <div className="mission-hero-foot">
                 <div className="mission-progress-block">{parts.progress}</div>
-                {mission.done
-                    ? <span className="chip chip-display chip-gain mission-done">{t("mission.done")}</span>
-                    : <GoButton order={mission.order} onGo={onGo} big/>}
+                {mission.done ? <DoneMark/> : <GoButton order={mission.order} onGo={onGo} big/>}
             </div>
         </div>
     </section>
@@ -84,16 +82,21 @@ function MissionRow({mission, onSignIn, onGo}: MissionRowProps) {
                         {xp !== undefined && <span className="chip chip-display chip-xp mission-reward">{t("mission.xp", {xp})}</span>}
                         <MissionCoins order={mission.order}/>
                     </span>
-                    {parts.progress}
+                    <span className="mission-track">{parts.progress}</span>
                 </div>
             </div>
         </div>
         {mission.done
             ? (!mission.paid && onSignIn
                 ? <button type="button" className="button button-mini button-action mission-go mission-sign-in" onClick={onSignIn}>{t("mission.signInToGetIt")}</button>
-                : <span className="chip chip-display chip-gain mission-done">{t("mission.done")}</span>)
+                : <DoneMark/>)
             : <GoButton order={mission.order} onGo={onGo}/>}
     </li>
+}
+
+// Done is progress paid out: a reward's plate with a tick, never the colour of a thing to press.
+function DoneMark() {
+    return <span className="chip chip-display chip-gold mission-done"><CheckIcon size={14}/>{t("mission.done")}</span>
 }
 
 function GoButton({order, onGo, big = false}: {order: MissionOrder | FlagMissionOrder, onGo?: (target: MissionTarget) => void, big?: boolean}) {

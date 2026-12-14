@@ -7,10 +7,6 @@
     text-overflow: ellipsis;
 }
 
-.chat-emotes {
-    margin-bottom: var(--space-1);
-}
-
 .chat-emotes[aria-expanded="true"] {
     background: var(--secondary-light);
 }

@@ -27,7 +27,7 @@
 }
 
 .player-countries-flags .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .player-countries-heading {
@@ -67,7 +67,7 @@
 
 .player-countries-line .country-flag {
     flex-shrink: 0;
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .player-countries-name {

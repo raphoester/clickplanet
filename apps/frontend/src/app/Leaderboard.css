@@ -239,6 +239,12 @@
     text-align: left;
 }
 
+/* "+54" keeps its sign before the number in every language: right to left moves it after, "54+". */
+.leaderboard-today:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
 .leader-frame-tiles .leaderboard-map-share {
     min-width: 0;
 }
@@ -523,6 +529,12 @@
 
 .leader-frame-share .leaderboard-today {
     margin-inline-start: 0.3em;
+}
+
+/* Left to right inside (see .leaderboard-today:dir(rtl)), so its sides are the line's ones swapped. */
+.leader-frame-share .leaderboard-today:dir(rtl) {
+    margin-inline-start: 0;
+    margin-inline-end: 0.3em;
 }
 
 .leader-frame-share-unit {

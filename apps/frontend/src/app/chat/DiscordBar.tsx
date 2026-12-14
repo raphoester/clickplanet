@@ -26,7 +26,7 @@ export default function DiscordBar({discord, flagName}: DiscordBarProps) {
             : <a href={serverUrl}
                  target="_blank"
                  rel="noopener noreferrer"
-                 className="button button-mini chat-discord-join">
+                 className="button button-mini button-discord chat-discord-join">
                 <DiscordIcon size={20}/>
                 <span className="chat-discord-label">{t("chat.discord.open")}</span>
             </a>}
@@ -46,7 +46,7 @@ function ConnectButton({connect, flagName}: {connect: () => Promise<void>, flagN
     const label = ping.failure ? pingFailureOf(ping.failure) : t("chat.discord.join")
 
     return <button type="button"
-                   className="button button-mini chat-discord-join"
+                   className="button button-mini button-discord chat-discord-join"
                    aria-label={ping.failure ? label : pingNameOf(flagName)}
                    aria-busy={ping.busy}
                    disabled={ping.busy}

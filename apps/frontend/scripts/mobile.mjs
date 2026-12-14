@@ -49,14 +49,30 @@ const chrome = spawn(CHROME, [
     "about:blank",
 ], {stdio: "ignore"});
 
+// Chrome is stopped however this process ends: a Chrome left behind keeps a core busy and its profile on disk. Only
+// SIGKILL cannot be caught.
+const stopChrome = () => {
+    if (chrome.exitCode === null && !chrome.killed) chrome.kill();
+};
 const done = (code) => {
-    chrome.kill();
+    stopChrome();
     try {
         rmSync(PROFILE, {recursive: true, force: true, maxRetries: 20, retryDelay: 100});
     } catch {}
     process.exit(code);
 };
+process.on("exit", stopChrome);
 process.on("SIGINT", () => done(130));
+process.on("SIGTERM", () => done(143));
+process.on("SIGHUP", () => done(129));
+process.on("uncaughtException", (error) => {
+    console.error(error.message);
+    done(1);
+});
+process.on("unhandledRejection", (error) => {
+    console.error(error instanceof Error ? error.message : error);
+    done(1);
+});
 
 async function debuggerUrl() {
     for (let i = 0; i < 80; i++) {
