@@ -558,9 +558,7 @@ func (g *Gateway) refundNotice(kind wallet.XsollaKind, n notice) (wallet.XsollaN
 	if !ok {
 		return out, fmt.Errorf("%w: refund amount", errNotice)
 	}
-	if strings.TrimSpace(n.RefundDetails.Date) == "" {
-		return out, fmt.Errorf("%w: refund date", errNotice)
-	}
+	out.Undated = strings.TrimSpace(n.RefundDetails.Date) == ""
 	digest := sha256.Sum256([]byte(strings.Join([]string{
 		n.RefundDetails.Date, t.Date, strconv.Itoa(n.RefundDetails.Code), n.RefundDetails.Author,
 		refunded.Amount, refunded.Currency,

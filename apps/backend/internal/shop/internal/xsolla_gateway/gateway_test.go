@@ -328,15 +328,33 @@ func TestTwoEqualPartialRefundsAreTwoRefunds(t *testing.T) {
 	}), "another amount")
 }
 
-func TestAPartialRefundWithoutADateIsRefused(t *testing.T) {
-	notice := decode(t, fixture(t, "partial_refund.json"))
-	delete(at(notice, "refund_details"), "date")
-	raw := encode(t, notice)
+func TestAPartialRefundWithoutADateIsKnownByItsOtherFields(t *testing.T) {
+	g := testGateway(t, testConfig(), nil)
+	dated := fixture(t, "partial_refund.json")
+	withDate, err := g.Verify(dated, sign(dated, testSecret))
+	require.NoError(t, err)
+	refund := func(change func(map[string]any)) wallet.XsollaNotice {
+		t.Helper()
+		notice := decode(t, fixture(t, "partial_refund.json"))
+		delete(at(notice, "refund_details"), "date")
+		change(notice)
+		raw := encode(t, notice)
+		n, err := g.Verify(raw, sign(raw, testSecret))
+		require.NoError(t, err)
+		return n
+	}
 
-	n, err := testGateway(t, testConfig(), nil).Verify(raw, sign(raw, testSecret))
+	undated := refund(func(map[string]any) {})
 
-	assert.ErrorIs(t, err, wallet.ErrInvalid)
-	assert.Equal(t, wallet.ID(testOrder), n.Order, "the operator is told which order")
+	assert.False(t, withDate.Undated)
+	assert.True(t, undated.Undated)
+	assert.Equal(t, wallet.ID(testOrder), undated.Order)
+	assert.Equal(t, withDate.Refunded, undated.Refunded)
+	assert.NotEqual(t, withDate.RefundID, undated.RefundID)
+	assert.Equal(t, undated.RefundID, refund(func(map[string]any) {}).RefundID, "a retry of one notice")
+	assert.NotEqual(t, undated.RefundID, refund(func(n map[string]any) {
+		at(n, "purchase", "total")["amount"] = json.Number("4.00")
+	}).RefundID, "another amount")
 }
 
 func TestALiveGatewayRefusesASandboxRefund(t *testing.T) {

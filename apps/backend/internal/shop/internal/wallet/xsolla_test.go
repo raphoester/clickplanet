@@ -25,11 +25,12 @@ var (
 )
 
 type xsolla struct {
-	notice  wallet.XsollaNotice
-	err     error
-	result  wallet.Result
-	opened  []wallet.TopUp
-	checked int
+	notice    wallet.XsollaNotice
+	err       error
+	searchErr error
+	result    wallet.Result
+	opened    []wallet.TopUp
+	checked   int
 }
 
 func (g *xsolla) OpenTopUp(_ context.Context, order wallet.TopUp) (checkouts.Page, error) {
@@ -39,7 +40,7 @@ func (g *xsolla) OpenTopUp(_ context.Context, order wallet.TopUp) (checkouts.Pag
 
 func (g *xsolla) TopUpResult(context.Context, wallet.TopUp) (wallet.Result, error) {
 	g.checked++
-	return g.result, nil
+	return g.result, g.searchErr
 }
 
 func (g *xsolla) Verify([]byte, string) (wallet.XsollaNotice, error) { return g.notice, g.err }
@@ -423,7 +424,9 @@ func TestARefundFindsAHealedOrderByItsID(t *testing.T) {
 			{Provider: wallet.Xsolla, Intent: "xs_payment_77", At: now, Refunds: []wallet.Refund{{ID: "xs_partial_9_c", Cents: 50}}},
 		}},
 		"partial refund in another currency, no payment stated": {order: healed, notice: unstated, refused: wallet.ErrUnsettled},
-		"partial refund as large as the payment it states":      {order: healed, notice: whole, refused: wallet.ErrUnsettled},
+		"partial refund as large as the payment it states, a full reversal": {order: healed, notice: whole, want: []wallet.Reversal{
+			{Provider: wallet.Xsolla, Intent: "xs_payment_77", At: now, Refunds: []wallet.Refund{{ID: "xs_partial_9_c", Cents: 200}}},
+		}},
 		"no order named":     {order: healed, notice: unnamed, refused: wallet.ErrUnpaid},
 		"order not paid yet": {order: open, notice: full, refused: wallet.ErrUnpaid},
 		"card order":         {order: card, notice: full, refused: wallet.ErrUnpaid},
@@ -460,7 +463,7 @@ func TestAPartialRefundInAnotherCurrencyIsRefused(t *testing.T) {
 	assert.Empty(t, kept.reversals)
 }
 
-func TestShareRoundsToTheNearestCent(t *testing.T) {
+func TestShareRoundsUpSoRefundsThatAddUpToThePaymentReverseItAll(t *testing.T) {
 	for _, tc := range []struct {
 		part, whole string
 		cents, want uint32
@@ -468,7 +471,8 @@ func TestShareRoundsToTheNearestCent(t *testing.T) {
 		{"2.49", "2.49", 200, 200},
 		{"1.245", "2.49", 200, 100},
 		{"0.01", "2.49", 200, 1},
-		{"0.001", "2.49", 200, 0},
+		{"0.001", "2.49", 200, 1},
+		{"6.34", "19.02", 400, 134},
 		{"117.48", "117.48", 200, 200},
 		{"39.16", "117.48", 200, 67},
 	} {
@@ -480,6 +484,18 @@ func TestShareRoundsToTheNearestCent(t *testing.T) {
 		_, err := wallet.Share(wallet.Money{Amount: part, Currency: "X"}, wallet.Money{Amount: "2.49", Currency: "X"}, 200)
 		assert.ErrorIs(t, err, wallet.ErrMismatch, part)
 	}
+}
+
+func TestARefusedOrderClosesAtItsFirstSearch(t *testing.T) {
+	kept := &store{order: pending(wallet.Paysafecard)}
+	gateway := &xsolla{searchErr: wallet.ErrMismatch}
+	s, _ := service(t, kept, gateway)
+
+	_, err := s.Order(t.Context(), kept.order.Buyer, kept.order.ID)
+
+	assert.ErrorIs(t, err, wallet.ErrUnsettled)
+	assert.ErrorIs(t, err, wallet.ErrMismatch)
+	assert.Equal(t, []wallet.Result{{State: wallet.Expired}}, kept.applied)
 }
 
 func TestAReturningBuyerHealsAMissedPaidNotice(t *testing.T) {

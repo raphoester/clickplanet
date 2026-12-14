@@ -2,6 +2,7 @@ package postgres_wallet_test
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -17,10 +18,12 @@ import (
 )
 
 type xsolla struct {
-	live   bool
-	next   int64
-	notice wallet.XsollaNotice
-	result wallet.Result
+	live     bool
+	next     int64
+	notice   wallet.XsollaNotice
+	result   wallet.Result
+	err      error
+	searches int
 }
 
 func (g *xsolla) OpenTopUp(context.Context, wallet.TopUp) (checkouts.Page, error) {
@@ -29,7 +32,8 @@ func (g *xsolla) OpenTopUp(context.Context, wallet.TopUp) (checkouts.Page, error
 }
 
 func (g *xsolla) TopUpResult(context.Context, wallet.TopUp) (wallet.Result, error) {
-	return g.result, nil
+	g.searches++
+	return g.result, g.err
 }
 
 func (g *xsolla) Verify([]byte, string) (wallet.XsollaNotice, error) { return g.notice, nil }
@@ -339,6 +343,60 @@ func TestANoticeAndRecoveryAtOnceCreditOnce(t *testing.T) {
 		_, kept, err := f.store.XsollaPayment(t.Context(), 12)
 		require.NoError(t, err)
 		assert.Equal(t, "2.7200", kept.Payout.Amount)
+	}
+}
+
+func TestAnOrderXsollaSellsAtAnotherPriceStopsBeingSearched(t *testing.T) {
+	f := setup(t)
+	s, g := withXsolla(t, f)
+	o := f.xsollaOrder(t, s, wallet.Paysafecard, 125)
+	g.err = wallet.ErrMismatch
+
+	f.clock.Advance(3 * time.Hour)
+	err := s.Recover(t.Context())
+	assert.ErrorIs(t, err, wallet.ErrUnsettled)
+	assert.ErrorContains(t, err, string(o.ID))
+	for range 4 {
+		f.clock.Advance(time.Hour)
+		require.NoError(t, s.Recover(t.Context()))
+	}
+
+	assert.Equal(t, 1, g.searches)
+	kept, err := f.store.Order(t.Context(), o.ID)
+	require.NoError(t, err)
+	assert.Equal(t, wallet.Expired, kept.State)
+}
+
+func TestPartialRefundsThatAddUpToThePaymentReverseItAll(t *testing.T) {
+	for name, amounts := range map[string][]string{
+		"three thirds that round down":    {"6.34", "6.34", "6.34"},
+		"refunds that add up past it":     {"6.35", "6.35", "6.35"},
+		"the whole payment in one notice": {"19.02"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := setup(t)
+			s, _ := withXsolla(t, f)
+			o := f.xsollaOrder(t, s, wallet.Paysafecard, 125)
+			g := &xsolla{notice: paidNotice(o, 21, f.clock.Now())}
+			s.WithXsolla(g, wallet.Routes{})
+			_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+			require.NoError(t, err)
+
+			for i, amount := range amounts {
+				g.notice = wallet.XsollaNotice{
+					Kind: wallet.XsollaPartialRefund, Order: o.ID, Transaction: 21, RefundID: fmt.Sprintf("xs_partial_21_%d", i),
+					Refunded: wallet.Money{Amount: amount, Currency: "PLN"},
+				}
+				_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+				require.NoError(t, err, amount)
+			}
+
+			kept, err := f.store.Order(t.Context(), o.ID)
+			require.NoError(t, err)
+			assert.Equal(t, wallet.Reversed, kept.State)
+			assert.Equal(t, o.Quote.Cents, kept.RefundedCents)
+			f.balance(t, 0)
+		})
 	}
 }
 

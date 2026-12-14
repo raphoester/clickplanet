@@ -108,24 +108,30 @@ refuses them in the database too).
   counts its share of the euro price. A refund before the payment is answered 500, so Xsolla sends it again later.
 - **A partial refund has no id of its own.** It is known by the transaction and a digest of every field Xsolla documents
   for it: `refund_details.date`, `transaction.date`, the code, the author and the amount in `purchase.total`. Two
-  equal refunds on different dates are two refunds; a notice sent again is one. One without `refund_details.date`
-  is refused (see below). Its share is of what the buyer paid: the euro price, or else the payment row's amount, or
-  else the notice's `payment_details.payment`.
+  equal refunds on different dates are two refunds; a notice sent again is one. Xsolla has already paid the buyer
+  back, so one without `refund_details.date` is still taken, by its other fields, with a warning: an equal undated
+  refund later would count as the same one. Its share is of what the buyer paid: the euro price, or else the payment
+  row's amount, or else the notice's `payment_details.payment` (equal to the refund is a full reversal). A share
+  rounds up to the cent and the total stops at the pack, so refunds that add up to the payment always reverse the
+  whole order and rounding never refuses one.
 - **Each notice is checked**: the SHA-1 signature over body and secret, in constant time, first; then the project, the
   order (`user.id` is our order UUID, bound to Xsolla's order id before the page opens), the item and the euro amount,
   and the mode. Free and bonus items (`is_free`, `is_bonus`, or a price of zero) are ignored: the one paid item must be
   the pack, once, at its euro price. `user_validation` answers Xsolla's codes: `INVALID_USER` for an order we do not
   know or that is closed.
 - **A refused money notice is never silent.** When a paid, canceled, refund or partial refund notice fails a check
-  for good, the server answers 400 and journald logs, at error level, `Xsolla moved money the shop refused` with the
-  order, the session and the transaction. Xsolla never retries a 4xx. With its automatic refund on (runbook, step 2)
-  it refunds the buyer at once; without it, the operator refunds the buyer in Xsolla or settles the order by hand. A
-  500 would be retried for days and then dropped, which leaves the buyer with neither. A fault on our side (database,
+  for good, the server answers 400 and journald logs it at error level with the order, the session and the
+  transaction. Xsolla never retries a 4xx. A refused payment says `Xsolla took a payment the shop refused`: with
+  Xsolla's automatic refund on (runbook, step 2) the buyer is refunded at once, else the operator refunds the buyer in
+  Xsolla or credits the order by hand. A refused refund says `Xsolla gave money back that the shop did not take
+  back`: the operator takes the order's Shekels back by hand. A 500 would be retried for days and then dropped. A fault on our side (database,
   timeout) still answers 500, so Xsolla retries it. A refund for a payment we never saw logs `an Xsolla refund names no
   payment the shop knows` and answers 500 for Xsolla's 48 hours of retries.
 - **A missed notice heals**: the buyer's return and recovery search Xsolla's orders and check what a paid notice
   checks (our UUID as the user, one paid item, neither free nor a bonus, the pack's euros). An open order is checked
-  again every 30 minutes after two hours, and closes after 26 hours (a voucher can be paid late). Paid orders are
+  again every 30 minutes after two hours, and closes after 26 hours (a voucher can be paid late). An open order the
+  search finds and refuses (another price, item or mode) closes at once, with one `wallet recovery failed` error that
+  names it, so it never takes the Xsolla budget again. Paid orders are
   checked daily for 180 days after payment, then never: a `canceled` status counts as a full refund. A reversed one is
   not checked again. The search states no fees, so a healed order has no payment row until its late notice comes; its
   refunds find it by the order id Xsolla signs.

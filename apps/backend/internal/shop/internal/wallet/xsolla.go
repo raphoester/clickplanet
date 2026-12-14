@@ -43,6 +43,7 @@ type XsollaNotice struct {
 	RefundID    string
 	Refunded    Money
 	Paid        Money
+	Undated     bool
 }
 
 // Money is an amount as Xsolla states it, a decimal in its own currency.
@@ -185,17 +186,17 @@ func wholePayment(order TopUp, paid Settlement, n XsollaNotice) Money {
 		return Money{Amount: fmt.Sprintf("%d.%02d", order.Quote.Cents/100, order.Quote.Cents%100), Currency: "EUR"}
 	case paid.Recorded():
 		return paid.Payment
-	case larger(n.Paid, n.Refunded):
+	case atLeast(n.Paid, n.Refunded):
 		return n.Paid
 	default:
 		return Money{}
 	}
 }
 
-func larger(a, b Money) bool {
+func atLeast(a, b Money) bool {
 	x, okA := minorUnits(a.Amount)
 	y, okB := minorUnits(b.Amount)
-	return okA && okB && a.Currency == b.Currency && x > y
+	return okA && okB && a.Currency == b.Currency && x >= y
 }
 
 // healedOrder is a paid order whose payment notice never came: recovery credited it from Xsolla's order search,
@@ -228,7 +229,7 @@ func Share(part, whole Money, cents uint32) (uint32, error) {
 	if !okPart || !okWhole || part.Currency != whole.Currency || p <= 0 || w <= 0 || p > w {
 		return 0, ErrMismatch
 	}
-	return uint32((p*int64(cents) + w/2) / w), nil
+	return uint32((p*int64(cents) + w - 1) / w), nil
 }
 
 // minorUnits reads a decimal amount in ten-thousandths, enough for every currency Xsolla pays in.

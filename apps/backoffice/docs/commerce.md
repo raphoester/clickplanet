@@ -94,4 +94,5 @@ the card-free top-ups. So each currency shows **Xsolla payouts**: the payouts Xs
 that month, summed in their payout currency and rounded to its minor units. Net for break-even is the Stripe
 settlement entered plus these payouts; gross never counts. A currency with payouts and no Stripe charges gets its own
 section, and still needs a Stripe net (zero is valid) before break-even shows. A payout is counted when it is
-recorded, not when Xsolla transfers it. A later refund does not lower it; the live wallet's reversals show refunds.
+recorded, not when Xsolla transfers it. Xsolla takes back the payout of what it refunds, so a refunded order counts
+only the share not refunded: nothing after a full reversal.

@@ -305,6 +305,12 @@ func (s *Service) check(ctx context.Context, order TopUp) (Page, error) {
 		return Page{}, ErrUnavailable
 	}
 	result, err := gateway.TopUpResult(ctx, order)
+	if errors.Is(err, ErrMismatch) && order.Method.Provider() == Xsolla && order.outstanding() {
+		if err := s.store.Apply(ctx, order, Result{State: Expired}); err != nil {
+			return Page{}, fmt.Errorf("close a refused Xsolla order: %w", err)
+		}
+		return Page{}, fmt.Errorf("verify top-up: %w: closed: %w", ErrUnsettled, err)
+	}
 	if err != nil {
 		return Page{}, fmt.Errorf("verify top-up: %w", err)
 	}

@@ -39,8 +39,12 @@ func (l Log) ReceiveXsolla(ctx context.Context, raw []byte, authorization string
 			slog.String("refunded", n.Refunded.Amount+" "+n.Refunded.Currency))
 	}
 	switch {
+	case errors.Is(err, wallet.ErrUnsettled) && n.Kind == wallet.XsollaPaid:
+		l.logger.ErrorContext(ctx, "Xsolla took a payment the shop refused: check that Xsolla refunded the buyer, "+
+			"else refund the buyer in Xsolla or credit the order by hand", append(attributes, slog.Any("error", err))...)
+		return n, err //nolint:wrapcheck // a decorator adds nothing.
 	case errors.Is(err, wallet.ErrUnsettled):
-		l.logger.ErrorContext(ctx, "Xsolla moved money the shop refused: refund the buyer or settle the order by hand",
+		l.logger.ErrorContext(ctx, "Xsolla gave money back that the shop did not take back: take the order's Shekels back by hand",
 			append(attributes, slog.Any("error", err))...)
 		return n, err //nolint:wrapcheck // a decorator adds nothing.
 	case errors.Is(err, wallet.ErrUnpaid):
@@ -50,6 +54,11 @@ func (l Log) ReceiveXsolla(ctx context.Context, raw []byte, authorization string
 	case err != nil:
 		l.logger.WarnContext(ctx, "refused or failed an Xsolla notification", append(attributes, slog.Any("error", err))...)
 		return n, err //nolint:wrapcheck // a decorator adds nothing.
+	}
+	if n.Undated {
+		l.logger.WarnContext(ctx, "an Xsolla partial refund came without its date: an equal refund later counts as this one",
+			attributes...)
+		return n, nil
 	}
 	l.logger.InfoContext(ctx, "Xsolla notification heard", attributes...)
 	return n, nil

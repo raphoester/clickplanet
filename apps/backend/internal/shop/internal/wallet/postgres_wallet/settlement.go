@@ -201,9 +201,10 @@ func (s Store) adjust(ctx context.Context, db cppg.Querier, o wallet.TopUp) erro
 	if err != nil {
 		return fmt.Errorf("read wallet reversal evidence: %w", err)
 	}
-	if cents > o.Quote.Cents {
+	if cents > o.Quote.Cents && o.Method.Provider() != wallet.Xsolla {
 		return wallet.ErrMismatch
 	}
+	cents = min(cents, o.Quote.Cents)
 	if cents == o.RefundedCents {
 		return nil
 	}

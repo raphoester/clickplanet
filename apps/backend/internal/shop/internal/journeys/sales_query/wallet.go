@@ -57,7 +57,7 @@ const fundingSQL = `
 const paidByMethodSQL = `
     WITH matching AS (
         SELECT * FROM (
-            SELECT id, payment_method, cents, 'shekels' AS product, source FROM wallet_orders
+            SELECT id, payment_method, cents, refunded_cents, 'shekels' AS product, source FROM wallet_orders
             WHERE kind = 'topup' AND session_id IS NOT NULL AND livemode = $5 AND paid_at >= $1 AND paid_at < $2
         ) paid` + Segment + `
     )
@@ -70,7 +70,8 @@ const methodsSQL = paidByMethodSQL + `
 
 // Xsolla states each amount in its own currency, so sums never cross one.
 const payoutsSQL = paidByMethodSQL + `
-    SELECT 'WALLET_PAYMENT_METHOD_' || upper(m.payment_method::text), x.payout_currency, sum(x.payout)::text,
+    SELECT 'WALLET_PAYMENT_METHOD_' || upper(m.payment_method::text), x.payout_currency,
+        round(sum(x.payout * (m.cents - m.refunded_cents) / m.cents), 4)::text,
         x.xsolla_fee_currency, sum(x.xsolla_fee)::text, x.method_fee_currency, sum(x.method_fee)::text, count(*),
         x.payment_method_id, x.payment_method_name
     FROM matching m JOIN wallet_xsolla_payments x ON x.order_id = m.id

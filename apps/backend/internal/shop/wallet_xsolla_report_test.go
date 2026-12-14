@@ -77,6 +77,43 @@ func TestTheFunnelCountsCheckoutsAndRevenueByMethod(t *testing.T) {
 	}, funnel.GetTestWallet().GetFunding().GetMethods())
 }
 
+func TestXsollaPayoutsLeaveOutWhatXsollaGaveBack(t *testing.T) {
+	ctx := t.Context()
+	db := server.OpenNewSchema(t, "shop", migrations.FS)
+	start := time.Date(2026, 12, 14, 8, 0, 0, 0, time.UTC)
+	store := postgres_wallet.New(db)
+	pay := payer(t, store, start, false)
+	euros := func(amount string) wallet.Money { return wallet.Money{Amount: amount, Currency: "EUR"} }
+	paid := func(transaction int64, payout string) wallet.Settlement {
+		return wallet.Settlement{
+			Transaction: transaction, PaymentMethod: 57, PaymentMethodName: "paysafecard", Payment: euros("2"),
+			Payout: euros(payout), XsollaFee: euros("0.10"), MethodFee: euros("0.20"),
+		}
+	}
+	for transaction, payout := range map[int64]string{1: "1.37", 2: "1.37", 3: "1.37"} {
+		pay(orders.AccountID(uuid.New()), wallet.Paysafecard, 50, paid(transaction, payout))
+	}
+	reverse := func(transaction int64, r wallet.Reversal) {
+		t.Helper()
+		r.Provider, r.At = wallet.Xsolla, start
+		r.Intent = wallet.XsollaPayment(checkouts.SessionID(fmt.Sprintf("xs_order_%d", transaction)))
+		_, err := store.Reverse(ctx, r)
+		require.NoError(t, err)
+	}
+	reverse(2, wallet.Reversal{Cents: 200})
+	reverse(3, wallet.Reversal{Refunds: []wallet.Refund{{ID: "xs_partial_3_a", Cents: 50}}})
+
+	funnel, err := journey_query.NewPostgresQuery(db, cptime.NewFixedClock(start.Add(time.Hour)), proto.Bool(false)).
+		Funnel(ctx, &shopv1.GetJourneyFunnelRequest{Days: 1})
+	require.NoError(t, err)
+
+	methods := funnel.GetTestWallet().GetFunding().GetMethods()
+	require.Len(t, methods, 1)
+	require.Len(t, methods[0].GetXsolla(), 1)
+	assert.Equal(t, "2.3975", methods[0].GetXsolla()[0].GetPayout(), "all of one, none of the refunded one, three quarters of the last")
+	assert.EqualValues(t, 3, methods[0].GetXsolla()[0].GetPayments())
+}
+
 func TestTheMonthlyReportCountsOnlyCardTopUpsAsOurCharges(t *testing.T) {
 	ctx := t.Context()
 	db := server.OpenNewSchema(t, "shop", migrations.FS)
