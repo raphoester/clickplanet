@@ -168,7 +168,7 @@ button.chat-quote {
 }
 
 button.chat-quote:hover {
-    filter: brightness(1.2);
+    background: color-mix(in srgb, var(--panel-raised) 80%, var(--text));
 }
 
 .chat-quote svg,
@@ -188,8 +188,7 @@ button.chat-quote:hover {
 }
 
 .chat-removed {
-    font-style: italic;
-    opacity: 0.7;
+    color: var(--text-muted);
 }
 
 .chat-quote-text {

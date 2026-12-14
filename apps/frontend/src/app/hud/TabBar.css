@@ -5,7 +5,8 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 150;
+    /* Over the open sheet (Sheet.css), since the open tab's plate stands out of the bar into the sheet's edge. */
+    z-index: 175;
     display: flex;
     height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
     padding: 0 3px calc(env(safe-area-inset-bottom, 0px) + 4px);
@@ -69,8 +70,10 @@
     color: var(--gold-ink);
 }
 
+/* A mark stands over every tab, the open tab's raised plate too: a tab drawn after it must not cover it. */
 .tab-bar-badge {
     position: absolute;
+    z-index: 2;
     top: 0;
     left: calc(50% + 6px);
     justify-content: center;
@@ -97,6 +100,7 @@
 
 .tab-bar-dot {
     position: absolute;
+    z-index: 2;
     top: 4px;
     left: calc(50% + 9px);
     width: 12px;

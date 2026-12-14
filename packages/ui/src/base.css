@@ -192,7 +192,7 @@ th {
     --button-light: var(--secondary-light);
     --button-shade: var(--secondary-shade);
     --button-lip: var(--lip);
-    --button-drop: 5px;
+    --button-drop: var(--rise-m);
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -221,14 +221,18 @@ th {
 .button::after {
     content: "";
     position: absolute;
-    inset-inline-start: 8px;
-    top: 6px;
-    width: 14px;
-    height: 5px;
+    inset-inline-start: var(--gloss-inset);
+    top: var(--gloss-top);
+    width: var(--gloss-width);
+    height: var(--gloss-height);
     border-radius: var(--radius-pill);
     background: var(--gloss);
-    transform: rotate(-14deg);
+    transform: rotate(var(--gloss-turn));
     pointer-events: none;
+}
+
+:dir(rtl) .button::after {
+    transform: rotate(calc(-1 * var(--gloss-turn)));
 }
 
 .button:hover {
@@ -263,18 +267,20 @@ th {
 
 .button-mini {
     --button-lip: var(--lip-s);
-    --button-drop: 3px;
+    --button-drop: var(--rise-s);
     height: 36px;
     padding: calc(var(--edge) + 2px) 12px var(--button-lip);
     border-radius: var(--radius-s);
     font-size: var(--display-s);
 }
 
+/* A mini button's words start close to its corner: its streak is smaller and sits in the corner, over the light edge,
+   so it never lands on the first letter or the icon. */
 .button-mini::after {
-    inset-inline-start: 6px;
-    top: 5px;
-    width: 10px;
-    height: 4px;
+    inset-inline-start: var(--gloss-inset-s);
+    top: var(--gloss-top-s);
+    width: var(--gloss-width-s);
+    height: var(--gloss-height-s);
 }
 
 .button-action {
@@ -349,8 +355,26 @@ th {
 }
 
 .icon-button:active {
-    transform: translateY(3px);
+    transform: translateY(var(--rise-s));
     box-shadow: inset 0 var(--edge) 0 var(--button-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--button-shade);
+}
+
+/* An icon's hard ink drop without a filter: the icon twice, the first an ink copy set down under the second. The
+   copy is aria-hidden. --ink-rise says how far it sits under. */
+.ink-drop {
+    position: relative;
+    display: inline-flex;
+    isolation: isolate;
+}
+
+.ink-drop > :first-child {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    color: var(--ink);
+    fill: var(--ink);
+    stroke: var(--ink);
+    transform: translateY(var(--ink-rise, var(--rise-xs)));
 }
 
 /* ───── Chips: a small fact on a coloured plate, one line. ───── */
@@ -452,7 +476,7 @@ button.pill {
 }
 
 button.pill:active {
-    transform: translateY(3px);
+    transform: translateY(var(--rise-s));
     box-shadow: none;
 }
 

@@ -50,9 +50,31 @@
     padding: 0.2em 2px 0.05em;
     font-size: var(--display-m);
     line-height: 1;
+    text-align: start;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* A long name steps down before it is cut (useFitText): smaller, then on two lines. "Vereinigtes Königreich" and
+   "Bosnien und Herzegowina" show whole. */
+.status-bar-name.status-bar-name--s {
+    font-size: var(--display-s);
+}
+
+.status-bar-name.status-bar-name--xs {
+    font-size: var(--display-xs);
+}
+
+.status-bar-name.status-bar-name--two {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--display-xs);
+    line-height: 1.05;
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
 }
 
 .status-bar-rank {
