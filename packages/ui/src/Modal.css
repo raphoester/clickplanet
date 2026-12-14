@@ -30,6 +30,12 @@
     margin-bottom: var(--space-4);
 }
 
+/* The owner's rule: Close sits in the top end corner at one inset, the panel's padding, to the top as to the end. Centred
+   on a title taller than itself, it sat lower than it sat in from the side. The title stays on its row. */
+.modal-header > .icon-button {
+    align-self: flex-start;
+}
+
 .modal-header h2 {
     flex-grow: 1;
     min-width: 0;
