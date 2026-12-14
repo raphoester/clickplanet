@@ -2,7 +2,8 @@
 import {afterEach, describe, expect, it} from "vitest"
 import {cleanup, render, screen, within} from "@testing-library/react"
 import {useRef} from "react"
-import Moment, {buttonsOverflow, MomentMood, titleOverflows} from "./Moment.tsx"
+import Moment, {MomentMood} from "./Moment.tsx"
+import {buttonsOverflow, titleOverflows} from "./fit.ts"
 
 afterEach(cleanup)
 
