@@ -20,6 +20,7 @@ import TitleEmblem from "../titles/TitleEmblem.tsx"
 import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
 import {daysSince, sinceSeen} from "../../domain/lastActive.ts"
+import GuestMedal from "./GuestMedal.tsx"
 import PlayerTakesByCountry from "./PlayerTakesByCountry.tsx"
 import {rosterEntries, useRoster} from "./rosterStore.ts"
 import {usePlayerInfo} from "./usePlayerInfo.ts"
@@ -108,19 +109,18 @@ export default function PlayerCard({player, entry, backend, reporter, onSignIn, 
 }
 
 // A guest has no titles yet: the plate a title would wear, locked, and an empty rack for the medals to come.
-const NO_TITLE: PlayerTitle = {id: "", name: ""}
 const RACK = 3
 
 function GuestRank() {
     return <>
         <div className="panel-box title-banner player-card-guest-rank">
-            <TitleEmblem title={NO_TITLE} size={72} locked/>
+            <GuestMedal size={72}/>
             <div className="title-banner-text">
                 <div className="title-banner-name">{t("player.guest")}</div>
             </div>
         </div>
         <ul className="player-card-titles player-card-rack" aria-hidden="true">
-            {Array.from({length: RACK}, (_, i) => <li key={i}><TitleEmblem title={NO_TITLE} size={48} locked/></li>)}
+            {Array.from({length: RACK}, (_, i) => <li key={i}><GuestMedal size={48}/></li>)}
         </ul>
     </>
 }

@@ -50,6 +50,21 @@ describe("HolderCard", () => {
         useShopPanel.setState(useShopPanel.getInitialState(), true)
     })
 
+    it("wears the worn title's metal on its frame, as the player card does", () => {
+        show(FOX)
+
+        expect(screen.getByRole("region", {name: "BraveFox42"}).className).toContain("title-frame-gold")
+    })
+
+    it("shows a guest a locked medal and the word for a guest, in place of a title", () => {
+        show(GUEST)
+
+        const card = screen.getByRole("region", {name: GUEST.name})
+        expect(card.querySelector(".title-emblem-locked")).not.toBeNull()
+        expect(within(card).getByText("Guest")).toBeTruthy()
+        expect(card.className).not.toContain("title-frame-")
+    })
+
     it("says who holds the tile, the title it wears and when it took it, beside the pointer", () => {
         show(FOX)
 
