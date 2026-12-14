@@ -40,7 +40,7 @@
     min-width: 0;
 }
 
-/* A place's title: yellow, a few degrees off level. The store's own is cyan, the Shekels' colour, beside the face. */
+/* A place's title: yellow and upright. The store's own is cyan, the Shekels' colour, beside the face. */
 .wallet-heading h2 {
     display: flex;
     align-items: center;
@@ -49,8 +49,6 @@
     padding-top: var(--space-1);
     color: var(--gold);
     line-height: 1.1;
-    transform: rotate(-3deg);
-    transform-origin: inline-start;
 }
 
 .wallet-panel--shop .wallet-heading h2 {
