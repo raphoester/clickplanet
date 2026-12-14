@@ -497,6 +497,24 @@ button.chat-quote:hover {
     }
 }
 
+/* A message's actions are drawn 24px round, too small for a finger: each takes a --tap target, and they stand far
+   enough apart and clear of the bubble that no two targets overlap. The line keeps room at its end for the last one's
+   target, which the log's scroll edge would cut. Here, so both games have it. */
+.chat-message-line:has(> .chat-reply-add, > .chat-report-add, > .chat-reaction-add, > .chat-action-add) {
+    padding-inline-end: 10px;
+}
+
+.chat-message-line > :is(.chat-reaction-add, .chat-reply-add, .chat-report-add, .chat-action-add) {
+    position: relative;
+    margin-inline-start: 15px;
+}
+
+.chat-message-line > :is(.chat-reaction-add, .chat-reply-add, .chat-report-add, .chat-action-add)::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - var(--tap) / 2);
+}
+
 .chat-report-add.chat-report-done,
 .chat-report-add.chat-report-done:hover {
     background: var(--panel-raised);
