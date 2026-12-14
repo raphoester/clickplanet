@@ -103,7 +103,7 @@ export function WalletReview() {
                 </strong>
             </div>
             <Balance now={balance} after={after}/>
-            {rates?.comparison && <p>{rates.comparison}</p>}
+            {rates?.comparison && !catalog.sale && <p>{rates.comparison}</p>}
             {offered.length > 1 && <fieldset className="wallet-methods">
                 <legend>{t("wallet.paymentMethod")}</legend>
                 {offered.map(method => <label key={method} className={review.method === method ? "is-selected" : ""}>

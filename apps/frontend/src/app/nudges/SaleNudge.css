@@ -168,6 +168,11 @@
     max-width: 100%;
 }
 
+/* A pack's price is longer than a plan's: it shrinks with a narrow phone rather than leave its card. */
+.sale-nudge-packs .sale-nudge-now {
+    font-size: min(var(--display-xl), 8.5vw);
+}
+
 .sale-nudge-pack-count {
     font-family: var(--font-display);
     font-style: italic;
@@ -236,7 +241,15 @@
     }
 
     .sale-nudge-pack .shekel-pile {
-        width: 40px;
+        display: none;
+    }
+
+    .sale-nudge-line {
+        margin: 0 0 var(--space-2);
+    }
+
+    .sale-nudge-packs .sale-nudge-now {
+        font-size: var(--display-l);
     }
 }
 
