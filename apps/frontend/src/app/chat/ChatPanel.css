@@ -256,7 +256,7 @@
     container-type: inline-size;
 }
 
-@container (max-width: 279px) {
+@container (max-width: 329px) {
     .chat-tab-name {
         display: none;
     }
