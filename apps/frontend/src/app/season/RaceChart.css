@@ -146,23 +146,30 @@ g.race-line {
     margin: 0;
 }
 
+/* A country's name and its number in the display face, as on the other slides' rows. */
+.race-key-name,
+.race-key-value {
+    padding-top: 0.14em;
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    line-height: 1;
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+}
+
 .race-key-name {
     flex-grow: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-text);
-    font-weight: var(--weight-text);
-    font-size: var(--text-s);
-    color: var(--text);
 }
 
 .race-key-value {
     flex: none;
-    font-family: var(--font-text);
-    font-weight: var(--weight-text);
-    font-size: var(--text-s);
     color: var(--gold);
 }
 

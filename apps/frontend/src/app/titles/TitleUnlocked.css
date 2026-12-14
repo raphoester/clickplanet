@@ -1,3 +1,19 @@
+/* The title unlocked's own hero: the emblem at the medal's size, its name in yellow. */
+.title-unlocked .moment-spin .title-emblem {
+    width: var(--medal);
+    height: auto;
+}
+
+.title-unlocked .moment-wave {
+    border-color: var(--metal);
+}
+
+.title-unlocked .moment-name {
+    color: var(--gold);
+}
+
+/* The old frame of the moments, kept only for those not yet on app/moment/Moment.tsx: the clip notice, the video
+   moment, the season's and the battles'. */
 .title-reveal {
     --reach: min(44vmin, 340px);
     --medal: min(260px, 32vh, 56vw);
@@ -8,8 +24,7 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     text-align: center;
-    background-color: color-mix(in srgb, var(--ground) 94%, transparent);
-    animation: title-reveal-dark 350ms ease-out both;
+    background-color: var(--ground);
 }
 
 .title-reveal:focus {
@@ -251,10 +266,6 @@
     background: radial-gradient(circle at 50% 45%, var(--cream), color-mix(in srgb, var(--gold-light) 70%, transparent) 25%, transparent 65%);
     opacity: 0;
     animation: title-reveal-flash 520ms ease-out var(--impact);
-}
-
-@keyframes title-reveal-dark {
-    from { background-color: transparent; }
 }
 
 @keyframes title-reveal-appear {

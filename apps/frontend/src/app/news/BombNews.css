@@ -28,10 +28,16 @@
     color: var(--xp);
 }
 
+/* The art and the flag stand one height: the flag's box is as tall as the display face's capitals at --display-l. */
+.bomb-news-line > .country-flag {
+    margin: 0;
+    font-size: var(--display-l);
+}
+
 .bomb-news-art .bonus-icon,
 .bomb-news-art .wave-icon {
-    width: 1.5em;
-    height: 1.5em;
+    width: calc(var(--display-l) * 0.716);
+    height: calc(var(--display-l) * 0.716);
 }
 
 .bomb-news-line strong {

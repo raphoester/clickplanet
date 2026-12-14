@@ -40,10 +40,15 @@
     cursor: default;
 }
 
+/* An empty kind is off: a sunk slot, its box the off navy and its icon faded. No filter: it repaints on cheap phones. */
 .inventory-slot--empty {
-    opacity: 0.35;
-    filter: grayscale(0.8);
+    background: var(--panel-sunk);
     box-shadow: none;
+}
+
+.inventory-slot--empty .inventory-box {
+    background: var(--panel-off);
+    opacity: 0.45;
 }
 
 .inventory-slot--on {
@@ -112,25 +117,18 @@
     animation: inventory-new 1.4s ease-in-out infinite var(--endless, running);
 }
 
-/* No word over a slot: two side by side ran over each other ("Nouveau", "Zapnuto"). New is a dot on the corner; On keeps the ring and the glow. */
-.inventory-slot .inventory-state {
-    display: none;
-}
-
-.inventory-slot--new .inventory-state {
+/* No word over a slot: two side by side ran over each other ("Nouveau", "Zapnuto"). New is a pink dot on the corner,
+   its word in the slot's label; On keeps the ring and the glow. */
+.inventory-new-dot {
     position: absolute;
     top: -6px;
-    right: -6px;
-    display: block;
-    box-sizing: border-box;
+    inset-inline-end: -6px;
     width: 16px;
-    min-height: 0;
     height: 16px;
-    padding: 0;
-    overflow: hidden;
+    border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
     background: var(--alert);
-    color: transparent;
+    box-shadow: var(--drop-xs);
 }
 
 /* How many are held: white capitals on an ink tag over the slot's corner. */
@@ -157,7 +155,8 @@
 }
 
 .inventory-slot--locked .inventory-box {
-    filter: saturate(0.5) brightness(0.6);
+    background: var(--panel-off);
+    opacity: 0.55;
 }
 
 /* A locked kind's level sits in front of its icon, in the chip the player's own level wears on the dock: what to chase. In the corner's pill it went unread. */
@@ -206,7 +205,7 @@
     bottom: auto;
     background: var(--alert);
     box-shadow: var(--drop-xs);
-    transform: rotate(8deg);
+    transform: rotate(5deg);
 }
 
 .inventory-bag[aria-expanded="true"] {

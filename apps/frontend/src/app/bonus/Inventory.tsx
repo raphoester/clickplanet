@@ -390,7 +390,7 @@ function Bag({button, open, trayId, tucked, guide, said, onPress}: BagProps) {
                    aria-controls={open ? trayId : undefined}
                    onClick={onPress}>
         <span className="inventory-box"><AllIcon/></span>
-        {state && <span className="chip inventory-state" aria-hidden="true">{state}</span>}
+        {fresh && !busy && <span className="inventory-new-dot" aria-hidden="true"/>}
         {tucked.length > 0 && <span className="inventory-count" aria-hidden="true">
             {t("inventory.more", {count: translator().number(tucked.length)})}
         </span>}
@@ -489,7 +489,7 @@ function Slot({kind, name, held, count, endless, on, state, hint, lockedAt, guid
                    onClick={press}>
         {endless && on && <svg className="inventory-loop" aria-hidden="true"><rect width="100%" height="100%"/></svg>}
         <span className="inventory-box"><BonusIcon kind={kind}/></span>
-        {shownState && <span className="chip inventory-state" aria-hidden="true">{shownState}</span>}
+        {fresh && !state && <span className="inventory-new-dot" aria-hidden="true"/>}
         {lockedAt
             ? <span className={lockedAt === NEVER ? "level-chip inventory-unlock inventory-unlock--never" : "level-chip inventory-unlock"}
                     aria-hidden="true">
