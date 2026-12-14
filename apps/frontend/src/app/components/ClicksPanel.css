@@ -81,6 +81,7 @@
     font-size: var(--display-s);
     color: var(--text);
     text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .clicks-step--here td {

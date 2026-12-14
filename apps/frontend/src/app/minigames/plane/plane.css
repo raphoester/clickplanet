@@ -462,6 +462,7 @@
     text-align: end;
     /* Luckiest Guy has no descenders: the nudge puts its caps on the row's middle. */
     padding-top: 0.14em;
+    translate: var(--display-lift);
 }
 
 .plane-standing-you .plane-standing-share {

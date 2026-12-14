@@ -111,6 +111,7 @@
     -webkit-text-stroke: var(--stroke-m) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
+    translate: var(--display-lift);
 }
 
 .bonus-award-detail {

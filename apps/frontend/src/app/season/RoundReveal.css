@@ -90,6 +90,7 @@
     text-wrap: balance;
     hyphens: auto;
     animation: moment-rise 300ms ease-out calc(var(--delay) + var(--rise-time) + 120ms) both;
+    translate: var(--display-lift);
 }
 
 .round-reveal-gain {
@@ -103,6 +104,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
     animation: moment-pop 380ms cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--delay) + var(--rise-time) + 240ms) both;
+    translate: var(--display-lift);
 }
 
 .round-reveal-step-1 .round-reveal-gain {
@@ -117,7 +119,8 @@
     height: min(var(--step), 16vh);
     padding-top: var(--space-2);
     box-sizing: border-box;
-    padding-top: calc(var(--space-2) + 0.12em);
+    padding-top: calc(var(--space-2) + 0.12em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     border: var(--outline) solid var(--ink);
     border-bottom: none;
     border-radius: var(--radius-m) var(--radius-m) 0 0;
@@ -181,6 +184,7 @@
     padding-top: 0.14em;
     color: var(--gain);
     animation: moment-pop 360ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
+    translate: var(--display-lift);
 }
 
 .round-reveal-row .round-reveal-points {
@@ -193,6 +197,7 @@
     padding-top: 0.14em;
     font-size: var(--display-s);
     text-align: center;
+    translate: var(--display-lift);
 }
 
 .round-reveal-move > span {

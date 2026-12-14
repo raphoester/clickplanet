@@ -25,6 +25,7 @@
     line-height: 1;
     color: var(--gold);
     rotate: -3deg;
+    translate: var(--display-lift);
 }
 
 .recap-news-close {
@@ -94,6 +95,7 @@
     padding-top: 0.15em;
     min-width: 0;
     overflow-wrap: anywhere;
+    translate: var(--display-lift);
 }
 
 .recap-news-tiles {

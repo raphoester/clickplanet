@@ -26,6 +26,7 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .race-plot {
@@ -158,6 +159,7 @@ g.race-line {
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .race-key-name {

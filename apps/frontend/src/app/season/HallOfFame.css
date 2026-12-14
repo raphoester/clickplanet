@@ -87,6 +87,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
     rotate: -3deg;
+    translate: var(--display-lift);
 }
 
 .hall-of-fame-dates {
@@ -130,4 +131,5 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-l);
     rotate: 6deg;
+    translate: var(--display-lift);
 }

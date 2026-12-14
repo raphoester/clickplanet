@@ -177,6 +177,7 @@
     line-height: 1;
     color: var(--text);
     text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .menu-playing-name .country-flag {

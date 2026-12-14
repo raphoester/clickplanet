@@ -82,6 +82,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-l);
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 .sale-nudge-line {
@@ -128,6 +129,7 @@
     line-height: 1.1;
     color: var(--text-soft);
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 .sale-nudge-was {
@@ -155,6 +157,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 .sale-nudge-now .shop-currency {

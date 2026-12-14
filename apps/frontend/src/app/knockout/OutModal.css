@@ -16,6 +16,7 @@
 
 .out-confirm-flag > span:last-child {
     padding-top: 0.12em;
+    translate: var(--display-lift);
 }
 
 .out-confirm-flag .country-flag {
