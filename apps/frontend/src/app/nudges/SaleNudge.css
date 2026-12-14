@@ -203,6 +203,17 @@
     }
 }
 
+/* A short screen (a phone held sideways): a smaller tag, so the plans show above the button. */
+@media (max-height: 500px) {
+    .sale-nudge-burst {
+        margin: var(--space-3) 0 var(--space-2);
+    }
+
+    .sale-nudge-cut {
+        font-size: var(--display-xxl);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .sale-nudge .moment-frame-stage {
         animation: none;

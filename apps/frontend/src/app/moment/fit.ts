@@ -11,3 +11,12 @@ export function titleOverflows(head: HTMLElement): boolean {
 export function buttonsOverflow(row: HTMLElement): boolean {
     return [...row.querySelectorAll<HTMLElement>(".button")].some((button) => button.scrollWidth > button.clientWidth + 1)
 }
+
+// A button's words take more than one line: its text is taller than one and a half lines of its type.
+export function buttonsWrap(row: HTMLElement): boolean {
+    return [...row.querySelectorAll<HTMLElement>(".button")].some((button) => {
+        const range = document.createRange()
+        range.selectNodeContents(button)
+        return range.getBoundingClientRect().height > 1.5 * parseFloat(getComputedStyle(button).fontSize)
+    })
+}
