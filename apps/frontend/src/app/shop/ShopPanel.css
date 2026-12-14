@@ -20,7 +20,7 @@
     padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
-/* The place's title: yellow, a few degrees off level, the logo tilted further. */
+/* The place's title: yellow and upright, like every place's; only the logo beside it tilts. */
 .shop-panel-head h2 {
     grid-area: title;
     display: flex;
@@ -33,7 +33,6 @@
     color: var(--gold);
     font-size: var(--display-xl);
     line-height: 1;
-    transform: rotate(-3deg);
 }
 
 .shop-panel-head h2 img {
