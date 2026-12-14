@@ -1,0 +1,195 @@
+package clashes
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"connectrpc.com/connect"
+
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1/minigamesv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1/progressionv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/inprocess_clash_feed"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/postgres_clash_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_minigames_matches"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_allegiance"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_region"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_tiles"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_progression_level"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase/log_advance_clashes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/cancel_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/create_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/drain_clashes_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/join_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/kick_player_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/leave_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/lock_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/mark_ready_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/set_bet_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/cancel_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/clashes_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/create_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_my_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler/rules_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/join_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/kick_player_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/leave_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/list_clashes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/list_current_clashes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/listen_for_events_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/lock_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/mark_ready_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/save_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/set_bet_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/rules/postgres_rules_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/rules/usecases/save_rules_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/rules/usecases/save_rules_usecase/audit_save_rules"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
+)
+
+const moduleName = "clashes"
+
+// The reconciler's tick: a step of every clash between its lock and its end.
+const advanceEvery = time.Second
+
+func NewModule(config Config) cpbootstrap.Module {
+	return cpbootstrap.Module{
+		Name:    moduleName,
+		Enabled: config.Enabled || config.drains(),
+		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
+			return build(ctx, config, props)
+		},
+	}
+}
+
+//nolint:funlen // the module's wiring, in one place.
+func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+	clock := cptime.SystemClock{}
+
+	internal, baseURL, err := props.Internal.Dial()
+	if err != nil {
+		return fmt.Errorf("the clashes ask planet for regions and lock and move tiles, progression for levels, and minigames for clashes: %w", err)
+	}
+	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
+	progression := progressionv1connect.NewInternalServiceClient(internal, baseURL)
+	minigames := minigamesv1connect.NewInternalServiceClient(internal, baseURL)
+
+	db := cppg.New(config.Database)
+	if err := db.ConnectCtx(ctx); err != nil {
+		return fmt.Errorf("failed to connect the clashes to postgres: %w", err)
+	}
+	if err := db.Migrate(ctx, migrations.FS); err != nil {
+		_ = db.Close()
+		return fmt.Errorf("failed to migrate the %s schema: %w", config.Database.Schema, err)
+	}
+	streams := cpredis.New(config.Redis, props.Metrics)
+	if err := streams.ConnectCtx(ctx); err != nil {
+		_ = db.Close()
+		return fmt.Errorf("failed to connect the clashes to redis: %w", err)
+	}
+
+	store, rulesStore, outbox := postgres_clash_store.New(db), postgres_rules_store.New(db), cpoutbox.New(db)
+	feed := inprocess_clash_feed.New()
+	clashes := clashtx.New(db, store, feed)
+	allegiances := rpc_planet_allegiance.New(planet)
+	tiles := rpc_planet_tiles.New(planet)
+	var advance advance_clashes_usecase.Executor = advance_clashes_usecase.New(clashes,
+		advance_clashes_usecase.Stores{Clashes: store, Rules: rulesStore, Outbox: outbox},
+		advance_clashes_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
+		clock)
+	if !config.Enabled {
+		advance = drain_clashes_usecase.New(clashes, store, advance, clock)
+	}
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
+		advance_clashes_usecase.NewRunner(advanceEvery, log_advance_clashes.New(advance, props.Logger)),
+		cpoutbox.NewRelay("clashes-outbox", db, streams, props.Logger))))
+	if !config.Enabled {
+		props.Logger.Info("clashes switched off: every clash is cancelled and its locks given back")
+		return nil
+	}
+
+	limiter := cpratelimit.New("clashes-limiter", config.Calls, clock)
+	props.Runners.Add(limiter)
+
+	query := clashes_query.NewPostgresQuery(db)
+	service := clashesv1controller.ClashService{
+		ListCurrentClashesHandler: list_current_clashes_handler.New(query),
+		GetMyClashHandler:         get_my_clash_handler.New(query),
+		CreateClashHandler: create_clash_handler.New(create_clash_usecase.New(clashes,
+			create_clash_usecase.Stores{Rules: rulesStore, Allowances: store, Outbox: outbox},
+			create_clash_usecase.Ports{
+				Levels: rpc_progression_level.New(progression), Allegiances: allegiances, Regions: rpc_planet_region.New(planet),
+				Tiles: tiles,
+			}, clock)),
+		JoinClashHandler:       join_clash_handler.New(join_clash_usecase.New(clashes, rulesStore, store, allegiances, clock)),
+		LeaveClashHandler:      leave_clash_handler.New(leave_clash_usecase.New(clashes, clock)),
+		SetBetHandler:          set_bet_handler.New(set_bet_usecase.New(clashes, store, rulesStore, tiles)),
+		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(clashes)),
+		KickPlayerHandler:      kick_player_handler.New(kick_player_usecase.New(clashes)),
+		LockClashHandler:       lock_clash_handler.New(lock_clash_usecase.New(clashes)),
+		ListenForEventsHandler: listen_for_events_handler.New(feed, props.Server.StreamHeartbeat),
+	}
+	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return clashesv1connect.NewClashServiceHandler(service, options...)
+	}, clashesv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
+		clashesv1controller.NewLimitInterceptor(limiter)); err != nil {
+		return fmt.Errorf("failed to mount clashes.v1.ClashService: %w", err)
+	}
+
+	adminService := clashesv1controller.AdminService{
+		GetRulesHandler:    get_rules_handler.New(rules_query.NewPostgresQuery(db)),
+		SaveRulesHandler:   save_rules_handler.New(audit_save_rules.New(save_rules_usecase.New(rulesStore), props.Logger)),
+		ListClashesHandler: list_clashes_handler.New(query, clock),
+		CancelClashHandler: cancel_clash_handler.New(cancel_clash_usecase.New(clashes, clock)),
+	}
+	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return clashesv1connect.NewAdminServiceHandler(adminService, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount clashes.v1.AdminService: %w", err)
+	}
+
+	props.Logger.Info("clashes built", slog.String("schema", config.Database.Schema))
+	return nil
+}
+
+type Config struct {
+	// Off by default: no clash call is served, and nothing locks a tile. Off with a database, the reconciler still runs
+	// and cancels every clash, so a switch turned off never leaves a bet's tiles locked.
+	Enabled bool
+	// The clashes, their bets' locks, the rules document, and the outbox of what is told of them.
+	Database cppg.Config
+	// Where it tells a clash opened and a clash ended, for the chat.
+	Redis cpredis.Config
+	// The calls that change a clash an account and an address may make; cpratelimit's defaults when empty.
+	Calls cpratelimit.Config
+}
+
+func (c Config) Validate() error {
+	if !c.Enabled && !c.drains() {
+		return nil
+	}
+	if err := c.Database.Validate(); err != nil {
+		return fmt.Errorf("clashes.database: %w", err)
+	}
+	if err := c.Redis.Validate(); err != nil {
+		return fmt.Errorf("clashes.redis: %w", err)
+	}
+	return nil
+}
+
+// drains: the switch is off, and the database of clashes it may have left is known.
+func (c Config) drains() bool { return !c.Enabled && c.Database.Host != "" }

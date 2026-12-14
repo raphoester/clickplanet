@@ -35,8 +35,8 @@ var kinds = map[lines.Kind]chatv1.AnnouncementKind{
 	lines.KindBoardSwitched: chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_BOARD_SWITCHED,
 	lines.KindTsunami:       chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_TSUNAMI,
 	lines.KindMove:          chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_MOVE,
-	lines.KindLobby:         chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_LOBBY,
-	lines.KindLobbyBattle:   chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_LOBBY_BATTLE,
+	lines.KindClashOpened:   chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_OPENED,
+	lines.KindClashEnded:    chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_ENDED,
 }
 
 func New(chat Chat) *Poster {

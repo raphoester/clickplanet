@@ -1,0 +1,111 @@
+# Clashes (`internal/clashes/`)
+
+**A clash is a fight players organise over a region, each betting its own tiles; a [minigame](minigames.md) plays it
+and the first country takes every bet.** The clashes module holds the whole feature: who may organise, the seats, the
+bets, the locks, the split and the switch. Planet only freezes and moves tiles ([Tile locks](tile-locks.md)); the
+minigame only plays a match. The page's side comes with the next PR.
+
+## The owner's rules
+
+- **The organiser is a player of level 12 or more** (from progression's internal `GetLevel`), over an admin-1 province
+  of the board with at least 200 tiles, of which it holds more than half. Its bet's epicentre is the region's centre.
+- **Each country seats the same number of players**, set by the organiser; at least two countries. A player plays for
+  its own allegiance.
+- **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre. A bet of 0 needs none. The
+  epicentre must be a tile of the clash's board (read from planet's `GetTiles` at each bet change), or the call is
+  `InvalidArgument`: a tile planet does not know would void the clash at the end. The organiser's is the region's
+  centre, from planet.
+- **Any join or bet change clears every ready mark**, and the stream says which bet changed. A kicked player never
+  comes back into that clash. A player waits in one open clash at a time.
+- **The organiser locks once all are ready**; then no one joins or leaves. The clash starts 5 s after the lock.
+- **Each allegiance is read again while the bets lock.** A player who pledged another flag since it sat leaves, with a
+  `left` event that gives the reason; every ready mark clears and the clash opens again (the organiser leaving
+  cancels it). Once every bet is locked, a seat's country is fixed for the clash and the award.
+- **The ranking is strict; the first country takes all.** Winners keep their own bets. The losers' tiles go to the
+  winners by bet size with largest remainders, or equally when the winners bet 0 in all, each winner taking the tiles
+  nearest its own epicentre. The split is copied from the stakes settlement of commit `60a2446b1`.
+- **A dropped player may come back; there is no forfeit.** The clash plays its whole round.
+- **A cancel gives everything back**: every lock freed, no tile moved, and the clash not counted in the day.
+- **Each game day (to 21:00 UTC), 3 organised and 10 joined clashes are free**; past that the call is refused. A
+  clash counts once locked, unless cancelled.
+- **The knobs are one rules document** (`clashes.v1.AdminService/SaveRules`), as the flag missions'. The switch is
+  `clashes.enabled`, off on the droplet.
+
+## State in postgres, one reconciler
+
+- **No clash state lives in memory.** A clash is a row and its players, kicks, bet locks, awards and gifts
+  (`postgres_clash_store`), read `FOR UPDATE` and written whole in one transaction. A restart loses nothing.
+- **A player is in one waiting clash by a unique index** (`players_one_clash`, on the account while the clash is not
+  over), and a seat change serializes the account with an advisory lock, as Country Clicker's rooms move a player.
+- **Every call to planet or the minigame is made by one goroutine, the reconciler** (`advance_clashes_usecase`, a
+  copy of the gamemaster's runner, every second). The player's calls only change rows. So an unlock never races ahead
+  of its lock, and a step cut by a crash is taken again from the rows.
+- **Each step is idempotent on the other side**: a lock's id is kept before planet is asked, a transfer's id is the
+  clash's, a match's id is the clash's. Asked again after a crash, each answers as the first time.
+- **The phases**: open → locking → locked → playing → settling → finished; a stopped locking goes locking →
+  reopening → open; a cancel goes through cancelling while locks are freed, then cancelled.
+- **Seat locks the clash left and the clash joined in one statement, in the order of their ids**, so two players
+  crossing between two clashes never wait on each other.
+
+## What cancels a clash
+
+- **The minigame lost the match** (`GetMatch` answers `NotFound`): a restart ends every running match, so a restart
+  during play cancels. A match refused at start, or a ranking that is not a permutation of the countries, too.
+- **Planet refused a lock or the transfer for good** (`FailedPrecondition`, `InvalidArgument`), or answers another
+  board: a season reset freed the locks, or the world switched board.
+- **The organiser left** an open clash, or **the operator** called `CancelClash`.
+
+## When planet refuses a lock
+
+The module reads the player's tiles again and decides:
+
+- **It holds fewer tiles than its bet**: the bet is short. Its locks are given back, every ready mark clears and the
+  clash opens again.
+- **A picked tile changed hands since the pick**: the refused lock is dropped and the tiles held now are picked, in the
+  same round, at the next tick.
+- **The same tiles are refused again**: the map takes no lock for now (an arena plays, or a reset runs). The clash
+  opens again with that reason (`STOP_REASON_MAP_BUSY`), and no bet is marked short. A reset that took the tiles
+  leaves the player holding fewer, which is short.
+
+## The switch off drains
+
+**With `clashes.enabled` off and a database set, the module still runs its reconciler, and serves no call.** Each
+tick it cancels every clash not over (`CANCEL_REASON_SWITCHED_OFF`), then steps them as usual, so every lock is given
+back. A clash whose tiles are moving ends as it would. Without it, turning the switch off while a clash is locked
+would freeze its bets' tiles until the switch came back. The cost is the module's two connections to postgres, and
+its schema created on a database that never had a clash.
+
+## Talking to the others
+
+- **Planet**: `GetProvinceHolders` and `GetProvinceGround` for the region, `GetAllegianceOf` for the country,
+  `GetHeldTilesOf` (internal, added for this module) for a bet's tiles, `LockTiles`, `UnlockTiles`, `TransferTiles`,
+  and `GetTiles` for the points the split reads. `GetHeldTilesOf` is the public `GetHeldTiles` for a named holder:
+  the reconciler acts for every player, not as the caller.
+- **The minigame**: `PlayMatch` books a match with its teams; `GetMatch` reads whether it ended and its ranking
+  (`minigames.v1.InternalService`). The booked matches run as the practice's do, in memory.
+- **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the
+  [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line.
+
+## The wire
+
+- **One stream (`ListenForEvents`) of the clashes' facts**, each with the clash's version, plus heartbeats. It is
+  told after the commit, from the process's own feed (a copy of the minigames' live hub), so a fact never precedes its
+  row.
+- **A clash's facts come in the order of its versions, and every version tells at least one.** Two calls on one clash
+  may commit in one order and tell in the other, so the feed holds a version told early until the one before comes,
+  and drops one older than what it told. The page applies each clash's facts in order and reads the clash again when a
+  version is missing. A gap can still happen: after a restart, the first version the feed hears of a clash starts its
+  order, and a clash waiting on 16 later versions stops waiting.
+- **Each seat keeps its bet's stake** (`stake_tile_ids`): the tiles the page paints on the globe. Set bet and create
+  pick them as the lock does, with `GetHeldTilesOf`: one board scan (a few ms) per bet change, under the rate limit, and
+  none per viewer, who reads rows. The lock picks again, and the stake becomes the locked tiles (`ClashLocked` carries
+  them); until then a stake can name a tile that changed hands. A player who holds fewer tiles than its bet is short at
+  once, its stake the tiles it holds.
+- **Every change needs a signed-in player** and passes a rate limit per account and per address (copied from the
+  flags' upload limit; `clashes.calls`, cpratelimit's defaults when empty).
+- **Admin**: `ListClashes` (by ended time, a window of 7 days at most), `CancelClash`, `GetRules`, `SaveRules`.
+
+## Known gaps
+
+- **An open clash is not cancelled at a season reset**; its region and bets are read again at lock.
+- **The region is checked at create only.** An organiser who loses the region after it still plays.

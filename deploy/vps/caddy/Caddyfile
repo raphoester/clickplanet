@@ -226,7 +226,7 @@
 		}
 	}
 
-	handle /lobbies.v1.LobbyService/* {
+	handle /clashes.v1.ClashService/* {
 		reverse_proxy backend:8080 {
 			header_up X-Real-IP {client_ip}
 		}

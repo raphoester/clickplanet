@@ -15,9 +15,9 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `alerts → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `alerts → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerLeaving`, `PlayerNamed`, `PlayerReturned` |
 | `announcements → chat` | call (sync Connect) | `InternalService/PostAnnouncement` |
+| `announcements → clashes` | event (Redis Streams) | `ClashEnded`, `ClashOpened` |
 | `announcements → flagmissions` | event (Redis Streams) | `FlagMissionDone` |
 | `announcements → gamemaster` | event (Redis Streams) | `BattleEnded`, `DayEnded`, `SeasonEnded` |
-| `announcements → lobbies` | event (Redis Streams) | `BattleEnded`, `LobbyCreated` |
 | `announcements → planet` | event (Redis Streams) | `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |
 | `announcements → player` | call (sync Connect) | `InternalService/IntroducePlayer` |
 | `announcements → scoring` | call (sync Connect) | `InternalService/GetTable`, `ScoringService/GetRound` |
@@ -40,6 +40,9 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
 | `chat → support` | call (sync Connect) | `InternalService/DecideReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
+| `clashes → minigames` | call (sync Connect) | `InternalService/GetMatch`, `InternalService/PlayMatch` |
+| `clashes → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetHeldTilesOf`, `InternalService/GetProvinceGround`, `InternalService/GetProvinceHolders`, `InternalService/GetTiles`, `InternalService/LockTiles`, `InternalService/TransferTiles`, `InternalService/UnlockTiles` |
+| `clashes → progression` | call (sync Connect) | `InternalService/GetLevel` |
 | `clips → planet` | call (sync Connect) | `InternalService/GetLedger` |
 | `clips → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `clips → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerNamed` |
@@ -64,9 +67,6 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `gamemaster → quizzes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → scoring` | call (sync Connect) | `InternalService/CloseBook`, `InternalService/CloseRound`, `InternalService/OpenBook`, `InternalService/OpenRound` |
 | `guides → player` | event (Redis Streams) | `PlayerForgotten` |
-| `lobbies → minigames` | call (sync Connect) | `InternalService/GetMatch`, `InternalService/PlayMatch` |
-| `lobbies → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetHeldTilesOf`, `InternalService/GetProvinceGround`, `InternalService/GetProvinceHolders`, `InternalService/GetTiles`, `InternalService/LockTiles`, `InternalService/TransferTiles`, `InternalService/UnlockTiles` |
-| `lobbies → progression` | call (sync Connect) | `InternalService/GetLevel` |
 | `mcp → auth` | call (sync Connect) | `InternalService/GetTokenOperator` |
 | `minigames → planet` | call (sync Connect) | `InternalService/GetFlagPlayable`, `InternalService/GetProvinceGround` |
 | `missions → boxes` | event (Redis Streams) | `BoxClaimed` |

@@ -30,12 +30,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/guides"
-	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions"
@@ -183,9 +183,9 @@ func startGame(t *testing.T) gameStack {
 		Enabled: true, Board: "earth-2", Province: practiceProvince, StartDelay: time.Second,
 	}}
 
-	lobbiesConfig := lobbies.Config{Enabled: true, Database: postgres.ConfigFor("lobbies"), Redis: redis}
-	lobbiesConfig.Calls.PerSecond = 100
-	lobbiesConfig.Calls.Burst = 100
+	clashesConfig := clashes.Config{Enabled: true, Database: postgres.ConfigFor("clashes"), Redis: redis}
+	clashesConfig.Calls.PerSecond = 100
+	clashesConfig.Calls.Burst = 100
 
 	authModule, fakes := auth.NewModuleWithFakeProviders(authConfig)
 
@@ -209,7 +209,7 @@ func startGame(t *testing.T) gameStack {
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
-				shop.NewModule(shopConfig), minigames.NewModule(minigamesConfig), lobbies.NewModule(lobbiesConfig),
+				shop.NewModule(shopConfig), minigames.NewModule(minigamesConfig), clashes.NewModule(clashesConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,
@@ -254,7 +254,7 @@ func clickAtWill(t *testing.T, database cppg.Config) {
 		WHERE name = 'default'
 	`)
 	require.NoError(t, err)
-	// The world plays earth-2, as production does: its provinces are the lobbies' regions.
+	// The world plays earth-2, as production does: its provinces are the clashes' regions.
 	_, err = db.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO eras (map, board, started_at) SELECT 'world', id, now() FROM boards WHERE name = 'earth-2'
 	`)

@@ -44,10 +44,10 @@ const (
 	KindTsunami       Kind = "tsunami"
 	// A player moved every tile it held to the flag it paid for (planet's TilesMoved).
 	KindMove Kind = "move"
-	// A player opened a lobby for a battle over a region (lobbies' LobbyCreated).
-	KindLobby Kind = "lobby"
-	// A lobby's battle ended and its winners took the bets (lobbies' BattleEnded).
-	KindLobbyBattle Kind = "lobby_battle"
+	// A player opened a clash over a region (clashes' ClashOpened).
+	KindClashOpened Kind = "clash_opened"
+	// A clash ended and its winners took the bets (clashes' ClashEnded).
+	KindClashEnded Kind = "clash_ended"
 )
 
 // A line is told in the world, and in a flag's room too when it names one. The world shows every one.
@@ -333,8 +333,8 @@ func (m Move) Line(at time.Time) (Line, error) {
 	return NewLine(toldOnce(fmt.Sprintf("ledger/%d/move", m.position)), KindMove, at, payload), nil
 }
 
-// Lobby is a lobby a player opened over a region: told in the world, so others can join it.
-type Lobby struct {
+// ClashOpened is a clash a player opened over a region: told in the world, so others can join it.
+type ClashOpened struct {
 	id       string
 	name     string
 	country  string
@@ -343,12 +343,12 @@ type Lobby struct {
 	count    uint32
 }
 
-func LobbyOf(id string, name string, country string, board string, province uint32, count uint32) Lobby {
-	return Lobby{id: id, name: name, country: country, board: board, province: province, count: count}
+func ClashOpenedOf(id string, name string, country string, board string, province uint32, count uint32) ClashOpened {
+	return ClashOpened{id: id, name: name, country: country, board: board, province: province, count: count}
 }
 
-type lobbyPayload struct {
-	Lobby    string `json:"lobby"`
+type clashOpenedPayload struct {
+	Clash    string `json:"clash"`
 	Name     string `json:"name"`
 	Country  string `json:"country"`
 	Board    string `json:"board"`
@@ -356,18 +356,18 @@ type lobbyPayload struct {
 	Count    uint32 `json:"count"`
 }
 
-func (l Lobby) Line(at time.Time) (Line, error) {
-	payload, err := json.Marshal(lobbyPayload{
-		Lobby: l.id, Name: l.name, Country: l.country, Board: l.board, Province: l.province, Count: l.count,
+func (l ClashOpened) Line(at time.Time) (Line, error) {
+	payload, err := json.Marshal(clashOpenedPayload{
+		Clash: l.id, Name: l.name, Country: l.country, Board: l.board, Province: l.province, Count: l.count,
 	})
 	if err != nil {
-		return Line{}, fmt.Errorf("failed to encode a lobby announcement: %w", err)
+		return Line{}, fmt.Errorf("failed to encode a clash announcement: %w", err)
 	}
-	return NewLine(toldOnce("lobbies/"+l.id+"/opened"), KindLobby, at, payload), nil
+	return NewLine(toldOnce("clashes/"+l.id+"/opened"), KindClashOpened, at, payload), nil
 }
 
-// LobbyBattle is a lobby's battle ended: the country that won, and the tiles the bets moved.
-type LobbyBattle struct {
+// ClashEnded is a clash that ended: the country that won, and the tiles the bets moved.
+type ClashEnded struct {
 	id       string
 	winner   string
 	board    string
@@ -375,23 +375,23 @@ type LobbyBattle struct {
 	tiles    uint32
 }
 
-func LobbyBattleOf(id string, winner string, board string, province uint32, tiles uint32) LobbyBattle {
-	return LobbyBattle{id: id, winner: winner, board: board, province: province, tiles: tiles}
+func ClashEndedOf(id string, winner string, board string, province uint32, tiles uint32) ClashEnded {
+	return ClashEnded{id: id, winner: winner, board: board, province: province, tiles: tiles}
 }
 
-type lobbyBattlePayload struct {
+type clashEndedPayload struct {
 	Winner   string `json:"winner"`
 	Board    string `json:"board"`
 	Province uint32 `json:"province"`
 	Tiles    uint32 `json:"tiles"`
 }
 
-func (b LobbyBattle) Line(at time.Time) (Line, error) {
-	payload, err := json.Marshal(lobbyBattlePayload{Winner: b.winner, Board: b.board, Province: b.province, Tiles: b.tiles})
+func (b ClashEnded) Line(at time.Time) (Line, error) {
+	payload, err := json.Marshal(clashEndedPayload{Winner: b.winner, Board: b.board, Province: b.province, Tiles: b.tiles})
 	if err != nil {
-		return Line{}, fmt.Errorf("failed to encode a lobby battle announcement: %w", err)
+		return Line{}, fmt.Errorf("failed to encode a clash announcement: %w", err)
 	}
-	return NewLine(toldOnce("lobbies/"+b.id+"/ended"), KindLobbyBattle, at, payload), nil
+	return NewLine(toldOnce("clashes/"+b.id+"/ended"), KindClashEnded, at, payload), nil
 }
 
 const podium = 3

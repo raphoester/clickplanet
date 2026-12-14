@@ -42,10 +42,10 @@ const (
 	KindTsunami       Kind = "tsunami"
 	// A player moved every tile it held to the flag it paid for (planet's TilesMoved).
 	KindMove Kind = "move"
-	// A player opened a lobby (lobbies' LobbyCreated).
-	KindLobby Kind = "lobby"
-	// A lobby's battle ended and its tiles moved (lobbies' BattleEnded).
-	KindLobbyBattle Kind = "lobby_battle"
+	// A player opened a clash (clashes' ClashOpened).
+	KindClashOpened Kind = "clash_opened"
+	// A clash ended and its tiles moved (clashes' ClashEnded).
+	KindClashEnded Kind = "clash_ended"
 )
 
 var (
@@ -56,7 +56,7 @@ var (
 func Kinds() []Kind {
 	return []Kind{
 		KindBomb, KindMute, KindRound, KindFortify, KindChampion, KindFlagMission, KindKnockOut, KindRally, KindBoardSwitched,
-		KindTsunami, KindMove, KindLobby, KindLobbyBattle,
+		KindTsunami, KindMove, KindClashOpened, KindClashEnded,
 	}
 }
 

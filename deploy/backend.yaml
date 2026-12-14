@@ -305,8 +305,8 @@ minigames:
     province: 173
     startDelay: 5s
 
-# The organised battles are on in the local stack: see apps/backend/docs/lobbies.md.
-lobbies:
+# The clashes are on in the local stack: see apps/backend/docs/clashes.md.
+clashes:
   enabled: true
   database:
     host: postgres
@@ -315,6 +315,6 @@ lobbies:
     password: postgres
     dbName: postgres
     sslMode: disable
-    schema: lobbies
+    schema: clashes
   redis:
     address: redis:6379

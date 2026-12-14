@@ -635,9 +635,9 @@ minigames:
     province: 173
     startDelay: 5s
 
-# Battles players organise over a province, with bets of their own tiles, played as a minigame. Off unless enabled;
-# see apps/backend/docs/lobbies.md.
-lobbies:
+# Clashes players organise over a province, with bets of their own tiles, played as a minigame. Off unless enabled;
+# see apps/backend/docs/clashes.md.
+clashes:
   enabled: true
   database:
     host: localhost
@@ -646,7 +646,7 @@ lobbies:
     password: postgres
     dbName: postgres
     sslMode: disable
-    schema: lobbies
+    schema: clashes
     pool:
       maxOpenConns: 2
   redis:

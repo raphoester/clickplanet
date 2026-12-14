@@ -61,7 +61,7 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 ## Booked matches (`booked`)
 
 - **Another module books a match by its id** (`minigames.v1.InternalService/PlayMatch`, today the
-  [lobbies](lobbies.md)) and reads its end with `GetMatch`. A booking runs as the practice's matches do, in memory, so
+  [clashes](clashes.md)) and reads its end with `GetMatch`. A booking runs as the practice's matches do, in memory, so
   a restart loses it and `GetMatch` answers `NotFound`: the caller cancels. The ranking is read from the records once
   the match ended.
 - **Booking is idempotent by the match id**: a match running or recorded answers as booked. A player already in a
