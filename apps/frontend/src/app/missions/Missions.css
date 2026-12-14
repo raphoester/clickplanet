@@ -483,3 +483,11 @@
     border-radius: var(--radius-pill);
     transform: translateY(1px);
 }
+
+/* A number with its sign alone in its box reads left to right in Arabic too: "+180 XP", "+18". Only the coin's number, so
+   its coin stays at the end. The burst's "+# نقطة" is a sentence and keeps the sentence's order. */
+:dir(rtl) .mission-reward.chip-xp,
+:dir(rtl) .coin-amount.mission-points > span {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
