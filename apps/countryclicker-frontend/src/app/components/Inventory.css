@@ -59,10 +59,15 @@
     cursor: default;
 }
 
+/* As ClickPlanet's: an empty kind is a sunk slot, its box the off navy and its icon faded, never a grey ghost. */
 .inventory-slot--empty {
-    opacity: 0.35;
-    filter: grayscale(0.8);
+    background: var(--panel-sunk);
     box-shadow: none;
+}
+
+.inventory-slot--empty .inventory-box {
+    background: var(--panel-off);
+    opacity: 0.45;
 }
 
 .inventory-slot--on {

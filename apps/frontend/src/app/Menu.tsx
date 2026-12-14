@@ -150,10 +150,10 @@ export default function Menu(props: MenuProps) {
             {(selling || account.kind === "ready") && <div className="menu-rail-modals">
                 {selling && <span ref={shopDoor} className="shop-door">
                     <button type="button"
-                            className="menu-rail-item menu-rail-shop shop-shine"
+                            className="menu-rail-item menu-rail-shop"
                             aria-haspopup="dialog"
                             onClick={openShopDoor}>
-                        <ShopIcon/>
+                        <span className="icon-button icon-button-gold menu-rail-shop-door shop-shine" aria-hidden="true"><ShopIcon/></span>
                         <span className="menu-rail-label">{t("menu.shop")}</span>
                     </button>
                     <SaleTag/>

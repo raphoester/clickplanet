@@ -37,7 +37,7 @@ export default function TabBar({you, missions, videoDot}: TabBarProps) {
             </span>
         </button>
 
-    return <nav className={open ? "tab-bar tab-bar--open panel" : "tab-bar panel"} aria-label={t("hud.game")}>
+    return <nav className="tab-bar panel" aria-label={t("hud.game")}>
         {tab("board", t("menu.board"), <TrophyIcon size={ICON}/>)}
         {missions !== undefined && tab("missions", t("menu.missions"), <TargetIcon size={ICON}/>,
             missions > 0 && <span className="chip tab-bar-badge" key={missions} aria-hidden="true">{missions}</span>,

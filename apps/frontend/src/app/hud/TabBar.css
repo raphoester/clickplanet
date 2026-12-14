@@ -8,18 +8,14 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 150;
+    /* Over the open sheet (Sheet.css), since the open tab's plate stands out of the bar into the sheet's edge. */
+    z-index: 175;
     display: flex;
     height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
     padding: 0 3px env(safe-area-inset-bottom, 0px);
     border-width: 4px 0 0;
     border-radius: 0;
     box-shadow: inset 0 var(--edge) 0 var(--panel-light);
-}
-
-/* An open sheet stands over the moments (z-index 170), and the open tab's plate rises over the sheet's foot. */
-.tab-bar--open {
-    z-index: 171;
 }
 
 .tab-bar-tab {
