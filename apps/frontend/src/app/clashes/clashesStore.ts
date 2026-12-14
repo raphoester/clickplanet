@@ -59,9 +59,9 @@ export type ClashesState = {
     rereads: number
     // Counts the times the stream opened: each time, the ends the page missed are read again.
     lives: number
-    // The caller's ends this device has not shown, the oldest first: each shows when the caller sits nowhere.
-    backlog: readonly EndedClash[]
-    // The end from the backlog that shows now.
+    // The caller's newest end this device has not shown: it shows when the caller sits nowhere.
+    missed: EndedClash | undefined
+    // The missed end that shows now.
     showing: EndedClash | undefined
     allowance: Allowance | undefined
     listed: boolean
@@ -96,7 +96,7 @@ const INITIAL = {
     refused: undefined,
     rereads: 0,
     lives: 0,
-    backlog: [],
+    missed: undefined,
     showing: undefined,
     allowance: undefined,
     listed: false,
@@ -158,14 +158,18 @@ export const useClashes = create<ClashesState>()((set, get) => ({
     },
     refuse: (refused) => set({refused}),
     arrive: (ended) => {
-        const {backlog, mine, me} = get()
+        const {missed, mine, me} = get()
         const seen = seenEnds()
-        const known = new Set([...backlog.map((end) => end.clash.id), ...(mine === undefined ? [] : [mine])])
+        const known = (id: string) => id in seen || id === mine || id === missed?.clash.id
         // The organiser who left its own clash called it off itself: it needs no card to say so.
         const ownLeave = (end: EndedClash) => end.kind === "cancelled" && end.reason === "organiserLeft" && end.clash.organiser === me
-        const fresh = ended.filter((end) => !(end.clash.id in seen) && !known.has(end.clash.id) && !ownLeave(end)).reverse()
-        if (fresh.length === 0) return
-        set({backlog: [...backlog, ...fresh]})
+        // A player sits in one clash at a time, so it missed one end: the newest. The older ones another device showed,
+        // or are stale: they count as shown, and so does an end that waited behind a clash and is now older.
+        const newest = ended.find((end) => !known(end.clash.id) && !ownLeave(end))
+        if (newest === undefined) return
+        for (const end of ended) if (end !== newest && !known(end.clash.id)) markSeen(end.clash.id)
+        if (missed) markSeen(missed.clash.id)
+        set({missed: newest})
         set(advanced(get()))
     },
     setAllowance: (allowance) => set({allowance}),
@@ -185,25 +189,25 @@ export const useClashes = create<ClashesState>()((set, get) => ({
     },
 }))
 
-// The next end of the backlog shows, as a live end does: the caller's clash with its result or why it was called off.
+// The missed end shows, as a live end does: the caller's clash with its result or why it was called off.
 function advanced(state: ClashesState): Partial<ClashesState> {
-    const [next, ...rest] = state.backlog
+    const next = state.missed
     if (state.mine !== undefined || next === undefined) return {}
     const id = next.clash.id
-    const shown: Partial<ClashesState> = {backlog: rest, showing: next, mine: id, clashes: {...state.clashes, [id]: next.clash}}
+    const shown: Partial<ClashesState> = {missed: undefined, showing: next, mine: id, clashes: {...state.clashes, [id]: next.clash}}
     if (next.kind === "cancelled") return {...shown, closed: {...state.closed, [id]: next.reason}}
     const {ranking, outcomes, gifts, awards} = next
     return {...shown, results: {...state.results, [id]: {ranking, outcomes, gifts, awards}}}
 }
 
-// The end that showed goes back to the backlog's head, unseen.
+// The end that showed waits again, unseen.
 function putBack(state: ClashesState, end: EndedClash): Partial<ClashesState> {
     const id = end.clash.id
     const clashes = {...state.clashes}, results = {...state.results}, closed = {...state.closed}
     delete clashes[id]
     delete results[id]
     delete closed[id]
-    return {backlog: [end, ...state.backlog], showing: undefined, clashes, results, closed}
+    return {missed: end, showing: undefined, clashes, results, closed}
 }
 
 type Applied = Partial<Pick<ClashesState, "clashes" | "mine" | "flashes" | "shorts" | "results" | "closed" | "stops">>

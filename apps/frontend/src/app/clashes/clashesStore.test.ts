@@ -275,19 +275,32 @@ describe("the clashes store", () => {
             ranking: ["fr", "de"], outcomes: [{accountId: ME, won: 4, lost: 0}], gifts: [], awards: [{accountId: ME, tiles: [5, 6]}],
         })
 
-        it("shows each one once, the oldest first, then lets the next show", () => {
+        it("shows only the newest end not shown, once, and counts the older ones as shown", () => {
             const {arrive} = useClashes.getState()
-            arrive([finished("end-new"), finished("end-old")])
+            const off: EndedClash = {kind: "cancelled", clash: clash("three-off", 5, [seat(ME, "fr")], {phase: "cancelled"}), reason: "operator"}
+            arrive([finished("three-new"), off, finished("three-old")])
 
-            expect(useClashes.getState().mine).toBe("end-old")
-            expect(useClashes.getState().results["end-old"].awards).toEqual([{accountId: ME, tiles: [5, 6]}])
+            expect(useClashes.getState().mine).toBe("three-new")
+            expect(useClashes.getState().results["three-new"].awards).toEqual([{accountId: ME, tiles: [5, 6]}])
+            expect(useClashes.getState().closed["three-off"]).toBeUndefined()
 
-            useClashes.getState().dismiss()
-            expect(useClashes.getState().mine).toBe("end-new")
             useClashes.getState().dismiss()
             expect(useClashes.getState().mine).toBeUndefined()
 
-            arrive([finished("end-new"), finished("end-old")])
+            arrive([finished("three-new"), off, finished("three-old")])
+            expect(useClashes.getState().mine).toBeUndefined()
+        })
+
+        it("shows the newest end when it was called off, and never the older result after it", () => {
+            const {arrive} = useClashes.getState()
+            const off: EndedClash = {kind: "cancelled", clash: clash("off-new", 5, [seat(ME, "fr")], {phase: "cancelled"}), reason: "operator"}
+            arrive([off, finished("off-mid"), finished("off-old")])
+
+            expect(useClashes.getState().closed["off-new"]).toBe("operator")
+            useClashes.getState().dismiss()
+            expect(useClashes.getState().mine).toBeUndefined()
+
+            arrive([off, finished("off-mid"), finished("off-old")])
             expect(useClashes.getState().mine).toBeUndefined()
         })
 

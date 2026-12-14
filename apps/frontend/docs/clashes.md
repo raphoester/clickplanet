@@ -37,12 +37,14 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **Facts before the first list wait in `pending`** and are replayed on it.
 - **A finished or cancelled clash stays while it is the player's and unseen**: `GetMyClash` answers none once a
   clash is over.
-- **An end the player missed shows once on this device** (`backlog`): `ListMyEndedClashes` answers the player's ends of
-  the last day, with each winner's tiles (`awards`). The page reads it when it opens and each time the stream opens
-  again, never per render. Each end this device has not shown (`seenEnds.ts`, in local storage) shows as a live end
-  does, the oldest first: the result card then the payoff, or the called-off card. The payoff turns the awarded tiles,
-  not the losers' stakes. A clash the player sits in comes first; the end waits behind it. An organiser who left its
-  own clash gets no card for it: the live page shows none either.
+- **Only the newest end the player missed shows, once on this device** (`missed`): `ListMyEndedClashes` answers the
+  player's ends of the last day, the newest first, with each winner's tiles (`awards`). The page reads it when it opens
+  and each time the stream opens again, never per render. The newest end this device has not shown (`seenEnds.ts`, in
+  local storage) shows as a live end does: the result card then the payoff, or the called-off card. The older ends in
+  the answer count as shown: a player sits in one clash at a time, so it missed one end, and the older ones another
+  device showed or are stale. The payoff turns the awarded tiles, not the losers' stakes. A clash the player sits in
+  comes first; the end waits behind it. An organiser who left its own clash gets no card for it: the live page shows
+  none either.
 - **A locking that stopped keeps its reason until the next locking** (`stops`). A map that takes no lock (an arena, a
   reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
   with a reason; its seat shows empty.
