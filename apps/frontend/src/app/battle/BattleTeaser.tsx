@@ -8,6 +8,7 @@ import Moment from "../moment/Moment.tsx"
 import {useNow} from "../season/useNow.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import {battleName, battleWhenLine, teaserClockLine} from "./battleLines.ts"
+import {useSteadyWidth} from "./steadyWidth.ts"
 import TeaserCarousel from "./TeaserCarousel.tsx"
 import "./Battle.css"
 
@@ -27,6 +28,9 @@ export default function BattleTeaser({battle, cards, asked = false, play, onClos
     const headId = useId()
     const [ready, setReady] = useState(asked)
     const now = useNow()
+    const left = useRef<HTMLParagraphElement>(null)
+    const clockLine = teaserClockLine(battle, now)
+    useSteadyWidth(left, clockLine)
 
     useEffect(() => {
         if (asked) return
@@ -50,8 +54,8 @@ export default function BattleTeaser({battle, cards, asked = false, play, onClos
                    style={timing}
                    actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
                    over={!asked && <div className="moment-flash" aria-hidden="true"/>}>
-        <p className="battle-brief-times battle-teaser-left" role="timer">
-            <span>{teaserClockLine(battle, now)}</span>
+        <p ref={left} className="battle-brief-times battle-teaser-left" role="timer">
+            <span>{clockLine}</span>
         </p>
         <p className="moment-line battle-teaser-when">{battleWhenLine(battle, now)}</p>
         {battle.description !== "" && <p className="battle-brief-text battle-teaser-words" dir="auto">{battle.description}</p>}

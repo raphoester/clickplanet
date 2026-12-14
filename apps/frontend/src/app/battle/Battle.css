@@ -61,6 +61,7 @@
 
 .battle-facts-left {
     padding-top: 3px;
+    font-variant-numeric: tabular-nums;
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--gold);
@@ -94,6 +95,7 @@
 
 .battle-teaser-left {
     margin-top: var(--space-4);
+    justify-content: center;
     font-size: var(--display-m);
     font-variant-numeric: tabular-nums;
 }
