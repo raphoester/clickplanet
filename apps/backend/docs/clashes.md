@@ -105,6 +105,9 @@ its schema created on a database that never had a clash.
   once, its stake the tiles it holds.
 - **`GetClashRules` is public**, as the list and the stream are: the page reads who may organise and the most bet
   before it shows a door, and a refusal (the switch off) shows none.
+- **A refusal the page names carries a `ClashRefusal` detail** (its reason), as the chat's mutes carry a
+  `MuteRefusal`: the page reads the reason, never the text. The Connect code stays the same. A refusal its code says
+  alone (`Unauthenticated`, `NotFound`) carries none, nor one the page's buttons never let a player meet.
 - **Every change needs a signed-in player** and passes a rate limit per account and per address (copied from the
   flags' upload limit; `clashes.calls`, cpratelimit's defaults when empty).
 - **Admin**: `ListClashes` (by ended time, a window of 7 days at most), `CancelClash`, `GetRules`, `SaveRules`.

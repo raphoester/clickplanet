@@ -192,6 +192,103 @@ proto3.util.setEnumType(CancelReason, "clashes.v1.CancelReason", [
 ]);
 
 /**
+ * Why a call was refused, for the page to say it in its own words: a detail of the Connect error, whose code does not
+ * change. A refusal its code says alone (Unauthenticated, NotFound) or that the page never meets carries none.
+ *
+ * @generated from enum clashes.v1.ClashRefusalReason
+ */
+export enum ClashRefusalReason {
+  /**
+   * @generated from enum value: CLASH_REFUSAL_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The free clashes of the game day are used (ResourceExhausted).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_DAILY_LIMIT = 1;
+   */
+  DAILY_LIMIT = 1,
+
+  /**
+   * The country's seats, or the clash's countries, are all taken (ResourceExhausted).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_FULL = 2;
+   */
+  FULL = 2,
+
+  /**
+   * Too many calls; wait a moment (ResourceExhausted).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_TOO_FAST = 3;
+   */
+  TOO_FAST = 3,
+
+  /**
+   * The organiser sent the player out of this clash for good (PermissionDenied).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_KICKED = 4;
+   */
+  KICKED = 4,
+
+  /**
+   * A guest: a clash is for a signed-in player (PermissionDenied).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_SIGNED_OUT = 5;
+   */
+  SIGNED_OUT = 5,
+
+  /**
+   * The clash is locked, playing or over (FailedPrecondition).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_NOT_OPEN = 6;
+   */
+  NOT_OPEN = 6,
+
+  /**
+   * The caller's level or its share of the region is too low to organise (FailedPrecondition).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE = 7;
+   */
+  MAY_NOT_ORGANISE = 7,
+
+  /**
+   * The caller plays for no flag (FailedPrecondition).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_NO_FLAG = 8;
+   */
+  NO_FLAG = 8,
+
+  /**
+   * The caller is in a clash that is locked or plays (FailedPrecondition).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_BUSY = 9;
+   */
+  BUSY = 9,
+
+  /**
+   * The bet's tile is not on the clash's board: the world switched board (InvalidArgument).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_MAP_CHANGED = 10;
+   */
+  MAP_CHANGED = 10,
+}
+// Retrieve enum metadata with: proto3.getEnumType(ClashRefusalReason)
+proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
+  { no: 0, name: "CLASH_REFUSAL_REASON_UNSPECIFIED" },
+  { no: 1, name: "CLASH_REFUSAL_REASON_DAILY_LIMIT" },
+  { no: 2, name: "CLASH_REFUSAL_REASON_FULL" },
+  { no: 3, name: "CLASH_REFUSAL_REASON_TOO_FAST" },
+  { no: 4, name: "CLASH_REFUSAL_REASON_KICKED" },
+  { no: 5, name: "CLASH_REFUSAL_REASON_SIGNED_OUT" },
+  { no: 6, name: "CLASH_REFUSAL_REASON_NOT_OPEN" },
+  { no: 7, name: "CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE" },
+  { no: 8, name: "CLASH_REFUSAL_REASON_NO_FLAG" },
+  { no: 9, name: "CLASH_REFUSAL_REASON_BUSY" },
+  { no: 10, name: "CLASH_REFUSAL_REASON_MAP_CHANGED" },
+]);
+
+/**
  * @generated from message clashes.v1.Clash
  */
 export class Clash extends Message<Clash> {
@@ -2389,6 +2486,43 @@ export class ClashCancelled extends Message<ClashCancelled> {
 
   static equals(a: ClashCancelled | PlainMessage<ClashCancelled> | undefined, b: ClashCancelled | PlainMessage<ClashCancelled> | undefined): boolean {
     return proto3.util.equals(ClashCancelled, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.ClashRefusal
+ */
+export class ClashRefusal extends Message<ClashRefusal> {
+  /**
+   * @generated from field: clashes.v1.ClashRefusalReason reason = 1;
+   */
+  reason = ClashRefusalReason.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<ClashRefusal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.ClashRefusal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "reason", kind: "enum", T: proto3.getEnumType(ClashRefusalReason) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClashRefusal {
+    return new ClashRefusal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ClashRefusal {
+    return new ClashRefusal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ClashRefusal {
+    return new ClashRefusal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ClashRefusal | PlainMessage<ClashRefusal> | undefined, b: ClashRefusal | PlainMessage<ClashRefusal> | undefined): boolean {
+    return proto3.util.equals(ClashRefusal, a, b);
   }
 }
 

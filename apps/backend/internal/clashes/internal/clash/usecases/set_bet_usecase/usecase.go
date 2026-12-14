@@ -82,13 +82,13 @@ func (u *UseCase) boardOf(ctx context.Context, epicentre clash.TileID) (string, 
 	}
 	board, positions, err := u.tiles.Positions(ctx, []clash.TileID{epicentre})
 	if errors.Is(err, clash.ErrPlanetRefused) {
-		return "", fmt.Errorf("%w: tile %d is on no board", clash.ErrInvalidBet, epicentre)
+		return "", fmt.Errorf("%w: tile %d is on no board", clash.ErrOtherBoard, epicentre)
 	}
 	if err != nil {
 		return "", err //nolint:wrapcheck // the port names the tile.
 	}
 	if _, ok := positions.Position(epicentre); !ok {
-		return "", fmt.Errorf("%w: tile %d is on no board", clash.ErrInvalidBet, epicentre)
+		return "", fmt.Errorf("%w: tile %d is on no board", clash.ErrOtherBoard, epicentre)
 	}
 	return board, nil
 }

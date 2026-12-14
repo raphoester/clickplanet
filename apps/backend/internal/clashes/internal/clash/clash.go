@@ -18,6 +18,7 @@ var (
 	ErrCountryFull      = errors.New("the country's seats are all taken")
 	ErrTooManyCountries = errors.New("the clash holds as many countries as it may")
 	ErrInvalidBet       = errors.New("this bet cannot be placed")
+	ErrOtherBoard       = fmt.Errorf("%w: its tile is not on the clash's board", ErrInvalidBet)
 	ErrTeamSize         = errors.New("this team size cannot play")
 	ErrTooFewCountries  = errors.New("a clash needs at least two countries")
 	ErrUnevenTeams      = errors.New("every country needs the clash's team size")
@@ -231,7 +232,7 @@ func (l *Clash) SetBet(account AccountID, bet Bet, board string, held []TileID, 
 		return fmt.Errorf("%w: a bet of tiles names its epicentre", ErrInvalidBet)
 	}
 	if bet.Epicentre != l.state.Centre && bet.Epicentre != 0 && board != l.state.Board {
-		return fmt.Errorf("%w: tile %d is not on the clash's board %s", ErrInvalidBet, bet.Epicentre, l.state.Board)
+		return fmt.Errorf("%w: tile %d, board %s", ErrOtherBoard, bet.Epicentre, l.state.Board)
 	}
 	player := &l.state.Players[at]
 	tiles, short := stake(held, bet.Count)

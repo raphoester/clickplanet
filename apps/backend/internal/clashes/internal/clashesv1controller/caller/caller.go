@@ -6,7 +6,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/clashmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
 
@@ -22,7 +24,8 @@ func PlayerOf(ctx context.Context) (clash.AccountID, error) {
 		return clash.AccountID{}, connect.NewError(connect.CodeUnauthenticated, ErrNoAccount)
 	}
 	if !cpctx.GetLinked(ctx) {
-		return clash.AccountID{}, connect.NewError(connect.CodePermissionDenied, ErrGuest)
+		return clash.AccountID{}, clashmessage.Refused(connect.CodePermissionDenied, ErrGuest,
+			clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SIGNED_OUT)
 	}
 	return account, nil
 }

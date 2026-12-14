@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package clashes.v1;
 
-import "google/protobuf/timestamp.proto";
 import "clashes/v1/clashes.proto";
 import "clashes/v1/rules.proto";
+import "google/protobuf/timestamp.proto";
 
 // The clashes and the numbers they play by. No authentication of its own: served on the console listener, and
 // on the admin listener behind its gate. Never the public router.
