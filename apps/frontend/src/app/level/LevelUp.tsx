@@ -105,7 +105,7 @@ export default function LevelUp({level, from, play, onClose}: LevelUpProps) {
                     {rich("level.nextUnlock", {bonus: <BonusName kind={next.kind}/>, level: next.level})}
                 </p>}
                 <div className="title-reveal-actions">
-                    {ready && <button type="button" className="button button-gold" onClick={onClose}>{t("common.ok")}</button>}
+                    {ready && <button type="button" className="button button-action level-up-ok" onClick={onClose}>{t("common.ok")}</button>}
                 </div>
             </div>
             <div className="title-reveal-flash" aria-hidden="true"/>
