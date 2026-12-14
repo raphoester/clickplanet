@@ -170,8 +170,8 @@ body {
 }
 
 .click-dock:has(.click-budget-refused) {
-    border-color: var(--action);
-    box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen), 0 0 22px color-mix(in srgb, var(--action) 70%, transparent);
+    border-color: var(--danger);
+    box-shadow: var(--depth-panel), 0 0 22px color-mix(in srgb, var(--danger) 70%, transparent);
 }
 
 /* The slots sit over the dock, as ClickPlanet's inventory does. */
@@ -292,6 +292,7 @@ body {
 
 .room-join {
     padding: var(--space-1) var(--space-3) 2px;
+    color: var(--ink);
     background: var(--action);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-s);
@@ -503,7 +504,7 @@ body {
 
 .result-player-you td:not(:first-child) {
     color: var(--text);
-    background: var(--action);
+    background: var(--alert-shade);
 }
 
 .result-player-you .result-player-name {

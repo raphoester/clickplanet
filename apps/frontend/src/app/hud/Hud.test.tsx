@@ -50,12 +50,12 @@ describe("TabBar", () => {
     it("counts what the chat missed", () => {
         useChat.setState({unread: 3})
         render(<TabBar/>)
-        expect(screen.getByRole("button", {name: "Chat, 3 new messages"}).textContent).toBe("3")
+        expect(screen.getByRole("button", {name: "Chat, 3 new messages"}).querySelector(".tab-bar-badge")?.textContent).toBe("3")
     })
 
     it("counts the missions not seen yet", () => {
         render(<TabBar missions={3}/>)
-        expect(screen.getByRole("button", {name: "Missions, 3 new"}).textContent).toBe("3")
+        expect(screen.getByRole("button", {name: "Missions, 3 new"}).querySelector(".tab-bar-badge")?.textContent).toBe("3")
     })
 
     it("says which sheet is open, and opens the one pressed", () => {
