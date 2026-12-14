@@ -21,3 +21,11 @@ the client never filters, and one take that jumps two ranks is one unlock.
   screen.
 - **UI copy is not documentation**: the card and the tab say nothing of the rules ("one per track"). What is drawn is
   the rule.
+
+## The moment's frame
+
+**The unlock's frame (`title-reveal`, `TitleUnlocked.css`) is every full-screen moment's**: the level-up, the streak,
+a flag mission done, the sale, a battle's reveal and others reuse its classes. A change to it changes them all. It
+draws a turning yellow and pink sunburst behind the stage, the title at the top in yellow with the ink stroke, and its
+actions at the bottom: one big lime button, a navy one beside it only when there is a second choice. A moment that
+must stay light hides the sunburst (`streak-moment--broken`).

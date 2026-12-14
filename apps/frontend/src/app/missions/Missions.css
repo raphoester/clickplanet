@@ -72,7 +72,7 @@
     color: var(--gold-ink);
     -webkit-text-stroke-width: 0;
     font-size: var(--display-m);
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
 }
 
 .mission-hero-in {
@@ -99,7 +99,7 @@
 
 .mission-hero-order {
     margin: 0;
-    padding-inline-end: 64px;
+    padding-inline-end: 96px;
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-l);
