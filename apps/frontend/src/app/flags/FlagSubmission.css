@@ -9,33 +9,6 @@
     flex-shrink: 0;
 }
 
-/* The shop's doors shine: here the band of light crosses under the button's gloss, which keeps its own ::after. */
-.flag-entry.shop-shine::after {
-    inset: auto;
-    inset-inline-start: 8px;
-    top: 6px;
-    background: var(--gloss);
-    transform: rotate(-14deg);
-    animation: none;
-}
-
-.flag-entry.shop-shine::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(105deg, transparent 38%, var(--gold-light) 38% 50%, transparent 50%);
-    pointer-events: none;
-    transform: translateX(-100%);
-    animation: shop-shine 5s ease-in-out infinite var(--endless, running);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .flag-entry.shop-shine::before {
-        animation: none;
-    }
-}
-
 /* The search found no country: the door names what was typed, a player's words, so it is set in the text face. */
 .flag-entry--typed {
     color: var(--gold-ink);

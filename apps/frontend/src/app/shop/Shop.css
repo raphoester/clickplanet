@@ -327,16 +327,18 @@
     box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
 }
 
-/* Each door to the shop: a band of light crosses it every few seconds. */
+/* Each door to the shop: a band of light crosses it every few seconds. It is the ::before, so a button keeps its
+   gloss, which is the ::after. */
 .shop-shine {
     position: relative;
     overflow: hidden;
 }
 
-.shop-shine::after {
+.shop-shine::before {
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: linear-gradient(105deg, transparent 38%, var(--gold-light) 38% 50%, transparent 50%);
     pointer-events: none;
     transform: translateX(-100%);
@@ -353,7 +355,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .shop-shine::after {
+    .shop-shine::before {
         animation: none;
     }
 }
