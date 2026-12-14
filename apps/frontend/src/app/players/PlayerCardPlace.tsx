@@ -7,18 +7,26 @@ export type PlayerCardPlaceProps = {
     backend: PlayerInfoBackend
     accountId?: string
     reporter: PlayerReporter
+    // Given while the viewer plays as a guest.
+    onSignIn?: () => void
 }
 
-export default function PlayerCardPlace({backend, accountId, reporter}: PlayerCardPlaceProps) {
+export default function PlayerCardPlace({backend, accountId, reporter, onSignIn}: PlayerCardPlaceProps) {
     const player = usePlayerCard((card) => card.player)
     const entry = usePlayerCard((card) => card.entry)
     const close = usePlayerCard((card) => card.close)
+    const ownByOpener = usePlayerCard((card) => card.own === true)
 
     if (!player) return null
+    const own = ownByOpener || player.accountId === accountId
     return <PlayerCard key={player.accountId}
                        player={player}
                        entry={entry}
                        backend={backend}
-                       reporter={player.accountId === accountId ? undefined : reporter}
+                       reporter={own ? undefined : reporter}
+                       onSignIn={own && onSignIn ? () => {
+                           close()
+                           onSignIn()
+                       } : undefined}
                        onClose={close}/>
 }

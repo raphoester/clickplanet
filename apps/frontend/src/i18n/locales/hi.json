@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "अभी कोई नहीं खेल रहा।",
   "player.players": "खिलाड़ी",
   "player.guests": "मेहमान",
+  "player.guest": "मेहमान",
   "player.deletedAccount": "मिटाया गया अकाउंट",
   "player.deletedName": "[deleted]",
   "holder.youTookIt": "तुमने {country} के लिए {ago} लिया था",

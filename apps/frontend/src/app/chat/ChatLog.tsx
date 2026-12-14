@@ -90,7 +90,7 @@ export default function ChatLog({onReact, ...props}: ChatLogProps) {
                           }}
                           onOpenAuthor={(message) => {
                               const author = lineOf(message.authorAccountId, message.countryCode, plateOf(message.authorAccountId))
-                              if (author) openPlayer(author)
+                              if (author) openPlayer(author, "profile", props.own?.(message))
                           }}
                           lead={(message) => <span className="chat-message-country"
                                                    role="img"

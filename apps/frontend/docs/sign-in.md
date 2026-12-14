@@ -61,6 +61,11 @@ the click that ends its fast start (the backend's [Rate limiting](../../backend/
   ask waits 1.5 s and gives up if a quiz is up. The next dry tap tries again.
 - **Once a page for each moment.** A page loaded after the fast start never saw it, and is not asked.
 
+**A guest's own player card ends on the sign-in door**, the one thing to press on it; another guest's card offers none.
+The page holds no account id for a guest (the profile is read only once signed in), so the card cannot tell it is the
+viewer's by comparing ids: the chat, which knows the guest's own messages, says so when it opens the card. A card
+opened from anywhere else is not known as the guest's own and shows no door.
+
 ## The marketing emails
 
 **Every signed-in player gets the marketing emails until they say no**, and the no is the promo module's, not the
