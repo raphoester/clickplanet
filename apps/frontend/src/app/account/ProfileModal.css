@@ -51,10 +51,11 @@
 }
 
 .profile-hero-title {
-    padding-top: 3px;
+    padding-top: calc(3px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-xl);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--gold);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
@@ -110,10 +111,11 @@
     align-items: center;
     gap: var(--space-1);
     margin: 0;
-    padding-top: 3px;
+    padding-top: calc(3px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-l);
-    line-height: 1;
+    line-height: var(--display-leading);
     font-variant-numeric: tabular-nums;
     color: var(--text);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
@@ -160,11 +162,12 @@
 .profile-list-title {
     margin: 0;
     text-align: start;
-    padding-top: 3px;
+    padding-top: calc(3px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-l);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--gold);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
@@ -205,10 +208,11 @@
 }
 
 .profile-medal-name {
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-s);
-    line-height: 1;
+    line-height: var(--display-leading);
 }
 
 .profile-medal[aria-checked="true"] .profile-medal-name {
@@ -264,10 +268,11 @@
 }
 
 .profile-track-rank {
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--text);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
@@ -356,10 +361,11 @@
 .profile-rank-name {
     flex: 1;
     min-width: 0;
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--text-faint);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;

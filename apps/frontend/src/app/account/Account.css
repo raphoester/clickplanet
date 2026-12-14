@@ -31,7 +31,8 @@
     --burst-size: 76px;
     --burst-turn: -8deg;
     flex-shrink: 0;
-    padding-top: 0.15em;
+    padding-top: calc(0.15em - var(--display-sink));
+    padding-bottom: calc(3 * var(--display-sink));
     font-size: var(--display-l);
     text-shadow: var(--display-drop-s);
 }
@@ -447,10 +448,11 @@
 }
 
 .account-wear-name {
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-s);
-    line-height: 1;
+    line-height: var(--display-leading);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);

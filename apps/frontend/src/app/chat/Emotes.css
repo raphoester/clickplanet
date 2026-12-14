@@ -80,7 +80,8 @@
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-s);
-    padding-top: 0.15em;
+    padding-top: calc(0.15em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     color: var(--gold);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
