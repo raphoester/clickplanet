@@ -1,7 +1,12 @@
 /* Luckiest Guy draws Latin alone, and Rubik not Vietnamese: a language in another script draws the game's words in a
-   heavy face of its own, loaded for that language alone (i18n/displayFace.ts). */
+   heavy face of its own, loaded for that language alone (i18n/displayFace.ts).
+   Each face brings its measured metrics (docs/styling.md, "Display faces"): --display-sink, how far its optical centre
+   sits below Luckiest Guy's in the same line box, which the pieces lift the text by; --display-leading, the line height
+   at which its marks stay inside the pieces. */
 :root:lang(ru), :root:lang(bg) {
     --font-display: "Nunito", "Rubik", system-ui, sans-serif;
+    --display-sink: 0.13em;
+    --display-leading: 1;
 }
 
 :root:lang(vi), :root:lang(hi) {
@@ -10,18 +15,31 @@
 
 :root:lang(vi) {
     --font-text: system-ui, sans-serif;
+    --display-sink: 0.14em;
+    --display-leading: 1.25;
+}
+
+:root:lang(hi) {
+    --display-sink: 0.13em;
+    --display-leading: 1.25;
 }
 
 :root:lang(ar) {
     --font-display: "Baloo Bhaijaan 2", "Rubik", system-ui, sans-serif;
+    --display-sink: 0.14em;
+    --display-leading: 1.21;
 }
 
 :root:lang(ja) {
     --font-display: "M PLUS Rounded 1c", system-ui, sans-serif;
+    --display-sink: 0.16em;
+    --display-leading: 1;
 }
 
 :root:lang(zh) {
     --font-display: "Noto Sans SC", system-ui, sans-serif;
+    --display-sink: 0.22em;
+    --display-leading: 1;
 }
 
 /* A stroke drawn round a dense script fills its small closed shapes: Japanese, Chinese and Hindi take a thinner one. */
@@ -35,6 +53,8 @@
     --font-display: "Luckiest Guy", "Rubik", system-ui, sans-serif;
     --font-text: "Rubik", system-ui, sans-serif;
     --weight-text: 800;
+    --display-sink: 0em;
+    --display-leading: 1;
 
     --text-xs: 12px;
     --text-s: 13px;
