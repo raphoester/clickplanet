@@ -75,6 +75,7 @@
 
 .clash-poster-region {
     min-width: 0;
+    font-family: var(--font-display);
     overflow-wrap: anywhere;
     font-size: var(--display-m);
     line-height: 1.1;
@@ -131,6 +132,7 @@
 }
 
 .clash-poster-vs {
+    font-family: var(--font-display);
     font-size: var(--display-l);
     color: var(--gold);
     text-shadow: var(--text-outline);
@@ -231,10 +233,17 @@
     box-shadow: none;
 }
 
+/* Picked as a chip of Choices is (Choices.css), lifted as a shop plan. */
 .clash-region--picked {
-    background: color-mix(in srgb, var(--gold) 18%, var(--panel-raised));
-    box-shadow: var(--drop-m), inset 0 0 0 2px var(--gold);
+    box-shadow: var(--drop-m), inset 0 0 0 var(--outline) var(--gold);
     transform: translateY(-3px);
+}
+
+/* The seats in one row, so the planet keeps the height. */
+.clash-create .choices-options {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
 }
 
 .clash-region-name {
@@ -245,7 +254,8 @@
     -webkit-line-clamp: 2;
     line-height: 1.1;
     overflow-wrap: anywhere;
-    font-size: var(--display-s);
+    font-family: var(--font-display);
+    font-size: var(--display-m);
 }
 
 .clash-region-bar {
@@ -392,19 +402,27 @@
     place-items: center;
 }
 
+/* The flags stand clear of the stamp, which lies across the VS. */
 .clash-closed-art .clash-poster-sides {
+    gap: calc(2 * var(--space-6));
+    padding-block: var(--space-2) var(--space-5);
     filter: grayscale(1);
-    opacity: 0.55;
+    opacity: 0.6;
+}
+
+.clash-closed-art .country-flag {
+    font-size: 48px;
 }
 
 .clash-closed-stamp {
     position: absolute;
+    font-family: var(--font-display);
     padding: var(--space-1) var(--space-3);
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
     background: var(--panel-raised);
     box-shadow: var(--drop-m);
-    font-size: var(--display-l);
+    font-size: var(--display-m);
     color: var(--text);
     text-shadow: var(--text-drop);
     white-space: nowrap;

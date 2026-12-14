@@ -15,6 +15,9 @@ const INSET = 34
 // How far past the globe's edge the flag of a stake round its back sits, its arrow pointing round.
 const RIM_GAP = 22
 
+// Two flags closer than this would cover each other: one flag's width and its arrow's.
+const APART = 34
+
 // The flag's cloth, in CSS pixels, inside its ink frame: the plane's.
 const CLOTH = {width: 26, height: 17} as const
 
@@ -73,6 +76,28 @@ export function stakeArrowAt(point: {x: number, y: number}, behind: boolean, dis
     return {x: edge.x - Math.cos(edge.angle) * INSET, y: edge.y - Math.sin(edge.angle) * INSET, angle: edge.angle}
 }
 
+// The arrows on the stage, in order, so that no two flags cover each other: an arrow near one of the same flag already
+// placed is left out, as that flag already points there; one near another flag steps along the edge until it is clear.
+export function spreadArrows(arrows: readonly {country: string, place?: ArrowPlacement}[]): (ArrowPlacement | undefined)[] {
+    const placed: {country: string, place: ArrowPlacement}[] = []
+    const near = (x: number, y: number, each: {place: ArrowPlacement}) => Math.hypot(each.place.x - x, each.place.y - y) < APART
+    return arrows.map(({country, place}) => {
+        if (!place) return undefined
+        if (placed.some((each) => each.country === country && near(place.x, place.y, each))) return undefined
+        const along = {x: -Math.sin(place.angle), y: Math.cos(place.angle)}
+        let {x, y} = place
+        for (let step = 0; step < placed.length; step++) {
+            const hit = placed.find((each) => near(x, y, each))
+            if (!hit) break
+            x = hit.place.x + along.x * APART
+            y = hit.place.y + along.y * APART
+        }
+        const spread = {x, y, angle: place.angle}
+        placed.push({country, place: spread})
+        return spread
+    })
+}
+
 type Shown = {mark: StakeMark, root: HTMLElement, arrow: HTMLElement, centre: THREE.Vector3, at?: string}
 
 // An arrow at the edge for each stake off the stage, its flag behind it: the plane's arrows to rivals off screen, in the
@@ -111,10 +136,14 @@ export function createStakeArrows(container: HTMLElement): StakeArrows {
             const ndcDisc = globeDiscOf(camera, size)
             const disc = {x: (ndcDisc.x + 1) / 2 * size.width, y: (1 - ndcDisc.y) / 2 * size.height, radius: ndcDisc.radius}
             const box = stageBoxOf(size, cover)
-            for (const each of shown.values()) {
+            const all = [...shown.values()]
+            const places = spreadArrows(all.map((each) => {
                 projected.copy(each.centre).project(camera)
                 const point = {x: (projected.x + 1) / 2 * size.width, y: (1 - projected.y) / 2 * size.height}
-                const place = stakeArrowAt(point, isBehindGlobe(each.centre, toCamera), disc, box)
+                return {country: each.mark.country, place: stakeArrowAt(point, isBehindGlobe(each.centre, toCamera), disc, box)}
+            }))
+            for (const [index, each] of all.entries()) {
+                const place = places[index]
                 const at = place ? `${place.x.toFixed(1)} ${place.y.toFixed(1)} ${place.angle.toFixed(3)}` : ""
                 if (at === each.at) continue
                 each.at = at

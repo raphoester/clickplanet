@@ -14,6 +14,11 @@
     display: none;
 }
 
+/* Under the clash's splash, only the VS, the pot and the count stand over the globe (ClashSplash.css). */
+:root:has(.clash-splash) .stake-arrow {
+    visibility: hidden;
+}
+
 .stake-arrow-flag {
     position: absolute;
     top: -10.5px;

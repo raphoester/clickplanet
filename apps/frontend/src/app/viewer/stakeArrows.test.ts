@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {edgeOf, stageBoxOf, stakeArrowAt} from "./stakeArrows.ts"
+import {edgeOf, spreadArrows, stageBoxOf, stakeArrowAt} from "./stakeArrows.ts"
 
 // A 390 x 800 phone, the sheet over its bottom 60%: the stage is the top 320 pixels but the bar.
 const box = stageBoxOf({width: 390, height: 800}, 0.6)
@@ -76,5 +76,34 @@ describe("stakeArrowAt", () => {
             expect(place!.y).toBeGreaterThan(72)
             expect(place!.y).toBeLessThan(304)
         }
+    })
+})
+
+describe("spreadArrows", () => {
+    const down = Math.PI / 2
+
+    it("leaves out an arrow next to one with the same flag", () => {
+        expect(spreadArrows([
+            {country: "de", place: {x: 200, y: 500, angle: down}},
+            {country: "de", place: {x: 210, y: 500, angle: down}},
+        ])).toEqual([{x: 200, y: 500, angle: down}, undefined])
+    })
+
+    it("steps another flag along the edge until it is clear", () => {
+        const [first, second] = spreadArrows([
+            {country: "de", place: {x: 200, y: 500, angle: down}},
+            {country: "fr", place: {x: 205, y: 500, angle: down}},
+        ])
+        expect(first).toEqual({x: 200, y: 500, angle: down})
+        expect(second!.y).toBeCloseTo(500)
+        expect(Math.abs(second!.x - 200)).toBeGreaterThanOrEqual(34)
+    })
+
+    it("keeps flags that are apart where they are, and a stake on the stage without an arrow", () => {
+        expect(spreadArrows([
+            {country: "de", place: {x: 100, y: 500, angle: down}},
+            {country: "de"},
+            {country: "de", place: {x: 300, y: 500, angle: down}},
+        ])).toEqual([{x: 100, y: 500, angle: down}, undefined, {x: 300, y: 500, angle: down}])
     })
 })

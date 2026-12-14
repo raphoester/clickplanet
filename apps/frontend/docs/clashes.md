@@ -98,7 +98,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **A stake off the screen gets an arrow at its edge, with its flag** (`stakeArrows.ts`): the plane's arrows to rivals
   out of view, drawn in the page over the globe. The edge is the part of the screen the stage is seen in: under the top
   bar, above the room's sheet on a phone. A stake round the back of a small globe points round its edge, as a rally's
-  arrow does. The desktop menu is not left out of the edge: the region is framed in the whole canvas there too.
+  arrow does. The desktop menu is not left out of the edge: the region is framed in the whole canvas there too. Stakes
+  of one side often lie the same way: two flags never cover each other. One flag already near points for both; another
+  steps along the edge. The arrows hide under the splash.
 - **A tap on a slot flies to that player's stake, then back to the region** (`globe.peekStake`, asked through
   `clashDoor.peek`). A drag on the globe meanwhile keeps the camera where the player put it.
 

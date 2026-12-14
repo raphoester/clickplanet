@@ -33,14 +33,18 @@ describe("payoffOf", () => {
 
 describe("stageOf", () => {
     it("names each bet's player and flag, for the arrows and the peek", () => {
-        const stage = stageOf({clashes: {c1: clash}, mine: "c1", me: "me"}, undefined, undefined, "fr")
+        const stage = stageOf({clashes: {c1: clash}, mine: "c1", me: "me", closed: {}}, undefined, undefined, "fr")
 
         expect(stage?.bets.map(({account, country}) => [account, country])).toEqual([["me", "fr"], ["ally", "fr"], ["rival", "de"]])
     })
 
     it("puts the form's bet under the page's flag", () => {
-        const stage = stageOf({clashes: {}, mine: undefined, me: "me"}, {province: 12, seats: 1, count: 2}, {epicentre: 5, tiles: [5, 6]}, "it")
+        const stage = stageOf({clashes: {}, mine: undefined, me: "me", closed: {}}, {province: 12, seats: 1, count: 2}, {epicentre: 5, tiles: [5, 6]}, "it")
 
         expect(stage).toEqual({province: 12, bets: [{account: "me", country: "it", epicentre: 5, count: 2, tiles: [5, 6]}]})
+    })
+
+    it("shows nothing of a room closed on the player", () => {
+        expect(stageOf({clashes: {c1: clash}, mine: "c1", me: "me", closed: {c1: "kicked"}}, undefined, undefined, "fr")).toBeUndefined()
     })
 })

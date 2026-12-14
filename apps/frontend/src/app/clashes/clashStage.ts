@@ -5,12 +5,13 @@ import {type BattleResult, myClash, type ClashesState} from "./clashesStore.ts"
 import type {BetPreview, Draft} from "./clashDoor.ts"
 
 // What the globe shows of the player's clash: the room's region and every bet, else the form's region and the bet being
-// chosen, under the page's flag. The player's own bet is the picker's while it shows: its tiles are the ones the player
+// chosen, under the page's flag. A room closed on the player shows nothing: the card says why. The player's own bet is the picker's while it shows: its tiles are the ones the player
 // holds.
 export function stageOf(
-    state: Pick<ClashesState, "clashes" | "mine" | "me">, draft: Draft | undefined, preview: BetPreview | undefined, country: string,
+    state: Pick<ClashesState, "clashes" | "mine" | "me" | "closed">, draft: Draft | undefined, preview: BetPreview | undefined, country: string,
 ): ClashStage | undefined {
     const clash = myClash(state)
+    if (clash && state.closed[clash.id]) return undefined
     if (clash) {
         return {
             province: clash.province,
