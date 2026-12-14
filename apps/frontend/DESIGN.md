@@ -38,7 +38,7 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--coins` (red) | A price in coins: the button that pays coins. Nowhere else |
 | `--euros` (blue) | A price in euros: the button that pays real money. Nowhere else |
 | `--secondary` (navy) | Every other button |
-| `--loss` (orange) | Tiles lost, a clock running out |
+| `--loss` (orange) | A loss, and only a loss: tiles lost, a wrong answer, a defeat. A player reads orange as "I lost something", so a warning, an error or a clock does not borrow it |
 | `--danger` | An error line, a refused action |
 | `--gain-ink`, `--loss-ink`, `--gold-ink`, `--xp-ink` | Text on that fill |
 | `--online` | A player playing now |
@@ -110,6 +110,10 @@ disabled one is `--panel-off`, faint text, no stroke, no gloss.
   static halo to separate glossy artwork from its card. No `filter`, `backdrop-filter` or SVG filter on live UI.
 - **A small tilt makes a tag** (the rank tag, a toast's author): 3 to 6 degrees, never on body text. A sheet's title stays
   upright: tilted, a long one climbed out of the frame (see Layout, "A title sits inside its frame").
+- **A finger takes 44px** (`--tap`): `icon-button` and `button-mini` are drawn smaller on a phone, and an empty
+  pseudo-element gives each a 44px box centred on it. A row of them keeps gaps wide enough that two boxes never overlap.
+- **One keyboard ring** (`--focus-ring`, `--focus-offset`): yellow, off the piece's edge, on every button, link, tab,
+  switch and field; never the browser's blue. A piece that draws its own ring draws the same yellow.
 - **Radii**: `--radius-xs` 6, `-s` 10, `-m` 16, `-l` 22, `-pill`. **Spacing** is in 4px steps (`--space-*`).
 - **Bonus artwork** lives in `packages/ui/src/bonus/`, with streak ice in `src/app/streak/freeze.svg`. Render each SVG
   as an image so its gradient IDs stay local when the same reward appears in several places at once.
