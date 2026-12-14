@@ -51,8 +51,10 @@ for days. Measured: a held bomb cost 21–23% of a core and 122 repaints a secon
 to 30% longer than English. **A side is `start` or `end`, never `left` or `right`**, since Arabic mirrors the page
 ([Right to left](i18n.md#right-to-left)).
 
-- **A row of tabs** sizes each to its word and shares the room left. The phone's tab bar shows icons alone, of one
-  width: sized to "Classement" and "Chat" they were uneven.
+- **A row of tabs** sizes each to its word and shares the room left. The phone's tab bar shows a short name under
+  each icon, never cut nor wrapped: `TabBar` measures the names at each resize, word change and font load, and where
+  one does not fit, every tab shows its icon alone, all of one width. At 360 px wide only Vietnamese falls back today;
+  a longer word in a catalogue can push another language over.
 - **The dock's bonus slots keep their width**; only a longer name widens its own slot. Making every slot as wide as the
   widest pushed them over the clicks left.
 - **A chip that must stay one line** is never narrower than its words (`min-width: min-content`).

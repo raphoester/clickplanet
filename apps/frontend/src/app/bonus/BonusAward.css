@@ -84,12 +84,15 @@
     margin-top: var(--space-2);
 }
 
-.bonus-award-box {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: var(--space-2);
-    filter: drop-shadow(0 3px var(--ink)) drop-shadow(0 0 6px var(--bonus-box));
+/* The card's dots and the burst behind the box take the bonus's own colour. */
+.bonus-award-card {
+    --halftone-ink: color-mix(in srgb, var(--bonus-accent) 30%, transparent);
+}
+
+.bonus-award .bonus-award-box {
+    --burst-fill: var(--bonus-box);
+    --burst-size: 128px;
+    margin: calc(-1 * var(--space-2)) 0 var(--space-1);
     animation: bonus-award-spin 0.7s ease-out;
 }
 
@@ -105,13 +108,16 @@
     font-weight: normal;
     line-height: 1.05;
     color: var(--bonus-accent);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 .bonus-award-detail {
     font-size: clamp(var(--text-m), 1.8vw, var(--text-l));
     text-wrap: balance;
     line-height: 1.3;
+    font-weight: var(--weight-text);
     color: var(--text-soft);
 }
 
