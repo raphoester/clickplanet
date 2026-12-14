@@ -30,6 +30,12 @@
     margin-bottom: var(--space-4);
 }
 
+/* The owner's rule: Close sits in the top end corner at one inset, the panel's padding, to the top as to the end. Centred
+   on a title taller than itself, it sat lower than it sat in from the side. The title stays on its row. */
+.modal-header > .icon-button {
+    align-self: flex-start;
+}
+
 .modal-header h2 {
     flex-grow: 1;
     min-width: 0;
@@ -45,12 +51,12 @@
     overflow-wrap: anywhere;
 }
 
-/* The scrollbar sits in the panel's padding, so the text has as much room on the right as on the left. The room at
+/* The scrollbar sits in the panel's padding, so the text has as much room at its end as at its start. The room at
    the bottom keeps the last box's ink drop, which the scroll edge would cut. */
 .modal-body {
     overscroll-behavior: contain;
-    margin-right: calc(-1 * var(--space-3));
-    padding-right: var(--space-3);
+    margin-inline-end: calc(-1 * var(--space-3));
+    padding-inline-end: var(--space-3);
     padding-bottom: var(--space-2);
 }
 

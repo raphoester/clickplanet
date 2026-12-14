@@ -28,7 +28,7 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--panel` (`-light`, `-shade`) | Every panel |
 | `--panel-raised` | A box inside a panel |
 | `--panel-sunk` | A well: a track, a meter, a field, a segment row |
-| `--panel-off` (`-light`, `-shade`) | A disabled button |
+| `--panel-off` (`-light`, `-shade`) | A disabled button. The battle mood redefines it, or a disabled button stays navy on charcoal |
 | `--ink` | Every outline, every drop shadow, every text stroke. Never black, never a colour's own shade |
 | `--text`, `--text-soft`, `--text-muted`, `--text-faint` | Text, from the main line down to what is locked or off |
 | `--action` (lime) | The one thing to press on a screen, and tiles won (`--gain` is the same lime) |
@@ -56,7 +56,8 @@ Each color has one job. Using one for another job is the noise this system exist
   `segments`; every row nested under it is `segments segments-quiet`**, so one yellow plate leads the place.
 - **A name's color is only a hue.** The saturation and the lightness are tokens (`--author-*`), so no pick can be
   unreadable on a panel. A guest, or a player with no pick, is grey.
-- **Other companies' colors follow their own rules**: the Google and Discord sign-in buttons keep their brand colors.
+- **Other companies' colors follow their own rules**: the Google and Discord buttons keep their brand colors. Discord's
+  blurple has its own edge and lip (`--discord-light`, `--discord-shade`), so a door to Discord is a candy button too.
 - **The globe is not part of the system.** The earth, the flags, the tile effects and the bonus box in the sky keep
   their own colors. The system starts at the first DOM element over the canvas. **The plane match's field is outside it
   too** (`app/minigames/plane/*.ts`); its buttons and bars over the canvas are DOM, and take the tokens.
@@ -67,12 +68,14 @@ Each color has one job. Using one for another job is the noise this system exist
 | Token | Face | For |
 |---|---|---|
 | `--font-display` | Luckiest Guy | The game's own words: titles, buttons, country names, counts, title names, the big moments |
-| `--font-text` | Rubik, 800 for labels (`--weight-text`) | Everything a player writes (usernames, messages), and every small or long text: labels, captions, help, fields |
+| `--font-text` | Rubik: 800 for labels and names (`--weight-text`), 700 for sentences (`--weight-body`) | Everything a player writes (usernames, messages), and every small or long text: labels, captions, help, fields |
 
 - **Display text wears an ink stroke and an ink drop**: `--stroke-s/m/l` with `paint-order: stroke fill`, and
   `--display-drop-s/m/l` under it. `h1`–`h6` and `.display`, `.display-m`, `.display-l` already do; a heading of a
   component picks the size, not the stroke. Japanese, Chinese and Hindi get thinner strokes from the tokens, since
   their faces are drawn thinner.
+- **Two weights, no thinner.** A label, a name or a count is `--weight-text`; a sentence of help or body text is
+  `--weight-body`. Rubik at 400 to 600 looked washed out on the navy beside the stroked display face.
 - **Sizes are tokens**: `--text-*` for Rubik, `--display-*` for Luckiest Guy (`s` 16 … `xxl` 48, `hero` 104). Nothing
   under 12px. **A text field is 16px or more**: Safari zooms the page in on a smaller one and never zooms back out.
 - **A player's words are never set in the display face.** Luckiest Guy has Latin capitals only: a Bulgarian username
@@ -95,16 +98,18 @@ Every solid thing is built the same way, from the tokens:
 1. **A fill** with an ink outline (`--outline` 3px, `--outline-thin` on small things). No white outlines.
 2. **A light top edge**: `inset 0 var(--edge) 0 <fill>-light`.
 3. **A lip**: `inset 0 calc(-1 * var(--lip)) 0 <fill>-shade`, the colour's dark underside.
-4. **A hard ink drop** straight down (`--drop-xs/s/m/l`). No blur.
+4. **A hard ink drop** straight down (`--drop-xs/s/m/l`). No blur. How far a thing stands over its drop is `--rise-xs/s/m`;
+   a pressed button moves down by its rise.
 
 `--depth-panel`, `--depth-box` and `--depth-well` are that recipe ready for the three surfaces. A button adds a gloss
-spot (`--gloss`) at its top start corner. **A pressed button moves down by its drop and loses half its lip.** A
+spot (`--gloss`, placed by the `--gloss-*` tokens; smaller on `button-mini`) at its top start corner, **painted under
+   the label**: kept clear of the words by its place alone, it still touched the first letter's stroke on a phone. **A pressed button moves down by its drop and loses half its lip.** A
 disabled one is `--panel-off`, faint text, no stroke, no gloss.
 
 - **A glow only says that something is happening** (a bonus switched on, a message arriving), and the shop uses a
   static halo to separate glossy artwork from its card. No `filter`, `backdrop-filter` or SVG filter on live UI.
 - **A small tilt makes a tag** (the rank tag, a toast's author): 3 to 6 degrees, never on body text. A sheet's title stays
-  upright, inside the frame and centred on Close: tilted, a long one climbed out of the frame.
+  upright: tilted, a long one climbed out of the frame (see Layout, "A title sits inside its frame").
 - **Radii**: `--radius-xs` 6, `-s` 10, `-m` 16, `-l` 22, `-pill`. **Spacing** is in 4px steps (`--space-*`).
 - **Bonus artwork** lives in `packages/ui/src/bonus/`, with streak ice in `src/app/streak/freeze.svg`. Render each SVG
   as an image so its gradient IDs stay local when the same reward appears in several places at once.
@@ -128,9 +133,12 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `button-secondary` | Every other button (navy) |
 | `button-coins` | Buy with coins; the price is on the button |
 | `button-euros` | Buy with real money; the price is on the button |
-| `button-shekels` | Buy with Shekels; the price is on the button. Cyan, ink words |
+| `button-shekels` | Buy with Shekels; the price is on the button. Cyan, with white stroked words like every candy button: one text style for every fill |
+| `button-discord` | A door to Discord: Discord's blurple, so the brand reads before the words |
 | `button-mini` | With a colour above: a small button inside a row or card |
-| `icon-button`, `icon-button-gold` | A button that is only an icon: close, back, a chevron; gold for the shop's door |
+| `icon-button`, `icon-button-gold` | A button that is only an icon: close, back, a chevron; gold for the shop's door. Where Close and a title sit: Layout |
+| `ink-drop` | An icon's hard drop without a filter: the icon twice, an ink copy under it (`--ink-rise`) |
+| `check` | A checkbox: a fat well with a lime tick, a yellow ring when focused by keyboard. On the `input` itself. The tick is not mirrored in Arabic |
 | `chip` | A small tag of text or a count. `chip-display` sets it in Luckiest Guy |
 | `chip-gain`, `chip-loss`, `chip-xp`, `chip-gold`, `chip-coins`, `chip-alert` | The chip's colour, by job: tiles won, lost, XP, reward, coins, attention |
 | `pill` + `pill-number`, `pill-coins`, `pill-shekels` | A balance: an icon and a big number on a dark pill; the number is `pill-number` |
@@ -176,6 +184,15 @@ phone and a desktop, and why: [The screen](docs/screen.md).
 
 - **The phone's tabs have no words.** The owner's decision: symbols are enough. Each place needs a symbol that reads
   alone, and its name stays for a screen reader and a mouse; in 19 languages a word made tabs of uneven widths and was cut.
+  The dock is 76px tall (`--tab-bar-height`), its plates square: the owner found a 58px dock "too small" to hit and to
+  read. A sheet and the play bar stand on that height, so a change of it is a change of the token, never of one screen.
+- **A title sits inside its frame, on the Close button's row.** Nothing rides over a frame's edge, whatever the room
+  below: the owner rejected a sheet title over the top edge. A long title steps down a size, then wraps, and is never
+  cut; it never takes a negative margin to stand out.
+- **Close sits in its frame's top end corner at one inset**: the same gap to the inner top edge as to the inner end side
+  (1px at most apart), the owner's "equal distance from both sides". The inset is the frame's padding, so Close aligns
+  to the top of its row (`align-self: flex-start`), never centred on a title taller than itself. A Back button takes
+  the top start corner at the same inset.
 - **Ask in this order.** A moment? Moments. Needed on every click? Play, and that is rare. Anything else is a place, or
   a line inside one.
 - **A place holds one kind of thing, and there is no place for the rest.** A "More" drawer was tried: it filled with

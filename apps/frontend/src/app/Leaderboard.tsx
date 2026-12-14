@@ -1,5 +1,5 @@
 import "./Leaderboard.css"
-import {PointerEvent, ReactNode, RefObject, useEffect, useId, useLayoutEffect, useRef, useState} from "react";
+import {PointerEvent, ReactNode, RefObject, useEffect, useId, useRef, useState} from "react";
 import {Country} from "../domain/countries.ts";
 import {LeaderboardEntry} from "../domain/leaderboard.ts";
 import {CountryLine, countryLines, CountryOrder, Ranks, scoringNow, shownOrder} from "../domain/race.ts";
@@ -270,24 +270,14 @@ type HintProps = {
 
 type Sort = {on: boolean, pick: () => void}
 
-// The guide's bubble is wide, so it is short, and stands above the box it must not hide. The bubble centres itself on the
-// width it is given: never more than the screen leaves.
+// The guide's bubble is wide, so it is short, and stands clear of the box it must not hide.
 const GUIDE_WIDTH_PX = 360
-const SCREEN_EDGES_PX = 16
-const BUBBLE_GAP_PX = 10
 
 type HintOwnProps = {sort?: Sort, clear?: RefObject<HTMLElement | null>, className?: string, children: ReactNode}
 
 function Hint({figure, open, guide, onShow, onHide, onLost, sort, clear, className, children}: HintProps & HintOwnProps) {
     const anchor = useRef<HTMLButtonElement>(null)
-    const [gap, setGap] = useState<number>()
     const clearing = open && guide && clear !== undefined
-
-    useLayoutEffect(() => {
-        const box = clear?.current
-        if (!clearing || !box || !anchor.current) return setGap(undefined)
-        setGap(BUBBLE_GAP_PX + anchor.current.getBoundingClientRect().top - box.getBoundingClientRect().top)
-    }, [clearing, clear])
 
     // A bubble opened as its sheet slides in is placed again where the sheet stops.
     const [moves, setMoves] = useState(0)
@@ -333,7 +323,7 @@ function Hint({figure, open, guide, onShow, onHide, onLost, sort, clear, classNa
             {children}
             <span id={described} hidden>{t(FIGURES[figure])}</span>
         </button>
-        {open && <Bubble key={moves} anchor={anchor} gap={gap} width={clearing ? Math.min(GUIDE_WIDTH_PX, window.innerWidth - SCREEN_EDGES_PX) : undefined} onLost={onLost}>
+        {open && <Bubble key={moves} anchor={anchor} clear={clearing ? clear : undefined} width={clearing ? GUIDE_WIDTH_PX : undefined} onLost={onLost}>
             {t(FIGURES[figure])}
         </Bubble>}
     </>

@@ -8,22 +8,21 @@
     animation: pointer-card-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The Close of every place: the shared icon button, in the top end corner at one inset (the cards' own padding) to the
+   top as to the end. The card's head row leaves it that corner, so the name sits on the Close's row. */
+.pointer-card {
+    --pointer-card-close-room: calc(44px + var(--space-3) + var(--space-2));
+}
+
 .pointer-card-close {
     position: absolute;
-    top: -12px;
-    right: -12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--drop-xs);
-    cursor: pointer;
+    z-index: 1;
+    top: var(--space-3);
+    inset-inline-end: var(--space-3);
+}
+
+.pointer-card :is(.holder-card-main, .holder-card-error, .territory-card-head) {
+    padding-inline-end: var(--pointer-card-close-room);
 }
 
 .pointer-card-foot {
@@ -40,6 +39,12 @@
     from {
         opacity: 0;
         translate: 0 4px;
+    }
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    .pointer-card {
+        --pointer-card-close-room: calc(40px + var(--space-3) + var(--space-2));
     }
 }
 

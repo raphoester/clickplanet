@@ -5,7 +5,7 @@
 
 .input-search-icon {
     position: absolute;
-    left: var(--space-3);
+    inset-inline-start: var(--space-3);
     top: var(--space-3);
     color: var(--text-faint);
     pointer-events: none;
@@ -13,7 +13,7 @@
 
 .input-search {
     width: 100%;
-    padding-left: 40px;
+    padding-inline-start: 40px;
 }
 
 .select-with-search {

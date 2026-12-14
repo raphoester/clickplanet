@@ -353,3 +353,10 @@
     margin-top: var(--space-2);
     font-size: var(--text-m);
 }
+
+/* "+12 XP" keeps its sign before the number in every language: right to left moves it after (docs/i18n.md). */
+.xp-gain-amount:dir(rtl),
+.xp-help-rate:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}

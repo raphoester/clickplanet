@@ -217,11 +217,15 @@ th {
     white-space: nowrap;
     cursor: pointer;
     transition: transform 0.08s ease, box-shadow 0.08s ease;
+    isolation: isolate;
 }
 
+/* The streak is painted under the label (z-index -1 in the button's own stack), so at no size does it cover a letter
+   or an icon: kept clear by its place alone, it still touched the first letter's stroke on a phone. */
 .button::after {
     content: "";
     position: absolute;
+    z-index: -1;
     inset-inline-start: var(--gloss-inset);
     top: var(--gloss-top);
     width: var(--gloss-width);
@@ -663,7 +667,7 @@ button.pill:active {
 /* The small label over a control or a group of them. */
 .menu-label {
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
     text-shadow: none;
