@@ -1,4 +1,5 @@
-import {ReactNode} from "react"
+import {ReactNode, useRef} from "react"
+import {FitOptions, useFitSteps} from "@clickplanet/ui/useFitSteps.ts"
 import {Boards} from "../../backends/standings.ts"
 import {Country} from "../../domain/countries.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -30,6 +31,15 @@ export type BoardHeadingProps = Pick<BoardStandings, "view" | "onView"> & {
     country: Country
 }
 
+// In a sheet, a long name ("Bosnien und Herzegowina") steps down from the title's size, then wraps, as a sheet's title.
+const HEADING_STEPS = ["", "board-heading--l", "board-heading--m", "board-heading--wrap"] as const
+const HEADING_FIT: FitOptions = {fits: headingFits}
+
+function headingFits(heading: HTMLElement): boolean {
+    const name = heading.querySelector(".heading-select-button > :not(.heading-select-chevron)")
+    return !name || name.scrollWidth <= name.clientWidth
+}
+
 export function BoardHeading({view, onView, country}: BoardHeadingProps) {
     const name = translator().country(country.code)
     const choices: HeadingChoice<BoardView>[] = [
@@ -42,7 +52,10 @@ export function BoardHeading({view, onView, country}: BoardHeadingProps) {
         },
     ]
 
-    return <div className="board-heading">
+    const heading = useRef<HTMLDivElement>(null)
+    useFitSteps(heading, HEADING_STEPS, HEADING_FIT)
+
+    return <div className="board-heading" ref={heading}>
         <HeadingSelect label={t("standings.leaderboard")} choices={choices} value={view} onChange={onView}/>
     </div>
 }

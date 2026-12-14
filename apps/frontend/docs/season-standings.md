@@ -56,6 +56,8 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 
 - **The view is picked from the board's heading, not from tabs**: the board is already a tab of the menu, and tabs in
   a tab read as one row.
+- **In the sheet the heading is the place's title**: 34px on the Close row like every sheet's title, with its chevron.
+  A long name (the player's country) steps down to 26px, then 20px, then takes two lines: never cut.
 - **The view's list is `position: fixed` under its button**: absolute, it was clipped by the menu's scrolling body.
 - **The whole sheet scrolls, not the table alone**, with the column heads stuck on top. Each row is a raised box of its
   own, so a phone of about 390 × 844 shows about six rows under the leader.
