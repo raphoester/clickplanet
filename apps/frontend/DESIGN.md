@@ -163,8 +163,10 @@ phone and a desktop, and why: [The screen](docs/screen.md).
 | **Status** | Who you play for, its rank, the shop's door, the season's clock: read at a glance | Phone: a floating bar at the top. Desktop: the menu's head, the season at the top centre |
 | **Moments** | Something that just happened: the quiz, a bomb, a caught box. One at a time, then gone | Under the status zone |
 | **Play** | What every click needs: the clicks left, the slowdown, the bonuses held; under them the level, its XP and the coins | One bar, at the bottom |
-| **Places** | Everything read or set: the board, the chat, the account, sharing, the settings. One open at a time | Phone: a tab bar at the bottom (an icon over a short name; the open tab a raised yellow plate), each a sheet. Desktop: the menu's tabs on the left, the chat on the right |
+| **Places** | Everything read or set: the board, the chat, the account, sharing, the settings. One open at a time | Phone: a tab bar at the bottom (a symbol alone on a navy plate, every plate one size; the open tab's plate yellow and raised), each a sheet. Desktop: the menu's tabs on the left, the chat on the right |
 
+- **The phone's tabs have no words.** The owner's decision: symbols are enough. Each place needs a symbol that reads
+  alone, and its name stays for a screen reader and a mouse; in 19 languages a word made tabs of uneven widths and was cut.
 - **Ask in this order.** A moment? Moments. Needed on every click? Play, and that is rare. Anything else is a place, or
   a line inside one.
 - **A place holds one kind of thing, and there is no place for the rest.** A "More" drawer was tried: it filled with

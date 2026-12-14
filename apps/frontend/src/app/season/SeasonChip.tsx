@@ -153,10 +153,10 @@ export function SeasonDetails({season, nextBattle, finale, dayEndsAt}: SeasonDet
         <div className="panel-box season-details-countdowns">
             {countdowns.map((countdown) => <DetailsCountdown key={countdown.kind} countdown={countdown}/>)}
         </div>
-        {nextBattle && !nextBattle.endsSeason && <div className="panel-box season-details-facts">
+        {nextBattle && !nextBattle.endsSeason && <div className="panel-box season-details-facts season-details-battle">
             <NextBattleDetails battle={nextBattle}/>
         </div>}
-        {finale && !finale.live && <div className="panel-box season-details-facts">
+        {finale && !finale.live && <div className="panel-box season-details-facts season-details-battle">
             <FinaleDetails finale={finale}><FinaleRules nextBattle={nextBattle}/></FinaleDetails>
         </div>}
         <div className="panel-box season-details-facts">

@@ -166,10 +166,8 @@
 }
 
 .player-crown {
-    display: inline-flex;
     flex: none;
     color: var(--gold);
-    filter: drop-shadow(0 2px 0 var(--ink));
 }
 
 .player-crown svg {
@@ -212,8 +210,9 @@
 
 .pick:disabled {
     cursor: default;
-    opacity: 0.45;
-    filter: grayscale(1);
+    background: var(--panel-off);
+    box-shadow: none;
+    opacity: 0.5;
 }
 
 .pick.nation-yours {

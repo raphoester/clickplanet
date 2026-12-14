@@ -50,10 +50,11 @@
     color: var(--gold);
 }
 
+/* It moves in, never fades in: half-faded, what is under it read through its words. */
 @keyframes bubble-in {
     from {
-        opacity: 0;
         translate: 0 4px;
+        scale: 0.94;
     }
 }
 

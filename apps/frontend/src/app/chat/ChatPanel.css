@@ -244,7 +244,7 @@
 
 .chat-tab--flag .country-flag {
     margin-top: -4px;
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .chat-tab-name {
@@ -463,11 +463,7 @@
     color: var(--text);
 }
 
-/* Discord's own blurple, with the candy's edge and lip mixed from it. */
 .chat-discord-join {
-    --button-fill: var(--discord);
-    --button-light: color-mix(in srgb, var(--discord) 55%, var(--text));
-    --button-shade: color-mix(in srgb, var(--discord) 60%, var(--ink));
     grid-row: 1;
     grid-column: 1;
     min-width: 0;
@@ -791,7 +787,7 @@
 
 /* The composer's row is one height on one line: the field, Emotes, GIF and Send are all as tall as a one-line field, so
    their centres meet. A longer draft grows the field upwards and the buttons stay on its last line. */
-.chat-composer-row :is(.chat-emotes, .chat-gif, .chat-send) {
+.chat-composer-row .chat-emotes {
     flex-shrink: 0;
     height: 44px;
     margin-bottom: 0;
@@ -801,55 +797,8 @@
     width: 44px;
 }
 
-/* A balloon's tail and its flat corner sit on the author's side, which is the right in Arabic: logical sides, laid
-   over the shared balloon (packages/ui/src/chat/chat.css) that still draws them on the physical left. */
-.chat-log .chat-message-text {
-    border-radius: var(--radius-m);
-    border-end-start-radius: var(--radius-xs);
-    font-weight: var(--weight-text);
-}
-
 .chat-log :is(.chat-message-time, .chat-quote-text) {
     font-weight: var(--weight-text);
-}
-
-.chat-log .chat-message-cont .chat-message-text {
-    border-start-start-radius: var(--radius-xs);
-}
-
-.chat-log .chat-message:has(+ .chat-message-cont) .chat-message-text {
-    border-end-start-radius: var(--radius-m);
-}
-
-.chat-log .chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::before {
-    left: auto;
-    inset-inline-start: 13px;
-    border-width: 0;
-    border-block-start-width: 11px;
-    border-inline-end-width: 13px;
-}
-
-.chat-log .chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::after {
-    left: auto;
-    inset-inline-start: 15px;
-    border-width: 0;
-    border-block-start-width: 7px;
-    border-inline-end-width: 9px;
-}
-
-.chat-log .chat-quote {
-    border-radius: var(--radius-s);
-    border-end-start-radius: var(--radius-xs);
-}
-
-.chat-log .chat-message-gif {
-    border-radius: var(--radius-m);
-    border-end-start-radius: var(--radius-xs);
-}
-
-.chat-toast .chat-toast-text {
-    border-radius: var(--radius-m);
-    border-end-start-radius: var(--radius-xs);
 }
 
 .chat-toast .chat-toast-author {

@@ -10,6 +10,8 @@ trophy, for the same reason: the leader's card is the board's one loud thing.
   at its end on the page's clock, and the timeline adds it to `ended` within a second.
 - **Each of a season's slides fills when its own read lands**, and a number whose read is not there is left out. A
   season with no finale has no Final Battle slides.
+- **The slide's arrows and dots stick to the sheet's foot**: a slide longer than the phone scrolled them off, and the
+  last rows went under a fade with no way on.
 
 ## A season's map (`/archive`)
 
@@ -18,6 +20,8 @@ trophy, for the same reason: the leader's card is the board's one loud thing.
   [An ended season's replay](../../backend/docs/gamemaster.md#an-ended-seasons-replay)); before that it has no replay.
   It is the world's map: over an arena battle it stands still. No revert reaches an ended season, so the browser keeps
   it a day.
+- **On a phone the date keeps its width and the slider gives it up**: the Arabic date is about 190 px, and a slider
+  that kept its own width pushed the date over its neighbours.
 - **A seek back costs a copy and a few frames**: `MapReel` keeps a copy of the owners every 32 frames.
 - **Each era is drawn on its own board.** At a cut the map is cleared and drawn whole. Past a cut the globe is built
   again on the next board, in place: the archive cannot reload as the game does.

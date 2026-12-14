@@ -87,9 +87,9 @@ export function Room(props: RoomProps) {
         </>
     )
     const flagButton = !unseated && (
-        <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>
+        <button className="button button-secondary" onClick={() => setPicking((before) => !before)}>Change flag</button>
     )
-    const leaveButton = <button className="button" ref={leaving} onClick={props.onLeave}>Leave</button>
+    const leaveButton = <button className="button button-secondary" ref={leaving} onClick={props.onLeave}>Leave</button>
     const roster = <Players match={match} onKick={props.onKick} onRename={props.onRename}/>
     const settings = (
         <RoomSettings
@@ -145,7 +145,7 @@ export function Room(props: RoomProps) {
                     : phonePlayers}
                 <div className="room-actions">
                     {!hosting && flagButton}
-                    <button className="button" ref={copy} onClick={props.onCopyLink}>Copy link</button>
+                    <button className="button button-secondary" ref={copy} onClick={props.onCopyLink}>Copy link</button>
                     {leaveButton}
                 </div>
                 <NoteLine text={props.linkNote} anchor={copy}/>
@@ -170,7 +170,7 @@ function RoomLink({match, note, copy, onCopy}: RoomLinkProps) {
                 aria-label="Room link"
                 onFocus={(event) => event.currentTarget.select()}
             />
-            <button className="button lobby-link-copy" ref={copy} onClick={onCopy}>
+            <button className="button button-secondary lobby-link-copy" ref={copy} onClick={onCopy}>
                 <CopyIcon size={16}/>Copy
             </button>
             <NoteLine text={note} anchor={copy}/>
@@ -268,7 +268,7 @@ function PlayerRow({match, seat, onKick}: {match: Match, seat: Seat, onKick: (gu
                 ? <span className="player-icon"/>
                 : <span className="player-icon" role="img" aria-label={fullCountryName(flag)} title={fullCountryName(flag)}><CountryFlag code={flag}/></span>}
             <span className="player-name">{seat.name}</span>
-            {seat.owner && <span className="player-crown" role="img" aria-label="Owner" title="Owner"><CrownIcon size={15}/></span>}
+            {seat.owner && <span className="player-crown ink-drop" role="img" aria-label="Owner" title="Owner"><CrownIcon size={15}/><CrownIcon size={15}/></span>}
             {seat.bot && <span className="player-bot"><BotIcon size={15}/>bot</span>}
             {match.owner && !seat.bot && !yours && <KickSeat name={seat.name} onKick={() => onKick(seat.guest)}/>}
         </li>
@@ -338,7 +338,7 @@ function NameField({current, onSave}: {current: string, onSave: (name: string) =
                         setRefused(false)
                     }}
                 />
-                <button type="submit" className="button" disabled={!changed}>Save</button>
+                <button type="submit" className="button button-secondary" disabled={!changed}>Save</button>
             </div>
             <NoteLine text={refused ? "Pick another name" : undefined} anchor={field}/>
         </form>

@@ -127,7 +127,7 @@ export default function HeadingSelect<T extends string>({label, choices, value, 
                 onClick={() => open ? close() : show()}
                 onKeyDown={onButtonKeyDown}>
             {current.label}
-            <ChevronIcon/>
+            <span className="ink-drop heading-select-chevron" aria-hidden="true"><ChevronIcon/><ChevronIcon/></span>
         </button>
         {open && <div ref={list}
                      id={`${id}-list`}

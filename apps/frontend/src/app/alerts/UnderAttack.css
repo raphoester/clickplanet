@@ -14,10 +14,6 @@
     pointer-events: auto;
 }
 
-/* Discord's own blurple, with the candy's edge and lip mixed from it. */
 .under-attack-ping {
-    --button-fill: var(--discord);
-    --button-light: color-mix(in srgb, var(--discord) 55%, var(--text));
-    --button-shade: color-mix(in srgb, var(--discord) 60%, var(--ink));
     pointer-events: auto;
 }

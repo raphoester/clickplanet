@@ -21,7 +21,7 @@
 /* An announcement is quieter than a player's balloon (smaller, muted) but not a weak grey note: the sentence a step under
    the labels' weight, the names at it. No 700 token exists yet; it is derived from the labels' one. */
 .chat-log .chat-announcement {
-    font-weight: calc(var(--weight-text) - 100);
+    font-weight: var(--weight-body);
     font-size: var(--text-s);
 }
 

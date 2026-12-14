@@ -21,11 +21,11 @@ export default function About({discord}: AboutProps) {
         <h4>{t("about.subtitle")}</h4>
         <p>{t("about.pitch")}</p>
         <div className="about-social">
-            <DiscordButton offer={discord} className="button button-mini about-follow">
+            <DiscordButton offer={discord} className="icon-button about-follow">
                 <DiscordIcon size={20}/>
             </DiscordButton>
             {FOLLOW.map((place) => <a key={place.name}
-                                      className="button button-mini about-follow"
+                                      className="icon-button about-follow"
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       href={place.href}
@@ -33,7 +33,7 @@ export default function About({discord}: AboutProps) {
                 {place.icon}
             </a>)}
         </div>
-        <div className="about-author">
+        <div className="panel-box halftone about-author">
             <p className="menu-label">{t("about.createdBy")}</p>
             <div className="center-align">
                 <img alt="Raphaël Oester"
@@ -43,9 +43,9 @@ export default function About({discord}: AboutProps) {
             <h3>Raphaël Oester</h3>
             <p className="center-align">{t("about.freelance")}</p>
             <div className="about-social">
-                <a className="button button-mini" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/raphael-oester/"><b>in</b></a>
-                <a className="button button-mini" target="_blank" rel="noopener noreferrer" href="https://x.com/raphael_oester"><b>X</b></a>
-                <a className="button button-mini" target="_blank" rel="noopener noreferrer" href="https://github.com/raphoester"><b>GitHub</b></a>
+                <a className="icon-button about-follow" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/raphael-oester/"><b>in</b></a>
+                <a className="icon-button about-follow" target="_blank" rel="noopener noreferrer" href="https://x.com/raphael_oester"><b>X</b></a>
+                <a className="icon-button about-follow about-follow-wide" target="_blank" rel="noopener noreferrer" href="https://github.com/raphoester"><b>GitHub</b></a>
             </div>
         </div>
         <p className="about-legal">

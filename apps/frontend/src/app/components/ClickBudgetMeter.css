@@ -96,14 +96,15 @@
     flex-wrap: wrap;
     row-gap: 0;
 }
-.click-budget-line:not(:has(> :not([hidden]))) {
+/* No band for an empty line: the rally's chip is hidden and the wait is empty most of the time. */
+.click-budget-line:not(:has(> :not([hidden], :empty))) {
     display: none;
 }
 
 .click-budget-next {
     flex-shrink: 0;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-body);
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
     white-space: nowrap;
@@ -170,7 +171,7 @@
     border-width: var(--outline-thin);
     border-radius: var(--radius-pill);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-body);
     font-size: var(--text-xs);
     text-shadow: none;
     box-shadow: var(--drop-xs);
@@ -349,7 +350,7 @@
 }
 
 .click-budget-invite .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .click-budget-frozen-lines {
