@@ -93,6 +93,10 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	assert.Equal(t, winner, ended[0].GetRanking()[0])
 	require.Len(t, ended[0].GetAwards(), 1)
 	assert.Len(t, ended[0].GetAwards()[0].GetTileIds(), bet, "the tiles the winner took")
+	bob.markResultSeen(clash)
+	bob.markResultSeen(clash)
+	assert.Empty(t, bob.myEndedClashes(), "a result seen is not answered again")
+	assert.Len(t, ada.myEndedClashes(), 1, "each player sees its own")
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		history := ada.history()
@@ -227,6 +231,13 @@ func (p *gamer) myEndedClashes() []*clashesv1.EndedClash {
 	res, err := p.clashes().ListMyEndedClashes(p.t.Context(), req)
 	require.NoError(p.t, err)
 	return res.Msg.GetClashes()
+}
+
+func (p *gamer) markResultSeen(clash string) {
+	req := connect.NewRequest(&clashesv1.MarkResultSeenRequest{ClashId: clash})
+	p.send(req.Header())
+	_, err := p.clashes().MarkResultSeen(p.t.Context(), req)
+	require.NoError(p.t, err)
 }
 
 func (p *gamer) myClash(c *assert.CollectT) *clashesv1.Clash {

@@ -126,11 +126,16 @@ its schema created on a database that never had a clash.
   kicked from it (`kicked_account_ids`). `GetMyAllowance` gives the clashes the caller organised and joined in the game
   day, counted as the daily limits count them (a copy of the store's query, checked equal by a test), and when the
   day ends; the page takes them from the rules' free numbers.
-- **A page that was away at the end reads it** with `ListMyEndedClashes`: the caller's clashes that ended in the last
-  24 hours, from any device, each with its ranking, its players and stakes, the gifts, each player's tiles won and lost
-  (`outcomes`) and each winner's tiles (`awards`). The admin's `ListClashes` reads the same `EndedClash`. The page
-  keeps, on its device, which ends it has shown. The server keeps no "seen" mark: a mark per device would need a new
-  table and a call for a fact the page alone uses, and 24 hours covers a player who comes back the next day.
+- **A page that was away at the end reads it** with `ListMyEndedClashes`: the caller's ended clashes (finished or
+  cancelled) whose result it has not seen, the newest 10, each with its ranking, its players and stakes, the gifts,
+  each player's tiles won and lost (`outcomes`) and each winner's tiles (`awards`). The admin's `ListClashes` reads the
+  same `EndedClash`. The page calls `MarkResultSeen` once it has shown one.
+- **"Seen" lives on the server, on the player's seat** (`players.result_seen`), not on the device: a new device would
+  know nothing and play every recent result again. There is no time cut: the [loss recap](loss-recap.md) leaves a
+  clash's transfers out, so this is the only place a player who comes back after days learns what a clash cost it.
+  The answer is bounded instead. A player who left before the end has seen it: one who left or was kicked has no seat,
+  and an organiser who left (or pledged another flag) keeps its seat in the cancelled clash with the mark set. A seen
+  mark changes no version and tells no fact: no other player sees it.
 - **`GetClashRules` is public**, as the list and the stream are: the page reads who may organise and the most bet
   before it shows a door, and a refusal (the switch off) shows none.
 - **A refusal the page names carries a `ClashRefusal` detail** (its reason), as the chat's mutes carry a

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesRequest, GetClashRulesResponse, GetMyAllowanceRequest, GetMyAllowanceResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, ListMyEndedClashesRequest, ListMyEndedClashesResponse, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
+import { ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesRequest, GetClashRulesResponse, GetMyAllowanceRequest, GetMyAllowanceResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, ListMyEndedClashesRequest, ListMyEndedClashesResponse, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, MarkResultSeenRequest, MarkResultSeenResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -53,8 +53,8 @@ export const ClashService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The caller's clashes that ended in the last 24 hours, finished or cancelled, the newest first: for a page that
-     * was away at the end.
+     * The caller's ended clashes, finished or cancelled, whose result it has not seen, the newest 10: for a page that
+     * was away at the end, on any device. A clash the caller left or was kicked from before its end is not one.
      *
      * @generated from rpc clashes.v1.ClashService.ListMyEndedClashes
      */
@@ -64,6 +64,19 @@ export const ClashService = {
       O: ListMyEndedClashesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The caller saw how its ended clash came out: ListMyEndedClashes answers it no more. FailedPrecondition for a clash
+     * not over, or one the caller has no seat in.
+     *
+     * @generated from rpc clashes.v1.ClashService.MarkResultSeen
+     */
+    markResultSeen: {
+      name: "MarkResultSeen",
+      I: MarkResultSeenRequest,
+      O: MarkResultSeenResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
     /**
      * The clashes the caller organised and joined in this game day, as the daily limits count them.

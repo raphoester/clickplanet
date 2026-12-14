@@ -24,10 +24,16 @@ service ClashService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // The caller's clashes that ended in the last 24 hours, finished or cancelled, the newest first: for a page that
-  // was away at the end.
+  // The caller's ended clashes, finished or cancelled, whose result it has not seen, the newest 10: for a page that
+  // was away at the end, on any device. A clash the caller left or was kicked from before its end is not one.
   rpc ListMyEndedClashes(ListMyEndedClashesRequest) returns (ListMyEndedClashesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The caller saw how its ended clash came out: ListMyEndedClashes answers it no more. FailedPrecondition for a clash
+  // not over, or one the caller has no seat in.
+  rpc MarkResultSeen(MarkResultSeenRequest) returns (MarkResultSeenResponse) {
+    option idempotency_level = IDEMPOTENT;
   }
 
   // The clashes the caller organised and joined in this game day, as the daily limits count them.
@@ -164,6 +170,12 @@ message Award {
   string account_id = 1;
   repeated uint32 tile_ids = 2;
 }
+
+message MarkResultSeenRequest {
+  string clash_id = 1;
+}
+
+message MarkResultSeenResponse {}
 
 message GetMyAllowanceRequest {}
 

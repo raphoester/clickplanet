@@ -275,6 +275,50 @@ func TestARestakeShowsTheTilesLostSinceTheBetAndKeepsTheReadyMarks(t *testing.T)
 	assert.Equal(t, near(9, 40), l.Snapshot().Players[1].Stake)
 }
 
+func TestAPlayerSeesTheResultOfAClashOnceItIsOver(t *testing.T) {
+	l := opened(t, 2)
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.ErrorIs(t, l.SeeResult(bob), clash.ErrNotOver)
+	require.NoError(t, l.Cancel(clash.OperatorCalled, now))
+	version := l.Snapshot().Version
+	l = clash.ClashOf(l.Snapshot())
+
+	require.NoError(t, l.SeeResult(bob))
+	require.NoError(t, l.SeeResult(bob))
+
+	snapshot := l.Snapshot()
+	assert.True(t, snapshot.Players[1].ResultSeen)
+	assert.False(t, snapshot.Players[0].ResultSeen, "each player sees its own")
+	assert.Equal(t, version, snapshot.Version, "no other player sees it")
+	assert.Empty(t, l.Facts())
+	require.ErrorIs(t, l.SeeResult(cleo), clash.ErrNotSeated)
+}
+
+func TestAnOrganiserWhoLeftHasSeenTheEndOfItsClash(t *testing.T) {
+	l := opened(t, 2)
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+
+	require.NoError(t, l.Leave(ada, now))
+
+	snapshot := l.Snapshot()
+	assert.Equal(t, clash.PhaseCancelled, snapshot.Phase)
+	assert.True(t, snapshot.Players[0].ResultSeen)
+	assert.False(t, snapshot.Players[1].ResultSeen, "bob did not leave: he learns it was called off")
+}
+
+func TestAnOrganiserWhoPledgedAnotherFlagHasSeenTheEndOfItsClash(t *testing.T) {
+	l := full(t)
+	require.NoError(t, l.Lock(ada))
+
+	require.NoError(t, l.Unseat(map[clash.AccountID]clash.Country{ada: "it", bob: "fr", cleo: "de", dan: "de"}, now))
+
+	seen := map[clash.AccountID]bool{}
+	for _, player := range l.Snapshot().Players {
+		seen[player.Account] = player.ResultSeen
+	}
+	assert.Equal(t, map[clash.AccountID]bool{ada: true, bob: false, cleo: false, dan: false}, seen)
+}
+
 func TestTheLockedTilesBecomeTheStake(t *testing.T) {
 	l := full(t)
 	require.NoError(t, l.Lock(ada))

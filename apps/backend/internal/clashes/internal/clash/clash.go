@@ -26,6 +26,7 @@ var (
 	ErrShortBet         = errors.New("the player holds fewer tiles than its bet")
 	ErrSettling         = errors.New("the clash's tiles are moving: it cannot be cancelled")
 	ErrOver             = errors.New("the clash is over")
+	ErrNotOver          = errors.New("the clash is not over")
 	ErrWrongPhase       = errors.New("the clash is not in the phase this step needs")
 	ErrRanking          = errors.New("the minigame's ranking does not name the clash's countries")
 	ErrBusy             = errors.New("the player is in a clash that is locked or plays")
@@ -51,6 +52,8 @@ type Player struct {
 	Ready bool
 	// It held fewer tiles than its bet when the bet was set or at the last lock: its stake holds what it held.
 	Short bool
+	// Its player saw the clash's end, or left before it.
+	ResultSeen bool
 }
 
 // The lock of a bet's tiles in one lock round. It is kept before planet is asked, so a lock planet made and the module
@@ -200,6 +203,7 @@ func (l *Clash) Leave(account AccountID, now time.Time) error {
 	l.touch()
 	l.facts = append(l.facts, Left{Clash: l.state.ID, Version: l.state.Version, Account: account, Reason: LeftByChoice})
 	if account == l.state.Organiser {
+		l.state.Players[at].ResultSeen = true
 		return l.Cancel(OrganiserLeft, now)
 	}
 	l.state.Players = slices.Delete(l.state.Players, at, at+1)
@@ -492,6 +496,11 @@ func (l *Clash) Unseat(flags map[AccountID]Country, now time.Time) error {
 		})
 	}
 	if slices.Contains(gone, l.state.Organiser) {
+		for i := range l.state.Players {
+			if slices.Contains(gone, l.state.Players[i].Account) {
+				l.state.Players[i].ResultSeen = true
+			}
+		}
 		return l.Cancel(OrganiserLeft, now)
 	}
 	l.state.Players = slices.DeleteFunc(l.state.Players, func(p Player) bool { return slices.Contains(gone, p.Account) })
@@ -706,6 +715,19 @@ func (l *Clash) Cancel(reason CancelReason, now time.Time) error {
 	l.touch()
 	l.state.Phase = PhaseCancelling
 	l.facts = append(l.facts, Cancelling{Clash: l.state.ID, Version: l.state.Version, Reason: reason})
+	return nil
+}
+
+// SeeResult: the player saw how the clash ended. It changes no version: no other player sees it.
+func (l *Clash) SeeResult(account AccountID) error {
+	if !l.state.Phase.Over() {
+		return ErrNotOver
+	}
+	at := l.seat(account)
+	if at < 0 {
+		return ErrNotSeated
+	}
+	l.state.Players[at].ResultSeen = true
 	return nil
 }
 

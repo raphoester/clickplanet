@@ -27,6 +27,7 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		func(verdict cpconnect.SessionVerdict) { checks.WithLabelValues(string(verdict)).Inc() },
 		cpconnect.Identified(clashesv1connect.ClashServiceGetMyClashProcedure),
 		cpconnect.Identified(clashesv1connect.ClashServiceListMyEndedClashesProcedure),
+		cpconnect.Identified(clashesv1connect.ClashServiceMarkResultSeenProcedure),
 		cpconnect.Identified(clashesv1connect.ClashServiceGetMyAllowanceProcedure),
 		cpconnect.Identified(clashesv1connect.ClashServiceCreateClashProcedure),
 		cpconnect.Identified(clashesv1connect.ClashServiceJoinClashProcedure),

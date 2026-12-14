@@ -44,6 +44,9 @@ const (
 	// ClashServiceListMyEndedClashesProcedure is the fully-qualified name of the ClashService's
 	// ListMyEndedClashes RPC.
 	ClashServiceListMyEndedClashesProcedure = "/clashes.v1.ClashService/ListMyEndedClashes"
+	// ClashServiceMarkResultSeenProcedure is the fully-qualified name of the ClashService's
+	// MarkResultSeen RPC.
+	ClashServiceMarkResultSeenProcedure = "/clashes.v1.ClashService/MarkResultSeen"
 	// ClashServiceGetMyAllowanceProcedure is the fully-qualified name of the ClashService's
 	// GetMyAllowance RPC.
 	ClashServiceGetMyAllowanceProcedure = "/clashes.v1.ClashService/GetMyAllowance"
@@ -76,9 +79,12 @@ type ClashServiceClient interface {
 	GetClashRules(context.Context, *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error)
 	// The clash the caller is in and not over, if any: for a page that comes back.
 	GetMyClash(context.Context, *connect.Request[v1.GetMyClashRequest]) (*connect.Response[v1.GetMyClashResponse], error)
-	// The caller's clashes that ended in the last 24 hours, finished or cancelled, the newest first: for a page that
-	// was away at the end.
+	// The caller's ended clashes, finished or cancelled, whose result it has not seen, the newest 10: for a page that
+	// was away at the end, on any device. A clash the caller left or was kicked from before its end is not one.
 	ListMyEndedClashes(context.Context, *connect.Request[v1.ListMyEndedClashesRequest]) (*connect.Response[v1.ListMyEndedClashesResponse], error)
+	// The caller saw how its ended clash came out: ListMyEndedClashes answers it no more. FailedPrecondition for a clash
+	// not over, or one the caller has no seat in.
+	MarkResultSeen(context.Context, *connect.Request[v1.MarkResultSeenRequest]) (*connect.Response[v1.MarkResultSeenResponse], error)
 	// The clashes the caller organised and joined in this game day, as the daily limits count them.
 	GetMyAllowance(context.Context, *connect.Request[v1.GetMyAllowanceRequest]) (*connect.Response[v1.GetMyAllowanceResponse], error)
 	// Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
@@ -141,6 +147,13 @@ func NewClashServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			baseURL+ClashServiceListMyEndedClashesProcedure,
 			connect.WithSchema(clashServiceMethods.ByName("ListMyEndedClashes")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		markResultSeen: connect.NewClient[v1.MarkResultSeenRequest, v1.MarkResultSeenResponse](
+			httpClient,
+			baseURL+ClashServiceMarkResultSeenProcedure,
+			connect.WithSchema(clashServiceMethods.ByName("MarkResultSeen")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
 		getMyAllowance: connect.NewClient[v1.GetMyAllowanceRequest, v1.GetMyAllowanceResponse](
@@ -207,6 +220,7 @@ type clashServiceClient struct {
 	getClashRules      *connect.Client[v1.GetClashRulesRequest, v1.GetClashRulesResponse]
 	getMyClash         *connect.Client[v1.GetMyClashRequest, v1.GetMyClashResponse]
 	listMyEndedClashes *connect.Client[v1.ListMyEndedClashesRequest, v1.ListMyEndedClashesResponse]
+	markResultSeen     *connect.Client[v1.MarkResultSeenRequest, v1.MarkResultSeenResponse]
 	getMyAllowance     *connect.Client[v1.GetMyAllowanceRequest, v1.GetMyAllowanceResponse]
 	createClash        *connect.Client[v1.CreateClashRequest, v1.CreateClashResponse]
 	joinClash          *connect.Client[v1.JoinClashRequest, v1.JoinClashResponse]
@@ -236,6 +250,11 @@ func (c *clashServiceClient) GetMyClash(ctx context.Context, req *connect.Reques
 // ListMyEndedClashes calls clashes.v1.ClashService.ListMyEndedClashes.
 func (c *clashServiceClient) ListMyEndedClashes(ctx context.Context, req *connect.Request[v1.ListMyEndedClashesRequest]) (*connect.Response[v1.ListMyEndedClashesResponse], error) {
 	return c.listMyEndedClashes.CallUnary(ctx, req)
+}
+
+// MarkResultSeen calls clashes.v1.ClashService.MarkResultSeen.
+func (c *clashServiceClient) MarkResultSeen(ctx context.Context, req *connect.Request[v1.MarkResultSeenRequest]) (*connect.Response[v1.MarkResultSeenResponse], error) {
+	return c.markResultSeen.CallUnary(ctx, req)
 }
 
 // GetMyAllowance calls clashes.v1.ClashService.GetMyAllowance.
@@ -292,9 +311,12 @@ type ClashServiceHandler interface {
 	GetClashRules(context.Context, *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error)
 	// The clash the caller is in and not over, if any: for a page that comes back.
 	GetMyClash(context.Context, *connect.Request[v1.GetMyClashRequest]) (*connect.Response[v1.GetMyClashResponse], error)
-	// The caller's clashes that ended in the last 24 hours, finished or cancelled, the newest first: for a page that
-	// was away at the end.
+	// The caller's ended clashes, finished or cancelled, whose result it has not seen, the newest 10: for a page that
+	// was away at the end, on any device. A clash the caller left or was kicked from before its end is not one.
 	ListMyEndedClashes(context.Context, *connect.Request[v1.ListMyEndedClashesRequest]) (*connect.Response[v1.ListMyEndedClashesResponse], error)
+	// The caller saw how its ended clash came out: ListMyEndedClashes answers it no more. FailedPrecondition for a clash
+	// not over, or one the caller has no seat in.
+	MarkResultSeen(context.Context, *connect.Request[v1.MarkResultSeenRequest]) (*connect.Response[v1.MarkResultSeenResponse], error)
 	// The clashes the caller organised and joined in this game day, as the daily limits count them.
 	GetMyAllowance(context.Context, *connect.Request[v1.GetMyAllowanceRequest]) (*connect.Response[v1.GetMyAllowanceResponse], error)
 	// Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
@@ -353,6 +375,13 @@ func NewClashServiceHandler(svc ClashServiceHandler, opts ...connect.HandlerOpti
 		svc.ListMyEndedClashes,
 		connect.WithSchema(clashServiceMethods.ByName("ListMyEndedClashes")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	clashServiceMarkResultSeenHandler := connect.NewUnaryHandler(
+		ClashServiceMarkResultSeenProcedure,
+		svc.MarkResultSeen,
+		connect.WithSchema(clashServiceMethods.ByName("MarkResultSeen")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
 	clashServiceGetMyAllowanceHandler := connect.NewUnaryHandler(
@@ -420,6 +449,8 @@ func NewClashServiceHandler(svc ClashServiceHandler, opts ...connect.HandlerOpti
 			clashServiceGetMyClashHandler.ServeHTTP(w, r)
 		case ClashServiceListMyEndedClashesProcedure:
 			clashServiceListMyEndedClashesHandler.ServeHTTP(w, r)
+		case ClashServiceMarkResultSeenProcedure:
+			clashServiceMarkResultSeenHandler.ServeHTTP(w, r)
 		case ClashServiceGetMyAllowanceProcedure:
 			clashServiceGetMyAllowanceHandler.ServeHTTP(w, r)
 		case ClashServiceCreateClashProcedure:
@@ -461,6 +492,10 @@ func (UnimplementedClashServiceHandler) GetMyClash(context.Context, *connect.Req
 
 func (UnimplementedClashServiceHandler) ListMyEndedClashes(context.Context, *connect.Request[v1.ListMyEndedClashesRequest]) (*connect.Response[v1.ListMyEndedClashesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("clashes.v1.ClashService.ListMyEndedClashes is not implemented"))
+}
+
+func (UnimplementedClashServiceHandler) MarkResultSeen(context.Context, *connect.Request[v1.MarkResultSeenRequest]) (*connect.Response[v1.MarkResultSeenResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("clashes.v1.ClashService.MarkResultSeen is not implemented"))
 }
 
 func (UnimplementedClashServiceHandler) GetMyAllowance(context.Context, *connect.Request[v1.GetMyAllowanceRequest]) (*connect.Response[v1.GetMyAllowanceResponse], error) {

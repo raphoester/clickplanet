@@ -227,7 +227,7 @@ func ToConnect(err error) error {
 		return Refused(connect.CodeResourceExhausted, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotOpen), errors.Is(err, clash.ErrNotSeated), errors.Is(err, clash.ErrOrganiserStays),
 		errors.Is(err, clash.ErrNoFlag), errors.Is(err, clash.ErrTooFewCountries), errors.Is(err, clash.ErrUnevenTeams),
-		errors.Is(err, clash.ErrNotReady), errors.Is(err, clash.ErrShortBet), errors.Is(err, clash.ErrSettling), errors.Is(err, clash.ErrOver),
+		errors.Is(err, clash.ErrNotReady), errors.Is(err, clash.ErrShortBet), errors.Is(err, clash.ErrSettling), errors.Is(err, clash.ErrOver), errors.Is(err, clash.ErrNotOver),
 		errors.Is(err, clash.ErrBusy), errors.Is(err, clash.ErrLevel), errors.Is(err, clash.ErrRegion):
 		return Refused(connect.CodeFailedPrecondition, err, reasonOf(err))
 	}

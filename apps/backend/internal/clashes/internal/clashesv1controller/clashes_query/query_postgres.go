@@ -68,11 +68,14 @@ func (q *PostgresQuery) Ended(ctx context.Context, since, until time.Time) ([]*c
 		ORDER BY ended_at DESC, clash_id`, since, until)
 }
 
-// EndedOf are the account's clashes that ended at or after since, the newest first, as Ended reads them.
-func (q *PostgresQuery) EndedOf(ctx context.Context, account clash.AccountID, since time.Time) ([]*clashesv1.EndedClash, error) {
-	return q.ended(ctx, `SELECT `+columns+` FROM clashes WHERE ended_at >= $2
-		AND clash_id IN (SELECT clash_id FROM players WHERE account_id = $1)
-		ORDER BY ended_at DESC, clash_id LIMIT $3`, uuid.UUID(account), since, most)
+// The most unseen results a page reads at once.
+const mostUnseen = 10
+
+// Unseen are the account's ended clashes whose result it has not seen, the newest first, as Ended reads them.
+func (q *PostgresQuery) Unseen(ctx context.Context, account clash.AccountID) ([]*clashesv1.EndedClash, error) {
+	return q.ended(ctx, `SELECT `+columns+` FROM clashes WHERE ended_at IS NOT NULL
+		AND clash_id IN (SELECT clash_id FROM players WHERE account_id = $1 AND NOT result_seen AND NOT waiting)
+		ORDER BY ended_at DESC, clash_id LIMIT $2`, uuid.UUID(account), mostUnseen)
 }
 
 // Allowance counts the account's clashes locked in the game day of now, as postgres_clash_store's Allowance.

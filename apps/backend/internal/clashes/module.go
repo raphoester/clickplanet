@@ -31,6 +31,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/leave_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/lock_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/mark_ready_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/mark_result_seen_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/set_bet_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/cancel_clash_handler"
@@ -50,6 +51,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/lock_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/mark_ready_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/mark_result_seen_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/save_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/set_bet_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/migrations"
@@ -135,7 +137,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetClashRulesHandler:      get_clash_rules_handler.New(rulesQuery),
 		ListCurrentClashesHandler: list_current_clashes_handler.New(query),
 		GetMyClashHandler:         get_my_clash_handler.New(query),
-		ListMyEndedClashesHandler: list_my_ended_clashes_handler.New(query, clock),
+		ListMyEndedClashesHandler: list_my_ended_clashes_handler.New(query),
+		MarkResultSeenHandler:     mark_result_seen_handler.New(mark_result_seen_usecase.New(clashes)),
 		GetMyAllowanceHandler:     get_my_allowance_handler.New(query, clock),
 		CreateClashHandler: create_clash_handler.New(create_clash_usecase.New(clashes,
 			create_clash_usecase.Stores{Rules: rulesStore, Allowances: store, Outbox: outbox},

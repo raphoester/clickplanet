@@ -945,6 +945,74 @@ export class Award extends Message<Award> {
 }
 
 /**
+ * @generated from message clashes.v1.MarkResultSeenRequest
+ */
+export class MarkResultSeenRequest extends Message<MarkResultSeenRequest> {
+  /**
+   * @generated from field: string clash_id = 1;
+   */
+  clashId = "";
+
+  constructor(data?: PartialMessage<MarkResultSeenRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.MarkResultSeenRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "clash_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkResultSeenRequest {
+    return new MarkResultSeenRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkResultSeenRequest {
+    return new MarkResultSeenRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkResultSeenRequest {
+    return new MarkResultSeenRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkResultSeenRequest | PlainMessage<MarkResultSeenRequest> | undefined, b: MarkResultSeenRequest | PlainMessage<MarkResultSeenRequest> | undefined): boolean {
+    return proto3.util.equals(MarkResultSeenRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.MarkResultSeenResponse
+ */
+export class MarkResultSeenResponse extends Message<MarkResultSeenResponse> {
+  constructor(data?: PartialMessage<MarkResultSeenResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.MarkResultSeenResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkResultSeenResponse {
+    return new MarkResultSeenResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkResultSeenResponse {
+    return new MarkResultSeenResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkResultSeenResponse {
+    return new MarkResultSeenResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkResultSeenResponse | PlainMessage<MarkResultSeenResponse> | undefined, b: MarkResultSeenResponse | PlainMessage<MarkResultSeenResponse> | undefined): boolean {
+    return proto3.util.equals(MarkResultSeenResponse, a, b);
+  }
+}
+
+/**
  * @generated from message clashes.v1.GetMyAllowanceRequest
  */
 export class GetMyAllowanceRequest extends Message<GetMyAllowanceRequest> {
