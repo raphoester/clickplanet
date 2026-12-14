@@ -1,26 +1,45 @@
-import {useEffect, useRef} from "react"
+import {CSSProperties, useLayoutEffect, useRef, useState} from "react"
 import {TitleTrack} from "../../backends/progression.ts"
 import TitleEmblem from "./TitleEmblem.tsx"
 import {filledOf, leftLabel, stepLabel} from "./titleArt.ts"
 import "./Titles.css"
 
-const NODE = 104
-const GAP = 16
-const PAD = 24
+const SHOWN = 3
+const NAME_LINES = 2
 
 export default function TrackPath({track}: {track: TitleTrack}) {
     const scroller = useRef<HTMLDivElement>(null)
+    const [small, setSmall] = useState(false)
     const next = track.steps.findIndex((step) => !step.earned)
     const focus = next === -1 ? track.steps.length - 1 : next
-    const span = (track.steps.length - 1) * (NODE + GAP)
+    const shown = Math.min(SHOWN, track.steps.length)
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const element = scroller.current
         if (!element) return
-        element.scrollLeft = PAD + focus * (NODE + GAP) + NODE / 2 - element.clientWidth / 2
-    }, [focus])
+        const step = element.querySelector<HTMLElement>(".track-path-step")
+        if (!step) return
+        const first = Math.min(Math.max(0, focus - 1), track.steps.length - shown)
+        const rtl = getComputedStyle(element).direction === "rtl"
+        element.scrollLeft = (rtl ? -1 : 1) * first * step.offsetWidth
+    }, [focus, shown, track.steps.length])
+
+    useLayoutEffect(() => {
+        const element = scroller.current
+        if (!element || small) return
+        let live = true
+        const fit = () => {
+            if (live && namesOverflow(element)) setSmall(true)
+        }
+        if (document.fonts) void document.fonts.ready.then(fit)
+        else fit()
+        return () => {
+            live = false
+        }
+    }, [small, track])
 
     const nextStep = next === -1 ? undefined : track.steps[next]
+    const style = {"--track-steps": track.steps.length, "--track-shown": shown} as CSSProperties
     return <section className="panel-box track-path" aria-label={track.name}>
         <div className="track-path-head">
             <h3 className="track-path-name">{track.name}</h3>
@@ -28,10 +47,11 @@ export default function TrackPath({track}: {track: TitleTrack}) {
                 {leftLabel(track.id, Math.max(0, nextStep.threshold - track.progress), nextStep.title.name, track.progress)}
             </span>}
         </div>
-        <div className="track-path-scroll" ref={scroller}>
-            <div className="track-path-steps" style={{width: track.steps.length * NODE + (track.steps.length - 1) * GAP}}>
-                <div className="track-path-bar" style={{left: PAD + NODE / 2, width: span}} aria-hidden="true">
-                    <div className="track-path-bar-filled" style={{width: `${filledOf(track) * 100}%`}}/>
+        <div className={track.steps.length > shown ? "track-path-scroll track-path-scroll-more" : "track-path-scroll"}
+             ref={scroller} style={style}>
+            <div className={small ? "track-path-steps track-path-steps-small" : "track-path-steps"}>
+                <div className="track-path-bar" aria-hidden="true">
+                    <div className="track-path-bar-filled" style={{inlineSize: `${filledOf(track) * 100}%`}}/>
                 </div>
                 <ol className="track-path-list">
                     {track.steps.map((step, i) =>
@@ -48,4 +68,14 @@ export default function TrackPath({track}: {track: TitleTrack}) {
             </div>
         </div>
     </section>
+}
+
+// A name longer than two lines, or a word wider than its column, steps the whole track's names down one size.
+function namesOverflow(element: HTMLElement): boolean {
+    return [...element.querySelectorAll<HTMLElement>(".track-path-step-name")].some((name) => {
+        const style = getComputedStyle(name)
+        const line = parseFloat(style.lineHeight)
+        const height = name.clientHeight - parseFloat(style.paddingTop)
+        return name.scrollWidth > name.clientWidth + 1 || (line > 0 && height > line * NAME_LINES + 1)
+    })
 }
