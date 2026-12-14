@@ -55,6 +55,17 @@
     box-shadow: inset 0 var(--edge-s) 0 var(--alert-light), inset 0 calc(-1 * var(--edge)) 0 var(--alert-shade), var(--drop-s);
     rotate: -4deg;
     white-space: nowrap;
+    /* The burst keeps the end corner; the tag has the room left of it, steps down a size, then wraps. */
+    max-inline-size: calc(100% - 140px);
+}
+
+.mission-hero-tag.mission-hero-tag--s {
+    font-size: var(--display-s);
+}
+
+.mission-hero-tag.mission-hero-tag--wrap {
+    font-size: var(--display-s);
+    white-space: normal;
 }
 
 .mission-hero-points {
