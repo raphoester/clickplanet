@@ -41,7 +41,7 @@
     min-width: 0;
     margin: 0;
     padding-top: 0.15em;
-    translate: 0 calc(-1 * var(--display-sink));
+    translate: var(--display-lift);
     font-size: var(--display-xl);
     line-height: var(--display-leading);
     color: var(--gold);

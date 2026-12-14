@@ -42,6 +42,11 @@
     --display-leading: 1;
 }
 
+/* The lift for an element of its own: none in Luckiest Guy, so a Latin page keeps every box as it was. */
+:root:lang(ru), :root:lang(bg), :root:lang(vi), :root:lang(hi), :root:lang(ar), :root:lang(ja), :root:lang(zh) {
+    --display-lift: 0 calc(-1 * var(--display-sink));
+}
+
 /* A stroke drawn round a dense script fills its small closed shapes: Japanese, Chinese and Hindi take a thinner one. */
 :root:lang(ja), :root:lang(zh), :root:lang(hi) {
     --stroke-s: 3px;
@@ -56,6 +61,7 @@
     --weight-body: 700;
     --display-sink: 0em;
     --display-leading: 1;
+    --display-lift: none;
 
     --text-xs: 12px;
     --text-s: 13px;
