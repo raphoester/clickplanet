@@ -13,6 +13,7 @@ export default function MarketingBox({ticked, disabled, onTick}: MarketingBoxPro
     const id = useId()
     return <label className="account-consent" htmlFor={id}>
         <input id={id}
+               className="account-check"
                type="checkbox"
                checked={ticked}
                disabled={disabled}

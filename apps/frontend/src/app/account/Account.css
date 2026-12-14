@@ -15,6 +15,43 @@
 
 .account-text {
     margin: 0 0 var(--space-1) 0;
+    font-weight: var(--weight-text);
+}
+
+/* The guest's pitch: the fact of the sentence ("2×") on a burst, the sentence beside it big and heavy. It is the screen
+   that turns a guest into a player, so it is sold like an offer. */
+.account-pitch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-top: var(--space-1);
+}
+
+.account-pitch-burst {
+    --burst-size: 76px;
+    --burst-turn: -8deg;
+    flex-shrink: 0;
+    padding-top: 0.15em;
+    font-size: var(--display-l);
+    text-shadow: var(--display-drop-s);
+}
+
+.account-pitch-text {
+    margin: 0;
+    font-size: var(--text-l);
+    line-height: 1.35;
+    color: var(--text);
+    text-align: start;
+    text-wrap: pretty;
+}
+
+/* A guest's sign-in has a few lines: its sheet is as tall as they are, not the full height of the other places. */
+.sheet:has(.account-panel-guest) {
+    top: auto;
+}
+
+.account-panel-guest {
+    gap: var(--space-3);
 }
 
 .sign-in-pitch {
@@ -255,17 +292,17 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: var(--space-3);
     width: 100%;
-    height: 44px;
-    padding: 0 var(--space-4);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-pill);
     background: var(--provider-background);
     color: var(--provider-text);
-    box-shadow: var(--drop-m), inset 0 0 0 1px var(--provider-border);
+    box-shadow: var(--drop-m), inset 0 0 0 2px var(--provider-border);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     white-space: nowrap;
     cursor: pointer;
@@ -275,18 +312,18 @@
 /* The providers' own rules: their colours, a plain sentence-case label, no candy gloss or stroke. */
 .provider-button-label {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    text-wrap: balance;
 }
 
 .provider-button-logo {
     flex-shrink: 0;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
 }
 
 .provider-button-discord .provider-button-logo {
-    width: 22px;
+    width: 26px;
 }
 
 .provider-button:hover:not(:disabled) {
@@ -294,8 +331,8 @@
 }
 
 .provider-button:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: inset 0 0 0 1px var(--provider-border);
+    transform: translateY(5px);
+    box-shadow: inset 0 0 0 2px var(--provider-border);
 }
 
 .provider-button:focus-visible {
@@ -379,6 +416,7 @@
 .account-wear-options {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-auto-rows: 1fr;
     gap: var(--space-2);
 }
 
@@ -387,14 +425,10 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    padding: 10px var(--space-1) var(--space-2);
+    min-width: 0;
+    padding: 10px var(--space-2) calc(var(--space-2) + var(--lip-s));
     color: var(--text);
     cursor: pointer;
-}
-
-.account-wear-option[aria-checked="true"] {
-    background: color-mix(in srgb, var(--gold) 16%, var(--panel-raised));
-    box-shadow: inset 0 0 0 var(--outline) var(--gold), var(--drop-s);
 }
 
 .account-wear-option:disabled {
@@ -410,24 +444,77 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
     text-align: center;
-    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 
 .account-consent {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    margin: var(--space-2) 0 0 0;
-    font-size: var(--text-s);
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-1) 0 0 0;
+    font-weight: var(--weight-text);
+    font-size: var(--text-m);
+    line-height: 1.35;
     color: var(--text-soft);
     cursor: pointer;
 }
 
-.account-consent input {
+/* A fat confirm box: a 24px well with an ink outline, and a lime tick with an ink edge when it is ticked. Drawn here
+   until a shared box exists; the browser's white square is not part of the look. */
+.account-check {
+    position: relative;
     flex-shrink: 0;
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
     margin: 0;
-    accent-color: var(--gold);
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--panel-sunk);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-xs);
+    box-shadow: var(--depth-well), var(--drop-xs);
     cursor: pointer;
+}
+
+.account-check::before,
+.account-check::after {
+    content: "";
+    position: absolute;
+    border-style: solid;
+    border-color: transparent;
+    transform: rotate(40deg);
+    opacity: 0;
+}
+
+.account-check::before {
+    left: 4px;
+    top: -6px;
+    width: 9px;
+    height: 17px;
+    border-width: 0 7px 7px 0;
+    border-color: var(--ink);
+}
+
+.account-check::after {
+    left: 6px;
+    top: -4px;
+    width: 6px;
+    height: 13px;
+    border-width: 0 4px 4px 0;
+    border-color: var(--action);
+}
+
+.account-check:checked::before,
+.account-check:checked::after {
+    opacity: 1;
+}
+
+.account-check:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.account-check:disabled {
+    cursor: default;
+    opacity: 0.55;
 }

@@ -37,7 +37,9 @@
 
 .support-sent {
     margin: var(--space-2) 0;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
+    color: var(--text);
     text-align: start;
 }
 
