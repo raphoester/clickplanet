@@ -62,7 +62,7 @@ func TestARefusalThePageNamesCarriesItsReasonAndKeepsItsCode(t *testing.T) {
 }
 
 func TestARefusalItsCodeSaysAloneCarriesNoReason(t *testing.T) {
-	for _, err := range []error{clash.ErrNotFound, clash.ErrInvalidBet, clash.ErrNotOrganiser} {
+	for _, err := range []error{clash.ErrNotFound, clash.ErrInvalidBet, clash.ErrNotOrganiser, clash.ErrNotOver} {
 		_, refusal := refusalOf(t, clashmessage.ToConnect(err))
 
 		assert.Nil(t, refusal, err.Error())

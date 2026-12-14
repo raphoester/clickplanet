@@ -94,6 +94,11 @@ func TestAClashReadsAsItWasKeptInEveryPhase(t *testing.T) {
 	kept := f.read(t, l.Snapshot().ID).Snapshot()
 	assert.Equal(t, l.Snapshot(), kept)
 	assert.Equal(t, []clash.Gift{{From: ada, To: bob, Tiles: 2}}, kept.Gifts)
+
+	require.NoError(t, l.SeeResult(bob))
+	f.save(t, l)
+	assert.Equal(t, l.Snapshot(), f.read(t, l.Snapshot().ID).Snapshot())
+	assert.True(t, l.Snapshot().Players[1].ResultSeen)
 }
 
 func TestAnUnknownClashIsNotFound(t *testing.T) {

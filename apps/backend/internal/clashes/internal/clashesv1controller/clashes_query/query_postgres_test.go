@@ -96,18 +96,50 @@ func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	ended, err = query.Ended(t.Context(), now.Add(time.Hour), now.Add(2*time.Hour))
 	require.NoError(t, err)
 	assert.Empty(t, ended)
-	endedOfBob, err := query.EndedOf(t.Context(), bob, now)
+	unseen, err := query.Unseen(t.Context(), bob)
 	require.NoError(t, err)
-	require.Len(t, endedOfBob, 1)
-	assert.True(t, proto.Equal(want, endedOfBob[0]), "%v", endedOfBob[0])
-	for name, missed := range map[string]func() ([]*clashesv1.EndedClash, error){
-		"a kicked player": func() ([]*clashesv1.EndedClash, error) { return query.EndedOf(t.Context(), cleo, now) },
-		"an older end":    func() ([]*clashesv1.EndedClash, error) { return query.EndedOf(t.Context(), bob, now.Add(time.Hour)) },
-	} {
-		none, err := missed()
+	require.Len(t, unseen, 1)
+	assert.True(t, proto.Equal(want, unseen[0]), "%v", unseen[0])
+	kicked, err := query.Unseen(t.Context(), cleo)
+	require.NoError(t, err)
+	assert.Empty(t, kicked, "a kicked player has no result to see")
+
+	require.NoError(t, open.SeeResult(bob))
+	require.NoError(t, store.Save(t.Context(), open))
+
+	unseen, err = query.Unseen(t.Context(), bob)
+	require.NoError(t, err)
+	assert.Empty(t, unseen, "a result seen on one device is seen on all")
+	unseen, err = query.Unseen(t.Context(), ada)
+	require.NoError(t, err)
+	assert.Len(t, unseen, 1, "ada has not seen it")
+}
+
+func TestAPlayerReadsItsNewestTenUnseenResultsWithNoTimeLimit(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
+	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
+	var newest clash.ID
+	for day := range 12 {
+		at := now.AddDate(0, 0, -30+day)
+		l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), at)
 		require.NoError(t, err)
-		assert.Empty(t, none, name)
+		require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+		require.NoError(t, l.Cancel(clash.OperatorCalled, at))
+		require.NoError(t, store.Save(t.Context(), l))
+		newest = l.Snapshot().ID
 	}
+	waiting, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), now)
+	require.NoError(t, err)
+	require.NoError(t, waiting.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, store.Save(t.Context(), waiting))
+
+	unseen, err := query.Unseen(t.Context(), bob)
+	require.NoError(t, err)
+
+	require.Len(t, unseen, 10)
+	assert.Equal(t, newest.String(), unseen[0].GetClash().GetClashId())
+	assert.Equal(t, clashesv1.CancelReason_CANCEL_REASON_OPERATOR, unseen[0].GetCancelReason())
+	assert.Empty(t, unseen[0].GetOutcomes(), "a cancelled clash moved nothing")
 }
 
 func TestTheQueryCountsTheDaysClashesAsTheStore(t *testing.T) {

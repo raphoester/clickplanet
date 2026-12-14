@@ -23,6 +23,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/leave_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/lock_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/mark_ready_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/mark_result_seen_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/set_bet_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/rules/postgres_rules_store"
@@ -58,6 +59,7 @@ type game struct {
 	leave   *leave_clash_usecase.UseCase
 	bet     *set_bet_usecase.UseCase
 	ready   *mark_ready_usecase.UseCase
+	seen    *mark_result_seen_usecase.UseCase
 	kick    *kick_player_usecase.UseCase
 	lock    *lock_clash_usecase.UseCase
 	cancel  *cancel_clash_usecase.UseCase
@@ -97,6 +99,7 @@ func (g *game) boot() {
 	g.leave = leave_clash_usecase.New(runner, g.clock)
 	g.bet = set_bet_usecase.New(runner, g.store, g.rules, g.planet)
 	g.ready = mark_ready_usecase.New(runner, g.store, g.planet)
+	g.seen = mark_result_seen_usecase.New(runner)
 	g.kick = kick_player_usecase.New(runner)
 	g.lock = lock_clash_usecase.New(runner)
 	g.cancel = cancel_clash_usecase.New(runner, g.clock)
@@ -170,6 +173,23 @@ func (g *game) duel() clash.ID {
 	require.NoError(g.t, g.tick())
 	require.Equal(g.t, clash.PhasePlaying, g.phase(id))
 	return id
+}
+
+func TestEachPlayerMarksTheResultOfItsEndedClashSeen(t *testing.T) {
+	g := newGame(t)
+	id := g.duel()
+	require.ErrorIs(t, g.seen.Execute(g.ctx(), bob, id), clash.ErrNotOver)
+	g.matches.end(id, "de", "fr")
+	require.NoError(t, g.tick())
+	require.NoError(t, g.tick())
+	require.Equal(t, clash.PhaseFinished, g.phase(id))
+
+	require.NoError(t, g.seen.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.seen.Execute(g.ctx(), bob, id), "seen twice is seen")
+
+	players := g.clash(id).Players
+	assert.Equal(t, []bool{false, true}, []bool{players[0].ResultSeen, players[1].ResultSeen})
+	require.ErrorIs(t, g.seen.Execute(g.ctx(), cleo, id), clash.ErrNotSeated)
 }
 
 func (g *game) facts() []clash.Fact {

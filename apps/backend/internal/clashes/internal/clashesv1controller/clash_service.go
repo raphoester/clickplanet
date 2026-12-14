@@ -14,6 +14,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/lock_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/mark_ready_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/mark_result_seen_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/set_bet_handler"
 )
 
@@ -22,6 +23,7 @@ type ClashService struct {
 	list_current_clashes_handler.ListCurrentClashesHandler
 	get_my_clash_handler.GetMyClashHandler
 	list_my_ended_clashes_handler.ListMyEndedClashesHandler
+	mark_result_seen_handler.MarkResultSeenHandler
 	get_my_allowance_handler.GetMyAllowanceHandler
 	create_clash_handler.CreateClashHandler
 	join_clash_handler.JoinClashHandler

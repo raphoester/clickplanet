@@ -20,13 +20,14 @@ type Limiter interface {
 }
 
 var limited = map[string]bool{
-	clashesv1connect.ClashServiceCreateClashProcedure: true,
-	clashesv1connect.ClashServiceJoinClashProcedure:   true,
-	clashesv1connect.ClashServiceLeaveClashProcedure:  true,
-	clashesv1connect.ClashServiceSetBetProcedure:      true,
-	clashesv1connect.ClashServiceMarkReadyProcedure:   true,
-	clashesv1connect.ClashServiceKickPlayerProcedure:  true,
-	clashesv1connect.ClashServiceLockClashProcedure:   true,
+	clashesv1connect.ClashServiceCreateClashProcedure:    true,
+	clashesv1connect.ClashServiceJoinClashProcedure:      true,
+	clashesv1connect.ClashServiceLeaveClashProcedure:     true,
+	clashesv1connect.ClashServiceSetBetProcedure:         true,
+	clashesv1connect.ClashServiceMarkReadyProcedure:      true,
+	clashesv1connect.ClashServiceKickPlayerProcedure:     true,
+	clashesv1connect.ClashServiceLockClashProcedure:      true,
+	clashesv1connect.ClashServiceMarkResultSeenProcedure: true,
 }
 
 // Every call that changes a clash, for the account and for its address together: each one is room in the bucket.
