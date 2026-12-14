@@ -25,7 +25,7 @@ export default function RecapNews({recap, flag, strikeBack, onDone}: RecapNewsPr
             <div className="recap-news-head">
                 <span className="display recap-news-title">{t("news.recap.title")}</span>
                 <button type="button" className="icon-button recap-news-close" aria-label={t("common.close")} onClick={onDone}>
-                    <CloseIcon size={16}/>
+                    <CloseIcon/>
                 </button>
             </div>
             <p className="recap-news-lost">
