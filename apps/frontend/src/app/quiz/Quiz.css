@@ -266,9 +266,12 @@
     min-height: 56px;
 }
 
+/* Close sits in the card's corner at one inset: the card's side padding is wider than its top, so it gives back the
+   difference. */
 .quiz-close {
     align-self: flex-start;
     margin-inline-start: auto;
+    margin-inline-end: calc(var(--space-3) - var(--space-4));
 }
 
 /* The clock: a fat well, its yellow stripes shrinking on the compositor. */

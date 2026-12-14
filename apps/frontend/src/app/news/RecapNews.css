@@ -12,25 +12,29 @@
     animation: recap-news-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The head sits inside the frame as a sheet's does: Close in the corner at one inset (the card's side padding is wider
+   than its top, so Close gives back the difference), the title upright on its row, centred on it. */
 .recap-news-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-2);
 }
 
 .recap-news-title {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     padding-top: 0.12em;
     font-size: var(--display-l);
-    line-height: 1;
+    line-height: calc(1.05 * var(--display-leading));
     color: var(--gold);
-    rotate: -3deg;
     translate: var(--display-lift);
 }
 
 .recap-news-close {
-    width: 36px;
-    height: 36px;
+    flex: none;
+    margin-inline-end: calc(var(--space-3) - var(--space-4));
 }
 
 .recap-news-lost {

@@ -218,6 +218,13 @@
 
     --outline: 3px;
     --outline-thin: 2px;
+    /* The smallest box a finger hits: a piece drawn smaller still takes this much (base.css, "Tap targets"). */
+    --tap: 44px;
+    /* An icon button's drawn side: a title beside one centres its first line on it (Modal.css). */
+    --icon-button-size: 44px;
+    /* The keyboard's ring: one for every piece, yellow, off the piece's edge so its ink outline stays whole. */
+    --focus-ring: 3px solid var(--gold);
+    --focus-offset: 2px;
     --radius-xs: 6px;
     --radius-s: 10px;
     --radius-m: 16px;
@@ -286,4 +293,10 @@
     --panel-off-shade: #120A0B;
     --depth-panel: inset 0 var(--edge) 0 var(--panel-light), inset 0 calc(-1 * var(--lip)) 0 var(--panel-shade), var(--drop-l);
     --depth-box: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    :root {
+        --icon-button-size: 40px;
+    }
 }

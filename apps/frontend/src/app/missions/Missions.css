@@ -19,6 +19,7 @@
 
 .missions-left {
     margin: 0;
+    font-variant-numeric: tabular-nums;
     font-size: var(--text-s);
     color: var(--text-soft);
 }
@@ -178,12 +179,11 @@
 }
 
 /* A mission with nothing to press takes the button's column too. */
-.mission-main:last-child {
+.mission:not(:has(> .mission-go, > .mission-done)) > .mission-main {
     grid-column: 1 / -1;
 }
 
-/* The line takes the full width. Under it the rewards, then the bar and its count as one group: the group shares the
-   rewards' line while it has room, and wraps under them when it has not, so no two of them ever overlap. */
+/* The line takes the full width, the rewards under it; the button beside them. */
 .mission-body {
     display: flex;
     flex-direction: column;
@@ -210,9 +210,12 @@
     display: contents;
 }
 
+/* One layout for every row: under the line, the chips and the button, the bar on its own row across the whole card,
+   its count at the end. */
 .mission-track {
+    grid-column: 1 / -1;
+    margin-top: 6px;
     display: flex;
-    flex: 1 1 128px;
     align-items: center;
     gap: 6px;
 }

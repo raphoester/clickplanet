@@ -22,18 +22,15 @@
     z-index: 256;
 }
 
+/* The owner's rule: Close sits in the top end corner at one inset, the panel's padding, to the top as to the end, and the
+   title's first line is centred on it, however many lines the title takes. Centred as a block, a two-line title started
+   above Close, and Close sat lower than it sat in from the side. */
 .modal-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     flex-shrink: 0;
     margin-bottom: var(--space-4);
-}
-
-/* The owner's rule: Close sits in the top end corner at one inset, the panel's padding, to the top as to the end. Centred
-   on a title taller than itself, it sat lower than it sat in from the side. The title stays on its row. */
-.modal-header > .icon-button {
-    align-self: flex-start;
 }
 
 .modal-header h2 {
@@ -41,6 +38,7 @@
     min-width: 0;
     margin: 0;
     padding-top: 0.15em;
+    padding-top: calc((var(--icon-button-size) - 1lh + 0.15em) / 2);
     translate: var(--display-lift);
     font-size: var(--display-xl);
     line-height: var(--display-leading);

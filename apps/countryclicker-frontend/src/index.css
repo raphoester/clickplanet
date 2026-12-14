@@ -30,7 +30,7 @@ body {
 
 /* ClickPlanet's connection card (packages/ui) sits under this line: here, under the clock, the scores and the note. */
 :root {
-    --status-bottom: 150px;
+    --connection-lost-top: calc(150px + var(--space-2));
 }
 
 .button-play {
@@ -204,23 +204,6 @@ body {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
-}
-
-.seat-kick {
-    margin-inline-start: var(--space-1);
-    padding: 0 6px;
-    color: var(--text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--radius-s);
-    font-family: var(--font-text);
-    font-size: var(--text-s);
-    cursor: pointer;
-}
-
-.seat-kick:hover {
-    color: var(--text);
-    background: var(--panel-sunk);
 }
 
 .room-line {

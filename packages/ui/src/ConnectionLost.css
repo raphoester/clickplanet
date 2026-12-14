@@ -1,6 +1,7 @@
 .connection-lost {
     position: fixed;
-    top: calc(max(var(--status-bottom, 8px), var(--quiz-bottom, 0px)) + 8px);
+    /* The game says where the lines under its top bar end; the line goes under them all. */
+    top: var(--connection-lost-top, var(--space-2));
     left: var(--top-centre, 50%);
     z-index: 150;
     transform: translateX(-50%);

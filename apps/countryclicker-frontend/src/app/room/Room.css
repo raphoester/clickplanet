@@ -122,8 +122,9 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    --player-row: 30px;
     min-width: 0;
-    height: 30px;
+    height: var(--player-row);
     padding: 0 var(--space-2);
     box-sizing: border-box;
     font-size: var(--text-m);
@@ -181,8 +182,19 @@
     font-size: var(--text-s);
 }
 
+/* The shared mini button, square, drawn inside its row with its drop (the row is shorter than a mini button): its colour
+   is the piece's, as every button's, and its finger box is still --tap. */
 .player .seat-kick {
     flex: none;
+    height: calc(var(--player-row) - var(--button-drop) - var(--edge-s));
+    aspect-ratio: 1;
+    margin-block-end: var(--button-drop);
+    padding: 0 0 var(--button-lip);
+}
+
+/* An icon alone has no gloss, as the icon button: on a square this small the streak touched the cross. */
+.player .seat-kick::after {
+    display: none;
 }
 
 .picks {

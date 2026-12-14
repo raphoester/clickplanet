@@ -73,8 +73,8 @@
 }
 
 .switch-input:focus-visible {
-    outline: var(--outline-thin) solid var(--text);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
 }
 
 .switch-list {
