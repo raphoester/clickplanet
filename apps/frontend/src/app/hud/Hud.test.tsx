@@ -32,9 +32,9 @@ describe("TabBar", () => {
         expect(board.getAttribute("title")).toBe("Board")
     })
 
-    it("offers the board, the chat, the account, Share and the settings, in that order", () => {
+    it("offers the board, the chat, the account and the settings, in that order", () => {
         render(<TabBar you="player"/>)
-        expect(names()).toEqual(["Board", "Chat", "You", "Share", "Settings"])
+        expect(names()).toEqual(["Board", "Chat", "You", "Settings"])
     })
 
     it("names the account Sign in for a guest", () => {
@@ -44,7 +44,7 @@ describe("TabBar", () => {
 
     it("leaves out what is not wired", () => {
         render(<TabBar/>)
-        expect(names()).toEqual(["Board", "Chat", "Share", "Settings"])
+        expect(names()).toEqual(["Board", "Chat", "Settings"])
     })
 
     it("counts what the chat missed", () => {
@@ -63,10 +63,16 @@ describe("TabBar", () => {
         render(<TabBar/>)
 
         expect(screen.getByRole("button", {name: "Board"}).getAttribute("aria-expanded")).toBe("true")
-        expect(screen.getByRole("button", {name: "Share"}).getAttribute("aria-expanded")).toBe("false")
+        expect(screen.getByRole("button", {name: "Settings"}).getAttribute("aria-expanded")).toBe("false")
 
-        fireEvent.click(screen.getByRole("button", {name: "Share"}))
-        expect(useScreen.getState().sheet).toBe("share")
+        fireEvent.click(screen.getByRole("button", {name: "Settings"}))
+        expect(useScreen.getState().sheet).toBe("settings")
+    })
+
+    it("wears the share screen, opened from the settings, on the settings' tab", () => {
+        useScreen.setState({sheet: "share"})
+        render(<TabBar/>)
+        expect(screen.getByRole("button", {name: "Settings"}).getAttribute("aria-expanded")).toBe("true")
     })
 })
 

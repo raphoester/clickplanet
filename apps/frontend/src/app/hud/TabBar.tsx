@@ -1,5 +1,5 @@
 import {ReactNode} from "react"
-import {ChatIcon, SettingsIcon, ShareIcon, SwordsIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx"
+import {ChatIcon, SettingsIcon, SwordsIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx"
 import {useScreen} from "./screenStore.ts"
 import {useChat} from "../chat/chatStore.ts"
 import {VideoDot} from "../video/VideoTile.tsx"
@@ -14,7 +14,7 @@ const ICON = 26
 export type TabBarProps = {
     you?: "guest" | "player"
     missions?: number
-    // The video of the flag's day is worth making.
+    // The video of the flag's day is worth making: the dot rides the settings, where the share screen opens.
     videoDot?: boolean
     // The clashes play.
     clashes?: boolean
@@ -25,10 +25,12 @@ export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) 
     const open = useScreen((screen) => screen.sheet)
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
 
+    // Share opens from the settings, and wears their tab.
+    const shown = open === "share" ? "settings" : open
     const tab = (id: Tab, label: string, icon: ReactNode, extra?: ReactNode, name?: string) =>
         <button type="button"
-                className={open === id ? "tab-bar-tab tab-bar-tab--open" : "tab-bar-tab"}
-                aria-expanded={open === id}
+                className={shown === id ? "tab-bar-tab tab-bar-tab--open" : "tab-bar-tab"}
+                aria-expanded={shown === id}
                 aria-label={name ?? label}
                 title={label}
                 onClick={() => toggleSheet(id)}>
@@ -51,7 +53,6 @@ export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) 
             unread === 0 ? undefined : t("menu.chatNews", {count: unread}))}
         {you && tab("you", you === "guest" ? t("common.signIn") : t("menu.you"), <UserIcon size={ICON}/>,
             you === "guest" && <span className="tab-bar-dot" aria-hidden="true"/>)}
-        {tab("share", t("menu.share"), <ShareIcon size={ICON}/>, videoDot && <VideoDot/>)}
-        {tab("settings", t("menu.settings"), <SettingsIcon size={ICON}/>)}
+        {tab("settings", t("menu.settings"), <SettingsIcon size={ICON}/>, videoDot && <VideoDot/>)}
     </nav>
 }

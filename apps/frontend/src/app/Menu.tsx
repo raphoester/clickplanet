@@ -77,7 +77,8 @@ export type MenuProps = BoardPlaceProps & YouPlaceProps & SettingsPlaceProps & O
 // Where the menu ends: what is centred at the top centres in the room right of it.
 export const MENU_RIGHT = "--menu-right"
 
-type Place = {id: MenuTab, label: string, title: string, icon: ReactNode, news?: number, newsName?: string, dot?: boolean}
+// A place under another has no tab of its own: the share screen opens from the settings, and wears their tab.
+type Place = {id: MenuTab, label: string, title: string, icon: ReactNode, news?: number, newsName?: string, dot?: boolean, under?: MenuTab}
 
 export default function Menu(props: MenuProps) {
     const tab = useScreen((screen) => screen.menuTab)
@@ -109,10 +110,11 @@ export default function Menu(props: MenuProps) {
             newsName: props.missionsNews ? t("menu.missionsNews", {count: props.missionsNews}) : undefined,
         }] : [],
         ...props.clashes ? [{id: "clashes" as const, label: t("clashes.name"), title: t("clashes.name"), icon: <SwordsIcon size={22}/>}] : [],
-        {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <ShareIcon size={22}/>, dot: props.video?.dot},
-        {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <SettingsIcon/>},
+        {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <ShareIcon size={22}/>, under: "settings"},
+        {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <SettingsIcon/>, dot: props.video?.dot},
     ]
     const shown = places.find((p) => p.id === tab) ?? places[0]
+    const railed = shown.under ?? shown.id
     const linked = account.kind === "ready" && account.me.linked.length > 0
 
     // A place pressed again folds the panel away, as a tab does on a phone.
@@ -135,13 +137,13 @@ export default function Menu(props: MenuProps) {
             <h1 className="sr-only">ClickPlanet</h1>
             <HomeLogo size={40} className="menu-rail-logo"/>
             <div className="menu-rail-tabs" role="tablist" aria-label={t("menu.menu")} aria-orientation="vertical">
-                {places.map((p) => <button key={p.id}
+                {places.filter((p) => p.under === undefined).map((p) => <button key={p.id}
                                            type="button"
                                            role="tab"
                                            id={`${tabsId}-${p.id}`}
-                                           aria-selected={open && shown.id === p.id}
+                                           aria-selected={open && railed === p.id}
                                            aria-controls={open ? panelId : undefined}
-                                           className={open && shown.id === p.id ? "menu-rail-item menu-rail-item--on" : "menu-rail-item"}
+                                           className={open && railed === p.id ? "menu-rail-item menu-rail-item--on" : "menu-rail-item"}
                                            aria-label={p.newsName}
                                            onClick={() => pickPlace(p.id)}>
                     {p.icon}
@@ -206,7 +208,7 @@ export default function Menu(props: MenuProps) {
 
                         <div key={shown.id} className="menu-body"
                              role="tabpanel"
-                             aria-labelledby={`${tabsId}-${shown.id}`}>
+                             aria-labelledby={`${tabsId}-${railed}`}>
                             {shown.id === "board" && <BoardPlace {...props} hallOfFame={undefined} headless={props.standings !== undefined}/>}
                             {shown.id === "missions" && props.missions && <MissionsPlace {...props.missions}/>}
                             {shown.id === "clashes" && props.clashes}
@@ -215,7 +217,7 @@ export default function Menu(props: MenuProps) {
                                                                  onTakePicture={props.onTakePicture}
                                                                  taking={props.taking}
                                                                  video={props.video}/>}
-                            {shown.id === "settings" && <SettingsPlace {...props}/>}
+                            {shown.id === "settings" && <SettingsPlace {...props} share={{dot: props.video?.dot, onOpen: () => setTab("share")}}/>}
                         </div>
                     </>}
             </aside>

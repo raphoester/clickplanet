@@ -30,3 +30,13 @@
     font-size: var(--text-s);
     color: var(--text-muted);
 }
+
+/* The share screen's door, first: it left the dock. Its dot sits as the video tile's does (VideoTile.css). */
+.settings-share {
+    position: relative;
+}
+
+.settings-share .video-dot {
+    top: 8px;
+    right: 8px;
+}

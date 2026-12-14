@@ -92,11 +92,11 @@ describe("Menu", () => {
 
         await user.click(tab("Settings"))
         screen.getByRole("tabpanel", {name: "Settings"}).scrollTop = 120
-        await user.click(tab("Share"))
+        await user.click(button("Share"))
 
         expect(screen.getByRole("complementary", {name: "Share"})).toBe(panel)
         expect(button("Hide the panel")).toBe(hide)
-        expect(screen.getByRole("tabpanel", {name: "Share"}).scrollTop).toBe(0)
+        expect(screen.getByRole("tabpanel", {name: "Settings"}).scrollTop).toBe(0)
     })
 
     it("folds the panel away on its hide button, and opens it again on a place", async () => {
@@ -298,9 +298,19 @@ describe("Menu", () => {
         expect(screen.getByLabelText("No rank yet").textContent).toBe("—")
     })
 
-    it("offers the board, Share and the settings, and the account only when there is one", () => {
+    it("offers the board and the settings, and the account only when there is one", () => {
         setup()
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Board", "Share", "Settings"])
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Board", "Settings"])
+    })
+
+    it("opens Share from the settings, and keeps the settings' tab on", async () => {
+        const {user} = setup()
+
+        await user.click(tab("Settings"))
+        await user.click(button("Share"))
+
+        expect(screen.getByRole("complementary", {name: "Share"})).toBeDefined()
+        expect(tab("Settings").getAttribute("aria-selected")).toBe("true")
     })
 
     it("swaps the board for the place picked, in the same panel", async () => {
@@ -434,7 +444,7 @@ describe("Menu", () => {
             await user.click(button("Change"))
 
             expect(board()).toBeNull()
-            expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Board", "Share", "Settings"])
+            expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Board", "Settings"])
         })
 
         it("walks back up on the back arrow, and offers no other way out", async () => {
@@ -646,7 +656,8 @@ describe("Menu", () => {
             render(<Menu {...backends()} country={france} setCountry={vi.fn()} leaderboard={[]} tilesCount={1000} onTakePicture={onTakePicture}/>)
             const user = userEvent.setup()
 
-            await user.click(tab("Share"))
+            await user.click(tab("Settings"))
+            await user.click(button("Share"))
             await user.click(button("Take a picture"))
 
             expect(onTakePicture).toHaveBeenCalledTimes(1)
@@ -656,7 +667,8 @@ describe("Menu", () => {
             render(<Menu {...backends()} country={france} setCountry={vi.fn()} leaderboard={[]} tilesCount={1000} onTakePicture={vi.fn()} taking/>)
             const user = userEvent.setup()
 
-            await user.click(tab("Share"))
+            await user.click(tab("Settings"))
+            await user.click(button("Share"))
 
             const take = button("Take a picture")
             expect(take).toHaveProperty("disabled", true)
@@ -666,7 +678,8 @@ describe("Menu", () => {
         it("offers no picture when nothing can take one", async () => {
             const {user} = setup()
 
-            await user.click(tab("Share"))
+            await user.click(tab("Settings"))
+            await user.click(button("Share"))
 
             expect(screen.queryByRole("button", {name: "Take a picture"})).toBeNull()
         })
@@ -674,7 +687,8 @@ describe("Menu", () => {
         it("recruits for the country played, with its link", async () => {
             const {user} = setup([entry("fr", 500)])
 
-            await user.click(tab("Share"))
+            await user.click(tab("Settings"))
+            await user.click(button("Share"))
 
             expect(screen.getByText("Recruit for France")).toBeDefined()
             expect(screen.getByText("clickplanet.lol/r?f=fr")).toBeDefined()
@@ -855,7 +869,7 @@ describe("Menu", () => {
 
             const you = await screen.findByRole("button", {name: "You"})
             expect(you.getAttribute("aria-haspopup")).toBe("dialog")
-            expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Board", "Share", "Settings"])
+            expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Board", "Settings"])
         })
 
         it("opens a signed-in player's progress and account side by side, in one dialog", async () => {

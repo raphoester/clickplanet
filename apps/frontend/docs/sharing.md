@@ -1,7 +1,7 @@
 # Sharing the globe
 
-The game's own map is the marketing material. The Share place (`src/app/share/`, a tab of the menu and of the phone's
-tab bar) takes a picture of the globe, and hands out a link that brings a newcomer in under the player's flag. Above
+The game's own map is the marketing material. The Share place (`src/app/share/`, opened from the top row of Settings,
+[Screen](screen.md)) takes a picture of the globe, and hands out a link that brings a newcomer in under the player's flag. Above
 them is "Make my video" ([Player videos](player-videos.md)). `src/domain/shareCard.ts` holds everything decided before
 a pixel is drawn.
 

@@ -9,7 +9,7 @@ import AttackAlertsSwitch from "../alerts/AttackAlertsSwitch.tsx";
 import {WebPush} from "../alerts/webPush.ts";
 import BuyMeACoffee from "../components/BuyMeACoffee.tsx";
 import Choices from "@clickplanet/ui/Choices.tsx";
-import {InfoIcon, MailIcon} from "@clickplanet/ui/icons.tsx";
+import {InfoIcon, MailIcon, ShareIcon} from "@clickplanet/ui/icons.tsx";
 import Modal from "../components/Modal.tsx";
 import Switch from "@clickplanet/ui/Switch.tsx";
 import SoundSettingsPanel, {SoundSettingsPanelProps} from "../sound/SoundSettingsPanel.tsx";
@@ -17,6 +17,7 @@ import FeedbackModal from "../support/FeedbackModal.tsx";
 import {pageContextOf} from "../support/pageContext.ts";
 import {NO_GRAPHICS} from "@clickplanet/globe/graphicsReport.ts";
 import {useDisplaySettings} from "./displaySettingsStore.ts";
+import {VideoDot} from "../video/VideoTile.tsx";
 import LanguagePicker from "./LanguagePicker.tsx";
 import {t} from "../../i18n/page.ts";
 import {Key} from "../../i18n/translator.ts";
@@ -29,6 +30,14 @@ export type SettingsPlaceProps = {
     pageContext?: () => PageContext,
     discord?: DiscordOffer,
     push?: WebPush,
+    // The share screen, reached from here: it left the dock to give its spot to the clashes.
+    share?: SettingsShare,
+}
+
+export type SettingsShare = {
+    // The video of the flag's day is worth making: the dot the share tab wore.
+    dot?: boolean,
+    onOpen: () => void,
 }
 
 const pageAlone = () => pageContextOf(window, NO_GRAPHICS, false)
@@ -39,13 +48,18 @@ const MAP_VIEWS: {value: MapView, label: Key}[] = [
     {value: "tiles", label: "settings.mapViewOff"},
 ]
 
-export default function SettingsPlace({sound, support, account: accountStore, pageContext = pageAlone, discord, push}: SettingsPlaceProps) {
+export default function SettingsPlace({sound, support, account: accountStore, pageContext = pageAlone, discord, push, share}: SettingsPlaceProps) {
     const [open, setOpen] = useState<"feedback" | "about">()
     const close = () => setOpen(undefined)
     const display = useDisplaySettings()
     const account = useAccount(accountStore)
 
     return <div className="settings">
+        {share && <button type="button" className="panel-box menu-tile settings-share" onClick={share.onOpen}>
+            <ShareIcon size={22}/>
+            <span>{t("menu.share")}</span>
+            {share.dot && <VideoDot/>}
+        </button>}
         <ul className="switch-list panel-box">
             <li className="settings-choices">
                 <LanguagePicker/>

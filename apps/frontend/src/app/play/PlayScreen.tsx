@@ -705,7 +705,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                 <SharePlace stats={stats} {...share}/>
             </Sheet>}
             {sheet === "settings" && <Sheet title={t("play.settings")} onClose={closeSheet}>
-                <SettingsPlace {...settings}/>
+                <SettingsPlace {...settings} share={{dot: video.dot, onOpen: () => openSheet("share")}}/>
             </Sheet>}
             {sheet === "season" && <SeasonSheet onClose={closeSheet}/>}
             {sheet === "battle" && <BattleSheet onClose={closeSheet}/>}
