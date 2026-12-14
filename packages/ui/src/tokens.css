@@ -1,8 +1,8 @@
 /* Luckiest Guy draws Latin alone, and Rubik not Vietnamese: a language in another script draws the game's words in a
-   heavy face of its own, loaded for that language alone (i18n/displayFace.ts).
-   Each face brings its measured metrics (docs/styling.md, "Display faces"): --display-sink, how far its optical centre
-   sits below Luckiest Guy's in the same line box, which the pieces lift the text by; --display-leading, the line height
-   at which its marks stay inside the pieces. */
+   heavy face of its own, loaded for that language alone (i18n/displayFace.ts). Each face brings its measured metrics:
+   --display-sink, how far its optical centre sits below Luckiest Guy's, which the pieces lift its words by, and
+   --display-leading, the line height that keeps its marks inside the pieces ("Display text in every face" in
+   apps/frontend/docs/styling.md). */
 :root:lang(ru), :root:lang(bg) {
     --font-display: "Nunito", "Rubik", system-ui, sans-serif;
     --display-sink: 0.13em;
