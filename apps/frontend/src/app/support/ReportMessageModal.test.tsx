@@ -56,7 +56,7 @@ describe("ReportMessageModal", () => {
         await user.type(screen.getByRole("textbox", {name: "Details"}), "every day")
         await user.click(screen.getByRole("button", {name: "Send"}))
 
-        expect(screen.getByRole("alert").textContent).toBe("You already reported this player today.")
+        expect(screen.getByRole("alert").textContent).toBe("You already reported this incident. For a new incident, select its message or try again in five minutes.")
         expect(screen.getByRole("textbox", {name: "Details"})).toHaveProperty("value", "every day")
         expect(onSent).not.toHaveBeenCalled()
     })
