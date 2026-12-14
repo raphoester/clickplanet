@@ -76,17 +76,17 @@ function Gallery(props: GalleryProps) {
     }
 
     return <div className="collection">
-        <div className="collection-categories" role="group" aria-label={t("collection.categories")}>
+        <div className="collection-categories segments" role="group" aria-label={t("collection.categories")}>
             {Object.entries(categories).map(([key, label]) => {
                 const first = products.find(p => categoryOf(p.offer.productId) === key)
                 if (!first) return null
-                return <button key={key} type="button" aria-pressed={category === key}
+                return <button key={key} type="button" className="segment" aria-pressed={category === key}
                                onClick={() => select(product && categoryOf(product.offer.productId) === key
                                    ? product.offer.productId : first.offer.productId)}>
                     {t(label)}
                 </button>
             })}
-            <button type="button" aria-pressed={mine} onClick={() => {
+            <button type="button" className="segment" aria-pressed={mine} onClick={() => {
                 setPiece(owned ? itemId : ownedItemIds.find(id => equippedItemIds.includes(id)))
                 setInventory({from: selectedProductId})
             }}>
