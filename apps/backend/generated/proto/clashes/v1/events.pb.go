@@ -206,7 +206,7 @@ var File_clashes_v1_events_proto protoreflect.FileDescriptor
 const file_clashes_v1_events_proto_rawDesc = "" +
 	"\n" +
 	"\x17clashes/v1/events.proto\x12\n" +
-	"clashes.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18clashes/v1/clashes.proto\"\x81\x02\n" +
+	"clashes.v1\x1a\x18clashes/v1/clashes.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x02\n" +
 	"\vClashOpened\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x120\n" +
 	"\x14organiser_account_id\x18\x02 \x01(\tR\x12organiserAccountId\x12\x1d\n" +

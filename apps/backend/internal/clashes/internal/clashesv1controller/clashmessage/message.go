@@ -203,27 +203,62 @@ func countries(ranking []clash.Country) []string {
 	return out
 }
 
-// ToConnect answers a clash's refusal with its Connect code; any other error goes to the error net.
+// ToConnect answers a clash's refusal with its Connect code and its reason; any other error goes to the error net.
 func ToConnect(err error) error {
 	switch {
 	case err == nil:
 		return nil
 	case errors.Is(err, clash.ErrInvalidID), errors.Is(err, clash.ErrInvalidBet), errors.Is(err, clash.ErrTeamSize):
-		return connect.NewError(connect.CodeInvalidArgument, err)
+		return Refused(connect.CodeInvalidArgument, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotFound):
-		return connect.NewError(connect.CodeNotFound, err)
+		return Refused(connect.CodeNotFound, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotOrganiser), errors.Is(err, clash.ErrKicked):
-		return connect.NewError(connect.CodePermissionDenied, err)
+		return Refused(connect.CodePermissionDenied, err, reasonOf(err))
 	case errors.Is(err, clash.ErrDailyLimit), errors.Is(err, clash.ErrCountryFull),
 		errors.Is(err, clash.ErrTooManyCountries):
-		return connect.NewError(connect.CodeResourceExhausted, err)
+		return Refused(connect.CodeResourceExhausted, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotOpen), errors.Is(err, clash.ErrNotSeated), errors.Is(err, clash.ErrOrganiserStays),
 		errors.Is(err, clash.ErrNoFlag), errors.Is(err, clash.ErrTooFewCountries), errors.Is(err, clash.ErrUnevenTeams),
 		errors.Is(err, clash.ErrNotReady), errors.Is(err, clash.ErrSettling), errors.Is(err, clash.ErrOver),
 		errors.Is(err, clash.ErrBusy), errors.Is(err, clash.ErrLevel), errors.Is(err, clash.ErrRegion):
-		return connect.NewError(connect.CodeFailedPrecondition, err)
+		return Refused(connect.CodeFailedPrecondition, err, reasonOf(err))
 	}
 	return err
+}
+
+// Refused is a refusal with its code and, when the page names it, a ClashRefusal detail. Copied from chat's
+// chatmute.Refusal.
+func Refused(code connect.Code, err error, reason clashesv1.ClashRefusalReason) *connect.Error {
+	refused := connect.NewError(code, err)
+	if reason == clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED {
+		return refused
+	}
+	if detail, detailErr := connect.NewErrorDetail(&clashesv1.ClashRefusal{Reason: reason}); detailErr == nil {
+		refused.AddDetail(detail)
+	}
+	return refused
+}
+
+func reasonOf(err error) clashesv1.ClashRefusalReason {
+	switch {
+	case errors.Is(err, clash.ErrDailyLimit):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_DAILY_LIMIT
+	case errors.Is(err, clash.ErrCountryFull), errors.Is(err, clash.ErrTooManyCountries):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_FULL
+	case errors.Is(err, clash.ErrKicked):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_KICKED
+	case errors.Is(err, clash.ErrNotOpen), errors.Is(err, clash.ErrOver):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_OPEN
+	case errors.Is(err, clash.ErrLevel), errors.Is(err, clash.ErrRegion):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE
+	case errors.Is(err, clash.ErrNoFlag):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_NO_FLAG
+	case errors.Is(err, clash.ErrBusy):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_BUSY
+	case errors.Is(err, clash.ErrOtherBoard):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_MAP_CHANGED
+	}
+	return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED
 }
 
 func stakes(of []clash.Stake) []*clashesv1.Stake {

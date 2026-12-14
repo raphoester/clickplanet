@@ -257,6 +257,91 @@ func (CancelReason) EnumDescriptor() ([]byte, []int) {
 	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{3}
 }
 
+// Why a call was refused, for the page to say it in its own words: a detail of the Connect error, whose code does not
+// change. A refusal its code says alone (Unauthenticated, NotFound) or that the page never meets carries none.
+type ClashRefusalReason int32
+
+const (
+	ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED ClashRefusalReason = 0
+	// The free clashes of the game day are used (ResourceExhausted).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_DAILY_LIMIT ClashRefusalReason = 1
+	// The country's seats, or the clash's countries, are all taken (ResourceExhausted).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_FULL ClashRefusalReason = 2
+	// Too many calls; wait a moment (ResourceExhausted).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_TOO_FAST ClashRefusalReason = 3
+	// The organiser sent the player out of this clash for good (PermissionDenied).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_KICKED ClashRefusalReason = 4
+	// A guest: a clash is for a signed-in player (PermissionDenied).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_SIGNED_OUT ClashRefusalReason = 5
+	// The clash is locked, playing or over (FailedPrecondition).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_OPEN ClashRefusalReason = 6
+	// The caller's level or its share of the region is too low to organise (FailedPrecondition).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE ClashRefusalReason = 7
+	// The caller plays for no flag (FailedPrecondition).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_NO_FLAG ClashRefusalReason = 8
+	// The caller is in a clash that is locked or plays (FailedPrecondition).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_BUSY ClashRefusalReason = 9
+	// The bet's tile is not on the clash's board: the world switched board (InvalidArgument).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_MAP_CHANGED ClashRefusalReason = 10
+)
+
+// Enum value maps for ClashRefusalReason.
+var (
+	ClashRefusalReason_name = map[int32]string{
+		0:  "CLASH_REFUSAL_REASON_UNSPECIFIED",
+		1:  "CLASH_REFUSAL_REASON_DAILY_LIMIT",
+		2:  "CLASH_REFUSAL_REASON_FULL",
+		3:  "CLASH_REFUSAL_REASON_TOO_FAST",
+		4:  "CLASH_REFUSAL_REASON_KICKED",
+		5:  "CLASH_REFUSAL_REASON_SIGNED_OUT",
+		6:  "CLASH_REFUSAL_REASON_NOT_OPEN",
+		7:  "CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE",
+		8:  "CLASH_REFUSAL_REASON_NO_FLAG",
+		9:  "CLASH_REFUSAL_REASON_BUSY",
+		10: "CLASH_REFUSAL_REASON_MAP_CHANGED",
+	}
+	ClashRefusalReason_value = map[string]int32{
+		"CLASH_REFUSAL_REASON_UNSPECIFIED":      0,
+		"CLASH_REFUSAL_REASON_DAILY_LIMIT":      1,
+		"CLASH_REFUSAL_REASON_FULL":             2,
+		"CLASH_REFUSAL_REASON_TOO_FAST":         3,
+		"CLASH_REFUSAL_REASON_KICKED":           4,
+		"CLASH_REFUSAL_REASON_SIGNED_OUT":       5,
+		"CLASH_REFUSAL_REASON_NOT_OPEN":         6,
+		"CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE": 7,
+		"CLASH_REFUSAL_REASON_NO_FLAG":          8,
+		"CLASH_REFUSAL_REASON_BUSY":             9,
+		"CLASH_REFUSAL_REASON_MAP_CHANGED":      10,
+	}
+)
+
+func (x ClashRefusalReason) Enum() *ClashRefusalReason {
+	p := new(ClashRefusalReason)
+	*p = x
+	return p
+}
+
+func (x ClashRefusalReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ClashRefusalReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_clashes_v1_clashes_proto_enumTypes[4].Descriptor()
+}
+
+func (ClashRefusalReason) Type() protoreflect.EnumType {
+	return &file_clashes_v1_clashes_proto_enumTypes[4]
+}
+
+func (x ClashRefusalReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ClashRefusalReason.Descriptor instead.
+func (ClashRefusalReason) EnumDescriptor() ([]byte, []int) {
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{4}
+}
+
 type Clash struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	ClashId string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -3043,6 +3128,50 @@ func (x *ClashCancelled) GetReason() CancelReason {
 	return CancelReason_CANCEL_REASON_UNSPECIFIED
 }
 
+type ClashRefusal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reason        ClashRefusalReason     `protobuf:"varint,1,opt,name=reason,proto3,enum=clashes.v1.ClashRefusalReason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashRefusal) Reset() {
+	*x = ClashRefusal{}
+	mi := &file_clashes_v1_clashes_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashRefusal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashRefusal) ProtoMessage() {}
+
+func (x *ClashRefusal) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_clashes_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashRefusal.ProtoReflect.Descriptor instead.
+func (*ClashRefusal) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *ClashRefusal) GetReason() ClashRefusalReason {
+	if x != nil {
+		return x.Reason
+	}
+	return ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED
+}
+
 var File_clashes_v1_clashes_proto protoreflect.FileDescriptor
 
 const file_clashes_v1_clashes_proto_rawDesc = "" +
@@ -3238,7 +3367,9 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x0eClashCancelled\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x120\n" +
-	"\x06reason\x18\x03 \x01(\x0e2\x18.clashes.v1.CancelReasonR\x06reason*\xce\x01\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x18.clashes.v1.CancelReasonR\x06reason\"F\n" +
+	"\fClashRefusal\x126\n" +
+	"\x06reason\x18\x01 \x01(\x0e2\x1e.clashes.v1.ClashRefusalReasonR\x06reason*\xce\x01\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -3266,7 +3397,20 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x18CANCEL_REASON_MATCH_LOST\x10\x02\x12 \n" +
 	"\x1cCANCEL_REASON_PLANET_REFUSED\x10\x03\x12\x1a\n" +
 	"\x16CANCEL_REASON_OPERATOR\x10\x04\x12\x1e\n" +
-	"\x1aCANCEL_REASON_SWITCHED_OFF\x10\x052\xff\x06\n" +
+	"\x1aCANCEL_REASON_SWITCHED_OFF\x10\x05*\x9d\x03\n" +
+	"\x12ClashRefusalReason\x12$\n" +
+	" CLASH_REFUSAL_REASON_UNSPECIFIED\x10\x00\x12$\n" +
+	" CLASH_REFUSAL_REASON_DAILY_LIMIT\x10\x01\x12\x1d\n" +
+	"\x19CLASH_REFUSAL_REASON_FULL\x10\x02\x12!\n" +
+	"\x1dCLASH_REFUSAL_REASON_TOO_FAST\x10\x03\x12\x1f\n" +
+	"\x1bCLASH_REFUSAL_REASON_KICKED\x10\x04\x12#\n" +
+	"\x1fCLASH_REFUSAL_REASON_SIGNED_OUT\x10\x05\x12!\n" +
+	"\x1dCLASH_REFUSAL_REASON_NOT_OPEN\x10\x06\x12)\n" +
+	"%CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE\x10\a\x12 \n" +
+	"\x1cCLASH_REFUSAL_REASON_NO_FLAG\x10\b\x12\x1d\n" +
+	"\x19CLASH_REFUSAL_REASON_BUSY\x10\t\x12$\n" +
+	" CLASH_REFUSAL_REASON_MAP_CHANGED\x10\n" +
+	"2\xff\x06\n" +
 	"\fClashService\x12h\n" +
 	"\x12ListCurrentClashes\x12%.clashes.v1.ListCurrentClashesRequest\x1a&.clashes.v1.ListCurrentClashesResponse\"\x03\x90\x02\x01\x12Y\n" +
 	"\rGetClashRules\x12 .clashes.v1.GetClashRulesRequest\x1a!.clashes.v1.GetClashRulesResponse\"\x03\x90\x02\x01\x12P\n" +
@@ -3298,123 +3442,126 @@ func file_clashes_v1_clashes_proto_rawDescGZIP() []byte {
 	return file_clashes_v1_clashes_proto_rawDescData
 }
 
-var file_clashes_v1_clashes_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_clashes_v1_clashes_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_clashes_v1_clashes_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_clashes_v1_clashes_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_clashes_v1_clashes_proto_goTypes = []any{
 	(Phase)(0),                         // 0: clashes.v1.Phase
 	(LeaveReason)(0),                   // 1: clashes.v1.LeaveReason
 	(StopReason)(0),                    // 2: clashes.v1.StopReason
 	(CancelReason)(0),                  // 3: clashes.v1.CancelReason
-	(*Clash)(nil),                      // 4: clashes.v1.Clash
-	(*Player)(nil),                     // 5: clashes.v1.Player
-	(*Bet)(nil),                        // 6: clashes.v1.Bet
-	(*GetClashRulesRequest)(nil),       // 7: clashes.v1.GetClashRulesRequest
-	(*GetClashRulesResponse)(nil),      // 8: clashes.v1.GetClashRulesResponse
-	(*ListCurrentClashesRequest)(nil),  // 9: clashes.v1.ListCurrentClashesRequest
-	(*ListCurrentClashesResponse)(nil), // 10: clashes.v1.ListCurrentClashesResponse
-	(*GetMyClashRequest)(nil),          // 11: clashes.v1.GetMyClashRequest
-	(*GetMyClashResponse)(nil),         // 12: clashes.v1.GetMyClashResponse
-	(*CreateClashRequest)(nil),         // 13: clashes.v1.CreateClashRequest
-	(*CreateClashResponse)(nil),        // 14: clashes.v1.CreateClashResponse
-	(*JoinClashRequest)(nil),           // 15: clashes.v1.JoinClashRequest
-	(*JoinClashResponse)(nil),          // 16: clashes.v1.JoinClashResponse
-	(*LeaveClashRequest)(nil),          // 17: clashes.v1.LeaveClashRequest
-	(*LeaveClashResponse)(nil),         // 18: clashes.v1.LeaveClashResponse
-	(*SetBetRequest)(nil),              // 19: clashes.v1.SetBetRequest
-	(*SetBetResponse)(nil),             // 20: clashes.v1.SetBetResponse
-	(*MarkReadyRequest)(nil),           // 21: clashes.v1.MarkReadyRequest
-	(*MarkReadyResponse)(nil),          // 22: clashes.v1.MarkReadyResponse
-	(*KickPlayerRequest)(nil),          // 23: clashes.v1.KickPlayerRequest
-	(*KickPlayerResponse)(nil),         // 24: clashes.v1.KickPlayerResponse
-	(*LockClashRequest)(nil),           // 25: clashes.v1.LockClashRequest
-	(*LockClashResponse)(nil),          // 26: clashes.v1.LockClashResponse
-	(*ListenForEventsRequest)(nil),     // 27: clashes.v1.ListenForEventsRequest
-	(*ClashEvent)(nil),                 // 28: clashes.v1.ClashEvent
-	(*Heartbeat)(nil),                  // 29: clashes.v1.Heartbeat
-	(*NewClash)(nil),                   // 30: clashes.v1.NewClash
-	(*PlayerJoined)(nil),               // 31: clashes.v1.PlayerJoined
-	(*PlayerLeft)(nil),                 // 32: clashes.v1.PlayerLeft
-	(*PlayerKicked)(nil),               // 33: clashes.v1.PlayerKicked
-	(*BetChanged)(nil),                 // 34: clashes.v1.BetChanged
-	(*ReadyMarked)(nil),                // 35: clashes.v1.ReadyMarked
-	(*ReadyCleared)(nil),               // 36: clashes.v1.ReadyCleared
-	(*ClashLocking)(nil),               // 37: clashes.v1.ClashLocking
-	(*ClashLocked)(nil),                // 38: clashes.v1.ClashLocked
-	(*Stake)(nil),                      // 39: clashes.v1.Stake
-	(*BetShort)(nil),                   // 40: clashes.v1.BetShort
-	(*LockingStopped)(nil),             // 41: clashes.v1.LockingStopped
-	(*ClashReopened)(nil),              // 42: clashes.v1.ClashReopened
-	(*MatchStarted)(nil),               // 43: clashes.v1.MatchStarted
-	(*ClashFinished)(nil),              // 44: clashes.v1.ClashFinished
-	(*ClashSettling)(nil),              // 45: clashes.v1.ClashSettling
-	(*Outcome)(nil),                    // 46: clashes.v1.Outcome
-	(*Gift)(nil),                       // 47: clashes.v1.Gift
-	(*ClashCancelling)(nil),            // 48: clashes.v1.ClashCancelling
-	(*ClashCancelled)(nil),             // 49: clashes.v1.ClashCancelled
-	(*Rules)(nil),                      // 50: clashes.v1.Rules
+	(ClashRefusalReason)(0),            // 4: clashes.v1.ClashRefusalReason
+	(*Clash)(nil),                      // 5: clashes.v1.Clash
+	(*Player)(nil),                     // 6: clashes.v1.Player
+	(*Bet)(nil),                        // 7: clashes.v1.Bet
+	(*GetClashRulesRequest)(nil),       // 8: clashes.v1.GetClashRulesRequest
+	(*GetClashRulesResponse)(nil),      // 9: clashes.v1.GetClashRulesResponse
+	(*ListCurrentClashesRequest)(nil),  // 10: clashes.v1.ListCurrentClashesRequest
+	(*ListCurrentClashesResponse)(nil), // 11: clashes.v1.ListCurrentClashesResponse
+	(*GetMyClashRequest)(nil),          // 12: clashes.v1.GetMyClashRequest
+	(*GetMyClashResponse)(nil),         // 13: clashes.v1.GetMyClashResponse
+	(*CreateClashRequest)(nil),         // 14: clashes.v1.CreateClashRequest
+	(*CreateClashResponse)(nil),        // 15: clashes.v1.CreateClashResponse
+	(*JoinClashRequest)(nil),           // 16: clashes.v1.JoinClashRequest
+	(*JoinClashResponse)(nil),          // 17: clashes.v1.JoinClashResponse
+	(*LeaveClashRequest)(nil),          // 18: clashes.v1.LeaveClashRequest
+	(*LeaveClashResponse)(nil),         // 19: clashes.v1.LeaveClashResponse
+	(*SetBetRequest)(nil),              // 20: clashes.v1.SetBetRequest
+	(*SetBetResponse)(nil),             // 21: clashes.v1.SetBetResponse
+	(*MarkReadyRequest)(nil),           // 22: clashes.v1.MarkReadyRequest
+	(*MarkReadyResponse)(nil),          // 23: clashes.v1.MarkReadyResponse
+	(*KickPlayerRequest)(nil),          // 24: clashes.v1.KickPlayerRequest
+	(*KickPlayerResponse)(nil),         // 25: clashes.v1.KickPlayerResponse
+	(*LockClashRequest)(nil),           // 26: clashes.v1.LockClashRequest
+	(*LockClashResponse)(nil),          // 27: clashes.v1.LockClashResponse
+	(*ListenForEventsRequest)(nil),     // 28: clashes.v1.ListenForEventsRequest
+	(*ClashEvent)(nil),                 // 29: clashes.v1.ClashEvent
+	(*Heartbeat)(nil),                  // 30: clashes.v1.Heartbeat
+	(*NewClash)(nil),                   // 31: clashes.v1.NewClash
+	(*PlayerJoined)(nil),               // 32: clashes.v1.PlayerJoined
+	(*PlayerLeft)(nil),                 // 33: clashes.v1.PlayerLeft
+	(*PlayerKicked)(nil),               // 34: clashes.v1.PlayerKicked
+	(*BetChanged)(nil),                 // 35: clashes.v1.BetChanged
+	(*ReadyMarked)(nil),                // 36: clashes.v1.ReadyMarked
+	(*ReadyCleared)(nil),               // 37: clashes.v1.ReadyCleared
+	(*ClashLocking)(nil),               // 38: clashes.v1.ClashLocking
+	(*ClashLocked)(nil),                // 39: clashes.v1.ClashLocked
+	(*Stake)(nil),                      // 40: clashes.v1.Stake
+	(*BetShort)(nil),                   // 41: clashes.v1.BetShort
+	(*LockingStopped)(nil),             // 42: clashes.v1.LockingStopped
+	(*ClashReopened)(nil),              // 43: clashes.v1.ClashReopened
+	(*MatchStarted)(nil),               // 44: clashes.v1.MatchStarted
+	(*ClashFinished)(nil),              // 45: clashes.v1.ClashFinished
+	(*ClashSettling)(nil),              // 46: clashes.v1.ClashSettling
+	(*Outcome)(nil),                    // 47: clashes.v1.Outcome
+	(*Gift)(nil),                       // 48: clashes.v1.Gift
+	(*ClashCancelling)(nil),            // 49: clashes.v1.ClashCancelling
+	(*ClashCancelled)(nil),             // 50: clashes.v1.ClashCancelled
+	(*ClashRefusal)(nil),               // 51: clashes.v1.ClashRefusal
+	(*Rules)(nil),                      // 52: clashes.v1.Rules
 }
 var file_clashes_v1_clashes_proto_depIdxs = []int32{
 	0,  // 0: clashes.v1.Clash.phase:type_name -> clashes.v1.Phase
-	5,  // 1: clashes.v1.Clash.players:type_name -> clashes.v1.Player
-	6,  // 2: clashes.v1.Player.bet:type_name -> clashes.v1.Bet
-	50, // 3: clashes.v1.GetClashRulesResponse.rules:type_name -> clashes.v1.Rules
-	4,  // 4: clashes.v1.ListCurrentClashesResponse.clashes:type_name -> clashes.v1.Clash
-	4,  // 5: clashes.v1.GetMyClashResponse.clash:type_name -> clashes.v1.Clash
-	6,  // 6: clashes.v1.SetBetRequest.bet:type_name -> clashes.v1.Bet
-	29, // 7: clashes.v1.ClashEvent.heartbeat:type_name -> clashes.v1.Heartbeat
-	30, // 8: clashes.v1.ClashEvent.opened:type_name -> clashes.v1.NewClash
-	31, // 9: clashes.v1.ClashEvent.joined:type_name -> clashes.v1.PlayerJoined
-	32, // 10: clashes.v1.ClashEvent.left:type_name -> clashes.v1.PlayerLeft
-	33, // 11: clashes.v1.ClashEvent.kicked:type_name -> clashes.v1.PlayerKicked
-	34, // 12: clashes.v1.ClashEvent.bet_changed:type_name -> clashes.v1.BetChanged
-	35, // 13: clashes.v1.ClashEvent.ready_marked:type_name -> clashes.v1.ReadyMarked
-	36, // 14: clashes.v1.ClashEvent.ready_cleared:type_name -> clashes.v1.ReadyCleared
-	37, // 15: clashes.v1.ClashEvent.locking:type_name -> clashes.v1.ClashLocking
-	38, // 16: clashes.v1.ClashEvent.locked:type_name -> clashes.v1.ClashLocked
-	40, // 17: clashes.v1.ClashEvent.short_bet:type_name -> clashes.v1.BetShort
-	43, // 18: clashes.v1.ClashEvent.match_started:type_name -> clashes.v1.MatchStarted
-	44, // 19: clashes.v1.ClashEvent.finished:type_name -> clashes.v1.ClashFinished
-	49, // 20: clashes.v1.ClashEvent.cancelled:type_name -> clashes.v1.ClashCancelled
-	41, // 21: clashes.v1.ClashEvent.locking_stopped:type_name -> clashes.v1.LockingStopped
-	42, // 22: clashes.v1.ClashEvent.reopened:type_name -> clashes.v1.ClashReopened
-	45, // 23: clashes.v1.ClashEvent.settling:type_name -> clashes.v1.ClashSettling
-	48, // 24: clashes.v1.ClashEvent.cancelling:type_name -> clashes.v1.ClashCancelling
-	4,  // 25: clashes.v1.NewClash.clash:type_name -> clashes.v1.Clash
+	6,  // 1: clashes.v1.Clash.players:type_name -> clashes.v1.Player
+	7,  // 2: clashes.v1.Player.bet:type_name -> clashes.v1.Bet
+	52, // 3: clashes.v1.GetClashRulesResponse.rules:type_name -> clashes.v1.Rules
+	5,  // 4: clashes.v1.ListCurrentClashesResponse.clashes:type_name -> clashes.v1.Clash
+	5,  // 5: clashes.v1.GetMyClashResponse.clash:type_name -> clashes.v1.Clash
+	7,  // 6: clashes.v1.SetBetRequest.bet:type_name -> clashes.v1.Bet
+	30, // 7: clashes.v1.ClashEvent.heartbeat:type_name -> clashes.v1.Heartbeat
+	31, // 8: clashes.v1.ClashEvent.opened:type_name -> clashes.v1.NewClash
+	32, // 9: clashes.v1.ClashEvent.joined:type_name -> clashes.v1.PlayerJoined
+	33, // 10: clashes.v1.ClashEvent.left:type_name -> clashes.v1.PlayerLeft
+	34, // 11: clashes.v1.ClashEvent.kicked:type_name -> clashes.v1.PlayerKicked
+	35, // 12: clashes.v1.ClashEvent.bet_changed:type_name -> clashes.v1.BetChanged
+	36, // 13: clashes.v1.ClashEvent.ready_marked:type_name -> clashes.v1.ReadyMarked
+	37, // 14: clashes.v1.ClashEvent.ready_cleared:type_name -> clashes.v1.ReadyCleared
+	38, // 15: clashes.v1.ClashEvent.locking:type_name -> clashes.v1.ClashLocking
+	39, // 16: clashes.v1.ClashEvent.locked:type_name -> clashes.v1.ClashLocked
+	41, // 17: clashes.v1.ClashEvent.short_bet:type_name -> clashes.v1.BetShort
+	44, // 18: clashes.v1.ClashEvent.match_started:type_name -> clashes.v1.MatchStarted
+	45, // 19: clashes.v1.ClashEvent.finished:type_name -> clashes.v1.ClashFinished
+	50, // 20: clashes.v1.ClashEvent.cancelled:type_name -> clashes.v1.ClashCancelled
+	42, // 21: clashes.v1.ClashEvent.locking_stopped:type_name -> clashes.v1.LockingStopped
+	43, // 22: clashes.v1.ClashEvent.reopened:type_name -> clashes.v1.ClashReopened
+	46, // 23: clashes.v1.ClashEvent.settling:type_name -> clashes.v1.ClashSettling
+	49, // 24: clashes.v1.ClashEvent.cancelling:type_name -> clashes.v1.ClashCancelling
+	5,  // 25: clashes.v1.NewClash.clash:type_name -> clashes.v1.Clash
 	1,  // 26: clashes.v1.PlayerLeft.reason:type_name -> clashes.v1.LeaveReason
-	6,  // 27: clashes.v1.BetChanged.bet:type_name -> clashes.v1.Bet
-	39, // 28: clashes.v1.ClashLocked.stakes:type_name -> clashes.v1.Stake
+	7,  // 27: clashes.v1.BetChanged.bet:type_name -> clashes.v1.Bet
+	40, // 28: clashes.v1.ClashLocked.stakes:type_name -> clashes.v1.Stake
 	2,  // 29: clashes.v1.LockingStopped.reason:type_name -> clashes.v1.StopReason
-	46, // 30: clashes.v1.ClashFinished.outcomes:type_name -> clashes.v1.Outcome
-	47, // 31: clashes.v1.ClashFinished.gifts:type_name -> clashes.v1.Gift
+	47, // 30: clashes.v1.ClashFinished.outcomes:type_name -> clashes.v1.Outcome
+	48, // 31: clashes.v1.ClashFinished.gifts:type_name -> clashes.v1.Gift
 	3,  // 32: clashes.v1.ClashCancelling.reason:type_name -> clashes.v1.CancelReason
 	3,  // 33: clashes.v1.ClashCancelled.reason:type_name -> clashes.v1.CancelReason
-	9,  // 34: clashes.v1.ClashService.ListCurrentClashes:input_type -> clashes.v1.ListCurrentClashesRequest
-	7,  // 35: clashes.v1.ClashService.GetClashRules:input_type -> clashes.v1.GetClashRulesRequest
-	11, // 36: clashes.v1.ClashService.GetMyClash:input_type -> clashes.v1.GetMyClashRequest
-	13, // 37: clashes.v1.ClashService.CreateClash:input_type -> clashes.v1.CreateClashRequest
-	15, // 38: clashes.v1.ClashService.JoinClash:input_type -> clashes.v1.JoinClashRequest
-	17, // 39: clashes.v1.ClashService.LeaveClash:input_type -> clashes.v1.LeaveClashRequest
-	19, // 40: clashes.v1.ClashService.SetBet:input_type -> clashes.v1.SetBetRequest
-	21, // 41: clashes.v1.ClashService.MarkReady:input_type -> clashes.v1.MarkReadyRequest
-	23, // 42: clashes.v1.ClashService.KickPlayer:input_type -> clashes.v1.KickPlayerRequest
-	25, // 43: clashes.v1.ClashService.LockClash:input_type -> clashes.v1.LockClashRequest
-	27, // 44: clashes.v1.ClashService.ListenForEvents:input_type -> clashes.v1.ListenForEventsRequest
-	10, // 45: clashes.v1.ClashService.ListCurrentClashes:output_type -> clashes.v1.ListCurrentClashesResponse
-	8,  // 46: clashes.v1.ClashService.GetClashRules:output_type -> clashes.v1.GetClashRulesResponse
-	12, // 47: clashes.v1.ClashService.GetMyClash:output_type -> clashes.v1.GetMyClashResponse
-	14, // 48: clashes.v1.ClashService.CreateClash:output_type -> clashes.v1.CreateClashResponse
-	16, // 49: clashes.v1.ClashService.JoinClash:output_type -> clashes.v1.JoinClashResponse
-	18, // 50: clashes.v1.ClashService.LeaveClash:output_type -> clashes.v1.LeaveClashResponse
-	20, // 51: clashes.v1.ClashService.SetBet:output_type -> clashes.v1.SetBetResponse
-	22, // 52: clashes.v1.ClashService.MarkReady:output_type -> clashes.v1.MarkReadyResponse
-	24, // 53: clashes.v1.ClashService.KickPlayer:output_type -> clashes.v1.KickPlayerResponse
-	26, // 54: clashes.v1.ClashService.LockClash:output_type -> clashes.v1.LockClashResponse
-	28, // 55: clashes.v1.ClashService.ListenForEvents:output_type -> clashes.v1.ClashEvent
-	45, // [45:56] is the sub-list for method output_type
-	34, // [34:45] is the sub-list for method input_type
-	34, // [34:34] is the sub-list for extension type_name
-	34, // [34:34] is the sub-list for extension extendee
-	0,  // [0:34] is the sub-list for field type_name
+	4,  // 34: clashes.v1.ClashRefusal.reason:type_name -> clashes.v1.ClashRefusalReason
+	10, // 35: clashes.v1.ClashService.ListCurrentClashes:input_type -> clashes.v1.ListCurrentClashesRequest
+	8,  // 36: clashes.v1.ClashService.GetClashRules:input_type -> clashes.v1.GetClashRulesRequest
+	12, // 37: clashes.v1.ClashService.GetMyClash:input_type -> clashes.v1.GetMyClashRequest
+	14, // 38: clashes.v1.ClashService.CreateClash:input_type -> clashes.v1.CreateClashRequest
+	16, // 39: clashes.v1.ClashService.JoinClash:input_type -> clashes.v1.JoinClashRequest
+	18, // 40: clashes.v1.ClashService.LeaveClash:input_type -> clashes.v1.LeaveClashRequest
+	20, // 41: clashes.v1.ClashService.SetBet:input_type -> clashes.v1.SetBetRequest
+	22, // 42: clashes.v1.ClashService.MarkReady:input_type -> clashes.v1.MarkReadyRequest
+	24, // 43: clashes.v1.ClashService.KickPlayer:input_type -> clashes.v1.KickPlayerRequest
+	26, // 44: clashes.v1.ClashService.LockClash:input_type -> clashes.v1.LockClashRequest
+	28, // 45: clashes.v1.ClashService.ListenForEvents:input_type -> clashes.v1.ListenForEventsRequest
+	11, // 46: clashes.v1.ClashService.ListCurrentClashes:output_type -> clashes.v1.ListCurrentClashesResponse
+	9,  // 47: clashes.v1.ClashService.GetClashRules:output_type -> clashes.v1.GetClashRulesResponse
+	13, // 48: clashes.v1.ClashService.GetMyClash:output_type -> clashes.v1.GetMyClashResponse
+	15, // 49: clashes.v1.ClashService.CreateClash:output_type -> clashes.v1.CreateClashResponse
+	17, // 50: clashes.v1.ClashService.JoinClash:output_type -> clashes.v1.JoinClashResponse
+	19, // 51: clashes.v1.ClashService.LeaveClash:output_type -> clashes.v1.LeaveClashResponse
+	21, // 52: clashes.v1.ClashService.SetBet:output_type -> clashes.v1.SetBetResponse
+	23, // 53: clashes.v1.ClashService.MarkReady:output_type -> clashes.v1.MarkReadyResponse
+	25, // 54: clashes.v1.ClashService.KickPlayer:output_type -> clashes.v1.KickPlayerResponse
+	27, // 55: clashes.v1.ClashService.LockClash:output_type -> clashes.v1.LockClashResponse
+	29, // 56: clashes.v1.ClashService.ListenForEvents:output_type -> clashes.v1.ClashEvent
+	46, // [46:57] is the sub-list for method output_type
+	35, // [35:46] is the sub-list for method input_type
+	35, // [35:35] is the sub-list for extension type_name
+	35, // [35:35] is the sub-list for extension extendee
+	0,  // [0:35] is the sub-list for field type_name
 }
 
 func init() { file_clashes_v1_clashes_proto_init() }
@@ -3450,8 +3597,8 @@ func file_clashes_v1_clashes_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clashes_v1_clashes_proto_rawDesc), len(file_clashes_v1_clashes_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   46,
+			NumEnums:      5,
+			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

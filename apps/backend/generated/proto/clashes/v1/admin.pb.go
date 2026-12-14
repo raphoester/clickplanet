@@ -451,7 +451,7 @@ var File_clashes_v1_admin_proto protoreflect.FileDescriptor
 const file_clashes_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"\x16clashes/v1/admin.proto\x12\n" +
-	"clashes.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18clashes/v1/clashes.proto\x1a\x16clashes/v1/rules.proto\"\x11\n" +
+	"clashes.v1\x1a\x18clashes/v1/clashes.proto\x1a\x16clashes/v1/rules.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x11\n" +
 	"\x0fGetRulesRequest\";\n" +
 	"\x10GetRulesResponse\x12'\n" +
 	"\x05rules\x18\x01 \x01(\v2\x11.clashes.v1.RulesR\x05rules\";\n" +

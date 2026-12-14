@@ -362,3 +362,33 @@ message ClashCancelled {
   uint64 version = 2;
   CancelReason reason = 3;
 }
+
+// Why a call was refused, for the page to say it in its own words: a detail of the Connect error, whose code does not
+// change. A refusal its code says alone (Unauthenticated, NotFound) or that the page never meets carries none.
+enum ClashRefusalReason {
+  CLASH_REFUSAL_REASON_UNSPECIFIED = 0;
+  // The free clashes of the game day are used (ResourceExhausted).
+  CLASH_REFUSAL_REASON_DAILY_LIMIT = 1;
+  // The country's seats, or the clash's countries, are all taken (ResourceExhausted).
+  CLASH_REFUSAL_REASON_FULL = 2;
+  // Too many calls; wait a moment (ResourceExhausted).
+  CLASH_REFUSAL_REASON_TOO_FAST = 3;
+  // The organiser sent the player out of this clash for good (PermissionDenied).
+  CLASH_REFUSAL_REASON_KICKED = 4;
+  // A guest: a clash is for a signed-in player (PermissionDenied).
+  CLASH_REFUSAL_REASON_SIGNED_OUT = 5;
+  // The clash is locked, playing or over (FailedPrecondition).
+  CLASH_REFUSAL_REASON_NOT_OPEN = 6;
+  // The caller's level or its share of the region is too low to organise (FailedPrecondition).
+  CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE = 7;
+  // The caller plays for no flag (FailedPrecondition).
+  CLASH_REFUSAL_REASON_NO_FLAG = 8;
+  // The caller is in a clash that is locked or plays (FailedPrecondition).
+  CLASH_REFUSAL_REASON_BUSY = 9;
+  // The bet's tile is not on the clash's board: the world switched board (InvalidArgument).
+  CLASH_REFUSAL_REASON_MAP_CHANGED = 10;
+}
+
+message ClashRefusal {
+  ClashRefusalReason reason = 1;
+}

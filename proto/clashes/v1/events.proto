@@ -2,8 +2,8 @@ syntax = "proto3";
 
 package clashes.v1;
 
-import "google/protobuf/timestamp.proto";
 import "clashes/v1/clashes.proto";
+import "google/protobuf/timestamp.proto";
 
 // A player opened a clash over a region, with its own bet.
 message ClashOpened {

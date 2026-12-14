@@ -6,7 +6,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/clashmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 )
@@ -40,7 +42,8 @@ func NewLimitInterceptor(limiter Limiter) connect.Interceptor {
 				keys = append(keys, cpratelimit.Key{Name: "account:" + account})
 			}
 			if allowed, _ := limiter.TakeAll(1, keys...); !allowed {
-				return nil, connect.NewError(connect.CodeResourceExhausted, ErrTooManyCalls)
+				return nil, clashmessage.Refused(connect.CodeResourceExhausted, ErrTooManyCalls,
+					clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TOO_FAST)
 			}
 			return next(ctx, req)
 		}
