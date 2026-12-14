@@ -1401,6 +1401,80 @@ export class GetAllegianceOfResponse extends Message<GetAllegianceOfResponse> {
 }
 
 /**
+ * @generated from message planet.v1.GetFlagPlayableRequest
+ */
+export class GetFlagPlayableRequest extends Message<GetFlagPlayableRequest> {
+  /**
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  constructor(data?: PartialMessage<GetFlagPlayableRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetFlagPlayableRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetFlagPlayableRequest {
+    return new GetFlagPlayableRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetFlagPlayableRequest {
+    return new GetFlagPlayableRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetFlagPlayableRequest {
+    return new GetFlagPlayableRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetFlagPlayableRequest | PlainMessage<GetFlagPlayableRequest> | undefined, b: GetFlagPlayableRequest | PlainMessage<GetFlagPlayableRequest> | undefined): boolean {
+    return proto3.util.equals(GetFlagPlayableRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetFlagPlayableResponse
+ */
+export class GetFlagPlayableResponse extends Message<GetFlagPlayableResponse> {
+  /**
+   * @generated from field: bool playable = 1;
+   */
+  playable = false;
+
+  constructor(data?: PartialMessage<GetFlagPlayableResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetFlagPlayableResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "playable", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetFlagPlayableResponse {
+    return new GetFlagPlayableResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetFlagPlayableResponse {
+    return new GetFlagPlayableResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetFlagPlayableResponse {
+    return new GetFlagPlayableResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetFlagPlayableResponse | PlainMessage<GetFlagPlayableResponse> | undefined, b: GetFlagPlayableResponse | PlainMessage<GetFlagPlayableResponse> | undefined): boolean {
+    return proto3.util.equals(GetFlagPlayableResponse, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.GetRuleSetNamesRequest
  */
 export class GetRuleSetNamesRequest extends Message<GetRuleSetNamesRequest> {
@@ -2438,6 +2512,145 @@ export class MoveTilesResponse extends Message<MoveTilesResponse> {
 
   static equals(a: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined, b: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined): boolean {
     return proto3.util.equals(MoveTilesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetProvinceGroundRequest
+ */
+export class GetProvinceGroundRequest extends Message<GetProvinceGroundRequest> {
+  /**
+   * @generated from field: string board = 1;
+   */
+  board = "";
+
+  /**
+   * @generated from field: uint32 province_id = 2;
+   */
+  provinceId = 0;
+
+  constructor(data?: PartialMessage<GetProvinceGroundRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetProvinceGroundRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "province_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetProvinceGroundRequest {
+    return new GetProvinceGroundRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetProvinceGroundRequest {
+    return new GetProvinceGroundRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetProvinceGroundRequest {
+    return new GetProvinceGroundRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetProvinceGroundRequest | PlainMessage<GetProvinceGroundRequest> | undefined, b: GetProvinceGroundRequest | PlainMessage<GetProvinceGroundRequest> | undefined): boolean {
+    return proto3.util.equals(GetProvinceGroundRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetProvinceGroundResponse
+ */
+export class GetProvinceGroundResponse extends Message<GetProvinceGroundResponse> {
+  /**
+   * @generated from field: repeated planet.v1.GroundTile tiles = 1;
+   */
+  tiles: GroundTile[] = [];
+
+  /**
+   * The median arc between two touching tiles, in radians.
+   *
+   * @generated from field: double spacing = 2;
+   */
+  spacing = 0;
+
+  constructor(data?: PartialMessage<GetProvinceGroundResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetProvinceGroundResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tiles", kind: "message", T: GroundTile, repeated: true },
+    { no: 2, name: "spacing", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetProvinceGroundResponse {
+    return new GetProvinceGroundResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetProvinceGroundResponse {
+    return new GetProvinceGroundResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetProvinceGroundResponse {
+    return new GetProvinceGroundResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetProvinceGroundResponse | PlainMessage<GetProvinceGroundResponse> | undefined, b: GetProvinceGroundResponse | PlainMessage<GetProvinceGroundResponse> | undefined): boolean {
+    return proto3.util.equals(GetProvinceGroundResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GroundTile
+ */
+export class GroundTile extends Message<GroundTile> {
+  /**
+   * @generated from field: uint32 tile_id = 1;
+   */
+  tileId = 0;
+
+  /**
+   * @generated from field: planet.v1.GlobePoint point = 2;
+   */
+  point?: GlobePoint;
+
+  /**
+   * In the province; else a tile that touches it.
+   *
+   * @generated from field: bool inside = 3;
+   */
+  inside = false;
+
+  constructor(data?: PartialMessage<GroundTile>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GroundTile";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "point", kind: "message", T: GlobePoint },
+    { no: 3, name: "inside", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GroundTile {
+    return new GroundTile().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GroundTile {
+    return new GroundTile().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GroundTile {
+    return new GroundTile().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GroundTile | PlainMessage<GroundTile> | undefined, b: GroundTile | PlainMessage<GroundTile> | undefined): boolean {
+    return proto3.util.equals(GroundTile, a, b);
   }
 }
 

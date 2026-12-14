@@ -176,6 +176,8 @@ promo:
 guides:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: guides}
   redis: {address: localhost:6379}
+minigames:
+  database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: minigames}
 announcements:
   redis: {address: localhost:6379}
 arbitration:

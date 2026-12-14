@@ -66,6 +66,9 @@ Each color has one job. Using one for another job is the eclecticism this system
 - **Other companies' colors follow their own rules**: the Google and Discord sign-in buttons keep their brand colors.
 - **The globe is not part of the system.** The earth, the flags, the tile effects and the bonus box in the sky keep their
   own colors. The system starts at the first DOM element over the canvas.
+- **The plane match's field is not part of the system either**, as the globe is: its ground, planes, flak and the
+  marks it paints on its canvas keep their own colors (`app/minigames/plane/*.ts`). Its buttons and bars over the canvas
+  are DOM, and take the tokens.
 
 ## Shape
 

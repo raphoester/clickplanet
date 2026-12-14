@@ -136,6 +136,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_charge_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_country_sizes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_flag_playable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler/fortresses_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_freeze_handler"
@@ -159,6 +160,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_move_offer_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler/play_days_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_ground_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_ground_handler/province_ground_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_handler/province_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_holders_handler"
@@ -616,6 +619,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetTerritoriesHandler:  getTerritories,
 				GetCountrySizesHandler: get_country_sizes_handler.New(played),
 				GetAllegianceOfHandler: get_allegiance_of_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
+				GetFlagPlayableHandler: get_flag_playable_handler.New(flagCatalog),
 				GetRuleSetNamesHandler: get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
 				GetRuleSetHandler:      get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
 				RefuseCallerHandler:    refuse_caller_handler.New(refusalBook),
@@ -624,9 +628,10 @@ func NewModule(config Config) cpbootstrap.Module {
 				GrantChargesHandler: internal_grant_charges_handler.New(
 					pay_usecase.New(db, inmemory_grant_store.New(briefGrantsKept), hands, board, clock),
 					pay_usecase.New(db, grantStore, hands, board, clock)),
-				FillChargesHandler: internal_fill_charges_handler.New(fill_usecase.New(db, grantStore, hands, board, clock)),
-				GetFreezeHandler:   get_freeze_handler.New(freezing),
-				GetTilesHandler:    get_tiles_handler.New(played, tiles_query.NewMemoryQuery(tilesStorage, played)),
+				FillChargesHandler:       internal_fill_charges_handler.New(fill_usecase.New(db, grantStore, hands, board, clock)),
+				GetFreezeHandler:         get_freeze_handler.New(freezing),
+				GetTilesHandler:          get_tiles_handler.New(played, tiles_query.NewMemoryQuery(tilesStorage, played)),
+				GetProvinceGroundHandler: get_province_ground_handler.New(province_ground_query.NewMemoryQuery(registry)),
 				GetSharedScopeTakesHandler: get_shared_scope_takes_handler.New(
 					shared_scope_takes_query.NewMemoryQuery(takings, grounds, config.Ledger.Kept(), clock)),
 			}

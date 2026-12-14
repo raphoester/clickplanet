@@ -616,6 +616,25 @@ vandalSquad:
   interval: 1m
   bannedWords: []
 
+# Short matches a few players play over a province, in memory, and their results in postgres. The practice is the
+# testers' entry: off unless enabled; two countries seated start a match startDelay later over this province.
+minigames:
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: minigames
+    pool:
+      maxOpenConns: 2
+  practice:
+    enabled: true
+    board: earth-2
+    province: 173
+    startDelay: 5s
+
 # Who each clip names: `clips fetch` makes a run's cast, `clips schedule` keeps who each post names.
 clips:
   database:

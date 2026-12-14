@@ -7,12 +7,14 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_account_takes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_of_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_country_sizes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_flag_playable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_freeze_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_totals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_map_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_move_offer_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_ground_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_holders_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_names_handler"
@@ -48,6 +50,7 @@ type InternalService struct {
 	get_territories_handler.GetTerritoriesHandler
 	get_country_sizes_handler.GetCountrySizesHandler
 	get_allegiance_of_handler.GetAllegianceOfHandler
+	get_flag_playable_handler.GetFlagPlayableHandler
 	get_rule_set_names_handler.GetRuleSetNamesHandler
 	get_rule_set_handler.GetRuleSetHandler
 	internal_grant_charges_handler.GrantChargesHandler
@@ -57,6 +60,7 @@ type InternalService struct {
 	get_shared_scope_takes_handler.GetSharedScopeTakesHandler
 	refuse_caller_handler.RefuseCallerHandler
 	admit_caller_handler.AdmitCallerHandler
+	get_province_ground_handler.GetProvinceGroundHandler
 	lock_tiles_handler.LockTilesHandler
 	unlock_tiles_handler.UnlockTilesHandler
 	transfer_tiles_handler.TransferTilesHandler

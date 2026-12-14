@@ -90,6 +90,9 @@ const (
 	// InternalServiceGetAllegianceOfProcedure is the fully-qualified name of the InternalService's
 	// GetAllegianceOf RPC.
 	InternalServiceGetAllegianceOfProcedure = "/planet.v1.InternalService/GetAllegianceOf"
+	// InternalServiceGetFlagPlayableProcedure is the fully-qualified name of the InternalService's
+	// GetFlagPlayable RPC.
+	InternalServiceGetFlagPlayableProcedure = "/planet.v1.InternalService/GetFlagPlayable"
 	// InternalServiceGetRuleSetNamesProcedure is the fully-qualified name of the InternalService's
 	// GetRuleSetNames RPC.
 	InternalServiceGetRuleSetNamesProcedure = "/planet.v1.InternalService/GetRuleSetNames"
@@ -117,6 +120,9 @@ const (
 	// InternalServiceGetSharedScopeTakesProcedure is the fully-qualified name of the InternalService's
 	// GetSharedScopeTakes RPC.
 	InternalServiceGetSharedScopeTakesProcedure = "/planet.v1.InternalService/GetSharedScopeTakes"
+	// InternalServiceGetProvinceGroundProcedure is the fully-qualified name of the InternalService's
+	// GetProvinceGround RPC.
+	InternalServiceGetProvinceGroundProcedure = "/planet.v1.InternalService/GetProvinceGround"
 )
 
 // InternalServiceClient is a client for the planet.v1.InternalService service.
@@ -176,6 +182,8 @@ type InternalServiceClient interface {
 	GetTerritories(context.Context, *connect.Request[v1.GetTerritoriesRequest]) (*connect.Response[v1.GetTerritoriesResponse], error)
 	GetCountrySizes(context.Context, *connect.Request[v1.GetCountrySizesRequest]) (*connect.Response[v1.GetCountrySizesResponse], error)
 	GetAllegianceOf(context.Context, *connect.Request[v1.GetAllegianceOfRequest]) (*connect.Response[v1.GetAllegianceOfResponse], error)
+	// Whether a player may play for a flag now: one the game ships with, or one opened and not closed since.
+	GetFlagPlayable(context.Context, *connect.Request[v1.GetFlagPlayableRequest]) (*connect.Response[v1.GetFlagPlayableResponse], error)
 	GetRuleSetNames(context.Context, *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error)
 	// The values a set plays: default's, with the set's own written over them, for the promo module's cards. NotFound for
 	// a set postgres does not keep.
@@ -204,6 +212,9 @@ type InternalServiceClient interface {
 	// by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
 	// account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
 	GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error)
+	// A province's tiles and the tiles that touch it, on any board this app carries, each with where it is on the
+	// globe, and the board's spacing: the ground a minigame plays. NotFound for a board or a province it has not.
+	GetProvinceGround(context.Context, *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the planet.v1.InternalService service. By
@@ -348,6 +359,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getFlagPlayable: connect.NewClient[v1.GetFlagPlayableRequest, v1.GetFlagPlayableResponse](
+			httpClient,
+			baseURL+InternalServiceGetFlagPlayableProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetFlagPlayable")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		getRuleSetNames: connect.NewClient[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse](
 			httpClient,
 			baseURL+InternalServiceGetRuleSetNamesProcedure,
@@ -411,6 +429,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getProvinceGround: connect.NewClient[v1.GetProvinceGroundRequest, v1.GetProvinceGroundResponse](
+			httpClient,
+			baseURL+InternalServiceGetProvinceGroundProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetProvinceGround")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -435,6 +460,7 @@ type internalServiceClient struct {
 	getTerritories      *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
 	getCountrySizes     *connect.Client[v1.GetCountrySizesRequest, v1.GetCountrySizesResponse]
 	getAllegianceOf     *connect.Client[v1.GetAllegianceOfRequest, v1.GetAllegianceOfResponse]
+	getFlagPlayable     *connect.Client[v1.GetFlagPlayableRequest, v1.GetFlagPlayableResponse]
 	getRuleSetNames     *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
 	getRuleSet          *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
 	grantCharges        *connect.Client[v1.InternalGrantChargesRequest, v1.InternalGrantChargesResponse]
@@ -444,6 +470,7 @@ type internalServiceClient struct {
 	refuseCaller        *connect.Client[v1.RefuseCallerRequest, v1.RefuseCallerResponse]
 	admitCaller         *connect.Client[v1.AdmitCallerRequest, v1.AdmitCallerResponse]
 	getSharedScopeTakes *connect.Client[v1.GetSharedScopeTakesRequest, v1.GetSharedScopeTakesResponse]
+	getProvinceGround   *connect.Client[v1.GetProvinceGroundRequest, v1.GetProvinceGroundResponse]
 }
 
 // GetMoveOffer calls planet.v1.InternalService.GetMoveOffer.
@@ -541,6 +568,11 @@ func (c *internalServiceClient) GetAllegianceOf(ctx context.Context, req *connec
 	return c.getAllegianceOf.CallUnary(ctx, req)
 }
 
+// GetFlagPlayable calls planet.v1.InternalService.GetFlagPlayable.
+func (c *internalServiceClient) GetFlagPlayable(ctx context.Context, req *connect.Request[v1.GetFlagPlayableRequest]) (*connect.Response[v1.GetFlagPlayableResponse], error) {
+	return c.getFlagPlayable.CallUnary(ctx, req)
+}
+
 // GetRuleSetNames calls planet.v1.InternalService.GetRuleSetNames.
 func (c *internalServiceClient) GetRuleSetNames(ctx context.Context, req *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error) {
 	return c.getRuleSetNames.CallUnary(ctx, req)
@@ -584,6 +616,11 @@ func (c *internalServiceClient) AdmitCaller(ctx context.Context, req *connect.Re
 // GetSharedScopeTakes calls planet.v1.InternalService.GetSharedScopeTakes.
 func (c *internalServiceClient) GetSharedScopeTakes(ctx context.Context, req *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error) {
 	return c.getSharedScopeTakes.CallUnary(ctx, req)
+}
+
+// GetProvinceGround calls planet.v1.InternalService.GetProvinceGround.
+func (c *internalServiceClient) GetProvinceGround(ctx context.Context, req *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error) {
+	return c.getProvinceGround.CallUnary(ctx, req)
 }
 
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
@@ -643,6 +680,8 @@ type InternalServiceHandler interface {
 	GetTerritories(context.Context, *connect.Request[v1.GetTerritoriesRequest]) (*connect.Response[v1.GetTerritoriesResponse], error)
 	GetCountrySizes(context.Context, *connect.Request[v1.GetCountrySizesRequest]) (*connect.Response[v1.GetCountrySizesResponse], error)
 	GetAllegianceOf(context.Context, *connect.Request[v1.GetAllegianceOfRequest]) (*connect.Response[v1.GetAllegianceOfResponse], error)
+	// Whether a player may play for a flag now: one the game ships with, or one opened and not closed since.
+	GetFlagPlayable(context.Context, *connect.Request[v1.GetFlagPlayableRequest]) (*connect.Response[v1.GetFlagPlayableResponse], error)
 	GetRuleSetNames(context.Context, *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error)
 	// The values a set plays: default's, with the set's own written over them, for the promo module's cards. NotFound for
 	// a set postgres does not keep.
@@ -671,6 +710,9 @@ type InternalServiceHandler interface {
 	// by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
 	// account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
 	GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error)
+	// A province's tiles and the tiles that touch it, on any board this app carries, each with where it is on the
+	// globe, and the board's spacing: the ground a minigame plays. NotFound for a board or a province it has not.
+	GetProvinceGround(context.Context, *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -811,6 +853,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetFlagPlayableHandler := connect.NewUnaryHandler(
+		InternalServiceGetFlagPlayableProcedure,
+		svc.GetFlagPlayable,
+		connect.WithSchema(internalServiceMethods.ByName("GetFlagPlayable")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServiceGetRuleSetNamesHandler := connect.NewUnaryHandler(
 		InternalServiceGetRuleSetNamesProcedure,
 		svc.GetRuleSetNames,
@@ -874,6 +923,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetProvinceGroundHandler := connect.NewUnaryHandler(
+		InternalServiceGetProvinceGroundProcedure,
+		svc.GetProvinceGround,
+		connect.WithSchema(internalServiceMethods.ByName("GetProvinceGround")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGetMoveOfferProcedure:
@@ -914,6 +970,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetCountrySizesHandler.ServeHTTP(w, r)
 		case InternalServiceGetAllegianceOfProcedure:
 			internalServiceGetAllegianceOfHandler.ServeHTTP(w, r)
+		case InternalServiceGetFlagPlayableProcedure:
+			internalServiceGetFlagPlayableHandler.ServeHTTP(w, r)
 		case InternalServiceGetRuleSetNamesProcedure:
 			internalServiceGetRuleSetNamesHandler.ServeHTTP(w, r)
 		case InternalServiceGetRuleSetProcedure:
@@ -932,6 +990,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceAdmitCallerHandler.ServeHTTP(w, r)
 		case InternalServiceGetSharedScopeTakesProcedure:
 			internalServiceGetSharedScopeTakesHandler.ServeHTTP(w, r)
+		case InternalServiceGetProvinceGroundProcedure:
+			internalServiceGetProvinceGroundHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1017,6 +1077,10 @@ func (UnimplementedInternalServiceHandler) GetAllegianceOf(context.Context, *con
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetAllegianceOf is not implemented"))
 }
 
+func (UnimplementedInternalServiceHandler) GetFlagPlayable(context.Context, *connect.Request[v1.GetFlagPlayableRequest]) (*connect.Response[v1.GetFlagPlayableResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetFlagPlayable is not implemented"))
+}
+
 func (UnimplementedInternalServiceHandler) GetRuleSetNames(context.Context, *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetRuleSetNames is not implemented"))
 }
@@ -1051,4 +1115,8 @@ func (UnimplementedInternalServiceHandler) AdmitCaller(context.Context, *connect
 
 func (UnimplementedInternalServiceHandler) GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetSharedScopeTakes is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetProvinceGround(context.Context, *connect.Request[v1.GetProvinceGroundRequest]) (*connect.Response[v1.GetProvinceGroundResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetProvinceGround is not implemented"))
 }

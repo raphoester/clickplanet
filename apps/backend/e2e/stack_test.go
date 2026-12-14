@@ -36,6 +36,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/guides"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player"
@@ -176,6 +177,10 @@ func startGame(t *testing.T) gameStack {
 	// Off with no Stripe key: promo asks it for the sale, and none runs.
 	shopConfig := shop.Config{Database: postgres.ConfigFor("shop"), Redis: redis}
 
+	minigamesConfig := minigames.Config{Database: postgres.ConfigFor("minigames"), Practice: minigames.PracticeConfig{
+		Enabled: true, Board: "earth-2", Province: practiceProvince, StartDelay: time.Second,
+	}}
+
 	authModule, fakes := auth.NewModuleWithFakeProviders(authConfig)
 
 	logger := slog.New(slog.DiscardHandler)
@@ -198,7 +203,7 @@ func startGame(t *testing.T) gameStack {
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
-				shop.NewModule(shopConfig),
+				shop.NewModule(shopConfig), minigames.NewModule(minigamesConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,
