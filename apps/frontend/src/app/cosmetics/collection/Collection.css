@@ -42,13 +42,44 @@
     gap: var(--space-2);
 }
 
-/* The categories, the two countries and the two sizes are segment rows. Five categories wrap on a phone. */
+/* The categories, the two countries and the two sizes are segment rows. The categories stay one row: where they do
+   not fit, it scrolls sideways and fades on the side that hides more. */
 .collection-categories {
-    flex-wrap: wrap;
+    --fade: var(--space-6);
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.collection-categories::-webkit-scrollbar {
+    display: none;
+}
+
+.collection-categories:dir(rtl) {
+    --fade-from: right;
+    --fade-to: left;
+}
+
+.collection-categories[data-more-end="true"] {
+    -webkit-mask-image: linear-gradient(to var(--fade-from, left), transparent, var(--ink) var(--fade));
+    mask-image: linear-gradient(to var(--fade-from, left), transparent, var(--ink) var(--fade));
+}
+
+.collection-categories[data-more-start="true"] {
+    -webkit-mask-image: linear-gradient(to var(--fade-to, right), transparent, var(--ink) var(--fade));
+    mask-image: linear-gradient(to var(--fade-to, right), transparent, var(--ink) var(--fade));
+}
+
+.collection-categories[data-more-start="true"][data-more-end="true"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade), var(--ink) calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade), var(--ink) calc(100% - var(--fade)), transparent);
 }
 
 .collection-categories > .segment {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
 }
 
 .collection-categories > .segment,
