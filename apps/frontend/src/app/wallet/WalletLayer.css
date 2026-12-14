@@ -122,7 +122,7 @@
 
 .wallet-total .shekel-amount bdi {
     padding-top: 0.18em;
-    translate: 0 calc(-1 * var(--display-sink));
+    translate: var(--display-lift-digits);
 }
 
 .wallet-total .shekel-icon {

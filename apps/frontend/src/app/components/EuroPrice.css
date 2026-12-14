@@ -3,3 +3,8 @@
     font-family: var(--font-text);
     font-weight: 700;
 }
+
+/* In a face of another script the text face's taller sign would push its line's baseline down: it takes no room. */
+:is(:lang(ru), :lang(bg), :lang(vi), :lang(hi), :lang(ar), :lang(ja), :lang(zh)) .shop-currency {
+    line-height: 0;
+}

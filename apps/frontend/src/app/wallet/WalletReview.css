@@ -68,8 +68,11 @@
 }
 
 /* The discount: a pink burst on the card's top corner. */
+/* Digits alone: Luckiest Guy's ride 0.2em over the middle of the star, which the top padding takes back. */
 .wallet-pack-saving.burst {
+    --display-sink: var(--display-sink-digits);
     --burst-size: 60px;
+    padding-top: calc(2 * (0.2em + 1.5px));
     --burst-turn: 12deg;
     position: absolute;
     z-index: 2;
@@ -81,15 +84,11 @@
 }
 
 .wallet-pack .wallet-pack-price {
+    --display-sink: var(--display-sink-digits);
     --price-size: var(--display-l);
     width: 100%;
     margin-top: var(--space-2);
     font-size: min(var(--price-size), calc((100cqi - 2 * var(--space-3)) / (var(--price-chars, 6) * 0.62)));
-}
-
-.wallet-pack .wallet-pack-price > * {
-    padding-top: 0.15em;
-    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .wallet-pack-price .shop-currency {
