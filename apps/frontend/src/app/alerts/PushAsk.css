@@ -17,8 +17,17 @@
 }
 
 .push-ask-close {
+    position: relative;
     width: 36px;
     height: 36px;
+    margin-inline-start: 6px;
+}
+
+/* Drawn small beside the line's buttons, it still takes a 44px target, 10px clear of No's box. */
+.push-ask-close::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 22px);
 }
 
 @keyframes push-ask-in {

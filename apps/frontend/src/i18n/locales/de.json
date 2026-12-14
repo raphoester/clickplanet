@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Gerade spielt niemand.",
   "player.players": "Spieler",
   "player.guests": "Gäste",
+  "player.guest": "Gast",
   "player.deletedAccount": "Gelöschtes Konto",
   "player.deletedName": "[gelöscht]",
   "holder.youTookIt": "Du hast es für Team {country} erobert, {ago}",

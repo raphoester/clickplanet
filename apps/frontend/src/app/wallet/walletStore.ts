@@ -1,3 +1,4 @@
+import type {ReactNode} from "react"
 import {useEffect} from "react"
 import {create} from "zustand"
 import {type Wallet, WalletRefused} from "../../backends/wallet.ts"
@@ -21,7 +22,8 @@ import {
 
 type Account = Pick<AccountStore, "state" | "subscribe" | "load">
 type Navigate = (url: string) => void
-export type WalletSelection = {sku: string, label: string, target?: CheckoutTarget, onDelivered?: () => void}
+// art: the item's own picture, shown beside its name in the review.
+export type WalletSelection = {sku: string, label: string, art?: ReactNode, target?: CheckoutTarget, onDelivered?: () => void}
 
 export type WalletStore = {
     mode: "loading" | "direct" | "shekels" | "error"

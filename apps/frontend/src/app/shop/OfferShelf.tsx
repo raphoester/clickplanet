@@ -12,6 +12,7 @@ import FreezeIcon from "../streak/FreezeIcon.tsx"
 import FreezeOffer from "../streak/FreezeOffer.tsx"
 import {buyFreeze, fits, sellsFreeze, useFreezeControls, useShopFreezes} from "../streak/freezeStore.ts"
 import {useWallet} from "../wallet/walletStore.ts"
+import {nameFit} from "./nameFit.ts"
 import {REFUSALS} from "./refusals.ts"
 
 type Shelf = "bonuses" | "streakFreezes"
@@ -100,11 +101,11 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
             </button>
         </div> : <p className="shop-panel-loading" role="status">{t("common.loading")}</p>)}
         {bonuses.length > 0 && <section className="shop-panel-shelf" aria-label={t("shop.section.bonuses")}>
-            <ul className="shop-panel-grid">{bonuses.map(card)}</ul>
+            <ul className="shop-panel-grid" style={nameFit(bonuses.map(({item}) => itemName(item)))}>{bonuses.map(card)}</ul>
         </section>}
         {(freezes.length > 0 || walletFreeze) && <section className="shop-panel-shelf" aria-labelledby={freezesTitle}>
             <h3 className="menu-section-title shop-panel-shelf-title" id={freezesTitle}>{t("shop.section.streakFreezes")}</h3>
-            <ul className="shop-panel-grid">
+            <ul className="shop-panel-grid" style={nameFit(freezes.map(({item}) => itemName(item)))}>
                 {walletFreeze && <li className="shop-freeze-offer">
                     <FreezeOffer stock={stock} retry={retryStock}>{single && coinButton(single)}</FreezeOffer>
                 </li>}
@@ -167,7 +168,7 @@ function OfferCard({item, lockedAt, bought, children}: OfferCardProps) {
             <ItemArt item={item}/>
             <span className="shop-card-quantity">{t("shop.quantity", {count: item.quantity})}</span>
         </span>
-        <span className="display shop-card-name">{itemName(item)}</span>
+        <span className="display shop-card-name name-fit"><span>{itemName(item)}</span></span>
         {lockedAt === undefined
             ? children
             : <span className="shop-card-lock" role="img" aria-label={t("inventory.locked", {level: lockedAt})}>

@@ -61,6 +61,7 @@
 
 .battle-facts-left {
     padding-top: 3px;
+    font-variant-numeric: tabular-nums;
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--gold);
@@ -94,6 +95,7 @@
 
 .battle-teaser-left {
     margin-top: var(--space-4);
+    justify-content: center;
     font-size: var(--display-m);
     font-variant-numeric: tabular-nums;
 }
@@ -239,8 +241,8 @@
     }
 }
 
-/* A wide screen puts the words beside the cards, so the cards take the screen's height. */
-@media (min-width: 1024px) and (min-aspect-ratio: 5 / 4) {
+/* A wide screen, or a phone held sideways, puts the words beside the cards, so the cards take the screen's height. */
+@media (min-width: 1024px) and (min-aspect-ratio: 5 / 4), (max-height: 500px) and (min-width: 640px) {
     .battle-teaser .moment-frame-body {
         display: contents;
     }
@@ -262,7 +264,6 @@
 
     .battle-teaser .moment-frame-head {
         grid-row: 2;
-        font-size: clamp(var(--display-l), 9vh, 80px);
     }
 
     .battle-teaser-left {

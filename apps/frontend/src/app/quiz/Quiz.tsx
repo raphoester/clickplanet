@@ -139,7 +139,7 @@ function Question({frame, question, sent, onAnswer, onLeave}: {
                 <span key={seconds} className="quiz-seconds" aria-hidden="true">{translator().number(seconds)}</span>
             </div>
 
-            <p className="quiz-question">{question.text}</p>
+            <p className="quiz-question" dir="auto">{question.text}</p>
 
             <div className="quiz-choices">
                 {question.choices.map((choice, index) =>
@@ -152,7 +152,7 @@ function Question({frame, question, sent, onAnswer, onLeave}: {
                         onClick={() => pick(index)}
                     >
                         <span className="quiz-choice-key" aria-hidden="true">{KEYS[index]}</span>
-                        <span className="quiz-choice-text">{choice}</span>
+                        <span className="quiz-choice-text" dir="auto">{choice}</span>
                     </button>)}
             </div>
         </div>
@@ -187,7 +187,7 @@ function Result({frame, question, outcome, awaiting, chosen, left, onClose}: {
                 </button>
             </div>
 
-            <p className="quiz-question">{question.text}</p>
+            <p className="quiz-question" dir="auto">{question.text}</p>
 
             <ol className="quiz-choices">
                 {question.choices.map((choice, index) => {
@@ -229,7 +229,7 @@ function leaving(callback: () => void): () => void {
 }
 
 function choiceLine(mark: "right" | "wrong" | "other", choice: string): ReactNode {
-    const text = <span className="quiz-choice-text">{choice}</span>
+    const text = <span className="quiz-choice-text" dir="auto">{choice}</span>
     const hidden = (words: ReactNode[]) => <span className="sr-only">{words}</span>
     switch (mark) {
         case "right":

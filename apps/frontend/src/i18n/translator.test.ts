@@ -87,8 +87,10 @@ describe("the clock", () => {
     it("says a countdown from its largest unit", () => {
         expect(en.countdown({days: 2, hours: 5, minutes: 3, seconds: 9})).toBe("2d 05h 03m 09s")
         expect(en.countdown({days: 0, hours: 5, minutes: 3, seconds: 9})).toBe("5h 03m 09s")
-        expect(en.countdown({days: 0, hours: 0, minutes: 3, seconds: 9})).toBe("03m 09s")
-        expect(en.countdown({days: 0, hours: 0, minutes: 0, seconds: 0})).toBe("00m 00s")
+        expect(en.countdown({days: 0, hours: 0, minutes: 3, seconds: 9})).toBe("3m 09s")
+        expect(en.countdown({days: 0, hours: 0, minutes: 0, seconds: 28})).toBe("28s")
+        expect(en.countdown({days: 0, hours: 0, minutes: 0, seconds: 0})).toBe("0s")
+        expect(en.countdown({days: 0, hours: 1, minutes: 0, seconds: 5})).toBe("1h 00m 05s")
         expect(en.countdown({days: 2, hours: 5, minutes: 3, seconds: 9}, 2)).toBe("2d 05h")
     })
 

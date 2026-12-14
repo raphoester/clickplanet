@@ -14,6 +14,8 @@
     z-index: 300;
     isolation: isolate;
     display: flex;
+    /* The stage grows with its content, not stretched to the screen: a taller moment scrolls, not clipped. */
+    align-items: flex-start;
     overflow: hidden auto;
     overscroll-behavior: contain;
     text-align: center;
@@ -106,6 +108,9 @@
     max-width: 560px;
     min-height: 100%;
     margin: 0 auto;
+    /* A hero's rays reach past the stage's bottom: they never make the moment scroll. Clip makes no scroller, so the
+       buttons still stick; sideways the sparks still fly past the stage, and the screen's edge clips them. */
+    overflow: visible clip;
     padding: calc(var(--space-6) + env(safe-area-inset-top, 0px)) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
     animation: moment-thud 240ms ease-out 420ms, moment-shake 440ms linear var(--impact, 0ms);
 }
@@ -164,6 +169,11 @@
     gap: var(--space-3);
     width: 100%;
     min-height: 68px;
+    /* A moment taller than the screen (the day's table on a laptop, any moment on a phone held sideways) scrolls under
+       its buttons: they stay on the screen. */
+    position: sticky;
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    z-index: 1;
 }
 
 .moment-frame-actions .button {
@@ -210,6 +220,13 @@
     text-shadow: var(--display-drop-s);
     white-space: normal;
     text-wrap: balance;
+}
+
+/* A label that still takes two lines grows its button: the same room over and under its words as one line has. */
+.moment-frame-actions[data-wrap] .button {
+    height: auto;
+    min-height: 68px;
+    padding-block: calc(var(--edge) + 4px + var(--moment-lift) + var(--space-2)) calc(var(--button-lip) + var(--space-2));
 }
 
 .moment-frame-actions .button:disabled {
@@ -436,6 +453,46 @@
     line-height: 1;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* A short screen (a phone held sideways): less room around the zones, the title one token down, the hero smaller. */
+@media (max-height: 500px) {
+    .moment-frame {
+        --medal: min(160px, 28vh, 58vw);
+    }
+
+    .moment-frame-stage {
+        padding-block: calc(var(--space-4) + env(safe-area-inset-top, 0px)) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .moment-frame-head {
+        font-size: var(--display-xl);
+        -webkit-text-stroke-width: var(--stroke-m);
+        text-shadow: var(--display-drop-m);
+    }
+
+    .moment-frame-head[data-step="down"] {
+        font-size: var(--display-l);
+    }
+
+    .moment-frame-body {
+        padding-block: var(--space-3);
+    }
+
+    .moment-medal {
+        margin-bottom: var(--space-3);
+    }
+
+    /* Stacked buttons would cover the moment: one row, the main one first, stepped down as any row. */
+    .moment-frame-actions--stacked {
+        flex-direction: row;
+        /* Wider than the stage, as the screen allows: three labels side by side keep one line. */
+        width: min(calc(100vw - 2 * var(--space-4)), 760px);
+    }
+
+    .moment-frame-actions--stacked .button {
+        flex: 1 1 0;
+    }
 }
 
 @keyframes moment-burst-in {

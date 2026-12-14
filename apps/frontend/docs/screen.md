@@ -36,6 +36,11 @@ alone (so a turn keeps the open sheet):
   name remains fresh in the public cache.
 - **One sheet at a time on a phone.** A sheet covers the dock: a sheet is for reading, the dock for playing. A tab
   pressed again closes it.
+- **The lines under the status bar are one stack, built from published edges.** Each placed thing writes its bottom on
+  `:root`: the bar with its hanging rank chip (`--status-bottom`), the quiz's banner (`--quiz-bottom`), the battle's
+  line (`--battle-over-bottom`). Each line below starts under the lowest edge above it, and News shows one line at a
+  time, last. Two lines fixed at one `top` covered each other, and the rank chip, which hangs under the bar's edge,
+  was cut by any line. A line added under the bar takes its `top` from these edges or publishes its own.
 - **An open sheet starts under the moment lines** (the quiz's banner, a news line, the push ask). Drawn over them, it
   hid a quiz that came while a place was open, and the player lost it; drawn under them, the moment hid the sheet's
   head and tabs. So the moments sit in one box in `PlayScreen`, `useMomentsEdge` publishes where the lowest line ends

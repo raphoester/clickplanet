@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Hiện không có ai chơi.",
   "player.players": "Người chơi",
   "player.guests": "Khách",
+  "player.guest": "Khách",
   "player.deletedAccount": "Tài khoản đã xóa",
   "player.deletedName": "[đã xóa]",
   "holder.youTookIt": "Bạn đã chiếm cho {country} {ago}",

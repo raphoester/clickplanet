@@ -1,8 +1,7 @@
-import {ReactNode, useRef, useState} from "react"
+import {ReactNode, useEffect, useRef, useState} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
 import HomeLogo from "../components/HomeLogo.tsx"
 import {ShopIcon} from "@clickplanet/ui/icons.tsx"
-import {useEdge} from "../components/useEdge.ts"
 import {useCountry} from "../countryStore.ts"
 import SaleTag from "../shop/SaleTag.tsx"
 import {openShopDoor} from "../shop/shopPanelStore.ts"
@@ -25,7 +24,7 @@ export type StatusBarProps = {
 export default function StatusBar({rank, trailing}: StatusBarProps) {
     const country = useCountry((store) => store.country)
     const [bar, setBar] = useState<HTMLElement | null>(null)
-    useEdge(bar, STATUS_BOTTOM, "bottom")
+    useBarEdge(bar, rank)
     const nameRef = useRef<HTMLSpanElement>(null)
     useFitText(nameRef, NAME_STEPS)
     const boardOpen = useScreen((screen) => screen.sheet === "board")
@@ -63,4 +62,32 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
 
         {trailing}
     </header>
+}
+
+// Publishes where the bar's marks end: the bar, or the rank chip that hangs under its edge, so a line under the bar
+// starts under the chip and never covers it.
+function useBarEdge(bar: HTMLElement | null, rank: number | null) {
+    useEffect(() => {
+        if (!bar) return
+        const style = document.documentElement.style
+        const publish = () => {
+            const box = bar.getBoundingClientRect()
+            if (box.width === 0 || box.height === 0) {
+                style.removeProperty(STATUS_BOTTOM)
+                return
+            }
+            const marks = [...bar.querySelectorAll(".status-bar-rank")].map((chip) => chip.getBoundingClientRect().bottom)
+            style.setProperty(STATUS_BOTTOM, `${Math.ceil(Math.max(box.bottom, ...marks))}px`)
+        }
+        publish()
+
+        const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(publish)
+        sizes?.observe(bar)
+        for (const chip of bar.querySelectorAll(".status-bar-rank")) sizes?.observe(chip)
+
+        return () => {
+            sizes?.disconnect()
+            style.removeProperty(STATUS_BOTTOM)
+        }
+    }, [bar, rank])
 }

@@ -40,7 +40,7 @@
     min-width: 0;
 }
 
-/* A place's title: yellow, a few degrees off level. The store's own is cyan, the Shekels' colour, beside the face. */
+/* A place's title: yellow and upright. The store's own is cyan, the Shekels' colour, beside the face. */
 .wallet-heading h2 {
     display: flex;
     align-items: center;
@@ -49,8 +49,6 @@
     padding-top: var(--space-1);
     color: var(--gold);
     line-height: 1.1;
-    transform: rotate(-3deg);
-    transform-origin: inline-start;
 }
 
 .wallet-panel--shop .wallet-heading h2 {
@@ -61,6 +59,13 @@
 
 .wallet-panel--shop .wallet-heading h2 > span {
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
+}
+
+/* The title takes the room the face and the balance leave, and gets smaller before a word would break. */
+.wallet-heading h2 > .name-fit {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .wallet-heading .shekel-icon {
@@ -117,6 +122,7 @@
 
 .wallet-total .shekel-amount bdi {
     padding-top: 0.18em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .wallet-total .shekel-icon {
@@ -265,6 +271,7 @@
 
 .wallet-log-amount .shekel-amount bdi {
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .wallet-net {

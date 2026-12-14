@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Tiada sesiapa bermain sekarang.",
   "player.players": "Pemain",
   "player.guests": "Tetamu",
+  "player.guest": "Tetamu",
   "player.deletedAccount": "Akaun dipadam",
   "player.deletedName": "[dipadam]",
   "holder.youTookIt": "Kamu mengambilnya untuk {country} {ago}",

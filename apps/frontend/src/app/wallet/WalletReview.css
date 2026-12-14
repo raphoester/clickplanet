@@ -44,6 +44,7 @@
 .wallet-pack-count {
     --count-size: var(--display-xl);
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
     color: var(--xp);
     font-size: min(var(--count-size), calc(100cqi / (var(--count-chars, 4) * 0.62)));
     font-style: italic;
@@ -88,6 +89,7 @@
 
 .wallet-pack .wallet-pack-price > * {
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .wallet-pack-price .shop-currency {
@@ -248,6 +250,25 @@
     flex: none;
 }
 
+/* The item's own picture beside its name, on a box of its own, as the store's cards show it. */
+.wallet-product-art {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 64px;
+    block-size: 64px;
+    padding: var(--space-1);
+    background: var(--panel-raised);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-s);
+    box-shadow: var(--depth-box);
+}
+
+.wallet-product-art > * {
+    max-inline-size: 100%;
+    max-block-size: 100%;
+}
+
 .wallet-product {
     color: var(--text);
     font: var(--weight-text) var(--text-l)/1.25 var(--font-text);
@@ -271,6 +292,7 @@
 .wallet-order > .shekel-amount bdi,
 .wallet-order-price > .shekel-amount bdi {
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 /* A top-up under review is an offer: its amount leans like the store's. */

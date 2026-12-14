@@ -12,7 +12,7 @@ import type {CollectionProps} from "./collectionTypes.ts"
 import {Purchase} from "./Purchase.tsx"
 
 type DetailsProps = Pick<CollectionProps, "state" | "busy" | "ownedItemIds" | "onSignIn" | "onBuy" |
-    "onEquip" | "onUnequip" | "onRetry" | "onIntent" | "onDelivered" | "signInUnavailable"> & {
+    "onEquip" | "onUnequip" | "onRetry" | "onIntent" | "onDelivered" | "signInUnavailable" | "renderArt" | "player"> & {
     product?: Product
     shelf: readonly Product[]
     itemId: string
@@ -101,6 +101,7 @@ function Action(props: DetailsProps) {
         </> : <>
             {"shekels" in price
                 ? <SpendButton sku={offer.productId} label={nameOf(offer.productId, offer.season)} disabled={busy} full
+                               art={props.renderArt({player: props.player, itemId: offer.itemIds[0], size: "thumbnail"})}
                                onDelivered={() => props.onDelivered?.(offer.productId)}/>
                 : <Purchase offer={offer} price={price.cash} busy={busy} onBuy={props.onBuy} onIntent={props.onIntent}/>}
             <p>{t("collection.once")}</p>
