@@ -8,6 +8,7 @@ import {ShekelAmount} from "./ShekelAmount.tsx"
 import {ShekelPile} from "./ShekelArt.tsx"
 import {useWallet, type WalletStore} from "./walletStore.ts"
 import {euros} from "./walletLabels.ts"
+import EuroPrice from "../components/EuroPrice.tsx"
 import "./WalletReview.css"
 
 type CatalogProps = {catalog: WalletCatalog}
@@ -22,12 +23,6 @@ function packRates({quantity, cents}: Pack, {packs, referenceUnitCents}: WalletC
         percent: translator().number(saving, {style: "percent"}), count: translator().number(packs[0].quantity),
     }) : undefined
     return {unitPrice: t("wallet.unitPrice", {price}), comparison, saving}
-}
-
-// The price in the display face, the euro sign in the text face: the display face's euro reads as a "c".
-function EuroPrice({cents}: {cents: number}) {
-    return <span>{euros(cents).split(/(€)/).map((part, i) =>
-        part === "€" ? <span key={i} className="shop-currency">{part}</span> : part)}</span>
 }
 
 // The packs are fat cards, two across on a phone. The biggest pack is the one hero card of the store: the prism round
@@ -62,7 +57,7 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
                             <span id={comparisonId} className="sr-only">{comparison}</span>
                         </>}
                     </span>
-                    <bdi className="button button-euros wallet-pack-price"><EuroPrice cents={cents}/></bdi>
+                    <bdi className="button button-euros wallet-pack-price"><EuroPrice text={euros(cents)}/></bdi>
                 </span>
             </button>
             return hero ? <div className="prism wallet-pack-prism" key={quantity}>{card}</div> : card

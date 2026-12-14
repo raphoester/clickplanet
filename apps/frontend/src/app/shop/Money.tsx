@@ -1,6 +1,7 @@
 import type {PlanPrice} from "../../domain/shop.ts"
 import {pricePartsOf} from "./prices.ts"
 import "./Shop.css"
+import {CurrencySign} from "../components/EuroPrice.tsx"
 
 export type MoneyProps = {
     price: PlanPrice
@@ -13,7 +14,7 @@ export type MoneyProps = {
 export default function Money({price, className = "shop-money", struck = false}: MoneyProps) {
     return <span className={className}>
         {pricePartsOf(price).map(({kind, text}, i) => {
-            if (kind === "symbol") return <span key={i} className="shop-currency">{text}</span>
+            if (kind === "symbol") return <CurrencySign key={i} sign={text}/>
             return struck ? <s key={i} className="shop-struck">{text}</s> : text
         })}
     </span>

@@ -1,4 +1,5 @@
 import {useLayoutEffect, useRef, useState} from "react"
+import EuroPrice from "../../components/EuroPrice.tsx"
 import {t} from "../../../i18n/page.ts"
 import {rich} from "../../../i18n/rich.tsx"
 import {FinePrint} from "../../shop/PayTerms.tsx"
@@ -21,7 +22,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
     const [agreed, setAgreed] = useState(false)
     const purchase = useRef<HTMLDivElement>(null)
     const consent = useRef<HTMLInputElement>(null)
-    const money = <bdi className="shop-currency">{price}</bdi>
+    const money = <bdi className="collection-price"><EuroPrice text={price}/></bdi>
     useLayoutEffect(() => {
         if (!review) return
         consent.current?.focus({preventScroll: true})

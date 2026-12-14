@@ -164,11 +164,6 @@
     white-space: nowrap;
 }
 
-.shop-currency {
-    font-family: var(--font-text);
-    font-weight: 700;
-}
-
 .shop-plan-amount .shop-currency {
     font-size: 0.55em;
     line-height: 1;

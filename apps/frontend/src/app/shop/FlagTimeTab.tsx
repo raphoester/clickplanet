@@ -173,7 +173,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                             {bought?.period === period ? t("shop.bought") : <CoinAmount count={offer.price}/>}
                         </button>}
                         {paid && <button type="button"
-                                         className="button button-mini button-euros shop-ticket-euros"
+                                         className={"cost" in paid ? "button button-mini button-shekels shop-ticket-euros" : "button button-mini button-euros shop-ticket-euros"}
                                          aria-label={t("shop.buyFlagTime", {time, price: "cost" in paid
                                              ? t("wallet.count", {count: paid.cost}) : moneyText(paid)})}
                                          aria-haspopup="dialog"

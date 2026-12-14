@@ -1,0 +1,5 @@
+/* A currency's sign beside display digits: the text face draws it as it is. */
+.shop-currency {
+    font-family: var(--font-text);
+    font-weight: 700;
+}
