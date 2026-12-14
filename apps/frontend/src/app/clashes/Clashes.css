@@ -18,9 +18,17 @@
 }
 
 .clashes-mode {
+    width: 44px;
+    height: 44px;
     margin-inline-start: auto;
     font-family: var(--font-display);
     font-size: var(--display-l);
+}
+
+/* A finger's room: every button of the place is 44 px tall at least, as the room's foot is (ClashRoom.css). */
+.clashes .button,
+.clash-mode .button {
+    min-height: 44px;
 }
 
 .clashes-refused {
@@ -120,9 +128,18 @@
     font-weight: 600;
 }
 
+/* The viewer's own country, its seats all taken. */
 .clashes-full {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     flex-shrink: 0;
-    color: var(--text-muted);
+    font-family: var(--font-display);
+    color: var(--text-soft);
+}
+
+.clashes-full .country-flag {
+    margin: 0;
 }
 
 /* Creating a clash, and the bet picker. */
@@ -300,9 +317,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The track is drawn in the middle of its box: the box is a finger's 44 px. */
 .clash-range {
     grid-column: 1 / -1;
     width: 100%;
+    height: 44px;
     margin: 0;
     accent-color: var(--gold);
 }
@@ -330,7 +349,7 @@
     color: var(--text);
 }
 
-/* A closed room: its poster greyed under a stamp that slams in, as the splash's numbers do (ClashSplash.css). */
+/* A closed room: its poster in colour, a stamp under it that slams in, as the splash's numbers do (ClashSplash.css). */
 .clash-closed {
     display: flex;
     flex-direction: column;
@@ -345,25 +364,19 @@
 }
 
 .clash-closed-art {
-    position: relative;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
 }
 
-/* The flags stand clear of the stamp, which lies across the middle. Two are drawn as large as the room's. */
-.clash-closed-art .clash-strip {
-    padding-block: var(--space-2) var(--space-5);
-    filter: grayscale(1);
-    opacity: 0.6;
-}
-
+/* Two flags are drawn as large as the room's. */
 .clash-closed-art .clash-strip:not(:has(> :nth-child(4))) {
     --strip-flag: 48px;
     column-gap: calc(2 * var(--space-6));
 }
 
 .clash-closed-stamp {
-    position: absolute;
     font-family: var(--font-display);
     padding: var(--space-1) var(--space-3);
     border: var(--outline) solid var(--ink);
@@ -480,14 +493,31 @@
     text-align: center;
 }
 
-/* Who took the tiles: the 1st country with the trophy, then each player's share or loss, two to a row. */
-.clash-takings-winner {
+/* Who took the tiles, a group per country under its flag: the 1st country with the trophy and in gold, then the
+   others; in each, its players' shares or losses, two to a row. */
+.clash-takings-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.clash-takings-head {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: var(--space-2);
     margin: 0;
     font-family: var(--font-display);
+    font-size: var(--display-s);
+    color: var(--text-soft);
+    text-shadow: var(--text-drop);
+}
+
+.clash-takings-head .country-flag {
+    margin: 0;
+}
+
+.clash-takings-winner {
+    justify-content: center;
     font-size: var(--display-l);
     color: var(--gold);
     text-shadow: var(--text-outline);
@@ -496,10 +526,6 @@
 .clash-takings-icon {
     width: 32px;
     height: 32px;
-}
-
-.clash-takings-winner .country-flag {
-    margin: 0;
 }
 
 .clash-takings {
@@ -521,14 +547,14 @@
 }
 
 .clash-takings-player--mine .clash-takings-name {
+    font-weight: 700;
     color: var(--text);
 }
 
+/* The card a player reads its share on: a name wraps, never cut, so every player finds its own whole. */
 .clash-takings-name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-weight: 600;
     color: var(--text-soft);
 }

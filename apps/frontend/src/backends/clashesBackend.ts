@@ -7,6 +7,8 @@ import {
     Bet as BetPb,
     CancelReason as CancelReasonPb,
     Clash as ClashPb,
+    ClashRefusal as ClashRefusalPb,
+    ClashRefusalReason as ClashRefusalReasonPb,
     ClashEvent as ClashEventPb,
     LeaveReason as LeaveReasonPb,
     Phase as PhasePb,
@@ -23,6 +25,7 @@ import {
     type ClashFact,
     type ClashPhase,
     ClashRefused,
+    type ClashRefusal,
     type ClashRules,
     type StopReason,
 } from "./clashes.ts"
@@ -130,31 +133,29 @@ export class ConnectClashesBackend implements ClashesBackend {
     }
 }
 
-// The server's refusals share their codes: a full country and the day's limit are both ResourceExhausted, so the
-// sentence of its domain error tells them apart.
+// The server's refusals share their codes, so each one the page names carries a ClashRefusal detail. Copied from
+// supportBackend's NoteRefusal. Only the codes that say it alone carry none.
+const REFUSALS: Partial<Record<ClashRefusalReasonPb, ClashRefusal>> = {
+    [ClashRefusalReasonPb.DAILY_LIMIT]: "dailyLimit",
+    [ClashRefusalReasonPb.FULL]: "full",
+    [ClashRefusalReasonPb.TOO_FAST]: "tooFast",
+    [ClashRefusalReasonPb.KICKED]: "kicked",
+    [ClashRefusalReasonPb.SIGNED_OUT]: "signedOut",
+    [ClashRefusalReasonPb.NOT_OPEN]: "notOpen",
+    [ClashRefusalReasonPb.MAY_NOT_ORGANISE]: "mayNotOrganise",
+    [ClashRefusalReasonPb.NO_FLAG]: "noFlag",
+    [ClashRefusalReasonPb.BUSY]: "busy",
+    [ClashRefusalReasonPb.MAP_CHANGED]: "mapChanged",
+}
+
 export function refusalOf(e: unknown): unknown {
     if (!(e instanceof ConnectError)) return e
-    const said = e.rawMessage
+    const refusal = e.findDetails(ClashRefusalPb)[0]
+    const reason = refusal && REFUSALS[refusal.reason]
+    if (reason) return new ClashRefused(reason)
     switch (e.code) {
-        case Code.ResourceExhausted:
-            if (said.includes("free clashes")) return new ClashRefused("dailyLimit")
-            if (said.includes("seats") || said.includes("countries")) return new ClashRefused("full")
-            return new ClashRefused("tooFast")
-        case Code.PermissionDenied:
-            if (said.includes("kicked")) return new ClashRefused("kicked")
-            if (said.includes("sign in")) return new ClashRefused("signedOut")
-            return e
         case Code.NotFound:
             return new ClashRefused("notOpen")
-        case Code.FailedPrecondition:
-            if (said.includes("level") || said.includes("region")) return new ClashRefused("mayNotOrganise")
-            if (said.includes("no flag")) return new ClashRefused("noFlag")
-            if (said.includes("locked or plays")) return new ClashRefused("busy")
-            if (said.includes("not open") || said.includes("over")) return new ClashRefused("notOpen")
-            return e
-        case Code.InvalidArgument:
-            if (said.includes("board")) return new ClashRefused("mapChanged")
-            return e
         case Code.Unauthenticated:
             return new ClashRefused("signedOut")
         default:

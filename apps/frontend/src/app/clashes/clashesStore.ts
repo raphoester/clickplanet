@@ -1,4 +1,5 @@
 import {create} from "zustand"
+import type {Key} from "../../i18n/translator.ts"
 import {
     type CancelReason,
     type Gift,
@@ -18,6 +19,13 @@ export type ShortBet = {count: number, held: number}
 
 // Why the caller's room closed: the server's cancel, or the caller sent out of a clash that goes on.
 export type ClosedReason = CancelReason | "kicked" | "flagChanged"
+
+const CLOSED_HEAD: Partial<Record<ClosedReason, Key>> = {kicked: "clashes.kickedOut", flagChanged: "clashes.youLeft"}
+
+// The stamp a closed room shows: kicked out, left, or called off.
+export function closedHead(reason: ClosedReason): Key {
+    return CLOSED_HEAD[reason] ?? "clashes.calledOff"
+}
 
 export type ClashesState = {
     // The caller's account: a fact about it seats or unseats the caller.

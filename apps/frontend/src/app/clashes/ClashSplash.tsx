@@ -44,21 +44,21 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
     if (gone) return null
     const own = clash.players.find((player) => player.accountId === accountId)?.country
     const teams = teamsOf(clash, own)
-    const places = PLACES[Math.min(teams.length, 4)] ?? PLACES[2]
-    const cells = teams.map((team, i) => <div key={team.country} className={`clash-splash-side clash-splash-side--${places[i]}`}>
+    const many = teams.length > 2
+    const cells = teams.map((team, i) => <div key={team.country} className={`clash-splash-side clash-splash-side--${i % 2 === 0 ? "home" : "away"}`}>
         <CountryFlag code={team.country}/>
         <span className="clash-splash-name">{translator().country(team.country)}</span>
     </div>)
-    const vs = <span key="vs" className="clash-splash-vs" aria-hidden="true">{t("clashes.versus")}</span>
+    const vs = (key: string) => <span key={key} className="clash-splash-vs" aria-hidden="true">{t("clashes.versus")}</span>
     const pot = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
 
     return createPortal(
         <div className={going ? "clash-splash clash-splash--go" : "clash-splash"} role="status" aria-live="assertive">
             <div className="clash-splash-play">
-                <div className="clash-splash-stage">
-                    {teams.length > 2
-                        ? <div className={`clash-splash-face clash-splash-face--ring clash-splash-face--${teams.length}`}>{vs}{cells}</div>
-                        : <div className="clash-splash-face clash-splash-face--two">{cells[0]}{vs}{cells[1]}</div>}
+                <div className={many ? "clash-splash-stage clash-splash-stage--many" : "clash-splash-stage"}>
+                    {many
+                        ? <div className="clash-splash-face clash-splash-face--many">{cells.flatMap((cell, i) => i === 0 ? [cell] : [vs(`vs-${i}`), cell])}</div>
+                        : <div className="clash-splash-face clash-splash-face--two">{cells[0]}{vs("vs")}{cells[1]}</div>}
                     <p className="clash-splash-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
                     <p className="clash-splash-pot">
                         <span className="clash-tile clash-tile--big" aria-hidden="true"/>
@@ -78,14 +78,6 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
         </div>,
         document.body,
     )
-}
-
-// Where each country stands around the VS, the player's own first: face to face for two; a triangle for three; a
-// diamond for four. Every flag is as far from the VS as the others: all against all, no side.
-const PLACES: Record<number, string[]> = {
-    2: ["home", "away"],
-    3: ["top", "bottom-left", "bottom-right"],
-    4: ["top", "left", "right", "bottom"],
 }
 
 // A thump as the flags land, a tick on each number, and the start's own sound.

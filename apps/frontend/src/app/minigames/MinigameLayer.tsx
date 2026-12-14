@@ -19,6 +19,8 @@ export type MinigameLayerProps = {
     practice?: boolean
     // A clash's land, on the end card, and what closing the match also closes.
     stakes?: React.ReactNode
+    // Said on the end card in place of won or lost.
+    title?: string
     onClosed?: () => void
 }
 
@@ -27,7 +29,7 @@ type Stage = "idle" | "flying" | "playing" | "leaving"
 const FADE_MS = 400
 const FLIGHT_AT_LEAST_MS = 300
 
-export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, stakes, onClosed}: MinigameLayerProps) {
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, stakes, title, onClosed}: MinigameLayerProps) {
     const [backend, setBackend] = useState<MinigamesBackend>()
     const practice = useMinigames((store) => store.practice)
     const match = useMinigames((store) => store.match)
@@ -114,6 +116,10 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
     const dogfight = match && backend && (stage === "playing" || stage === "leaving")
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
+    // A match cut short says only that it ended; a clash's says what its end card says: called off, and the bets kept.
+    const calledOff = stakes
+        ? <>{title && <p className="display">{title}</p>}{stakes}</>
+        : <p>{t("battleTest.ended")}</p>
 
     return <>
         {room && stage === "idle" && !match && !cut && <div className="minigame-entry">
@@ -131,16 +137,16 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
         {cut && stage === "idle" && <div className="minigame-entry">
             <div className="panel minigame-card" role="alert">
-                <p>{t("battleTest.ended")}</p>
+                {calledOff}
                 <button className="button button-mini" type="button" onClick={leave}>{t("common.ok")}</button>
             </div>
         </div>}
 
         {dogfight && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
-            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} onDone={leave}/>
+            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} title={title} onDone={leave}/>
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
-                    <p>{t("battleTest.ended")}</p>
+                    {calledOff}
                     <button className="button button-action" type="button" onClick={leave}>{t("battleTest.back")}</button>
                 </div>
             </div>}

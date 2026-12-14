@@ -42,7 +42,8 @@ export type BetPreview = {epicentre: number, tiles: readonly number[]}
 // close answers whether the clash's end was seen there.
 export type Draft = {province?: number, seats: number, count: number}
 
-export type MatchEnd = {Stakes: ComponentType, close: () => boolean}
+// title, when set, says the match's end card in place of its won or lost: the clash was called off after its match.
+export type MatchEnd = {Stakes: ComponentType, close: () => boolean, title?: string}
 
 export const useClashDoor = create<ClashDoor>()((set) => ({
     on: false,
@@ -60,7 +61,13 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     preview: undefined,
     previewBet: (preview) => set({preview}),
     payoff: undefined,
-    payOff: (payoff) => set(({payoff: was}) => ({payoff: {...payoff, asked: (was?.asked ?? 0) + 1}})),
+    // The end plays on the whole map: the clashes' place steps aside, the phone's sheet as the desktop's panel.
+    payOff: (payoff) => {
+        set(({payoff: was}) => ({payoff: {...payoff, asked: (was?.asked ?? 0) + 1}}))
+        const screen = useScreen.getState()
+        if (window.matchMedia?.(COMPACT).matches) screen.closeSheet()
+        else screen.setMenuOpen(false)
+    },
     peek: undefined,
     peekAt: (accountId) => set(({peek}) => ({peek: {accountId, asked: (peek?.asked ?? 0) + 1}})),
     show: (shown) => {

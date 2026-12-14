@@ -21,12 +21,13 @@ export type PlaneScreenProps = {
     backend: MinigamesBackend
     // What the match won or lost outside the plane, shown on the end card: a clash's land.
     stakes?: React.ReactNode
+    title?: string
     onDone: () => void
 }
 
 type Running = {game: Game, province: Province, sender: InputSender}
 
-export default function PlaneScreen({match, over, board, backend, stakes, onDone}: PlaneScreenProps) {
+export default function PlaneScreen({match, over, board, backend, stakes, title, onDone}: PlaneScreenProps) {
     const fieldRef = useRef<HTMLDivElement>(null)
     const overlayRef = useRef<HTMLCanvasElement>(null)
     const hudRef = useRef<HTMLDivElement>(null)
@@ -148,13 +149,13 @@ export default function PlaneScreen({match, over, board, backend, stakes, onDone
 
         {phase === "over" && result && <div className="plane-screen plane-screen-bottom">
             <div className="panel plane-card">
-                <h1 className={result.won ? "plane-result display plane-won" : "plane-result display plane-lost"}>
-                    {result.won ? t("battleTest.victory") : t("battleTest.defeat")}
+                <h1 className={result.won && title === undefined ? "plane-result display plane-won" : "plane-result display plane-lost"}>
+                    {title ?? (result.won ? t("battleTest.victory") : t("battleTest.defeat"))}
                 </h1>
                 <ul className="plane-rows">
                     {result.rows.map((row) => <li key={row.flag} className={row.player ? "plane-standing plane-standing-you" : "plane-standing"}>
                         <CountryFlag code={row.flag}/>
-                        <span className="plane-bar"><span style={{width: `${Math.round(row.share * 100)}%`}}/></span>
+                        <span className="plane-bar"><span style={{width: `${Math.round(row.share * 100)}%`, "--identity": row.colour} as React.CSSProperties}/></span>
                         <span className="plane-standing-share">{translator().number(row.share, {style: "percent", maximumFractionDigits: 0})}</span>
                         <span className="plane-standing-kills">{t("battleTest.killsCount", {count: row.kills})}</span>
                     </li>)}

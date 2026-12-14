@@ -5,6 +5,7 @@ import {useShallow} from "zustand/react/shallow"
 import {type Bet, isOpen, type ClashesBackend, type Clash, ClashRefused} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
+import CountryFlag from "../components/CountryFlag.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
 import type {BoardGround} from "../viewer/globe.ts"
 import BetPicker from "./BetPicker.tsx"
@@ -12,8 +13,7 @@ import {Takings} from "./ClashStakes.tsx"
 import {Room} from "./ClashRoom.tsx"
 import ClashStrip from "./ClashStrip.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
-import {type BattleResult, type ClosedReason, myClash, openClashes, useClashes} from "./clashesStore.ts"
-import type {Key} from "../../i18n/translator.ts"
+import {type BattleResult, closedHead, myClash, openClashes, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {teamsOf} from "./clashTeams.ts"
 import {payoffOf} from "./clashStage.ts"
@@ -77,8 +77,6 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
 }
 
 // The stamp over a closed room: the player sent out, the player gone to another flag, or the clash called off.
-const CLOSED_HEAD: Partial<Record<ClosedReason, Key>> = {kicked: "clashes.kickedOut", flagChanged: "clashes.youLeft"}
-
 // The mode card's mark: the card shows before a player's first clash, then only when asked.
 const MODE_CARD = "mode"
 
@@ -136,8 +134,11 @@ function ListRow({clash, ground, country, mostCountries, shown, onJoin}: {
 }) {
     const teams = teamsOf(clash, country)
     const bet = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
+    // The viewer can join only for its own flag: its country's seats all taken, it sees them; no place left for its
+    // country, it sees no way in.
     const own = teams.find((team) => team.country === country)
-    const full = own ? own.players.length >= clash.teamSize : teams.length >= mostCountries
+    const ownFull = own !== undefined && own.players.length >= clash.teamSize
+    const noPlace = own === undefined && teams.length >= mostCountries
 
     return <li className={shown ? "clash-poster panel-box clash-poster--shown" : "clash-poster panel-box"}>
         <div className="clash-poster-top">
@@ -152,9 +153,9 @@ function ListRow({clash, ground, country, mostCountries, shown, onJoin}: {
                 <CrownIcon/>
                 <PlayerName accountId={clash.organiser} className="clashes-name"/>
             </span>
-            {full
-                ? <span className="chip clashes-full">{t("clashes.full")}</span>
-                : onJoin && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
+            {ownFull
+                ? <span className="chip clashes-full"><CountryFlag code={country}/>{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span>
+                : !noPlace && onJoin && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
         </div>
     </li>
 }
@@ -169,6 +170,13 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
     const [busy, setBusy] = useState(false)
     const region = regions?.find((r) => r.province === draft.province) ?? regions?.[0]
     const centre = useMemo(() => region && regionCentre(ground.positions, ground.province, region.province), [ground, region])
+    // The region the form shows is the draft's, picked or not: the globe frames the draft's region, and with none it
+    // kept its idle spin under a form that already showed one.
+    const shown = region?.province
+    useEffect(() => {
+        const door = useClashDoor.getState()
+        if (shown !== undefined && door.draft && door.draft.province !== shown) door.draw({...door.draft, province: shown})
+    }, [shown])
 
     if (!regions) return null
     if (!region || centre === undefined) return <>
@@ -226,7 +234,7 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
         <p className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
         <div className="clash-closed-art">
             <ClashStrip clash={clash} own={clash.players.find((player) => player.accountId === accountId)?.country} spots={0}/>
-            <p className="clash-closed-stamp display">{t(CLOSED_HEAD[closed] ?? "clashes.calledOff")}</p>
+            <p className="clash-closed-stamp display">{t(closedHead(closed))}</p>
         </div>
         <p className="clash-closed-why">{t(`clashes.cancelled.${closed}`)}</p>
         <button type="button" className="button button-gold display" onClick={() => useClashes.getState().dismiss()}>{t("common.ok")}</button>

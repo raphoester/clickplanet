@@ -832,6 +832,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                            sleep={sleep}
                            practice={!backends.clashes}
                            stakes={matchEnd && <matchEnd.Stakes/>}
+                           title={matchEnd?.title}
                            onClosed={matchEnd && (() => {
                                if (matchEnd.close()) closeSheet()
                            })}/>

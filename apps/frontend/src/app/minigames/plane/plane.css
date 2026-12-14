@@ -395,13 +395,10 @@
 }
 
 .plane-bar span {
+    --identity: var(--text-muted);
     display: block;
     height: 100%;
-    background: var(--text-muted);
-}
-
-.plane-standing-you .plane-bar span {
-    background: var(--gold);
+    background: var(--identity);
 }
 
 .plane-standing-share {

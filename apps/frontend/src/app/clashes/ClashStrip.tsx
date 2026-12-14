@@ -28,7 +28,7 @@ export default function ClashStrip({clash, own, spots, seats = false}: ClashStri
             </li>
         }),
         ...Array.from({length: spots}, (_, i) => <li key={`open-${i}`} className="clash-strip-place" aria-label={t("clashes.anyCountry")}>
-            <span className="clash-side-unknown" aria-hidden="true">+</span>
+            <span className="clash-strip-open" aria-hidden="true">+</span>
         </li>),
     ]
 

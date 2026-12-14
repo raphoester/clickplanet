@@ -16,15 +16,6 @@
     gap: var(--space-3);
 }
 
-.clash-mode-name {
-    margin: 0;
-}
-
-.clash-mode-name .chip {
-    font-family: var(--font-display);
-    font-size: var(--display-m);
-}
-
 /* A phone's screen, upright: the clip is the plane match recorded at 390 × 844. */
 .clash-mode-clip {
     display: block;
@@ -97,6 +88,28 @@
     height: 30px;
 }
 
+/* Each control on a disc, the bomb and the loop on the match's own buttons (plane.css .plane-bomb, .plane-loop.ready). */
+.clash-mode-key {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: var(--outline-thin) solid var(--ink);
+    background: var(--panel-raised);
+    box-shadow: var(--drop-s);
+}
+
+.clash-mode-key--bomb {
+    background: var(--gold);
+    box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
+}
+
+.clash-mode-key--loop {
+    background: var(--secondary);
+    box-shadow: var(--drop-s), inset 0 -3px 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
+}
+
 
 .clash-mode .modal-footer .button {
     width: 100%;
@@ -111,7 +124,8 @@
     .clash-mode .modal-body {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr;
+        grid-template-rows: auto auto;
+        align-content: center;
         align-items: start;
         column-gap: var(--space-5);
         row-gap: var(--space-4);
@@ -119,11 +133,7 @@
 
     .clash-mode-clip {
         grid-column: 1;
-        grid-row: 1 / span 3;
+        grid-row: 1 / span 2;
         width: 190px;
-    }
-
-    .clash-mode-name {
-        justify-self: start;
     }
 }

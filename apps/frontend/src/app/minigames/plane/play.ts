@@ -1,5 +1,6 @@
 import {AA_RANGE, angleDiff, Dogfight, BOMB_FALL, type Bomb, type Bullet, type Command, type Events, type Fort, type Layout, PLANE_RADIUS, type Plane, type Shell, TICK, TICK_STEPS, wrap} from "./dogfight.ts"
 import type {Province} from "./province.ts"
+import {IDENTITY} from "./draw.ts"
 import {tuningOf} from "./tuning.ts"
 import type {PlaneCommand, PlaneEvent, PlaneMatch, PlaneState, PlaneTick} from "../../../backends/minigames.ts"
 
@@ -12,6 +13,14 @@ const MAX_OWED = 8 * TICK
 const STEERS_AT_MOST = 8
 
 type Snapshot = {time: number, recv: number, planes: PlaneState[]}
+// What the page keeps of each plane it does not fly: the error it smooths, where it drew it last, its last death.
+type Other = {
+    err: {x: number, y: number}
+    raw: {x: number, y: number, heading: number, alive: boolean} | undefined
+    killedAt: number
+    down: {downAt: number, respawnAt: number, comebackX: number, comebackY: number}
+    loopHeard: number
+}
 type Queued = {time: number, run: () => void}
 type Prediction = {bomb: Bomb, landed: boolean, tiles: number[]}
 
@@ -49,9 +58,13 @@ export class NetPlay {
     readonly mirror: MirrorDogfight
     private readonly predictor: Dogfight
     readonly seat: number
-    readonly rivalSeat: number
+    // The server's seat of each plane here: the player's first, then the others as the server seats them.
+    private readonly seats: number[]
+    private readonly localOf: number[] = []
+    // The faction here of each of the server's: the player's team is faction 1, the other teams follow in the server's
+    // order, as the score bar shows them (PlaneScreen's flagsOf).
+    private readonly factions: number[]
     readonly matchId: string
-    private readonly team: number
     private readonly serverOwner: Uint8Array
     private snaps: Snapshot[] = []
     private offset = NaN
@@ -67,10 +80,7 @@ export class NetPlay {
     private seq = 0
     private pending = {steers: [] as number[], loop: false, bombs: 0}
     private err = {x: 0, y: 0, h: 0}
-    private rivalErr = {x: 0, y: 0}
-    private rivalRaw: {x: number, y: number, heading: number, alive: boolean} | undefined
-    private rivalKilledAt = -Infinity
-    private rivalDown = {downAt: -10, respawnAt: 0, comebackX: 0, comebackY: 0}
+    private readonly others: Other[]
     private queue: Queued[] = []
     private predictions = new Map<number, Prediction>()
     private sweepAt = 0
@@ -92,17 +102,24 @@ export class NetPlay {
     ) {
         this.seat = match.plane
         this.seq = match.heard
-        this.rivalSeat = match.pilots.findIndex((_, k) => k !== match.plane)
+        this.seats = [match.plane, ...match.pilots.map((_, k) => k).filter((k) => k !== match.plane)]
+        this.seats.forEach((seat, k) => this.localOf[seat] = k)
+        this.others = this.seats.map(() => ({err: {x: 0, y: 0}, raw: undefined, killedAt: -Infinity, down: {downAt: -10, respawnAt: 0, comebackX: 0, comebackY: 0}, loopHeard: NaN}))
         this.matchId = match.matchId
-        this.team = match.pilots[this.seat].team
+        const own = match.pilots[this.seat].team
+        const teams = [own, ...match.teams.map((_, k) => k).filter((k) => k !== own)]
+        this.factions = [0]
+        teams.forEach((team, k) => this.factions[team + 1] = k + 1)
         const rules = tuningOf(match.rules)
-        const flags = [match.teams[this.team], match.teams[match.pilots[this.rivalSeat].team]]
+        const flags = teams.map((team) => match.teams[team])
+        const factions = this.seats.map((seat) => this.faction(match.pilots[seat].team + 1))
         if (province.count !== match.owners.length) throw new Error(`the province has ${province.count} tiles here, ${match.owners.length} on the server`)
+        if (teams.length > IDENTITY.length) throw new Error(`${teams.length} teams, but the page draws at most ${IDENTITY.length}`)
         const layout = this.layoutOf(province, match)
         const events: Events = {...handlers, bulletDone: (b, hit) => this.shownBullet(b, hit)}
-        this.mirror = new MirrorDogfight(province, flags, rules, events, layout)
+        this.mirror = new MirrorDogfight(province, flags, factions, rules, events, layout)
         const quiet = new Proxy({}, {get: () => () => undefined}) as Events
-        this.predictor = new Dogfight(province, flags, rules, quiet, layout)
+        this.predictor = new Dogfight(province, flags, factions, rules, quiet, layout)
         this.serverOwner = layout.owner.slice()
         this.mirror.sink = {
             steer: (h) => {
@@ -125,11 +142,11 @@ export class NetPlay {
     }
 
     private faction(f: number): number {
-        return f === 0 ? 0 : f === this.team + 1 ? 1 : 2
+        return this.factions[f] ?? 0
     }
 
     private plane(id: number): number {
-        return id < 0 ? -1 : id === this.seat ? 0 : 1
+        return id < 0 ? -1 : this.localOf[id] ?? -1
     }
 
     private layoutOf(province: Province, match: PlaneMatch): Layout {
@@ -165,7 +182,7 @@ export class NetPlay {
     }
 
     paintAll() {
-        for (const f of [0, 1, 2]) {
+        for (let f = 0; f < this.mirror.held.length; f++) {
             const tiles: number[] = []
             for (let i = 0; i < this.mirror.owner.length; i++) if (this.mirror.owner[i] === f) tiles.push(i)
             if (tiles.length) this.paint(tiles, f)
@@ -190,7 +207,7 @@ export class NetPlay {
         if (Number.isNaN(this.offset)) this.offset = sample
         this.samples.push({recv, sample, late: recv + this.offset - m.time})
         while (this.samples.length > 0 && this.samples[0].recv < recv - 3) this.samples.shift()
-        const ordered = [m.planes[this.seat], m.planes[this.rivalSeat]]
+        const ordered = this.seats.map((seat) => m.planes[seat])
         this.snaps.push({time: m.time, recv, planes: ordered})
         while (this.snaps.length > 2 && this.snaps[1].time < m.time - 2) this.snaps.shift()
         const w = this.mirror.time
@@ -260,8 +277,8 @@ export class NetPlay {
                     this.handlers.hit(m.player, shooter)
                 } else if (shooter === 0) {
                     if (w - this.shownHitAt > 0.15) {
-                        m.planes[1].hitAt = w
-                        this.handlers.hit(m.planes[1], 0)
+                        m.planes[plane].hitAt = w
+                        this.handlers.hit(m.planes[plane], 0)
                     }
                 } else this.later(time, () => {
                     m.planes[plane].hitAt = m.time
@@ -272,9 +289,9 @@ export class NetPlay {
                 const {plane: id, by, at: time, comebackX: cx, comebackY: cy, respawnAt} = e
                 const plane = m.planes[this.plane(id)]
                 const killer = by >= 0 ? m.planes[this.plane(by)] : undefined
-                if (plane.id === 1) {
-                    this.rivalKilledAt = time
-                    this.rivalDown = {downAt: w, respawnAt: w + (respawnAt - time), comebackX: cx, comebackY: cy}
+                if (plane.id !== 0) {
+                    this.others[plane.id].killedAt = time
+                    this.others[plane.id].down = {downAt: w, respawnAt: w + (respawnAt - time), comebackX: cx, comebackY: cy}
                 }
                 if (!plane.alive) return
                 plane.alive = false
@@ -468,7 +485,7 @@ export class NetPlay {
         this.queue.sort((a, b) => a.time - b.time)
         while (this.queue.length > 0 && this.queue[0].time <= w) this.queue.shift()!.run()
         this.drawYou(dt)
-        this.drawRival(dt)
+        for (let k = 1; k < m.planes.length; k++) this.drawOther(k, dt)
         m.player.cmd = this.seq
         if (m.player.alive) m.fire(m.player)
         for (let left = frameDt; left > 1e-6; left -= TICK / TICK_STEPS) {
@@ -535,32 +552,33 @@ export class NetPlay {
         this.inputs = this.inputs.filter((i) => i.frames >= 0 && i.frames < 30)
     }
 
-    private drawRival(dt: number) {
+    private drawOther(k: number, dt: number) {
         const m = this.mirror
-        const rival = m.planes[1]
+        const plane = m.planes[k]
+        const other = this.others[k]
         const w = m.time
         if (this.snaps.length === 0) return
         let i = this.snaps.length - 1
         while (i > 0 && this.snaps[i - 1].time > w) i--
         const s1 = this.snaps[i], s0 = this.snaps[Math.max(0, i - 1)]
-        const a = s0.planes[1], b = s1.planes[1]
+        const a = s0.planes[k], b = s1.planes[k]
         const span = s1.time - s0.time
-        const k = span > 1e-6 ? Math.max(0, Math.min(1, (w - s0.time) / span)) : 1
+        const f = span > 1e-6 ? Math.max(0, Math.min(1, (w - s0.time) / span)) : 1
         const source = w >= s1.time ? b : a
-        const wasAlive = rival.alive
-        const hitAt = rival.hitAt
-        assignPlane(rival, source)
-        rival.hitAt = hitAt
+        const wasAlive = plane.alive
+        const hitAt = plane.hitAt
+        assignPlane(plane, source)
+        plane.hitAt = hitAt
         let x: number, y: number, heading: number
         if (a.alive && b.alive) {
-            x = a.x + (b.x - a.x) * k
-            y = a.y + (b.y - a.y) * k
-            heading = a.heading + angleDiff(b.heading, a.heading) * k
-            rival.want = a.want + angleDiff(b.want, a.want) * k
-            rival.turn = a.turn + (b.turn - a.turn) * k
-            rival.clock = a.clock + (b.clock - a.clock) * k
-            if (b.loopAt > a.loopAt && rival.clock >= b.loopAt) Object.assign(rival, {loopAt: b.loopAt, loopFrom: b.loopFrom, loopTo: b.loopTo, loopReadyAt: b.loopReadyAt})
-            if (b.boostUntil > a.boostUntil && rival.clock >= b.boostUntil - 2.5) rival.boostUntil = b.boostUntil
+            x = a.x + (b.x - a.x) * f
+            y = a.y + (b.y - a.y) * f
+            heading = a.heading + angleDiff(b.heading, a.heading) * f
+            plane.want = a.want + angleDiff(b.want, a.want) * f
+            plane.turn = a.turn + (b.turn - a.turn) * f
+            plane.clock = a.clock + (b.clock - a.clock) * f
+            if (b.loopAt > a.loopAt && plane.clock >= b.loopAt) Object.assign(plane, {loopAt: b.loopAt, loopFrom: b.loopFrom, loopTo: b.loopTo, loopReadyAt: b.loopReadyAt})
+            if (b.boostUntil > a.boostUntil && plane.clock >= b.boostUntil - 2.5) plane.boostUntil = b.boostUntil
         } else {
             x = source.x
             y = source.y
@@ -568,7 +586,7 @@ export class NetPlay {
         }
         if (w > s1.time && source.alive) {
             const ahead = Math.min(EXTRAPOLATE, w - s1.time)
-            const speed = m.planeSpeed(rival)
+            const speed = m.planeSpeed(plane)
             for (let s = 0; s < 4; s++) {
                 heading += b.turn * ahead / 8
                 x += Math.cos(heading) * speed * ahead / 4
@@ -577,35 +595,34 @@ export class NetPlay {
             }
         }
         let alive = source.alive
-        if ((w >= s1.time ? s1.time : s0.time) <= this.rivalKilledAt) alive = false
-        rival.alive = alive
-        if (!alive) Object.assign(rival, this.rivalDown)
-        const raw = this.rivalRaw
+        if ((w >= s1.time ? s1.time : s0.time) <= other.killedAt) alive = false
+        plane.alive = alive
+        if (!alive) Object.assign(plane, other.down)
+        const raw = other.raw
         const decay = Math.exp(-dt / RIVAL_SMOOTH)
-        this.rivalErr.x *= decay
-        this.rivalErr.y *= decay
+        other.err.x *= decay
+        other.err.y *= decay
         if (raw && raw.alive && alive) {
-            const speed = m.planeSpeed(rival)
+            const speed = m.planeSpeed(plane)
             const ex = raw.x + Math.cos(raw.heading) * speed * dt, ey = raw.y + Math.sin(raw.heading) * speed * dt
             const d = Math.hypot(ex - x, ey - y)
             if (d > 0.25 && d < 6) {
-                this.rivalErr.x += ex - x
-                this.rivalErr.y += ey - y
+                other.err.x += ex - x
+                other.err.y += ey - y
                 this.log.jumps++
             }
-        } else this.rivalErr = {x: 0, y: 0}
-        this.rivalRaw = {x, y, heading, alive}
-        rival.x = x + this.rivalErr.x
-        rival.y = y + this.rivalErr.y
-        rival.heading = wrap(heading)
-        if (!wasAlive && alive) this.handlers.respawned(rival)
-        if (alive && rival.loopAt > m.clockOf(rival) - 0.05 && rival.loopAt <= m.clockOf(rival) && this.loopHeard !== rival.loopAt) {
-            this.loopHeard = rival.loopAt
-            this.handlers.looped(rival)
+        } else other.err = {x: 0, y: 0}
+        other.raw = {x, y, heading, alive}
+        plane.x = x + other.err.x
+        plane.y = y + other.err.y
+        plane.heading = wrap(heading)
+        if (!wasAlive && alive) this.handlers.respawned(plane)
+        if (alive && plane.loopAt > m.clockOf(plane) - 0.05 && plane.loopAt <= m.clockOf(plane) && other.loopHeard !== plane.loopAt) {
+            other.loopHeard = plane.loopAt
+            this.handlers.looped(plane)
         }
     }
 
-    private loopHeard = NaN
     private lastFrame = 0
 
     private landGuesses() {
@@ -689,7 +706,7 @@ export class NetPlay {
     private shownBullet(b: Bullet, hit: Plane | undefined) {
         if (b.owner !== 0) this.sureHits.delete(b.id)
         const m = this.mirror
-        const owner = b.owner === 0 ? this.seat : this.rivalSeat
+        const owner = this.seats[b.owner]
         const shielded = hit !== undefined && m.time < (hit === m.player ? this.base?.shieldUntil ?? 0 : hit.shieldUntil)
         this.log.shown[`${owner}:${b.id}`] = shielded ? 2 : hit ? 1 : 0
         if (shielded) {
@@ -705,9 +722,9 @@ export class NetPlay {
 
     private record() {
         const m = this.mirror
-        const [me, rival] = m.planes
+        const me = m.player, other = m.planes[1] ?? me
         if (this.log.frames.length > 60 * 200) this.log.frames.splice(0, 60 * 20)
-        this.log.frames.push([performance.timeOrigin + performance.now(), round2(rival.x), round2(rival.y), rival.alive ? 1 : 0,
+        this.log.frames.push([performance.timeOrigin + performance.now(), round2(other.x), round2(other.y), other.alive ? 1 : 0,
             round2(me.x), round2(me.y), me.alive ? 1 : 0, round2(m.time), Math.round(this.delay * 1000), round2(Math.hypot(this.err.x, this.err.y))])
     }
 

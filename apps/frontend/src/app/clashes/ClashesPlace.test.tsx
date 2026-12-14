@@ -99,3 +99,26 @@ describe("the mode card", () => {
         expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
     })
 })
+
+describe("the list", () => {
+    const rules: ClashRules = {
+        organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 3,
+        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+    }
+    const backend = Promise.resolve({} as ClashesBackend)
+
+    it("shows the viewer's own country full with its flag and seats, never Full while a place is open", async () => {
+        const ownFull = {...clashOf([player("a-2", "fr"), player("a-3", "de")]), id: "l-1", organiser: "a-2", teamSize: 1}
+        const open = {...clashOf([player("a-4", "de")]), id: "l-2", organiser: "a-4", teamSize: 1}
+        useClashes.setState({rules, clashes: {[ownFull.id]: ownFull, [open.id]: open}})
+        render(<ClashesPlace backend={backend} accountId="a-1" country="fr"/>)
+
+        await screen.findByRole("button", {name: "Join"})
+        const chips = document.querySelectorAll(".clashes-full")
+        expect([...chips].map((chip) => chip.textContent)).toEqual(["1/1"])
+        expect(chips[0].querySelector(".country-flag")).toBeTruthy()
+        expect(screen.getAllByRole("button", {name: "Join"})).toHaveLength(1)
+        expect(screen.queryByText("Full")).toBeNull()
+    })
+})
+

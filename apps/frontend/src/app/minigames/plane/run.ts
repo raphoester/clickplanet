@@ -191,7 +191,7 @@ export class Game {
         const total = dogfight.province.count
         const rows = over.standings.map((standing) => {
             const player = standing.country === dogfight.flags[0]
-            return {flag: standing.country, share: standing.tiles / total, kills: standing.kills, player, colour: IDENTITY[player ? 0 : 1]}
+            return {flag: standing.country, share: standing.tiles / total, kills: standing.kills, player, colour: IDENTITY[Math.max(0, dogfight.flags.indexOf(standing.country))]}
         })
         const mine = over.standings.find((standing) => standing.country === dogfight.flags[0])
         const won = over.standings[0]?.country === dogfight.flags[0]
@@ -342,7 +342,7 @@ export class Game {
                 const near = this.nearness(bomb.x, bomb.y)
                 if (own || near > 0.15) sound.play("bomb", {volume: own ? 1 : 0.45 * near})
                 if (own) buzz(10)
-                if (!own && dogfight.ownerAt(bomb.x, bomb.y) === dogfight.player.faction) {
+                if (bomb.faction !== dogfight.player.faction && dogfight.ownerAt(bomb.x, bomb.y) === dogfight.player.faction) {
                     this.pulses.push({x: bomb.x, y: bomb.y, at: dogfight.time, until: bomb.lands + 0.7})
                 }
             },
@@ -767,7 +767,7 @@ export class Game {
         if (!playing) return
 
         for (const plane of dogfight.planes) {
-            if (plane.player || !plane.alive) continue
+            if (plane.faction === dogfight.player.faction || !plane.alive) continue
             const a = this.screen(plane.x - PLANE_SPAN / 2, plane.y, altitude + 1.3)
             const ax = a.x
             const b = this.screen(plane.x + PLANE_SPAN / 2, plane.y, altitude + 1.3)

@@ -41,9 +41,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
   with a reason; its seat shows empty.
 - **A room closed on the player shows a card saying why** (`closed`): each cancel reason the server sends, and the
-  player kicked or gone for its flag, whose clash goes on for the others. The card is the room's poster greyed, stamped
-  "Called off", "Kicked out" or "You left", and the reason under it. It stays until its OK, then the list shows. A
-  player who leaves by choice goes back to the list at once.
+  player kicked or gone for its flag, whose clash goes on for the others. The card is the room's strip in colour, a
+  stamp under it ("Called off", "Kicked out" or "You left") and the reason, which ends with "You keep your bet.": a
+  player who sees a room close fears first for the tiles. It stays until its OK, then the list shows. A player who
+  leaves by choice goes back to the list at once.
 
 ## The bet picker: a planet on a 2D canvas, not a second globe
 
@@ -74,8 +75,7 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The organiser's epicentre is the region's centre** (`regionCentre`, the server's rule): its picker only sets the
   count.
 - **The page sends only tiles of the board it draws**: the picker opens only when the page's board is the clash's. The
-  server refuses a tile it does not know (`InvalidArgument`); the page says the map changed. It reads that refusal from
-  the sentence, as the others: the server sends no code for it yet.
+  server refuses a tile it does not know (`InvalidArgument`); the page says the map changed.
 - **The regions a player may open come from its held tiles and the board's provinces** (`organisableRegions`). The
   server checks again; the page leaves out tiles already locked in another clash.
 - **The form is cards, not fields**: the regions are cards in a row that scrolls sideways, each with the share the
@@ -102,9 +102,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **A stake off the screen gets an arrow at its edge, with its flag** (`stakeArrows.ts`): the plane's arrows to rivals
   out of view, drawn in the page over the globe. The edge is the part of the screen the stage is seen in: under the top
   bar, above the room's sheet on a phone. A stake round the back of a small globe points round its edge, as a rally's
-  arrow does. The desktop menu is not left out of the edge: the region is framed in the whole canvas there too. Stakes
-  of one side often lie the same way: two flags never cover each other. One flag already near points for both; another
-  steps along the edge. The arrows hide under the splash.
+  arrow does. On a desktop the edge starts right of the menu (`--menu-right`, the menu's `useEdge`): an arrow under the
+  menu cannot be seen or tapped. Stakes often lie the same way, so arrows closer than 40 px are one arrow
+  (`groupArrows`): its flags stacked, at most three, and a count of the stakes it points to. The arrows hide under the
+  splash.
+- **A tap on an arrow flies to its stake**, and on a merged arrow each tap to its next stake. Its flags are a button,
+  as a rally's mark is, so the tap never turns the globe.
 - **A tap on a slot flies to that player's stake, then back to the region** (`globe.peekStake`, asked through
   `clashDoor.peek`). A drag on the globe meanwhile keeps the camera where the player put it.
 
@@ -114,6 +117,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   `packages/ui/src/bonus/`**: the same viewBox, gradients, thick dark outline and white gloss, drawn as `<img>` as
   `BonusIcon` does. A flat glyph beside them read as from another game.
 - **The trophy is the winner, never the crown**: the crown is the capital's ([Capitals](capitals.md)).
+- **The mode card's "Drag to steer" is the game's tap hand** (`viewer/tapPointer.ts`'s glove) drawn in this recipe,
+  with a gold two-headed arc (`icons/drag.svg`).
 - **Three land tiles are "at stake"** wherever a count of tiles is bet (the pot, the chips, the picker): flat hexes in a
   honeycomb, in the globe's land green. A stack of gold tiles read as coins at 16 px, and coins are another currency.
 
@@ -121,22 +126,30 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 - **Each open clash is a poster, drawn as its room's head**: the region and the pot on top, the strip of its countries
   with their seats taken (below), the organiser and Join at the foot.
+- **The foot speaks for the viewer's own country**: Join while it has a seat or may still come in; its flag and its
+  seats taken ("🇫🇷 2/2") when its seats are full; nothing when no place is left for it. A clash is never "Full" while
+  another country may still join.
 
 ## The room is a stake screen
 
 - **The pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
-- **The organiser picks no country**: any country may join, up to the rules' `mostCountries`. While the room is open,
-  each country that may still join has a spot, "Any country" with a "+"; a single "?" read as a pick.
+- **The organiser picks no country**: any country may join, up to the rules' `mostCountries`. The strip's dashed "+"
+  are the places still open; the room shows each flag and each open place once, there.
 - **Three or four countries are all against all, never two teams**: two by two with a VS between the rows read as
   "France and Germany against Italy and Brazil". So one strip says who fights (`ClashStrip.tsx`): flag VS flag VS flag,
   then VS and a dashed "+" for each place still free up to `mostCountries`. The room shows it under the rule, and every
   poster of the list draws the same strip.
-- **Under the strip each country is a column of its seats**, two to a row with no VS, a third country alone in the
-  middle of its row. Each flag sits in a box of one size (`CountryFlag`'s box, without its margin for text), so flags
-  of other shapes keep their names on one line. With three or four countries the seats get compact, so that four
-  countries of five fit a phone.
+- **Under the strip each country is its name over its seats**, without its flag (the strip has it). Two countries are
+  two columns; three or four are one column, each country's seats two to a row, so no two countries sit side by side
+  as a pair. The seats get compact, so that four countries of five fit a phone.
+- **The player's own seat has a gold ring**, gold being the player's own in the plane match too; green stays the ready
+  mark, and red is never on a seat: it read as "not ready".
+- **The room's buttons are a foot that sticks to the panel's bottom**, as the picker's foot does, one row of equal
+  buttons in the display face: a room of four countries is taller than a phone's sheet, and Ready was under the dock.
+- **Every button of the place is 44 px tall at least**, a finger's size; a small one, as the kick, gets a 44 px hit
+  area round it.
 - **Under the pot, the rule in one line: the 1st country takes all.** There is no 2nd prize: the 1st country takes
   every tile the others bet, and its players keep their own. The mode card says it as its third step, with the
   trophy.
@@ -148,11 +161,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 ## The lock's tease
 
 - **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`, the title reveal's slam, shake, rays
-  and flash): one column centred in the play area, under the top bar's edge (`--status-bottom`) and over the dock.
-  Two flags face each other across the VS; three or four stand on a ring around it, each as far from it as the others
-  (a triangle, a diamond), for no row to read as a team. The region and the pot are under them, then 3-2-1 with a tick
-  each. "Clash!" and its rays are in the middle of the play area, whatever the column held, while the globe dives into
-  the region. It is timed on the clash's `startsAt`, not on the page's clock of the
+  and flash): one column centred on the whole screen, inside the safe areas only, since the overlay covers the screen
+  and the eye judges it whole. Two flags face each other across the VS. Three or four are one row, flag VS flag VS
+  flag, where it fits, and a column with a VS between each pair on a phone: a triangle read as one against two, and two
+  rows as teams. The region and the pot are under them, then 3-2-1 with a tick each. "Clash!" and its rays are in the
+  middle, while the globe dives into the region. It is timed on the clash's `startsAt`, not on the page's clock of the
   lock, so a late or reloaded page shows the same moment.
 - **It is a moment, not a place**: the runtime shows it wherever the player looks, it holds no button and catches no
   pointer, and its scrim clears at "Clash!" so the dive shows.
@@ -162,7 +175,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 ## The mode card
 
 - **Before a player's first clash, a card shows the mode**: its name, the plane match playing, three steps, the
-  controls. Later the place's "?" opens it. It is marked once per account (the `clash` guide, see
+  controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
+  (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?" opens it. It is marked once per account (the `clash` guide, see
   [Guides](guides.md)), so a second browser does not show it again.
 - **The clip is the real plane match, recorded at a phone's size**: H.264 so an iPhone plays it, muted, looping, under
   600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
@@ -170,9 +184,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## Refusals are plain
 
-- **The server's refusals share codes**: a full country and the day's limit are both `ResourceExhausted`. The backend
-  adapter tells them apart by the domain error's sentence (`refusalOf`); a sentence that changes falls through to a
-  plain error in the console. Keep `clashesBackend.test.ts` in step with the backend's errors.
+- **The server's refusals share codes**: a full country and the day's limit are both `ResourceExhausted`. So each
+  refusal the page names carries a `ClashRefusal` detail with its reason, and `refusalOf` reads only that, as support's
+  `NoteRefusal` is read. Only `NotFound` and `Unauthenticated` say it alone. A refusal without a detail is a plain error
+  in the console, whatever its sentence says.
 - **The page never shows the server's sentence**: it is English. Each refusal shows a line of the
   catalogue.
 
@@ -181,13 +196,16 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The lock, a closed room and a result the player did not see open the place wherever it looks**
   (`useClashDoor.show`).
 - **One card ends a clash: the plane match's.** It shows who took the tiles (`Takings`, given to the minigame
-  through `clashDoor.matchEnd`): the 1st country with the trophy, each of its players' share (+N), every other
-  player's loss (−N); or "Moving the tiles…" until the server tells them. No rank is shown past the 1st: there is no
+  through `clashDoor.matchEnd`): one group per country under its flag, the 1st first with the trophy and
+  each of its players' share (+N), then the others in the server's ranking with each player's loss (−N); or "Moving
+  the tiles…" until the server tells them. The player's own row is bold. No rank is shown past the 1st: there is no
   prize for it. Its button closes the match and the clash's end.
+- **A clash called off after its match ends as called off, never as a victory**: the end card's title is the closed
+  card's stamp (`clashDoor.matchEnd.title`) and its takings say why, with "You keep your bet.".
 - **The result card is only for a player who did not see the end card**: one who closed it before the result came, or
   who comes back after the match. It shows the same takings.
 - **Closing the card plays the payoff on the globe** (`payoffOf` → `clashDoor.payoff` → `globe.playPayoff`): the
-  sheet closes, the globe flies to the region, and a wave from its centre turns each loser's tiles at stake to the
+  sheet closes on a phone and the menu on a desktop, so the "−40" is never under the panel, the globe flies to the region, and a wave from its centre turns each loser's tiles at stake to the
   winning flag, as a fortification's wave shows its shields, each tile with a click's glint. The player's own tiles won
   ("+40", `--gain`) or lost (`--loss`) rise from the centre, as a rally's "2×". The tiles already wear the winner's
   flag when the card closes: the globe paints them back in the loser's flag for the flight, and only a tile the winner

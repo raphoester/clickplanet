@@ -915,7 +915,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // A tag per player over the point it clicked last, each bonus one click at its origin. Only what a player did live:
     // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
     const tags = playerTags && createPlayerTags(eventTarget, playerTags)
-    const stakeArrows = createStakeArrows(eventTarget)
+    const stakeArrows = createStakeArrows(eventTarget, (key) => peekStake(key))
     let tagsFading = false
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {

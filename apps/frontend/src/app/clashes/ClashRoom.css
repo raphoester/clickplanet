@@ -1,20 +1,22 @@
 /* A clash's room as a stake screen: the pot on top, the countries face to face across a VS. Gold is the stake, as it is
    the reward it becomes; --war stays the world battles'. */
 
+/* The room keeps a margin inside its box for the frame below, which a scrolling panel would cut outside it. */
 .clash-room {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+    padding: var(--space-2);
 }
 
-/* Everyone is ready: the room glows, as a clock running out does. */
+/* Everyone is ready: the room glows, as a clock running out does, inside the room's own box. */
 .clash-room--set::before {
     content: "";
     position: absolute;
-    inset: calc(-1 * var(--space-2));
+    inset: 0;
     border-radius: var(--radius-l);
-    box-shadow: 0 0 0 var(--outline) var(--gold), 0 0 24px 4px color-mix(in srgb, var(--gold) 55%, transparent);
+    box-shadow: inset 0 0 0 var(--outline) var(--gold), inset 0 0 24px 4px color-mix(in srgb, var(--gold) 55%, transparent);
     pointer-events: none;
     animation: clash-glow 1.2s ease-in-out infinite alternate var(--endless, running);
 }
@@ -117,19 +119,13 @@
     font-size: var(--text-s);
 }
 
-/* The strip above says who fights whom; under it each country is a column of its seats, two columns to a row and no
-   VS, so that no row reads as a team. A third country alone takes the middle of its row. */
+/* The strip above says who fights whom; under it each country is a column of its seats. Two countries face each
+   other; three or four stack one under another (.clash-sides--four), so that no two of them read as a team. */
 .clash-sides {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: var(--space-2);
-}
-
-.clash-sides > .clash-side:nth-child(3):last-child {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc((100% - var(--space-2)) / 2);
 }
 
 .clash-side {
@@ -149,37 +145,12 @@
     text-align: center;
 }
 
-.clash-side-head .country-flag {
-    margin: 0;
-    font-size: 48px;
-}
-
 .clash-side--home .clash-side-head {
     transform: rotate(-2deg);
 }
 
 .clash-side--away .clash-side-head {
     transform: rotate(2deg);
-}
-
-/* The size of a flag's box (CountryFlag at 48px), so that a side with no flag yet keeps its name on the same line. */
-.clash-side-unknown {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 48px;
-    height: calc(48px * 0.716);
-    border: var(--outline-thin) dashed var(--text-faint);
-    border-radius: var(--radius-s);
-    font-family: var(--font-display);
-    font-size: var(--display-l);
-    color: var(--text-faint);
-}
-
-/* A spot any country may still take. */
-.clash-side--open .clash-side-name {
-    color: var(--text-faint);
-    text-shadow: none;
 }
 
 .clash-side-name {
@@ -216,8 +187,9 @@
     font-size: var(--text-s);
 }
 
+/* The player's own seat: a gold ring around it, so its border stays free to say ready. */
 .clash-slot--mine {
-    border-color: var(--action);
+    box-shadow: var(--drop-s), 0 0 0 var(--outline-thin) var(--gold);
 }
 
 .clash-slot--empty {
@@ -247,10 +219,6 @@
 
 .clash-slot--ready {
     border-color: var(--online);
-}
-
-.clash-slot--mine.clash-slot--ready {
-    border-color: var(--action);
 }
 
 .clash-slot-who {
@@ -314,6 +282,13 @@
     height: 28px;
 }
 
+/* The kick's hit area is 44 px however small it is drawn. */
+.clash-kick::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+}
+
 /* A bet that changed: a gold flash over the slot, once. */
 .clash-slot--flash::after {
     content: "";
@@ -367,19 +342,25 @@
     pointer-events: none;
 }
 
+/* The actions stay in sight under the seats, as the picker's foot does (Clashes.css .clash-picker-foot): one row of
+   equal buttons. */
 .clash-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
-    flex-wrap: wrap;
     gap: var(--space-2);
+    padding: var(--space-2) 0 var(--space-1);
+    background: var(--panel);
+    box-shadow: 0 var(--space-4) 0 var(--panel);
 }
 
 .clash-actions .button {
-    flex: 1 1 auto;
-}
-
-.clash-actions .clash-leave {
-    flex: 0 0 auto;
-    margin-inline-start: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: var(--space-1);
+    overflow-wrap: anywhere;
 }
 
 /* Everyone is ready: the organiser's start beats. */
@@ -410,9 +391,25 @@
     }
 }
 
-/* Three or four countries: the seats get compact, so that four countries of five fit a phone's sheet. */
+/* Three or four countries: one country under another, its seats compact and side by side. */
+.clash-sides--four {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
 .clash-sides--four .clash-slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-1);
+}
+
+.clash-sides--four .clash-side-head {
+    align-items: flex-start;
+}
+
+.clash-sides--four .clash-side--home .clash-side-head,
+.clash-sides--four .clash-side--away .clash-side-head {
+    transform: none;
 }
 
 .clash-sides--four .clash-slot {
@@ -424,16 +421,6 @@
     min-height: 28px;
 }
 
-.clash-sides--four .clash-side-head .country-flag {
-    font-size: 36px;
-}
-
-.clash-sides--four .clash-side-unknown {
-    width: 36px;
-    height: calc(36px * 0.716);
-    font-size: var(--display-m);
-}
-
 .clash-sides--four .clash-side-name {
     font-size: var(--display-s);
 }
@@ -441,4 +428,8 @@
 .clash-sides--four .clash-kick {
     width: 24px;
     height: 24px;
+}
+
+.clash-sides--four .clash-kick::before {
+    inset: -10px;
 }

@@ -35,7 +35,15 @@ the page sends what the player pressed and draws what it hears. The backend's si
 
 - **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Dogfight`
   class is a mirror: it predicts the player's own flight, shots and bombs at once, and draws every other thing from the
-  server's ticks. The rival is drawn from interpolated ticks, a p90 jitter behind.
+  server's ticks. Every other plane is drawn from interpolated ticks, a p90 jitter behind.
+- **A match holds every pilot and every team, from a 1v1 to 5v5 and from 2 to 4 countries**, as the server's
+  `NewDogfight(ground, teams, factions)` models them: one faction per team, faction 0 is no one's land. The page numbers
+  them its own way: plane 0 and faction 1 are the player and its team, the other teams follow in the server's order
+  (`NetPlay.seats`, `NetPlay.factions`), so each country has its own flag, colour, land, planes, bar segment and
+  minimap colour. A teammate is never "the rival": with one rival seat, a 2v2 painted the other side's land in the
+  player's own flag. So a teammate's bullets wear its team's colour, only enemies get a health bar, and a teammate's
+  bomb sends no enemy pulse. The colours are `draw.ts`'s `IDENTITY`, four of them: the page draws four countries at most,
+  and a match of more throws rather than give two countries one colour.
 - **Inputs go up as clicks do** (`InputSender`): one `SendInputs` call every 66 ms (`CALLS_APART_MS`) with the
   commands queued since, without waiting for the calls before it, up to 8 in flight. A call that waited for the one
   before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
@@ -45,14 +53,14 @@ the page sends what the player pressed and draws what it hears. The backend's si
   the match after the globe's flight and the fade, so a countdown of its own starts late: the server then flies the
   plane with no command, and each such tick corrects it. A command carries at most 8 steers, the server's limit: one
   more and the server refuses the whole call.
-- **The shooter's view wins, and the page shows it.** The server judges a shot against the rival as the shooter's page
-  drew it. A rival's bullet that the server says hit you turns toward your plane as drawn and lives until it lands
+- **The shooter's view wins, and the page shows it.** The server judges a shot against another plane as the shooter's
+  page drew it. Another pilot's bullet that the server says hit you turns toward your plane as drawn and lives until it lands
   there, because your plane is drawn ahead of the server's. The killing bullets land on the wreck: the kill arrives
-  before them, since the rival's bullets are drawn in the past.
+  before them, since the other pilots' bullets are drawn in the past.
 - **A bullet on a shielded plane is drawn as the server plays it**: the bullet stops on the plane, the shield's bubble
   flashes, and nothing of a hit shows (no flash of the plane, no sound). The server spends such a bullet and deals no
-  damage in the shield's 2 s after a spawn. This holds for both planes; for your own plane the page takes the shield's
-  end in the server's time, because the rival's bullets fly at the server's time.
+  damage in the shield's 2 s after a spawn. This holds for every plane; for your own plane the page takes the shield's
+  end in the server's time, because the other pilots' bullets fly at the server's time.
 - **The match's board must be the board the page draws.** A match on another board does not load and says so: its
   ground is read from the page's own terrain and lattice.
 

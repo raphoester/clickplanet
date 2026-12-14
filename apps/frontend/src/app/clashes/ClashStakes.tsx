@@ -12,37 +12,43 @@ export default function ClashStakes() {
     const clash = useClashes(myClash)
     const me = useClashes((state) => state.me)
     const result = useClashes((state) => state.mine === undefined ? undefined : state.results[state.mine])
+    const closed = useClashes((state) => state.mine === undefined ? undefined : state.closed[state.mine])
     if (!clash) return null
 
-    return <div className="clash-stakes" role="status" aria-busy={result === undefined || undefined}>
-        {result === undefined
-            ? <span className="clash-stakes-wait">{t("clashes.settling")}</span>
-            : <Takings clash={clash} result={result} accountId={me}/>}
+    return <div className="clash-stakes" role="status" aria-busy={(result === undefined && closed === undefined) || undefined}>
+        {closed !== undefined
+            ? <p className="clash-closed-why">{t(`clashes.cancelled.${closed}`)}</p>
+            : result === undefined
+                ? <span className="clash-stakes-wait">{t("clashes.settling")}</span>
+                : <Takings clash={clash} result={result} accountId={me}/>}
     </div>
 }
 
-// The 1st country, the only one that wins, then each player's tiles: a winner's share, every other player's loss.
+// Each country's players under its flag, in the server's ranking: the 1st country, the only one that wins, with the
+// trophy and its players' shares, then the others and their losses. Rows of one country never mix with another's.
 export function Takings({clash, result, accountId}: {clash: Clash, result: BattleResult, accountId?: string}) {
-    const winner = result.ranking[0]
     const outcomes = new Map(result.outcomes.map((outcome) => [outcome.accountId, outcome]))
-    const players = [...clash.players].sort((a, b) => Number(b.country === winner) - Number(a.country === winner))
+    const countries = [...new Set([...result.ranking, ...clash.players.map((player) => player.country)])]
+        .filter((country) => clash.players.some((player) => player.country === country))
 
     return <>
-        {winner && <p className="clash-takings-winner">
-            <WinnerIcon className="clash-takings-icon"/>
-            <CountryFlag code={winner}/>
-            <span className="clash-takings-country">{translator().country(winner)}</span>
-        </p>}
-        <ul className="clash-takings">
-            {players.map((player) => {
-                const outcome = outcomes.get(player.accountId)
-                return <li key={player.accountId}
-                           className={player.accountId === accountId ? "clash-takings-player clash-takings-player--mine" : "clash-takings-player"}>
-                    <PlayerName accountId={player.accountId} className="clash-takings-name"/>
-                    <Delta won={outcome?.won ?? 0} lost={outcome?.lost ?? 0}/>
-                </li>
-            })}
-        </ul>
+        {countries.map((country, rank) => <section key={country} className="clash-takings-group">
+            <p className={rank === 0 ? "clash-takings-head clash-takings-winner" : "clash-takings-head"}>
+                {rank === 0 && <WinnerIcon className="clash-takings-icon"/>}
+                <CountryFlag code={country}/>
+                <span className="clash-takings-country">{translator().country(country)}</span>
+            </p>
+            <ul className="clash-takings">
+                {clash.players.filter((player) => player.country === country).map((player) => {
+                    const outcome = outcomes.get(player.accountId)
+                    return <li key={player.accountId}
+                               className={player.accountId === accountId ? "clash-takings-player clash-takings-player--mine" : "clash-takings-player"}>
+                        <PlayerName accountId={player.accountId} className="clash-takings-name"/>
+                        <Delta won={outcome?.won ?? 0} lost={outcome?.lost ?? 0}/>
+                    </li>
+                })}
+            </ul>
+        </section>)}
     </>
 }
 

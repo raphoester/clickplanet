@@ -692,7 +692,7 @@ export class Stage {
             const m = this.compose(b.x, b.y, this.altitude, Math.atan2(b.vy, b.vx), 1, this.tmp, 0, 0, 1.3, 1, 1)
             this.bulletMesh.setMatrixAt(n, m)
             this.bulletOutline.setMatrixAt(n, m)
-            this.bulletMesh.setColorAt(n, b.faction === player ? GOLD : LOSS)
+            this.bulletMesh.setColorAt(n, b.owner === 0 ? GOLD : b.faction === player ? this.colourOf(b.faction) : LOSS)
             n++
         }
         this.bulletMesh.count = this.bulletOutline.count = n

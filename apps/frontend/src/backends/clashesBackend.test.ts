@@ -2,31 +2,35 @@ import {describe, expect, it} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {factOf, clashOf, refusalOf} from "./clashesBackend.ts"
 import {ClashRefused} from "./clashes.ts"
-import {CancelReason, Clash as ClashPb, ClashEvent, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
+import {CancelReason, Clash as ClashPb, ClashEvent, ClashRefusal, ClashRefusalReason, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
 
-const refused = (code: Code, message: string) => refusalOf(new ConnectError(message, code))
+const refused = (code: Code, reason: ClashRefusalReason) =>
+    refusalOf(new ConnectError("the server's English", code, undefined, [new ClashRefusal({reason})]))
 
 describe("the clashes' refusals", () => {
-    it("tell apart the refusals that share a code by their sentence", () => {
-        expect(refused(Code.ResourceExhausted, "failed to join: the day's free clashes are used")).toEqual(new ClashRefused("dailyLimit"))
-        expect(refused(Code.ResourceExhausted, "the country's seats are all taken")).toEqual(new ClashRefused("full"))
-        expect(refused(Code.ResourceExhausted, "the clash holds as many countries as it may")).toEqual(new ClashRefused("full"))
-        expect(refused(Code.ResourceExhausted, "too many clash calls; wait a moment")).toEqual(new ClashRefused("tooFast"))
-        expect(refused(Code.FailedPrecondition, "the player's level is below the organisers' level")).toEqual(new ClashRefused("mayNotOrganise"))
-        expect(refused(Code.FailedPrecondition, "this region cannot hold a clash: 120 tiles")).toEqual(new ClashRefused("mayNotOrganise"))
-        expect(refused(Code.FailedPrecondition, "the player plays for no flag")).toEqual(new ClashRefused("noFlag"))
-        expect(refused(Code.FailedPrecondition, "the player is in a clash that is locked or plays")).toEqual(new ClashRefused("busy"))
-        expect(refused(Code.FailedPrecondition, "the clash is not open")).toEqual(new ClashRefused("notOpen"))
-        expect(refused(Code.PermissionDenied, "the player was kicked from this clash")).toEqual(new ClashRefused("kicked"))
-        expect(refused(Code.PermissionDenied, "a clash is for a signed-in player; sign in first")).toEqual(new ClashRefused("signedOut"))
-        expect(refused(Code.NotFound, "no such clash")).toEqual(new ClashRefused("notOpen"))
-        expect(refused(Code.InvalidArgument, "this bet cannot be placed: tile 9 is on no board")).toEqual(new ClashRefused("mapChanged"))
+    it("name each refusal by its detail, whatever its sentence", () => {
+        expect(refused(Code.ResourceExhausted, ClashRefusalReason.DAILY_LIMIT)).toEqual(new ClashRefused("dailyLimit"))
+        expect(refused(Code.ResourceExhausted, ClashRefusalReason.FULL)).toEqual(new ClashRefused("full"))
+        expect(refused(Code.ResourceExhausted, ClashRefusalReason.TOO_FAST)).toEqual(new ClashRefused("tooFast"))
+        expect(refused(Code.PermissionDenied, ClashRefusalReason.KICKED)).toEqual(new ClashRefused("kicked"))
+        expect(refused(Code.PermissionDenied, ClashRefusalReason.SIGNED_OUT)).toEqual(new ClashRefused("signedOut"))
+        expect(refused(Code.FailedPrecondition, ClashRefusalReason.NOT_OPEN)).toEqual(new ClashRefused("notOpen"))
+        expect(refused(Code.FailedPrecondition, ClashRefusalReason.MAY_NOT_ORGANISE)).toEqual(new ClashRefused("mayNotOrganise"))
+        expect(refused(Code.FailedPrecondition, ClashRefusalReason.NO_FLAG)).toEqual(new ClashRefused("noFlag"))
+        expect(refused(Code.FailedPrecondition, ClashRefusalReason.BUSY)).toEqual(new ClashRefused("busy"))
+        expect(refused(Code.InvalidArgument, ClashRefusalReason.MAP_CHANGED)).toEqual(new ClashRefused("mapChanged"))
     })
 
-    it("leave any other error as it came", () => {
-        const other = new ConnectError("every player must be ready", Code.FailedPrecondition)
+    it("name the refusals whose code says it alone", () => {
+        expect(refusalOf(new ConnectError("no such clash", Code.NotFound))).toEqual(new ClashRefused("notOpen"))
+        expect(refusalOf(new ConnectError("no session", Code.Unauthenticated))).toEqual(new ClashRefused("signedOut"))
+    })
+
+    it("leave any other error as it came, even one whose sentence names a refusal", () => {
+        const other = new ConnectError("the day's free clashes are used", Code.ResourceExhausted)
         expect(refusalOf(other)).toBe(other)
-        expect(refusalOf(new ConnectError("only the clash's organiser does that", Code.PermissionDenied))).toBeInstanceOf(ConnectError)
+        const unknown = new ConnectError("a reason this page does not know", Code.FailedPrecondition, undefined, [new ClashRefusal({reason: 99 as ClashRefusalReason})])
+        expect(refusalOf(unknown)).toBe(unknown)
         const plain = new Error("network")
         expect(refusalOf(plain)).toBe(plain)
     })

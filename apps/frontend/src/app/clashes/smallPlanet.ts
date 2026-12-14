@@ -270,10 +270,11 @@ export class SmallPlanet {
             const radius = Math.max(6 * scale, tileWide * 1.4)
             context.beginPath()
             context.arc(epicentre[0], epicentre[1], radius, 0, Math.PI * 2)
-            context.lineWidth = 3 * scale
+            // Thin, so that a small bet's tiles show through it.
+            context.lineWidth = 1.5 * scale
             context.strokeStyle = paint.ink
             context.stroke()
-            context.lineWidth = 1.5 * scale
+            context.lineWidth = 0.75 * scale
             context.strokeStyle = paint.ring
             context.stroke()
         }

@@ -3,11 +3,12 @@ import type {ClashesBackend} from "../../backends/clashes.ts"
 import {useCompact} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
-import {closeBattle, myClash, useClashes} from "./clashesStore.ts"
+import {closeBattle, closedHead, myClash, useClashes} from "./clashesStore.ts"
 import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
 import ClashStakes from "./ClashStakes.tsx"
+import {t} from "../../i18n/page.ts"
 import {payoffOf, sameStage, stageOf} from "./clashStage.ts"
 import ClashSplash from "./ClashSplash.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
@@ -90,11 +91,28 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
             const state = useClashes.getState()
             const clash = myClash(state)
             const result = clash && state.results[clash.id]
+            if (clash && state.closed[clash.id]) {
+                state.dismiss()
+                return true
+            }
             if (!closeBattle()) return false
             if (clash && result) useClashDoor.getState().payOff(payoffOf(clash, result, state.me))
             return true
         }})
-        return () => useClashDoor.getState().endMatchesWith(undefined)
+        // A clash called off after its match, the winner's flag closed at the settle: the end card says so.
+        const title = () => {
+            const state = useClashes.getState()
+            const closed = state.mine === undefined ? undefined : state.closed[state.mine]
+            const door = useClashDoor.getState()
+            const told = closed === undefined ? undefined : t(closedHead(closed))
+            if (door.matchEnd && door.matchEnd.title !== told) door.endMatchesWith({...door.matchEnd, title: told})
+        }
+        title()
+        const unlisten = useClashes.subscribe(title)
+        return () => {
+            unlisten()
+            useClashDoor.getState().endMatchesWith(undefined)
+        }
     }, [])
 
     // The globe is the clash's stage from the form to the result.

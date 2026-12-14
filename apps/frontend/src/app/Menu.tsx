@@ -9,6 +9,7 @@ import {describeEnd} from "./endTime.ts";
 import Leaderboard from "./Leaderboard.tsx";
 import CountryPicker from "./CountryPicker.tsx";
 import {useStanding} from "./knockout/standingStore.ts";
+import {useClashDoor} from "./clashes/clashDoor.ts";
 import MenuPanel from "./components/MenuPanel.tsx";
 import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
@@ -295,12 +296,15 @@ function ChangeButton({allegiance, changeRef, onChange}: Pick<PlayingForProps, "
     useNow()
     const now = Date.now()
     const standing = useStanding((store) => store.standing)
-    const lock = lockOf(allegiance, now, standing)
+    // A player seated in a clash would leave it with a new flag: the flag waits for the clash.
+    const seated = useClashDoor((door) => door.seated)
+    const lock: Lock | undefined = seated ? {kind: "rules"} : lockOf(allegiance, now, standing)
 
     return <button ref={changeRef}
                    type="button"
                    className={lock === undefined ? "button button-mini button-secondary menu-change" : "button button-mini button-secondary menu-change menu-change--locked"}
                    aria-label={lock === undefined ? undefined : lockedChangeLabelOf(lock, now)}
+                   disabled={seated}
                    onClick={onChange}>
         {lock === undefined
             ? <><SwapIcon/><span>{t("menu.change")}</span></>
