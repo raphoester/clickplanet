@@ -6,7 +6,7 @@ import {Blast, blastOf} from '@clickplanet/globe/domain/blast.ts'
 import {translator} from '../../i18n/page.ts'
 import {rich} from '../../i18n/rich.tsx'
 import {groundsNamed} from './groundsNamed.ts'
-import WaveIcon from './WaveIcon.tsx'
+import {WaveIcon} from '@clickplanet/ui/icons.tsx'
 import './BombNews.css'
 
 const BOMB_NEWS_MS = 4000

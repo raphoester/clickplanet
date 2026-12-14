@@ -178,6 +178,9 @@ phone and a desktop, and why: [The screen](docs/screen.md).
 - **The leader's frame holds the anthem**: the music is the leader's, so the player is on the board, not on the globe.
 - **No labels that explain rules, no slang, no stickers, no emojis in the game's own words.** The look is loud; the
   words stay plain.
+- **An icon is drawn or is the game's art, never an emoji.** Drawn icons live in `packages/ui/src/icons.tsx` (one
+  stroke style, `currentColor`, so an icon takes its line's colour); art is the bonus art, the logo, the Shekel. An
+  emoji renders differently on every phone and breaks the toy look. Emojis players type, react or wear stay theirs.
 
 ## Moods
 
