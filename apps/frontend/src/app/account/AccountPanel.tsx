@@ -93,7 +93,7 @@ export function AccountSettings({state, store, onDelete, linkedMultiplier, clips
     return <div className={signingIn ? "account-panel account-panel-guest" : "account-panel"} aria-busy={busy}>
         {signingIn
             ? <div className="account-pitch">
-                {linkedMultiplier ? <span className="burst account-pitch-burst" aria-hidden="true">
+                {linkedMultiplier ? <span className="burst account-pitch-burst" dir="ltr" aria-hidden="true">
                     {t("clicks.factor", {factor: factor(linkedMultiplier)})}
                 </span> : undefined}
                 <p className="account-text account-pitch-text">

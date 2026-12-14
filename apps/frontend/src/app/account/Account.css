@@ -416,6 +416,7 @@
 .account-wear-options {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-auto-rows: 1fr;
     gap: var(--space-2);
 }
 
@@ -424,14 +425,10 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    padding: 10px var(--space-1) var(--space-2);
+    min-width: 0;
+    padding: 10px var(--space-2) calc(var(--space-2) + var(--lip-s));
     color: var(--text);
     cursor: pointer;
-}
-
-.account-wear-option[aria-checked="true"] {
-    background: color-mix(in srgb, var(--gold) 16%, var(--panel-raised));
-    box-shadow: inset 0 0 0 var(--outline) var(--gold), var(--drop-s);
 }
 
 .account-wear-option:disabled {
@@ -447,7 +444,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
     text-align: center;
-    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 
 .account-consent {
