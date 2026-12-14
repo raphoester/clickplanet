@@ -62,13 +62,14 @@
 
 .menu-rail-item--on,
 .menu-rail-item--on:hover {
-    background: var(--secondary-light);
-    color: var(--text);
-    box-shadow: inset 0 0 0 var(--outline-thin) var(--ink);
+    background: var(--gold);
+    color: var(--gold-ink);
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink), inset 0 var(--edge-s) 0 var(--gold-light),
+    inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), 0 calc(var(--outline-thin) + 3px) 0 var(--ink);
 }
 
 .menu-rail-label {
-    font-weight: 600;
+    font-weight: 700;
     font-size: var(--text-xs);
     line-height: 1.1;
 }

@@ -337,7 +337,7 @@ th {
     align-items: center;
     gap: var(--space-1);
     min-height: 24px;
-    padding: 1px 8px 2px;
+    padding: 2px 8px 1px;
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-s);
     box-shadow: var(--drop-xs);
@@ -353,7 +353,7 @@ th {
 
 /* A chip in the display face: Luckiest Guy rides high in its box, so the plate gives it more room on top. */
 .chip-display {
-    padding: 4px 8px 0;
+    padding: 5px 8px 0;
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-s);
