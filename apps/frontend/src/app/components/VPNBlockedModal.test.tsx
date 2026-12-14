@@ -19,7 +19,7 @@ describe("VPNBlockedModal", () => {
     it("says what happened, over a backdrop that covers the globe", () => {
         blocked()
 
-        expect(screen.getByText("You can't paint through a VPN 🛡️")).not.toBeNull()
+        expect(screen.getByText("You can't paint through a VPN")).not.toBeNull()
         expect(document.querySelector(".modal")).not.toBeNull()
     })
 
