@@ -262,11 +262,18 @@
     min-width: 0;
 }
 
+/* The name and the XP each stay on one line: where both do not fit side by side, the XP goes under the name. */
 .level-progress-line {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-2);
+    gap: 0 var(--space-2);
+}
+
+.level-progress-name,
+.level-progress-xp {
+    white-space: nowrap;
 }
 
 .level-progress-name {
@@ -279,7 +286,7 @@
 
 .level-progress-xp {
     font-size: var(--text-s);
-    font-weight: 600;
+    font-weight: var(--weight-body);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
 }

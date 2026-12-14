@@ -6,11 +6,6 @@
     max-width: 440px;
 }
 
-/* Room for the last box's drop, which the scroll edge would cut. */
-.player-card .modal-body {
-    padding-bottom: var(--space-2);
-}
-
 .player-card-title {
     display: inline-flex;
     align-items: center;

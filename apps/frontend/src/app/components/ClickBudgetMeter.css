@@ -104,7 +104,7 @@
 .click-budget-next {
     flex-shrink: 0;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-body);
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
     white-space: nowrap;
@@ -171,7 +171,7 @@
     border-width: var(--outline-thin);
     border-radius: var(--radius-pill);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-body);
     font-size: var(--text-xs);
     text-shadow: none;
     box-shadow: var(--drop-xs);

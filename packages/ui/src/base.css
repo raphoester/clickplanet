@@ -87,6 +87,7 @@ h4 {
 
 p {
     font-size: var(--text-m);
+    font-weight: var(--weight-body);
     line-height: 1.45;
     color: var(--text-soft);
 }
@@ -445,7 +446,7 @@ th {
     gap: var(--space-1);
     flex-shrink: 0;
     height: 36px;
-    padding: 0 10px 0 4px;
+    padding: 0 var(--space-2);
     color: var(--text);
     background: var(--panel-shade);
     border: var(--outline) solid var(--ink);
@@ -651,7 +652,7 @@ button.pill:active {
 
 .leaderboard-rank {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-muted);
     text-shadow: none;
@@ -678,7 +679,7 @@ button.pill:active {
     border-radius: var(--radius-m);
     box-shadow: var(--depth-well);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-body);
     font-size: var(--text-l);
     outline: none;
     -webkit-user-select: text;
