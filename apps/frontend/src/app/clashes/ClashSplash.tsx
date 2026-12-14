@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
-import type {Clash} from "../../backends/clashes.ts"
+import {type Clash, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
@@ -50,7 +50,7 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
         <span className="clash-splash-name">{translator().country(team.country)}</span>
     </div>)
     const vs = (key: string) => <span key={key} className="clash-splash-vs" aria-hidden="true">{t("clashes.versus")}</span>
-    const pot = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
+    const pot = potOf(clash)
 
     return createPortal(
         <div className={going ? "clash-splash clash-splash--go" : "clash-splash"} role="status" aria-live="assertive">

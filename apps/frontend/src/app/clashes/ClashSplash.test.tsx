@@ -9,10 +9,10 @@ const NOW = 100_000
 const clash: Clash & {startsAt: number} = {
     id: "l-1", version: 9, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 1, phase: "locked",
     players: [
-        {accountId: "a-1", country: "fr", bet: {epicentre: 5, count: 30}, ready: true, short: false, stake: []},
-        {accountId: "a-2", country: "de", bet: {epicentre: 9, count: 12}, ready: true, short: false, stake: []},
+        {accountId: "a-1", country: "fr", bet: {epicentre: 5, count: 30}, ready: true, short: false, stake: Array.from({length: 30}, (_, k) => k + 1)},
+        {accountId: "a-2", country: "de", bet: {epicentre: 9, count: 12}, ready: true, short: false, stake: Array.from({length: 12}, (_, k) => k + 100)},
     ],
-    openedAt: 1, startsAt: NOW + 5_000,
+    openedAt: 1, kicked: [], startsAt: NOW + 5_000,
 }
 
 beforeEach(() => {

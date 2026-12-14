@@ -11,14 +11,17 @@ import {
     ClashRefusal as ClashRefusalPb,
     ClashRefusalReason as ClashRefusalReasonPb,
     ClashEvent as ClashEventPb,
+    EndedClash as EndedClashPb,
     LeaveReason as LeaveReasonPb,
     Phase as PhasePb,
     StopReason as StopReasonPb,
 } from "../gen/grpc/clashes/v1/clashes_pb.ts"
 import type {Rules as RulesPb} from "../gen/grpc/clashes/v1/rules_pb.ts"
 import {
+    type Allowance,
     type Bet,
     type CancelReason,
+    type EndedClash,
     type HeldTiles,
     type ClashesBackend,
     type Clash,
@@ -45,7 +48,7 @@ export function clashesBackendOf(config: Config, session: SessionProvider): Clas
     }, session)
 }
 
-const HELD_READ_WAITS_MS = [1_000, 2_000, 4_000, 8_000, 8_000, 8_000]
+const PACED_READ_WAITS_MS = [1_000, 2_000, 4_000, 8_000, 8_000, 8_000]
 
 export class ConnectClashesBackend implements ClashesBackend {
     constructor(private readonly clients: Clients, private readonly session: SessionProvider) {
@@ -84,6 +87,21 @@ export class ConnectClashesBackend implements ClashesBackend {
         return clash && clashOf(clash)
     }
 
+    public async ended(): Promise<EndedClash[]> {
+        const {clashes} = await this.clients.clashes.listMyEndedClashes({}, {headers: await this.headers()})
+        return clashes.flatMap((ended) => {
+            const read = endedOf(ended)
+            return read ? [read] : []
+        })
+    }
+
+    public async allowance(signal?: AbortSignal): Promise<Allowance> {
+        return this.paced(async () => {
+            const {organised, joined, dayEndsAtUnixMs} = await this.clients.clashes.getMyAllowance({}, {headers: await this.headers(), signal})
+            return {organised, joined, dayEndsAt: Number(dayEndsAtUnixMs)}
+        }, signal)
+    }
+
     public async create(province: number, teamSize: number, count: number): Promise<string> {
         return this.refusing(async (headers) => {
             const {clashId} = await this.clients.clashes.createClash({provinceId: province, teamSize, count}, {headers})
@@ -118,12 +136,18 @@ export class ConnectClashesBackend implements ClashesBackend {
     // The server reads a player's tiles held once a second, two at once at most: a read it refuses waits, longer each
     // time, and asks again, as the transport's reads do after a miss (net/transport.ts READS).
     public async heldTiles(near: number, signal?: AbortSignal): Promise<HeldTiles> {
+        return this.paced(async () => {
+            const {board, tileIds} = await this.clients.clicks.getHeldTiles({nearTileId: near}, {headers: await this.headers(), signal})
+            return {board, tiles: tileIds}
+        }, signal)
+    }
+
+    private async paced<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T> {
         for (let attempt = 0; ; attempt++) {
             try {
-                const {board, tileIds} = await this.clients.clicks.getHeldTiles({nearTileId: near}, {headers: await this.headers(), signal})
-                return {board, tiles: tileIds}
+                return await read()
             } catch (e) {
-                const wait = HELD_READ_WAITS_MS[attempt]
+                const wait = PACED_READ_WAITS_MS[attempt]
                 if (!(e instanceof ConnectError) || e.code !== Code.ResourceExhausted || wait === undefined) throw e
                 await pause(wait, signal)
             }
@@ -159,6 +183,9 @@ const REFUSALS: Partial<Record<ClashRefusalReasonPb, ClashRefusal>> = {
     [ClashRefusalReasonPb.NO_FLAG]: "noFlag",
     [ClashRefusalReasonPb.BUSY]: "busy",
     [ClashRefusalReasonPb.MAP_CHANGED]: "mapChanged",
+    [ClashRefusalReasonPb.SHORT_BET]: "shortBet",
+    [ClashRefusalReasonPb.NOT_READY]: "notReady",
+    [ClashRefusalReasonPb.TEAMS_NOT_FULL]: "teamsNotFull",
 }
 
 export function refusalOf(e: unknown): unknown {
@@ -252,6 +279,21 @@ export function clashOf(l: ClashPb): Clash {
         })),
         openedAt: Number(l.openedAtUnixMs),
         ...(l.startsAtUnixMs === undefined ? {} : {startsAt: Number(l.startsAtUnixMs)}),
+        kicked: l.kickedAccountIds,
+    }
+}
+
+// A clash in neither end phase is one this build cannot tell: it is left out.
+export function endedOf(ended: EndedClashPb): EndedClash | undefined {
+    if (!ended.clash) return undefined
+    const clash = clashOf(ended.clash)
+    if (clash.phase === "cancelled") return {kind: "cancelled", clash, reason: reasonOf(ended.cancelReason)}
+    if (clash.phase !== "finished") return undefined
+    return {
+        kind: "finished", clash, ranking: ended.ranking,
+        outcomes: ended.outcomes.map((o) => ({accountId: o.accountId, won: o.won, lost: o.lost})),
+        gifts: ended.gifts.map((g) => ({from: g.fromAccountId, to: g.toAccountId, tiles: g.tiles})),
+        awards: ended.awards.map((a) => ({accountId: a.accountId, tiles: a.tileIds})),
     }
 }
 

@@ -1,6 +1,6 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react"
 import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
-import {isOpen, type Clash, type ClashPlayer} from "../../backends/clashes.ts"
+import {isOpen, type Clash, type ClashPlayer, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
 import LevelChip from "../level/LevelChip.tsx"
@@ -47,7 +47,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     const mostCountries = useClashes((state) => state.rules?.mostCountries ?? 2)
     const short = useClashes((state) => accountId === undefined ? undefined : state.shorts[flashKey(clash.id, accountId)])
     const stop = useClashes((state) => state.stops[clash.id])
-    const pot = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
+    const pot = potOf(clash)
     const room = useRef<HTMLDivElement>(null)
     const potRef = useRef<HTMLParagraphElement>(null)
 
@@ -151,7 +151,10 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
         </span>
         <span className="clash-slot-meta">
             {player.level !== undefined && <LevelChip level={player.level}/>}
-            <span className="chip clash-slot-bet"><span className="clash-tile" aria-hidden="true"/>{translator().number(player.bet.count)}</span>
+            {/* A stake short of its bet shows both: the pot counts the stake. */}
+            <span className="chip clash-slot-bet"><span className="clash-tile" aria-hidden="true"/>{player.stake.length < player.bet.count
+                ? t("clashes.stakeOfBet", {stake: translator().number(player.stake.length), bet: translator().number(player.bet.count)})
+                : translator().number(player.bet.count)}</span>
         </span>
         {player.short && <span className="chip chip-loss clash-slot-short">{t("clashes.short")}</span>}
         {player.bet.count > 0 && <button type="button" className="clash-slot-peek" aria-label={t("clashes.showStake", {player: name})}
@@ -209,12 +212,12 @@ function useTileFlights(clash: Clash, room: React.RefObject<HTMLDivElement>, pot
     const bets = useRef<Map<string, number>>()
     useLayoutEffect(() => {
         const was = bets.current
-        bets.current = new Map(clash.players.map((player) => [player.accountId, player.bet.count]))
+        bets.current = new Map(clash.players.map((player) => [player.accountId, player.stake.length]))
         if (!was || !room.current || !pot.current) return
         if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
         const to = pot.current.getBoundingClientRect()
         for (const player of clash.players) {
-            const grew = player.bet.count - (was.get(player.accountId) ?? 0)
+            const grew = player.stake.length - (was.get(player.accountId) ?? 0)
             if (grew <= 0) continue
             const slot = room.current.querySelector(`[data-account="${CSS.escape(player.accountId)}"]`)
             if (!slot) continue

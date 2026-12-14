@@ -2,7 +2,7 @@ import {type ComponentType, lazy, Suspense, useEffect, useId, useMemo, useRef, u
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
-import {type Bet, isOpen, type ClashesBackend, type Clash, ClashRefused} from "../../backends/clashes.ts"
+import {type Bet, isOpen, type ClashesBackend, type Clash, ClashRefused, potOf} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
@@ -43,6 +43,9 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const unseen = useGuides((guides) => guides.known && !marked(guides.marks, "clash", MODE_CARD))
     // Read once while the list or the form shows, for both: the server reads a player's tiles once a second.
     const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
+    // The day's clashes left: read when the place opens and after each of the player's own clash actions.
+    const [asks, setAsks] = useState(0)
+    useAllowance(backend, props.accountId, asks)
 
     if (!backend || !rules) return null
     const moding = asked || (unseen && !mine)
@@ -57,7 +60,7 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
             if (e instanceof ClashRefused) useClashes.getState().refuse(e.reason)
             else console.error("the clashes did not answer", e)
             return false
-        })
+        }).finally(() => setAsks((was) => was + 1))
     }
     // A change the stream may tell late: the caller's clash is read again at once.
     const reread = () => backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the clash", e))
@@ -97,6 +100,14 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
 }) {
     const clashes = useClashes(useShallow(openClashes))
     const rules = useClashes((state) => state.rules)!
+    // Until the allowance is read, the server's refusal says it.
+    const allowance = useClashes((state) => state.allowance)
+    const opensLeft = allowance === undefined || allowance.organised < rules.freeOrganised
+    const joinsLeft = allowance === undefined || allowance.joined < rules.freeJoined
+    const mayOpen = regions !== undefined && regions.length > 0
+    const used = !joinsLeft && !opensLeft ? "clashes.refused.dailyLimit"
+        : !joinsLeft ? "clashes.joinsUsed"
+            : !opensLeft && mayOpen ? "clashes.opensUsed" : undefined
     const shown = useClashDoor((door) => door.shown)
     const ordered = useMemo(() => shown === undefined ? clashes : [
         ...clashes.filter((clash) => clash.id === shown),
@@ -106,13 +117,14 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     return <>
         {/* With no clash to open, the mode's button says its name rather than stand alone as a "?" over the list. */}
         <div className="clashes-head">
-            {regions && regions.length > 0
+            {mayOpen && opensLeft
                 ? <>
                     <button type="button" className="button button-action display clashes-open" onClick={onCreate}>{t("clashes.open")}</button>
                     <button type="button" className="icon-button clashes-mode" aria-label={t("clashes.modeHelp")} onClick={onMode}>?</button>
                 </>
                 : <button type="button" className="button button-secondary display clashes-how" onClick={onMode}>{t("clashes.modeHelp")}</button>}
         </div>
+        {used && <p className="clashes-used" role="status">{t(used)}</p>}
         {ordered.length === 0
             ? <p className="clashes-empty">{t("clashes.empty")}</p>
             : <ul className="clashes-list">
@@ -122,7 +134,8 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                  country={country}
                                                  mostCountries={rules.mostCountries}
                                                  shown={clash.id === shown}
-                                                 onJoin={accountId === undefined ? undefined : () => {
+                                                 kicked={accountId !== undefined && clash.kicked.includes(accountId)}
+                                                 onJoin={accountId === undefined || !joinsLeft ? undefined : () => {
                                                      void act(() => backend.join(clash.id)).then((joined) => {
                                                          if (joined) reread()
                                                      })
@@ -133,11 +146,11 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
 
 // A clash as a poster, as its room's head is drawn (ClashRoom): the region and the pot on top, every country in one strip,
 // the organiser and the way in at the foot. A place no country took yet waits for one.
-function ListRow({clash, ground, country, mostCountries, shown, onJoin}: {
-    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, onJoin?: () => void
+function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin}: {
+    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void
 }) {
     const teams = teamsOf(clash, country)
-    const bet = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
+    const bet = potOf(clash)
     // The viewer can join only for its own flag: its country's seats all taken, it sees them; no place left for its
     // country, it sees no way in.
     const own = teams.find((team) => team.country === country)
@@ -157,7 +170,9 @@ function ListRow({clash, ground, country, mostCountries, shown, onJoin}: {
                 <CrownIcon/>
                 <PlayerName accountId={clash.organiser} className="clashes-name"/>
             </span>
-            {ownFull
+            {kicked
+                ? <span className="chip clashes-full">{t("clashes.kickedOut")}</span>
+                : ownFull
                 ? <span className="chip clashes-full"><CountryFlag code={country}/>{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span>
                 : !noPlace && onJoin && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
         </div>
@@ -335,6 +350,33 @@ function RegionCards({regions, picked, ground, onPick}: {
         </div>
     </div>
 }
+
+// The clashes the player organised and joined today, into the store. A read the server refuses for its pace waits and
+// asks again (ClashesBackend.allowance); when the game day ends, both counts go back to 0 and it is read again.
+function useAllowance(backend: ClashesBackend | undefined, accountId: string | undefined, asks: number) {
+    useEffect(() => {
+        if (!backend || accountId === undefined) return
+        const stop = new AbortController()
+        let dayEnd: ReturnType<typeof setTimeout> | undefined
+        const read = () => backend.allowance(stop.signal).then((allowance) => {
+            if (stop.signal.aborted) return
+            useClashes.getState().setAllowance(allowance)
+            const left = allowance.dayEndsAt - Date.now()
+            if (left > 0 && left < MOST_TIMER_MS) dayEnd = setTimeout(() => void read(), left + DAY_END_SLACK_MS)
+        }, (e: unknown) => {
+            if (!stop.signal.aborted) console.error("could not read the day's clashes", e)
+        })
+        void read()
+        return () => {
+            stop.abort()
+            clearTimeout(dayEnd)
+        }
+    }, [backend, accountId, asks])
+}
+
+// setTimeout's longest wait, and a second past the day's end so the server's new day has begun.
+const MOST_TIMER_MS = 2 ** 31 - 1
+const DAY_END_SLACK_MS = 1_000
 
 // The regions the player may open a clash over, from the tiles it holds now: undefined until read. Read once each time
 // the list or the form shows (`reading`), whatever renders: the board's ground is one object (globe.ts ground()).

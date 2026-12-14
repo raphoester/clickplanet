@@ -1,7 +1,10 @@
 import {create} from "zustand"
 import type {Key} from "../../i18n/translator.ts"
 import {
+    type Allowance,
+    type Award,
     type CancelReason,
+    type EndedClash,
     type Gift,
     isOver,
     type Clash,
@@ -12,8 +15,10 @@ import {
     type Outcome,
     type StopReason,
 } from "../../backends/clashes.ts"
+import {markSeen, seenEnds} from "./seenEnds.ts"
 
-export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[]}
+// awards: the tiles each winner took, when the server told them (an end read after it happened).
+export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[], awards?: Award[]}
 
 export type ShortBet = {count: number, held: number}
 
@@ -52,6 +57,13 @@ export type ClashesState = {
     refused: ClashRefusal | undefined
     // Counts the times the page must read the clashes again: a gap in a clash's versions, or a stream that reopened.
     rereads: number
+    // Counts the times the stream opened: each time, the ends the page missed are read again.
+    lives: number
+    // The caller's ends this device has not shown, the oldest first: each shows when the caller sits nowhere.
+    backlog: readonly EndedClash[]
+    // The end from the backlog that shows now.
+    showing: EndedClash | undefined
+    allowance: Allowance | undefined
     listed: boolean
     pending: readonly ClashFact[]
     setMe: (me: string | undefined) => void
@@ -60,6 +72,9 @@ export type ClashesState = {
     setMine: (clash: Clash | undefined) => void
     take: (fact: ClashFact) => void
     refuse: (refusal: ClashRefusal | undefined) => void
+    // The caller's ends the server listed, the newest first.
+    arrive: (ended: readonly EndedClash[]) => void
+    setAllowance: (allowance: Allowance) => void
     // The caller saw its clash's end: the page lets it go.
     dismiss: () => void
 }
@@ -80,6 +95,10 @@ const INITIAL = {
     stops: {},
     refused: undefined,
     rereads: 0,
+    lives: 0,
+    backlog: [],
+    showing: undefined,
+    allowance: undefined,
     listed: false,
     pending: [],
 }
@@ -97,18 +116,21 @@ export const useClashes = create<ClashesState>()((set, get) => ({
         for (const fact of pending) get().take(fact)
     },
     setMine: (clash) => {
-        const {clashes, mine, results, closed} = get()
+        const {clashes, mine, results, closed, showing} = get()
         if (clash) {
-            set({clashes: {...clashes, [clash.id]: newer(clashes[clash.id], clash)}, mine: clash.id})
+            // A clash the caller sits in comes before an old end: that end shows again after it.
+            const back = showing !== undefined && showing.clash.id === mine && mine !== clash.id ? putBack(get(), showing) : {}
+            set({...back, clashes: {...(back.clashes ?? clashes), [clash.id]: newer(clashes[clash.id], clash)}, mine: clash.id})
             return
         }
         // The server seats the caller nowhere: an end it has not seen yet stays until it is seen.
         if (mine !== undefined && (results[mine] || closed[mine])) return
         set({mine: undefined})
+        set(advanced(get()))
     },
     take: (fact) => {
         if (fact.kind === "live") {
-            set(({rereads}) => ({rereads: rereads + 1}))
+            set(({rereads, lives}) => ({rereads: rereads + 1, lives: lives + 1}))
             return
         }
         if (fact.kind === "opened") {
@@ -132,8 +154,21 @@ export const useClashes = create<ClashesState>()((set, get) => ({
         const gap = fact.version > clash.version + 1
         set(applied(state, clash, fact))
         if (gap) set(({rereads}) => ({rereads: rereads + 1}))
+        set(advanced(get()))
     },
     refuse: (refused) => set({refused}),
+    arrive: (ended) => {
+        const {backlog, mine, me} = get()
+        const seen = seenEnds()
+        const known = new Set([...backlog.map((end) => end.clash.id), ...(mine === undefined ? [] : [mine])])
+        // The organiser who left its own clash called it off itself: it needs no card to say so.
+        const ownLeave = (end: EndedClash) => end.kind === "cancelled" && end.reason === "organiserLeft" && end.clash.organiser === me
+        const fresh = ended.filter((end) => !(end.clash.id in seen) && !known.has(end.clash.id) && !ownLeave(end)).reverse()
+        if (fresh.length === 0) return
+        set({backlog: [...backlog, ...fresh]})
+        set(advanced(get()))
+    },
+    setAllowance: (allowance) => set({allowance}),
     dismiss: () => {
         const {mine, clashes, results, closed} = get()
         if (mine === undefined) return
@@ -142,11 +177,34 @@ export const useClashes = create<ClashesState>()((set, get) => ({
         if (clash && isOver(clash)) delete rest[mine]
         // A player sent out of a clash may come back into another, or this one if it was not kicked.
         const seen = {...results}, told = {...closed}
+        if (seen[mine] || told[mine]) markSeen(mine)
         delete seen[mine]
         delete told[mine]
-        set({mine: undefined, clashes: rest, results: seen, closed: told})
+        set({mine: undefined, clashes: rest, results: seen, closed: told, showing: undefined})
+        set(advanced(get()))
     },
 }))
+
+// The next end of the backlog shows, as a live end does: the caller's clash with its result or why it was called off.
+function advanced(state: ClashesState): Partial<ClashesState> {
+    const [next, ...rest] = state.backlog
+    if (state.mine !== undefined || next === undefined) return {}
+    const id = next.clash.id
+    const shown: Partial<ClashesState> = {backlog: rest, showing: next, mine: id, clashes: {...state.clashes, [id]: next.clash}}
+    if (next.kind === "cancelled") return {...shown, closed: {...state.closed, [id]: next.reason}}
+    const {ranking, outcomes, gifts, awards} = next
+    return {...shown, results: {...state.results, [id]: {ranking, outcomes, gifts, awards}}}
+}
+
+// The end that showed goes back to the backlog's head, unseen.
+function putBack(state: ClashesState, end: EndedClash): Partial<ClashesState> {
+    const id = end.clash.id
+    const clashes = {...state.clashes}, results = {...state.results}, closed = {...state.closed}
+    delete clashes[id]
+    delete results[id]
+    delete closed[id]
+    return {backlog: [end, ...state.backlog], showing: undefined, clashes, results, closed}
+}
 
 type Applied = Partial<Pick<ClashesState, "clashes" | "mine" | "flashes" | "shorts" | "results" | "closed" | "stops">>
 
@@ -171,6 +229,7 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
         case "left":
         case "kicked":
             next.players = next.players.filter((p) => p.accountId !== fact.accountId)
+            if (fact.kind === "kicked" && !next.kicked.includes(fact.accountId)) next.kicked = [...next.kicked, fact.accountId]
             if (fact.accountId === me && mine) {
                 // Sent out, the caller sees a card saying why; leaving by choice goes back to the list.
                 if (fact.kind === "kicked") out.closed = {...state.closed, [clash.id]: "kicked"}

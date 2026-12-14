@@ -8,7 +8,7 @@ function seat(accountId: string, country: string, stake: number[]): ClashPlayer 
 
 const clash: Clash = {
     id: "c1", version: 9, organiser: "me", board: "earth-2", province: 173, centre: 40, teamSize: 2, phase: "playing",
-    players: [seat("me", "fr", [1, 2]), seat("ally", "fr", [3]), seat("rival", "de", [7, 8, 9])], openedAt: 1_000,
+    players: [seat("me", "fr", [1, 2]), seat("ally", "fr", [3]), seat("rival", "de", [7, 8, 9])], openedAt: 1_000, kicked: [],
 }
 
 describe("payoffOf", () => {
@@ -28,6 +28,15 @@ describe("payoffOf", () => {
 
         expect(payoff.tiles.map(({tile}) => tile)).toEqual([1, 2, 3])
         expect(payoff.delta).toBe(-2)
+    })
+
+    it("turns only the tiles the server says the winners took, each from its stake", () => {
+        const payoff = payoffOf(clash, {
+            ranking: ["fr", "de"], outcomes: [], gifts: [],
+            awards: [{accountId: "me", tiles: [8]}, {accountId: "ally", tiles: [9, 42]}],
+        }, "me")
+
+        expect(payoff.tiles).toEqual([{tile: 8, from: "de", account: "rival"}, {tile: 9, from: "de", account: "rival"}])
     })
 })
 

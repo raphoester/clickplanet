@@ -53,6 +53,13 @@
     font-size: var(--text-s);
 }
 
+.clashes-used {
+    margin: 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--text-s);
+}
+
 .clashes-list {
     display: flex;
     flex-direction: column;

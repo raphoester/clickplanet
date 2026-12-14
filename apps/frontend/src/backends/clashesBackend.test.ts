@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
-import {factOf, clashOf, refusalOf} from "./clashesBackend.ts"
+import {factOf, clashOf, endedOf, refusalOf} from "./clashesBackend.ts"
 import {ClashRefused} from "./clashes.ts"
-import {CancelReason, Clash as ClashPb, ClashEvent, ClashRefusal, ClashRefusalReason, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
+import {Award, CancelReason, Clash as ClashPb, ClashEvent, EndedClash, Outcome, ClashRefusal, ClashRefusalReason, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
 
 const refused = (code: Code, reason: ClashRefusalReason) =>
     refusalOf(new ConnectError("the server's English", code, undefined, [new ClashRefusal({reason})]))
@@ -19,6 +19,9 @@ describe("the clashes' refusals", () => {
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.NO_FLAG)).toEqual(new ClashRefused("noFlag"))
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.BUSY)).toEqual(new ClashRefused("busy"))
         expect(refused(Code.InvalidArgument, ClashRefusalReason.MAP_CHANGED)).toEqual(new ClashRefused("mapChanged"))
+        expect(refused(Code.FailedPrecondition, ClashRefusalReason.SHORT_BET)).toEqual(new ClashRefused("shortBet"))
+        expect(refused(Code.FailedPrecondition, ClashRefusalReason.NOT_READY)).toEqual(new ClashRefused("notReady"))
+        expect(refused(Code.FailedPrecondition, ClashRefusalReason.TEAMS_NOT_FULL)).toEqual(new ClashRefused("teamsNotFull"))
     })
 
     it("name the refusals whose code says it alone", () => {
@@ -73,5 +76,28 @@ describe("the clashes' facts", () => {
         const clash = clashOf(new ClashPb({clashId: "l-1", version: 3n, phase: 99 as Phase, players: []}))
         expect(clash.phase).toBe("unknown")
         expect(clash.startsAt).toBeUndefined()
+    })
+})
+
+describe("the caller's ended clashes", () => {
+    it("tell a finished clash's result with the tiles each winner took, and a cancelled one's reason", () => {
+        const finished = endedOf(new EndedClash({
+            clash: new ClashPb({clashId: "c1", phase: Phase.FINISHED, kickedAccountIds: ["a-9"]}),
+            ranking: ["fr", "de"],
+            outcomes: [new Outcome({accountId: "a-1", won: 3, lost: 0})],
+            awards: [new Award({accountId: "a-1", tileIds: [7, 8, 9]})],
+        }))
+        const cancelled = endedOf(new EndedClash({clash: new ClashPb({clashId: "c2", phase: Phase.CANCELLED}), cancelReason: CancelReason.OPERATOR}))
+
+        expect(finished).toMatchObject({
+            kind: "finished", clash: {id: "c1", kicked: ["a-9"]}, ranking: ["fr", "de"],
+            outcomes: [{accountId: "a-1", won: 3, lost: 0}], awards: [{accountId: "a-1", tiles: [7, 8, 9]}],
+        })
+        expect(cancelled).toMatchObject({kind: "cancelled", clash: {id: "c2"}, reason: "operator"})
+    })
+
+    it("leave out an end in a phase this page does not know as an end", () => {
+        expect(endedOf(new EndedClash({clash: new ClashPb({clashId: "c3", phase: Phase.PLAYING})}))).toBeUndefined()
+        expect(endedOf(new EndedClash({}))).toBeUndefined()
     })
 })

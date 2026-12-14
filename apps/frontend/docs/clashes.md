@@ -36,7 +36,13 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   order, but a restart can still leave a gap. A stream that opens again is a gap too: its first message counts as one.
 - **Facts before the first list wait in `pending`** and are replayed on it.
 - **A finished or cancelled clash stays while it is the player's and unseen**: `GetMyClash` answers none once a
-  clash is over, and the result lives only in the stream's `finished` fact. A reload after the end loses it.
+  clash is over.
+- **An end the player missed shows once on this device** (`backlog`): `ListMyEndedClashes` answers the player's ends of
+  the last day, with each winner's tiles (`awards`). The page reads it when it opens and each time the stream opens
+  again, never per render. Each end this device has not shown (`seenEnds.ts`, in local storage) shows as a live end
+  does, the oldest first: the result card then the payoff, or the called-off card. The payoff turns the awarded tiles,
+  not the losers' stakes. A clash the player sits in comes first; the end waits behind it. An organiser who left its
+  own clash gets no card for it: the live page shows none either.
 - **A locking that stopped keeps its reason until the next locking** (`stops`). A map that takes no lock (an arena, a
   reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
   with a reason; its seat shows empty.
@@ -138,6 +144,14 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The foot speaks for the viewer's own country**: Join while it has a seat or may still come in; its flag and its
   seats taken ("🇫🇷 2/2") when its seats are full; nothing when no place is left for it. A clash is never "Full" while
   another country may still join.
+- **No Join or Open the server will refuse**: a player the organiser kicked (`kicked_account_ids`) sees "Kicked out" in
+  its place. The day's clashes the player organised and joined (`GetMyAllowance`) hide Open and every Join once they
+  reach the rules' free counts, with one line over the list. The page reads them when the place opens, after each of
+  the player's own clash actions, and when the game day ends. A read refused for its pace waits and asks again, as the
+  held tiles' read does: the clash calls are one a second, ten at once.
+- **The pot is the tiles at stake, not the bets** (`potOf`): a player who holds fewer tiles than its bet puts only those
+  at stake, and its seat shows both ("5/8"). Ready reads the stake again from the tiles held then, and refuses while it
+  is short of the bet (`shortBet`).
 
 ## The room is a stake screen
 

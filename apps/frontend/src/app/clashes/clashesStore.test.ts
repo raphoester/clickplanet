@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import type {Clash, ClashPlayer} from "../../backends/clashes.ts"
+import type {Clash, ClashPlayer, EndedClash} from "../../backends/clashes.ts"
 import {closeBattle, flashKey, myClash, openClashes, useClashes} from "./clashesStore.ts"
 
 const ME = "acc-me"
@@ -11,7 +11,7 @@ function seat(accountId: string, country: string, ready = false): ClashPlayer {
 function clash(id: string, version: number, players: ClashPlayer[], extra: Partial<Clash> = {}): Clash {
     return {
         id, version, organiser: players[0]?.accountId ?? "acc-org", board: "earth-2", province: 173, centre: 40,
-        teamSize: 2, phase: "open", players, openedAt: 1_000, ...extra,
+        teamSize: 2, phase: "open", players, openedAt: 1_000, kicked: [], ...extra,
     }
 }
 
@@ -267,5 +267,66 @@ describe("the clashes store", () => {
         expect(closeBattle()).toBe(true)
         expect(useClashes.getState().mine).toBeUndefined()
         expect(useClashes.getState().results.l1).toBeUndefined()
+    })
+
+    describe("the ends the caller missed", () => {
+        const finished = (id: string): EndedClash => ({
+            kind: "finished", clash: clash(id, 9, [seat(ME, "fr"), seat("acc-de", "de")], {phase: "finished"}),
+            ranking: ["fr", "de"], outcomes: [{accountId: ME, won: 4, lost: 0}], gifts: [], awards: [{accountId: ME, tiles: [5, 6]}],
+        })
+
+        it("shows each one once, the oldest first, then lets the next show", () => {
+            const {arrive} = useClashes.getState()
+            arrive([finished("end-new"), finished("end-old")])
+
+            expect(useClashes.getState().mine).toBe("end-old")
+            expect(useClashes.getState().results["end-old"].awards).toEqual([{accountId: ME, tiles: [5, 6]}])
+
+            useClashes.getState().dismiss()
+            expect(useClashes.getState().mine).toBe("end-new")
+            useClashes.getState().dismiss()
+            expect(useClashes.getState().mine).toBeUndefined()
+
+            arrive([finished("end-new"), finished("end-old")])
+            expect(useClashes.getState().mine).toBeUndefined()
+        })
+
+        it("tells a clash called off while the caller was away with its reason", () => {
+            useClashes.getState().arrive([{kind: "cancelled", clash: clash("end-off", 5, [seat(ME, "fr")], {phase: "cancelled"}), reason: "operator"}])
+
+            expect(useClashes.getState().mine).toBe("end-off")
+            expect(useClashes.getState().closed["end-off"]).toBe("operator")
+        })
+
+        it("tells no organiser that it left its own clash, but tells the others", () => {
+            const left = (organiser: string): EndedClash => ({
+                kind: "cancelled", clash: clash(`end-${organiser}`, 5, [seat(organiser, "fr"), seat("acc-de", "de")], {phase: "cancelled", organiser}),
+                reason: "organiserLeft",
+            })
+            useClashes.getState().arrive([left(ME)])
+            expect(useClashes.getState().mine).toBeUndefined()
+
+            useClashes.getState().arrive([left("acc-de")])
+            expect(useClashes.getState().closed["end-acc-de"]).toBe("organiserLeft")
+        })
+
+        it("waits behind the clash the caller sits in, and shows once the caller leaves it", () => {
+            useClashes.getState().arrive([finished("end-wait")])
+            useClashes.getState().setMine(clash("live", 2, [seat(ME, "fr")]))
+
+            expect(useClashes.getState().mine).toBe("live")
+            expect(useClashes.getState().results["end-wait"]).toBeUndefined()
+
+            useClashes.getState().setMine(undefined)
+            expect(useClashes.getState().mine).toBe("end-wait")
+        })
+    })
+
+    it("keeps the players the organiser kicked", () => {
+        const {take, list} = useClashes.getState()
+        list([clash("l1", 3, [seat("acc-org", "fr"), seat("acc-out", "fr")])])
+        take({kind: "kicked", clashId: "l1", version: 4, accountId: "acc-out"})
+
+        expect(useClashes.getState().clashes.l1.kicked).toEqual(["acc-out"])
     })
 })

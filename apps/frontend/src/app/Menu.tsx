@@ -11,6 +11,7 @@ import CountryPicker from "./CountryPicker.tsx";
 import {useStanding} from "./knockout/standingStore.ts";
 import {useClashDoor} from "./clashes/clashDoor.ts";
 import MenuPanel from "./components/MenuPanel.tsx";
+import {useMoreBelow} from "@clickplanet/ui/ScrollArea.tsx";
 import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
@@ -94,6 +95,9 @@ export default function Menu(props: MenuProps) {
     const open = chosen ?? !small
     usePanelSound(open)
     const [profileOpen, setProfileOpen] = useState(false)
+    // The body's rows fade into its pinned foot while more is below, as a sheet's do (ScrollArea).
+    const [body, setBody] = useState<HTMLDivElement | null>(null)
+    const more = useMoreBelow(body)
     const {selling, promo} = useShopDoor()
     const shopDoor = useShopDisplay<HTMLSpanElement>("exposure", {entry: "menu", promo}, selling)
     const picker = usePicker()
@@ -207,7 +211,8 @@ export default function Menu(props: MenuProps) {
                                     changeRef={picker.opener}
                                     onChange={change}/>
 
-                        <div key={shown.id} className="menu-body"
+                        <div key={shown.id} className={more ? "menu-body menu-body--more" : "menu-body"}
+                             ref={setBody}
                              role="tabpanel"
                              aria-labelledby={`${tabsId}-${railed}`}>
                             {shown.id === "board" && <BoardPlace {...props} hallOfFame={undefined} headless={props.standings !== undefined}/>}

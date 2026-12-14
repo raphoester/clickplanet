@@ -31,6 +31,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
     const looking = useScreen(lookingAtClashes(compact))
     const seated = useClashes((state) => state.mine !== undefined)
     const rereads = useClashes((state) => state.rereads)
+    const lives = useClashes((state) => state.lives)
     const mine = useClashes(myClash)
     const following = on && (looking || seated)
 
@@ -64,6 +65,19 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         if (!backend || !on || accountId === undefined) return
         backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the caller's clash", e))
     }, [backend, on, accountId])
+
+    // The ends the caller missed, its page closed or its stream down: read when the page opens and each time the stream
+    // opens again, and each shown once on this device (clashesStore's backlog).
+    useEffect(() => {
+        if (!backend || !on || accountId === undefined) return
+        let stopped = false
+        backend.ended().then((ended) => {
+            if (!stopped) useClashes.getState().arrive(ended)
+        }, (e: unknown) => console.error("could not read the caller's ended clashes", e))
+        return () => {
+            stopped = true
+        }
+    }, [backend, on, accountId, lives])
 
     useEffect(() => {
         if (!backend || !following) return

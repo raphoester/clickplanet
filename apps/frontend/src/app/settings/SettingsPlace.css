@@ -25,7 +25,8 @@
 }
 
 /* A row that scrolls under the foot fades into it, as a panel's bottom edge does (ScrollArea.css), and only while more
-   is below: a hard cut read as a row hidden by mistake (the Sound row on a desktop). */
+   is below, in a sheet (ScrollArea) or the desktop menu (Menu's useMoreBelow): a hard cut read as a row hidden by
+   mistake (the Sound row on a desktop). */
 .settings-foot::before {
     content: "";
     position: absolute;
@@ -39,7 +40,8 @@
     transition: opacity 0.15s ease-out;
 }
 
-.scroll-area--more .settings-foot::before {
+.scroll-area--more .settings-foot::before,
+.menu-body--more .settings-foot::before {
     opacity: 1;
 }
 

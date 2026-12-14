@@ -13,10 +13,13 @@ const player = (accountId: string, country: string, ready = true, count = 10): C
 
 const clashOf = (players: ClashPlayer[]): Clash => ({
     id: "l-1", version: 4, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 2, phase: "open",
-    players, openedAt: 1,
+    players, openedAt: 1, kicked: [],
 })
 
 const noop = () => undefined
+
+// A backend that tells nothing the tests ask about: no day's clash used yet.
+const BACKEND = {allowance: () => Promise.resolve({organised: 0, joined: 0, dayEndsAt: 0})} as unknown as ClashesBackend
 
 afterEach(() => {
     cleanup()
@@ -74,7 +77,7 @@ describe("the mode card", () => {
         organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 2,
         freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
     }
-    const backend = Promise.resolve({} as ClashesBackend)
+    const backend = Promise.resolve(BACKEND)
     const place = () => <ClashesPlace backend={backend} accountId="a-1" country="fr"/>
 
     it("shows before the account's first clash, once, and again only when asked", async () => {
@@ -105,7 +108,7 @@ describe("the list", () => {
         organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 3,
         freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
     }
-    const backend = Promise.resolve({} as ClashesBackend)
+    const backend = Promise.resolve(BACKEND)
 
     it("shows the viewer's own country full with its flag and seats, never Full while a place is open", async () => {
         const ownFull = {...clashOf([player("a-2", "fr"), player("a-3", "de")]), id: "l-1", organiser: "a-2", teamSize: 1}
@@ -119,6 +122,25 @@ describe("the list", () => {
         expect(chips[0].querySelector(".country-flag")).toBeTruthy()
         expect(screen.getAllByRole("button", {name: "Join"})).toHaveLength(1)
         expect(screen.queryByText("Full")).toBeNull()
+    })
+
+    it("offers no Join to a player the organiser kicked out", async () => {
+        const out = {...clashOf([player("a-4", "de")]), id: "l-3", organiser: "a-4", kicked: ["a-1"]}
+        useClashes.setState({rules, clashes: {[out.id]: out}})
+        render(<ClashesPlace backend={backend} accountId="a-1" country="fr"/>)
+
+        expect(await screen.findByText("Kicked out")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
+    })
+
+    it("offers no Join once the day's joins are used, and says so", async () => {
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        const used = {allowance: () => Promise.resolve({organised: 0, joined: 3, dayEndsAt: 0})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}})
+        render(<ClashesPlace backend={Promise.resolve(used)} accountId="a-1" country="fr"/>)
+
+        expect(await screen.findByText("You joined all of today's clashes.")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
     })
 })
 

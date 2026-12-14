@@ -34,15 +34,18 @@ export function sameStage(a: ClashStage | undefined, b: ClashStage | undefined):
 }
 
 // A clash's end on the globe: every loser's tiles at stake turn to the winning flag, bet by bet, and the player's own
-// tiles won or lost rise where they turn (payoffLegs).
+// tiles won or lost rise where they turn (payoffLegs). An end read after it happened names the tiles each winner took
+// (awards): those turn, each from the stake it was in.
 export function payoffOf(clash: Clash, result: BattleResult, me: string | undefined): Payoff {
     const winner = result.ranking[0] ?? ""
     const mine = result.outcomes.find((outcome) => outcome.accountId === me)
-    return {
-        winner,
-        tiles: clash.players.filter((player) => player.country !== winner)
-            .flatMap((player) => player.stake.map((tile) => ({tile, from: player.country, account: player.accountId}))),
-        delta: mine ? mine.won - mine.lost : 0,
-        me,
-    }
+    const losers = clash.players.filter((player) => player.country !== winner)
+    const staked = new Map(losers.flatMap((player) => player.stake.map((tile) => [tile, player] as const)))
+    const tiles = result.awards
+        ? result.awards.flatMap((award) => award.tiles.flatMap((tile) => {
+            const player = staked.get(tile)
+            return player ? [{tile, from: player.country, account: player.accountId}] : []
+        }))
+        : losers.flatMap((player) => player.stake.map((tile) => ({tile, from: player.country, account: player.accountId})))
+    return {winner, tiles, delta: mine ? mine.won - mine.lost : 0, me}
 }

@@ -11,7 +11,7 @@ const player = (accountId: string, country: string): ClashPlayer =>
 
 const clash: Clash = {
     id: "l-1", version: 9, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 1, phase: "cancelled",
-    players: [player("a-1", "fr"), player("a-2", "de")], openedAt: 1,
+    players: [player("a-1", "fr"), player("a-2", "de")], openedAt: 1, kicked: [],
 }
 
 afterEach(() => {
