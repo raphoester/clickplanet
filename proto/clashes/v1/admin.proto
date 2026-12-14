@@ -55,16 +55,6 @@ message ListClashesResponse {
   repeated EndedClash clashes = 1;
 }
 
-message EndedClash {
-  Clash clash = 1;
-  // The countries from first to last: none for a cancelled clash.
-  repeated string ranking = 2;
-  repeated Gift gifts = 3;
-  // Unset for a finished clash.
-  CancelReason cancel_reason = 4;
-  google.protobuf.Timestamp ended_at = 5;
-}
-
 message CancelClashRequest {
   string clash_id = 1;
 }

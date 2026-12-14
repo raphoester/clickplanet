@@ -46,6 +46,10 @@ func TestARefusalThePageNamesCarriesItsReasonAndKeepsItsCode(t *testing.T) {
 		{clash.ErrNoFlag, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_NO_FLAG},
 		{clash.ErrBusy, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_BUSY},
 		{clash.ErrOtherBoard, connect.CodeInvalidArgument, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_MAP_CHANGED},
+		{clash.ErrShortBet, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SHORT_BET},
+		{clash.ErrNotReady, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_READY},
+		{clash.ErrUnevenTeams, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL},
+		{clash.ErrTooFewCountries, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL},
 	} {
 		t.Run(tc.err.Error(), func(t *testing.T) {
 			refused, refusal := refusalOf(t, clashmessage.ToConnect(fmt.Errorf("wrapped: %w", tc.err)))
@@ -58,7 +62,7 @@ func TestARefusalThePageNamesCarriesItsReasonAndKeepsItsCode(t *testing.T) {
 }
 
 func TestARefusalItsCodeSaysAloneCarriesNoReason(t *testing.T) {
-	for _, err := range []error{clash.ErrNotFound, clash.ErrInvalidBet, clash.ErrNotOrganiser, clash.ErrNotReady} {
+	for _, err := range []error{clash.ErrNotFound, clash.ErrInvalidBet, clash.ErrNotOrganiser} {
 		_, refusal := refusalOf(t, clashmessage.ToConnect(err))
 
 		assert.Nil(t, refusal, err.Error())

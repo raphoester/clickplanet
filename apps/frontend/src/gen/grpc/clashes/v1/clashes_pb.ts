@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { Rules } from "./rules_pb.js";
 
 /**
@@ -273,6 +273,27 @@ export enum ClashRefusalReason {
    * @generated from enum value: CLASH_REFUSAL_REASON_MAP_CHANGED = 10;
    */
   MAP_CHANGED = 10,
+
+  /**
+   * The caller holds fewer tiles than its bet: it bets less or takes tiles first (FailedPrecondition).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_SHORT_BET = 11;
+   */
+  SHORT_BET = 11,
+
+  /**
+   * A player is not ready (FailedPrecondition).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_NOT_READY = 12;
+   */
+  NOT_READY = 12,
+
+  /**
+   * A country has fewer players than the team size, or only one country sits (FailedPrecondition).
+   *
+   * @generated from enum value: CLASH_REFUSAL_REASON_TEAMS_NOT_FULL = 13;
+   */
+  TEAMS_NOT_FULL = 13,
 }
 // Retrieve enum metadata with: proto3.getEnumType(ClashRefusalReason)
 proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
@@ -287,6 +308,9 @@ proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
   { no: 8, name: "CLASH_REFUSAL_REASON_NO_FLAG" },
   { no: 9, name: "CLASH_REFUSAL_REASON_BUSY" },
   { no: 10, name: "CLASH_REFUSAL_REASON_MAP_CHANGED" },
+  { no: 11, name: "CLASH_REFUSAL_REASON_SHORT_BET" },
+  { no: 12, name: "CLASH_REFUSAL_REASON_NOT_READY" },
+  { no: 13, name: "CLASH_REFUSAL_REASON_TEAMS_NOT_FULL" },
 ]);
 
 /**
@@ -350,6 +374,13 @@ export class Clash extends Message<Clash> {
    */
   startsAtUnixMs?: bigint;
 
+  /**
+   * The players the organiser sent out: none of them comes back into this clash.
+   *
+   * @generated from field: repeated string kicked_account_ids = 12;
+   */
+  kickedAccountIds: string[] = [];
+
   constructor(data?: PartialMessage<Clash>) {
     super();
     proto3.util.initPartial(data, this);
@@ -369,6 +400,7 @@ export class Clash extends Message<Clash> {
     { no: 9, name: "players", kind: "message", T: Player, repeated: true },
     { no: 10, name: "opened_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 11, name: "starts_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 12, name: "kicked_account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Clash {
@@ -413,15 +445,16 @@ export class Player extends Message<Player> {
   ready = false;
 
   /**
-   * It held fewer tiles than its bet's count, when the bet was set or at the last lock.
+   * It held fewer tiles than its bet's count, when the bet was set, at its last ready mark or at the last lock.
    *
    * @generated from field: bool short = 5;
    */
   short = false;
 
   /**
-   * The tiles its bet would lock, for the page to paint: picked when the bet was set, the locked ones once locked.
-   * Fewer than the count for a short bet. The lock picks them again, so they can differ from the ones locked.
+   * The tiles its bet would lock, for the page to paint and count: picked when the bet was set and at each ready mark,
+   * the locked ones once locked. Fewer than the count for a short bet. The lock picks them again, so they can differ
+   * from the ones locked.
    *
    * @generated from field: repeated uint32 stake_tile_ids = 6;
    */
@@ -714,6 +747,284 @@ export class GetMyClashResponse extends Message<GetMyClashResponse> {
 
   static equals(a: GetMyClashResponse | PlainMessage<GetMyClashResponse> | undefined, b: GetMyClashResponse | PlainMessage<GetMyClashResponse> | undefined): boolean {
     return proto3.util.equals(GetMyClashResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.ListMyEndedClashesRequest
+ */
+export class ListMyEndedClashesRequest extends Message<ListMyEndedClashesRequest> {
+  constructor(data?: PartialMessage<ListMyEndedClashesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.ListMyEndedClashesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListMyEndedClashesRequest {
+    return new ListMyEndedClashesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListMyEndedClashesRequest {
+    return new ListMyEndedClashesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListMyEndedClashesRequest {
+    return new ListMyEndedClashesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListMyEndedClashesRequest | PlainMessage<ListMyEndedClashesRequest> | undefined, b: ListMyEndedClashesRequest | PlainMessage<ListMyEndedClashesRequest> | undefined): boolean {
+    return proto3.util.equals(ListMyEndedClashesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.ListMyEndedClashesResponse
+ */
+export class ListMyEndedClashesResponse extends Message<ListMyEndedClashesResponse> {
+  /**
+   * @generated from field: repeated clashes.v1.EndedClash clashes = 1;
+   */
+  clashes: EndedClash[] = [];
+
+  constructor(data?: PartialMessage<ListMyEndedClashesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.ListMyEndedClashesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "clashes", kind: "message", T: EndedClash, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListMyEndedClashesResponse {
+    return new ListMyEndedClashesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListMyEndedClashesResponse {
+    return new ListMyEndedClashesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListMyEndedClashesResponse {
+    return new ListMyEndedClashesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListMyEndedClashesResponse | PlainMessage<ListMyEndedClashesResponse> | undefined, b: ListMyEndedClashesResponse | PlainMessage<ListMyEndedClashesResponse> | undefined): boolean {
+    return proto3.util.equals(ListMyEndedClashesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.EndedClash
+ */
+export class EndedClash extends Message<EndedClash> {
+  /**
+   * Its players and their stakes as they were at the end.
+   *
+   * @generated from field: clashes.v1.Clash clash = 1;
+   */
+  clash?: Clash;
+
+  /**
+   * The countries from first to last: none for a cancelled clash.
+   *
+   * @generated from field: repeated string ranking = 2;
+   */
+  ranking: string[] = [];
+
+  /**
+   * @generated from field: repeated clashes.v1.Gift gifts = 3;
+   */
+  gifts: Gift[] = [];
+
+  /**
+   * Unset for a finished clash.
+   *
+   * @generated from field: clashes.v1.CancelReason cancel_reason = 4;
+   */
+  cancelReason = CancelReason.UNSPECIFIED;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ended_at = 5;
+   */
+  endedAt?: Timestamp;
+
+  /**
+   * Each player's tiles won and lost: none for a cancelled clash.
+   *
+   * @generated from field: repeated clashes.v1.Outcome outcomes = 6;
+   */
+  outcomes: Outcome[] = [];
+
+  /**
+   * The tiles each winner took: none for a cancelled clash.
+   *
+   * @generated from field: repeated clashes.v1.Award awards = 7;
+   */
+  awards: Award[] = [];
+
+  constructor(data?: PartialMessage<EndedClash>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.EndedClash";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "clash", kind: "message", T: Clash },
+    { no: 2, name: "ranking", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 3, name: "gifts", kind: "message", T: Gift, repeated: true },
+    { no: 4, name: "cancel_reason", kind: "enum", T: proto3.getEnumType(CancelReason) },
+    { no: 5, name: "ended_at", kind: "message", T: Timestamp },
+    { no: 6, name: "outcomes", kind: "message", T: Outcome, repeated: true },
+    { no: 7, name: "awards", kind: "message", T: Award, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EndedClash {
+    return new EndedClash().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EndedClash {
+    return new EndedClash().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EndedClash {
+    return new EndedClash().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: EndedClash | PlainMessage<EndedClash> | undefined, b: EndedClash | PlainMessage<EndedClash> | undefined): boolean {
+    return proto3.util.equals(EndedClash, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.Award
+ */
+export class Award extends Message<Award> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: repeated uint32 tile_ids = 2;
+   */
+  tileIds: number[] = [];
+
+  constructor(data?: PartialMessage<Award>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.Award";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Award {
+    return new Award().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Award {
+    return new Award().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Award {
+    return new Award().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Award | PlainMessage<Award> | undefined, b: Award | PlainMessage<Award> | undefined): boolean {
+    return proto3.util.equals(Award, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.GetMyAllowanceRequest
+ */
+export class GetMyAllowanceRequest extends Message<GetMyAllowanceRequest> {
+  constructor(data?: PartialMessage<GetMyAllowanceRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.GetMyAllowanceRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyAllowanceRequest {
+    return new GetMyAllowanceRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyAllowanceRequest {
+    return new GetMyAllowanceRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyAllowanceRequest {
+    return new GetMyAllowanceRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMyAllowanceRequest | PlainMessage<GetMyAllowanceRequest> | undefined, b: GetMyAllowanceRequest | PlainMessage<GetMyAllowanceRequest> | undefined): boolean {
+    return proto3.util.equals(GetMyAllowanceRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.GetMyAllowanceResponse
+ */
+export class GetMyAllowanceResponse extends Message<GetMyAllowanceResponse> {
+  /**
+   * Clashes locked in this game day and not cancelled: the rules' free_organised and free_joined less these are left.
+   *
+   * @generated from field: uint32 organised = 1;
+   */
+  organised = 0;
+
+  /**
+   * @generated from field: uint32 joined = 2;
+   */
+  joined = 0;
+
+  /**
+   * When the game day ends and both counts go back to 0.
+   *
+   * @generated from field: int64 day_ends_at_unix_ms = 3;
+   */
+  dayEndsAtUnixMs = protoInt64.zero;
+
+  constructor(data?: PartialMessage<GetMyAllowanceResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.GetMyAllowanceResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "organised", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "joined", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "day_ends_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyAllowanceResponse {
+    return new GetMyAllowanceResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyAllowanceResponse {
+    return new GetMyAllowanceResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyAllowanceResponse {
+    return new GetMyAllowanceResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMyAllowanceResponse | PlainMessage<GetMyAllowanceResponse> | undefined, b: GetMyAllowanceResponse | PlainMessage<GetMyAllowanceResponse> | undefined): boolean {
+    return proto3.util.equals(GetMyAllowanceResponse, a, b);
   }
 }
 

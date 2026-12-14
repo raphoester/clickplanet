@@ -37,6 +37,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/clashes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/create_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_clash_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_my_allowance_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_my_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler/rules_query"
@@ -45,6 +46,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/leave_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/list_clashes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/list_current_clashes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/list_my_ended_clashes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/lock_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/mark_ready_handler"
@@ -133,6 +135,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetClashRulesHandler:      get_clash_rules_handler.New(rulesQuery),
 		ListCurrentClashesHandler: list_current_clashes_handler.New(query),
 		GetMyClashHandler:         get_my_clash_handler.New(query),
+		ListMyEndedClashesHandler: list_my_ended_clashes_handler.New(query, clock),
+		GetMyAllowanceHandler:     get_my_allowance_handler.New(query, clock),
 		CreateClashHandler: create_clash_handler.New(create_clash_usecase.New(clashes,
 			create_clash_usecase.Stores{Rules: rulesStore, Allowances: store, Outbox: outbox},
 			create_clash_usecase.Ports{
@@ -143,7 +147,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			join_clash_usecase.Ports{Allegiances: allegiances, Levels: levels}, clock)),
 		LeaveClashHandler:      leave_clash_handler.New(leave_clash_usecase.New(clashes, clock)),
 		SetBetHandler:          set_bet_handler.New(set_bet_usecase.New(clashes, store, rulesStore, tiles)),
-		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(clashes)),
+		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(clashes, store, tiles)),
 		KickPlayerHandler:      kick_player_handler.New(kick_player_usecase.New(clashes)),
 		LockClashHandler:       lock_clash_handler.New(lock_clash_usecase.New(clashes)),
 		ListenForEventsHandler: listen_for_events_handler.New(feed, props.Server.StreamHeartbeat),

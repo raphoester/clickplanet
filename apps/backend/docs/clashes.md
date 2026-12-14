@@ -21,6 +21,10 @@ minigame only plays a match. The page's side comes with the next PR.
 - **Any join, leave, kick or bet change clears every ready mark**, and the stream says which bet changed: a yes is
   for the clash as it was, so a clash of three that becomes a duel needs a new one. A kicked player never comes back
   into that clash. A player waits in one open clash at a time.
+- **A player short of its bet cannot be ready.** `MarkReady` picks the stake again from the tiles held now, keeps it,
+  then refuses while the stake is smaller than the bet (`SHORT_BET`). Without it, a short player marked ready, the
+  lock fell short, the clash reopened, and the organiser's Start looped. A stake picked again does not clear the other
+  ready marks: the bet did not change, and the short player cannot be ready until it changes its bet.
 - **The organiser locks once all are ready**; then no one joins or leaves. The clash starts 5 s after the lock.
 - **Each allegiance is read again while the bets lock.** A player who pledged another flag since it sat leaves, with a
   `left` event that gives the reason; every ready mark clears and the clash opens again (the organiser leaving
@@ -116,7 +120,17 @@ its schema created on a database that never had a clash.
   pick them as the lock does, with `GetHeldTilesOf`: one board scan (a few ms) per bet change, under the rate limit, and
   none per viewer, who reads rows. The lock picks again, and the stake becomes the locked tiles (`ClashLocked` carries
   them); until then a stake can name a tile that changed hands. A player who holds fewer tiles than its bet is short at
-  once, its stake the tiles it holds.
+  once, its stake the tiles it holds. The pot the page shows is the sum of the stakes' sizes, not of the bets' counts;
+  `MarkReady` picks the stake again, so a ready seat's stake is its bet.
+- **The seat facts the page needs before a tap are read, not guessed from a refusal.** A clash names the players
+  kicked from it (`kicked_account_ids`). `GetMyAllowance` gives the clashes the caller organised and joined in the game
+  day, counted as the daily limits count them (a copy of the store's query, checked equal by a test), and when the
+  day ends; the page takes them from the rules' free numbers.
+- **A page that was away at the end reads it** with `ListMyEndedClashes`: the caller's clashes that ended in the last
+  24 hours, from any device, each with its ranking, its players and stakes, the gifts, each player's tiles won and lost
+  (`outcomes`) and each winner's tiles (`awards`). The admin's `ListClashes` reads the same `EndedClash`. The page
+  keeps, on its device, which ends it has shown. The server keeps no "seen" mark: a mark per device would need a new
+  table and a call for a fact the page alone uses, and 24 hours covers a player who comes back the next day.
 - **`GetClashRules` is public**, as the list and the stream are: the page reads who may organise and the most bet
   before it shows a door, and a refusal (the switch off) shows none.
 - **A refusal the page names carries a `ClashRefusal` detail** (its reason), as the chat's mutes carry a

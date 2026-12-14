@@ -96,7 +96,7 @@ func (g *game) boot() {
 		join_clash_usecase.Ports{Allegiances: g.flags, Levels: g.levels}, g.clock)
 	g.leave = leave_clash_usecase.New(runner, g.clock)
 	g.bet = set_bet_usecase.New(runner, g.store, g.rules, g.planet)
-	g.ready = mark_ready_usecase.New(runner)
+	g.ready = mark_ready_usecase.New(runner, g.store, g.planet)
 	g.kick = kick_player_usecase.New(runner)
 	g.lock = lock_clash_usecase.New(runner)
 	g.cancel = cancel_clash_usecase.New(runner, g.clock)
@@ -424,29 +424,48 @@ func TestABetsStakeIsPickedAsTheLockPicksItAndShowsShort(t *testing.T) {
 	assert.True(t, players[1].Short, "bob holds 5 tiles for a bet of 9")
 }
 
+func TestAPlayerShortOfItsBetIsRefusedReadyAndShowsWhatItHolds(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 5})
+	g.planet.give(eve, "it", 2000)
+
+	require.ErrorIs(t, g.ready.Execute(g.ctx(), bob, id), clash.ErrShortBet)
+
+	seated := g.clash(id).Players[1]
+	assert.False(t, seated.Ready)
+	assert.True(t, seated.Short)
+	assert.Equal(t, []clash.TileID{2001, 2002, 2003, 2004}, seated.Stake, "the stake as it can be staked now")
+	g.planet.give(bob, "de", 2000)
+	require.NoError(t, g.ready.Execute(g.ctx(), bob, id))
+	assert.True(t, g.clash(id).Players[1].Ready)
+	assert.False(t, g.clash(id).Players[1].Short)
+}
+
 func TestAShortBetOpensTheClashAgainWithItsLocksGivenBack(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 3)
-	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 9})
+	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 5})
 	g.readyAll(id)
 	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.planet.stealFrom = bob
 
 	require.NoError(t, g.tick())
 
 	reopened := g.clash(id)
 	assert.Equal(t, clash.PhaseOpen, reopened.Phase)
 	assert.True(t, reopened.Players[1].Short)
-	assert.Equal(t, []clash.TileID{2000, 2001, 2002, 2003, 2004}, reopened.Players[1].Stake, "the stake shows what it held")
+	assert.Equal(t, []clash.TileID{2001, 2002, 2003, 2004}, reopened.Players[1].Stake, "the stake shows what it held")
 	assert.False(t, reopened.Players[0].Ready)
 	assert.Zero(t, g.planet.held(), "ada's lock was given back")
 	facts := g.facts()
 	assert.Contains(t, facts, clash.Fact(clash.BetShort{
-		Clash: id, Version: reopened.Version - 1, Account: bob, Count: 9, Held: 5,
-		Stake: []clash.TileID{2000, 2001, 2002, 2003, 2004},
+		Clash: id, Version: reopened.Version - 1, Account: bob, Count: 5, Held: 4,
+		Stake: []clash.TileID{2001, 2002, 2003, 2004},
 	}))
 	assert.Contains(t, facts, clash.Fact(clash.ReadyCleared{Clash: id, Version: reopened.Version}))
 
-	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2000, Count: 5}))
+	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2000, Count: 4}))
 	assert.False(t, g.clash(id).Players[1].Short)
 	g.readyAll(id)
 	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
@@ -614,10 +633,11 @@ func TestEveryVersionOfAClashIsToldInOrder(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 2, 3)
 	g.seat(id, cleo, clash.Bet{Epicentre: 3000, Count: 0})
-	g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 9})
+	g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 5})
 	g.seat(id, dan, clash.Bet{Epicentre: 4000, Count: 1})
 	g.readyAll(id)
 	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.planet.stealFrom = bob
 	require.NoError(t, g.tick())
 	require.Equal(t, clash.PhaseOpen, g.phase(id), "bob's bet fell short")
 	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2004, Count: 2}))

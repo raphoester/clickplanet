@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesRequest, GetClashRulesResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
+import { ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesRequest, GetClashRulesResponse, GetMyAllowanceRequest, GetMyAllowanceResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, ListMyEndedClashesRequest, ListMyEndedClashesResponse, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -49,6 +49,31 @@ export const ClashService = {
       name: "GetMyClash",
       I: GetMyClashRequest,
       O: GetMyClashResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The caller's clashes that ended in the last 24 hours, finished or cancelled, the newest first: for a page that
+     * was away at the end.
+     *
+     * @generated from rpc clashes.v1.ClashService.ListMyEndedClashes
+     */
+    listMyEndedClashes: {
+      name: "ListMyEndedClashes",
+      I: ListMyEndedClashesRequest,
+      O: ListMyEndedClashesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The clashes the caller organised and joined in this game day, as the daily limits count them.
+     *
+     * @generated from rpc clashes.v1.ClashService.GetMyAllowance
+     */
+    getMyAllowance: {
+      name: "GetMyAllowance",
+      I: GetMyAllowanceRequest,
+      O: GetMyAllowanceResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },
@@ -100,6 +125,9 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
+     * Picks the bet's tiles again, from the tiles the caller holds now; FailedPrecondition while it holds fewer than its
+     * bet.
+     *
      * @generated from rpc clashes.v1.ClashService.MarkReady
      */
     markReady: {

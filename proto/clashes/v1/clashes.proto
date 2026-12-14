@@ -3,6 +3,7 @@ syntax = "proto3";
 package clashes.v1;
 
 import "clashes/v1/rules.proto";
+import "google/protobuf/timestamp.proto";
 
 // Clashes where players bet their own tiles on a minigame: the winning country takes every bet. Every call but the
 // rules, the list and the stream needs a signed-in player.
@@ -23,6 +24,17 @@ service ClashService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
+  // The caller's clashes that ended in the last 24 hours, finished or cancelled, the newest first: for a page that
+  // was away at the end.
+  rpc ListMyEndedClashes(ListMyEndedClashesRequest) returns (ListMyEndedClashesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The clashes the caller organised and joined in this game day, as the daily limits count them.
+  rpc GetMyAllowance(GetMyAllowanceRequest) returns (GetMyAllowanceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
   // region's centre. A caller waiting in another clash leaves it. FailedPrecondition for a rule the caller does not
   // meet, ResourceExhausted past the day's free clashes.
@@ -38,6 +50,8 @@ service ClashService {
   // centre. Clears every ready mark.
   rpc SetBet(SetBetRequest) returns (SetBetResponse);
 
+  // Picks the bet's tiles again, from the tiles the caller holds now; FailedPrecondition while it holds fewer than its
+  // bet.
   rpc MarkReady(MarkReadyRequest) returns (MarkReadyResponse);
 
   // The organiser sends a player out for good: it never comes back into this clash.
@@ -82,6 +96,8 @@ message Clash {
   repeated Player players = 9;
   int64 opened_at_unix_ms = 10;
   optional int64 starts_at_unix_ms = 11;
+  // The players the organiser sent out: none of them comes back into this clash.
+  repeated string kicked_account_ids = 12;
 }
 
 message Player {
@@ -89,10 +105,11 @@ message Player {
   string country_id = 2;
   Bet bet = 3;
   bool ready = 4;
-  // It held fewer tiles than its bet's count, when the bet was set or at the last lock.
+  // It held fewer tiles than its bet's count, when the bet was set, at its last ready mark or at the last lock.
   bool short = 5;
-  // The tiles its bet would lock, for the page to paint: picked when the bet was set, the locked ones once locked.
-  // Fewer than the count for a short bet. The lock picks them again, so they can differ from the ones locked.
+  // The tiles its bet would lock, for the page to paint and count: picked when the bet was set and at each ready mark,
+  // the locked ones once locked. Fewer than the count for a short bet. The lock picks them again, so they can differ
+  // from the ones locked.
   repeated uint32 stake_tile_ids = 6;
   // Its level when it sat, from progression.
   uint32 level = 7;
@@ -120,6 +137,42 @@ message GetMyClashRequest {}
 
 message GetMyClashResponse {
   optional Clash clash = 1;
+}
+
+message ListMyEndedClashesRequest {}
+
+message ListMyEndedClashesResponse {
+  repeated EndedClash clashes = 1;
+}
+
+message EndedClash {
+  // Its players and their stakes as they were at the end.
+  Clash clash = 1;
+  // The countries from first to last: none for a cancelled clash.
+  repeated string ranking = 2;
+  repeated Gift gifts = 3;
+  // Unset for a finished clash.
+  CancelReason cancel_reason = 4;
+  google.protobuf.Timestamp ended_at = 5;
+  // Each player's tiles won and lost: none for a cancelled clash.
+  repeated Outcome outcomes = 6;
+  // The tiles each winner took: none for a cancelled clash.
+  repeated Award awards = 7;
+}
+
+message Award {
+  string account_id = 1;
+  repeated uint32 tile_ids = 2;
+}
+
+message GetMyAllowanceRequest {}
+
+message GetMyAllowanceResponse {
+  // Clashes locked in this game day and not cancelled: the rules' free_organised and free_joined less these are left.
+  uint32 organised = 1;
+  uint32 joined = 2;
+  // When the game day ends and both counts go back to 0.
+  int64 day_ends_at_unix_ms = 3;
 }
 
 message CreateClashRequest {
@@ -388,6 +441,12 @@ enum ClashRefusalReason {
   CLASH_REFUSAL_REASON_BUSY = 9;
   // The bet's tile is not on the clash's board: the world switched board (InvalidArgument).
   CLASH_REFUSAL_REASON_MAP_CHANGED = 10;
+  // The caller holds fewer tiles than its bet: it bets less or takes tiles first (FailedPrecondition).
+  CLASH_REFUSAL_REASON_SHORT_BET = 11;
+  // A player is not ready (FailedPrecondition).
+  CLASH_REFUSAL_REASON_NOT_READY = 12;
+  // A country has fewer players than the team size, or only one country sits (FailedPrecondition).
+  CLASH_REFUSAL_REASON_TEAMS_NOT_FULL = 13;
 }
 
 message ClashRefusal {

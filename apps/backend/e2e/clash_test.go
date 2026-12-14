@@ -87,6 +87,12 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	assert.Equal(t, board, wonHeld.GetBoard())
 	assert.Len(t, wonHeld.GetTileIds(), heldEach+bet, "the winner kept its own tiles and took the loser's bet")
 	assert.Len(t, lostHeld.GetTileIds(), heldEach-bet)
+	ended := bob.myEndedClashes()
+	require.Len(t, ended, 1, "a player away at the end reads it")
+	assert.Equal(t, clash, ended[0].GetClash().GetClashId())
+	assert.Equal(t, winner, ended[0].GetRanking()[0])
+	require.Len(t, ended[0].GetAwards(), 1)
+	assert.Len(t, ended[0].GetAwards()[0].GetTileIds(), bet, "the tiles the winner took")
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		history := ada.history()
@@ -213,6 +219,14 @@ func (p *gamer) createClash(province, teamSize, count uint32) string {
 	res, err := p.clashes().CreateClash(p.t.Context(), req)
 	require.NoError(p.t, err)
 	return res.Msg.GetClashId()
+}
+
+func (p *gamer) myEndedClashes() []*clashesv1.EndedClash {
+	req := connect.NewRequest(&clashesv1.ListMyEndedClashesRequest{})
+	p.send(req.Header())
+	res, err := p.clashes().ListMyEndedClashes(p.t.Context(), req)
+	require.NoError(p.t, err)
+	return res.Msg.GetClashes()
 }
 
 func (p *gamer) myClash(c *assert.CollectT) *clashesv1.Clash {

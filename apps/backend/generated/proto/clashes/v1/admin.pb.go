@@ -280,84 +280,6 @@ func (x *ListClashesResponse) GetClashes() []*EndedClash {
 	return nil
 }
 
-type EndedClash struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Clash *Clash                 `protobuf:"bytes,1,opt,name=clash,proto3" json:"clash,omitempty"`
-	// The countries from first to last: none for a cancelled clash.
-	Ranking []string `protobuf:"bytes,2,rep,name=ranking,proto3" json:"ranking,omitempty"`
-	Gifts   []*Gift  `protobuf:"bytes,3,rep,name=gifts,proto3" json:"gifts,omitempty"`
-	// Unset for a finished clash.
-	CancelReason  CancelReason           `protobuf:"varint,4,opt,name=cancel_reason,json=cancelReason,proto3,enum=clashes.v1.CancelReason" json:"cancel_reason,omitempty"`
-	EndedAt       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *EndedClash) Reset() {
-	*x = EndedClash{}
-	mi := &file_clashes_v1_admin_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *EndedClash) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*EndedClash) ProtoMessage() {}
-
-func (x *EndedClash) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_admin_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use EndedClash.ProtoReflect.Descriptor instead.
-func (*EndedClash) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_admin_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *EndedClash) GetClash() *Clash {
-	if x != nil {
-		return x.Clash
-	}
-	return nil
-}
-
-func (x *EndedClash) GetRanking() []string {
-	if x != nil {
-		return x.Ranking
-	}
-	return nil
-}
-
-func (x *EndedClash) GetGifts() []*Gift {
-	if x != nil {
-		return x.Gifts
-	}
-	return nil
-}
-
-func (x *EndedClash) GetCancelReason() CancelReason {
-	if x != nil {
-		return x.CancelReason
-	}
-	return CancelReason_CANCEL_REASON_UNSPECIFIED
-}
-
-func (x *EndedClash) GetEndedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.EndedAt
-	}
-	return nil
-}
-
 type CancelClashRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -367,7 +289,7 @@ type CancelClashRequest struct {
 
 func (x *CancelClashRequest) Reset() {
 	*x = CancelClashRequest{}
-	mi := &file_clashes_v1_admin_proto_msgTypes[7]
+	mi := &file_clashes_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -379,7 +301,7 @@ func (x *CancelClashRequest) String() string {
 func (*CancelClashRequest) ProtoMessage() {}
 
 func (x *CancelClashRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_admin_proto_msgTypes[7]
+	mi := &file_clashes_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -392,7 +314,7 @@ func (x *CancelClashRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelClashRequest.ProtoReflect.Descriptor instead.
 func (*CancelClashRequest) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_clashes_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CancelClashRequest) GetClashId() string {
@@ -411,7 +333,7 @@ type CancelClashResponse struct {
 
 func (x *CancelClashResponse) Reset() {
 	*x = CancelClashResponse{}
-	mi := &file_clashes_v1_admin_proto_msgTypes[8]
+	mi := &file_clashes_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -423,7 +345,7 @@ func (x *CancelClashResponse) String() string {
 func (*CancelClashResponse) ProtoMessage() {}
 
 func (x *CancelClashResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_admin_proto_msgTypes[8]
+	mi := &file_clashes_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -436,7 +358,7 @@ func (x *CancelClashResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelClashResponse.ProtoReflect.Descriptor instead.
 func (*CancelClashResponse) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_clashes_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CancelClashResponse) GetPhase() Phase {
@@ -462,14 +384,7 @@ const file_clashes_v1_admin_proto_rawDesc = "" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
 	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"G\n" +
 	"\x13ListClashesResponse\x120\n" +
-	"\aclashes\x18\x01 \x03(\v2\x16.clashes.v1.EndedClashR\aclashes\"\xed\x01\n" +
-	"\n" +
-	"EndedClash\x12'\n" +
-	"\x05clash\x18\x01 \x01(\v2\x11.clashes.v1.ClashR\x05clash\x12\x18\n" +
-	"\aranking\x18\x02 \x03(\tR\aranking\x12&\n" +
-	"\x05gifts\x18\x03 \x03(\v2\x10.clashes.v1.GiftR\x05gifts\x12=\n" +
-	"\rcancel_reason\x18\x04 \x01(\x0e2\x18.clashes.v1.CancelReasonR\fcancelReason\x125\n" +
-	"\bended_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\"/\n" +
+	"\aclashes\x18\x01 \x03(\v2\x16.clashes.v1.EndedClashR\aclashes\"/\n" +
 	"\x12CancelClashRequest\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\">\n" +
 	"\x13CancelClashResponse\x12'\n" +
@@ -496,7 +411,7 @@ func file_clashes_v1_admin_proto_rawDescGZIP() []byte {
 	return file_clashes_v1_admin_proto_rawDescData
 }
 
-var file_clashes_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_clashes_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_clashes_v1_admin_proto_goTypes = []any{
 	(*GetRulesRequest)(nil),       // 0: clashes.v1.GetRulesRequest
 	(*GetRulesResponse)(nil),      // 1: clashes.v1.GetRulesResponse
@@ -504,40 +419,33 @@ var file_clashes_v1_admin_proto_goTypes = []any{
 	(*SaveRulesResponse)(nil),     // 3: clashes.v1.SaveRulesResponse
 	(*ListClashesRequest)(nil),    // 4: clashes.v1.ListClashesRequest
 	(*ListClashesResponse)(nil),   // 5: clashes.v1.ListClashesResponse
-	(*EndedClash)(nil),            // 6: clashes.v1.EndedClash
-	(*CancelClashRequest)(nil),    // 7: clashes.v1.CancelClashRequest
-	(*CancelClashResponse)(nil),   // 8: clashes.v1.CancelClashResponse
-	(*Rules)(nil),                 // 9: clashes.v1.Rules
-	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
-	(*Clash)(nil),                 // 11: clashes.v1.Clash
-	(*Gift)(nil),                  // 12: clashes.v1.Gift
-	(CancelReason)(0),             // 13: clashes.v1.CancelReason
-	(Phase)(0),                    // 14: clashes.v1.Phase
+	(*CancelClashRequest)(nil),    // 6: clashes.v1.CancelClashRequest
+	(*CancelClashResponse)(nil),   // 7: clashes.v1.CancelClashResponse
+	(*Rules)(nil),                 // 8: clashes.v1.Rules
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*EndedClash)(nil),            // 10: clashes.v1.EndedClash
+	(Phase)(0),                    // 11: clashes.v1.Phase
 }
 var file_clashes_v1_admin_proto_depIdxs = []int32{
-	9,  // 0: clashes.v1.GetRulesResponse.rules:type_name -> clashes.v1.Rules
-	9,  // 1: clashes.v1.SaveRulesRequest.rules:type_name -> clashes.v1.Rules
-	10, // 2: clashes.v1.ListClashesRequest.since:type_name -> google.protobuf.Timestamp
-	10, // 3: clashes.v1.ListClashesRequest.until:type_name -> google.protobuf.Timestamp
-	6,  // 4: clashes.v1.ListClashesResponse.clashes:type_name -> clashes.v1.EndedClash
-	11, // 5: clashes.v1.EndedClash.clash:type_name -> clashes.v1.Clash
-	12, // 6: clashes.v1.EndedClash.gifts:type_name -> clashes.v1.Gift
-	13, // 7: clashes.v1.EndedClash.cancel_reason:type_name -> clashes.v1.CancelReason
-	10, // 8: clashes.v1.EndedClash.ended_at:type_name -> google.protobuf.Timestamp
-	14, // 9: clashes.v1.CancelClashResponse.phase:type_name -> clashes.v1.Phase
-	0,  // 10: clashes.v1.AdminService.GetRules:input_type -> clashes.v1.GetRulesRequest
-	2,  // 11: clashes.v1.AdminService.SaveRules:input_type -> clashes.v1.SaveRulesRequest
-	4,  // 12: clashes.v1.AdminService.ListClashes:input_type -> clashes.v1.ListClashesRequest
-	7,  // 13: clashes.v1.AdminService.CancelClash:input_type -> clashes.v1.CancelClashRequest
-	1,  // 14: clashes.v1.AdminService.GetRules:output_type -> clashes.v1.GetRulesResponse
-	3,  // 15: clashes.v1.AdminService.SaveRules:output_type -> clashes.v1.SaveRulesResponse
-	5,  // 16: clashes.v1.AdminService.ListClashes:output_type -> clashes.v1.ListClashesResponse
-	8,  // 17: clashes.v1.AdminService.CancelClash:output_type -> clashes.v1.CancelClashResponse
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	8,  // 0: clashes.v1.GetRulesResponse.rules:type_name -> clashes.v1.Rules
+	8,  // 1: clashes.v1.SaveRulesRequest.rules:type_name -> clashes.v1.Rules
+	9,  // 2: clashes.v1.ListClashesRequest.since:type_name -> google.protobuf.Timestamp
+	9,  // 3: clashes.v1.ListClashesRequest.until:type_name -> google.protobuf.Timestamp
+	10, // 4: clashes.v1.ListClashesResponse.clashes:type_name -> clashes.v1.EndedClash
+	11, // 5: clashes.v1.CancelClashResponse.phase:type_name -> clashes.v1.Phase
+	0,  // 6: clashes.v1.AdminService.GetRules:input_type -> clashes.v1.GetRulesRequest
+	2,  // 7: clashes.v1.AdminService.SaveRules:input_type -> clashes.v1.SaveRulesRequest
+	4,  // 8: clashes.v1.AdminService.ListClashes:input_type -> clashes.v1.ListClashesRequest
+	6,  // 9: clashes.v1.AdminService.CancelClash:input_type -> clashes.v1.CancelClashRequest
+	1,  // 10: clashes.v1.AdminService.GetRules:output_type -> clashes.v1.GetRulesResponse
+	3,  // 11: clashes.v1.AdminService.SaveRules:output_type -> clashes.v1.SaveRulesResponse
+	5,  // 12: clashes.v1.AdminService.ListClashes:output_type -> clashes.v1.ListClashesResponse
+	7,  // 13: clashes.v1.AdminService.CancelClash:output_type -> clashes.v1.CancelClashResponse
+	10, // [10:14] is the sub-list for method output_type
+	6,  // [6:10] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_clashes_v1_admin_proto_init() }
@@ -553,7 +461,7 @@ func file_clashes_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clashes_v1_admin_proto_rawDesc), len(file_clashes_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

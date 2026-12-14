@@ -66,6 +66,24 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   turn showed 2 to 5 frames late.
 - **The ground comes from planet** (`planet.v1.InternalService/GetProvinceGround`, over loopback): a province's tiles on
   the board it names, resampled to the match's density. The match never reads planet's map: no tile is at stake.
+- **Every country starts with the same number of cells, at most one apart** (`planes/split.go`). A match pays by rank
+  and land ranks first, so the start must be fair: a plain k-means split gave Brokopondo 65/35, and each tested match
+  ended in its start order. The split:
+  - lays one seed per country on a ring round the ground's middle, along its long axis, so the parts meet there;
+  - gives each cell to the seed fewest steps away over the ground less the seed's weight, and moves the weights until
+    the counts match. A part is then one piece, even round a lake: the cells on a cell's way to its seed share its seed.
+    Straight-line distance split parts across lakes and fjords;
+  - moves the last cells across the borders, each one whose loss keeps its part in one piece, until no two parts are
+    more than one cell apart;
+  - tries three turns of the ring and keeps the one where most countries border each other, then the most compact;
+  - draws which country takes which part from the match's seed, never from the seats. The practice duel splits the
+    same way.
+- **The shape decides the rest.** Ground the match's density cuts off (an island) goes whole to the nearest part, so
+  that country holds two pieces. On a long province (Sakhalin, Debub) three or four countries form a chain: compact
+  parts cannot all touch. Every country touches the ground's edge: none is shut in. The tests run on 13 real `earth-2`
+  provinces in `planes/testdata` (long, with lakes, fjords and islands), copied once from planet's answer, at 2 to 4
+  countries of 1 to 5 pilots. `MINIGAMES_MEASURE=1` flies pilots that play to win through whole matches and logs how
+  much land changes hands.
 - **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent
   of a core (see the measure test in `minigamemessage`).
 
