@@ -6,7 +6,7 @@ import (
 	"math/rand/v2"
 )
 
-var ErrNoGround = errors.New("the province holds no tile of the battle's grid")
+var ErrNoGround = errors.New("the province holds no tile of the match's grid")
 
 const (
 	margin = 80

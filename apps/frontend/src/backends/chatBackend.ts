@@ -408,8 +408,8 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 country: values.country,
                 tiles: values.tiles,
             }
-        case "lobby":
-            if (typeof values.lobby !== "string" || values.lobby === "") return undefined
+        case "clash_opened":
+            if (typeof values.clash !== "string" || values.clash === "") return undefined
             if (typeof values.name !== "string" || values.name === "") return undefined
             if (typeof values.country !== "string" || values.country === "") return undefined
             if (typeof values.board !== "string" || typeof values.province !== "number" || !(values.province > 0)) return undefined
@@ -418,14 +418,14 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 kind: "lobby",
                 id: announcement.id,
                 announcedAt: Number(announcement.announcedAtUnixMs),
-                lobbyId: values.lobby,
+                lobbyId: values.clash,
                 name: values.name,
                 country: values.country,
                 board: values.board,
                 province: values.province,
                 count: values.count,
             }
-        case "lobby_battle":
+        case "clash_ended":
             if (typeof values.winner !== "string" || values.winner === "") return undefined
             if (typeof values.board !== "string" || typeof values.province !== "number" || !(values.province > 0)) return undefined
             if (typeof values.tiles !== "number" || !(values.tiles >= 0)) return undefined

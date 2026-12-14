@@ -16,7 +16,7 @@ import (
 
 const (
 	checkEvery = 100 * time.Millisecond
-	// How many checks a booked match waits for its players' practice battles to stop.
+	// How many checks a booked match waits for its players' practice matches to stop.
 	freeChecks = 50
 )
 
@@ -86,7 +86,7 @@ func (b *Booked) Book(ctx context.Context, setup minigame.Setup) error {
 		return fmt.Errorf("%w: match %s", ErrBusy, setup.Match)
 	}
 	b.pilots.Practice.Withdraw(playersOf(setup)...)
-	setup.Seed = rand.Uint64() //nolint:gosec // a battle's dice, not a secret.
+	setup.Seed = rand.Uint64() //nolint:gosec // a match's dice, not a secret.
 	b.running[setup.Match] = setup
 	b.pending = append(b.pending, setup)
 	return nil
@@ -138,7 +138,7 @@ func (b *Booked) over(match minigame.MatchID) {
 	delete(b.running, match)
 }
 
-// free waits for the players' practice battles, which Book withdrew them from, to stop.
+// free waits for the players' practice matches, which Book withdrew them from, to stop.
 func (b *Booked) free(ctx context.Context, setup minigame.Setup) error {
 	for range freeChecks {
 		if !slices.ContainsFunc(playersOf(setup), b.pilots.Matches.Playing) {

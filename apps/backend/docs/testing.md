@@ -74,7 +74,7 @@ fixture (scaled): see [Sized from the board](boards-and-eras.md#sized-from-the-b
   flags. Since every test clicks from one address, the stack writes its own clicks into planet's `default` set and turns
   every antibot watchdog off: a burst of clicks would get its player banned, sooner or later depending on the machine.
 - **Its world plays `earth-2`, as production does**: a world era on it is written before planet boots. `earth-1` has
-  no provinces, and a lobby needs one.
+  no provinces, and a clash needs one.
 - **`cpbootstrap.RunOn` serves on listeners the test already holds**, bound to `127.0.0.1:0`. A port picked free and
   closed again can be taken by another process before the server binds it.
 - **A helper that a test polls opens no pool.** The stack opens the pools it reads once, at boot. A helper that opened

@@ -15,13 +15,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/guides"
-	"github.com/raphoester/clickplanet.lol-backend/internal/lobbies"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions"
@@ -87,7 +87,7 @@ type Config struct {
 	VandalSquad vandalsquad.Config
 	Minigames   minigames.Config
 	// Battles players organise over a province, with bets of their own tiles: off unless enabled.
-	Lobbies lobbies.Config
+	Clashes clashes.Config
 }
 
 func main() {
@@ -150,7 +150,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 		publishing.NewModule(config.Publishing),
 		vandalsquad.NewModule(config.VandalSquad),
 		minigames.NewModule(config.Minigames),
-		lobbies.NewModule(config.Lobbies),
+		clashes.NewModule(config.Clashes),
 		mcp.NewModule(config.MCP),
 	}
 }
@@ -193,7 +193,7 @@ func (c Config) Validate() error {
 		c.Publishing.Validate(),
 		c.VandalSquad.Validate(),
 		c.Minigames.Validate(),
-		c.Lobbies.Validate(),
+		c.Clashes.Validate(),
 		c.MCP.Validate(),
 	)
 }

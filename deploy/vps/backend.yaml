@@ -695,7 +695,7 @@ vandalSquad:
     address: redis:6379
     password: env://REDIS_PASSWORD
 
-# Short battles played in memory over a province, and their results. The practice (the testers' plane battle) is off:
+# Short matches played in memory over a province, and their results. The practice (the testers' plane match) is off:
 # see apps/backend/docs/minigames.md before turning it on.
 minigames:
   database:
@@ -714,9 +714,9 @@ minigames:
     province: 173
     startDelay: 5s
 
-# Battles players organise over a province, with bets of their own tiles. Off: see apps/backend/docs/lobbies.md
+# Clashes players organise over a province, with bets of their own tiles. Off: see apps/backend/docs/clashes.md
 # before turning it on.
-lobbies:
+clashes:
   enabled: false
   database:
     host: postgres
@@ -725,7 +725,7 @@ lobbies:
     user: clickplanet
     dbName: clickplanet
     sslMode: disable
-    schema: lobbies
+    schema: clashes
     pool:
       maxOpenConns: 2
   redis:

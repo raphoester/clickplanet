@@ -92,14 +92,14 @@ describe("ChatLog's lobby lines", () => {
 
         const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
         expect(line.tagName).toBe("SPAN")
-        expect(line.textContent).toBe("Raph opened a battle with 40 tiles")
+        expect(line.textContent).toBe("Raph opened a clash with 40 tiles")
     })
 
     it("opens the lobby when its line is tapped, where the lobbies play", async () => {
         useLobbyDoor.getState().serve(true, () => undefined)
         render(<ChatLog loading={false} messages={[]} announcements={[opened]}/>)
 
-        await userEvent.click(screen.getByRole("button", {name: /Raph opened a battle/}))
+        await userEvent.click(screen.getByRole("button", {name: /Raph opened a clash/}))
 
         expect(useLobbyDoor.getState().shown).toBe("l-1")
         expect(useScreen.getState().menuTab).toBe("lobbies")
@@ -110,7 +110,7 @@ describe("ChatLog's lobby lines", () => {
         render(<ChatLog loading={false} messages={[]} announcements={[ended]}/>)
 
         const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
-        expect(line.textContent).toBe("Germany won a battle and took 1 tile")
+        expect(line.textContent).toBe("Germany won a clash and took 1 tile")
     })
 })
 

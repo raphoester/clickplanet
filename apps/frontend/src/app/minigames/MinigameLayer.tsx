@@ -6,7 +6,7 @@ import {t, translator} from "../../i18n/page.ts"
 import {type MinigamesBackend, type PlaneMatch, PracticeRefused} from "../../backends/minigames.ts"
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
-import PlaneBattle from "./plane/PlaneBattle.tsx"
+import PlaneScreen from "./plane/PlaneScreen.tsx"
 import "./MinigameLayer.css"
 
 export type MinigameLayerProps = {
@@ -104,15 +104,15 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         useMinigames.getState().refuse(undefined)
         backend.joinPractice(country).catch((e: unknown) => {
             if (e instanceof PracticeRefused) useMinigames.getState().refuse(e.reason)
-            else console.error("could not join the plane battle", e)
+            else console.error("could not join the plane match", e)
         })
     }
 
     const leaveSeat = () => {
-        backend?.leavePractice().catch((e: unknown) => console.error("could not leave the plane battle", e))
+        backend?.leavePractice().catch((e: unknown) => console.error("could not leave the plane match", e))
     }
 
-    const battle = match && backend && (stage === "playing" || stage === "leaving")
+    const dogfight = match && backend && (stage === "playing" || stage === "leaving")
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
 
     return <>
@@ -136,8 +136,8 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             </div>
         </div>}
 
-        {battle && createPortal(<div className={shown ? "minigame-battle shown" : "minigame-battle"}>
-            <PlaneBattle key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} onDone={leave}/>
+        {dogfight && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
+            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} onDone={leave}/>
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     <p>{t("battleTest.ended")}</p>

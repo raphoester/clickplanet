@@ -73,13 +73,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		StartDelay: config.Practice.StartDelay,
 	}, log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes, records.NewPostgresStore(db), rpc_planet_flags.New(planet), hub, clock)
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, room.Runner(func(err error) {
-		props.Logger.Error("a practice battle failed", slog.Any("error", err))
+		props.Logger.Error("a practice match failed", slog.Any("error", err))
 	})))
 
 	bookings := booked.New(log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
 		records.NewPostgresStore(db), booked.Pilots{Matches: matches, Practice: room}, clock)
 	props.Runners.Add(bookings.Runner(func(err error) {
-		props.Logger.Error("a booked battle failed", slog.Any("error", err))
+		props.Logger.Error("a booked match failed", slog.Any("error", err))
 	}))
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return minigamesv1connect.NewInternalServiceHandler(minigamesv1controller.InternalService{

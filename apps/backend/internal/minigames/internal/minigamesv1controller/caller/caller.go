@@ -12,7 +12,7 @@ import (
 
 var (
 	ErrNoAccount = errors.New("this procedure answers for an account; mint with auth.v1.AuthService/CreateSession")
-	ErrGuest     = errors.New("a battle is for a signed-in player; sign in first")
+	ErrGuest     = errors.New("a match is for a signed-in player; sign in first")
 )
 
 func PilotOf(ctx context.Context) (minigame.AccountID, error) {

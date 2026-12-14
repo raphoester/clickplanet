@@ -35,7 +35,7 @@
     transition: opacity 0.3s ease;
 }
 
-.minigame-battle {
+.minigame-match {
     position: fixed;
     inset: 0;
     z-index: 400;
@@ -44,7 +44,7 @@
     transition: opacity 0.4s ease;
 }
 
-.minigame-battle.shown {
+.minigame-match.shown {
     opacity: 1;
 }
 

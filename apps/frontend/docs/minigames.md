@@ -1,12 +1,12 @@
 # Minigames (`src/app/minigames/`)
 
-**A minigame opens inside `/play`, over the globe, and the page decides no rule of it.** The server plays the battle;
+**A minigame opens inside `/play`, over the globe, and the page decides no rule of it.** The server plays the match;
 the page sends what the player pressed and draws what it hears. The backend's side: the backend's
 [Minigames](../../backend/docs/minigames.md).
 
 ## Testers only, and out of the main bundle
 
-- **The entry is behind `?battleTest=1`**, as `?shekelsDemo=1` is, and the server's practice switch is off in
+- **The entry is behind `?planeTest=1`**, as `?shekelsDemo=1` is, and the server's practice switch is off in
   production. Without the switch the page builds no minigames backend and opens no stream: a normal player holds the
   same streams as before.
 - **The organised battles use the same layer** ([Lobbies](lobbies.md)): with `?battles=1` the layer mounts only while
@@ -15,25 +15,25 @@ the page sends what the player pressed and draws what it hears. The backend's si
   `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The main bundle carries only that stub, the
   `minigames` field of `Backends`, and the globe's `sleep` and `flyToPoint`.
 - **One cost is not lazy: Three.js is one module**, so the bundler keeps it in one chunk, the one `/play` loads first.
-  A Three.js class that only the battle uses lands there too, so `plane/shapes.ts` builds the battle's cylinders,
+  A Three.js class that only the match uses lands there too, so `plane/shapes.ts` builds the match's cylinders,
   cones, domes, rings, flat shapes and merges from `BufferGeometry` alone, vertex for vertex as Three.js's own
   geometries do (its tests compare them). Four classes stay, about 2 KB gzipped on `/play`: `DirectionalLight` and
   `HemisphereLight` (0.7 and 0.2 KB), `MeshLambertMaterial` (0.4 KB) and `InstancedMesh` (0.7 KB). A new Three.js
-  class in `plane/` grows `/play`, not the battle's chunk.
+  class in `plane/` grows `/play`, not the match's chunk.
 
-## One page: the globe sleeps under the battle
+## One page: the globe sleeps under the match
 
-- **The battle starts with the globe's own flight to the province** (`flyToPoint`, the globe's own camera flight).
+- **The match starts with the globe's own flight to the province** (`flyToPoint`, the globe's own camera flight).
   The main UI fades out and `#root` turns inert at the same time, so no tap reaches it.
 - **When the flight lands the globe sleeps** (`sleep(true)`: the frame loop stops, the controls turn off; see
-  [Render on demand](render-on-demand.md)). The battle fades in as a portal on `body`, above `#root`.
+  [Render on demand](render-on-demand.md)). The match fades in as a portal on `body`, above `#root`.
 - **Nothing of the main page unmounts**: its streams stay open and its stores keep listening, so the map, the chat and
-  the counts are current when the battle ends.
-- **At the end the battle fades out and the globe wakes where it slept**, on the province; the main UI comes back.
+  the counts are current when the match ends.
+- **At the end the match fades out and the globe wakes where it slept**, on the province; the main UI comes back.
 
 ## The page predicts only its own plane
 
-- **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Battle`
+- **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Dogfight`
   class is a mirror: it predicts the player's own flight, shots and bombs at once, and draws every other thing from the
   server's ticks. The rival is drawn from interpolated ticks, a p90 jitter behind.
 - **Inputs go up as clicks do** (`InputSender`): one `SendInputs` call every 66 ms (`CALLS_APART_MS`) with the
@@ -42,7 +42,7 @@ the page sends what the player pressed and draws what it hears. The backend's si
   server's limit of 20. The commands' numbers keep the order: the server drops one it has passed. The calls' round trip
   is the latency the prediction corrects with.
 - **The round starts on the server's clock, not the page's** (`NetPlay.serverNow`, from the ticks). The page reaches
-  the battle after the globe's flight and the fade, so a countdown of its own starts late: the server then flies the
+  the match after the globe's flight and the fade, so a countdown of its own starts late: the server then flies the
   plane with no command, and each such tick corrects it. A command carries at most 8 steers, the server's limit: one
   more and the server refuses the whole call.
 - **The shooter's view wins, and the page shows it.** The server judges a shot against the rival as the shooter's page
@@ -53,10 +53,10 @@ the page sends what the player pressed and draws what it hears. The backend's si
   flashes, and nothing of a hit shows (no flash of the plane, no sound). The server spends such a bullet and deals no
   damage in the shield's 2 s after a spawn. This holds for both planes; for your own plane the page takes the shield's
   end in the server's time, because the rival's bullets fly at the server's time.
-- **The match's board must be the board the page draws.** A battle on another board does not load and says so: its
+- **The match's board must be the board the page draws.** A match on another board does not load and says so: its
   ground is read from the page's own terrain and lattice.
 
-## A lost connection is not a lost battle
+## A lost connection is not a lost match
 
 - **A pilot who drops keeps the seat until the round ends**: there is no forfeit. When the stream comes back,
   `JoinPractice` hands the page the same match; the page numbers its next command after the match's `heard`, so the
@@ -65,13 +65,13 @@ the page sends what the player pressed and draws what it hears. The backend's si
   on with its last steer. If the socket survives, or the browser closes it, the page steers again within 0.5 s. A
   socket that dies silently holds every call until Chrome's HTTP/2 ping fails (about 20 s). Reopening the stream does
   not help, because the new stream takes the same dead connection.
-- **The battle frees its GPU objects when it ends**: the stage disposes its geometries, materials and textures, and
-  the field disposes its renderer and loses its WebGL context, so five battles in a row leave the heap where one did.
+- **The match frees its GPU objects when it ends**: the stage disposes its geometries, materials and textures, and
+  the field disposes its renderer and loses its WebGL context, so five matches in a row leave the heap where one did.
 - **No three.js object lives at module level in `plane/`.** A renderer hangs a `dispose` listener on each geometry,
-  material and texture it draws; a shared one is never disposed, so it keeps every past battle's WebGL context and
+  material and texture it draws; a shared one is never disposed, so it keeps every past match's WebGL context and
   canvas alive. Each `Stage` builds its own.
 
-## A restart ends the battle, and the page says so
+## A restart ends the match, and the page says so
 
 - **A backend restart loses the match** (it lives in memory). The store keeps the match played in `sessionStorage`; a
   stream that comes back with no match within 1.5 s means the match is gone, and the layer tells the player the server
@@ -79,6 +79,6 @@ the page sends what the player pressed and draws what it hears. The backend's si
 
 ## Colours and sound
 
-- **The battle's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that
+- **The match's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that
   hunts hex colours skips `app/minigames/plane/*.ts`. The HUD over them is DOM and uses the tokens.
 - **Its sounds follow the page's sound setting**, and the phone buzzes only where `navigator.vibrate` exists.

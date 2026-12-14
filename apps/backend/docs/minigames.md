@@ -1,16 +1,16 @@
 # Minigames (`internal/minigames/`)
 
-**A minigame is a short battle a few players fight over one province: the plane battle is the first.** The server
+**A minigame is a short match a few players fight over one province: the plane match is the first.** The server
 decides everything; the page sends only what the player pressed and draws what it hears. The page's side: the
 frontend's [Minigames](../../frontend/docs/minigames.md).
 
 ## The contract
 
 - **A minigame is a Go interface (`minigame.Minigame`): `Play(ctx, Setup)` runs one match to its end and returns a
-  strict ranking of its teams.** The caller (today the practice room, later a lobby) seats the players, the minigame
+  strict ranking of its teams.** The caller (today the practice room, later a clash) seats the players, the minigame
   plays them. A second game is a second implementation, not a change to the room.
 - **The ranking is strict, never a tie**: land held at the end, then kills, then fewer deaths, then the match's seed.
-  A lobby that pays by rank must never split a pot.
+  A clash that pays by rank must never split a pot.
 - **No forfeit: a match ends only at its time**, the owner's rule ("let's not punish bad connections"). A pilot whose
   page goes silent keeps the seat, and the plane flies on with its last command. The page can come back at any time
   before the end: `JoinPractice` hands it the same match, and `heard` (the last command the server played from it) is
@@ -22,7 +22,7 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **A running match lives in the process's memory only**, as Country Clicker's matches do. A tick (1/30 s) is too
   often for a database, and a match lasts two minutes.
 - **A restart ends every running match.** The match is lost, not resumed: its ranking is never written. The page sees
-  its stream come back with no match and says the battle ended (see the frontend's doc).
+  its stream come back with no match and says the match ended (see the frontend's doc).
 - **The result is the record (`records`, the module's own schema)**: one row per match with its teams and ranking.
   Nothing else is kept.
 
@@ -43,7 +43,7 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **No new case was added to an old envelope.** Old tabs never hear a minigame event: only a page that opens this
   service's stream does.
 
-## The plane battle (`planes`, `planematches`)
+## The plane match (`planes`, `planematches`)
 
 - **`planes` is the lab's simulation (`apps/battle-lab-plane` on its branch, round 5.1) ported to Go**, step for step,
   with its tests' numbers (forts, loops, bombs, pads, knock-out). A change to the feel changes `planes.DefaultRules`
@@ -54,28 +54,28 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   page draws a loop's end up to one tick before the command that ends it, so a thumb move in that gap was lost and the
   turn showed 2 to 5 frames late.
 - **The ground comes from planet** (`planet.v1.InternalService/GetProvinceGround`, over loopback): a province's tiles on
-  the board it names, resampled to the battle's density. The battle never reads planet's map: no tile is at stake.
+  the board it names, resampled to the match's density. The match never reads planet's map: no tile is at stake.
 - **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent
   of a core (see the measure test in `minigamemessage`).
 
 ## Booked matches (`booked`)
 
 - **Another module books a match by its id** (`minigames.v1.InternalService/PlayMatch`, today the
-  [lobbies](lobbies.md)) and reads its end with `GetMatch`. A booking runs as the practice's matches do, in memory, so
+  [clashes](clashes.md)) and reads its end with `GetMatch`. A booking runs as the practice's matches do, in memory, so
   a restart loses it and `GetMatch` answers `NotFound`: the caller cancels. The ranking is read from the records once
   the match ended.
 - **Booking is idempotent by the match id**: a match running or recorded answers as booked. A player already in a
   booked match is refused (`FailedPrecondition`).
 - **A booked match takes its players out of practice** (`Practice.Withdraw`): their seats are freed, and a practice
-  battle one of them flies stops, unrecorded and not logged as a failure. Practice must never void a battle that
-  counts. The booked match waits up to 5 s for those battles to stop before it starts.
+  match one of them flies stops, unrecorded and not logged as a failure. Practice must never void a match that
+  counts. The booked match waits up to 5 s for those matches to stop before it starts.
 
 ## The practice room (`practice`)
 
 - **The testers' entry, off by default** (`minigames.practice.enabled`; off on the droplet). Two pilots, one country
-  each, start a battle `startDelay` (5 s) later over one fixed province (`board`, `province`). No lobby, no bets, no
+  each, start a match `startDelay` (5 s) later over one fixed province (`board`, `province`). No clash, no bets, no
   tiles at stake.
 - **Two seats only, one per country**: the page draws a duel. A third pilot is refused (`ResourceExhausted`), and so is
-  a second pilot for a country already seated (`AlreadyExists`). The Go battle itself plays teams.
+  a second pilot for a country already seated (`AlreadyExists`). The Go dogfight itself plays teams.
 - **A seat's country is a flag planet lets players play now** (`InvalidArgument` if not). The pilot still chooses it.
   Planet owns that rule, so the room asks it at each join (`GetFlagPlayable`) and keeps no flag list of its own.

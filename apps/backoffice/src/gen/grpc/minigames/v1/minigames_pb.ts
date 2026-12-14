@@ -239,7 +239,7 @@ export class PlaneCommand extends Message<PlaneCommand> {
   bombs = 0;
 
   /**
-   * The battle time the page drew the rivals at: the server aims this plane's guns at them as they were then.
+   * The match time the page drew the rivals at: the server aims this plane's guns at them as they were then.
    *
    * @generated from field: double view = 5;
    */
@@ -576,7 +576,7 @@ export class PlaneMatch extends Message<PlaneMatch> {
   pads: PlanePad[] = [];
 
   /**
-   * The battle's time now: below 0 before it starts.
+   * The match's time now: below 0 before it starts.
    *
    * @generated from field: double time = 12;
    */
@@ -630,7 +630,7 @@ export class PlaneMatch extends Message<PlaneMatch> {
 }
 
 /**
- * The battle's own hex grid over the province, on its tangent plane: x east and y north, in battle tiles.
+ * The match's own hex grid over the province, on its tangent plane: x east and y north, in match tiles.
  *
  * @generated from message minigames.v1.PlaneGround
  */
@@ -651,7 +651,7 @@ export class PlaneGround extends Message<PlaneGround> {
   centreZ = 0;
 
   /**
-   * Radians of the globe a battle tile spans.
+   * Radians of the globe a match tile spans.
    *
    * @generated from field: double unit = 4;
    */

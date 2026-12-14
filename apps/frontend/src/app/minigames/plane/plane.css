@@ -1,4 +1,4 @@
-.plane-battle {
+.plane-screen {
     position: fixed;
     inset: 0;
     overflow: hidden;
@@ -425,7 +425,7 @@
     font-size: var(--display-l);
 }
 
-.plane-battle .display {
+.plane-screen .display {
     font-family: var(--font-display);
     text-shadow: var(--text-outline);
 }

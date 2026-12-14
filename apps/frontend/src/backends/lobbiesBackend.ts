@@ -1,18 +1,18 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
 import {type Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
 import {absent, clientTransport} from "./clientTransport.ts"
-import {LobbyService} from "../gen/grpc/lobbies/v1/lobbies_connect.ts"
+import {ClashService} from "../gen/grpc/clashes/v1/clashes_connect.ts"
 import {ClickService} from "../gen/grpc/planet/v1/planet_connect.ts"
 import {
     Bet as BetPb,
     CancelReason as CancelReasonPb,
     LeaveReason as LeaveReasonPb,
-    Lobby as LobbyPb,
-    LobbyEvent as LobbyEventPb,
+    Clash as ClashPb,
+    ClashEvent as ClashEventPb,
     Phase as PhasePb,
     StopReason as StopReasonPb,
-} from "../gen/grpc/lobbies/v1/lobbies_pb.ts"
-import type {Rules as RulesPb} from "../gen/grpc/lobbies/v1/rules_pb.ts"
+} from "../gen/grpc/clashes/v1/clashes_pb.ts"
+import type {Rules as RulesPb} from "../gen/grpc/clashes/v1/rules_pb.ts"
 import {
     type Bet,
     type CancelReason,
@@ -29,14 +29,14 @@ import {
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
 type Clients = {
-    lobbies: PromiseClient<typeof LobbyService>
+    clashes: PromiseClient<typeof ClashService>
     clicks: PromiseClient<typeof ClickService>
 }
 
 export function lobbiesBackendOf(config: Config, session: SessionProvider): LobbiesBackend {
     const transport = clientTransport(config)
     return new ConnectLobbiesBackend({
-        lobbies: createPromiseClient(LobbyService, transport),
+        clashes: createPromiseClient(ClashService, transport),
         clicks: createPromiseClient(ClickService, transport),
     }, session)
 }
@@ -46,11 +46,11 @@ export class ConnectLobbiesBackend implements LobbiesBackend {
     }
 
     public follow(onFact: (fact: LobbyFact) => void): () => void {
-        const {lobbies} = this.clients
+        const {clashes} = this.clients
         let fresh = true
         return openStream(
-            (signal) => lobbies.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT}),
-            (message: LobbyEventPb) => {
+            (signal) => clashes.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT}),
+            (message: ClashEventPb) => {
                 if (fresh) {
                     fresh = false
                     onFact({kind: "live"})
@@ -64,49 +64,49 @@ export class ConnectLobbiesBackend implements LobbiesBackend {
     }
 
     public async rules(): Promise<LobbyRules> {
-        const {rules} = await this.clients.lobbies.getLobbyRules({})
+        const {rules} = await this.clients.clashes.getClashRules({})
         return rulesOf(rules)
     }
 
     public async list(): Promise<Lobby[]> {
-        const {lobbies} = await this.clients.lobbies.listLobbies({})
-        return lobbies.map(lobbyOf)
+        const {clashes} = await this.clients.clashes.listCurrentClashes({})
+        return clashes.map(lobbyOf)
     }
 
     public async mine(): Promise<Lobby | undefined> {
-        const {lobby} = await this.clients.lobbies.getMyLobby({}, {headers: await this.headers()})
-        return lobby && lobbyOf(lobby)
+        const {clash} = await this.clients.clashes.getMyClash({}, {headers: await this.headers()})
+        return clash && lobbyOf(clash)
     }
 
     public async create(province: number, teamSize: number, count: number): Promise<string> {
         return this.refusing(async (headers) => {
-            const {lobbyId} = await this.clients.lobbies.createLobby({provinceId: province, teamSize, count}, {headers})
-            return lobbyId
+            const {clashId} = await this.clients.clashes.createClash({provinceId: province, teamSize, count}, {headers})
+            return clashId
         })
     }
 
     public async join(lobbyId: string): Promise<void> {
-        await this.refusing((headers) => this.clients.lobbies.joinLobby({lobbyId}, {headers}))
+        await this.refusing((headers) => this.clients.clashes.joinClash({clashId: lobbyId}, {headers}))
     }
 
     public async leave(lobbyId: string): Promise<void> {
-        await this.refusing((headers) => this.clients.lobbies.leaveLobby({lobbyId}, {headers}))
+        await this.refusing((headers) => this.clients.clashes.leaveClash({clashId: lobbyId}, {headers}))
     }
 
     public async setBet(lobbyId: string, bet: Bet): Promise<void> {
-        await this.refusing((headers) => this.clients.lobbies.setBet({lobbyId, bet: {epicentreTileId: bet.epicentre, count: bet.count}}, {headers}))
+        await this.refusing((headers) => this.clients.clashes.setBet({clashId: lobbyId, bet: {epicentreTileId: bet.epicentre, count: bet.count}}, {headers}))
     }
 
     public async markReady(lobbyId: string): Promise<void> {
-        await this.refusing((headers) => this.clients.lobbies.markReady({lobbyId}, {headers}))
+        await this.refusing((headers) => this.clients.clashes.markReady({clashId: lobbyId}, {headers}))
     }
 
     public async kick(lobbyId: string, accountId: string): Promise<void> {
-        await this.refusing((headers) => this.clients.lobbies.kickPlayer({lobbyId, accountId}, {headers}))
+        await this.refusing((headers) => this.clients.clashes.kickPlayer({clashId: lobbyId, accountId}, {headers}))
     }
 
     public async lock(lobbyId: string): Promise<void> {
-        await this.refusing((headers) => this.clients.lobbies.lockLobby({lobbyId}, {headers}))
+        await this.refusing((headers) => this.clients.clashes.lockClash({clashId: lobbyId}, {headers}))
     }
 
     public async heldTiles(near: number): Promise<HeldTiles> {
@@ -137,7 +137,7 @@ export function refusalOf(e: unknown): unknown {
     const said = e.rawMessage
     switch (e.code) {
         case Code.ResourceExhausted:
-            if (said.includes("free battles")) return new LobbyRefused("dailyLimit")
+            if (said.includes("free clashes")) return new LobbyRefused("dailyLimit")
             if (said.includes("seats") || said.includes("countries")) return new LobbyRefused("full")
             return new LobbyRefused("tooFast")
         case Code.PermissionDenied:
@@ -162,49 +162,49 @@ export function refusalOf(e: unknown): unknown {
     }
 }
 
-export function factOf(message: LobbyEventPb): LobbyFact | undefined {
+export function factOf(message: ClashEventPb): LobbyFact | undefined {
     const {event} = message
     switch (event.case) {
         case "opened":
-            return event.value.lobby ? {kind: "opened", lobby: lobbyOf(event.value.lobby)} : undefined
+            return event.value.clash ? {kind: "opened", lobby: lobbyOf(event.value.clash)} : undefined
         case "joined": {
-            const {lobbyId, version, accountId, countryId} = event.value
+            const {clashId: lobbyId, version, accountId, countryId} = event.value
             return {kind: "joined", lobbyId, version: Number(version), accountId, country: countryId}
         }
         case "left": {
-            const {lobbyId, version, accountId, reason} = event.value
+            const {clashId: lobbyId, version, accountId, reason} = event.value
             return {kind: "left", lobbyId, version: Number(version), accountId, reason: LEAVES[reason] ?? "unknown"}
         }
         case "kicked":
-            return {kind: "kicked", lobbyId: event.value.lobbyId, version: Number(event.value.version), accountId: event.value.accountId}
+            return {kind: "kicked", lobbyId: event.value.clashId, version: Number(event.value.version), accountId: event.value.accountId}
         case "betChanged": {
-            const {lobbyId, version, accountId, bet} = event.value
+            const {clashId: lobbyId, version, accountId, bet} = event.value
             return {kind: "betChanged", lobbyId, version: Number(version), accountId, bet: betOf(bet)}
         }
         case "readyMarked":
-            return {kind: "readyMarked", lobbyId: event.value.lobbyId, version: Number(event.value.version), accountId: event.value.accountId}
+            return {kind: "readyMarked", lobbyId: event.value.clashId, version: Number(event.value.version), accountId: event.value.accountId}
         case "readyCleared":
-            return {kind: "readyCleared", lobbyId: event.value.lobbyId, version: Number(event.value.version)}
+            return {kind: "readyCleared", lobbyId: event.value.clashId, version: Number(event.value.version)}
         case "locking":
-            return {kind: "locking", lobbyId: event.value.lobbyId, version: Number(event.value.version)}
+            return {kind: "locking", lobbyId: event.value.clashId, version: Number(event.value.version)}
         case "locked":
-            return {kind: "locked", lobbyId: event.value.lobbyId, version: Number(event.value.version), startsAt: Number(event.value.startsAtUnixMs)}
+            return {kind: "locked", lobbyId: event.value.clashId, version: Number(event.value.version), startsAt: Number(event.value.startsAtUnixMs)}
         case "shortBet": {
-            const {lobbyId, version, accountId, count, held} = event.value
+            const {clashId: lobbyId, version, accountId, count, held} = event.value
             return {kind: "short", lobbyId, version: Number(version), accountId, count, held}
         }
         case "lockingStopped":
-            return {kind: "stopped", lobbyId: event.value.lobbyId, version: Number(event.value.version), reason: STOPS[event.value.reason] ?? "unknown"}
+            return {kind: "stopped", lobbyId: event.value.clashId, version: Number(event.value.version), reason: STOPS[event.value.reason] ?? "unknown"}
         case "reopened":
-            return {kind: "reopened", lobbyId: event.value.lobbyId, version: Number(event.value.version)}
+            return {kind: "reopened", lobbyId: event.value.clashId, version: Number(event.value.version)}
         case "settling":
-            return {kind: "settling", lobbyId: event.value.lobbyId, version: Number(event.value.version), ranking: event.value.ranking}
+            return {kind: "settling", lobbyId: event.value.clashId, version: Number(event.value.version), ranking: event.value.ranking}
         case "cancelling":
-            return {kind: "cancelling", lobbyId: event.value.lobbyId, version: Number(event.value.version), reason: reasonOf(event.value.reason)}
+            return {kind: "cancelling", lobbyId: event.value.clashId, version: Number(event.value.version), reason: reasonOf(event.value.reason)}
         case "matchStarted":
-            return {kind: "started", lobbyId: event.value.lobbyId, version: Number(event.value.version), matchId: event.value.matchId}
+            return {kind: "started", lobbyId: event.value.clashId, version: Number(event.value.version), matchId: event.value.matchId}
         case "finished": {
-            const {lobbyId, version, ranking, outcomes, gifts} = event.value
+            const {clashId: lobbyId, version, ranking, outcomes, gifts} = event.value
             return {
                 kind: "finished", lobbyId, version: Number(version), ranking,
                 outcomes: outcomes.map((o) => ({accountId: o.accountId, won: o.won, lost: o.lost})),
@@ -212,16 +212,16 @@ export function factOf(message: LobbyEventPb): LobbyFact | undefined {
             }
         }
         case "cancelled":
-            return {kind: "cancelled", lobbyId: event.value.lobbyId, version: Number(event.value.version), reason: reasonOf(event.value.reason)}
+            return {kind: "cancelled", lobbyId: event.value.clashId, version: Number(event.value.version), reason: reasonOf(event.value.reason)}
         case "heartbeat":
         case undefined:
             return undefined
     }
 }
 
-export function lobbyOf(l: LobbyPb): Lobby {
+export function lobbyOf(l: ClashPb): Lobby {
     return {
-        id: l.lobbyId,
+        id: l.clashId,
         version: Number(l.version),
         organiser: l.organiserAccountId,
         board: l.board,

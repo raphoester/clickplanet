@@ -1,0 +1,224 @@
+package e2e_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"slices"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
+	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+)
+
+const (
+	heldEach = 12
+	bet      = 5
+)
+
+// Two pilots bet their own tiles on a clash over a region they both hold. One goes silent for 15 s and comes back;
+// the round ends at 2:00, and the winner takes the loser's bet in one transfer.
+func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets() {
+	t := s.T()
+	s.game.openClashesToAnyone(t)
+	rules := s.game.clashRules(t)
+	assert.Zero(t, rules.GetOrganiserLevel(), "a page reads the rules in force, with no session")
+	assert.Equal(t, uint32(1000), rules.GetStartDelayMs())
+	ada := s.game.namedPlayer(t, "clash-ada", "ClashAda")
+	bob := s.game.namedPlayer(t, "clash-bob", "ClashBob")
+
+	board, province, inside := s.game.provinceOf(t, 2*heldEach)
+	for _, tile := range inside[:heldEach] {
+		ada.click(tile, "fr")
+	}
+	bobTiles := inside[len(inside)-heldEach:]
+	for _, tile := range bobTiles {
+		bob.click(tile, "de")
+	}
+
+	away, leave := context.WithCancel(t.Context())
+	adaHears, bobHears := ada.planeMatch(), bob.matchOn(away)
+	clash := ada.createClash(province, 1, bet)
+	bob.joinClash(clash)
+	bob.setBet(clash, &clashesv1.Bet{EpicentreTileId: bobTiles[0], Count: bet})
+	ada.markReady(clash)
+	bob.markReady(clash)
+	ada.lockClash(clash)
+
+	adaMatch := nextOf(t, adaHears.matches, 15*time.Second, "the clash starts a second after every bet is locked")
+	bobMatch := nextOf(t, bobHears.matches, time.Second, "both pilots hear the match start")
+	require.Equal(t, clash, adaMatch.GetMatchId(), "the match is the clash's")
+	assert.Equal(t, province, adaMatch.GetProvinceId())
+
+	go ada.fly(t.Context(), adaMatch.GetMatchId(), 0)
+	go bob.fly(away, bobMatch.GetMatchId(), 0)
+	require.Eventually(t, func() bool { return bobHears.acked.Load() > 30 }, 10*time.Second, 50*time.Millisecond)
+	leave()
+
+	time.Sleep(15 * time.Second)
+	bobBack := bob.planeMatch()
+	again := nextOf(t, bobBack.matches, time.Second, "a pilot silent for 15 s still plays the clash")
+	require.Equal(t, clash, again.GetMatchId())
+	go bob.fly(t.Context(), clash, again.GetHeard())
+	require.Eventually(t, func() bool { return bobBack.acked.Load() > again.GetHeard()+30 }, 10*time.Second,
+		50*time.Millisecond, "the server flies bob's plane again")
+
+	over := nextOf(t, adaHears.overs, 2*time.Minute, "the round ends at 2:00, with no forfeit")
+	require.Len(t, over.GetStandings(), 2)
+	winner := over.GetStandings()[0].GetCountryId()
+	won, lost := ada, bob
+	if winner == "de" {
+		won, lost = bob, ada
+	}
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		assert.Nil(c, ada.myClash(c), "a finished clash waits for no one")
+	}, 10*time.Second, 100*time.Millisecond, "the reconciler reads the ranking and moves the bets")
+
+	wonHeld := s.game.heldTilesOf(t, won.account(), inside[0])
+	lostHeld := s.game.heldTilesOf(t, lost.account(), inside[0])
+	assert.Equal(t, board, wonHeld.GetBoard())
+	assert.Len(t, wonHeld.GetTileIds(), heldEach+bet, "the winner kept its own tiles and took the loser's bet")
+	assert.Len(t, lostHeld.GetTileIds(), heldEach-bet)
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		history := ada.history()
+		kinds := map[string]string{}
+		for _, announcement := range history.GetAnnouncements() {
+			kinds[announcement.GetKind()] = announcement.GetPayload()
+		}
+		require.Contains(c, kinds, "clash_opened", "the chat told the clash opened")
+		require.Contains(c, kinds, "clash_ended", "the chat told the clash ended")
+		var ended struct {
+			Winner string `json:"winner"`
+			Tiles  uint32 `json:"tiles"`
+		}
+		require.NoError(c, json.Unmarshal([]byte(kinds["clash_ended"]), &ended))
+		assert.Equal(c, winner, ended.Winner)
+		assert.Equal(c, uint32(bet), ended.Tiles)
+	}, 10*time.Second, 100*time.Millisecond)
+}
+
+// Any player organises, over any region it holds a tile of, and the clash starts a second after the lock.
+func (s gameStack) openClashesToAnyone(t *testing.T) {
+	t.Helper()
+
+	_, err := s.schema(t, "clashes").On(t.Context()).ExecContext(t.Context(), `
+		UPDATE rules SET rules = rules || '{"organiserLevel": 0, "regionSharePercent": 0, "leastRegionTiles": 1,
+			"startDelayMs": 1000}'
+	`)
+	require.NoError(t, err)
+}
+
+func (s gameStack) clashRules(t *testing.T) *clashesv1.Rules {
+	t.Helper()
+
+	res, err := clashesv1connect.NewClashServiceClient(http.DefaultClient, s.baseURL).
+		GetClashRules(t.Context(), connect.NewRequest(&clashesv1.GetClashRulesRequest{}))
+	require.NoError(t, err)
+	return res.Msg.GetRules()
+}
+
+func (s gameStack) planetInside() planetv1connect.InternalServiceClient {
+	return planetv1connect.NewInternalServiceClient(http.DefaultClient, s.internalURL)
+}
+
+// The board the world plays, its first province with at least that many tiles, and their ids in order.
+func (s gameStack) provinceOf(t check, least int) (string, uint32, []uint32) {
+	t.Helper()
+
+	for province := uint32(1); ; province++ {
+		holders, err := s.planetInside().GetProvinceHolders(t.Context(),
+			connect.NewRequest(&planetv1.GetProvinceHoldersRequest{ProvinceId: province}))
+		require.NoError(t, err, "no province of the board holds %d tiles", least)
+		board := holders.Msg.GetBoard()
+		ground, err := s.planetInside().GetProvinceGround(t.Context(),
+			connect.NewRequest(&planetv1.GetProvinceGroundRequest{Board: board, ProvinceId: province}))
+		require.NoError(t, err)
+
+		var inside []uint32
+		for _, tile := range ground.Msg.GetTiles() {
+			if tile.GetInside() {
+				inside = append(inside, tile.GetTileId())
+			}
+		}
+		if len(inside) >= least {
+			slices.Sort(inside)
+			return board, province, inside
+		}
+	}
+}
+
+func (s gameStack) heldTilesOf(t check, account string, near uint32) *planetv1.GetHeldTilesOfResponse {
+	t.Helper()
+
+	res, err := s.planetInside().GetHeldTilesOf(t.Context(),
+		connect.NewRequest(&planetv1.GetHeldTilesOfRequest{HolderAccountId: account, NearTileId: near}))
+	require.NoError(t, err)
+	return res.Msg
+}
+
+func (p *gamer) clashes() clashesv1connect.ClashServiceClient {
+	return clashesv1connect.NewClashServiceClient(http.DefaultClient, p.stack.baseURL)
+}
+
+func (p *gamer) joinClash(clash string) {
+	p.t.Helper()
+
+	req := connect.NewRequest(&clashesv1.JoinClashRequest{ClashId: clash})
+	p.send(req.Header())
+	_, err := p.clashes().JoinClash(p.t.Context(), req)
+	require.NoError(p.t, err)
+}
+
+func (p *gamer) setBet(clash string, bet *clashesv1.Bet) {
+	p.t.Helper()
+
+	req := connect.NewRequest(&clashesv1.SetBetRequest{ClashId: clash, Bet: bet})
+	p.send(req.Header())
+	_, err := p.clashes().SetBet(p.t.Context(), req)
+	require.NoError(p.t, err)
+}
+
+func (p *gamer) markReady(clash string) {
+	p.t.Helper()
+
+	req := connect.NewRequest(&clashesv1.MarkReadyRequest{ClashId: clash})
+	p.send(req.Header())
+	_, err := p.clashes().MarkReady(p.t.Context(), req)
+	require.NoError(p.t, err)
+}
+
+func (p *gamer) lockClash(clash string) {
+	p.t.Helper()
+
+	req := connect.NewRequest(&clashesv1.LockClashRequest{ClashId: clash})
+	p.send(req.Header())
+	_, err := p.clashes().LockClash(p.t.Context(), req)
+	require.NoError(p.t, err)
+}
+
+func (p *gamer) createClash(province, teamSize, count uint32) string {
+	p.t.Helper()
+
+	req := connect.NewRequest(&clashesv1.CreateClashRequest{ProvinceId: province, TeamSize: teamSize, Count: count})
+	p.send(req.Header())
+	res, err := p.clashes().CreateClash(p.t.Context(), req)
+	require.NoError(p.t, err)
+	return res.Msg.GetClashId()
+}
+
+func (p *gamer) myClash(c *assert.CollectT) *clashesv1.Clash {
+	req := connect.NewRequest(&clashesv1.GetMyClashRequest{})
+	p.send(req.Header())
+	res, err := p.clashes().GetMyClash(p.t.Context(), req)
+	require.NoError(c, err)
+	return res.Msg.GetClash()
+}

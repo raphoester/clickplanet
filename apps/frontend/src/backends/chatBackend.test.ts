@@ -495,7 +495,7 @@ describe("decodedAnnouncement", () => {
     })
 
     it("reads an opened lobby: its id, who opened it, the region and the tiles bet", () => {
-        expect(decodedAnnouncement(bomb(`{"lobby":"l-1","name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "lobby"))).toEqual({
+        expect(decodedAnnouncement(bomb(`{"clash":"l-1","name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "clash_opened"))).toEqual({
             kind: "lobby",
             id: "announcement-1",
             announcedAt: 1_700_000_000_000,
@@ -506,12 +506,12 @@ describe("decodedAnnouncement", () => {
             province: 173,
             count: 40,
         })
-        expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "lobby"))).toBeUndefined()
-        expect(decodedAnnouncement(bomb(`{"lobby":"l-1","name":"Raph","country":"fr","board":"earth-2","province":0,"count":40}`, "lobby"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "clash_opened"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"clash":"l-1","name":"Raph","country":"fr","board":"earth-2","province":0,"count":40}`, "clash_opened"))).toBeUndefined()
     })
 
     it("reads a lobby's battle: the winner, the region and the tiles moved", () => {
-        expect(decodedAnnouncement(bomb(`{"winner":"de","board":"earth-2","province":173,"tiles":0}`, "lobby_battle"))).toEqual({
+        expect(decodedAnnouncement(bomb(`{"winner":"de","board":"earth-2","province":173,"tiles":0}`, "clash_ended"))).toEqual({
             kind: "lobby_battle",
             id: "announcement-1",
             announcedAt: 1_700_000_000_000,
@@ -520,7 +520,7 @@ describe("decodedAnnouncement", () => {
             province: 173,
             tiles: 0,
         })
-        expect(decodedAnnouncement(bomb(`{"board":"earth-2","province":173,"tiles":3}`, "lobby_battle"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"board":"earth-2","province":173,"tiles":3}`, "clash_ended"))).toBeUndefined()
     })
 
     it("drops a kind it does not know, and a payload that is not the kind's", () => {

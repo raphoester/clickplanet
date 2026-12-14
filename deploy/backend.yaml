@@ -289,7 +289,7 @@ publishing:
     sslMode: disable
     schema: publishing
 
-# The testers' plane battle is on in the local stack: two signed-in tabs on two countries start one over Ohio.
+# The testers' plane match is on in the local stack: two signed-in tabs on two countries start one over Ohio.
 minigames:
   database:
     host: postgres
@@ -305,8 +305,8 @@ minigames:
     province: 173
     startDelay: 5s
 
-# The organised battles are on in the local stack: see apps/backend/docs/lobbies.md.
-lobbies:
+# The clashes are on in the local stack: see apps/backend/docs/clashes.md.
+clashes:
   enabled: true
   database:
     host: postgres
@@ -315,6 +315,6 @@ lobbies:
     password: postgres
     dbName: postgres
     sslMode: disable
-    schema: lobbies
+    schema: clashes
   redis:
     address: redis:6379

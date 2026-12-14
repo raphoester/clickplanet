@@ -1,0 +1,360 @@
+syntax = "proto3";
+
+package clashes.v1;
+
+import "clashes/v1/rules.proto";
+
+// Clashes where players bet their own tiles on a minigame: the winning country takes every bet. Every call but the
+// rules, the list and the stream needs a signed-in player.
+service ClashService {
+  // Every clash not over, the newest first.
+  rpc ListCurrentClashes(ListCurrentClashesRequest) returns (ListCurrentClashesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
+  // delay.
+  rpc GetClashRules(GetClashRulesRequest) returns (GetClashRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The clash the caller is in and not over, if any: for a page that comes back.
+  rpc GetMyClash(GetMyClashRequest) returns (GetMyClashResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
+  // region's centre. A caller waiting in another clash leaves it. FailedPrecondition for a rule the caller does not
+  // meet, ResourceExhausted past the day's free clashes.
+  rpc CreateClash(CreateClashRequest) returns (CreateClashResponse);
+
+  // Seats the caller for its flag, with a bet of 0. A caller waiting in another clash leaves it. Clears every ready mark.
+  rpc JoinClash(JoinClashRequest) returns (JoinClashResponse);
+
+  // Leaves an open clash. The organiser leaving cancels it.
+  rpc LeaveClash(LeaveClashRequest) returns (LeaveClashResponse);
+
+  // Sets the caller's bet: its tiles nearest the epicentre, count of them. The organiser's epicentre is its region's
+  // centre. Clears every ready mark.
+  rpc SetBet(SetBetRequest) returns (SetBetResponse);
+
+  rpc MarkReady(MarkReadyRequest) returns (MarkReadyResponse);
+
+  // The organiser sends a player out for good: it never comes back into this clash.
+  rpc KickPlayer(KickPlayerRequest) returns (KickPlayerResponse);
+
+  // The organiser locks a clash whose countries are full and whose players are all ready: no more joins or leaves,
+  // and each bet's tiles are locked. The clash starts a few seconds after.
+  rpc LockClash(LockClashRequest) returns (LockClashResponse);
+
+  // A heartbeat at once, then every clash's facts as they happen.
+  rpc ListenForEvents(ListenForEventsRequest) returns (stream ClashEvent);
+}
+
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+  PHASE_OPEN = 1;
+  // The bets' tiles are being locked.
+  PHASE_LOCKING = 2;
+  // A bet fell short: the locks are given back, then the clash opens again.
+  PHASE_REOPENING = 3;
+  // Every bet is locked; the clash starts at starts_at.
+  PHASE_LOCKED = 4;
+  PHASE_PLAYING = 5;
+  // The clash ended; the tiles are moving.
+  PHASE_SETTLING = 6;
+  PHASE_FINISHED = 7;
+  // The clash is cancelled; the locks are being given back.
+  PHASE_CANCELLING = 8;
+  PHASE_CANCELLED = 9;
+}
+
+message Clash {
+  string clash_id = 1;
+  // Counts every change of the clash: a fact carries the version it made.
+  uint64 version = 2;
+  string organiser_account_id = 3;
+  string board = 4;
+  uint32 province_id = 5;
+  uint32 centre_tile_id = 6;
+  uint32 team_size = 7;
+  Phase phase = 8;
+  repeated Player players = 9;
+  int64 opened_at_unix_ms = 10;
+  optional int64 starts_at_unix_ms = 11;
+}
+
+message Player {
+  string account_id = 1;
+  string country_id = 2;
+  Bet bet = 3;
+  bool ready = 4;
+  // It held fewer tiles than its bet's count, when the bet was set or at the last lock.
+  bool short = 5;
+  // The tiles its bet would lock, for the page to paint: picked when the bet was set, the locked ones once locked.
+  // Fewer than the count for a short bet. The lock picks them again, so they can differ from the ones locked.
+  repeated uint32 stake_tile_ids = 6;
+}
+
+message Bet {
+  // 0 for none: a bet of 0 needs none.
+  uint32 epicentre_tile_id = 1;
+  uint32 count = 2;
+}
+
+message GetClashRulesRequest {}
+
+message GetClashRulesResponse {
+  Rules rules = 1;
+}
+
+message ListCurrentClashesRequest {}
+
+message ListCurrentClashesResponse {
+  repeated Clash clashes = 1;
+}
+
+message GetMyClashRequest {}
+
+message GetMyClashResponse {
+  optional Clash clash = 1;
+}
+
+message CreateClashRequest {
+  uint32 province_id = 1;
+  uint32 team_size = 2;
+  uint32 count = 3;
+}
+
+message CreateClashResponse {
+  string clash_id = 1;
+}
+
+message JoinClashRequest {
+  string clash_id = 1;
+}
+
+message JoinClashResponse {}
+
+message LeaveClashRequest {
+  string clash_id = 1;
+}
+
+message LeaveClashResponse {}
+
+message SetBetRequest {
+  string clash_id = 1;
+  Bet bet = 2;
+}
+
+message SetBetResponse {}
+
+message MarkReadyRequest {
+  string clash_id = 1;
+}
+
+message MarkReadyResponse {}
+
+message KickPlayerRequest {
+  string clash_id = 1;
+  string account_id = 2;
+}
+
+message KickPlayerResponse {}
+
+message LockClashRequest {
+  string clash_id = 1;
+}
+
+message LockClashResponse {}
+
+message ListenForEventsRequest {}
+
+// A clash's events come in the order of its versions, and each version tells at least one: a page that misses a
+// version reads the clash again.
+message ClashEvent {
+  oneof event {
+    Heartbeat heartbeat = 1;
+    NewClash opened = 2;
+    PlayerJoined joined = 3;
+    PlayerLeft left = 4;
+    PlayerKicked kicked = 5;
+    BetChanged bet_changed = 6;
+    ReadyMarked ready_marked = 7;
+    ReadyCleared ready_cleared = 8;
+    ClashLocking locking = 9;
+    ClashLocked locked = 10;
+    BetShort short_bet = 11;
+    MatchStarted match_started = 12;
+    ClashFinished finished = 13;
+    ClashCancelled cancelled = 14;
+    LockingStopped locking_stopped = 15;
+    ClashReopened reopened = 16;
+    ClashSettling settling = 17;
+    ClashCancelling cancelling = 18;
+  }
+}
+
+message Heartbeat {}
+
+message NewClash {
+  Clash clash = 1;
+}
+
+message PlayerJoined {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  string country_id = 4;
+}
+
+message PlayerLeft {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  LeaveReason reason = 4;
+}
+
+enum LeaveReason {
+  LEAVE_REASON_UNSPECIFIED = 0;
+  LEAVE_REASON_CHOSE = 1;
+  // The player pledged another flag before the bets were locked: a player plays for its flag.
+  LEAVE_REASON_ALLEGIANCE_CHANGED = 2;
+}
+
+message PlayerKicked {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+}
+
+message BetChanged {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  Bet bet = 4;
+  // As the player's.
+  repeated uint32 stake_tile_ids = 5;
+  bool short = 6;
+}
+
+message ReadyMarked {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+}
+
+// Every ready mark of the clash is gone.
+message ReadyCleared {
+  string clash_id = 1;
+  uint64 version = 2;
+}
+
+message ClashLocking {
+  string clash_id = 1;
+  uint64 version = 2;
+}
+
+message ClashLocked {
+  string clash_id = 1;
+  uint64 version = 2;
+  int64 starts_at_unix_ms = 3;
+  // Each player's locked tiles: the ones that move. No bet is short.
+  repeated Stake stakes = 4;
+}
+
+message Stake {
+  string account_id = 1;
+  repeated uint32 tile_ids = 2;
+}
+
+// A bet whose tiles could not be locked: its player held held of them. The clash opens again.
+message BetShort {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  uint32 count = 4;
+  uint32 held = 5;
+  // The tiles it held, as the player's.
+  repeated uint32 stake_tile_ids = 6;
+}
+
+// The locking stopped: its locks are given back, then the clash opens again.
+message LockingStopped {
+  string clash_id = 1;
+  uint64 version = 2;
+  StopReason reason = 3;
+}
+
+enum StopReason {
+  STOP_REASON_UNSPECIFIED = 0;
+  STOP_REASON_ALLEGIANCE_CHANGED = 1;
+  // The map takes no lock for now: an arena plays, or a reset runs. No bet is short.
+  STOP_REASON_MAP_BUSY = 2;
+}
+
+// Every lock is given back: the clash is open, and every ready mark is gone.
+message ClashReopened {
+  string clash_id = 1;
+  uint64 version = 2;
+}
+
+// The minigame plays: its stream tells the match, whose id is the clash's.
+message MatchStarted {
+  string clash_id = 1;
+  uint64 version = 2;
+  string match_id = 3;
+}
+
+message ClashFinished {
+  string clash_id = 1;
+  uint64 version = 2;
+  // The countries from first to last.
+  repeated string ranking = 3;
+  repeated Outcome outcomes = 4;
+  repeated Gift gifts = 5;
+}
+
+// The clash ended with this ranking, the countries from first to last; the tiles are moving.
+message ClashSettling {
+  string clash_id = 1;
+  uint64 version = 2;
+  repeated string ranking = 3;
+}
+
+message Outcome {
+  string account_id = 1;
+  uint32 won = 2;
+  uint32 lost = 3;
+}
+
+message Gift {
+  string from_account_id = 1;
+  string to_account_id = 2;
+  uint32 tiles = 3;
+}
+
+enum CancelReason {
+  CANCEL_REASON_UNSPECIFIED = 0;
+  CANCEL_REASON_ORGANISER_LEFT = 1;
+  // The minigame refused the match or ended without a result: a failure or a server restart.
+  CANCEL_REASON_MATCH_LOST = 2;
+  // Planet refused a lock or the transfer for good: a season reset or a new board freed the locks.
+  CANCEL_REASON_PLANET_REFUSED = 3;
+  CANCEL_REASON_OPERATOR = 4;
+  // The switch was turned off.
+  CANCEL_REASON_SWITCHED_OFF = 5;
+}
+
+// The clash is cancelled: its locks are being given back, and nothing moves.
+message ClashCancelling {
+  string clash_id = 1;
+  uint64 version = 2;
+  CancelReason reason = 3;
+}
+
+message ClashCancelled {
+  string clash_id = 1;
+  uint64 version = 2;
+  CancelReason reason = 3;
+}
