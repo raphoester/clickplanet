@@ -21,12 +21,6 @@
     min-height: 48px;
 }
 
-/* The display faces of Cyrillic, Arabic, Devanagari, Vietnamese and CJK reach above and below a 1.0 line: the label's
-   line holds them, inside the same 48px button. */
-.share-place-button > span {
-    line-height: 1.5;
-}
-
 .share-place-button svg {
     flex-shrink: 0;
     margin-top: -3px;
