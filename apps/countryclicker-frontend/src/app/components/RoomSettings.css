@@ -50,13 +50,14 @@
 
 .start-now-bots .button {
     width: 48px;
-    padding: 3px 0 0;
+    padding-inline: 0;
 }
 
 .start-now-count {
     min-width: 64px;
     text-align: center;
     font-size: var(--text-m);
+    font-weight: var(--weight-text);
 }
 
 /* ClickPlanet's Choices, laid out for six settings in one narrow panel: a setting's options share one row, and the
