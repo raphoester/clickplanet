@@ -1,7 +1,8 @@
-import {CSSProperties, useLayoutEffect, useRef, useState} from "react"
+import {CSSProperties, useLayoutEffect, useRef} from "react"
 import {TitleTrack} from "../../backends/progression.ts"
 import TitleEmblem from "./TitleEmblem.tsx"
 import {filledOf, leftLabel, stepLabel} from "./titleArt.ts"
+import {stepTrackNamesDown, useSmallTrackNames} from "./trackNames.ts"
 import "./Titles.css"
 
 const SHOWN = 3
@@ -9,7 +10,7 @@ const NAME_LINES = 2
 
 export default function TrackPath({track}: {track: TitleTrack}) {
     const scroller = useRef<HTMLDivElement>(null)
-    const [small, setSmall] = useState(false)
+    const small = useSmallTrackNames()
     const next = track.steps.findIndex((step) => !step.earned)
     const focus = next === -1 ? track.steps.length - 1 : next
     const shown = Math.min(SHOWN, track.steps.length)
@@ -29,7 +30,7 @@ export default function TrackPath({track}: {track: TitleTrack}) {
         if (!element || small) return
         let live = true
         const fit = () => {
-            if (live && namesOverflow(element)) setSmall(true)
+            if (live && namesOverflow(element)) stepTrackNamesDown()
         }
         if (document.fonts) void document.fonts.ready.then(fit)
         else fit()
@@ -70,7 +71,7 @@ export default function TrackPath({track}: {track: TitleTrack}) {
     </section>
 }
 
-// A name longer than two lines, or a word wider than its column, steps the whole track's names down one size.
+// A name longer than two lines, or a word wider than its column, steps every track's names down one size.
 function namesOverflow(element: HTMLElement): boolean {
     return [...element.querySelectorAll<HTMLElement>(".track-path-step-name")].some((name) => {
         const style = getComputedStyle(name)

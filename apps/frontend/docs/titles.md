@@ -20,8 +20,8 @@ the client never filters, and one take that jumps two ranks is one unlock.
 - **"Fought for" and "Fought against" open closed**: open, a player of 30 countries had two lists longer than the
   screen.
 - **A track shows three whole medals, a third of the card each, and scrolls by whole columns**: a title's name is
-  the reward, so the card's edge never cuts one. A name wraps to two lines; when one still does not fit, the whole
-  track's names step down one size, so one track keeps one size. The fit is measured once the fonts have loaded.
+  the reward, so the card's edge never cuts one. A name wraps to two lines; when one still does not fit, every
+  track's names step down one size, so the cards keep one size. The fit is measured once the fonts have loaded.
 - **UI copy is not documentation**: the card and the tab say nothing of the rules ("one per track"). What is drawn is
   the rule.
 
