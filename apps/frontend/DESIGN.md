@@ -34,7 +34,7 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--action` (lime) | The one thing to press on a screen, and tiles won (`--gain` is the same lime) |
 | `--gold` (yellow) | Reward and progress: a sheet's title, title names, a progress fill, first place, the selected tab or segment, the shop's door |
 | `--alert` (pink) | An attention mark: unread, New, the rank tag, a discount burst, the player's own row |
-| `--xp` (cyan) | The level: its chip, its bar, an XP gain; and the Shekels |
+| `--xp` (cyan) | The level: its chip, its bar, an XP gain; and the Shekels, with a price in Shekels |
 | `--coins` (red) | A price in coins: the button that pays coins. Nowhere else |
 | `--euros` (blue) | A price in euros: the button that pays real money. Nowhere else |
 | `--secondary` (navy) | Every other button |
@@ -49,7 +49,8 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--bronze` … `--pumpkin-glow`, `--conquest` … `--halloween-enamel` | Medals only |
 
 - **One loudest thing per screen.** Lime is the one button to press; a second lime button on the same screen is a bug.
-  A screen has one hero (one `prism` card, one burst, one big title), not three.
+  A screen has one hero (one `prism` card, one burst, one big title), not three. **The first row of tabs of a place is
+  `segments`; every row nested under it is `segments segments-quiet`**, so one yellow plate leads the place.
 - **A name's color is only a hue.** The saturation and the lightness are tokens (`--author-*`), so no pick can be
   unreadable on a panel. A guest, or a player with no pick, is grey.
 - **Other companies' colors follow their own rules**: the Google and Discord sign-in buttons keep their brand colors.
@@ -120,12 +121,14 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `button-secondary` | Every other button (navy) |
 | `button-coins` | Buy with coins; the price is on the button |
 | `button-euros` | Buy with real money; the price is on the button |
+| `button-shekels` | Buy with Shekels; the price is on the button. Cyan, ink words |
 | `button-mini` | With a colour above: a small button inside a row or card |
 | `icon-button`, `icon-button-gold` | A button that is only an icon: close, back, a chevron; gold for the shop's door |
 | `chip` | A small tag of text or a count. `chip-display` sets it in Luckiest Guy |
 | `chip-gain`, `chip-loss`, `chip-xp`, `chip-gold`, `chip-coins`, `chip-alert` | The chip's colour, by job: tiles won, lost, XP, reward, coins, attention |
 | `pill` + `pill-number`, `pill-coins`, `pill-shekels` | A balance: an icon and a big number on a dark pill; the number is `pill-number` |
 | `segments` + `segment` | A row of exclusive choices (tabs inside a sheet, filters). The selected one (`aria-selected`, `aria-pressed`, `aria-checked` or `segment--on`) is a yellow plate |
+| `segments segments-quiet` | A row nested inside a place that already has its tabs. Smaller; the selected one is a raised navy plate with yellow words |
 | `field` | A text field (a well, white text, a yellow ring when focused) |
 | `display`, `display-m`, `display-l` | Display text with its stroke and drop, outside a heading |
 | `halftone` | A card that holds artwork: a halftone of dots fading across it. `--halftone-ink` picks the dots' colour |
