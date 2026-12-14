@@ -1,4 +1,4 @@
-import {KeyboardEvent, ReactNode, useEffect, useId, useState} from "react"
+import {KeyboardEvent, ReactNode, useEffect, useId, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import BonusIcon from "@clickplanet/ui/BonusIcon.tsx"
 import {CloseIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
@@ -16,6 +16,7 @@ import FlagWorld from "./FlagWorld.tsx"
 import OfferShelf from "./OfferShelf.tsx"
 import {ShopTab, useShopPanel} from "./shopPanelStore.ts"
 import {useShop} from "./shopStore.ts"
+import {useTitleFit} from "./titleFit.ts"
 import {useShopDisplay} from "./useShopDisplay.ts"
 import "../level/Level.css"
 import "./ShopPanel.css"
@@ -86,6 +87,8 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
     const balance = useCoins((coins) => coins.balance)
     const held = useFlagSubmissions((store) => store.credits.length)
     const tabsId = useId()
+    const title = useRef<HTMLHeadingElement>(null)
+    useTitleFit(title)
     useModalDialog(panel, onClose)
     usePanelSound()
 
@@ -120,7 +123,7 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
             <div className="modal-content panel shop-panel" role="dialog" aria-modal="true" tabIndex={-1}
                  ref={panel} aria-labelledby={tabsId}>
                 <div className="shop-panel-head">
-                    <h2 id={tabsId} className="display-m">
+                    <h2 id={tabsId} className="display-m" ref={title}>
                         <img src="/static/logo.svg" width={36} height={36} alt=""/>
                         <span>{t("shop.title")}</span>
                     </h2>
