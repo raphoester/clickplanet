@@ -27,21 +27,37 @@ describe("InputSender", () => {
         vi.useRealTimers()
     })
 
-    it("keeps one call in flight and sends what queued meanwhile in the next one", async () => {
-        let answer = () => {}
-        const {backend, calls} = backendOf(() => new Promise((resolve) => {
-            answer = resolve
-        }))
+    it("sends a call every 66 ms without waiting for the calls in flight", async () => {
+        const {backend, calls} = backendOf(() => new Promise(() => {}))
         const sender = new InputSender(backend, "m1")
 
         sender.send(command(1))
+        await vi.advanceTimersByTimeAsync(40)
         sender.send(command(2))
         sender.send(command(3))
-        expect(calls).toEqual([{matchId: "m1", seqs: [1]}])
-
-        answer()
+        await vi.advanceTimersByTimeAsync(40)
+        sender.send(command(4))
         await vi.advanceTimersByTimeAsync(100)
-        expect(calls).toEqual([{matchId: "m1", seqs: [1]}, {matchId: "m1", seqs: [2, 3]}])
+
+        expect(calls).toEqual([{matchId: "m1", seqs: [1]}, {matchId: "m1", seqs: [2, 3]}, {matchId: "m1", seqs: [4]}])
+    })
+
+    it("holds the commands while eight calls are in flight, then sends them together", async () => {
+        const answers: (() => void)[] = []
+        const {backend, calls} = backendOf(() => new Promise((resolve) => {
+            answers.push(resolve)
+        }))
+        const sender = new InputSender(backend, "m1")
+
+        for (let seq = 1; seq <= 10; seq++) {
+            sender.send(command(seq))
+            await vi.advanceTimersByTimeAsync(70)
+        }
+        expect(calls.length).toBe(8)
+
+        answers[0]()
+        await vi.advanceTimersByTimeAsync(70)
+        expect(calls.at(-1)).toEqual({matchId: "m1", seqs: [9, 10]})
     })
 
     it("sends at most one call every 66 ms however fast the commands come", async () => {

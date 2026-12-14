@@ -87,11 +87,10 @@ func (s Setup) Validate() error {
 }
 
 type Standing struct {
-	Country   Country
-	Tiles     int
-	Kills     int
-	Deaths    int
-	Forfeited bool
+	Country Country
+	Tiles   int
+	Kills   int
+	Deaths  int
 }
 
 type Ranking []Standing

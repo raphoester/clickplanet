@@ -184,6 +184,13 @@ export class Field {
     }
 
     dispose() {
+        if (this.ground) {
+            this.scene.remove(this.ground)
+            this.ground.geometry.dispose()
+            this.ground.material.dispose()
+        }
+        this.data?.dispose()
+        this.uniforms.atlas.value?.dispose()
         this.renderer.dispose()
         this.renderer.forceContextLoss()
         this.renderer.domElement.remove()

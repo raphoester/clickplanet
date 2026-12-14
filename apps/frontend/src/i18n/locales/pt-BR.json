@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Abates: {count}",
   "battleTest.back": "Voltar ao mapa",
   "battleTest.ended": "O servidor reiniciou. O combate acabou.",
-  "battleTest.forfeit": "Um piloto saiu do combate.",
   "battleTest.failed": "O combate não carregou.",
   "battleTest.bomb": "Soltar uma bomba",
   "battleTest.loop": "Looping",

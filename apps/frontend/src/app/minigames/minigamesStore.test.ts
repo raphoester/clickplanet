@@ -9,7 +9,7 @@ const match = {
     grid: {centre: {x: 0, y: 0, z: 1}, unit: 1, cols: 1, rows: 1, x0: 0, y0: 0, cells: [0]},
     teams: ["fr", "de"], pilots: [{accountId: "a", team: 0}, {accountId: "b", team: 1}], plane: 0,
     rules: {speed: 12, turnRate: 4.4, bombRadius: 4, bombs: 4, reload: 2, roundSeconds: 120, loopAngle: 120, loopRecharge: 5, knockout: 6},
-    owners: [1], forts: [], pads: [], time: -2.2,
+    owners: [1], forts: [], pads: [], time: -2.2, heard: 0,
 } satisfies PlaneMatch
 
 const storage = new Map<string, string>()

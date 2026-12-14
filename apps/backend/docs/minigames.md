@@ -10,7 +10,11 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   strict ranking of its teams.** The caller (today the practice room, later a lobby) seats the players, the minigame
   plays them. A second game is a second implementation, not a change to the room.
 - **The ranking is strict, never a tie**: land held at the end, then kills, then fewer deaths, then the match's seed.
-  A team that forfeits ranks after every team that did not. A lobby that pays by rank must never split a pot.
+  A lobby that pays by rank must never split a pot.
+- **No forfeit: a match ends only at its time**, the owner's rule ("let's not punish bad connections"). A pilot whose
+  page goes silent keeps the seat, and the plane flies on with its last command. The page can come back at any time
+  before the end: `JoinPractice` hands it the same match, and `heard` (the last command the server played from it) is
+  where its next command's number starts, since the server drops a command numbered at or below it.
 - **`log_minigame` is the only decorator**: logs, per the decorator rule.
 
 ## In memory, records in postgres
@@ -28,11 +32,14 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   with heartbeats, as every other stream (see [Live streams](live-streams.md)). A tick is told only to its match's
   pilots.
 - **Inputs go up by unary calls (`SendInputs`)**, never a second stream: Connect on the browser has no client stream.
-  The page batches its 30 commands a second into about 15 calls a second, one call in flight at a time.
+  The page sends its 30 commands a second as one call every 66 ms, without waiting for the calls before it (as a
+  click is sent), so the commands come at the same pace at any lag. The numbers keep the order: the server plays a
+  command only above the last it played.
 - **Join, leave and inputs need a signed-in player** (`caller.PilotOf`): a guest is refused. The stream needs only a
   session, so a guest page can listen and see the room closed.
-- **No interceptor limits the input rate.** Only the session check and the shared error net sit on these calls.
-  Measured: about 15 calls a second per pilot.
+- **A rate limit per account sits after the session check** (`minigamesv1controller.NewLimitInterceptor`, as the
+  flags' upload limit): `SendInputs` about 20 calls a second (burst 10), join and leave about 1 a second (burst 3).
+  A refusal is `ResourceExhausted`. The page sends 15 a second; the burst covers a phone that sends late calls at once.
 - **No new case was added to an old envelope.** Old tabs never hear a minigame event: only a page that opens this
   service's stream does.
 
@@ -43,6 +50,9 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   and those tests, never the page.
 - **The server keeps an input buffer per pilot and plays each command at the time it was sent for** (lag compensation
   by the command's `view`), as the lab did. The page predicts only its own plane.
+- **A steer made during a loop is flown when the loop ends**, on the server and on the page (the lab dropped it). The
+  page draws a loop's end up to one tick before the command that ends it, so a thumb move in that gap was lost and the
+  turn showed 2 to 5 frames late.
 - **The ground comes from planet** (`planet.v1.InternalService/GetProvinceGround`, over loopback): a province's tiles on
   the board it names, resampled to the battle's density. The battle never reads planet's map: no tile is at stake.
 - **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent

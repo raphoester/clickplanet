@@ -29,6 +29,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/records"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -45,6 +46,7 @@ func NewModule(config Config) cpbootstrap.Module {
 }
 
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+	config = config.withDefaults()
 	clock := cptime.SystemClock{}
 
 	internal, baseURL, err := props.Internal.Dial()
@@ -86,6 +88,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}); err != nil {
 		return fmt.Errorf("failed to mount minigames.v1.InternalService: %w", err)
 	}
+	inputs := cpratelimit.New("minigames-input-limiter", config.Inputs, clock)
+	seats := cpratelimit.New("minigames-seat-limiter", config.Seats, clock)
+	props.Runners.Add(inputs)
+	props.Runners.Add(seats)
 
 	service := minigamesv1controller.MinigameService{
 		JoinPracticeHandler:    join_practice_handler.New(room),
@@ -96,6 +102,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return minigamesv1connect.NewMinigameServiceHandler(service, options...)
 	}, minigamesv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
+		minigamesv1controller.NewLimitInterceptor(inputs, seats),
 		minigamesv1controller.NewStreamSessionReader(props.Sessions, clock)); err != nil {
 		return fmt.Errorf("failed to mount minigames.v1.MinigameService: %w", err)
 	}

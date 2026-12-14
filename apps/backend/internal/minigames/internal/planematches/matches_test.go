@@ -98,7 +98,6 @@ func TestTwoPilotsPlayARoundToAStrictRanking(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, ranking, 2)
 	assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
-	assert.False(t, ranking[0].Forfeited)
 	events := hub.of(ada)
 	started, ok := events[0].(live.MatchStarted)
 	require.True(t, ok)
@@ -117,30 +116,47 @@ func TestTwoPilotsPlayARoundToAStrictRanking(t *testing.T) {
 	assert.False(t, m.Playing(ada))
 }
 
-func TestATeamSilentForTenSecondsForfeitsAndRanksLast(t *testing.T) {
-	clock := cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC))
+func TestASilentPilotKeepsItsSeatAndComesBackBeforeTheRoundEnds(t *testing.T) {
 	hub := &heard{events: map[minigame.AccountID][]live.Event{}}
-	m := New(square{}, hub, planes.DefaultRules(), clock)
+	rules := planes.DefaultRules()
+	rules.RoundSeconds = 3
+	m := New(square{}, hub, rules, cptime.SystemClock{})
 	setup := setupOf()
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	go fly(ctx, m, setup, bob)
 	go func() {
-		for !m.Playing(bob) {
+		for !m.Playing(ada) {
 			time.Sleep(time.Millisecond)
 		}
-		for range 4 {
-			time.Sleep(300 * time.Millisecond)
-			clock.Advance(3 * time.Second)
-		}
+		time.Sleep(time.Duration((IntroSeconds + 2) * float64(time.Second)))
+		fly(ctx, m, setup, ada)
 	}()
 
 	ranking, err := m.Play(t.Context(), setup)
 
 	require.NoError(t, err)
-	assert.Equal(t, minigame.Country("de"), ranking[0].Country)
-	assert.Equal(t, minigame.Country("fr"), ranking[1].Country)
-	assert.True(t, ranking[1].Forfeited)
+	require.Len(t, ranking, 2)
+	assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
+	var ticks []live.MatchTick
+	for _, event := range hub.of(ada) {
+		if tick, ok := event.(live.MatchTick); ok && tick.Time >= 0 {
+			ticks = append(ticks, tick)
+		}
+	}
+	require.NotEmpty(t, ticks)
+	assert.GreaterOrEqual(t, ticks[len(ticks)-1].Time, rules.RoundSeconds-planes.Tick)
+	silent := func(at float64) planes.Plane {
+		for _, tick := range ticks {
+			if tick.Time >= at {
+				return tick.Planes[0]
+			}
+		}
+		return planes.Plane{}
+	}
+	assert.Greater(t, math.Hypot(silent(1.8).X-silent(1).X, silent(1.8).Y-silent(1).Y), 3.0)
+	assert.Zero(t, silent(1.8).Cmd)
+	assert.Positive(t, ticks[len(ticks)-1].Ack)
 }
 
 func TestAPlayerInAMatchCannotStartAnother(t *testing.T) {

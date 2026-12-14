@@ -89,6 +89,8 @@ message PlaneMatch {
   repeated PlanePad pads = 11;
   // The battle's time now: below 0 before it starts.
   double time = 12;
+  // The last command the server heard from the caller: a page numbers its next command after it.
+  uint32 heard = 13;
 }
 
 // The battle's own hex grid over the province, on its tangent plane: x east and y north, in battle tiles.
@@ -264,6 +266,4 @@ message Standing {
   uint32 tiles = 2;
   uint32 kills = 3;
   uint32 deaths = 4;
-  // Gone over ten seconds: ranked last.
-  bool forfeited = 5;
 }

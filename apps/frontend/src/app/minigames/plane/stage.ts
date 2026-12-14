@@ -1,5 +1,6 @@
 import * as THREE from "three"
-import {mergeGeometries, mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
+import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
+import {cone, cylinder, dome, merge, polygon, ring} from "./shapes.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 import {AA_RANGE, angleDiff, type Battle, type Fort, LOOP_HEIGHT, PAD_RADIUS} from "./battle.ts"
 import {loadAtlas} from "./draw.ts"
@@ -77,6 +78,7 @@ export class Stage {
     private readonly ringGeometry = bandedRing(1.25, 1.65, 0.1)
     private readonly bubbleGeometry = new THREE.IcosahedronGeometry(1, 3)
     private readonly propGeometry = propGeometry()
+    private readonly flagGeometry = flagGeometry()
     private readonly shadowGeometry = new THREE.PlaneGeometry(1.25, 1.25)
     private chipGeometry = chipGeometryOf(1)
     private readonly darkMaterial = new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true})
@@ -117,7 +119,7 @@ export class Stage {
         this.flashMesh = lit(new THREE.IcosahedronGeometry(1, 1), 8, new THREE.MeshBasicMaterial({transparent: true, opacity: 0.85, depthWrite: false}))
         this.flashMesh.renderOrder = 5
         for (const mesh of [this.debrisMesh, this.puffMesh, this.bulletMesh, this.flashMesh]) mesh.setColorAt(0, CREAM)
-        for (let k = 0; k < 10; k++) this.rings.push(this.mark(new THREE.RingGeometry(0.9, 1, 48)))
+        for (let k = 0; k < 10; k++) this.rings.push(this.mark(ring(0.9, 1, 48)))
         for (let k = 0; k < 8; k++) {
             const spot = this.mark(new THREE.CircleGeometry(1, 32))
             spot.mesh.material.map = this.blobTexture
@@ -176,7 +178,7 @@ export class Stage {
         this.chipGeometry = chipGeometryOf(p.s)
         this.factions = battle.flags.map((flag, k) => this.factionOf(flag, new THREE.Color(identity[k])))
         this.views = battle.planes.map((plane) => this.planeView(this.factions[plane.faction - 1], plane.player))
-        this.forts = battle.forts.map(() => ({range: this.groundMesh(new THREE.RingGeometry(AA_RANGE - 0.12, AA_RANGE + 0.12, 96), CREAM, 0.2), takenAt: -10}))
+        this.forts = battle.forts.map(() => ({range: this.groundMesh(ring(AA_RANGE - 0.12, AA_RANGE + 0.12, 96), CREAM, 0.2), takenAt: -10}))
         this.fortFlags = this.factions.map((f) => {
             const mesh = new THREE.InstancedMesh(this.fortFlagGeometry, f.flagMaterial, 24)
             mesh.count = 0
@@ -228,6 +230,26 @@ export class Stage {
         this.trails.geometry.setDrawRange(0, 0)
     }
 
+    dispose() {
+        this.clear()
+        const geometries = new Set<THREE.BufferGeometry>([this.chipGeometry, this.shadowGeometry, this.fortFlagGeometry, this.propGeometry, this.flagGeometry])
+        const materials = new Set<THREE.Material>([this.outline, this.darkMaterial])
+        this.root.traverse((object) => {
+            if (object instanceof THREE.InstancedMesh) object.dispose()
+            if (!(object instanceof THREE.Mesh)) return
+            geometries.add(object.geometry)
+            for (const material of [object.material].flat()) materials.add(material)
+        })
+        const textures = new Set<THREE.Texture>([this.shadowTexture, this.blobTexture])
+        for (const material of materials) {
+            for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value)
+            material.dispose()
+        }
+        for (const geometry of geometries) geometry.dispose()
+        for (const texture of textures) texture.dispose()
+        this.root.removeFromParent()
+    }
+
     private compose(x: number, y: number, z: number, heading: number, scale: number, out: THREE.Matrix4, pitch = 0, roll = 0, sx = scale, sy = scale, sz = scale) {
         this.q.setFromAxisAngle(Z, heading)
         if (pitch !== 0) this.q.multiply(this.q2.setFromAxisAngle(Y, pitch))
@@ -271,7 +293,7 @@ export class Stage {
         const group = new THREE.Group()
         group.matrixAutoUpdate = false
         const body = new THREE.Mesh(faction.body, faction.bodyMaterial)
-        const flags = new THREE.Mesh(FLAG_GEOMETRY, faction.flagMaterial)
+        const flags = new THREE.Mesh(this.flagGeometry, faction.flagMaterial)
         const outline = new THREE.Mesh(faction.hull, this.outline)
         const prop = new THREE.Mesh(this.propGeometry, this.darkMaterial)
         prop.position.x = 0.56
@@ -441,10 +463,12 @@ export class Stage {
                 }
                 view.group.visible = true
                 const shield = plane.shieldUntil - t
-                view.bubble.visible = shield > 0
-                if (shield > 0) {
-                    const fade = shield > 0.5 ? 1 : Math.floor(t * 14) % 2 === 0 ? 0.35 : 0.9
+                const flash = t - plane.shieldHitAt < 0.12 ? 1 : 0
+                view.bubble.visible = shield > 0 || flash > 0
+                if (view.bubble.visible) {
+                    const fade = shield > 0.5 || flash > 0 ? 1 : Math.floor(t * 14) % 2 === 0 ? 0.35 : 0.9
                     view.bubble.material.uniforms.fade.value = fade
+                    view.bubble.material.uniforms.flash.value = flash
                     this.compose(plane.x, plane.y, z, 0, span * 0.78, view.bubble.matrix)
                     view.bubble.matrixWorldNeedsUpdate = true
                 }
@@ -805,7 +829,7 @@ export class Stage {
 
 function chipGeometryOf(size: number): THREE.BufferGeometry {
     const r = size / Math.sqrt(3)
-    return new THREE.CylinderGeometry(r, r, size * 0.3, 6).rotateX(Math.PI / 2)
+    return cylinder(r, r, size * 0.3, 6).rotateX(Math.PI / 2)
 }
 
 function trailMesh(): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
@@ -856,19 +880,19 @@ function along(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
 function bodyGeometry(main: THREE.Color): THREE.BufferGeometry {
     const dark = new THREE.Color("#262C3F")
     const parts = [
-        coloured(along(new THREE.CylinderGeometry(0.078, 0.045, 0.8, 8)).translate(0.04, 0, 0), main),
-        coloured(along(new THREE.CylinderGeometry(0.088, 0.09, 0.1, 8)).translate(0.47, 0, 0), dark),
-        coloured(along(new THREE.ConeGeometry(0.045, 0.09, 8)).translate(0.56, 0, 0), CREAM),
-        coloured(new THREE.SphereGeometry(0.075, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.7, 1, 1.05).translate(0.12, 0, 0.045), NAVY.clone().lerp(new THREE.Color("#9BD3FF"), 0.45)),
+        coloured(along(cylinder(0.078, 0.045, 0.8, 8)).translate(0.04, 0, 0), main),
+        coloured(along(cylinder(0.088, 0.09, 0.1, 8)).translate(0.47, 0, 0), dark),
+        coloured(along(cone(0.045, 0.09, 8)).translate(0.56, 0, 0), CREAM),
+        coloured(dome(0.075, 8, 4).scale(1.7, 1, 1.05).translate(0.12, 0, 0.045), NAVY.clone().lerp(new THREE.Color("#9BD3FF"), 0.45)),
         coloured(new THREE.BoxGeometry(0.27, 1, 0.04).translate(0.07, 0, -0.035), main),
         coloured(new THREE.BoxGeometry(0.14, 0.4, 0.03).translate(-0.34, 0, 0.005), main),
         coloured(new THREE.BoxGeometry(0.16, 0.024, 0.19).translate(-0.35, 0, 0.1), main),
         coloured(new THREE.BoxGeometry(0.03, 0.03, 0.08).translate(0.12, 0.17, -0.09), dark),
         coloured(new THREE.BoxGeometry(0.03, 0.03, 0.08).translate(0.12, -0.17, -0.09), dark),
-        coloured(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 8).translate(0.12, 0.17, -0.13), dark),
-        coloured(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 8).translate(0.12, -0.17, -0.13), dark),
+        coloured(cylinder(0.035, 0.035, 0.03, 8).translate(0.12, 0.17, -0.13), dark),
+        coloured(cylinder(0.035, 0.035, 0.03, 8).translate(0.12, -0.17, -0.13), dark),
     ]
-    const body = mergeGeometries(parts)!
+    const body = merge(parts)
     body.computeVertexNormals()
     return body
 }
@@ -883,7 +907,7 @@ function hullOf(body: THREE.BufferGeometry): THREE.BufferGeometry {
 
 function bubbleMaterial(colour: THREE.Color): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
-        uniforms: {colour: {value: colour.clone()}, fade: {value: 1}},
+        uniforms: {colour: {value: colour.clone()}, fade: {value: 1}, flash: {value: 0}},
         vertexShader: `
             varying vec3 vNormal;
             varying vec3 vView;
@@ -896,13 +920,14 @@ function bubbleMaterial(colour: THREE.Color): THREE.ShaderMaterial {
         fragmentShader: `
             uniform vec3 colour;
             uniform float fade;
+            uniform float flash;
             varying vec3 vNormal;
             varying vec3 vView;
             void main() {
                 float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
                 float edge = smoothstep(0.82, 0.97, rim);
-                vec3 c = mix(colour, vec3(0.02, 0.03, 0.05), edge * 0.85);
-                gl_FragColor = vec4(c, (0.1 + 0.55 * pow(rim, 2.2) + 0.3 * edge) * fade);
+                vec3 c = mix(mix(colour, vec3(0.02, 0.03, 0.05), edge * 0.85), vec3(1.0), flash * 0.7);
+                gl_FragColor = vec4(c, (0.1 + 0.55 * pow(rim, 2.2) + 0.3 * edge) * fade + flash * 0.35);
                 #include <colorspace_fragment>
             }`,
         transparent: true,
@@ -918,7 +943,7 @@ function outlineMaterial(): THREE.MeshBasicMaterial {
     return material
 }
 
-const FLAG_GEOMETRY = (() => {
+function flagGeometry(): THREE.BufferGeometry {
     const quad = (corners: number[][], uvs: number[][], normal: number[]) => {
         const g = new THREE.BufferGeometry()
         const order = [0, 1, 2, 0, 2, 3]
@@ -932,74 +957,71 @@ const FLAG_GEOMETRY = (() => {
     const fin = (side: number) => quad(
         [[-0.27, side, 0.02], [-0.43, side, 0.02], [-0.43, side, 0.19], [-0.27, side, 0.19]],
         side > 0 ? [[1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]], [0, Math.sign(side), 0])
-    return mergeGeometries([wing(0.47, 0.1), wing(-0.1, -0.47), fin(0.0135), fin(-0.0135)])!
-})()
+    return merge([wing(0.47, 0.1), wing(-0.1, -0.47), fin(0.0135), fin(-0.0135)])
+}
 
 function bandedRing(inner: number, outer: number, line: number): THREE.BufferGeometry {
-    const band = (a: number, b: number, colour: THREE.Color) => coloured(new THREE.RingGeometry(a, b, 48), colour)
+    const band = (a: number, b: number, colour: THREE.Color) => coloured(ring(a, b, 48), colour)
     const black = new THREE.Color(0, 0, 0)
-    return mergeGeometries([band(inner - line, inner, black), band(inner, outer, WHITE), band(outer, outer + line, black)])!
+    return merge([band(inner - line, inner, black), band(inner, outer, WHITE), band(outer, outer + line, black)])
 }
 
 function padGeometry(): THREE.BufferGeometry {
     const bolt = (grow: number, colour: THREE.Color, z: number) => {
-        const shape = new THREE.Shape()
-        const p = [[0.12, 0.5], [-0.22, -0.04], [-0.02, -0.04], [-0.12, -0.5], [0.24, 0.06], [0.03, 0.06]]
-        p.forEach(([x, y], k) => (k === 0 ? shape.moveTo(x * grow, y * grow) : shape.lineTo(x * grow, y * grow)))
-        shape.closePath()
-        return coloured(new THREE.ShapeGeometry(shape).translate(0, 0, z), colour)
+        const p: [number, number][] = [[0.12, 0.5], [-0.22, -0.04], [-0.02, -0.04], [-0.12, -0.5], [0.24, 0.06], [0.03, 0.06]]
+        return coloured(polygon(p.map(([x, y]) => [x * grow, y * grow])).translate(0, 0, z), colour)
     }
-    return mergeGeometries([
-        coloured(new THREE.RingGeometry(0.76, 0.81, 48), INK),
-        coloured(new THREE.RingGeometry(0.81, 0.91, 48), GOLD),
-        coloured(new THREE.RingGeometry(0.91, 0.96, 48), INK),
+    return merge([
+        coloured(ring(0.76, 0.81, 48), INK),
+        coloured(ring(0.81, 0.91, 48), GOLD),
+        coloured(ring(0.91, 0.96, 48), INK),
         bolt(1.25, INK, 0.004),
         bolt(1, GOLD, 0.008),
-    ])!
+    ])
 }
 
 function propGeometry(): THREE.BufferGeometry {
     const dark = new THREE.Color("#1A1E2B")
-    return mergeGeometries([
+    return merge([
         coloured(new THREE.BoxGeometry(0.02, 0.46, 0.05), dark),
         coloured(new THREE.BoxGeometry(0.02, 0.05, 0.46), dark),
-    ])!
+    ])
 }
 
 const RACK_BOMB = new THREE.Color("#7C8CC4")
 
 function bombGeometry(body: THREE.Color = NAVY): THREE.BufferGeometry {
-    return mergeGeometries([
-        coloured(along(new THREE.CylinderGeometry(0.11, 0.11, 0.3, 8)), body),
-        coloured(along(new THREE.SphereGeometry(0.11, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2)).translate(0.15, 0, 0), body),
-        coloured(along(new THREE.ConeGeometry(0.11, 0.14, 8)).rotateZ(Math.PI).translate(-0.22, 0, 0), body),
+    return merge([
+        coloured(along(cylinder(0.11, 0.11, 0.3, 8)), body),
+        coloured(along(dome(0.11, 8, 4)).translate(0.15, 0, 0), body),
+        coloured(along(cone(0.11, 0.14, 8)).rotateZ(Math.PI).translate(-0.22, 0, 0), body),
         coloured(new THREE.BoxGeometry(0.1, 0.28, 0.02).translate(-0.27, 0, 0), INK),
         coloured(new THREE.BoxGeometry(0.1, 0.02, 0.28).translate(-0.27, 0, 0), INK),
-    ])!
+    ])
 }
 
 function fortStoneGeometry(): THREE.BufferGeometry {
     const stone = new THREE.Color("#D9D2C5"), dark = new THREE.Color("#3A3F52"), pole = new THREE.Color("#262C3F")
     const up = (g: THREE.BufferGeometry, z: number) => g.rotateX(Math.PI / 2).translate(0, 0, z)
     const parts = [
-        coloured(up(new THREE.CylinderGeometry(0.62, 0.66, 0.14, 8), 0.07), dark),
-        coloured(up(new THREE.CylinderGeometry(0.4, 0.48, 0.66, 8), 0.47), stone),
-        coloured(up(new THREE.CylinderGeometry(0.5, 0.46, 0.1, 8), 0.85), stone),
+        coloured(up(cylinder(0.62, 0.66, 0.14, 8), 0.07), dark),
+        coloured(up(cylinder(0.4, 0.48, 0.66, 8), 0.47), stone),
+        coloured(up(cylinder(0.5, 0.46, 0.1, 8), 0.85), stone),
         coloured(new THREE.BoxGeometry(0.04, 0.04, 0.95).translate(-0.3, 0.26, 1.3), pole),
     ]
     for (let k = 0; k < 8; k++) {
         const a = (k + 0.5) / 8 * Math.PI * 2
         parts.push(coloured(new THREE.BoxGeometry(0.16, 0.12, 0.13).rotateZ(a).translate(Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0.96), stone))
     }
-    return mergeGeometries(parts)!
+    return merge(parts)
 }
 
 function fortPaintGeometry(): THREE.BufferGeometry {
     const up = (g: THREE.BufferGeometry, z: number) => g.rotateX(Math.PI / 2).translate(0, 0, z)
-    return mergeGeometries([
-        coloured(up(new THREE.CylinderGeometry(0.47, 0.47, 0.16, 8), 0.62), WHITE),
-        coloured(up(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 8), 0.92), WHITE),
-    ])!
+    return merge([
+        coloured(up(cylinder(0.47, 0.47, 0.16, 8), 0.62), WHITE),
+        coloured(up(cylinder(0.4, 0.4, 0.04, 8), 0.92), WHITE),
+    ])
 }
 
 function fortFlagGeometry(): THREE.BufferGeometry {
@@ -1007,9 +1029,9 @@ function fortFlagGeometry(): THREE.BufferGeometry {
 }
 
 function barrelGeometry(): THREE.BufferGeometry {
-    const tube = coloured(along(new THREE.CylinderGeometry(0.07, 0.09, 0.62, 6)).translate(0.33, 0, 0), WHITE)
-    const mount = coloured(new THREE.SphereGeometry(0.2, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), new THREE.Color("#4A5068"))
-    return mergeGeometries([tube, mount])!
+    const tube = coloured(along(cylinder(0.07, 0.09, 0.62, 6)).translate(0.33, 0, 0), WHITE)
+    const mount = coloured(dome(0.2, 8, 4).rotateX(Math.PI / 2), new THREE.Color("#4A5068"))
+    return merge([tube, mount])
 }
 
 function flagCanvas(flag: string, width: number, height: number): HTMLCanvasElement | undefined {

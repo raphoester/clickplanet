@@ -150,6 +150,7 @@ function matchOf(m: PlaneMatchPb): PlaneMatch {
         forts: m.forts.map((f) => ({tile: f.tile, capital: f.capital, home: f.home})),
         pads: m.pads.map((p) => ({x: p.x, y: p.y})),
         time: m.time,
+        heard: m.heard,
     }
 }
 
@@ -198,6 +199,6 @@ function pick<T, K extends keyof T>(value: T, ...keys: K[]): Pick<T, K> {
 function overOf(o: MatchOverPb): MatchOver {
     return {
         matchId: o.matchId,
-        standings: o.standings.map((s) => ({country: s.countryId, tiles: s.tiles, kills: s.kills, deaths: s.deaths, forfeited: s.forfeited})),
+        standings: o.standings.map((s) => ({country: s.countryId, tiles: s.tiles, kills: s.kills, deaths: s.deaths})),
     }
 }

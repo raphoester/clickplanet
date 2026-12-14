@@ -470,7 +470,6 @@
   "battleTest.killsCount": "Abschüsse: {count}",
   "battleTest.back": "Zurück zur Karte",
   "battleTest.ended": "Der Server wurde neu gestartet. Der Kampf ist vorbei.",
-  "battleTest.forfeit": "Ein Pilot hat den Kampf verlassen.",
   "battleTest.failed": "Der Kampf hat nicht geladen.",
   "battleTest.bomb": "Bombe abwerfen",
   "battleTest.loop": "Looping",
