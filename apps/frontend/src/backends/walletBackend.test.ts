@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {Code, ConnectError, type PromiseClient} from "@connectrpc/connect"
 import {Timestamp} from "@bufbuild/protobuf"
 import type {WalletService} from "../gen/grpc/shop/v1/wallet_connect.ts"
-import {GetMyWalletResponse, GetWalletCatalogResponse, WalletSpend, WalletState, WalletTopUp} from "../gen/grpc/shop/v1/wallet_pb.ts"
+import {GetMyWalletResponse, GetWalletCatalogResponse, WalletPaymentMethod, WalletSpend, WalletState, WalletTopUp} from "../gen/grpc/shop/v1/wallet_pb.ts"
 import {gameClients} from "./clients.ts"
 import {NoSession, SESSION_HEADER} from "./session.ts"
 import {ConnectWallet} from "./walletBackend.ts"
@@ -124,7 +124,7 @@ describe("ConnectWallet", () => {
         await expect(backend.catalog()).rejects.toThrow("tiers")
         const catalog = await backend.catalog()
         expect(catalog?.prices).toEqual({[sku]: 125})
-        expect(catalog?.packs).toEqual(tiers)
+        expect(catalog?.packs).toEqual(tiers.map(tier => ({...tier, methods: ["card"]})))
     })
 
     it("rejects a mismatched reference or a missing tier but can still read retired offers", async () => {
@@ -182,7 +182,7 @@ describe("ConnectWallet", () => {
         const backend = adapter({createTopUp, spendShekels}, linked())
         await expect(backend.create({...terms, sku, source: "mail:demo"})).rejects.toBeInstanceOf(ConnectError)
         expect(createTopUp).toHaveBeenCalledOnce()
-        expect(createTopUp.mock.calls[0][0]).toEqual({operationId, expectedCents: 200, quantity: 50, startsNow: true, liveMode: false, sku, source: "mail:demo"})
+        expect(createTopUp.mock.calls[0][0]).toEqual({operationId, expectedCents: 200, quantity: 50, startsNow: true, liveMode: false, sku, source: "mail:demo", method: WalletPaymentMethod.CARD})
         await expect(backend.spend({...spend, target: {kind: "submission", id}})).rejects.toThrow("different spend")
         expect(spendShekels.mock.calls[0][0]).toEqual({
             operationId, expectedShekels: 125, sku, startsNow: true, liveMode: false, target: {case: "submissionId", value: id},
@@ -190,6 +190,40 @@ describe("ConnectWallet", () => {
         spendShekels.mockRejectedValueOnce(new ConnectError("", Code.Unavailable))
         await expect(backend.spend(spend)).rejects.toMatchObject({code: Code.Unavailable})
         expect(spendShekels).toHaveBeenCalledTimes(2)
+    })
+
+    it("reads card-free methods per pack, live or test, and drops a method this tab does not know", async () => {
+        const unknown = 99 as WalletPaymentMethod
+        const methods = [
+            [WalletPaymentMethod.CARD, WalletPaymentMethod.PAYSAFECARD, WalletPaymentMethod.PHONE_CREDIT],
+            [WalletPaymentMethod.CARD, WalletPaymentMethod.EPIN, unknown],
+            [WalletPaymentMethod.CARD, unknown],
+            [WalletPaymentMethod.PAYSAFECARD],
+            [],
+        ]
+        for (const liveMode of [false, true]) {
+            const getWalletCatalog = vi.fn().mockResolvedValue(new GetWalletCatalogResponse({
+                enabled: true, liveMode, referenceUnitCents: 4, packs: tiers.map((tier, i) => ({...tier, methods: methods[i]})),
+            }))
+            expect((await adapter({getWalletCatalog}).catalog())?.packs.map(pack => pack.methods)).toEqual([
+                ["card", "paysafecard", "phoneCredit"], ["card", "epin"], ["card"], ["card"], ["card"],
+            ])
+        }
+    })
+
+    it("sends the chosen method, checks its echo and reads an order paid by an unknown method as unknown", async () => {
+        const xsollaOrder = new WalletTopUp({...order, url: "https://sandbox-secure.xsolla.com/paystation4/?token=abc", method: WalletPaymentMethod.PHONE_CREDIT})
+        const createTopUp = vi.fn().mockResolvedValue(xsollaOrder)
+        const backend = adapter({createTopUp}, linked())
+        expect(await backend.create({...terms, method: "phoneCredit"})).toMatchObject({method: "phoneCredit", url: xsollaOrder.url})
+        expect(createTopUp.mock.calls[0][0].method).toBe(WalletPaymentMethod.PHONE_CREDIT)
+        await expect(backend.create({...terms, method: "paysafecard"})).rejects.toThrow("different top-up")
+        const strange = adapter({getMyTopUp: async () => new WalletTopUp({...order, method: 99 as WalletPaymentMethod})}, linked())
+        expect(await strange.topUp(id)).toMatchObject({id, method: "unknown"})
+        const echo = adapter({createTopUp: async () => new WalletTopUp({...order, method: 99 as WalletPaymentMethod})}, linked())
+        await expect(echo.create(terms)).rejects.toThrow("different top-up")
+        const old = adapter({getMyTopUp: async () => new WalletTopUp({...order, method: WalletPaymentMethod.UNSPECIFIED})}, linked())
+        expect(await old.topUp(id)).toMatchObject({method: "card"})
     })
 
     it("reads original top-up terms with cumulative clawbacks and separates net activity from returns", async () => {

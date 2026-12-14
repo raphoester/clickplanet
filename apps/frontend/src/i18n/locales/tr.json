@@ -1233,5 +1233,11 @@
   "wallet.payNow": "{amount} için {price} tek seferlik ödeme yapacağımı kabul ediyorum. Ödeme onaylanır onaylanmaz hesabıma eklensin.",
   "wallet.paused": "Yüklemeler duraklatıldı. Yine de Shekel'lerini harcayabilir ve geçmiş siparişlerini kontrol edebilirsin.",
   "wallet.unitPrice": "Shekel başına {price}",
-  "wallet.unitSaving": "{count}'lik pakete göre Shekel başına {percent} daha az"
+  "wallet.unitSaving": "{count}'lik pakete göre Shekel başına {percent} daha az",
+  "wallet.paymentMethod": "Nasıl ödemek istersin?",
+  "wallet.card": "Kart",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefon kredisi",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Bu yüklemeyi sana Xsolla satıyor. Ödemeyi Xsolla alır, makbuzu Xsolla gönderir ve iadeleri Xsolla yapar."
 }

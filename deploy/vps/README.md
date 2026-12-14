@@ -386,6 +386,10 @@ which eligible methods to show. To stop offering them on new orders, set the swi
 Retain the [original payment settings](../../apps/backend/docs/wallet.md#local-payment-methods)
 on existing orders for settlement and refunds.
 
+**Card-free top-ups** (vouchers, phone credit, E-PIN) are sold by Xsolla, behind `shop.wallet.xsolla.enabled`, off.
+Its secrets are `XSOLLA_API_KEY` and `XSOLLA_WEBHOOK_SECRET`; Caddy sends `/xsolla/*` to the admin listener. The steps
+are the [wallet's runbook](../../apps/backend/docs/wallet.md#runbook).
+
 **Pause new funding** with `shop.wallet.pauseTopUps: true`. Leave the wallet enabled for spending and keep
 the live key, webhook and [recovery worker](../../apps/backend/docs/wallet.md#recovery-limits) running.
 Existing pages can settle. Delivery, revocations, refunds and disputes still need processing.

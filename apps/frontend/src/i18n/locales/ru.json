@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Я согласен заплатить {price} один раз за {amount}. Добавить их на мой счёт сразу после подтверждения оплаты.",
   "wallet.paused": "Пополнение на паузе. Ты всё ещё можешь тратить свои Шекели и смотреть прошлые заказы.",
   "wallet.unitPrice": "{price} за Шекель",
-  "wallet.unitSaving": "{percent} дешевле за Шекель, чем в пакете из {count}"
+  "wallet.unitSaving": "{percent} дешевле за Шекель, чем в пакете из {count}",
+  "wallet.paymentMethod": "Как ты хочешь платить?",
+  "wallet.card": "Карта",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Баланс телефона",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla продаёт тебе это пополнение. Xsolla принимает оплату, присылает чек и занимается возвратами."
 }

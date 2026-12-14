@@ -30,6 +30,7 @@ it("needs confirmed costs and explicit net, including zero and losses", () => {
     expect(breakEven(input)).toEqual({coverage: "-25.0%", balance: -1250n})
     input.netSettlement = 1100n
     expect(breakEven(input)).toEqual({coverage: "110.0%", balance: 100n})
+    expect(breakEven(input, 250n)).toEqual({coverage: "135.0%", balance: 350n})
     input.costs[0].amount = 0n
     expect(breakEven(input)).toEqual({coverage: undefined, balance: 1100n})
     input.costs = []

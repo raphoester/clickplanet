@@ -38,11 +38,13 @@
 	@mailroom path /mailroom/*
 	# Stripe posts its events signed with the webhook endpoint's secret, and no page: no CORS.
 	@stripe path /stripe/*
+	# Xsolla posts its notifications signed with the project's webhook secret, and no page: no CORS.
+	@xsolla path /xsolla/*
 	# A mailbox's one-click unsubscribe (RFC 8058): Gmail and Yahoo post it from their servers, with no page: no CORS.
 	@promo path /promo/*
 	@game {
 		not path_regexp ^/[a-z]+\.v1\.AdminService/
-		not path /mcp /oauth/* /.well-known/* /mailroom/* /stripe/* /promo/*
+		not path /mcp /oauth/* /.well-known/* /mailroom/* /stripe/* /xsolla/* /promo/*
 	}
 
 	header @game {
@@ -247,6 +249,10 @@
 	}
 
 	handle @stripe {
+		reverse_proxy backend:8083
+	}
+
+	handle @xsolla {
 		reverse_proxy backend:8083
 	}
 

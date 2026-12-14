@@ -1233,5 +1233,11 @@
   "wallet.payNow": "{amount}分を{price}で1回払うことに同意する。支払いが確認されたら、すぐにアカウントに追加される。",
   "wallet.paused": "チャージは一時停止中。今もシェケルを使えるし、過去の注文も確認できる。",
   "wallet.unitPrice": "{price}/シェケル",
-  "wallet.unitSaving": "{count}シェケルのパックより、1シェケルあたり{percent}安い"
+  "wallet.unitSaving": "{count}シェケルのパックより、1シェケルあたり{percent}安い",
+  "wallet.paymentMethod": "どの方法で払う？",
+  "wallet.card": "カード",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "携帯決済",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "このチャージはXsollaが売ります。支払いの受付、領収書の発行、返金はXsollaが行います。"
 }

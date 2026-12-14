@@ -1,8 +1,8 @@
 import type {CheckoutTarget} from "../domain/shop.ts"
-import type {Pack, TopUp, WalletBalance, WalletCatalog, WalletSpend} from "../domain/wallet.ts"
+import type {Pack, TopUp, WalletBalance, WalletCatalog, WalletSpend, WalletPaymentMethod} from "../domain/wallet.ts"
 
 type Decision = {operationId: string, startsNow: boolean, liveMode: boolean}
-export type BuyPack = Decision & Pack & {sku?: string, source?: string}
+export type BuyPack = Decision & Pack & {sku?: string, source?: string, method?: WalletPaymentMethod}
 export type BuyGood = Decision & {sku: string, cost: number, target?: CheckoutTarget}
 
 export interface Wallet {

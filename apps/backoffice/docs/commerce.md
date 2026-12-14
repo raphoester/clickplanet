@@ -45,6 +45,12 @@ Refunds and lost disputes add to these totals. If a €1 refund fails the next m
 buyers. A replacement refund counts when posted, even for the same amount. Rounding applies per top-up, so
 euro adjustments can cancel out while Shekels still change. Either adjustment keeps the panel visible.
 
+**A card-free top-up is Xsolla's sale, not ours.** Xsolla is the merchant of record, so its top-ups stay out of EUR
+gross, charges and payers in the monthly report; the funnels still count them as purchases. Once one is paid, the
+wallet panel splits paid top-ups by method, with Xsolla's payout and fees as its notices stated them, each in its own
+currency and never converted. The payout is what reaches the shop. **Reversals posted** still include Xsolla's
+refunds, at the euro price. The browser report adds checkouts by method.
+
 The original charge stays in gross once. Direct reversal counts and values cover only full refunds and lost
 disputes on direct sales and follow the original charge month. Direct partial refunds are unknown.
 
@@ -65,7 +71,7 @@ costs for that month. When the month has no entry, the latest saved costs in tha
 review. Check **All costs included** only after reviewing every line. Editing a line clears that check. To confirm
 no costs, enter a named zero cost. Use short expense labels, since the normal admin log includes the request.
 
-Enter the actual net settlement for this shop from the live statement for that calendar month after deductions, in the
+Enter the actual net settlement for this shop from Stripe's live statement for that calendar month after deductions, in the
 settlement currency. Settlement timing can differ from charge timing. A negative amount or zero is valid. An empty
 field means unknown and clears a previous entry on confirmation. The page never derives settlement from gross or
 reversals. Enter the statement value once, including any wallet refunds already deducted. Confirming replaces
@@ -82,3 +88,11 @@ Only a saved, confirmed cost list and a known settlement in the same month and c
 Coverage is net divided by costs, shown as a percentage truncated to one decimal place. Zero costs have no ratio.
 A shortfall is costs less net. A positive remainder is shown as a surplus. All amounts use integer minor units with
 the currency's decimal precision. A cost or settlement entered in another currency stays separate.
+
+**Xsolla's payouts are receipts too.** The owner's rule is break-even on actual receipts, and Xsolla, not Stripe, sells
+the card-free top-ups. So each currency shows **Xsolla payouts**: the payouts Xsolla recorded for live top-ups paid
+that month, summed in their payout currency and rounded to its minor units. Net for break-even is the Stripe
+settlement entered plus these payouts; gross never counts. A currency with payouts and no Stripe charges gets its own
+section, and still needs a Stripe net (zero is valid) before break-even shows. A payout is counted when it is
+recorded, not when Xsolla transfers it. Xsolla takes back the payout of what it refunds, so a refunded order counts
+only the share not refunded: nothing after a full reversal.

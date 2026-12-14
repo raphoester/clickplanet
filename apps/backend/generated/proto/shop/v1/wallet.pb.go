@@ -22,6 +22,62 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// A page must treat a value it does not know as a method it cannot offer.
+type WalletPaymentMethod int32
+
+const (
+	WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED  WalletPaymentMethod = 0
+	WalletPaymentMethod_WALLET_PAYMENT_METHOD_CARD         WalletPaymentMethod = 1
+	WalletPaymentMethod_WALLET_PAYMENT_METHOD_PAYSAFECARD  WalletPaymentMethod = 2
+	WalletPaymentMethod_WALLET_PAYMENT_METHOD_PHONE_CREDIT WalletPaymentMethod = 3
+	WalletPaymentMethod_WALLET_PAYMENT_METHOD_EPIN         WalletPaymentMethod = 4
+)
+
+// Enum value maps for WalletPaymentMethod.
+var (
+	WalletPaymentMethod_name = map[int32]string{
+		0: "WALLET_PAYMENT_METHOD_UNSPECIFIED",
+		1: "WALLET_PAYMENT_METHOD_CARD",
+		2: "WALLET_PAYMENT_METHOD_PAYSAFECARD",
+		3: "WALLET_PAYMENT_METHOD_PHONE_CREDIT",
+		4: "WALLET_PAYMENT_METHOD_EPIN",
+	}
+	WalletPaymentMethod_value = map[string]int32{
+		"WALLET_PAYMENT_METHOD_UNSPECIFIED":  0,
+		"WALLET_PAYMENT_METHOD_CARD":         1,
+		"WALLET_PAYMENT_METHOD_PAYSAFECARD":  2,
+		"WALLET_PAYMENT_METHOD_PHONE_CREDIT": 3,
+		"WALLET_PAYMENT_METHOD_EPIN":         4,
+	}
+)
+
+func (x WalletPaymentMethod) Enum() *WalletPaymentMethod {
+	p := new(WalletPaymentMethod)
+	*p = x
+	return p
+}
+
+func (x WalletPaymentMethod) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WalletPaymentMethod) Descriptor() protoreflect.EnumDescriptor {
+	return file_shop_v1_wallet_proto_enumTypes[0].Descriptor()
+}
+
+func (WalletPaymentMethod) Type() protoreflect.EnumType {
+	return &file_shop_v1_wallet_proto_enumTypes[0]
+}
+
+func (x WalletPaymentMethod) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WalletPaymentMethod.Descriptor instead.
+func (WalletPaymentMethod) EnumDescriptor() ([]byte, []int) {
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{0}
+}
+
 type WalletState int32
 
 const (
@@ -73,11 +129,11 @@ func (x WalletState) String() string {
 }
 
 func (WalletState) Descriptor() protoreflect.EnumDescriptor {
-	return file_shop_v1_wallet_proto_enumTypes[0].Descriptor()
+	return file_shop_v1_wallet_proto_enumTypes[1].Descriptor()
 }
 
 func (WalletState) Type() protoreflect.EnumType {
-	return &file_shop_v1_wallet_proto_enumTypes[0]
+	return &file_shop_v1_wallet_proto_enumTypes[1]
 }
 
 func (x WalletState) Number() protoreflect.EnumNumber {
@@ -86,7 +142,7 @@ func (x WalletState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use WalletState.Descriptor instead.
 func (WalletState) EnumDescriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{0}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{1}
 }
 
 type GetWalletCatalogRequest struct {
@@ -215,7 +271,9 @@ type ShekelPack struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Quantity uint32                 `protobuf:"varint,1,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	// EUR cents.
-	Cents         uint32 `protobuf:"varint,2,opt,name=cents,proto3" json:"cents,omitempty"`
+	Cents uint32 `protobuf:"varint,2,opt,name=cents,proto3" json:"cents,omitempty"`
+	// Empty when the buyer's country has no card-free method: the pack is paid by card.
+	Methods       []WalletPaymentMethod `protobuf:"varint,3,rep,packed,name=methods,proto3,enum=shop.v1.WalletPaymentMethod" json:"methods,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -262,6 +320,13 @@ func (x *ShekelPack) GetCents() uint32 {
 		return x.Cents
 	}
 	return 0
+}
+
+func (x *ShekelPack) GetMethods() []WalletPaymentMethod {
+	if x != nil {
+		return x.Methods
+	}
+	return nil
 }
 
 type ShekelOffer struct {
@@ -543,7 +608,8 @@ type CreateTopUpRequest struct {
 	Sku    string `protobuf:"bytes,5,opt,name=sku,proto3" json:"sku,omitempty"`
 	Source string `protobuf:"bytes,6,opt,name=source,proto3" json:"source,omitempty"`
 	// Echo the mode presented to the buyer. A test screen cannot start a real payment.
-	LiveMode      bool `protobuf:"varint,7,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	LiveMode      bool                `protobuf:"varint,7,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	Method        WalletPaymentMethod `protobuf:"varint,8,opt,name=method,proto3,enum=shop.v1.WalletPaymentMethod" json:"method,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -627,6 +693,13 @@ func (x *CreateTopUpRequest) GetLiveMode() bool {
 	return false
 }
 
+func (x *CreateTopUpRequest) GetMethod() WalletPaymentMethod {
+	if x != nil {
+		return x.Method
+	}
+	return WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED
+}
+
 type GetMyTopUpRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -683,9 +756,10 @@ type WalletTopUp struct {
 	Url     string `protobuf:"bytes,7,opt,name=url,proto3" json:"url,omitempty"`
 	Balance int64  `protobuf:"varint,8,opt,name=balance,proto3" json:"balance,omitempty"`
 	// The original quote stays unchanged after a partial or full reversal.
-	RefundedCents  uint32 `protobuf:"varint,9,opt,name=refunded_cents,json=refundedCents,proto3" json:"refunded_cents,omitempty"`
-	RevokedShekels uint32 `protobuf:"varint,10,opt,name=revoked_shekels,json=revokedShekels,proto3" json:"revoked_shekels,omitempty"`
-	LiveMode       bool   `protobuf:"varint,11,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	RefundedCents  uint32              `protobuf:"varint,9,opt,name=refunded_cents,json=refundedCents,proto3" json:"refunded_cents,omitempty"`
+	RevokedShekels uint32              `protobuf:"varint,10,opt,name=revoked_shekels,json=revokedShekels,proto3" json:"revoked_shekels,omitempty"`
+	LiveMode       bool                `protobuf:"varint,11,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	Method         WalletPaymentMethod `protobuf:"varint,12,opt,name=method,proto3,enum=shop.v1.WalletPaymentMethod" json:"method,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -795,6 +869,13 @@ func (x *WalletTopUp) GetLiveMode() bool {
 		return x.LiveMode
 	}
 	return false
+}
+
+func (x *WalletTopUp) GetMethod() WalletPaymentMethod {
+	if x != nil {
+		return x.Method
+	}
+	return WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED
 }
 
 type SpendShekelsRequest struct {
@@ -1116,11 +1197,12 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x05packs\x18\x03 \x03(\v2\x13.shop.v1.ShekelPackR\x05packs\x12,\n" +
 	"\x06offers\x18\x04 \x03(\v2\x14.shop.v1.ShekelOfferR\x06offers\x12\x1b\n" +
 	"\tlive_mode\x18\x05 \x01(\bR\bliveMode\x12$\n" +
-	"\x0etop_ups_paused\x18\x06 \x01(\bR\ftopUpsPaused\">\n" +
+	"\x0etop_ups_paused\x18\x06 \x01(\bR\ftopUpsPaused\"v\n" +
 	"\n" +
 	"ShekelPack\x12\x1a\n" +
 	"\bquantity\x18\x01 \x01(\rR\bquantity\x12\x14\n" +
-	"\x05cents\x18\x02 \x01(\rR\x05cents\"3\n" +
+	"\x05cents\x18\x02 \x01(\rR\x05cents\x126\n" +
+	"\amethods\x18\x03 \x03(\x0e2\x1c.shop.v1.WalletPaymentMethodR\amethods\"3\n" +
 	"\vShekelOffer\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x12\n" +
 	"\x04cost\x18\x02 \x01(\rR\x04cost\"\x14\n" +
@@ -1140,7 +1222,7 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x0erefunded_cents\x18\b \x01(\rR\rrefundedCents\x12'\n" +
 	"\x0frevoked_shekels\x18\t \x01(\rR\x0erevokedShekels\x12)\n" +
 	"\x10returned_shekels\x18\n" +
-	" \x01(\rR\x0freturnedShekels\"\xe0\x01\n" +
+	" \x01(\rR\x0freturnedShekels\"\x96\x02\n" +
 	"\x12CreateTopUpRequest\x12\x1a\n" +
 	"\bquantity\x18\x01 \x01(\rR\bquantity\x12%\n" +
 	"\x0eexpected_cents\x18\x02 \x01(\rR\rexpectedCents\x12!\n" +
@@ -1149,9 +1231,10 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"starts_now\x18\x04 \x01(\bR\tstartsNow\x12\x10\n" +
 	"\x03sku\x18\x05 \x01(\tR\x03sku\x12\x16\n" +
 	"\x06source\x18\x06 \x01(\tR\x06source\x12\x1b\n" +
-	"\tlive_mode\x18\a \x01(\bR\bliveMode\"#\n" +
+	"\tlive_mode\x18\a \x01(\bR\bliveMode\x124\n" +
+	"\x06method\x18\b \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\"#\n" +
 	"\x11GetMyTopUpRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xc9\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xff\x02\n" +
 	"\vWalletTopUp\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x1a\n" +
@@ -1164,7 +1247,8 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x0erefunded_cents\x18\t \x01(\rR\rrefundedCents\x12'\n" +
 	"\x0frevoked_shekels\x18\n" +
 	" \x01(\rR\x0erevokedShekels\x12\x1b\n" +
-	"\tlive_mode\x18\v \x01(\bR\bliveMode\"\xf8\x01\n" +
+	"\tlive_mode\x18\v \x01(\bR\bliveMode\x124\n" +
+	"\x06method\x18\f \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\"\xf8\x01\n" +
 	"\x13SpendShekelsRequest\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12)\n" +
 	"\x10expected_shekels\x18\x02 \x01(\rR\x0fexpectedShekels\x12!\n" +
@@ -1187,7 +1271,13 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\rsubmission_id\x18\a \x01(\tH\x00R\fsubmissionId\x12\x14\n" +
 	"\x04flag\x18\b \x01(\tH\x00R\x04flag\x12\x1b\n" +
 	"\tlive_mode\x18\t \x01(\bR\bliveModeB\b\n" +
-	"\x06target*\xfe\x01\n" +
+	"\x06target*\xcb\x01\n" +
+	"\x13WalletPaymentMethod\x12%\n" +
+	"!WALLET_PAYMENT_METHOD_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aWALLET_PAYMENT_METHOD_CARD\x10\x01\x12%\n" +
+	"!WALLET_PAYMENT_METHOD_PAYSAFECARD\x10\x02\x12&\n" +
+	"\"WALLET_PAYMENT_METHOD_PHONE_CREDIT\x10\x03\x12\x1e\n" +
+	"\x1aWALLET_PAYMENT_METHOD_EPIN\x10\x04*\xfe\x01\n" +
 	"\vWalletState\x12\x1c\n" +
 	"\x18WALLET_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14WALLET_STATE_PENDING\x10\x01\x12\x1b\n" +
@@ -1221,50 +1311,54 @@ func file_shop_v1_wallet_proto_rawDescGZIP() []byte {
 	return file_shop_v1_wallet_proto_rawDescData
 }
 
-var file_shop_v1_wallet_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_shop_v1_wallet_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_shop_v1_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_shop_v1_wallet_proto_goTypes = []any{
-	(WalletState)(0),                 // 0: shop.v1.WalletState
-	(*GetWalletCatalogRequest)(nil),  // 1: shop.v1.GetWalletCatalogRequest
-	(*GetWalletCatalogResponse)(nil), // 2: shop.v1.GetWalletCatalogResponse
-	(*ShekelPack)(nil),               // 3: shop.v1.ShekelPack
-	(*ShekelOffer)(nil),              // 4: shop.v1.ShekelOffer
-	(*GetMyWalletRequest)(nil),       // 5: shop.v1.GetMyWalletRequest
-	(*GetMyWalletResponse)(nil),      // 6: shop.v1.GetMyWalletResponse
-	(*WalletActivity)(nil),           // 7: shop.v1.WalletActivity
-	(*CreateTopUpRequest)(nil),       // 8: shop.v1.CreateTopUpRequest
-	(*GetMyTopUpRequest)(nil),        // 9: shop.v1.GetMyTopUpRequest
-	(*WalletTopUp)(nil),              // 10: shop.v1.WalletTopUp
-	(*SpendShekelsRequest)(nil),      // 11: shop.v1.SpendShekelsRequest
-	(*GetMySpendRequest)(nil),        // 12: shop.v1.GetMySpendRequest
-	(*WalletSpend)(nil),              // 13: shop.v1.WalletSpend
-	(*timestamppb.Timestamp)(nil),    // 14: google.protobuf.Timestamp
+	(WalletPaymentMethod)(0),         // 0: shop.v1.WalletPaymentMethod
+	(WalletState)(0),                 // 1: shop.v1.WalletState
+	(*GetWalletCatalogRequest)(nil),  // 2: shop.v1.GetWalletCatalogRequest
+	(*GetWalletCatalogResponse)(nil), // 3: shop.v1.GetWalletCatalogResponse
+	(*ShekelPack)(nil),               // 4: shop.v1.ShekelPack
+	(*ShekelOffer)(nil),              // 5: shop.v1.ShekelOffer
+	(*GetMyWalletRequest)(nil),       // 6: shop.v1.GetMyWalletRequest
+	(*GetMyWalletResponse)(nil),      // 7: shop.v1.GetMyWalletResponse
+	(*WalletActivity)(nil),           // 8: shop.v1.WalletActivity
+	(*CreateTopUpRequest)(nil),       // 9: shop.v1.CreateTopUpRequest
+	(*GetMyTopUpRequest)(nil),        // 10: shop.v1.GetMyTopUpRequest
+	(*WalletTopUp)(nil),              // 11: shop.v1.WalletTopUp
+	(*SpendShekelsRequest)(nil),      // 12: shop.v1.SpendShekelsRequest
+	(*GetMySpendRequest)(nil),        // 13: shop.v1.GetMySpendRequest
+	(*WalletSpend)(nil),              // 14: shop.v1.WalletSpend
+	(*timestamppb.Timestamp)(nil),    // 15: google.protobuf.Timestamp
 }
 var file_shop_v1_wallet_proto_depIdxs = []int32{
-	3,  // 0: shop.v1.GetWalletCatalogResponse.packs:type_name -> shop.v1.ShekelPack
-	4,  // 1: shop.v1.GetWalletCatalogResponse.offers:type_name -> shop.v1.ShekelOffer
-	7,  // 2: shop.v1.GetMyWalletResponse.activity:type_name -> shop.v1.WalletActivity
-	0,  // 3: shop.v1.WalletActivity.state:type_name -> shop.v1.WalletState
-	14, // 4: shop.v1.WalletActivity.at:type_name -> google.protobuf.Timestamp
-	0,  // 5: shop.v1.WalletTopUp.state:type_name -> shop.v1.WalletState
-	0,  // 6: shop.v1.WalletSpend.state:type_name -> shop.v1.WalletState
-	1,  // 7: shop.v1.WalletService.GetWalletCatalog:input_type -> shop.v1.GetWalletCatalogRequest
-	5,  // 8: shop.v1.WalletService.GetMyWallet:input_type -> shop.v1.GetMyWalletRequest
-	8,  // 9: shop.v1.WalletService.CreateTopUp:input_type -> shop.v1.CreateTopUpRequest
-	9,  // 10: shop.v1.WalletService.GetMyTopUp:input_type -> shop.v1.GetMyTopUpRequest
-	11, // 11: shop.v1.WalletService.SpendShekels:input_type -> shop.v1.SpendShekelsRequest
-	12, // 12: shop.v1.WalletService.GetMySpend:input_type -> shop.v1.GetMySpendRequest
-	2,  // 13: shop.v1.WalletService.GetWalletCatalog:output_type -> shop.v1.GetWalletCatalogResponse
-	6,  // 14: shop.v1.WalletService.GetMyWallet:output_type -> shop.v1.GetMyWalletResponse
-	10, // 15: shop.v1.WalletService.CreateTopUp:output_type -> shop.v1.WalletTopUp
-	10, // 16: shop.v1.WalletService.GetMyTopUp:output_type -> shop.v1.WalletTopUp
-	13, // 17: shop.v1.WalletService.SpendShekels:output_type -> shop.v1.WalletSpend
-	13, // 18: shop.v1.WalletService.GetMySpend:output_type -> shop.v1.WalletSpend
-	13, // [13:19] is the sub-list for method output_type
-	7,  // [7:13] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	4,  // 0: shop.v1.GetWalletCatalogResponse.packs:type_name -> shop.v1.ShekelPack
+	5,  // 1: shop.v1.GetWalletCatalogResponse.offers:type_name -> shop.v1.ShekelOffer
+	0,  // 2: shop.v1.ShekelPack.methods:type_name -> shop.v1.WalletPaymentMethod
+	8,  // 3: shop.v1.GetMyWalletResponse.activity:type_name -> shop.v1.WalletActivity
+	1,  // 4: shop.v1.WalletActivity.state:type_name -> shop.v1.WalletState
+	15, // 5: shop.v1.WalletActivity.at:type_name -> google.protobuf.Timestamp
+	0,  // 6: shop.v1.CreateTopUpRequest.method:type_name -> shop.v1.WalletPaymentMethod
+	1,  // 7: shop.v1.WalletTopUp.state:type_name -> shop.v1.WalletState
+	0,  // 8: shop.v1.WalletTopUp.method:type_name -> shop.v1.WalletPaymentMethod
+	1,  // 9: shop.v1.WalletSpend.state:type_name -> shop.v1.WalletState
+	2,  // 10: shop.v1.WalletService.GetWalletCatalog:input_type -> shop.v1.GetWalletCatalogRequest
+	6,  // 11: shop.v1.WalletService.GetMyWallet:input_type -> shop.v1.GetMyWalletRequest
+	9,  // 12: shop.v1.WalletService.CreateTopUp:input_type -> shop.v1.CreateTopUpRequest
+	10, // 13: shop.v1.WalletService.GetMyTopUp:input_type -> shop.v1.GetMyTopUpRequest
+	12, // 14: shop.v1.WalletService.SpendShekels:input_type -> shop.v1.SpendShekelsRequest
+	13, // 15: shop.v1.WalletService.GetMySpend:input_type -> shop.v1.GetMySpendRequest
+	3,  // 16: shop.v1.WalletService.GetWalletCatalog:output_type -> shop.v1.GetWalletCatalogResponse
+	7,  // 17: shop.v1.WalletService.GetMyWallet:output_type -> shop.v1.GetMyWalletResponse
+	11, // 18: shop.v1.WalletService.CreateTopUp:output_type -> shop.v1.WalletTopUp
+	11, // 19: shop.v1.WalletService.GetMyTopUp:output_type -> shop.v1.WalletTopUp
+	14, // 20: shop.v1.WalletService.SpendShekels:output_type -> shop.v1.WalletSpend
+	14, // 21: shop.v1.WalletService.GetMySpend:output_type -> shop.v1.WalletSpend
+	16, // [16:22] is the sub-list for method output_type
+	10, // [10:16] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_shop_v1_wallet_proto_init() }
@@ -1285,7 +1379,7 @@ func file_shop_v1_wallet_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_wallet_proto_rawDesc), len(file_shop_v1_wallet_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,

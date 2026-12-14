@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package shop.v1;
 
+import "shop/v1/wallet.proto";
+
 // Best-effort browser observations. No event can establish a purchase or grant anything.
 service JourneyService {
   // The account comes from the session. Replaying a report keeps at most one observation.
@@ -22,6 +24,8 @@ message RecordJourneyRequest {
   string source = 7;
   string experiment = 8;
   optional bool promo = 9;
+  // Only on a Shekels checkout.
+  WalletPaymentMethod method = 10;
 }
 
 message RecordJourneyResponse {}

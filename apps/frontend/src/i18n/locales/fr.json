@@ -1233,5 +1233,11 @@
   "wallet.payNow": "J’accepte de payer {price} une seule fois pour {amount}. Ajoute-les à mon compte dès que le paiement est confirmé.",
   "wallet.paused": "Les recharges sont en pause. Tu peux encore dépenser tes Shekels et voir tes commandes passées.",
   "wallet.unitPrice": "{price} par Shekel",
-  "wallet.unitSaving": "{percent} de moins par Shekel que dans le lot de {count}"
+  "wallet.unitSaving": "{percent} de moins par Shekel que dans le lot de {count}",
+  "wallet.paymentMethod": "Comment veux-tu payer ?",
+  "wallet.card": "Carte",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Crédit téléphonique",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla te vend cette recharge. Xsolla prend le paiement, envoie le reçu et gère les remboursements."
 }

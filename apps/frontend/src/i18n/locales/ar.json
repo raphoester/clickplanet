@@ -1233,5 +1233,11 @@
   "wallet.payNow": "أوافق على دفع {price} مرة واحدة مقابل {amount}. أضفها إلى حسابي فور تأكيد الدفع.",
   "wallet.paused": "الشحن متوقف مؤقتاً. ما زال بإمكانك إنفاق الشيكلات التي لديك ومراجعة الطلبات السابقة.",
   "wallet.unitPrice": "{price} لكل شيكل",
-  "wallet.unitSaving": "أقل بنسبة {percent} لكل شيكل من حزمة {count}"
+  "wallet.unitSaving": "أقل بنسبة {percent} لكل شيكل من حزمة {count}",
+  "wallet.paymentMethod": "كيف تريد الدفع؟",
+  "wallet.card": "بطاقة",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "رصيد الهاتف",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "تبيع لك Xsolla هذا الشحن. تأخذ Xsolla الدفع، وترسل الإيصال، وتتولى الاسترداد."
 }
