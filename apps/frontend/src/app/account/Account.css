@@ -316,6 +316,17 @@
     text-wrap: balance;
 }
 
+/* A long label first steps down one size, then wraps; min-height keeps two lines in the same height as one. */
+.provider-button {
+    container-type: inline-size;
+}
+
+@container (max-width: 250px) {
+    .provider-button-label {
+        font-size: var(--text-m);
+    }
+}
+
 .provider-button-logo {
     flex-shrink: 0;
     width: 24px;
