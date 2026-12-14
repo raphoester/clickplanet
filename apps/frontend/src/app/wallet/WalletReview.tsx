@@ -24,32 +24,48 @@ function packRates({quantity, cents}: Pack, {packs, referenceUnitCents}: WalletC
     return {unitPrice: t("wallet.unitPrice", {price}), comparison, saving}
 }
 
+// The price in the display face, the euro sign in the text face: the display face's euro reads as a "c".
+function EuroPrice({cents}: {cents: number}) {
+    return <span>{euros(cents).split(/(€)/).map((part, i) =>
+        part === "€" ? <span key={i} className="shop-currency">{part}</span> : part)}</span>
+}
+
+// The packs are fat cards, two across on a phone. The biggest pack is the one hero card of the store: the prism round
+// it and the rays behind its pile. Its burst is yellow; every other discount burst is pink.
 export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boolean}) {
     const {choose, busy, loading} = useWallet()
     const id = useId()
+    const last = catalog.packs.length - 1
     return <div className="wallet-packs">
         {catalog.packs.map((pack, tier) => {
             const {quantity, cents} = pack
             const {unitPrice, comparison, saving} = packRates(pack, catalog)
             const rateId = id + tier
             const comparisonId = rateId + "-comparison"
-            return <button type="button" className="wallet-pack" key={quantity} disabled={disabled || busy || loading}
-                           aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
-                           aria-describedby={comparison ? `${rateId} ${comparisonId}` : rateId}
-                           onClick={() => choose(pack)}>
+            const hero = last > 0 && tier === last
+            const card = <button type="button" key={quantity}
+                                 className={hero ? "prism-in wallet-pack wallet-pack--hero" : "panel-box halftone wallet-pack"}
+                                 disabled={disabled || busy || loading}
+                                 aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
+                                 aria-describedby={comparison ? `${rateId} ${comparisonId}` : rateId}
+                                 onClick={() => choose(pack)}>
+                {hero && <span className="wallet-pack-rays" aria-hidden="true"/>}
                 <ShekelPile tier={tier}/>
                 <span className="wallet-pack-info">
-                    <bdi className="wallet-pack-count">{translator().number(quantity)}</bdi>
+                    <bdi className="display display-m wallet-pack-count">{translator().number(quantity)}</bdi>
                     <span className="wallet-pack-rate">
                         <span id={rateId}>{unitPrice}</span>
                         {comparison && <>
-                            <bdi aria-hidden="true">{translator().number(-saving, {style: "percent"})}</bdi>
+                            <bdi className="burst wallet-pack-saving" aria-hidden="true">
+                                {translator().number(-saving, {style: "percent"})}
+                            </bdi>
                             <span id={comparisonId} className="sr-only">{comparison}</span>
                         </>}
                     </span>
+                    <bdi className="button button-euros wallet-pack-price"><EuroPrice cents={cents}/></bdi>
                 </span>
-                <bdi className="wallet-pack-price">{euros(cents)}</bdi>
             </button>
+            return hero ? <div className="prism wallet-pack-prism" key={quantity}>{card}</div> : card
         })}
     </div>
 }
