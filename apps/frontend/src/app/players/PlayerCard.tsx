@@ -70,7 +70,7 @@ export default function PlayerCard({player, entry, backend, reporter, onClose}: 
     }
 
     const report = reporter && player.accountId !== "" && <button type="button"
-                                                                  className="player-card-report"
+                                                                  className="button button-secondary button-mini player-card-report"
                                                                   onClick={() => setReporting(true)}>
         {t("player.report")}
     </button>

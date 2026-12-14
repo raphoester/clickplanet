@@ -67,7 +67,7 @@ export default function VideoMoment({story, play, onMake, onClose}: VideoMomentP
                             <FilmIcon size={22}/>
                             {t("video.make")}
                         </button>
-                        <button type="button" className="button" onClick={onClose}>{t("video.moment.later")}</button>
+                        <button type="button" className="button button-secondary" onClick={onClose}>{t("video.moment.later")}</button>
                     </>}
                 </div>
             </div>

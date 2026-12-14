@@ -1,22 +1,24 @@
 .recruit {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
-    padding: 10px var(--space-3) var(--space-3);
+    padding: var(--space-4) var(--space-3) calc(var(--space-3) + var(--lip));
 }
 
 .recruit-title {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-2);
     min-width: 0;
     padding-top: 3px;
     font-family: var(--font-display);
-    font-size: var(--display-m);
+    font-size: var(--display-l);
     line-height: 1;
-    color: var(--text);
-    text-shadow: var(--text-drop);
+    color: var(--gold);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 .recruit-title .country-flag {
@@ -25,9 +27,9 @@
 
 .recruit-country {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 
 .recruit-link {
@@ -36,13 +38,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
     background: var(--panel-sunk);
+    box-shadow: var(--depth-well);
     color: var(--text-soft);
     font-family: var(--font-text);
-    font-weight: 500;
-    font-size: var(--text-m);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
     -webkit-user-select: all;
     user-select: all;
 }

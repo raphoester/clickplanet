@@ -15,6 +15,8 @@ decides (outcomes, links, the mailbox rule, deletion) is the backend's [Auth](..
 - **The buttons come from `GetSignInOptions`. Never probe with `StartSignIn`**: it spends the mint budget that
   `CreateSession` needs. Any failure of that read shows no button: a sign-in that cannot say what it offers is better
   absent. A signed-in account still shows when nothing is offered, so the player can sign out.
+- **The Google and Discord buttons follow their brands' rules, not the game's look**: the brands' colours and a plain
+  sentence-case label in the text face. They never become candy buttons or take the display face.
 - **Sign-in shares the mint budget** (one every 30 s, ten in hand): `StartSignIn` and `CompleteSignIn` each spend one.
 - **The provider's code must not leak.** On `/auth/callback`, an inline script at the top of `play.html` adds
   `no-referrer` before any other request, `public/_headers` sends the same `Referrer-Policy`, and `main.tsx` takes the
