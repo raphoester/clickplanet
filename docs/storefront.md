@@ -82,7 +82,11 @@ The engineering and the runbook are in the backend's [wallet doc](../apps/backen
 
 Each flag duration matches a pack so buyers can start from zero without having to buy extra units.
 The €60 pack costs two cents per Shekel. The comparison uses the four-cent rate of the 50 pack.
-Show the pack price, the unit price and the basis of comparison. Avoid time pressure or urgency.
+Show the pack price, the unit price and the basis of comparison. Avoid time pressure or urgency. The one
+exception is a [real sale on the packs](../apps/backend/docs/wallet.md#a-sale-on-the-packs): one percent off every
+pack's euro price until a real end, which the page shows as it is. No fake countdown, no sale that restarts, no item
+price cut. A sale never sells a charge at a loss after VAT and Stripe's fee, and the struck price is the list price
+only when no sale ran in the 30 days before.
 If a buyer is short, offer a single top-up for the
 gap, rounded up to the next five units with a minimum of 15. Interpolate between adjacent packs and round
 the total up once to a whole cent. Show the actual euro charge and resulting balance before payment.

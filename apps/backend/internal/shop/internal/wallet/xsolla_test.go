@@ -56,7 +56,7 @@ type store struct {
 	applyErr  error
 }
 
-func (s *store) Reserve(_ context.Context, o wallet.TopUp, _ wallet.Offer) (wallet.TopUp, error) {
+func (s *store) Reserve(_ context.Context, o wallet.TopUp, _ wallet.Offer, _ wallet.Tariff) (wallet.TopUp, error) {
 	if s.order.ID != "" && s.order.RequestID == o.RequestID {
 		return s.order, nil
 	}
