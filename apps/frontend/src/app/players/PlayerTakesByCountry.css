@@ -34,9 +34,11 @@
     margin: 0 0 var(--space-1);
     text-align: start;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
+    -webkit-text-stroke: 0;
+    text-shadow: none;
 }
 
 .player-countries-list {
@@ -58,7 +60,9 @@
     font-size: var(--display-s);
     line-height: 1.2;
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .player-countries-line .country-flag {
@@ -80,20 +84,8 @@
 }
 
 .player-countries-bar {
-    display: block;
-    height: 8px;
-    margin-top: 3px;
-    overflow: hidden;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
-    background: var(--panel-sunk);
-}
-
-.player-countries-bar-filled {
-    display: block;
-    min-width: 2px;
-    height: 100%;
-    background: var(--gold);
+    height: 12px;
+    margin-top: 4px;
 }
 
 @media (max-width: 768px), (max-height: 600px) {

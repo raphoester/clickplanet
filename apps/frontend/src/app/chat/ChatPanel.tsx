@@ -151,7 +151,7 @@ export default function ChatPanel(props: ChatPanelProps) {
         return sent
     }
 
-    const tabs = (online !== undefined || flagCountry) && <div className="chat-tabs" role="tablist" aria-label={t("chat.title")}>
+    const tabs = (online !== undefined || flagCountry) && <div className="segments chat-tabs" role="tablist" aria-label={t("chat.title")}>
         <RoomTab on={shown === "world"} name={flagCountry ? t("chat.world") : t("chat.title")} unread={world.unread}
                  onClick={() => choose("world")}/>
         {flagCountry && <RoomTab on={shown === "flag"} name={translator().country(flagCountry.code)} flag={flagCountry.code}
@@ -160,7 +160,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                                          role="tab"
                                          aria-selected={shown === "online"}
                                          aria-label={t("chat.playersOnline", {count: online})}
-                                         className={shown === "online" ? "chat-tab chat-tab--on" : "chat-tab"}
+                                         className="segment chat-tab"
                                          onClick={() => choose("online")}>
             {t("chat.online", {count: online})}
         </button>}
@@ -254,7 +254,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                 <span className="chat-header-row">
                     <span className="chat-header-title">{t("chat.title")}</span>
                     {waiting &&
-                        <span className="chip chat-badge"
+                        <span className="chip chip-alert chip-display chat-badge"
                               key={unread}
                               aria-label={newMessages(unread)}>
                             {badgeCount(unread)}
@@ -307,10 +307,10 @@ function RoomTab({on, name, flag, unread, locked, onClick}: RoomTabProps) {
                    aria-selected={on}
                    aria-label={missed ? t("chat.roomUnread", {room: name, count: unread}) : name}
                    title={flag && name}
-                   className={["chat-tab", on && "chat-tab--on", flag && "chat-tab--flag"].filter(Boolean).join(" ")}
+                   className={flag ? "segment chat-tab chat-tab--flag" : "segment chat-tab"}
                    onClick={onClick}>
         {flag ? <><CountryFlag code={flag}/><span className="chat-tab-name">{name}</span></> : name}
-        {missed && <span className="chip chat-badge" key={unread} aria-hidden="true">{badgeCount(unread)}</span>}
+        {missed && <span className="chip chip-alert chip-display chat-badge" key={unread} aria-hidden="true">{badgeCount(unread)}</span>}
     </button>
 }
 
