@@ -112,8 +112,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The countries face each other across a VS; the pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
-- **A slot shows the player's level when the server sends it** (`ClashPlayer.level`): no read gives other players'
-  levels yet.
+- **A slot shows the player's level as the "LV" chip** (`ClashPlayer.level`): the level it sat with, which the server
+  sends on each player and on `PlayerJoined`.
 - **Short sounds mark a join, a bet, a ready mark and everyone ready**, built from the game's own synths: the owner
   prefers a short click and a thump to rich sounds.
 

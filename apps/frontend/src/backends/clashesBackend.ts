@@ -168,8 +168,8 @@ export function factOf(message: ClashEventPb): ClashFact | undefined {
         case "opened":
             return event.value.clash ? {kind: "opened", clash: clashOf(event.value.clash)} : undefined
         case "joined": {
-            const {clashId, version, accountId, countryId} = event.value
-            return {kind: "joined", clashId, version: Number(version), accountId, country: countryId}
+            const {clashId, version, accountId, countryId, level} = event.value
+            return {kind: "joined", clashId, version: Number(version), accountId, country: countryId, level: level || undefined}
         }
         case "left": {
             const {clashId, version, accountId, reason} = event.value
@@ -232,7 +232,10 @@ export function clashOf(l: ClashPb): Clash {
         centre: l.centreTileId,
         teamSize: l.teamSize,
         phase: phaseOf(l.phase),
-        players: l.players.map((p) => ({accountId: p.accountId, country: p.countryId, bet: betOf(p.bet), ready: p.ready, short: p.short, stake: p.stakeTileIds})),
+        players: l.players.map((p) => ({
+            accountId: p.accountId, country: p.countryId, bet: betOf(p.bet), ready: p.ready, short: p.short, stake: p.stakeTileIds,
+            level: p.level || undefined,
+        })),
         openedAt: Number(l.openedAtUnixMs),
         ...(l.startsAtUnixMs === undefined ? {} : {startsAt: Number(l.startsAtUnixMs)}),
     }

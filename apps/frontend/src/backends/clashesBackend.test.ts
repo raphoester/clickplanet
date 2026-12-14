@@ -51,8 +51,8 @@ describe("the clashes' facts", () => {
     })
 
     it("carry each its clash's version", () => {
-        const joined = new ClashEvent({event: {case: "joined", value: {clashId: "l-1", version: 7n, accountId: "a-1", countryId: "fr"}}})
-        expect(factOf(joined)).toEqual({kind: "joined", clashId: "l-1", version: 7, accountId: "a-1", country: "fr"})
+        const joined = new ClashEvent({event: {case: "joined", value: {clashId: "l-1", version: 7n, accountId: "a-1", countryId: "fr", level: 12}}})
+        expect(factOf(joined)).toEqual({kind: "joined", clashId: "l-1", version: 7, accountId: "a-1", country: "fr", level: 12})
 
         const bet = new ClashEvent({event: {case: "betChanged", value: {clashId: "l-1", version: 8n, accountId: "a-1", bet: {epicentreTileId: 42, count: 30}, stakeTileIds: [42, 43], short: true}}})
         expect(factOf(bet)).toEqual({kind: "betChanged", clashId: "l-1", version: 8, accountId: "a-1", bet: {epicentre: 42, count: 30}, stake: [42, 43], short: true})

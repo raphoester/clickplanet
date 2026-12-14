@@ -35,6 +35,14 @@ describe("the clashes store", () => {
         expect(useClashes.getState().clashes.l1.version).toBe(4)
     })
 
+    it("keeps the level a player sat with, for its slot's badge", () => {
+        const {take, list} = useClashes.getState()
+        list([clash("l1", 3, [seat("acc-org", "fr")])])
+        take({kind: "joined", clashId: "l1", version: 4, accountId: "acc-new", country: "de", level: 14})
+
+        expect(useClashes.getState().clashes.l1.players.find((p) => p.accountId === "acc-new")?.level).toBe(14)
+    })
+
     it("drops an older fact, and changes nothing with a fact of the version it read", () => {
         const {take, list} = useClashes.getState()
         list([clash("l1", 5, [seat("acc-org", "fr"), seat("acc-late", "de")])])

@@ -23,7 +23,7 @@ export type ClashPlayer = {
     short: boolean
     // The tiles its bet puts at stake, for the globe: the locked ones once locked; fewer than the count when short.
     stake: number[]
-    // The player's level, once the server says it: the room shows none until then.
+    // The player's level when it sat, as the server tells it; none from a server that does not.
     level?: number
 }
 
@@ -72,7 +72,7 @@ export type ClashFact =
     // The stream (re)opened: what it told before is not known to be whole.
     | {kind: "live"}
     | {kind: "opened", clash: Clash}
-    | {kind: "joined", clashId: string, version: number, accountId: string, country: string}
+    | {kind: "joined", clashId: string, version: number, accountId: string, country: string, level?: number}
     | {kind: "left", clashId: string, version: number, accountId: string, reason: LeaveReason}
     | {kind: "kicked", clashId: string, version: number, accountId: string}
     | {kind: "betChanged", clashId: string, version: number, accountId: string, bet: Bet, stake: number[], short: boolean}

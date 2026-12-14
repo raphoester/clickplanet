@@ -146,7 +146,10 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
     switch (fact.kind) {
         case "joined":
             if (!next.players.some((p) => p.accountId === fact.accountId)) {
-                next.players = [...next.players, {accountId: fact.accountId, country: fact.country, bet: {epicentre: 0, count: 0}, ready: false, short: false, stake: []}]
+                next.players = [...next.players, {
+                    accountId: fact.accountId, country: fact.country, bet: {epicentre: 0, count: 0}, ready: false, short: false, stake: [],
+                    level: fact.level,
+                }]
             }
             if (fact.accountId === me) out.mine = clash.id
             break
