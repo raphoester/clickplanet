@@ -131,7 +131,7 @@ export function WalletReview() {
         {missing > 0 ? <>
             <p className="wallet-short">{rich("wallet.short", {amount: <ShekelAmount amount={missing}/>})}</p>
             {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p> : <>
-                {pack && <button type="button" className="button button-action" disabled={disabled}
+                {pack && <button type="button" className="button button-euros" disabled={disabled}
                                  onClick={() => choose(pack, true)}>
                     {t("wallet.topUp")} <ShekelAmount amount={pack.quantity}/>
                 </button>}
@@ -191,7 +191,7 @@ function Confirm({pack, cost, review, disabled}: Terms & {review: WalletStore, d
                 amount: <bdi>{t("wallet.count", {count: pack.quantity})}</bdi>,
             }) : t(pack ? "wallet.addNow" : "wallet.spendNow")}</span>
         </label>
-        <button type="button" className="button button-action" disabled={disabled || !agreed}
+        <button type="button" className="button button-euros" disabled={disabled || !agreed}
                 onClick={() => {
                     if (disabled || !agreed) return
                     setAgreed(false)

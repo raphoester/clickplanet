@@ -88,7 +88,7 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
                         cadence: "cost" in introductory ? t("shop.cadence.once")
                             : sale ? saleCadenceOf(introductory) : cadenceOf(introductory),
                     })}</p>
-                    {credits === 0 && <button type="button" className="button button-mini world-toggle" aria-expanded={expanded}
+                    {credits === 0 && <button type="button" className="button button-mini button-secondary world-toggle" aria-expanded={expanded}
                                               aria-controls={plansId} onClick={(event) => {
                         setExpanded(!expanded)
                         if (!expanded) {

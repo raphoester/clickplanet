@@ -52,7 +52,7 @@ function WalletButton() {
     const mode = useWallet(state => state.mode)
     const balance = useWallet(state => state.balance)
     if (mode === "direct") return null
-    if (mode !== "shekels") return <button type="button" className="button button-mini shop-wallet"
+    if (mode !== "shekels") return <button type="button" className="button button-mini button-secondary shop-wallet"
                                            disabled={mode === "loading"}
                                            title={mode === "error" ? t("wallet.loadError") : undefined}
                                            onClick={() => useWallet.getState().refresh()}>

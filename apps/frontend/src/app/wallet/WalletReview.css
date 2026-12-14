@@ -150,7 +150,7 @@
     border-radius: 50%;
     -webkit-mask-image: radial-gradient(closest-side, var(--ink) 30%, transparent 100%);
     mask-image: radial-gradient(closest-side, var(--ink) 30%, transparent 100%);
-    animation: wallet-rays 18s linear infinite;
+    animation: wallet-rays 18s linear infinite var(--endless, running);
 }
 
 @keyframes wallet-rays {
