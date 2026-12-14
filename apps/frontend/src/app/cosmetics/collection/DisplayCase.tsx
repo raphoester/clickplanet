@@ -1,4 +1,4 @@
-import {Fragment, type ReactNode, useLayoutEffect, useRef, useState} from "react"
+import {type CSSProperties, Fragment, type ReactNode, useLayoutEffect, useRef, useState} from "react"
 import {PlayIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
 import {type Emote, emotePacks} from "../../chat/emotes.ts"
@@ -113,7 +113,10 @@ type TrayProps = Artwork & {
 
 export function Tray({label, choices, selected, onChoose, player, renderArt}: TrayProps) {
     if (choices.length < 2) return null
-    return <div className="collection-tray" role="group" aria-label={label}>
+    // One size for every name of the tray: the one at which its longest word fits a card.
+    const longest = Math.max(...choices.flatMap(({name}) => name.split(/\s+/).map(word => [...word].length)))
+    return <div className="collection-tray" role="group" aria-label={label}
+                style={{"--name-chars": longest} as CSSProperties}>
         {choices.map(({id, itemId, name, detail}) =>
             <button type="button" key={id} className={id === selected ? "collection-choice panel-box panel-box-picked halftone" : "collection-choice panel-box halftone"}
                     aria-pressed={id === selected}
@@ -121,7 +124,7 @@ export function Tray({label, choices, selected, onChoose, player, renderArt}: Tr
                 <span className="collection-sample" aria-hidden="true">
                     {renderArt({player, itemId, size: "thumbnail"})}
                 </span>
-                <span className="panel-box-name">{name}</span>{" "}
+                <span className="panel-box-name collection-choice-name"><span>{name}</span></span>{" "}
                 {detail && <span className="collection-choice-detail">{detail}</span>}
             </button>)}
     </div>

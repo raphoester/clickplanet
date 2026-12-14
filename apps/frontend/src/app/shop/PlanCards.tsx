@@ -1,4 +1,4 @@
-import type {ReactNode} from "react"
+import type {CSSProperties, ReactNode} from "react"
 import {Plan, PlanPrice, Sale, salePriceOf, bestValueOf} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import {CheckIcon} from "@clickplanet/ui/icons.tsx"
@@ -37,8 +37,15 @@ function Card({plan, best, picked, onPick, disabled, children}: Choice & {plan: 
 }
 
 // A single, whole-token price for each term. No rate comparison against recurring plans.
+// The longest word of the plan names, in characters: the cards size their names so that word fits on one line.
+function nameFit(plans: readonly Plan[]): CSSProperties {
+    const longest = Math.max(...plans.flatMap(plan => planName(plan).split(/\s+/)).map(word => [...word].length))
+    return {"--name-chars": longest} as CSSProperties
+}
+
 export function ShekelPlanCards({plans, ...choice}: Choice & {plans: readonly ShekelPlan[]}) {
-    return <div className="shop-plans shop-plans--shekels" role="radiogroup" aria-label={t("shop.plans")}>
+    return <div className="shop-plans shop-plans--shekels" role="radiogroup" aria-label={t("shop.plans")}
+                style={nameFit(plans.map(({plan}) => plan))}>
         {plans.map(({plan, cost}) => <Card key={plan} plan={plan} {...choice}>
             <ShekelAmount amount={cost}/>
             <span className="shop-plan-cadence">{t("shop.cadence.once")}</span>
@@ -51,7 +58,8 @@ export default function PlanCards({plans, sale, ...choice}: PlanCardsProps) {
     const charges = sale ? plans.map((price) => salePriceOf(price, sale)) : plans
     const best = bestValueOf(charges)
 
-    return <div className={sale ? "shop-plans shop-plans--sale" : "shop-plans"} role="radiogroup" aria-label={t("shop.plans")}>
+    return <div className={sale ? "shop-plans shop-plans--sale" : "shop-plans"} role="radiogroup" aria-label={t("shop.plans")}
+                style={nameFit(plans.map(({plan}) => plan))}>
         {plans.map((price, index) => {
             const paid = charges[index]
             return <Card key={price.plan} plan={price.plan} best={best} {...choice}>

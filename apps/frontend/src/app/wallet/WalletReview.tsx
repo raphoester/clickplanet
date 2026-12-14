@@ -1,4 +1,4 @@
-import {type ReactNode, useId, useState} from "react"
+import {type CSSProperties, type ReactNode, useId, useState} from "react"
 import {methodsForQuote, samePack, shortfall, type Pack, type WalletCatalog, type WalletPaymentMethod} from "../../domain/wallet.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
@@ -34,6 +34,7 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
     return <div className="wallet-packs">
         {catalog.packs.map((pack, tier) => {
             const {quantity, cents} = pack
+            const count = translator().number(quantity)
             const {unitPrice, comparison, saving} = packRates(pack, catalog)
             const rateId = id + tier
             const comparisonId = rateId + "-comparison"
@@ -47,7 +48,10 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
                 {hero && <span className="wallet-pack-rays" aria-hidden="true"/>}
                 <ShekelPile tier={tier}/>
                 <span className="wallet-pack-info">
-                    <bdi className="display display-m wallet-pack-count">{translator().number(quantity)}</bdi>
+                    <span className="wallet-pack-fit">
+                        <bdi className="display display-m wallet-pack-count"
+                             style={{"--count-chars": count.length} as CSSProperties}>{count}</bdi>
+                    </span>
                     <span className="wallet-pack-rate">
                         <span id={rateId}>{unitPrice}</span>
                         {comparison && <>
@@ -57,7 +61,10 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
                             <span id={comparisonId} className="sr-only">{comparison}</span>
                         </>}
                     </span>
-                    <bdi className="button button-euros wallet-pack-price"><EuroPrice text={euros(cents)}/></bdi>
+                    <bdi className="button button-euros wallet-pack-price"
+                         style={{"--price-chars": euros(cents).length} as CSSProperties}>
+                        <span><EuroPrice text={euros(cents)}/></span>
+                    </bdi>
                 </span>
             </button>
             return hero ? <div className="prism wallet-pack-prism" key={quantity}>{card}</div> : card
@@ -126,9 +133,11 @@ export function WalletReview() {
         {missing > 0 ? <>
             <p className="wallet-short">{rich("wallet.short", {amount: <ShekelAmount amount={missing}/>})}</p>
             {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p> : <>
-                {pack && <button type="button" className="button button-euros" disabled={disabled}
+                {pack && <button type="button" className="button button-euros wallet-top-up" disabled={disabled}
                                  onClick={() => choose(pack, true)}>
-                    {t("wallet.topUp")} <ShekelAmount amount={pack.quantity}/>
+                    <span>{t("wallet.topUp")}</span>{" "}
+                    <ShekelAmount amount={pack.quantity}/>{" "}
+                    <bdi className="wallet-top-up-price"><EuroPrice text={euros(pack.cents)}/></bdi>
                 </button>}
                 <button type="button" className="wallet-history-button" disabled={disabled} onClick={back}>
                     {t("wallet.packs")}
@@ -180,19 +189,19 @@ function Confirm({pack, cost, review, disabled}: Terms & {review: WalletStore, d
             <a href="/refunds#shekels" target="_blank" rel="noopener noreferrer">{t("shop.refunds")}</a>
         </p>}
         <label className="shop-consent">
-            <input type="checkbox" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
+            <input type="checkbox" className="check" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
             <span>{livePayment ? rich("wallet.payNow", {
                 price: <bdi>{euros(pack.cents)}</bdi>,
                 amount: <bdi>{t("wallet.count", {count: pack.quantity})}</bdi>,
             }) : t(pack ? "wallet.addNow" : "wallet.spendNow")}</span>
         </label>
-        <button type="button" className="button button-euros" disabled={disabled || !agreed}
+        <button type="button" className={pack ? "button button-euros" : "button button-shekels"} disabled={disabled || !agreed}
                 onClick={() => {
                     if (disabled || !agreed) return
                     setAgreed(false)
                     review.confirm(review)
                 }}>
-            {pack ? rich("shop.payPrice", {price: <bdi className="shop-currency">{euros(pack.cents)}</bdi>})
+            {pack ? rich("shop.payPrice", {price: <bdi><EuroPrice text={euros(pack.cents)}/></bdi>})
                 : rich("wallet.spend", {amount: <ShekelAmount amount={cost}/>})}
         </button>
     </>

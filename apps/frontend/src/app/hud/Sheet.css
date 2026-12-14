@@ -24,19 +24,20 @@
     animation: none;
 }
 
+/* The head sits inside the frame at one inset: Close is in the top end corner, as far from the top as from the end
+   side, and the title starts as far from the start side. */
 .sheet-head {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    padding: 0 var(--space-3) var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-2);
 }
 
+/* Close keeps the row's top end corner whatever the row holds (Chat's tabs, the board's heading). */
 .sheet-title-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
-    /* Leave room for Chat's tabs so the close button never moves between places. */
-    min-height: 50px;
 }
 
 .sheet-title-row > :not(.icon-button):not(.sr-only) {
@@ -44,23 +45,37 @@
     min-width: 0;
 }
 
-/* A place's title: big yellow capitals, tilted a little, that ride over the sheet's top edge. */
+/* A place's title: big yellow capitals, upright, inside the frame and centred on Close. A long one steps down a size,
+   then wraps; it is never cut (the taller faces of some languages need the room above and under the capitals). */
 .sheet-title {
-    margin: -22px 0 0;
-    padding: 0.25em 6px 0.1em;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.12em 0 0;
     font-size: var(--display-xl);
     line-height: 1;
     color: var(--gold);
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
-    transform: rotate(-3deg);
-    transform-origin: left bottom;
 }
 
-:dir(rtl) .sheet-title {
-    transform: rotate(3deg);
-    transform-origin: right bottom;
+/* The extra room on top centres Luckiest Guy's high capitals; the Cyrillic and CJK faces sit centred without it. */
+:lang(ru) .sheet-title,
+:lang(bg) .sheet-title,
+:lang(ja) .sheet-title,
+:lang(zh) .sheet-title {
+    padding-top: 0;
+}
+
+.sheet-title.sheet-title--l {
+    font-size: var(--display-l);
+}
+
+.sheet-title.sheet-title--wrap {
+    font-size: var(--display-l);
+    line-height: 1.1;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .sheet-title:focus {
@@ -86,14 +101,6 @@
         max-height: none;
         border-radius: 0 var(--radius-l) var(--radius-l) 0;
         animation-name: sheet-in-side;
-    }
-
-    .sheet-head {
-        padding-top: var(--space-3);
-    }
-
-    .sheet-title {
-        margin-top: 0;
     }
 }
 

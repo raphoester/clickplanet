@@ -106,7 +106,7 @@ export default function CreditOffer({submitter, target}: {submitter: FlagSubmitt
                                                 className="button button-action support-wide"
                                                 disabled={!!applying}
                                                 onClick={() => void apply(first)}>
-            {t("credit.use", {time: t(`shop.plan.${period}`)})}
+            {t(`credit.use.${period}`)}
         </button>)}
         {refused && <p className="support-notice" role="alert">{t("credit.refused")}</p>}
     </div>

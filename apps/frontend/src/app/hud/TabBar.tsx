@@ -9,7 +9,7 @@ import "./TabBar.css"
 export type Tab = "board" | "missions" | "chat" | "you" | "share" | "settings"
 
 const UNREAD_CAP = 99
-const ICON = 30
+const ICON = 36
 
 export type TabBarProps = {
     you?: "guest" | "player"

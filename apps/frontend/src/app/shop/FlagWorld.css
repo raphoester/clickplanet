@@ -232,7 +232,7 @@
 
 .world-toggle.button-mini {
     gap: var(--space-1);
-    padding-inline: 22px 12px;
+    padding-inline: var(--space-4);
     scroll-margin-top: var(--space-4);
 }
 
