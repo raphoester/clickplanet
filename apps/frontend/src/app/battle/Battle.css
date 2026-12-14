@@ -473,6 +473,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* "25 ×3" reads left to right in every language: right to left turns it into "3× 25". */
+.battle-brief-times-of:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
 .battle-over {
     position: fixed;
     top: calc(max(var(--status-bottom, 8px), var(--quiz-bottom, 0px)) + 8px);
@@ -548,7 +554,7 @@
     font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
-    animation: battle-over-wait 1.6s ease-in-out infinite;
+    animation: battle-over-wait 1.6s ease-in-out infinite var(--endless, running);
 }
 
 @keyframes battle-chip-live {

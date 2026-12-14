@@ -149,6 +149,8 @@
 /* The scrubber: a sunk track and a fat gold knob, as wide as the mark's --thumb. */
 .season-map-cursor {
     flex-grow: 1;
+    width: 0;
+    min-width: 0;
     height: 16px;
     margin: 0;
     appearance: none;
@@ -212,7 +214,9 @@
         flex-basis: 100%;
     }
 
+    /* The date never wraps or spills: the track gives up the width a long date needs (Arabic's is the longest). */
     .season-map-time {
+        flex: none;
         min-width: 0;
         font-size: var(--display-s);
     }
@@ -222,6 +226,7 @@
     position: relative;
     display: flex;
     flex-grow: 1;
+    min-width: 0;
 }
 
 /* Where the world moved to a new map: the thumb's centre runs from half a thumb in to half a thumb short of the end. */

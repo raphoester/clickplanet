@@ -22,7 +22,7 @@ export function FinaleDetails({finale, children}: {finale: Finale, children?: Re
 
 export function FinaleFacts({finale}: {finale: Finale}) {
     return <>
-        {finale.description && <p className="finale-details-words">{finale.description}</p>}
+        {finale.description && <p className="finale-details-words" dir="auto">{finale.description}</p>}
         <ul className="season-facts">
             <Fact art={<HourglassArt/>}
                   name={t("finale.lengthOfWar", {length: translator().length(finaleMinutes(finale))})}

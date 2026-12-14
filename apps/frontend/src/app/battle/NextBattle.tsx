@@ -19,7 +19,7 @@ export function NextBattleDetails({battle}: {battle: BattleToCome}) {
             <span className="finale-details-name">{t("battle.next")}</span>
         </p>
         <p className="finale-details-when">{battleWhenLine(battle, now)}</p>
-        {battle.description && <p className="finale-details-words">{battle.description}</p>}
+        {battle.description && <p className="finale-details-words" dir="auto">{battle.description}</p>}
         <BattleRulesButton battle={battle}/>
     </div>
 }
