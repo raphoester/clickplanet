@@ -71,7 +71,7 @@ function Plaques({teased, ended, standings, onView}: Pick<HallOfFameSeasons, "te
         </Plaque>)}
         {teased && <Plaque season={teased} teased>
             <span className="hall-of-fame-winner">
-                <span className="hall-of-fame-unknown" aria-hidden="true">?</span>
+                <span className="hall-of-fame-locked" aria-hidden="true"><span className="hall-of-fame-unknown">?</span></span>
                 <span className="sr-only">{t("hallOfFame.notWonYet")}</span>
             </span>
             <span className="hall-of-fame-view" aria-hidden="true"/>
@@ -80,7 +80,7 @@ function Plaques({teased, ended, standings, onView}: Pick<HallOfFameSeasons, "te
 }
 
 function Plaque({season, teased, children}: {season: Season, teased?: boolean, children: ReactNode}) {
-    return <li className={teased ? "panel-box hall-of-fame-plaque hall-of-fame-plaque--teased" : "panel-box halftone hall-of-fame-plaque"}>
+    return <li className={teased ? "panel-box halftone hall-of-fame-plaque hall-of-fame-plaque--teased" : "panel-box halftone hall-of-fame-plaque"}>
         <div className="hall-of-fame-plaque-head">
             <span className="hall-of-fame-season">{t("season.name", {season: season.number})}</span>
             <span className="hall-of-fame-dates">{seasonSpan(season)}</span>
