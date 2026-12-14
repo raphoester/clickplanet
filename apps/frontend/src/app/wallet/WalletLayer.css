@@ -63,6 +63,12 @@
     padding-top: 0.15em;
 }
 
+/* The title takes the room the face and the balance leave, and gets smaller before a word would break. */
+.wallet-heading h2 > .name-fit {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
 .wallet-heading .shekel-icon {
     width: var(--wallet-coin);
     height: var(--wallet-coin);
