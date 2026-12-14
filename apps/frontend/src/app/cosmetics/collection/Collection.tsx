@@ -10,7 +10,7 @@ import type {CollectionProps} from "./collectionTypes.ts"
 import {DisplayCase, Tray} from "./DisplayCase.tsx"
 import {Details, Retry} from "./Details.tsx"
 import {SetPicker} from "./SetPicker.tsx"
-import {useScrollFade} from "./scrollFade.ts"
+import {useRowFit} from "./rowFit.ts"
 import "./Collection.css"
 
 export function Collection(props: CollectionProps) {
@@ -49,7 +49,7 @@ function Gallery(props: GalleryProps) {
     const collected = selected?.order === "confirmed" && pieces.every(id => ownedItemIds.includes(id))
     const art = {player, renderArt}
     const row = useRef<HTMLDivElement>(null)
-    useScrollFade(row)
+    useRowFit(row)
 
     // The wallet refreshes its ledger when opening a review. Another tab may already have bought
     // this item. Leave explicit retries of the original operation to the wallet.
