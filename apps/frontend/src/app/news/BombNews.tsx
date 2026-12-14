@@ -1,10 +1,12 @@
 import {ReactNode, useEffect, useRef} from 'react'
 import {BombDrop} from '../../backends/backend.ts'
+import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
 import CountryFlag from '../components/CountryFlag.tsx'
 import {Blast, blastOf} from '@clickplanet/globe/domain/blast.ts'
 import {translator} from '../../i18n/page.ts'
 import {rich} from '../../i18n/rich.tsx'
 import {groundsNamed} from './groundsNamed.ts'
+import WaveIcon from './WaveIcon.tsx'
 import './BombNews.css'
 
 const BOMB_NEWS_MS = 4000
@@ -31,7 +33,7 @@ export default function BombNews({drop, land, grounds, onDone}: BombNewsProps) {
 
     return <div className="bomb-news" role="status" aria-live="polite">
         <div className="bomb-news-line panel">
-            <span aria-hidden="true">{drop.tile === undefined ? "🌊" : "💥"}</span>
+            <span className="bomb-news-art" aria-hidden="true">{drop.tile === undefined ? <WaveIcon/> : <BonusIcon kind="bomb"/>}</span>
             <CountryFlag code={drop.countryId}/>
             <span>{bombLine(blastOf({tile: drop.tile, cleared: drop.cleared.length, grounds}, land), <strong>{translator().country(drop.countryId)}</strong>)}</span>
         </div>

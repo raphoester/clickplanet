@@ -22,6 +22,18 @@
     animation: bomb-news 4s ease-out forwards;
 }
 
+.bomb-news-art {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--xp);
+}
+
+.bomb-news-art .bonus-icon,
+.bomb-news-art .wave-icon {
+    width: 1.5em;
+    height: 1.5em;
+}
+
 .bomb-news-line strong {
     font-family: var(--font-display);
     font-weight: normal;
