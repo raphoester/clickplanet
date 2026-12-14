@@ -271,8 +271,9 @@ type HintProps = {
 
 type Sort = {on: boolean, pick: () => void}
 
-// The guide's bubble is wide, so it is short, and stands clear of the box it must not hide.
-const GUIDE_WIDTH_PX = 360
+// The guide's bubble is wide, so it is short, and stands clear of the box it must not hide. On a phone it takes the
+// screen's whole width: narrower, it would lean on the edge by its anchor and leave a wider margin on the other side.
+const GUIDE_WIDTH_PX = 440
 
 type HintOwnProps = {sort?: Sort, clear?: RefObject<HTMLElement | null>, className?: string, children: ReactNode}
 
