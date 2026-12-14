@@ -257,9 +257,20 @@
     container-type: inline-size;
 }
 
+/* Three tabs in a narrow row: the flag's name goes and the tabs come closer, so a long "Online · 6" still fits. */
 @container (max-width: 329px) {
     .chat-tab-name {
         display: none;
+    }
+
+    .chat-tab {
+        padding-inline: var(--space-1);
+    }
+}
+
+@container (max-width: 239px) {
+    .chat-tab {
+        font-size: var(--display-xs);
     }
 }
 
