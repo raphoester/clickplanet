@@ -1,4 +1,5 @@
 import {useEffect, useRef} from "react";
+import {useNameFit} from "../standings/nameFit.ts";
 import {isAnthemAudible} from "../../domain/soundSettings.ts";
 import CountryFlag from "../components/CountryFlag.tsx";
 import {PauseIcon, PlayIcon} from "@clickplanet/ui/icons.tsx";
@@ -58,10 +59,7 @@ export default function AnthemControls({anthem}: AnthemControlsProps) {
         </button>
 
         <div className="anthem-text">
-            <div className="anthem-title">
-                <CountryFlag code={code}/>
-                <span className="anthem-name">{anthem.title ?? country}</span>
-            </div>
+            <AnthemTitle code={code} name={anthem.title ?? country}/>
             <div className="anthem-subtitle">{subtitle(anthem, playing, country)}</div>
         </div>
 
@@ -75,6 +73,15 @@ export default function AnthemControls({anthem}: AnthemControlsProps) {
 
         <div ref={progress} className="anthem-progress" aria-hidden="true"/>
     </section>
+}
+
+function AnthemTitle({code, name}: {code: string, name: string}) {
+    const title = useRef<HTMLDivElement>(null)
+    useNameFit(title, true)
+    return <div ref={title} className="anthem-title">
+        <CountryFlag code={code}/>
+        <span className="anthem-name">{name}</span>
+    </div>
 }
 
 function subtitle(anthem: Anthem, playing: boolean, country: string): string {
