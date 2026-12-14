@@ -4,6 +4,7 @@ import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {usePanelSound} from "../sound/interfaceSounds.ts"
 import {useScreen} from "./screenStore.ts"
+import {useFitText} from "./useFitText.ts"
 import {t} from "../../i18n/page.ts"
 import "./Sheet.css"
 
@@ -15,6 +16,8 @@ export type SheetProps = {
     children: ReactNode
 }
 
+const TITLE_STEPS = ["sheet-title--l", "sheet-title--wrap"] as const
+
 export default function Sheet(props: SheetProps) {
     const title = useRef<HTMLHeadingElement>(null)
     const titleId = useId()
@@ -24,6 +27,7 @@ export default function Sheet(props: SheetProps) {
         title.current?.focus()
     }, [])
 
+    useFitText(title, TITLE_STEPS)
     useEscape(props.onClose)
     usePanelSound()
 

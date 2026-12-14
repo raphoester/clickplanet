@@ -1,9 +1,10 @@
 import {useId, useRef, useState} from "react"
 import {ChevronIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
 import {MAX_FLAG_NAME_LENGTH} from "../../domain/flagSubmissions.ts"
-import {pickedOf, salePriceOf} from "../../domain/shop.ts"
+import {pickedOf, type Plan, salePriceOf} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
+import type {Key} from "../../i18n/translator.ts"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
@@ -13,12 +14,19 @@ import FlagEmblem from "./FlagEmblem.tsx"
 import FlagTimeTab from "./FlagTimeTab.tsx"
 import Money from "./Money.tsx"
 import ShopMove from "./ShopMove.tsx"
-import {cadenceOf, planName, saleCadenceOf} from "./prices.ts"
+import {cadenceOf, saleCadenceOf} from "./prices.ts"
 import {trackShop} from "./journey.ts"
 import {makeFlag, useShopPanel} from "./shopPanelStore.ts"
 import {useShopDisplay} from "./useShopDisplay.ts"
 import {useShop} from "./shopStore.ts"
 import "./FlagWorld.css"
+
+// The length is in each sentence: a language puts it in the case its word for "for" needs.
+const PRICE_LINES = {
+    week: "shop.world.price.week",
+    month: "shop.world.price.month",
+    year: "shop.world.price.year",
+} as const satisfies Record<Plan, Key>
 
 type FlagWorldProps = {
     backend: CoinsBackend
@@ -80,11 +88,10 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
                     </svg>
                 </button>
                 <div className="world-policy">
-                    <p className="world-price">{rich("shop.world.price", {
+                    <p className="world-price">{rich(PRICE_LINES[introductory.plan], {
                         price: <strong>{"cost" in introductory
                             ? <ShekelAmount amount={introductory.cost}/>
                             : <Money price={sale ? salePriceOf(introductory, sale) : introductory}/>}</strong>,
-                        time: planName(introductory.plan),
                         cadence: "cost" in introductory ? t("shop.cadence.once")
                             : sale ? saleCadenceOf(introductory) : cadenceOf(introductory),
                     })}</p>

@@ -51,10 +51,8 @@ for days. Measured: a held bomb cost 21–23% of a core and 122 repaints a secon
 to 30% longer than English. **A side is `start` or `end`, never `left` or `right`**, since Arabic mirrors the page
 ([Right to left](i18n.md#right-to-left)).
 
-- **A row of tabs** sizes each to its word and shares the room left. The phone's tab bar shows a short name under
-  each icon, never cut nor wrapped: `TabBar` measures the names at each resize, word change and font load, and where
-  one does not fit, every tab shows its icon alone, all of one width. At 360 px wide only Vietnamese falls back today;
-  a longer word in a catalogue can push another language over.
+- **A row of tabs** sizes each to its word and shares the room left. The phone's tab bar is the exception: it has no
+  words (`DESIGN.md`, Layout), so its tabs are all of one width.
 - **The dock's bonus slots keep their width**; only a longer name widens its own slot. Making every slot as wide as the
   widest pushed them over the clicks left.
 - **A chip that must stay one line** is never narrower than its words (`min-width: min-content`).
@@ -62,8 +60,8 @@ to 30% longer than English. **A side is `start` or `end`, never `left` or `right
   both do not fit beside a button.
 - **A hero word that cannot wrap** is sized to its box: its box is a container and the font size has a `cqi` bound.
   One word wider than its box spilled to one side and looked off centre.
-- **A fixed column** (the board's numbers) keeps its width, and its head's note in `notes.json` tells the translator to
-  keep the word short.
+- **A number column** (the board's) is as wide as its numbers, never as its head, and its head's note in `notes.json`
+  tells the translator to keep the word short.
 - **Measure every panel in every language** at 360px, 390px and 1280px wide, with the bank not full too: a full bank
   hides the countdown, and that measure once missed an overflow.
 

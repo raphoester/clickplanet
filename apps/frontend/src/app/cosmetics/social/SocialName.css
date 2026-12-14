@@ -43,5 +43,5 @@
 
 .social-name .cosmetic-rails {
     inset: var(--space-1) var(--space-4);
-    border-width: 1px;
+    border-width: var(--outline-thin);
 }

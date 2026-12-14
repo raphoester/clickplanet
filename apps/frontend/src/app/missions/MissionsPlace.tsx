@@ -1,4 +1,4 @@
-import {useEffect} from "react"
+import {useEffect, useRef} from "react"
 import {FlagMission, FlagMissionOrder, Mission, MissionOrder} from "../../backends/missions.ts"
 import {timeLeft, xpOf} from "../../domain/missions.ts"
 import {MissionTarget, targetOf} from "../../domain/missionTargets.ts"
@@ -10,6 +10,7 @@ import {useLevel} from "../level/levelStore.ts"
 import {MissionCoins} from "../coins/Coins.tsx"
 import {useMissions} from "./missionsStore.ts"
 import {useSeenMissions} from "./seenMissionsStore.ts"
+import {useFitText} from "../hud/useFitText.ts"
 import "./Missions.css"
 
 export type MissionsPlaceProps = {
@@ -45,12 +46,16 @@ export default function MissionsPlace({onSignIn, onGo}: MissionsPlaceProps) {
     </div>
 }
 
+const TAG_STEPS = ["mission-hero-tag--s", "mission-hero-tag--wrap"] as const
+
 function FlagMissionRow({mission, onGo}: {mission: FlagMission, onGo?: (target: MissionTarget) => void}) {
     const parts = partsOf(mission.order)
+    const tag = useRef<HTMLSpanElement>(null)
+    useFitText(tag, TAG_STEPS)
 
     return <section className={`prism mission-hero${mission.done ? " mission--paid" : ""}`}
                     aria-label={t("mission.flagMission")}>
-        <span className="display mission-hero-tag" aria-hidden="true">{t("mission.flagMission")}</span>
+        <span ref={tag} className="display mission-hero-tag" aria-hidden="true">{t("mission.flagMission")}</span>
         <span className="burst mission-hero-points">{t("mission.flagPoints", {points: mission.points})}</span>
         <div className="prism-in halftone mission-hero-in">
             <span className="mission-hero-rays" aria-hidden="true"/>

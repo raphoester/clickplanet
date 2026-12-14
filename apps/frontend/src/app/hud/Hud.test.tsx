@@ -25,11 +25,20 @@ afterEach(() => {
 describe("TabBar", () => {
     const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))
 
-    it("shows each place's name under its icon, and names the tab by it", () => {
-        render(<TabBar you="player"/>)
-        const board = screen.getByRole("button", {name: "Board"})
-        expect(board.textContent).toBe("Board")
-        expect(board.getAttribute("title")).toBe("Board")
+    it("shows each place's symbol alone, and names the tab by the place for a reader and a mouse", () => {
+        useChat.setState({unread: 0})
+        render(<TabBar you="player" missions={0}/>)
+        for (const tab of screen.getAllByRole("button")) {
+            expect(tab.textContent).toBe("")
+            expect(tab.querySelector("svg")).not.toBeNull()
+        }
+        expect(screen.getByRole("button", {name: "Board"}).getAttribute("title")).toBe("Board")
+    })
+
+    it("caps the chat's count, the only text a tab shows", () => {
+        useChat.setState({unread: 150})
+        render(<TabBar/>)
+        expect(screen.getByRole("button", {name: "Chat, 150 new messages"}).textContent).toBe("99+")
     })
 
     it("offers the board, the chat, the account, Share and the settings, in that order", () => {

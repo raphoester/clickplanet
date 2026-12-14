@@ -100,7 +100,7 @@ function Action(props: DetailsProps) {
                 ? <bdi>{price.cash}</bdi> : <ShekelAmount amount={price.shekels}/>})}</p>
         </> : <>
             {"shekels" in price
-                ? <SpendButton sku={offer.productId} label={nameOf(offer.productId, offer.season)} disabled={busy}
+                ? <SpendButton sku={offer.productId} label={nameOf(offer.productId, offer.season)} disabled={busy} full
                                onDelivered={() => props.onDelivered?.(offer.productId)}/>
                 : <Purchase offer={offer} price={price.cash} busy={busy} onBuy={props.onBuy} onIntent={props.onIntent}/>}
             <p>{t("collection.once")}</p>
