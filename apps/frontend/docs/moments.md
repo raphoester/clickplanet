@@ -1,7 +1,8 @@
 # Moments
 
 **Every full-screen moment is drawn by one frame, `app/moment/Moment.tsx`**: the level-up, a title unlocked, the
-streak, a flag mission done, the sale nudge, and the season's and battles' moments once they move to it. When each
+streak, a flag mission done, the sale nudge, the clip notice, the video, the day's and the season's reveal, a
+battle's start, teaser and debrief, and "the world grew". When each
 feature drew its own, three frames drifted apart: titles of five sizes at two heights, buttons of three widths at
 three heights, and the game showing through. A moment now brings only its hero and its lines; the frame owns the
 rest, so a change to it changes them all.
@@ -20,8 +21,9 @@ rest, so a change to it changes them all.
 - **The main button is lime**: it is the one thing to press, and it sends the player back to the game (OK, Close,
   Play, the sale's offer), whatever the moment paid. **Gold only when the press itself takes or wears something**
   ("Wear it"). The second choice is navy. One rule, so a player never reads a colour as a different action.
-- **A mood, not a recolour per moment**: the default sunburst is yellow and pink, `battle` is orange, and `quiet`
-  (a loss: "Streak lost") has no rays, no thud and a soft title. Loss is what makes players quit.
+- **A mood, not a recolour per moment**: the default sunburst is yellow and pink, `battle` is orange with the
+  battle's tape along the screen's top and a hero's rays in war, and `quiet` (a loss: "Streak lost") has no rays, no
+  thud and a soft title. Loss is what makes players quit.
 - **The rays are the only endless animation of the ground**: they turn by `transform` and play as
   `var(--endless, running)`, so they stop on a page nobody touches, and a hidden page draws no frames. Under
   `prefers-reduced-motion` they only fade in. No `filter`, no `backdrop-filter`.
@@ -30,8 +32,8 @@ rest, so a change to it changes them all.
 - **A hero that lands (`MomentMedal`)** has its own rays, a ring going out and sparks at `--impact`, then floats: the
   title's emblem, the level's coin.
 
-- **Long labels or more than two choices stack** (`stacked`: the clip notice's links, its video and Close), each full width, the
-  main one on top, in one size of type as a row.
-
-**Not on the frame yet**: the season's, battles' and "the world grew" moments
-still use the old `title-reveal` classes, kept in `titles/TitleUnlocked.css` for them alone; that ground is opaque too.
+- **Long labels or more than two choices stack** (`stacked`: the clip notice's links, its video and Close; a day's
+  reveal that offers its video), each full width, the main one on top, in one size of type as a row.
+- **A table in a moment is rows of `.moment-row`**: the rank, the flag, the name, the number at the end. The rank of
+  4 and down is a number on the names' line, not a coin, so it takes the names' room on top: Luckiest Guy rides high,
+  and without it the number sat 4px above the name.
