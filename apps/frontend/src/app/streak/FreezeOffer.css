@@ -1,59 +1,85 @@
+/* One freeze for sale: the bonus cards' raised box, an ice halftone, the art, its name, its prices on the buttons. */
 .freeze-offer {
+    --halftone-ink: color-mix(in srgb, var(--freeze) 18%, transparent);
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-3);
-    background: color-mix(in srgb, var(--freeze-light) 14%, var(--panel-raised));
     text-align: start;
 }
 
 .freeze-offer-item {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    flex: 1 1 200px;
+    gap: var(--space-3);
     min-width: 0;
 }
 
-.freeze-offer-item .freeze-icon {
+.freeze-offer-art {
+    display: flex;
     flex-shrink: 0;
+    rotate: -6deg;
 }
 
 .freeze-offer-copy {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    min-width: 0;
     color: var(--text-soft);
     font-size: var(--text-s);
     overflow-wrap: anywhere;
 }
 
 .freeze-offer-copy strong {
-    color: var(--text);
-    font-size: var(--text-m);
+    padding-top: 0.2em;
+    color: var(--freeze-light);
+    font-size: var(--display-m);
+    line-height: 1;
 }
 
-.freeze-offer-actions,
-.freeze-offer-prices {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    min-width: 0;
-    gap: var(--space-2);
+.freeze-offer-left {
+    align-self: flex-start;
+    padding: 3px 8px;
+    color: var(--freeze-light);
+    background: var(--ink);
+    border-radius: var(--radius-xs);
+    font-weight: var(--weight-text);
 }
 
 .freeze-offer-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
     color: var(--freeze-light);
     font-size: var(--text-s);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     overflow-wrap: anywhere;
+}
+
+.freeze-offer-prices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+/* Each price is a full button, side by side. */
+.freeze-offer-prices > .button {
+    flex: 1 1 120px;
+    margin: 0;
 }
 
 .freeze-offer-actions .shop-card-buy {
     width: auto;
-    margin: 0;
+}
+
+/* The wallet's button is a mini one: here it stands as tall as the coin price beside it. */
+.freeze-offer-prices > .button-mini {
+    height: auto;
+    min-height: 44px;
+    font-size: var(--display-l);
 }
 
 .shop-freeze-offer {
