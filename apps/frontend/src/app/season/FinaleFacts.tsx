@@ -1,8 +1,8 @@
 import {ReactNode} from "react"
 import {Finale, finaleMinutes} from "../../domain/battle.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {SwordsIcon} from "@clickplanet/ui/icons.tsx"
 import SwordsArt from "../components/SwordsArt.tsx"
+import "../battle/Battle.css"
 import {dayAndTimeRange} from "./dates.ts"
 import {Fact, TrophyArt} from "./SeasonFacts.tsx"
 
@@ -11,7 +11,7 @@ import {Fact, TrophyArt} from "./SeasonFacts.tsx"
 export function FinaleDetails({finale, children}: {finale: Finale, children?: ReactNode}) {
     return <div className="finale-details">
         <p className="finale-details-head">
-            <SwordsIcon/>
+            <span className="war-disc finale-details-disc" aria-hidden="true"><SwordsArt/></span>
             <span className="finale-details-name">{t("finale.title")}</span>
         </p>
         <p className="finale-details-when">{dayAndTimeRange(finale.startsAt, finale.endsAt)}</p>
