@@ -129,7 +129,7 @@
 
 /* Sentences in Rubik 700, labels in the label weight. */
 .wallet-body {
-    font-weight: 700;
+    font-weight: var(--weight-body);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -169,7 +169,7 @@
     margin: 0;
     color: var(--text-muted);
     font-size: var(--text-s);
-    font-weight: 700;
+    font-weight: var(--weight-body);
     text-wrap: balance;
 }
 

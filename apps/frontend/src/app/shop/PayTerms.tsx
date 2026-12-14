@@ -26,6 +26,7 @@ export function Consent({starts, agreed, disabled, onAgree}: ConsentProps) {
     return <label className="shop-consent" htmlFor={id}>
         <input id={id}
                type="checkbox"
+               className="check"
                checked={agreed}
                disabled={disabled}
                onChange={(e) => onAgree(e.target.checked)}/>

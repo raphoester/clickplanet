@@ -189,7 +189,7 @@ function Confirm({pack, cost, review, disabled}: Terms & {review: WalletStore, d
             <a href="/refunds#shekels" target="_blank" rel="noopener noreferrer">{t("shop.refunds")}</a>
         </p>}
         <label className="shop-consent">
-            <input type="checkbox" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
+            <input type="checkbox" className="check" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
             <span>{livePayment ? rich("wallet.payNow", {
                 price: <bdi>{euros(pack.cents)}</bdi>,
                 amount: <bdi>{t("wallet.count", {count: pack.quantity})}</bdi>,

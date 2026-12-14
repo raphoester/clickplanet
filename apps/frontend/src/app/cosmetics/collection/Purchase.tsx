@@ -31,7 +31,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
 
     return <div className="collection-purchase" ref={purchase}>
         {review && <label className="shop-consent">
-            <input type="checkbox" ref={consent} checked={agreed} disabled={busy}
+            <input type="checkbox" className="check" ref={consent} checked={agreed} disabled={busy}
                    onChange={event => setAgreed(event.target.checked)}/>
             <span>{t(liveMode ? "collection.liveConsent" : "collection.consent")}</span>
         </label>}

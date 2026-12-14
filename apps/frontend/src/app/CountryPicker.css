@@ -38,13 +38,6 @@
     overflow-wrap: anywhere;
 }
 
-.country-picker-move input {
-    accent-color: var(--gold);
-    width: var(--space-5);
-    height: var(--space-5);
-    flex-shrink: 0;
-}
-
 .country-picker-move small {
     display: block;
     font-size: var(--text-s);
