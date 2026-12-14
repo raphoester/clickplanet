@@ -222,10 +222,34 @@ type searchedOrder struct {
 	OrderID int64  `json:"order_id"`
 	Status  string `json:"status"`
 	Mode    string `json:"mode"`
-	Items   []struct {
-		SKU      string `json:"sku"`
-		Quantity int    `json:"quantity"`
+	IsFree  bool   `json:"is_free"`
+	User    struct {
+		ID string `json:"id"`
+	} `json:"user"`
+	Items []struct {
+		SKU      string      `json:"sku"`
+		Quantity int         `json:"quantity"`
+		IsFree   bool        `json:"is_free"`
+		IsBonus  bool        `json:"is_bonus"`
+		Price    searchPrice `json:"price"`
 	} `json:"items"`
+	Price searchPrice `json:"price"`
+}
+
+type searchPrice struct {
+	Amount   json.Number `json:"amount"`
+	Currency string      `json:"currency"`
+}
+
+// matches holds the search's order to what a paid notice must show: our order, one paid item, the pack's euros.
+func (found searchedOrder) matches(order wallet.TopUp, mode, sku string) bool {
+	if found.Mode != mode || found.IsFree || found.User.ID != string(order.ID) || len(found.Items) != 1 {
+		return false
+	}
+	item := found.Items[0]
+	return item.Quantity == 1 && !item.IsFree && !item.IsBonus && item.SKU == sku &&
+		item.Price.Currency == "EUR" && euros(item.Price.Amount, order.Quote.Cents) &&
+		found.Price.Currency == "EUR" && euros(found.Price.Amount, order.Quote.Cents)
 }
 
 // TopUpResult reads the order from Xsolla's order search. Xsolla lists an order there once it is paid.
@@ -240,8 +264,7 @@ func (g *Gateway) TopUpResult(ctx context.Context, order wallet.TopUp) (wallet.R
 	if found.OrderID == 0 {
 		return wallet.Result{State: wallet.Pending}, nil
 	}
-	if found.Mode != g.mode() || len(found.Items) != 1 || found.Items[0].Quantity != 1 ||
-		found.Items[0].SKU != g.config.SKUs[order.Quote.Quantity] {
+	if !found.matches(order, g.mode(), g.config.SKUs[order.Quote.Quantity]) {
 		return wallet.Result{}, wallet.ErrMismatch
 	}
 	live := g.config.LiveMode
@@ -428,10 +451,7 @@ func (g *Gateway) orderNotice(kind wallet.XsollaKind, n notice) (wallet.XsollaNo
 		len(n.Items) != 1 || n.Items[0].Quantity != 1 || n.Items[0].IsFree || n.Items[0].IsBonus {
 		return wallet.XsollaNotice{}, fmt.Errorf("%w: order", errNotice)
 	}
-	order := n.User.ExternalID
-	if order == "" {
-		order = n.User.ID
-	}
+	order := n.orderID()
 	quote, ok := g.quoteOf(n.Items[0].SKU)
 	if !validUUID(order) || !ok || !euros(n.Order.Amount, quote.Cents) || !euros(n.Items[0].Amount, quote.Cents) {
 		return wallet.XsollaNotice{}, fmt.Errorf("%w: item", errNotice)
@@ -468,6 +488,9 @@ func (g *Gateway) refundNotice(kind wallet.XsollaKind, n notice) (wallet.XsollaN
 		return wallet.XsollaNotice{}, fmt.Errorf("%w: transaction", errNotice)
 	}
 	out := wallet.XsollaNotice{Kind: kind, LiveMode: g.config.LiveMode, Transaction: t.ID}
+	if order := n.orderID(); validUUID(order) {
+		out.Order = wallet.ID(order)
+	}
 	if kind == wallet.XsollaRefunded {
 		return out, nil
 	}
@@ -479,6 +502,14 @@ func (g *Gateway) refundNotice(kind wallet.XsollaKind, n notice) (wallet.XsollaN
 	out.Refunded = refunded
 	out.RefundID = fmt.Sprintf("xs_partial_%d_%s", t.ID, hex.EncodeToString(digest[:8]))
 	return out, nil
+}
+
+// Shop's order is the Xsolla user: Pay Station names it as the user's external id, the older notices as its id.
+func (n notice) orderID() string {
+	if n.User.ExternalID != "" {
+		return n.User.ExternalID
+	}
+	return n.User.ID
 }
 
 func (g *Gateway) signed(raw []byte, authorization string) bool {

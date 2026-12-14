@@ -107,9 +107,14 @@ refuses them in the database too).
 - **Each notice is checked**: the SHA-1 signature over body and secret, in constant time, first; then the project, the
   order (`user.id` is our order UUID, bound to Xsolla's order id before the page opens), the item and the euro amount,
   and the mode. `user_validation` answers Xsolla's codes: `INVALID_USER` for an order we do not know or that is closed.
-- **A missed notice heals**: the buyer's return and recovery search Xsolla's orders by our UUID. An open order is
-  checked again every 30 minutes after two hours, and closes after 26 hours (a voucher can be paid late). Paid orders
-  are checked daily: a `canceled` status counts as a full refund.
+- **A missed notice heals**: the buyer's return and recovery search Xsolla's orders and check what a paid notice
+  checks (our UUID as the user, one paid item, neither free nor a bonus, the pack's euros). An open order is checked
+  again every 30 minutes after two hours, and closes after 26 hours (a voucher can be paid late). Paid orders are
+  checked daily: a `canceled` status counts as a full refund. The search states no fees, so a healed order has no
+  payment row until its late notice comes; its refunds find it by the order id Xsolla signs, but a partial refund in
+  another currency than euros waits (500) for that notice.
+- **The method actually paid is Xsolla's**: Pay Station can let a buyer switch, so the payment row keeps the method id
+  Xsolla reports. Cards stay on Stripe only if the project offers no card method (runbook, step 1).
 - **The figures are kept**: `wallet_xsolla_payments` holds Xsolla's transaction, the method's id, what the buyer paid
   in their currency, Xsolla's fee, the method's fee and the payout in euros. The revenue view splits payouts by method,
   and the journey funnel counts checkouts by method.
@@ -127,7 +132,7 @@ bonus" picker of demo items.
 
 1. In Xsolla's Publisher Account, project settings: **webhooks** to `https://api.clickplanet.lol/xsolla/webhook`, with
    its secret key. **Items**: one per card-free pack, SKUs as in `items`, each priced in EUR as the pack, enabled and
-   shown in the store (a hidden item gives error 1455). **Payment methods**: only the ones `methods` lists; the
+   shown in the store (a hidden item gives error 1455). **Payment methods**: only the ones `methods` lists, and no card; the
    method's id is in Pay Station's settings. Turn off rewards and bonus pickers, and promotions on these items.
 2. An **API key** for the project. Set the Actions secrets `XSOLLA_API_KEY` and `XSOLLA_WEBHOOK_SECRET`.
 3. In `backend.yaml`, under `shop.wallet`, the `xsolla` block of `cmd/api/example.yaml`, with

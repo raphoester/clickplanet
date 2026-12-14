@@ -116,8 +116,9 @@ function WalletPanel({wallet, period, filters, live, repeats}: WalletProps & {
     return <section className="panel" aria-label={title}>
         <h3 className="list-title">{title}</h3>
         {live
-            ? <p className="hint">Paid card top-ups already count in live payments and gross. Xsolla sells the card-free
-                ones: only its payout reaches the shop. Spending or returning Shekels creates no additional cash transaction.</p>
+            ? <p className="hint">The monthly report counts paid card top-ups in live payments and gross. Xsolla sells the
+                card-free ones: only its payout reaches the shop. The funnel's sales count every paid top-up at its euro price.
+                Spending or returning Shekels creates no additional cash transaction.</p>
             : <p className="commerce-warning">Sandbox only. These figures stay separate from live receipts, payer counts and settlement.</p>}
         {funding && <>
             <dl className="stats">

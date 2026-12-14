@@ -84,6 +84,9 @@ func (s *store) Reverse(_ context.Context, r wallet.Reversal) (bool, error) {
 }
 
 func (s *store) XsollaPayment(context.Context, int64) (wallet.TopUp, wallet.Settlement, error) {
+	if !s.payment.Recorded() {
+		return wallet.TopUp{}, wallet.Settlement{}, wallet.ErrUnpaid
+	}
 	return s.order, s.payment, nil
 }
 
@@ -331,6 +334,56 @@ func TestCancellationAndRefundsTakeTheShekelsBack(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, []wallet.Reversal{tc.want}, kept.reversals)
+		})
+	}
+}
+
+func TestARefundFindsAHealedOrderByItsID(t *testing.T) {
+	healed := pending(wallet.Paysafecard)
+	healed.State = wallet.Paid
+	full := wallet.XsollaNotice{Kind: wallet.XsollaRefunded, Transaction: 9, Order: healed.ID}
+	euro := wallet.XsollaNotice{
+		Kind: wallet.XsollaPartialRefund, Transaction: 9, Order: healed.ID, RefundID: "xs_partial_9_c",
+		Refunded: wallet.Money{Amount: "0.50", Currency: "EUR"},
+	}
+	zloty := euro
+	zloty.Refunded = wallet.Money{Amount: "2.00", Currency: "PLN"}
+	unnamed := full
+	unnamed.Order = ""
+	open, card, reversed := healed, healed, healed
+	open.State, card.Method, reversed.State = wallet.Pending, wallet.Card, wallet.Reversed
+	for name, tc := range map[string]struct {
+		order  wallet.TopUp
+		notice wallet.XsollaNotice
+		want   []wallet.Reversal
+	}{
+		"full refund": {order: healed, notice: full, want: []wallet.Reversal{
+			{Provider: wallet.Xsolla, Intent: "xs_payment_77", Cents: 200, At: now},
+		}},
+		"after a full refund": {order: reversed, notice: full, want: []wallet.Reversal{
+			{Provider: wallet.Xsolla, Intent: "xs_payment_77", Cents: 200, At: now},
+		}},
+		"partial refund in euros": {order: healed, notice: euro, want: []wallet.Reversal{
+			{Provider: wallet.Xsolla, Intent: "xs_payment_77", At: now, Refunds: []wallet.Refund{{ID: "xs_partial_9_c", Cents: 50}}},
+		}},
+		"partial refund in another currency": {order: healed, notice: zloty},
+		"no order named":                     {order: healed, notice: unnamed},
+		"order not paid yet":                 {order: open, notice: full},
+		"card order":                         {order: card, notice: full},
+	} {
+		t.Run(name, func(t *testing.T) {
+			kept := &store{order: tc.order}
+			s, _ := service(t, kept, &xsolla{notice: tc.notice})
+
+			_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+
+			if tc.want == nil {
+				assert.ErrorIs(t, err, wallet.ErrUnpaid)
+				assert.Empty(t, kept.reversals)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, kept.reversals)
 		})
 	}
 }

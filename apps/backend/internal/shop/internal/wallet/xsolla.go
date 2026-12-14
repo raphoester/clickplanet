@@ -30,7 +30,8 @@ const (
 )
 
 // XsollaNotice is a notification whose signature, project and mode the gateway checked.
-// An order notice names Shop's order and Xsolla's order; a refund notice names only the transaction.
+// An order notice names Shop's order and Xsolla's order; a refund notice names the transaction, and Shop's order
+// when Xsolla gives it.
 type XsollaNotice struct {
 	Kind        XsollaKind
 	LiveMode    bool
@@ -144,12 +145,18 @@ func (s *Service) xsollaOrder(ctx context.Context, n XsollaNotice) (TopUp, error
 
 func (s *Service) refundXsolla(ctx context.Context, n XsollaNotice) error {
 	order, paid, err := s.store.XsollaPayment(ctx, n.Transaction)
+	if errors.Is(err, ErrUnpaid) && n.Order != "" {
+		order, err = s.healedOrder(ctx, n.Order)
+	}
 	if err != nil {
 		return fmt.Errorf("read Xsolla payment: %w", err)
 	}
 	r := Reversal{Intent: XsollaPayment(order.Session), Cents: order.Quote.Cents}
 	if n.Kind == XsollaPartialRefund {
 		whole := paid.Payment
+		if !paid.Recorded() && n.Refunded.Currency != "EUR" {
+			return ErrUnpaid
+		}
 		if n.Refunded.Currency == "EUR" {
 			whole = Money{Amount: fmt.Sprintf("%d.%02d", order.Quote.Cents/100, order.Quote.Cents%100), Currency: "EUR"}
 		}
@@ -160,6 +167,20 @@ func (s *Service) refundXsolla(ctx context.Context, n XsollaNotice) error {
 		r = Reversal{Intent: r.Intent, Refunds: []Refund{{ID: n.RefundID, Cents: cents}}}
 	}
 	return s.reverseXsolla(ctx, r)
+}
+
+// healedOrder is a paid order whose payment notice never came: recovery credited it from Xsolla's order search,
+// which states no transaction. The signed refund names the order, so its refund still finds it.
+func (s *Service) healedOrder(ctx context.Context, id ID) (TopUp, error) {
+	order, err := s.store.Order(ctx, id)
+	if err != nil {
+		return TopUp{}, fmt.Errorf("read Xsolla order: %w", err)
+	}
+	if order.Method.Provider() != Xsolla || order.LiveMode != s.live || order.Session == "" ||
+		(order.State != Paid && order.State != Reversed) {
+		return TopUp{}, ErrUnpaid
+	}
+	return order, nil
 }
 
 func (s *Service) reverseXsolla(ctx context.Context, r Reversal) error {

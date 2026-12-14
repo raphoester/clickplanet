@@ -313,6 +313,21 @@ func TestVerifyReadsRefundsByTransaction(t *testing.T) {
 	assert.ErrorIs(t, err, wallet.ErrInvalid)
 }
 
+func TestARefundNamesShopsOrderWhenXsollaGivesIt(t *testing.T) {
+	g := testGateway(t, testConfig(), nil)
+	named := []byte(`{"notification_type":"refund","settings":{"project_id":42},"user":{"id":"` + testOrder + `"},` +
+		`"transaction":{"id":5,"dry_run":1}}`)
+	n, err := g.Verify(named, sign(named, testSecret))
+	require.NoError(t, err)
+	assert.Equal(t, wallet.ID(testOrder), n.Order)
+
+	stranger := []byte(`{"notification_type":"refund","settings":{"project_id":42},"user":{"id":"player-7"},` +
+		`"transaction":{"id":5,"dry_run":1}}`)
+	n, err = g.Verify(stranger, sign(stranger, testSecret))
+	require.NoError(t, err)
+	assert.Empty(t, n.Order)
+}
+
 func TestVerifyIgnoresOtherSignedNotices(t *testing.T) {
 	raw := []byte(`{"notification_type":"user_search","settings":{"project_id":42}}`)
 
@@ -351,15 +366,26 @@ func TestTopUpResultReadsTheOrderSearch(t *testing.T) {
 }
 
 func TestTopUpResultRefusesAnOrderThatDoesNotMatch(t *testing.T) {
-	for name, page := range map[string]string{
-		"other SKU":    `{"orders":[{"order_id":123,"status":"paid","mode":"sandbox","items":[{"sku":"cp_shekel_50","quantity":1}]}]}`,
-		"live order":   `{"orders":[{"order_id":123,"status":"paid","mode":"default","items":[{"sku":"cp_shekel_125","quantity":1}]}]}`,
-		"two packs":    `{"orders":[{"order_id":123,"status":"paid","mode":"sandbox","items":[{"sku":"cp_shekel_125","quantity":2}]}]}`,
-		"no item":      `{"orders":[{"order_id":123,"status":"paid","mode":"sandbox","items":[]}]}`,
-		"other status": `{"orders":[{"order_id":123,"status":"held","mode":"sandbox","items":[{"sku":"cp_shekel_125","quantity":1}]}]}`,
+	for name, change := range map[string]func(o, item map[string]any){
+		"other SKU":       func(_, item map[string]any) { item["sku"] = "cp_shekel_50" },
+		"live order":      func(o, _ map[string]any) { o["mode"] = "default" },
+		"two packs":       func(_, item map[string]any) { item["quantity"] = 2 },
+		"no item":         func(o, _ map[string]any) { o["items"] = []any{} },
+		"other status":    func(o, _ map[string]any) { o["status"] = "held" },
+		"other buyer":     func(o, _ map[string]any) { o["user"] = map[string]any{"id": "6f1c2b9a-8e4d-4f30-92ab-45cd6f1c2b9a"} },
+		"free order":      func(o, _ map[string]any) { o["is_free"] = true },
+		"free item":       func(_, item map[string]any) { item["is_free"] = true },
+		"bonus item":      func(_, item map[string]any) { item["is_bonus"] = true },
+		"discounted item": func(_, item map[string]any) { item["price"] = map[string]any{"amount": "3.0000", "currency": "EUR"} },
+		"discounted order": func(o, _ map[string]any) {
+			o["price"] = map[string]any{"amount": "3.0000", "currency": "EUR"}
+		},
+		"other currency": func(_, item map[string]any) { item["price"] = map[string]any{"amount": "4.0000", "currency": "USD"} },
 	} {
 		t.Run(name, func(t *testing.T) {
-			server := searchServer(t, []string{page})
+			o, item := sandboxOrder(searched(), "paid")
+			change(o, item)
+			server := searchServer(t, []string{searchAnswer(t, o)})
 			defer server.Close()
 			_, err := testGateway(t, testConfig(), server).TopUpResult(t.Context(), searched())
 			assert.Error(t, err)
@@ -378,9 +404,31 @@ func searched() wallet.TopUp {
 	return order
 }
 
+// sandboxOrder is an order as Xsolla's search answered it in the sandbox, for the 125 pack.
+func sandboxOrder(o wallet.TopUp, status string) (order, item map[string]any) {
+	item = map[string]any{
+		"sku": "cp_shekel_125", "quantity": 1, "is_free": false, "is_bonus": false,
+		"price": map[string]any{"amount": "4.0000", "currency": "EUR"},
+	}
+	order = map[string]any{
+		"order_id": 123, "status": status, "mode": "sandbox", "is_free": false,
+		"user": map[string]any{"id": string(o.ID)}, "items": []any{item},
+		"price": map[string]any{"amount": "4.0000", "currency": "EUR"}, "invoice_id": "1000000007",
+	}
+	return order, item
+}
+
+func searchAnswer(t *testing.T, order map[string]any) string {
+	t.Helper()
+	raw, err := json.Marshal(map[string]any{"orders": []any{order}, "has_more": false})
+	require.NoError(t, err)
+	return string(raw)
+}
+
 func order(status string) string {
-	return `{"orders":[{"order_id":123,"status":"` + status +
-		`","mode":"sandbox","items":[{"sku":"cp_shekel_125","quantity":1}]}],"has_more":false}`
+	o, _ := sandboxOrder(searched(), status)
+	raw, _ := json.Marshal(map[string]any{"orders": []any{o}, "has_more": false})
+	return string(raw)
 }
 
 func searchServer(t *testing.T, pages []string) *httptest.Server {
