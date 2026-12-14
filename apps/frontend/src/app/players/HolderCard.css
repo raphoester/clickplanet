@@ -2,9 +2,8 @@
     display: flex;
     flex-direction: column;
     max-height: calc(100dvh - 24px);
-    /* The close button's one inset from the frame's inner top and end edges, and the room its row keeps for it. */
-    --holder-close-inset: var(--space-2);
-    --holder-close-room: calc(28px + 2 * var(--holder-close-inset));
+    /* The Close's height (PointerCard.css): the name's line is as tall, so both share one row. */
+    --holder-row: 44px;
 }
 
 /* The frame of the player card, in the metal of the title worn. */
@@ -18,21 +17,12 @@
     overscroll-behavior: contain;
 }
 
-/* Inside the frame, in its top end corner, at one inset from the top and from the end. */
-.holder-card .pointer-card-close {
-    z-index: 1;
-    top: var(--holder-close-inset);
-    right: auto;
-    inset-inline-end: var(--holder-close-inset);
-}
-
-/* The name's first line is on the close button's row: both centred 22px under the frame's inner top. */
+/* The card's padding is the Close's inset, so the name's first line starts on the Close's row. */
 .holder-card-main {
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
     padding: var(--space-3);
-    padding-inline-end: var(--holder-close-room);
 }
 
 .holder-card-main .title-emblem {
@@ -53,6 +43,7 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
+    min-height: var(--holder-row);
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-l);
@@ -79,6 +70,7 @@
 
 .holder-card-error {
     margin: 0;
+    padding-block-start: calc(var(--space-3) + (var(--holder-row) - 1.2em) / 2);
     line-height: 1.2;
     font-weight: var(--weight-text);
     color: var(--text-soft);
@@ -100,4 +92,10 @@
     align-items: center;
     gap: 6px;
     font-weight: var(--weight-text);
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    .pointer-card.holder-card {
+        --holder-row: 40px;
+    }
 }
