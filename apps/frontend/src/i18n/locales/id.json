@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Lagi nggak ada yang main.",
   "player.players": "Pemain",
   "player.guests": "Tamu",
+  "player.guest": "Tamu",
   "player.deletedAccount": "Akun dihapus",
   "player.deletedName": "[dihapus]",
   "holder.youTookIt": "Kamu merebutnya untuk {country} {ago}",

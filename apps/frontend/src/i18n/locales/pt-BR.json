@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Ninguém está jogando agora.",
   "player.players": "Jogadores",
   "player.guests": "Convidados",
+  "player.guest": "Convidado",
   "player.deletedAccount": "Conta apagada",
   "player.deletedName": "[apagado]",
   "holder.youTookIt": "Você tomou para {country} {ago}",

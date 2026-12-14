@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Nobody is playing right now.",
   "player.players": "Players",
   "player.guests": "Guests",
+  "player.guest": "Guest",
   "player.deletedAccount": "Deleted account",
   "player.deletedName": "[deleted]",
   "holder.youTookIt": "You took it for {country} {ago}",

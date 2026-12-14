@@ -140,6 +140,11 @@ button.player-card-held {
     text-shadow: var(--display-drop-s);
 }
 
+/* A guest's plate is the title plate, locked: the medal grey and padlocked, the word muted where a title is gold. */
+.player-card-guest-rank .title-banner-name {
+    color: var(--text-muted);
+}
+
 .player-card .stat-tiles,
 .player-card .player-takes-by-country {
     margin-bottom: var(--space-5);
@@ -170,6 +175,10 @@ button.player-card-held {
 .player-card-report {
     display: flex;
     margin-inline-start: auto;
+}
+
+.player-card-sign-in {
+    width: 100%;
 }
 
 @media (max-width: 768px), (max-height: 600px) {

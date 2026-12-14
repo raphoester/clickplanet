@@ -735,7 +735,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <PlayerCardPlace backend={backends.playerInfo}
                          accountId={ownAccountId}
-                         reporter={backends.support}/>
+                         reporter={backends.support}
+                         onSignIn={openPitch}/>
 
         <Moments shown={ready}
                  guided={front?.guided}

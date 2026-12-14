@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Personne ne joue en ce moment.",
   "player.players": "Joueurs",
   "player.guests": "Invités",
+  "player.guest": "Invité",
   "player.deletedAccount": "Compte supprimé",
   "player.deletedName": "[supprimé]",
   "holder.youTookIt": "Tu l’as prise pour {country} {ago}",

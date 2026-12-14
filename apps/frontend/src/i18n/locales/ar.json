@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "لا أحد يلعب الآن.",
   "player.players": "اللاعبون",
   "player.guests": "الضيوف",
+  "player.guest": "ضيف",
   "player.deletedAccount": "حساب محذوف",
   "player.deletedName": "[محذوف]",
   "holder.youTookIt": "أخذته لصالح {country} {ago}",

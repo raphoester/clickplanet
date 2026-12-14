@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Teď nikdo nehraje.",
   "player.players": "Hráči",
   "player.guests": "Hosté",
+  "player.guest": "Host",
   "player.deletedAccount": "Smazaný účet",
   "player.deletedName": "[smazáno]",
   "holder.youTookIt": "Obsazeno tebou pro vlajku {country} {ago}",

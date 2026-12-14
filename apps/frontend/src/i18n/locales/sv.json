@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Ingen spelar just nu.",
   "player.players": "Spelare",
   "player.guests": "Gäster",
+  "player.guest": "Gäst",
   "player.deletedAccount": "Borttaget konto",
   "player.deletedName": "[borttagen]",
   "holder.youTookIt": "Du tog den för {country} {ago}",

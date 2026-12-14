@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "Şu an kimse oynamıyor.",
   "player.players": "Oyuncular",
   "player.guests": "Misafirler",
+  "player.guest": "Misafir",
   "player.deletedAccount": "Silinmiş hesap",
   "player.deletedName": "[silindi]",
   "holder.youTookIt": "{ago} {country} için aldın",

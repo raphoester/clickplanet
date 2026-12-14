@@ -202,6 +202,7 @@
   "player.nobodyPlaying": "现在没有人在玩。",
   "player.players": "玩家",
   "player.guests": "游客",
+  "player.guest": "游客",
   "player.deletedAccount": "已删除的账号",
   "player.deletedName": "[已删除]",
   "holder.youTookIt": "你于 {ago} 为 {country} 占领了它",
