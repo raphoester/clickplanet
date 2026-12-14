@@ -474,7 +474,7 @@
 .shop-sale-tag {
     position: absolute;
     top: -7px;
-    right: -9px;
+    inset-inline-end: -9px;
     z-index: 1;
     padding: 1px 4px;
     color: var(--text);
@@ -490,13 +490,14 @@
 
 .menu-rail .shop-sale-tag {
     top: -6px;
-    right: -4px;
+    inset-inline-end: -4px;
 }
 
-/* The status bar has no room over its buttons: the tag hangs from the bag's lower corner. */
+/* The status bar has no room over its buttons: the tag hangs from the bag's lower corner. The next chip starts
+   right after the door, so the tag ends at the door's own end and grows toward its start. */
 .status-bar .shop-sale-tag {
     top: auto;
     bottom: -8px;
-    right: -10px;
+    inset-inline-end: 0;
     rotate: -6deg;
 }
