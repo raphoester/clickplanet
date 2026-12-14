@@ -53,7 +53,7 @@ export default function BattleReveal({battle, play, onClose}: BattleRevealProps)
                         <span className="battle-reveal-disc" aria-hidden="true"><SwordsArt/></span>
                     </span>
                 </div>
-                {battle.description && <p className="title-reveal-rank battle-reveal-text">{battle.description}</p>}
+                {battle.description && <p className="title-reveal-rank battle-reveal-text" dir="auto">{battle.description}</p>}
                 <p className="title-reveal-rank">{battleEndsLine(battle, openedAt)}</p>
                 <div className="title-reveal-actions">
                     {ready && <button type="button" className="button button-action button-hero" onClick={onClose}>{t("battle.toTheGlobe")}</button>}

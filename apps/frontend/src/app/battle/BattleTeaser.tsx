@@ -59,7 +59,7 @@ export default function BattleTeaser({battle, cards, asked = false, play, onClos
                     <span>{teaserClockLine(battle, now)}</span>
                 </p>
                 <p className="title-reveal-rank battle-teaser-when">{battleWhenLine(battle, now)}</p>
-                {battle.description !== "" && <p className="battle-brief-text battle-teaser-words">{battle.description}</p>}
+                {battle.description !== "" && <p className="battle-brief-text battle-teaser-words" dir="auto">{battle.description}</p>}
                 <TeaserCarousel cards={cards}/>
                 <div className="title-reveal-actions">
                     {ready && <button type="button" className="button button-action button-hero" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
