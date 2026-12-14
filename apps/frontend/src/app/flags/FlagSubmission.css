@@ -662,4 +662,5 @@
 /* A credit's line is a sentence: it wraps rather than cut. */
 .flag-credit > .flag-row-name {
     white-space: normal;
+    text-align: start;
 }
