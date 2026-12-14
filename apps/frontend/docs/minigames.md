@@ -59,6 +59,10 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **A pilot who drops keeps the seat until the round ends**: there is no forfeit. When the stream comes back,
   `JoinPractice` hands the page the same match; the page numbers its next command after the match's `heard`, so the
   server does not drop what it sends after a reload.
+- **A short network drop needs no code of its own.** Inputs sent while offline are lost, and the server flies the plane
+  on with its last steer. If the socket survives, or the browser closes it, the page steers again within 0.5 s. A
+  socket that dies silently holds every call until Chrome's HTTP/2 ping fails (about 20 s). Reopening the stream does
+  not help, because the new stream takes the same dead connection.
 - **The battle frees its GPU objects when it ends**: the stage disposes its geometries, materials and textures, and
   the field disposes its renderer and loses its WebGL context, so five battles in a row leave the heap where one did.
 - **No three.js object lives at module level in `plane/`.** A renderer hangs a `dispose` listener on each geometry,
