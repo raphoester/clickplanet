@@ -21,7 +21,7 @@ export type PlanetMarks = {
 export type PlanetGround = Pick<BoardGround, "positions" | "cells" | "chunks" | "scale">
 
 // Like the globe, the picture keeps its own colours (DESIGN.md), read from tokens: grey land on a dark sea, the
-// player's tiles light, the bet in the war colour.
+// player's tiles light, the bet in the "at stake" gold the globe and the room use.
 type Paint = {sea: string, rim: string, land: number[], own: string, chosen: string, ring: string, ink: string}
 
 // The whole planet with a margin: zoom 1 is a planet as wide as the canvas.
@@ -312,7 +312,7 @@ function paintOf(canvas: HTMLCanvasElement): Paint {
         rim: token("--ink"),
         land: Array.from({length: SHADES}, (_, shade) => packed(land, RIM_LIGHT + (1 - RIM_LIGHT) * (shade + 1) / SHADES)),
         own: token("--text"),
-        chosen: token("--war"),
+        chosen: token("--gold"),
         ring: token("--text"),
         ink: token("--ink"),
     }

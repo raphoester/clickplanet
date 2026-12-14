@@ -1,0 +1,48 @@
+/* A stake off the stage: its flag at the point, the arrow out of it toward the stake, as the plane's arrows to rivals
+   and the bonus pointer's (bonusPointer.css). Over the tags, under the bonus pointer. */
+.stake-arrow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 95;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.stake-arrow[hidden] {
+    display: none;
+}
+
+.stake-arrow-flag {
+    position: absolute;
+    top: -10.5px;
+    left: -15px;
+    box-sizing: border-box;
+    width: 30px;
+    height: 21px;
+    border: 2px solid var(--ink);
+    border-radius: 2px;
+    background-color: var(--cream);
+    background-repeat: no-repeat;
+    box-shadow: var(--drop-xs);
+}
+
+/* Its base on the flag's edge, its tip toward the stake. */
+.stake-arrow-tip {
+    position: absolute;
+    top: -11px;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-top: 11px solid transparent;
+    border-bottom: 11px solid transparent;
+    border-left: 15px solid var(--gold);
+    filter:
+        drop-shadow(1.5px 0 0 var(--ink))
+        drop-shadow(-1.5px 0 0 var(--ink))
+        drop-shadow(0 1.5px 0 var(--ink))
+        drop-shadow(0 -1.5px 0 var(--ink));
+    transform: rotate(var(--stake-arrow-angle, 0rad)) translateX(18px);
+    transform-origin: 0 11px;
+}

@@ -54,34 +54,94 @@
     list-style: none;
 }
 
-.clashes-row {
+/* A clash as a poster, drawn as its room's head (ClashRoom.css): the region and the pot, the flags across a VS. */
+.clash-poster {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+    padding: var(--space-3);
 }
 
-.clashes-row--shown {
-    border-color: var(--war);
+.clash-poster--shown {
+    box-shadow: var(--drop-m), inset 0 0 0 2px var(--gold);
 }
 
-.clashes-row-head,
-.clashes-row-foot {
+.clash-poster-top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-2);
 }
 
-.clashes-region {
+.clash-poster-region {
     min-width: 0;
     overflow-wrap: anywhere;
+    font-size: var(--display-m);
+    line-height: 1.1;
+    color: var(--text-soft);
+    text-shadow: var(--text-drop);
+}
+
+.clash-poster-pot {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--display-xl);
+    line-height: 1;
+    color: var(--gold);
+    text-shadow: var(--text-outline);
+    font-variant-numeric: tabular-nums;
+}
+
+.clash-poster-sides {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.clash-poster-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.clash-poster-side .country-flag {
+    font-size: 36px;
+}
+
+.clash-poster-side--home {
+    transform: rotate(-3deg);
+}
+
+.clash-poster-side--away {
+    transform: rotate(3deg);
+}
+
+.clash-poster-seats {
+    font-family: var(--font-display);
+    font-size: var(--display-s);
     color: var(--text);
 }
 
-.clashes-bet {
-    flex-shrink: 0;
-    min-width: min-content;
+.clash-poster-vs {
+    font-size: var(--display-l);
+    color: var(--gold);
+    text-shadow: var(--text-outline);
+    transform: rotate(-8deg);
+}
+
+.clash-poster-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
 }
 
 .clashes-organiser {
@@ -100,23 +160,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 600;
-}
-
-.clashes-teams {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.clashes-team-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--text-s);
-    color: var(--text-soft);
 }
 
 .clashes-full {
@@ -139,22 +182,97 @@
     gap: var(--space-1);
 }
 
-.clash-field-label,
 .clash-count-label {
     font-size: var(--text-s);
     color: var(--text-muted);
 }
 
-.clash-stepper {
+/* The regions in a row that scrolls sideways, as the titles' track (titles/Titles.css), each a card picked as the
+   shop's plans are (shop/Shop.css): the picked one lifted, in the "at stake" gold. */
+.clash-regions {
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--space-1));
+    padding: var(--space-1) var(--space-1) var(--space-2);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
 }
 
-.clash-stepper-value {
-    min-width: 2ch;
-    text-align: center;
-    font-size: var(--display-m);
+.clash-regions::-webkit-scrollbar {
+    display: none;
+}
+
+.clash-region {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 148px;
+    padding: var(--space-2);
+    color: var(--text);
+    background: var(--panel-raised);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--drop-s);
+    font-family: var(--font-text);
+    text-align: start;
+    scroll-snap-align: start;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+.clash-region:hover {
+    filter: brightness(1.1);
+}
+
+.clash-region:active {
+    transform: translateY(3px);
+    box-shadow: none;
+}
+
+.clash-region--picked {
+    background: color-mix(in srgb, var(--gold) 18%, var(--panel-raised));
+    box-shadow: var(--drop-m), inset 0 0 0 2px var(--gold);
+    transform: translateY(-3px);
+}
+
+.clash-region-name {
+    display: -webkit-box;
+    min-height: 2.2em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    font-size: var(--display-s);
+}
+
+.clash-region-bar {
+    height: 10px;
+    overflow: hidden;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-s);
+    background: var(--panel-sunk);
+}
+
+.clash-region-held {
+    display: block;
+    height: 100%;
+    background: var(--gold);
+    box-shadow: inset 0 -3px 0 var(--gold-shade);
+}
+
+.clash-region-count {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clash-region {
+        transition: none;
+    }
 }
 
 .clash-picker {
@@ -191,20 +309,28 @@
 .clash-count {
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-2);
 }
 
+/* The bet as the room's pot shows it (ClashRoom.css): a big gold number by its tile. */
 .clash-count-value {
-    color: var(--war);
-    font-size: var(--display-m);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--display-xl);
+    line-height: 1;
+    color: var(--gold);
+    text-shadow: var(--text-outline);
+    font-variant-numeric: tabular-nums;
 }
 
 .clash-range {
     grid-column: 1 / -1;
     width: 100%;
     margin: 0;
-    accent-color: var(--war);
+    accent-color: var(--gold);
 }
 
 .clash-count-ends {
@@ -246,7 +372,64 @@
     overflow-wrap: anywhere;
 }
 
-/* A battle on, a closed room. */
+/* A closed room: its poster greyed under a stamp that slams in, as the splash's numbers do (ClashSplash.css). */
+.clash-closed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-3);
+    text-align: center;
+}
+
+.clash-closed p {
+    margin: 0;
+}
+
+.clash-closed-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+}
+
+.clash-closed-art .clash-poster-sides {
+    filter: grayscale(1);
+    opacity: 0.55;
+}
+
+.clash-closed-stamp {
+    position: absolute;
+    padding: var(--space-1) var(--space-3);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-s);
+    background: var(--panel-raised);
+    box-shadow: var(--drop-m);
+    font-size: var(--display-l);
+    color: var(--text);
+    text-shadow: var(--text-drop);
+    white-space: nowrap;
+    transform: rotate(-8deg);
+    animation: clash-closed-slam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.15s both;
+}
+
+@keyframes clash-closed-slam {
+    0% { opacity: 0; scale: 2.6; }
+    60% { opacity: 1; scale: 0.92; }
+    100% { opacity: 1; scale: 1; }
+}
+
+.clash-closed-why {
+    max-width: 32ch;
+    color: var(--text-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clash-closed-stamp {
+        animation: none;
+    }
+}
+
+/* A battle on. */
 
 .clash-note-card {
     display: flex;

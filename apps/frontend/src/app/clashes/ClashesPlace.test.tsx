@@ -75,7 +75,7 @@ describe("the mode card", () => {
         freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
     }
     const backend = Promise.resolve({} as ClashesBackend)
-    const place = () => <ClashesPlace backend={backend} accountId="a-1" country="fr" onRegion={noop}/>
+    const place = () => <ClashesPlace backend={backend} accountId="a-1" country="fr"/>
 
     it("shows before the account's first clash, once, and again only when asked", async () => {
         useClashes.setState({rules})

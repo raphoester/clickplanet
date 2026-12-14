@@ -10,7 +10,7 @@ import {useNameplate} from "../nameplates/nameplatesStore.ts"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {flashKey, useClashes} from "./clashesStore.ts"
-import {regionName} from "./clashDoor.ts"
+import {regionName, useClashDoor} from "./clashDoor.ts"
 import {teamsOf} from "./clashTeams.ts"
 import "./ClashRoom.css"
 
@@ -151,6 +151,8 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
             <span className="chip clash-slot-bet"><span className="clash-tile" aria-hidden="true"/>{translator().number(player.bet.count)}</span>
         </span>
         {player.short && <span className="chip chip-loss clash-slot-short">{t("clashes.short")}</span>}
+        {player.bet.count > 0 && <button type="button" className="clash-slot-peek" aria-label={t("clashes.showStake", {player: name})}
+                                         onClick={() => useClashDoor.getState().peekAt(player.accountId)}/>}
         {onKick && <button type="button" className="icon-button clash-kick" aria-label={t("clashes.kick", {player: name})}
                            onClick={() => onKick(player.accountId)}><CloseIcon/></button>}
     </li>

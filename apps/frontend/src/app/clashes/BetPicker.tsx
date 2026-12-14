@@ -125,7 +125,7 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         <div className="clash-picker-foot">
         <label className="clash-count">
             <span className="clash-count-label">{t("clashes.yourBet")}</span>
-            <span className="clash-count-value display">{t("clashes.tilesBet", {count: shown})}</span>
+            <span className="clash-count-value" aria-hidden="true"><span className="clash-tile clash-tile--big"/>{translator().number(shown)}</span>
             <input type="range"
                    className="clash-range"
                    min={0}

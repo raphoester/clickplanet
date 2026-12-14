@@ -439,6 +439,8 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToPoint,
         sleep,
         setClashStage,
+        peekStake,
+        playPayoff,
         ground,
     } = useGlobe({
         container,
@@ -621,17 +623,25 @@ export default function PlayScreen(props: PlayScreenProps) {
     useEffect(() => {
         setClashStage(clashStage, onStage ? STAGE_COVER : 0)
     }, [clashStage, onStage, setClashStage])
+    // The clash's end plays on the globe, the sheet out of its way.
+    const payoff = useClashDoor((door) => door.payoff)
+    useEffect(() => {
+        if (!payoff) return
+        closeSheet()
+        playPayoff(payoff)
+    }, [payoff, playPayoff, closeSheet])
+    // A tap on a seat shows that player's stake.
+    const stakePeek = useClashDoor((door) => door.peek)
+    useEffect(() => {
+        if (stakePeek) peekStake(stakePeek.accountId)
+    }, [stakePeek, peekStake])
     const level = useLevel((levels) => levels.own?.level)
     const clashes = clashesOn && backends.clashes ? <Suspense fallback={null}>
         <ClashesPlace backend={backends.clashes}
                       play={sound.play}
                       accountId={ownAccountId}
                       country={countryState.code}
-                      level={level}
-                      onRegion={(tile) => {
-                          closeSheet()
-                          flyToTile(tile)
-                      }}/>
+                      level={level}/>
     </Suspense> : undefined
 
     return <>
@@ -811,7 +821,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         <SessionUnavailableModal/>
 
         {ready && backends.clashes && <Suspense fallback={null}>
-            <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} ground={ground} play={sound.play}/>
+            <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} country={countryState.code} ground={ground} play={sound.play}/>
         </Suspense>}
 
         {ready && backends.minigames && (!backends.clashes || clashSeated) && <Suspense fallback={null}>

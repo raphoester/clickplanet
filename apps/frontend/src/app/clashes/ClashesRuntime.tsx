@@ -8,20 +8,22 @@ import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
 import ClashStakes from "./ClashStakes.tsx"
-import {sameStage, stageOf} from "./clashStage.ts"
+import {payoffOf, sameStage, stageOf} from "./clashStage.ts"
 import ClashSplash from "./ClashSplash.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 
 export type ClashesRuntimeProps = {
     backend: Promise<ClashesBackend>
     accountId?: string
+    // The page's flag: the form's bet is under it.
+    country: string
     ground: () => BoardGround | undefined
     play?: PlaySound
 }
 
 // The clashes' life behind the page: whether they play, the caller's own clash after a reload, and the stream, open
 // only while the player looks at the clashes or sits in one.
-export default function ClashesRuntime({backend: loading, accountId, ground, play}: ClashesRuntimeProps) {
+export default function ClashesRuntime({backend: loading, accountId, country, ground, play}: ClashesRuntimeProps) {
     const backend = useLoaded(loading)
     const on = useClashDoor((door) => door.on)
     const compact = useCompact()
@@ -84,7 +86,14 @@ export default function ClashesRuntime({backend: loading, accountId, ground, pla
 
     // The plane match's end card tells the clash's land, and closing it closes the clash's end.
     useEffect(() => {
-        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: closeBattle})
+        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: () => {
+            const state = useClashes.getState()
+            const clash = myClash(state)
+            const result = clash && state.results[clash.id]
+            if (!closeBattle()) return false
+            if (clash && result) useClashDoor.getState().payOff(payoffOf(clash, result, state.me))
+            return true
+        }})
         return () => useClashDoor.getState().endMatchesWith(undefined)
     }, [])
 
@@ -92,7 +101,7 @@ export default function ClashesRuntime({backend: loading, accountId, ground, pla
     useEffect(() => {
         const publish = () => {
             const door = useClashDoor.getState()
-            const stage = stageOf(useClashes.getState(), door.draft, door.preview)
+            const stage = stageOf(useClashes.getState(), door.draft, door.preview, country)
             if (!sameStage(stage, door.stage)) door.setStage(stage)
         }
         publish()
@@ -101,7 +110,7 @@ export default function ClashesRuntime({backend: loading, accountId, ground, pla
             unlisten.forEach((stop) => stop())
             useClashDoor.getState().setStage(undefined)
         }
-    }, [])
+    }, [country])
 
     // The count, the match's end and a closed room come to the player wherever it looks.
     useEffect(() => useClashes.subscribe((state, was) => {

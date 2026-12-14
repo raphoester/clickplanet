@@ -41,8 +41,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
   with a reason; its seat shows empty.
 - **A room closed on the player shows a card saying why** (`closed`): each cancel reason the server sends, and the
-  player kicked or gone for its flag, whose clash goes on for the others. The card stays until its OK, then the list
-  shows. A player who leaves by choice goes back to the list at once.
+  player kicked or gone for its flag, whose clash goes on for the others. The card is the room's poster greyed, stamped
+  "Called off", "Kicked out" or "You left", and the reason under it. It stays until its OK, then the list shows. A
+  player who leaves by choice goes back to the list at once.
 
 ## The bet picker: a planet on a 2D canvas, not a second globe
 
@@ -52,8 +53,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   `endStrayFingers` for iOS. No renderer: a second WebGL context would cost a phone's GPU memory. `globe.ground()`
   hands over the positions, the cells, the chunks and the scale it already holds: nothing is copied.
 - **Only the drawing is the picker's own**: a dark sea disc, grey land darkening toward the rim, the player's tiles
-  light, the bet's tiles in `--war`, the epicentre ringed. The picture keeps its own colours, as the globe does
-  (DESIGN.md).
+  light, the bet's tiles in `--gold` (the "at stake" look), the epicentre ringed. The picture keeps its own colours, as
+  the globe does (DESIGN.md).
 - **The land is solid at every zoom.** Past a budget of tiles a frame, one tile of each run of tiles is drawn, as wide
   as the run: drawing fewer, smaller dots left gaps that read as bands. When a tile is under a pixel, the land is drawn
   at half size and scaled up: the whole planet took 17 ms a frame at a 4x slower CPU, and now takes about 8.
@@ -73,6 +74,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   the sentence, as the others: the server sends no code for it yet.
 - **The regions a player may open come from its held tiles and the board's provinces** (`organisableRegions`). The
   server checks again; the page leaves out tiles already locked in another clash.
+- **The form is cards, not fields**: the regions are cards in a row that scrolls sideways, each with the share the
+  player holds, picked as the shop's plans are; the seats are `Choices` chips (1v1, 2v2, 3v3); the bet is a big gold
+  number, as the room's pot.
 
 ## The globe is the stage
 
@@ -90,6 +94,18 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The globe paints the server's stake tiles, never a guess of its own** (`stake_tile_ids` on each player, on
   `BetChanged` and `BetShort`; `ClashLocked.stakes` once locked). Only the player's own bet, while its picker shows,
   is the page's: the tiles the picker counted. A short bet's stake holds only the tiles the player still has.
+
+- **A stake off the screen gets an arrow at its edge, with its flag** (`stakeArrows.ts`): the plane's arrows to rivals
+  out of view, drawn in the page over the globe. The edge is the part of the screen the stage is seen in: under the top
+  bar, above the room's sheet on a phone. A stake round the back of a small globe points round its edge, as a rally's
+  arrow does. The desktop menu is not left out of the edge: the region is framed in the whole canvas there too.
+- **A tap on a slot flies to that player's stake, then back to the region** (`globe.peekStake`, asked through
+  `clashDoor.peek`). A drag on the globe meanwhile keeps the camera where the player put it.
+
+## The list is posters
+
+- **Each open clash is a poster, drawn as its room's head**: the region and the pot on top, the flags facing across a
+  VS with their seats taken, the organiser and Join at the foot. A country with no rival yet faces a "?".
 
 ## The room is a stake screen
 
@@ -109,6 +125,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   lock, so a late or reloaded page shows the same moment.
 - **It is a moment, not a place**: the runtime shows it wherever the player looks, it holds no button and catches no
   pointer, and its scrim clears at "Clash!" so the dive shows.
+- **The room steps aside while it shows**: the sheet or the menu slides out (`:root:has(.clash-splash)`), so its text
+  never meets the count, and comes back under the match.
 
 ## The mode card
 
@@ -135,7 +153,13 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   minigame through `clashDoor.matchEnd`), or "Moving the tiles…" until the server tells them. Its button closes the
   match and the clash's end.
 - **The ranking card is only for a player who did not see the end card**: one who closed it before the result came, or
-  who comes back after the match. Its OK flies to the region's centre.
+  who comes back after the match.
+- **Closing the card plays the payoff on the globe** (`payoffOf` → `clashDoor.payoff` → `globe.playPayoff`): the
+  sheet closes, the globe flies to the region, and a wave from its centre turns each loser's tiles at stake to the
+  winning flag, as a fortification's wave shows its shields, each tile with a click's glint. The player's own tiles won
+  ("+40", `--gain`) or lost (`--loss`) rise from the centre, as a rally's "2×". The tiles already wear the winner's
+  flag when the card closes: the globe paints them back in the loser's flag for the flight, and only a tile the winner
+  still holds turns. The server tells no tile of each gift, so the turned tiles are the losers' stakes.
 - **Ready on is green, with its check, as the seat's mark**, and never looks disabled: a player must see at a glance
   that it is set. Both use `--online`: a player present and set.
 

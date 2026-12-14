@@ -96,6 +96,8 @@ import {useCosmetics} from "../cosmetics/cosmeticsStore.ts";
 import {captureEffect} from "../cosmetics/effects/captureEffect.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
+import {createStakeArrows} from "./stakeArrows.ts";
+import {createPayoffWave, type Payoff} from "./clashPayoff.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
 import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
@@ -184,6 +186,8 @@ type Uniforms = BlastUniforms & FortifyUniforms & {
 }
 
 const HOLD_TO_DROP_SECONDS = 0.7
+// A peek at a player's stake looks this long before it flies back to the clash's region.
+const STAKE_LOOK_MS = 1_500
 
 const HOLD_TOLERANCE_PX = 6
 
@@ -327,8 +331,8 @@ export type BoardGround = {
     scale: BoardScale
 }
 
-// A bet in a clash: its epicentre, its count and the tiles at stake, which the server picks.
-export type StakedBet = {epicentre: number, count: number, tiles: readonly number[]}
+// A bet in a clash: its player and flag, its epicentre, its count and the tiles at stake, which the server picks.
+export type StakedBet = {account: string, country: string, epicentre: number, count: number, tiles: readonly number[]}
 
 // A clash on the globe: its region outlined, every bet's tiles at stake, each epicentre marked.
 export type ClashStage = {province: number, bets: readonly StakedBet[]}
@@ -362,8 +366,12 @@ export type Globe = {
     sleep(asleep: boolean): void
     setMissions(targets: readonly MissionTarget[]): void
     // The globe flies to a new stage's region. raise: the share of the screen's height a sheet covers at the bottom,
-    // so the region shows above it.
+    // so the region shows above it. A stake off the screen gets an arrow at its edge.
     setClashStage(stage: ClashStage | undefined, raise: number): void
+    // The globe flies to a player's tiles at stake, and back to the stage's region a while after.
+    peekStake(account: string): void
+    // A clash's end: the globe flies to its region, and a wave turns the tiles the winners took.
+    playPayoff(payoff: Payoff): void
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
     // The map at a new flag's capital, at a tile's playing size, its picture on the tiles around it for one frame.
@@ -705,7 +713,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     // The clash on the stage: its tiles at stake and its epicentres, as marked.
-    let clash: {province: number, raise: number, staked: number[], epicentres: number[]} | undefined
+    let clash: {province: number, raise: number, staked: number[], epicentres: number[], bets: readonly StakedBet[]} | undefined
 
     const pulsing = (camera: THREE.Camera) => {
         if (tiles.infections.count() > 0) return true
@@ -907,11 +915,19 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // A tag per player over the point it clicked last, each bonus one click at its origin. Only what a player did live:
     // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
     const tags = playerTags && createPlayerTags(eventTarget, playerTags)
+    const stakeArrows = createStakeArrows(eventTarget)
     let tagsFading = false
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3
         return new THREE.Vector3(geometryData.positions[at], geometryData.positions[at + 1], geometryData.positions[at + 2])
+    }
+    // The middle of some tiles on the unit sphere, none for no tile.
+    const middleOf = (tiles: readonly number[]) => {
+        if (tiles.length === 0) return undefined
+        const sum = new THREE.Vector3()
+        for (const tile of tiles) sum.add(pointAt(tile))
+        return sum.lengthSq() > 0 ? sum.normalize() : pointAt(tiles[0]).normalize()
     }
 
     const showRallies = () => {
@@ -1047,9 +1063,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     // The territory card's flight to a province, its zoom fit to the part of the screen a sheet leaves, the province
     // lifted into it: north stays up, so the screen's up is the meridian's.
-    const flyToStage = (province: number, raise: number) => {
+    const stageShot = (province: number, raise: number): Shot | undefined => {
         const shot = territoryShot(tilesOfProvince(province))
-        if (!shot) return
+        if (!shot) return undefined
         // Never out to the painted flags: the tiles at stake wear their marks.
         let zoom = shot.zoom * (1 - raise)
         const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
@@ -1061,7 +1077,32 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         // The camera's half height, in the globe's radius at zoom 1: the screen's centre to its top.
         const lift = Math.asin(Math.min(0.8, raise * (camera.top - camera.bottom) / 2 / zoom))
         to.multiplyScalar(Math.cos(lift)).addScaledVector(up, -Math.sin(lift)).normalize()
-        fly({direction: {x: to.x, y: to.y, z: to.z}, zoom})
+        return {direction: {x: to.x, y: to.y, z: to.z}, zoom}
+    }
+
+    const flyToStage = (province: number, raise: number) => {
+        const shot = stageShot(province, raise)
+        if (shot) fly(shot)
+    }
+
+    // A peek at a stake: the flight there, the look, and the flight back to the stage, as a first visit's flight that a
+    // player's own drag takes over (taken).
+    let stakeReturn: ReturnType<typeof setTimeout> | undefined
+    const peekStake = (account: string) => {
+        const bet = clash?.bets.find((each) => each.account === account)
+        const shot = bet && territoryShot(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
+        if (!clash || !shot) return
+        const from = clash
+        pilot.cancel()
+        taken = false
+        fly(shot)
+        invalidate()
+        clearTimeout(stakeReturn)
+        stakeReturn = setTimeout(() => {
+            if (taken || clash !== from) return
+            flyToStage(from.province, from.raise)
+            invalidate()
+        }, (prefersReducedMotion() ? 0 : FLIGHT_SECONDS * 1000) + STAKE_LOOK_MS)
     }
 
     const pilot: Pilot = {
@@ -1800,6 +1841,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             const pointer = mouse && mouseOnCanvas && !aiming() ? tagPointOf(mouseOnCanvas) : undefined
             tagsFading = tags.update(seconds, camera, width, height, pointer)
         }
+        if (clash) stakeArrows.update(camera, canvasSize(), clash.raise)
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -2249,6 +2291,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         void catchUp(tiles.stale(tiles.ranges), !holdingsCurrent(), true)
     })
 
+    // Each tile the winners took turns as a ghost's take does: its paint, and the click's glint.
+    const payoffWave = createPayoffWave(eventTarget, geometryData.positions, (turned) => {
+        repaint(turned)
+        for (const tile of turned) plainClicks.playClick(tile, camera)
+        invalidate()
+    }, (delta) => delta > 0 ? `+${translator().number(delta)}` : `−${translator().number(-delta)}`)
+
     const waves = createFortifyWaves(uniforms, geometryData.positions, (tiles) => {
         field.setShields(Array.from(tiles, (tile) => ({tile, shields: shielded.shieldsOf(tile), was: 0})))
         invalidate()
@@ -2454,7 +2503,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         driveGhosts(seconds)
         driveTap(seconds)
         const boxed = driveBonusBox(seconds)
-        const fortifying = waves.update(seconds)
+        const fortifying = waves.update(seconds) || payoffWave.update(seconds, camera)
         const blasting = driveBlasts(seconds) || fortifying
         const shown = divisionsNow(divisions)
         if (shown !== divisions) divide(shown)
@@ -2637,11 +2686,27 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             }
             field.setStakeMarks(staked, true)
             field.setEpicentreMarks(epicentres, true)
-            clash = stage && {province: stage.province, raise, staked, epicentres}
+            clash = stage && {province: stage.province, raise, staked, epicentres, bets: stage.bets}
+            stakeArrows.show(stage ? stage.bets.flatMap((bet) => {
+                const centre = middleOf(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
+                return centre ? [{key: bet.account, country: bet.country, centre}] : []
+            }) : [])
             if (stage && flies) {
+                clearTimeout(stakeReturn)
                 pilot.cancel()
                 flyToStage(stage.province, raise)
             }
+            invalidate()
+        },
+        peekStake,
+        playPayoff: (payoff: Payoff) => {
+            pilot.cancel()
+            flyDown(payoff.centre)
+            // Only a tile the winners still hold turns: one taken since keeps its new paint.
+            const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner && ghosts.flagOf(tile) === undefined)
+            field.setOwners(turning.map(({tile, from}) => ({tile, country: from})))
+            const seconds = performance.now() / 1000 + (flight?.seconds ?? 0)
+            payoffWave.start(turning.map(({tile}) => tile), payoff.centre, seconds, payoff.delta)
             invalidate()
         },
         flyToMission: (target: MissionTarget) => {
@@ -2707,6 +2772,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             trapSnaps.dispose()
             juice.dispose()
             tags?.dispose()
+            stakeArrows.dispose()
+            payoffWave.dispose()
+            clearTimeout(stakeReturn)
             tapPointer?.dispose()
             blasts.dispose()
             field.dispose()

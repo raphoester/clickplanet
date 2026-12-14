@@ -25,6 +25,7 @@ import {Place, Territory, TerritoryPeek} from '../../domain/territory.ts';
 import {Shot} from '../../domain/clip/camera.ts';
 import {MissionTarget} from '../../domain/missionTargets.ts';
 import {RallyCallers} from './rallyMarks.ts';
+import type {Payoff} from './clashPayoff.ts';
 import {PlayerTagWriter} from './playerTags.ts';
 import {playerTagWriter} from '../tags/playerTagWriter.tsx';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
@@ -310,6 +311,8 @@ export function useGlobe(options: UseGlobeOptions) {
         latestStage.current = {stage, raise}
         globeRef.current?.setClashStage(stage, raise)
     }, [])
+    const peekStake = useCallback((account: string) => globeRef.current?.peekStake(account), [])
+    const playPayoff = useCallback((payoff: Payoff) => globeRef.current?.playPayoff(payoff), [])
     const ground = useCallback((): BoardGround | undefined => globeRef.current?.ground(), [])
 
     const toggleBomb = useCallback(() => globeRef.current?.setArmed(!useBonus.getState().bombArmed), [])
@@ -344,6 +347,8 @@ export function useGlobe(options: UseGlobeOptions) {
         flyToPoint,
         sleep,
         setClashStage,
+        peekStake,
+        playPayoff,
         ground,
     }
 }

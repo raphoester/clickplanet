@@ -1,6 +1,7 @@
 import type {ComponentType} from "react"
 import {create} from "zustand"
 import type {BoardGround, ClashStage} from "../viewer/globe.ts"
+import type {Payoff} from "../viewer/clashPayoff.ts"
 import {translator} from "../../i18n/page.ts"
 import {COMPACT} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
@@ -28,6 +29,12 @@ type ClashDoor = {
     setStage: (stage: ClashStage | undefined) => void
     preview: BetPreview | undefined
     previewBet: (preview: BetPreview | undefined) => void
+    // The end the globe is asked to play once the player is done with the result: `asked` tells two ends apart.
+    payoff: (Payoff & {asked: number}) | undefined
+    payOff: (payoff: Payoff) => void
+    // A player's stake the globe is asked to show, as a tap on its seat asks: `asked` tells two taps apart.
+    peek: {accountId: string, asked: number} | undefined
+    peekAt: (accountId: string) => void
 }
 
 export type BetPreview = {epicentre: number, tiles: readonly number[]}
@@ -52,6 +59,10 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     setStage: (stage) => set({stage}),
     preview: undefined,
     previewBet: (preview) => set({preview}),
+    payoff: undefined,
+    payOff: (payoff) => set(({payoff: was}) => ({payoff: {...payoff, asked: (was?.asked ?? 0) + 1}})),
+    peek: undefined,
+    peekAt: (accountId) => set(({peek}) => ({peek: {accountId, asked: (peek?.asked ?? 0) + 1}})),
     show: (shown) => {
         set({shown})
         const screen = useScreen.getState()

@@ -1,5 +1,6 @@
-import {type ComponentType, lazy, Suspense, useEffect, useMemo, useState} from "react"
+import {type ComponentType, lazy, Suspense, useEffect, useId, useMemo, useState} from "react"
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
+import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
 import {type Bet, isOpen, type ClashesBackend, type Clash, ClashRefused} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
@@ -11,9 +12,11 @@ import BetPicker from "./BetPicker.tsx"
 import {Delta} from "./ClashStakes.tsx"
 import {Room} from "./ClashRoom.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
-import {type BattleResult, myClash, openClashes, useClashes} from "./clashesStore.ts"
+import {type BattleResult, type ClosedReason, myClash, openClashes, useClashes} from "./clashesStore.ts"
+import type {Key} from "../../i18n/translator.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {teamsOf} from "./clashTeams.ts"
+import {payoffOf} from "./clashStage.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {marked} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
@@ -27,8 +30,6 @@ export type ClashesPlaceProps = {
     country: string
     level?: number
     play?: PlaySound
-    // The clash's region, shown on the globe once the player is done with its end.
-    onRegion: (tile: number) => void
 }
 
 export default function ClashesPlace(props: ClashesPlaceProps) {
@@ -74,6 +75,9 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
                         onMode={() => setAsked(true)}/>}
     </div>
 }
+
+// The stamp over a closed room: the player sent out, the player gone to another flag, or the clash called off.
+const CLOSED_HEAD: Partial<Record<ClosedReason, Key>> = {kicked: "clashes.kickedOut", flagChanged: "clashes.youLeft"}
 
 // The mode card's mark: the card shows before a player's first clash, then only when asked.
 const MODE_CARD = "mode"
@@ -125,6 +129,8 @@ function List({backend, ground, accountId, country, level, act, reread, onCreate
     </>
 }
 
+// A clash as a poster, as its room's head is drawn (ClashRoom): the region and the pot on top, the flags facing across
+// a VS, the organiser and the way in at the foot. A side with no country yet waits for one.
 function ListRow({clash, ground, country, mostCountries, shown, onJoin}: {
     clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, onJoin?: () => void
 }) {
@@ -133,28 +139,44 @@ function ListRow({clash, ground, country, mostCountries, shown, onJoin}: {
     const own = teams.find((team) => team.country === country)
     const full = own ? own.players.length >= clash.teamSize : teams.length >= mostCountries
 
-    return <li className={shown ? "clashes-row panel-box clashes-row--shown" : "clashes-row panel-box"}>
-        <div className="clashes-row-head">
-            <span className="clashes-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</span>
-            <span className="chip clashes-bet">{t("clashes.tilesBet", {count: bet})}</span>
+    return <li className={shown ? "clash-poster panel-box clash-poster--shown" : "clash-poster panel-box"}>
+        <div className="clash-poster-top">
+            <span className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</span>
+            <span className="clash-poster-pot" role="img" aria-label={t("clashes.tilesBet", {count: bet})}>
+                <span className="clash-tile clash-tile--big"/>{translator().number(bet)}
+            </span>
         </div>
-        <span className="clashes-organiser">
-            <CrownIcon/>
-            <PlayerName accountId={clash.organiser} className="clashes-name"/>
-        </span>
-        <div className="clashes-row-foot">
-            <ul className="clashes-teams">
-                {teams.map((team) => <li key={team.country} className="clashes-team-chip"
-                                         aria-label={`${translator().country(team.country)} ${t("clashes.seatsTaken", {taken: team.players.length, seats: clash.teamSize})}`}>
-                    <CountryFlag code={team.country}/>
-                    <span aria-hidden="true">{t("clashes.seatsTaken", {taken: team.players.length, seats: clash.teamSize})}</span>
-                </li>)}
-            </ul>
+        <PosterSides clash={clash} country={country}/>
+        <div className="clash-poster-foot">
+            <span className="clashes-organiser">
+                <CrownIcon/>
+                <PlayerName accountId={clash.organiser} className="clashes-name"/>
+            </span>
             {full
                 ? <span className="chip clashes-full">{t("clashes.full")}</span>
-                : onJoin && <button type="button" className="button button-mini" onClick={onJoin}>{t("clashes.join")}</button>}
+                : onJoin && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
         </div>
     </li>
+}
+
+// The poster's flags, each with its seats taken, facing across a VS.
+function PosterSides({clash, country}: {clash: Clash, country: string | undefined}) {
+    const [first, ...others] = teamsOf(clash, country)
+    const side = (team: typeof first | undefined, at: "home" | "away") => team
+        ? <li key={team.country} className={`clash-poster-side clash-poster-side--${at}`}
+              aria-label={`${translator().country(team.country)} ${t("clashes.seatsTaken", {taken: team.players.length, seats: clash.teamSize})}`}>
+            <CountryFlag code={team.country}/>
+            <span className="clash-poster-seats" aria-hidden="true">{t("clashes.seatsTaken", {taken: team.players.length, seats: clash.teamSize})}</span>
+        </li>
+        : <li key={at} className={`clash-poster-side clash-poster-side--${at}`} aria-label={t("clashes.rival")}>
+            <span className="clash-side-unknown" aria-hidden="true">?</span>
+        </li>
+
+    return <ul className="clash-poster-sides">
+        {side(first, "home")}
+        <li className="clash-poster-vs display" aria-hidden="true">{t("clashes.versus")}</li>
+        {others.length > 0 ? others.map((team) => side(team, "away")) : side(undefined, "away")}
+    </ul>
 }
 
 function Create({backend, ground, level, accountId, act, reread, onBack}: Shared & {ground: BoardGround, onBack: () => void}) {
@@ -175,24 +197,12 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
     </>
 
     return <div className="clash-create">
-        <label className="clash-field">
-            <span className="clash-field-label">{t("clashes.region")}</span>
-            <select className="field" value={region.province} onChange={(e) => draw({province: Number(e.target.value), count: 0})}>
-                {regions.map((r) => <option key={r.province} value={r.province}>
-                    {`${regionName(ground, ground.board, r.province) ?? r.province} · ${t("clashes.heldOf", {held: translator().number(r.held), tiles: translator().number(r.tiles)})}`}
-                </option>)}
-            </select>
-        </label>
-        <div className="clash-field">
-            <span className="clash-field-label" id="clash-seats">{t("clashes.playersPerCountry")}</span>
-            <div className="clash-stepper" role="group" aria-labelledby="clash-seats">
-                <button type="button" className="icon-button" aria-label={t("clashes.fewer")} disabled={seats <= 1}
-                        onClick={() => draw({seats: seats - 1})}>−</button>
-                <span className="clash-stepper-value display" aria-live="polite">{translator().number(seats)}</span>
-                <button type="button" className="icon-button" aria-label={t("clashes.more")} disabled={seats >= rules.mostTeamSize}
-                        onClick={() => draw({seats: seats + 1})}>+</button>
-            </div>
-        </div>
+        <RegionCards regions={regions} picked={region.province} ground={ground}
+                     onPick={(province) => draw({province, count: 0})}/>
+        <Choices label={t("clashes.playersPerCountry")}
+                 options={Array.from({length: rules.mostTeamSize}, (_, i) => ({value: String(i + 1), label: t("clashes.seatsVs", {count: i + 1})}))}
+                 picked={String(seats)}
+                 onPick={(value) => draw({seats: Number(value)})}/>
         <BetPicker key={region.province}
                    backend={backend}
                    ground={ground}
@@ -218,22 +228,28 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
     </div>
 }
 
-function Seated({clash, backend, ground, accountId, mostBet, act, reread, onRegion, play}: Shared & {clash: Clash, ground?: BoardGround, mostBet: number}) {
+function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}: Shared & {clash: Clash, ground?: BoardGround, mostBet: number}) {
     const result = useClashes((state) => state.results[clash.id])
     const closed = useClashes((state) => state.closed[clash.id])
     const [betting, setBetting] = useState(false)
     const [busy, setBusy] = useState(false)
+    // The globe plays the end once the player is done with the card.
     const done = () => {
+        const payoff = result && payoffOf(clash, result, accountId)
         useClashes.getState().dismiss()
-        onRegion(clash.centre)
+        if (payoff) useClashDoor.getState().payOff(payoff)
     }
 
     if (result) return <Result clash={clash} result={result} ground={ground} accountId={accountId} onDone={done}/>
-    // A closed room says why, then gives the list back.
-    if (closed) return <div className="clash-note-card panel-box" role="status">
-        <p className="clash-room-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
-        <p>{t(`clashes.cancelled.${closed}`)}</p>
-        <button type="button" className="button button-action" onClick={() => useClashes.getState().dismiss()}>{t("common.ok")}</button>
+    // A closed room is its poster stamped with what happened, then why, then the list back.
+    if (closed) return <div className="clash-closed panel-box" role="status">
+        <p className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
+        <div className="clash-closed-art">
+            <PosterSides clash={clash} country={clash.players.find((player) => player.accountId === accountId)?.country}/>
+            <p className="clash-closed-stamp display">{t(CLOSED_HEAD[closed] ?? "clashes.calledOff")}</p>
+        </div>
+        <p className="clash-closed-why">{t(`clashes.cancelled.${closed}`)}</p>
+        <button type="button" className="button button-gold display" onClick={() => useClashes.getState().dismiss()}>{t("common.ok")}</button>
     </div>
     if (clash.phase === "playing" || clash.phase === "settling") return <div className="clash-note-card panel-box" role="status">
         <p className="display">{t(clash.phase === "playing" ? "clashes.fighting" : "clashes.settling")}</p>
@@ -308,6 +324,35 @@ export function Result({clash, result, ground, accountId, onDone}: {
             </li>)}
         </ol>
         <button type="button" className="button button-action display" onClick={onDone}>{t("common.ok")}</button>
+    </div>
+}
+
+// The regions the player may open a clash over as cards in a row, as the shop's plans are picked (shop/PlanCards.tsx),
+// each with the share the player holds as the titles' track bar (titles/Titles.css).
+function RegionCards({regions, picked, ground, onPick}: {
+    regions: readonly Region[], picked: number, ground: BoardGround, onPick: (province: number) => void
+}) {
+    const label = useId()
+    return <div className="clash-field">
+        <span className="menu-label" id={label}>{t("clashes.region")}</span>
+        <div className="clash-regions" role="radiogroup" aria-labelledby={label}>
+            {regions.map((region) => {
+                const chosen = region.province === picked
+                return <button key={region.province}
+                               type="button"
+                               role="radio"
+                               aria-checked={chosen}
+                               className={chosen ? "clash-region clash-region--picked" : "clash-region"}
+                               ref={chosen ? (button) => button?.scrollIntoView?.({block: "nearest", inline: "nearest"}) : undefined}
+                               onClick={() => onPick(region.province)}>
+                    <span className="clash-region-name display">{regionName(ground, ground.board, region.province) ?? t("clashes.name")}</span>
+                    <span className="clash-region-bar" aria-hidden="true">
+                        <span className="clash-region-held" style={{width: `${Math.round(region.held / region.tiles * 100)}%`}}/>
+                    </span>
+                    <span className="clash-region-count">{t("clashes.heldOf", {held: translator().number(region.held), tiles: translator().number(region.tiles)})}</span>
+                </button>
+            })}
+        </div>
     </div>
 }
 

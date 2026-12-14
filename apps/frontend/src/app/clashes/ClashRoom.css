@@ -270,7 +270,24 @@
     justify-self: start;
 }
 
+/* The whole slot is a tap that shows the player's stake on the globe; the kick stays over it. */
+.clash-slot-peek {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: inherit;
+    cursor: pointer;
+}
+
+.clash-slot-peek:focus-visible {
+    outline: var(--outline-thin) solid var(--text);
+    outline-offset: 2px;
+}
+
 .clash-kick {
+    z-index: 1;
     position: absolute;
     bottom: var(--space-1);
     inset-inline-end: var(--space-1);

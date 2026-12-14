@@ -14,7 +14,8 @@ export type RallyPops = {
     dispose(): void
 }
 
-export function createRallyPops(container: HTMLElement): RallyPops {
+// look: a pop of another kind, by its class and how long its animation runs.
+export function createRallyPops(container: HTMLElement, look: {className: string, ms: number} = {className: "rally-pop", ms: POP_MS}): RallyPops {
     const shown: HTMLElement[] = []
     const projected = new THREE.Vector3()
 
@@ -32,13 +33,13 @@ export function createRallyPops(container: HTMLElement): RallyPops {
             if (shown.length >= MAX_POPS) remove(shown[0])
 
             const pop = document.createElement("span")
-            pop.className = "rally-pop"
+            pop.className = look.className
             pop.setAttribute("aria-hidden", "true")
             pop.textContent = text
             pop.style.left = `${((ndc.x * 0.5 + 0.5) * 100).toFixed(3)}%`
             pop.style.top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
             pop.addEventListener("animationend", () => remove(pop), {once: true})
-            setTimeout(() => remove(pop), POP_MS)
+            setTimeout(() => remove(pop), look.ms)
 
             container.append(pop)
             shown.push(pop)

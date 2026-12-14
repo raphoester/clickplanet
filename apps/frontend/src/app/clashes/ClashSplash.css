@@ -24,6 +24,22 @@
     animation: clash-splash-out 700ms ease-in 200ms forwards;
 }
 
+/* The room steps aside at the lock, as the click meter's dock hides under a sheet (ClickBudgetMeter.css): only the VS,
+   the pot and the count stand over the dimmed globe. It comes back under the match once the splash is gone. */
+:root:has(.clash-splash) .sheet {
+    transform: translateY(calc(100% + var(--space-6)));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s ease-in, opacity 0.3s ease-in;
+}
+
+:root:has(.clash-splash) .menu {
+    transform: translateX(calc(-100% - var(--space-6)));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s ease-in, opacity 0.3s ease-in;
+}
+
 .clash-splash-stage {
     position: relative;
     display: flex;
@@ -227,6 +243,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    :root:has(.clash-splash) :is(.sheet, .menu) {
+        transition: none;
+    }
+
     .clash-splash-stage,
     .clash-splash-side--home,
     .clash-splash-side--away,
