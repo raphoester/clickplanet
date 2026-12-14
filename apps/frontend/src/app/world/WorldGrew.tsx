@@ -6,6 +6,7 @@ import {t} from "../../i18n/page.ts"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import "../titles/TitleUnlocked.css"
+import "../season/Moment.css"
 import "./WorldGrew.css"
 
 export type WorldGrewProps = {
@@ -35,22 +36,23 @@ export default function WorldGrew({grew, play, onClose}: WorldGrewProps) {
 
     return createPortal(
         <div ref={dialog}
-             className="title-reveal world-grew"
+             className="title-reveal moment world-grew"
              role="dialog"
              aria-modal="true"
              aria-labelledby={`${headId} ${timesId}`}
              tabIndex={-1}
              style={timing}>
+            <div className="moment-burst" aria-hidden="true"/>
             <div className="title-reveal-stage">
-                <h2 id={headId} className="title-reveal-head world-grew-head">{t("world.grew.head")}</h2>
+                <h2 id={headId} className="title-reveal-head moment-title world-grew-head">{t("world.grew.head")}</h2>
                 <div className="world-grew-globe">
                     <div className="title-reveal-rays world-grew-rays" aria-hidden="true"/>
-                    <span className="world-grew-art" aria-hidden="true">🌍</span>
+                    <img className="world-grew-art" src="/static/logo.svg" alt="" width={150} height={150}/>
                 </div>
                 <p id={timesId} className="world-grew-times">{t("world.grew.times", {times: grew.times})}</p>
                 <p className="title-reveal-rank">{t("world.grew.kept")}</p>
                 <div className="title-reveal-actions world-grew-actions">
-                    {ready && <button type="button" className="button button-gold" onClick={onClose}>{t("common.close")}</button>}
+                    {ready && <button type="button" className="button button-action button-hero" onClick={onClose}>{t("common.close")}</button>}
                 </div>
             </div>
             <div className="title-reveal-flash" aria-hidden="true"/>

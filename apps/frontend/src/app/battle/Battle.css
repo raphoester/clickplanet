@@ -218,7 +218,9 @@
     font-weight: 400;
     line-height: 1.05;
     color: var(--text);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .teaser-card-line {

@@ -32,8 +32,8 @@
     margin: -75vmax 0 0 -75vmax;
     border-radius: 50%;
     background: repeating-conic-gradient(
-        color-mix(in srgb, var(--burst-a) 55%, transparent) 0deg 8deg,
-        color-mix(in srgb, var(--burst-b) 38%, transparent) 8deg 16deg,
+        color-mix(in srgb, var(--burst-a) 62%, transparent) 0deg 8deg,
+        color-mix(in srgb, var(--burst-b) 40%, transparent) 8deg 16deg,
         transparent 16deg 24deg
     );
     -webkit-mask-image: radial-gradient(circle, var(--ink) 30%, transparent 72%);
@@ -56,9 +56,9 @@
     z-index: 1;
 }
 
-/* The title: yellow, thick ink stroke, a hard drop, tilted. Never skewed. */
+/* The title: white, a thick ink stroke, a hard drop, tilted as the level-up's. Never skewed. */
 .title-reveal .moment-title {
-    color: var(--gold);
+    color: var(--text);
     -webkit-text-stroke: var(--stroke-l) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-l);
@@ -82,12 +82,12 @@
     overflow-wrap: anywhere;
 }
 
-/* The one button of the moment, big. Should be shared (base.css) as a hero size of .button. */
+/* The one button of the moment, big, as the level-up's OK. Should be shared (base.css) as a hero size of .button. */
 .title-reveal-actions .button-hero {
     --button-lip: 8px;
     --button-drop: 7px;
     flex: 1 1 100%;
-    height: 64px;
+    height: 68px;
     border-radius: var(--radius-l);
     font-size: var(--display-l);
     -webkit-text-stroke-width: var(--stroke-m);
@@ -129,11 +129,11 @@
     text-shadow: var(--text-drop);
 }
 
-/* The player's own row: a lime ring inside the ink, on a lime-tinted plate. */
+/* The player's own row: a pink ring inside the ink, on a pink-tinted plate. */
 .moment-row--mine {
-    --row-fill: color-mix(in srgb, var(--action) 16%, var(--panel-raised));
-    --row-light: color-mix(in srgb, var(--action) 40%, var(--panel-raised));
-    --row-ring: var(--action);
+    --row-fill: color-mix(in srgb, var(--alert) 22%, var(--panel-raised));
+    --row-light: color-mix(in srgb, var(--alert) 45%, var(--panel-raised));
+    --row-ring: var(--alert);
 }
 
 .moment-row .country-flag {

@@ -141,12 +141,12 @@ function Switch<T extends string>({label, value, onChange, choices}: {
     onChange: (value: T) => void,
     choices: [T, string][],
 }) {
-    return <div className="season-map-switch" role="radiogroup" aria-label={label}>
+    return <div className="segments season-map-switch" role="radiogroup" aria-label={label}>
         {choices.map(([choice, name]) => <button key={choice}
                                                  type="button"
                                                  role="radio"
                                                  aria-checked={choice === value}
-                                                 className={choice === value ? "season-map-choice season-map-choice--on" : "season-map-choice"}
+                                                 className="segment season-map-choice"
                                                  onClick={() => onChange(choice)}>{name}</button>)}
     </div>
 }
