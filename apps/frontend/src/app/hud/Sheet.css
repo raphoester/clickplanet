@@ -1,5 +1,7 @@
+/* An open sheet starts under the moment lines (useMomentsEdge): a quiz that arrives while a place is open is seen, and
+   the sheet's head stays whole. Its title rides 22px over its top edge. */
 .sheet {
-    --sheet-top: calc(var(--status-bar-top) + var(--status-bar-height) + 26px);
+    --sheet-top: max(calc(var(--status-bar-top) + var(--status-bar-height) + 26px), calc(var(--moments-bottom, 0px) + 30px));
     --sheet-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + var(--space-1));
     position: fixed;
     left: 6px;
@@ -11,6 +13,7 @@
     max-height: calc(100% - var(--sheet-top) - var(--sheet-bottom));
     border-radius: calc(var(--radius-l) + 4px);
     animation: sheet-in 0.2s ease-out;
+    transition: top 0.2s ease-out, max-height 0.2s ease-out;
 }
 
 .sheet:where([data-tab]) {
@@ -111,5 +114,6 @@
 @media (prefers-reduced-motion: reduce) {
     .sheet {
         animation: none;
+        transition: none;
     }
 }

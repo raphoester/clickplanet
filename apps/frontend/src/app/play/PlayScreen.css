@@ -1,3 +1,8 @@
+/* The moment lines under the status bar, each fixed where it shows: the box only lets useMomentsEdge find them. */
+.moments {
+    display: contents;
+}
+
 .viewer-status {
     position: absolute;
     inset: 0;

@@ -19,7 +19,7 @@
 
 /* The phrase's own space stands after the flag. */
 .video-moment-line .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .video-moment-why {

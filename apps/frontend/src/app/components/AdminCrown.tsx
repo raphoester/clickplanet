@@ -4,7 +4,8 @@ import "./AdminCrown.css"
 
 export default function AdminCrown({size = 14}: {size?: number}) {
     const admin = t("board.admin")
-    return <span className="admin-crown" role="img" aria-label={admin} title={admin}>
+    return <span className="admin-crown ink-drop" role="img" aria-label={admin} title={admin}>
+        <CrownIcon size={size}/>
         <CrownIcon size={size}/>
     </span>
 }

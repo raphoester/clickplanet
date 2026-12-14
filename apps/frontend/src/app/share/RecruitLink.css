@@ -22,7 +22,7 @@
 }
 
 .recruit-title .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .recruit-country {

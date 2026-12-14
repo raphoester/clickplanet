@@ -90,7 +90,7 @@ export default function ClickBudgetMeter({
                                className="button button-mini button-secondary click-budget-invite"
                                icon={<CountryFlag code={frozen.country.code}/>}
                                label={t("play.invite")}/>
-                <DiscordButton offer={discord} className="button button-mini click-budget-discord">
+                <DiscordButton offer={discord} className="button button-mini button-discord click-budget-discord">
                     <DiscordIcon size={20}/>
                     {!compact && <span aria-hidden="true">Discord</span>}
                 </DiscordButton>

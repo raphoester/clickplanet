@@ -1,4 +1,4 @@
-import {ReactNode, useState} from "react"
+import {ReactNode, useRef, useState} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
 import HomeLogo from "../components/HomeLogo.tsx"
 import {ShopIcon} from "@clickplanet/ui/icons.tsx"
@@ -9,10 +9,13 @@ import {openShopDoor} from "../shop/shopPanelStore.ts"
 import {useShopDoor} from "../shop/flagOffers.ts"
 import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import {useScreen} from "./screenStore.ts"
+import {useFitText} from "./useFitText.ts"
 import {t, translator} from "../../i18n/page.ts"
 import "./StatusBar.css"
 
 export const STATUS_BOTTOM = "--status-bottom"
+
+const NAME_STEPS = ["status-bar-name--s", "status-bar-name--xs", "status-bar-name--two"] as const
 
 export type StatusBarProps = {
     rank: number | null
@@ -23,6 +26,8 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
     const country = useCountry((store) => store.country)
     const [bar, setBar] = useState<HTMLElement | null>(null)
     useEdge(bar, STATUS_BOTTOM, "bottom")
+    const nameRef = useRef<HTMLSpanElement>(null)
+    useFitText(nameRef, NAME_STEPS)
     const boardOpen = useScreen((screen) => screen.sheet === "board")
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
     const {selling, promo} = useShopDoor()
@@ -41,7 +46,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                     aria-expanded={boardOpen}
                     onClick={() => toggleSheet("board")}>
                 <CountryFlag code={country.code}/>
-                <span className="display status-bar-name">{name}</span>
+                <span ref={nameRef} className="display status-bar-name">{name}</span>
                 <span className="chip chip-alert chip-display status-bar-rank" aria-hidden="true">{rank === null ? "—" : t("board.rankNumber", {rank})}</span>
             </button>
             {selling && <span ref={shopDoor} className="shop-door">
