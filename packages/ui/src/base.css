@@ -365,8 +365,8 @@ th {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
+    width: var(--icon-button-size);
+    height: var(--icon-button-size);
     padding: 0 0 var(--lip-s);
     color: var(--text);
     background: var(--button-fill);
@@ -791,11 +791,6 @@ button.pill:active {
 }
 
 @media (max-width: 768px), (max-height: 600px) {
-    .icon-button {
-        width: 40px;
-        height: 40px;
-    }
-
     .button {
         height: 44px;
         padding-inline: 14px;
