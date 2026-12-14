@@ -1,0 +1,30 @@
+/* A name of a group (the Collection's pieces, the plans) never breaks inside a word: it gets smaller until the group's
+   longest word (`--name-chars`, from nameFit.ts) fits its box, and only below the smallest size does it break, at a
+   hyphenation point of its language. The name is a box of its own, so boxes of one width give one size to the group.
+   --name-glyph is a display letter's mean width in em, with its stroke: wider in the faces of the languages Luckiest
+   Guy cannot draw, a whole em where a word is one character. */
+.name-fit {
+    --name-glyph: 0.66;
+    container-type: inline-size;
+    display: block;
+    inline-size: 100%;
+}
+
+:lang(ru) .name-fit,
+:lang(bg) .name-fit,
+:lang(vi) .name-fit {
+    --name-glyph: 0.72;
+}
+
+:lang(ja) .name-fit,
+:lang(zh) .name-fit {
+    --name-glyph: 1;
+}
+
+.name-fit > span {
+    display: block;
+    font-size: clamp(var(--text-xs), 100cqi / (var(--name-chars, 8) * var(--name-glyph)), 1em);
+    overflow-wrap: anywhere;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+}

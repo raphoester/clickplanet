@@ -284,35 +284,6 @@
     cursor: pointer;
 }
 
-/* A name never breaks inside a word: it gets smaller until the tray's longest word fits its card, and only below the
-   smallest size does it break, at a hyphenation point of its language. */
-.collection-choice-name {
-    /* A display letter's mean width, in em, with its stroke: wider in the faces of the languages Luckiest Guy cannot
-       draw, a whole em where a word is one character. */
-    --name-glyph: 0.62;
-    container-type: inline-size;
-    display: block;
-    inline-size: 100%;
-}
-
-:lang(ru) .collection-choice-name,
-:lang(bg) .collection-choice-name {
-    --name-glyph: 0.66;
-}
-
-:lang(ja) .collection-choice-name,
-:lang(zh) .collection-choice-name {
-    --name-glyph: 1;
-}
-
-.collection-choice-name > span {
-    display: block;
-    font-size: clamp(var(--text-xs), 100cqi / (var(--name-chars, 8) * var(--name-glyph)), 1em);
-    overflow-wrap: anywhere;
-    -webkit-hyphens: auto;
-    hyphens: auto;
-}
-
 .collection-sample {
     min-block-size: clamp(40px, 9cqi, 64px);
     max-inline-size: 160px;
