@@ -65,6 +65,9 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   two staggered lines, each ending over its numbers and running back over the column before, whose head is on the
   other line; Gained and Points are at least two figures wide, so the two heads on a line never touch over them. The
   players' table has three heads, on one line. A name gets about 117px at 360 wide.
+- **The countries' table picks this layout by its own width** (a container query, 420px or less), not the screen's:
+  a desktop panel at 800 wide is as narrow as a phone, and its one-line heads left the names 1px. A number is never
+  cut and never ends in "…": its column grows to it, and the name gives way.
 - **The rank column is as wide as the widest rank**, three figures for a country and four for a player, and keeps 6px
   from the flag: a fixed one put "120" on the flag.
 - **A name is cut only when its row has no room** (`standings/nameFit.ts`): it steps down one size, then takes two
