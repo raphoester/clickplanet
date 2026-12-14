@@ -95,6 +95,12 @@ export class ConnectClashesBackend implements ClashesBackend {
         })
     }
 
+    public async markSeen(clashId: string): Promise<void> {
+        await this.paced(async () => {
+            await this.clients.clashes.markResultSeen({clashId}, {headers: await this.headers()})
+        })
+    }
+
     public async allowance(signal?: AbortSignal): Promise<Allowance> {
         return this.paced(async () => {
             const {organised, joined, dayEndsAtUnixMs} = await this.clients.clashes.getMyAllowance({}, {headers: await this.headers(), signal})

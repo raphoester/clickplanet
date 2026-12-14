@@ -37,12 +37,14 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **Facts before the first list wait in `pending`** and are replayed on it.
 - **A finished or cancelled clash stays while it is the player's and unseen**: `GetMyClash` answers none once a
   clash is over.
-- **An end the player missed shows once on this device** (`backlog`): `ListMyEndedClashes` answers the player's ends of
-  the last day, with each winner's tiles (`awards`). The page reads it when it opens and each time the stream opens
-  again, never per render. Each end this device has not shown (`seenEnds.ts`, in local storage) shows as a live end
-  does, the oldest first: the result card then the payoff, or the called-off card. The payoff turns the awarded tiles,
-  not the losers' stakes. A clash the player sits in comes first; the end waits behind it. An organiser who left its
-  own clash gets no card for it: the live page shows none either.
+- **The server keeps which ends the player saw, for every device** (`endsSeen.ts`, `backlog`): an end is seen once its
+  card is up, the match's end card or the place's result or called-off card, and `MarkResultSeen` says so. The page
+  keeps no list of its own: a device-local one showed a new device every end again. `ListMyEndedClashes` answers the
+  player's unseen ends, the newest first, with each winner's tiles (`awards`); the page reads it when it opens and each
+  time the stream opens again, never per render, and shows each as a live end: the result card then the payoff, or the
+  called-off card. The payoff turns the awarded tiles, not the losers' stakes. A clash the player sits in comes first;
+  the end waits behind it. A mark refused for the pace waits and asks again; one that fails lets the end show again at
+  the next open. A player sent out of a clash that goes on saw no end, and marks none.
 - **A locking that stopped keeps its reason until the next locking** (`stops`). A map that takes no lock (an arena, a
   reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
   with a reason; its seat shows empty.

@@ -1,6 +1,6 @@
-import {describe, expect, it} from "vitest"
+import {afterEach, describe, expect, it, vi} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
-import {factOf, clashOf, endedOf, refusalOf} from "./clashesBackend.ts"
+import {ConnectClashesBackend, factOf, clashOf, endedOf, refusalOf} from "./clashesBackend.ts"
 import {ClashRefused} from "./clashes.ts"
 import {Award, CancelReason, Clash as ClashPb, ClashEvent, EndedClash, Outcome, ClashRefusal, ClashRefusalReason, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
 
@@ -99,5 +99,37 @@ describe("the caller's ended clashes", () => {
     it("leave out an end in a phase this page does not know as an end", () => {
         expect(endedOf(new EndedClash({clash: new ClashPb({clashId: "c3", phase: Phase.PLAYING})}))).toBeUndefined()
         expect(endedOf(new EndedClash({}))).toBeUndefined()
+    })
+})
+
+describe("the caller's seen mark", () => {
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    const backend = (markResultSeen: ReturnType<typeof vi.fn>) => new ConnectClashesBackend(
+        {clashes: {markResultSeen}, clicks: {}} as unknown as ConstructorParameters<typeof ConnectClashesBackend>[0],
+        {token: async () => "token-1"} as unknown as ConstructorParameters<typeof ConnectClashesBackend>[1],
+    )
+
+    it("waits and asks again when the server refuses it for its pace", async () => {
+        vi.useFakeTimers()
+        const markResultSeen = vi.fn()
+            .mockRejectedValueOnce(new ConnectError("too many clash calls", Code.ResourceExhausted))
+            .mockResolvedValue({})
+
+        const marked = backend(markResultSeen).markSeen("c1")
+        await vi.advanceTimersByTimeAsync(1_000)
+        await marked
+
+        expect(markResultSeen).toHaveBeenCalledTimes(2)
+        expect(markResultSeen.mock.calls[1][0]).toEqual({clashId: "c1"})
+    })
+
+    it("gives up on a clash the server says is not the caller's to mark", async () => {
+        const markResultSeen = vi.fn().mockRejectedValue(new ConnectError("not over", Code.FailedPrecondition))
+
+        await expect(backend(markResultSeen).markSeen("c1")).rejects.toThrow("not over")
+        expect(markResultSeen).toHaveBeenCalledTimes(1)
     })
 })

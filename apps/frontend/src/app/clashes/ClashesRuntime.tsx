@@ -4,6 +4,7 @@ import {useCompact} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {closeBattle, closedHead, endedAs, myClash, useClashes} from "./clashesStore.ts"
+import {markEndsSeen} from "./endsSeen.ts"
 import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
@@ -66,8 +67,8 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the caller's clash", e))
     }, [backend, on, accountId])
 
-    // The ends the caller missed, its page closed or its stream down: read when the page opens and each time the stream
-    // opens again, and each shown once on this device (clashesStore's backlog).
+    // The ends the caller has not seen, its page closed or its stream down: read when the page opens and each time the
+    // stream opens again. The server answers each until the caller saw it, on any device (the mark below).
     useEffect(() => {
         if (!backend || !on || accountId === undefined) return
         let stopped = false
@@ -78,6 +79,12 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
             stopped = true
         }
     }, [backend, on, accountId, lives])
+
+    // The server keeps which ends the caller saw, for every device.
+    useEffect(() => {
+        if (!backend || accountId === undefined) return
+        return markEndsSeen(backend)
+    }, [backend, accountId])
 
     useEffect(() => {
         if (!backend || !following) return

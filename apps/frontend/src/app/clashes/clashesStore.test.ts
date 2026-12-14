@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {Clash, ClashPlayer, EndedClash} from "../../backends/clashes.ts"
-import {closeBattle, flashKey, myClash, openClashes, useClashes} from "./clashesStore.ts"
+import {closeBattle, endShown, flashKey, myClash, openClashes, useClashes} from "./clashesStore.ts"
 
 const ME = "acc-me"
 
@@ -275,19 +275,18 @@ describe("the clashes store", () => {
             ranking: ["fr", "de"], outcomes: [{accountId: ME, won: 4, lost: 0}], gifts: [], awards: [{accountId: ME, tiles: [5, 6]}],
         })
 
-        it("shows each one once, the oldest first, then lets the next show", () => {
+        it("shows each one the server answers, the newest first, and its end card marks it seen", () => {
             const {arrive} = useClashes.getState()
             arrive([finished("end-new"), finished("end-old")])
 
-            expect(useClashes.getState().mine).toBe("end-old")
-            expect(useClashes.getState().results["end-old"].awards).toEqual([{accountId: ME, tiles: [5, 6]}])
-
-            useClashes.getState().dismiss()
             expect(useClashes.getState().mine).toBe("end-new")
-            useClashes.getState().dismiss()
-            expect(useClashes.getState().mine).toBeUndefined()
+            expect(useClashes.getState().results["end-new"].awards).toEqual([{accountId: ME, tiles: [5, 6]}])
+            expect(endShown(useClashes.getState())).toBe("end-new")
 
             arrive([finished("end-new"), finished("end-old")])
+            useClashes.getState().dismiss()
+            expect(useClashes.getState().mine).toBe("end-old")
+            useClashes.getState().dismiss()
             expect(useClashes.getState().mine).toBeUndefined()
         })
 
@@ -298,16 +297,13 @@ describe("the clashes store", () => {
             expect(useClashes.getState().closed["end-off"]).toBe("operator")
         })
 
-        it("tells no organiser that it left its own clash, but tells the others", () => {
-            const left = (organiser: string): EndedClash => ({
-                kind: "cancelled", clash: clash(`end-${organiser}`, 5, [seat(organiser, "fr"), seat("acc-de", "de")], {phase: "cancelled", organiser}),
-                reason: "organiserLeft",
-            })
-            useClashes.getState().arrive([left(ME)])
-            expect(useClashes.getState().mine).toBeUndefined()
+        it("marks no end seen for a player sent out of a clash that goes on", () => {
+            const {take, setMine} = useClashes.getState()
+            setMine(clash("goes-on", 3, [seat("acc-org", "de"), seat(ME, "fr")]))
+            take({kind: "kicked", clashId: "goes-on", version: 4, accountId: ME})
 
-            useClashes.getState().arrive([left("acc-de")])
-            expect(useClashes.getState().closed["end-acc-de"]).toBe("organiserLeft")
+            expect(useClashes.getState().closed["goes-on"]).toBe("kicked")
+            expect(endShown(useClashes.getState())).toBeUndefined()
         })
 
         it("waits behind the clash the caller sits in, and shows once the caller leaves it", () => {

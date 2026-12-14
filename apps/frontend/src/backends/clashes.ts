@@ -114,8 +114,12 @@ export interface ClashesBackend {
 
     mine(): Promise<Clash | undefined>
 
-    // The caller's clashes that ended in the last day, the newest first.
+    // The caller's ended clashes whose result it has not seen, on any device, the newest first: ten at most.
     ended(): Promise<EndedClash[]>
+
+    // The caller saw the clash's result: the server keeps it, and ended() no longer answers the clash. A mark refused for
+    // the pace waits and asks again, as heldTiles.
+    markSeen(clashId: string): Promise<void>
 
     // A read the server refuses for its pace waits and asks again, as heldTiles.
     allowance(signal?: AbortSignal): Promise<Allowance>

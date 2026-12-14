@@ -15,7 +15,6 @@ import {
     type Outcome,
     type StopReason,
 } from "../../backends/clashes.ts"
-import {markSeen, seenEnds} from "./seenEnds.ts"
 
 // awards: the tiles each winner took, when the server told them (an end read after it happened).
 export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[], awards?: Award[]}
@@ -39,6 +38,15 @@ export function endedAs(state: ClashesState, matchCut: boolean): ClosedReason | 
     return closed ?? (matchCut && state.mine !== undefined ? "unknown" : undefined)
 }
 
+// The caller's clash whose end card is up: its result, or a cancel (a player sent out of a clash that goes on saw no
+// end). The server keeps the mark, for every device of the caller.
+export function endShown(state: ClashesState): string | undefined {
+    const {mine} = state
+    if (mine === undefined) return undefined
+    const closed = state.closed[mine]
+    return state.results[mine] || (closed && closed !== "kicked" && closed !== "flagChanged") ? mine : undefined
+}
+
 export type ClashesState = {
     // The caller's account: a fact about it seats or unseats the caller.
     me: string | undefined
@@ -59,7 +67,8 @@ export type ClashesState = {
     rereads: number
     // Counts the times the stream opened: each time, the ends the page missed are read again.
     lives: number
-    // The caller's ends this device has not shown, the oldest first: each shows when the caller sits nowhere.
+    // The caller's ends whose result it has not seen, on any device, the newest first: each shows when the caller sits
+    // nowhere.
     backlog: readonly EndedClash[]
     // The end from the backlog that shows now.
     showing: EndedClash | undefined
@@ -158,12 +167,9 @@ export const useClashes = create<ClashesState>()((set, get) => ({
     },
     refuse: (refused) => set({refused}),
     arrive: (ended) => {
-        const {backlog, mine, me} = get()
-        const seen = seenEnds()
+        const {backlog, mine} = get()
         const known = new Set([...backlog.map((end) => end.clash.id), ...(mine === undefined ? [] : [mine])])
-        // The organiser who left its own clash called it off itself: it needs no card to say so.
-        const ownLeave = (end: EndedClash) => end.kind === "cancelled" && end.reason === "organiserLeft" && end.clash.organiser === me
-        const fresh = ended.filter((end) => !(end.clash.id in seen) && !known.has(end.clash.id) && !ownLeave(end)).reverse()
+        const fresh = ended.filter((end) => !known.has(end.clash.id))
         if (fresh.length === 0) return
         set({backlog: [...backlog, ...fresh]})
         set(advanced(get()))
@@ -177,7 +183,6 @@ export const useClashes = create<ClashesState>()((set, get) => ({
         if (clash && isOver(clash)) delete rest[mine]
         // A player sent out of a clash may come back into another, or this one if it was not kicked.
         const seen = {...results}, told = {...closed}
-        if (seen[mine] || told[mine]) markSeen(mine)
         delete seen[mine]
         delete told[mine]
         set({mine: undefined, clashes: rest, results: seen, closed: told, showing: undefined})
