@@ -51,3 +51,14 @@
     font-weight: 500;
     color: var(--gold);
 }
+
+/* A country's name shows whole: a long one takes a second line, under the name, never cut. */
+.country-picker-list .input-select-option {
+    display: flex;
+    align-items: baseline;
+    height: auto;
+    min-height: 44px;
+    padding-bottom: var(--space-2);
+    white-space: normal;
+    text-wrap: balance;
+}
