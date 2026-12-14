@@ -23,6 +23,7 @@ const WIRE: Readonly<Record<Guide, GuidePb>> = {
     videoLoss: GuidePb.VIDEO_LOSS,
     flagSubmission: GuidePb.FLAG_SUBMISSION,
     flagRow: GuidePb.FLAG_ROW,
+    clash: GuidePb.CLASH,
 }
 
 const GUIDE_OF = new Map(Object.entries(WIRE).map(([guide, wire]) => [wire, guide as Guide]))

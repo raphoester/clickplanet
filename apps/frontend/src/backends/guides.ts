@@ -18,6 +18,7 @@ export const GUIDES = [
     "videoLoss",
     "flagSubmission",
     "flagRow",
+    "clash",
 ] as const
 
 export type Guide = typeof GUIDES[number]
