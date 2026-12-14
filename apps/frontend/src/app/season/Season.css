@@ -214,22 +214,9 @@
 
 /* A battle to come wears the battle's tape along its top. */
 .season-details-battle {
+    --tape-corner: var(--radius-m);
     position: relative;
     padding-top: calc(var(--space-3) + 6px);
-}
-
-.season-details-battle::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--radius-m) - var(--outline));
-    border-radius: calc(var(--radius-m) - var(--outline)) calc(var(--radius-m) - var(--outline)) 0 0;
-    background:
-        linear-gradient(var(--ink), var(--ink)) 0 6px / 100% var(--outline-thin) no-repeat,
-        var(--tape) 0 0 / 100% 6px no-repeat;
-    pointer-events: none;
 }
 
 .season-facts {
@@ -349,18 +336,6 @@
     overflow: hidden;
     padding-top: calc(8px + var(--space-2));
     box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen), 0 0 18px color-mix(in srgb, var(--war) 35%, transparent);
-}
-
-.season-chip--final.panel::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 6px;
-    background: var(--tape);
-    border-bottom: var(--outline-thin) solid var(--ink);
-    pointer-events: none;
 }
 
 .season-chip--compact.season-chip--final {

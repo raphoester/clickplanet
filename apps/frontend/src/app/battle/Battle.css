@@ -10,21 +10,6 @@
     box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen), 0 0 18px color-mix(in srgb, var(--war) 35%, transparent);
 }
 
-/* No overflow clips the tape, so the glow can stand outside the chip: the tape's box is as tall as the panel's inner corner, and rounds with it. */
-.battle-chip.panel::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--radius-l) - var(--outline));
-    border-radius: calc(var(--radius-l) - var(--outline)) calc(var(--radius-l) - var(--outline)) 0 0;
-    background:
-        linear-gradient(var(--ink), var(--ink)) 0 6px / 100% var(--outline-thin) no-repeat,
-        var(--tape) 0 0 / 100% 6px no-repeat;
-    pointer-events: none;
-}
-
 /* The glow only fades: a box-shadow animated repaints the chip every frame. Its own drop on top keeps the glow under it. */
 .battle-chip.panel::after {
     content: "";
@@ -499,42 +484,8 @@
     animation: battle-over 5s ease-out forwards;
 }
 
-.battle-over-line::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--radius-l) - var(--outline));
-    border-radius: calc(var(--radius-l) - var(--outline)) calc(var(--radius-l) - var(--outline)) 0 0;
-    background:
-        linear-gradient(var(--ink), var(--ink)) 0 6px / 100% var(--outline-thin) no-repeat,
-        var(--tape) 0 0 / 100% 6px no-repeat;
-    pointer-events: none;
-}
-
 .battle-over--awaiting .battle-over-line {
     animation: battle-over-in 600ms ease-out both;
-}
-
-/* The battle's swords on a small war disc: the battle-over line, a battle to come in the season's details. */
-.war-disc {
-    --disc: 44px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: var(--disc);
-    height: var(--disc);
-    border: var(--outline) solid var(--ink);
-    border-radius: 50%;
-    color: var(--cream);
-    background: var(--war);
-    box-shadow: inset 0 var(--edge-s) 0 color-mix(in srgb, var(--text) 40%, var(--war)), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 35%, var(--war)), var(--drop-s);
-}
-
-.war-disc .swords-art {
-    width: 64%;
-    height: 64%;
 }
 
 .battle-over-text {
