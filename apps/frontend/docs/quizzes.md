@@ -15,6 +15,8 @@ The page's side of the backend's [Quizzes](../../backend/docs/quizzes-module.md)
 - **The banner gives nothing away**, not even the subject (the backend says why). What makes it worth pressing is the
   charge behind it, teased as a reel of every kind after a "?", since the server picks the kind only after a right
   answer.
+- **A banner on a page nobody watches rests its prize reel on the "?"**: paused where it stood, the reel could stop
+  between two faces and show an empty box.
 - **The reward comes from planet's stream a moment after the answer**: the first grant after it (`charges_granted`) is
   the bonus won; with none in 2.5 s the result says only that the answer was right. A mission paid at the same moment
   can be taken for the reward: rare and harmless, since both are charges the player holds.
