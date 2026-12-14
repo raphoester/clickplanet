@@ -75,7 +75,7 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
 export function WalletReview() {
     const review = useWallet()
     const {catalog, dialog, quote, exact, selection, balance, linked, back, choose, busy, loading} = review
-    const {target, sku, label} = selection ?? {}
+    const {target, sku, label, art} = selection ?? {}
     const waiting = useFlagSubmissions(state => target?.kind === "submission"
         && state.submissions.some(item => item.id === target.id && item.state === "waiting"))
     if (!catalog || balance === undefined || !linked) return <p role="status">{t("common.loading")}</p>
@@ -126,6 +126,7 @@ export function WalletReview() {
     const pack = shortfall(catalog, cost, balance)
     return <>
         <div className="wallet-order">
+            {art && <span className="wallet-product-art halftone" aria-hidden="true">{art}</span>}
             <strong className="wallet-product"><bdi>{label}</bdi></strong>
             <strong className="wallet-order-price"><ShekelAmount amount={cost}/></strong>
         </div>

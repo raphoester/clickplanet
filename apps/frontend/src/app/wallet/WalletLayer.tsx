@@ -9,6 +9,7 @@ import SignInButtons from "../account/SignInButtons.tsx"
 import {useAccount} from "../account/useAccount.ts"
 import "../account/Account.css"
 import {usePanelSound} from "../sound/interfaceSounds.ts"
+import {nameFit} from "../shop/nameFit.ts"
 import {ShekelAmount} from "./ShekelAmount.tsx"
 import {ShekelIcon} from "./ShekelArt.tsx"
 import {WalletHistory, WalletResult} from "./WalletActivity.tsx"
@@ -85,6 +86,7 @@ function WalletPanel({account, dialog}: Props & {dialog: Dialog}) {
         : readError ? undefined : wallet.catalog?.liveMode
     const shortage = view === "spend" && !wallet.catalog?.topUpsPaused && wallet.selection && balance !== undefined
         && balance < (wallet.catalog?.prices[wallet.selection.sku] ?? 0)
+    const title = t(shortage ? "wallet.open" : headings[view])
     const back = view === "history" ? () => setHistory(false) : view === "topUp" ? wallet.back : undefined
     usePanelSound()
 
@@ -100,7 +102,7 @@ function WalletPanel({account, dialog}: Props & {dialog: Dialog}) {
                     {back && <button type="button" className="icon-button wallet-back" aria-label={t("common.back")}
                                      onClick={back} disabled={busy}><BackIcon/></button>}
                     <div className="wallet-heading">
-                        <h2 id={heading}>{wide && <ShekelIcon/>}<span>{t(shortage ? "wallet.open" : headings[view])}</span></h2>
+                        <h2 id={heading}>{wide && <ShekelIcon/>}<span className="name-fit" style={nameFit([title])}><span>{title}</span></span></h2>
                         {liveMode !== undefined && <span className="wallet-mode" id={notice}>
                             {t(liveMode ? "wallet.live" : "wallet.test")}
                         </span>}

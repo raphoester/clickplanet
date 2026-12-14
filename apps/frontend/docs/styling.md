@@ -58,6 +58,15 @@ to 30% longer than English. **A side is `start` or `end`, never `left` or `right
 - **A chip that must stay one line** is never narrower than its words (`min-width: min-content`).
 - **A line that may get long wraps only when it does not fit** (`text-wrap: balance`); a label goes above its value when
   both do not fit beside a button.
+- **The names of a group never break inside a word** (`shop/nameFit.ts` with the `name-fit` class): the Collection's
+  pieces, the plans, the bonus cards, the wallet's title. The group's names take one size, the one at which its longest
+  word fits a box; only below `--text-xs` does a word break, at a hyphenation point. CSS knows the box but not the word,
+  so the word's length goes in as `--name-chars`, and `--name-glyph` is a letter's width in each face (measured: Luckiest
+  Guy 0.57em on average, Nunito 0.65, Baloo 0.55, the ideographs 1). "SONNENFLUE / GEL" and "semain / e" came from cards
+  that wrapped anywhere.
+- **A row of choices too wide for one line becomes two even rows** (`cosmetics/collection/rowFit.ts`): never three
+  and one, never a word cut at the edge, never a sideways scroll. A row that scrolled sideways cut "Мои пр" at the
+  sheet's edge.
 - **A hero word that cannot wrap** is sized to its box: its box is a container and the font size has a `cqi` bound.
   One word wider than its box spilled to one side and looked off centre.
 - **A number column** (the board's) is as wide as its numbers, never as its head, and its head's note in `notes.json`
