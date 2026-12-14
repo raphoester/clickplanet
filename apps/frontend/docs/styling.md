@@ -60,10 +60,49 @@ to 30% longer than English. **A side is `start` or `end`, never `left` or `right
   both do not fit beside a button.
 - **A hero word that cannot wrap** is sized to its box: its box is a container and the font size has a `cqi` bound.
   One word wider than its box spilled to one side and looked off centre.
-- **A fixed column** (the board's numbers) keeps its width, and its head's note in `notes.json` tells the translator to
-  keep the word short.
+- **A number column** (the board's) is as wide as its numbers, never as its head, and its head's note in `notes.json`
+  tells the translator to keep the word short.
 - **Measure every panel in every language** at 360px, 390px and 1280px wide, with the bank not full too: a full bank
   hides the countdown, and that measure once missed an overflow.
+
+## Display text in every face
+
+**The boxes are tuned on Luckiest Guy, and each other display face carries its own metrics as two tokens**, set per
+language in the `:lang()` blocks of `tokens.css`. Luckiest Guy's capitals ride 0.156em above the centre of their line
+box, so the pieces give it more room on top. The faces of the other scripts sit 0.13em to 0.22em lower: in those boxes
+their words sat low, numbers below their chips and prices out of their buttons.
+
+- **`--display-sink`** is how far a face's optical centre sits below Luckiest Guy's in the same line box (`0em` for
+  Luckiest Guy). A box that holds the words itself takes it off its top padding and adds it to its bottom padding
+  (`padding: calc(P - var(--display-sink)) … calc(Q + var(--display-sink))`): that lifts the text by the sink whether
+  the box has a fixed height or follows its text, and keeps its size. An element of its own (a span, a heading) is
+  lifted with `translate: 0 calc(-1 * var(--display-sink))`, which moves nothing around it.
+- **`--display-leading`** is the line height at which a face's marks stay inside the pieces (`1` for Luckiest Guy). A
+  piece whose height follows its text sets `line-height: var(--display-leading)`, so its plate grows for Vietnamese,
+  Hindi and Arabic.
+- Both are neutral for Luckiest Guy, so a box that uses them does not move in English, French or German.
+- **A box that clips display text clips sideways only** (`overflow-x: clip` with `text-overflow: ellipsis`). Marks
+  above capitals (Ä, Ő, Ấ) and Arabic marks rise above the line box in every face; `overflow: hidden` cut them off
+  ("Länder" read "LANDER").
+- **The numbers are measured, not tuned by eye**, in a headless Chrome with `measureText` at 100px: the face's ascent
+  and descent, and the ink of its digits, its common capitals or words, and the test strings with marks (Ä Ő İ Ž, Й,
+  Ấ Ệ Ỗ, Arabic hamza and tanween, Devanagari vowel signs, 国 語). The optical centre is the mean ink centre of the
+  digits and the words: the capitals in Latin and Cyrillic, the words between headline and baseline in Devanagari, the
+  words in Arabic, the ideographs in Chinese and Japanese. Measure again when a face changes.
+
+| Face (languages) | Ascent, descent (em) | Optical centre above baseline | Sink | Leading |
+|---|---|---|---|---|
+| Luckiest Guy (Latin) | 0.70, 0.30 | 0.356 | 0 | 1 |
+| Nunito 900 (ru, bg) | 1.01, 0.35 | 0.352 | 0.13em | 1 |
+| Baloo 2 800 (vi) | 1.08, 0.52 | 0.30 | 0.14em | 1.25 |
+| Baloo 2 800 (hi) | 1.08, 0.52 | 0.31 | 0.13em | 1.25 |
+| Baloo Bhaijaan 2 800 (ar) | 1.08, 0.63 | 0.239 | 0.14em | 1.21 |
+| M PLUS Rounded 1c 800 (ja) | 1.07, 0.32 | 0.375 | 0.16em | 1 |
+| Noto Sans SC 900 (zh) | 1.16, 0.29 | 0.374 | 0.22em | 1 |
+
+The sink is `(ascent − descent) / 2 − centre`, less Luckiest Guy's −0.156em. **One known limit**: a hamza that carries
+a damma (أُ) stacks 0.3em higher than any other mark; in a fixed-height button at 16px it rises up to 5px over the
+top outline.
 
 ## Debugging a phone layout
 

@@ -1,10 +1,11 @@
 @import "@clickplanet/ui/base.css";
+@import "@clickplanet/ui/scripts.css";
 
 /* The chat stops 16px short of the dock, which is centred at the bottom; under 1100px it sits above it. */
 :root {
     --status-bar-top: 8px;
     --status-bar-height: 62px;
-    --tab-bar-height: 58px;
+    --tab-bar-height: 76px;
     --dock-width: 620px;
     --dock-height: 92px;
     --chat-lift: 0px;

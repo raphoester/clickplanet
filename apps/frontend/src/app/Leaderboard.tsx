@@ -1,12 +1,11 @@
 import "./Leaderboard.css"
-import {PointerEvent, ReactNode, useEffect, useId, useRef, useState} from "react";
+import {PointerEvent, ReactNode, RefObject, useEffect, useId, useRef, useState} from "react";
 import {Country} from "../domain/countries.ts";
 import {LeaderboardEntry} from "../domain/leaderboard.ts";
 import {CountryLine, countryLines, CountryOrder, Ranks, scoringNow, shownOrder} from "../domain/race.ts";
 import {sharePercent} from "../domain/territory.ts";
 import {Figure, FIGURES, GUIDE_MS, TAP_HINT_MS} from "./boardFigures.ts";
 import {DELTA_HOLD_MS, NO_TILE_DELTAS, TileDelta, TileDeltas} from "../domain/tileDeltas.ts";
-import {truncate} from "./truncate.ts";
 import Bubble from "@clickplanet/ui/Bubble.tsx";
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
@@ -16,6 +15,7 @@ import {useBoardGuide} from "./boardGuideStore.ts";
 import {useCompact} from "./compact.ts";
 import {useStanding} from "./knockout/standingStore.ts";
 import {useRace} from "./standings/raceStore.ts";
+import {useNameFit} from "./standings/nameFit.ts";
 import {Key} from "../i18n/translator.ts";
 import {t, translator} from "../i18n/page.ts";
 import {rich} from "../i18n/rich.tsx";
@@ -30,9 +30,7 @@ type LeaderboardProps = {
     onOrder?: (order: CountryOrder) => void,
 }
 
-const NAME_MAX_LENGTH = 18
-
-type Shown = {figure: Figure, at: "head" | "leader", ms?: number}
+type Shown = {figure: Figure, at: "head" | "leader", ms?: number, guide?: boolean}
 
 export default function Leaderboard(props: LeaderboardProps) {
     const titleId = useId()
@@ -55,7 +53,8 @@ export default function Leaderboard(props: LeaderboardProps) {
 
     if (race && rest.length > 0 && !guided && !guiding) {
         setGuiding(true)
-        setShown({figure: "points", at: "head", ms: GUIDE_MS})
+        // On the leader's points, above the whole card: it hides neither the leader nor the heads.
+        setShown({figure: "points", at: "leader", ms: GUIDE_MS, guide: true})
     }
 
     useEffect(() => {
@@ -82,6 +81,7 @@ export default function Leaderboard(props: LeaderboardProps) {
     const hint = (figure: Figure, at: Shown["at"]) => ({
         figure,
         open: shown?.figure === figure && shown.at === at,
+        guide: shown?.figure === figure && shown.at === at && shown.guide === true,
         onShow: (timed: boolean) => setShown({figure, at, ms: timed ? TAP_HINT_MS : undefined}),
         onHide: () => setShown((now) => now?.figure === figure && now.at === at && now.ms === undefined ? undefined : now),
         onLost: () => setShown((now) => now?.figure === figure && now.at === at ? undefined : now),
@@ -130,11 +130,13 @@ export default function Leaderboard(props: LeaderboardProps) {
                             aria-sort={sorted("today")}>
                             {battle
                                 ? <Hint {...hint(knockOut ? "battleKnockOut" : "battle", "head")} sort={sortToday} className="leaderboard-battle">
-                                    {rich("board.headBattle", {
-                                        icon: <SwordsIcon size={12}/>,
-                                        hidden: (children) => <span className="sr-only">{children}</span>,
-                                        times: battle.times,
-                                    })}
+                                    <span className="leaderboard-battle-sign">
+                                        {rich("board.headBattle", {
+                                            icon: <SwordsIcon size={12}/>,
+                                            hidden: (children) => <span className="sr-only">{children}</span>,
+                                            times: battle.times,
+                                        })}
+                                    </span>
                                 </Hint>
                                 : <Hint {...hint("today", "head")} sort={sortToday}>{t("board.headToday")}</Hint>}
                         </th>
@@ -151,8 +153,10 @@ export default function Leaderboard(props: LeaderboardProps) {
                                aria-current={isPlayer ? "true" : undefined}>
                         <td className="leaderboard-entry-index"><RankCoin rank={index + 2} you={isPlayer}/></td>
                         <td className="leaderboard-entry-country">
-                            <CountryFlag code={line.country.code}/>
-                            {truncate(translator().country(line.country.code), NAME_MAX_LENGTH)}
+                            <span className="leaderboard-who">
+                                <CountryFlag code={line.country.code}/>
+                                <FitName className="leaderboard-name" wrap>{translator().country(line.country.code)}</FitName>
+                            </span>
                         </td>
                         <td className={tilesClass(delta?.net)}>
                             <TileCount tiles={line.tiles} delta={delta} short={short}/> <MapShare tiles={line.tiles} tilesCount={props.tilesCount}/>
@@ -192,16 +196,17 @@ type LeaderFrameProps = {
 
 function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, anthem, hint}: LeaderFrameProps) {
     const className = isPlayer ? "leader-frame prism-in leader-frame--you" : "leader-frame prism-in"
+    const card = useRef<HTMLDivElement>(null)
 
     // The leader is the board's loudest line: the one hero card, in the prism frame.
-    return <div className="prism leader-frame-prism"><section className={className}
+    return <div ref={card} className="prism leader-frame-prism"><section className={className}
                     aria-label={t("board.first", {country: translator().country(line.country.code)})}
                     aria-current={isPlayer ? "true" : undefined}>
         <div className="leader-frame-row">
             <span className={isPlayer ? "coin coin-you leader-frame-coin" : "coin coin-1 leader-frame-coin"}>1</span>
             <span className="leader-frame-flag"><CountryFlag code={line.country.code}/></span>
             <span className="leader-frame-who">
-                <span className="leader-frame-name">{truncate(translator().country(line.country.code), NAME_MAX_LENGTH)}</span>
+                <FitName className="leader-frame-name" wrap>{translator().country(line.country.code)}</FitName>
                 <span className="leader-frame-line">
                     {line.gain !== undefined && <span className="leader-frame-map">
                         <Hint {...hint("gained")}>
@@ -230,7 +235,7 @@ function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, 
                 </span>}
             </span>
             {scored
-                ? <Hint {...hint("points")} className="leader-frame-share">
+                ? <Hint {...hint("points")} clear={card} className="leader-frame-share">
                     {rich("board.leaderPoints", {
                         points: line.points,
                         amount: (children) => <span>{children}<Today points={line.today} battle={battle}/></span>,
@@ -248,9 +253,16 @@ function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, 
     </section></div>
 }
 
+function FitName({className, wrap, children}: {className: string, wrap?: boolean, children: string}) {
+    const name = useRef<HTMLSpanElement>(null)
+    useNameFit(name, wrap)
+    return <span ref={name} className={className}>{children}</span>
+}
+
 type HintProps = {
     figure: Figure
     open: boolean
+    guide: boolean
     onShow: (timed: boolean) => void
     onHide: () => void
     onLost: () => void
@@ -258,8 +270,30 @@ type HintProps = {
 
 type Sort = {on: boolean, pick: () => void}
 
-function Hint({figure, open, onShow, onHide, onLost, sort, className, children}: HintProps & {sort?: Sort, className?: string, children: ReactNode}) {
+// The guide's bubble is wide, so it is short, and stands clear of the box it must not hide.
+const GUIDE_WIDTH_PX = 360
+
+type HintOwnProps = {sort?: Sort, clear?: RefObject<HTMLElement | null>, className?: string, children: ReactNode}
+
+function Hint({figure, open, guide, onShow, onHide, onLost, sort, clear, className, children}: HintProps & HintOwnProps) {
     const anchor = useRef<HTMLButtonElement>(null)
+    const clearing = open && guide && clear !== undefined
+
+    // A bubble opened as its sheet slides in is placed again where the sheet stops.
+    const [moves, setMoves] = useState(0)
+    useEffect(() => {
+        if (!open) return
+        const moved = (event: Event) => {
+            if (event.target instanceof Node && event.target.contains(anchor.current)) setMoves((n) => n + 1)
+        }
+        document.addEventListener("animationend", moved, true)
+        document.addEventListener("transitionend", moved, true)
+        return () => {
+            document.removeEventListener("animationend", moved, true)
+            document.removeEventListener("transitionend", moved, true)
+        }
+    }, [open])
+
     const pointer = useRef("")
     // Open as the press began: the press put it away, so its click must not bring it back.
     const wasOpen = useRef(false)
@@ -289,7 +323,9 @@ function Hint({figure, open, onShow, onHide, onLost, sort, className, children}:
             {children}
             <span id={described} hidden>{t(FIGURES[figure])}</span>
         </button>
-        {open && <Bubble anchor={anchor} onLost={onLost}>{t(FIGURES[figure])}</Bubble>}
+        {open && <Bubble key={moves} anchor={anchor} clear={clearing ? clear : undefined} width={clearing ? GUIDE_WIDTH_PX : undefined} onLost={onLost}>
+            {t(FIGURES[figure])}
+        </Bubble>}
     </>
 }
 

@@ -60,8 +60,14 @@
 }
 
 .standings-table .leaderboard-table-rank,
-.standings-table .leaderboard-entry-index {
-    padding-inline: var(--space-1);
+.standings-table .leaderboard-entry .leaderboard-entry-index {
+    padding-inline: var(--space-1) 6px;
+}
+
+/* The player's cell takes the free width, as a country's does. */
+.standings-player {
+    width: 100%;
+    max-width: 0;
 }
 
 .standings-table .leaderboard-table-number {

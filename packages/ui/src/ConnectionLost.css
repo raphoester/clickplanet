@@ -34,6 +34,7 @@
     font-family: var(--font-display);
     font-weight: normal;
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
     font-size: var(--display-s);
     color: var(--text);
     -webkit-text-stroke: var(--stroke-s) var(--ink);

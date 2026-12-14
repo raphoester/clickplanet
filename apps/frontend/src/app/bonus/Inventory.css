@@ -328,3 +328,9 @@
         transform: none;
     }
 }
+
+/* "+3" keeps its sign before the number in every language: right to left moves it after (docs/i18n.md). */
+.inventory-count:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}

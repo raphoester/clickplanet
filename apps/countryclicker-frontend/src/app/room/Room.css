@@ -47,9 +47,6 @@
 
 .lobby-link-copy {
     flex: none;
-    height: 44px;
-    padding: 3px 14px 0;
-    font-size: var(--display-s);
 }
 
 .lobby-pick {
@@ -130,6 +127,7 @@
     padding: 0 var(--space-2);
     box-sizing: border-box;
     font-size: var(--text-m);
+    font-weight: var(--weight-text);
 }
 
 .player-empty {
@@ -252,8 +250,13 @@
     gap: var(--space-3);
 }
 
-.lobby-sheet .room-actions .button {
-    height: 44px;
-    padding: 3px 14px 0;
-    font-size: var(--display-s);
+/* The room's actions stay in sight at the sheet's foot while the settings above them scroll, as ClickPlanet's
+   Settings keep their foot: scrolled with the settings, they were cut by the sheet's bottom edge. */
+.lobby-sheet > .room-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--space-3));
+    z-index: 1;
+    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    background: var(--panel);
 }

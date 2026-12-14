@@ -200,7 +200,7 @@ th {
     justify-content: center;
     gap: var(--space-2);
     height: 48px;
-    padding: calc(var(--edge) + 3px) 18px var(--button-lip);
+    padding: calc(var(--edge) + 3px - var(--display-sink)) 18px calc(var(--button-lip) + var(--display-sink));
     color: var(--text);
     background: var(--button-fill);
     border: var(--outline) solid var(--ink);
@@ -209,7 +209,7 @@ th {
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: var(--display-leading);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
@@ -217,11 +217,15 @@ th {
     white-space: nowrap;
     cursor: pointer;
     transition: transform 0.08s ease, box-shadow 0.08s ease;
+    isolation: isolate;
 }
 
+/* The streak is painted under the label (z-index -1 in the button's own stack), so at no size does it cover a letter
+   or an icon: kept clear by its place alone, it still touched the first letter's stroke on a phone. */
 .button::after {
     content: "";
     position: absolute;
+    z-index: -1;
     inset-inline-start: var(--gloss-inset);
     top: var(--gloss-top);
     width: var(--gloss-width);
@@ -270,7 +274,7 @@ th {
     --button-lip: var(--lip-s);
     --button-drop: var(--rise-s);
     height: 36px;
-    padding: calc(var(--edge) + 2px) 12px var(--button-lip);
+    padding: calc(var(--edge) + 2px - var(--display-sink)) 12px calc(var(--button-lip) + var(--display-sink));
     border-radius: var(--radius-s);
     font-size: var(--display-s);
 }
@@ -401,11 +405,11 @@ th {
 
 /* A chip in the display face: Luckiest Guy rides high in its box, so the plate gives it more room on top. */
 .chip-display {
-    padding: 5px 8px 0;
+    padding: calc(5px - var(--display-sink)) 8px var(--display-sink);
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-s);
-    line-height: 1;
+    line-height: var(--display-leading);
 }
 
 .chip-gain {
@@ -462,6 +466,7 @@ th {
 
 .pill-number {
     padding-top: 0.18em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .pill-coins {
@@ -497,7 +502,7 @@ button.pill:active {
     flex: 1 1 0;
     min-width: 0;
     min-height: 40px;
-    padding: 4px var(--space-2) 0;
+    padding: calc(4px - var(--display-sink)) var(--space-2) var(--display-sink);
     color: var(--text-muted);
     background: none;
     border: var(--outline) solid transparent;
@@ -505,7 +510,7 @@ button.pill:active {
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-s);
-    line-height: 1;
+    line-height: var(--display-leading);
     white-space: nowrap;
     cursor: pointer;
 }
@@ -576,11 +581,12 @@ button.pill:active {
     place-items: center;
     width: var(--burst-size, 64px);
     aspect-ratio: 1;
+    padding-bottom: calc(2 * var(--display-sink));
     color: var(--text);
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-s);
-    line-height: 0.95;
+    line-height: calc(0.95 * var(--display-leading));
     text-align: center;
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
@@ -661,7 +667,7 @@ button.pill:active {
 /* The small label over a control or a group of them. */
 .menu-label {
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
     text-shadow: none;

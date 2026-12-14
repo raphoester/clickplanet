@@ -47,7 +47,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                     onClick={() => toggleSheet("board")}>
                 <CountryFlag code={country.code}/>
                 <span ref={nameRef} className="display status-bar-name">{name}</span>
-                <span className="chip chip-alert chip-display status-bar-rank" aria-hidden="true">{rank === null ? "—" : t("board.rankNumber", {rank})}</span>
+                {rank !== null && <span className="chip chip-alert chip-display status-bar-rank" aria-hidden="true">{t("board.rankNumber", {rank})}</span>}
             </button>
             {selling && <span ref={shopDoor} className="shop-door">
                 <button type="button"

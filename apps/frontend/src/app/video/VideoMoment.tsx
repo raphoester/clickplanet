@@ -1,5 +1,4 @@
 import {CSSProperties, useEffect, useId, useRef, useState} from "react"
-import {createPortal} from "react-dom"
 import {VideoStory} from "../../domain/video/story.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
@@ -9,8 +8,7 @@ import {countryInOf} from "../missions/orderParts.tsx"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import {t} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
-import "../titles/TitleUnlocked.css"
-import "../clips/ClipNotice.css"
+import Moment from "../moment/Moment.tsx"
 import "./VideoMoment.css"
 
 export type VideoMomentProps = {
@@ -40,39 +38,32 @@ export default function VideoMoment({story, play, onMake, onClose}: VideoMomentP
 
     const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`} as CSSProperties
 
-    return createPortal(
-        <div ref={dialog}
-             className="title-reveal clip-notice video-moment"
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby={`${headId} ${lineId}`}
-             tabIndex={-1}
-             style={timing}>
-            <div className="title-reveal-stage">
-                <h2 id={headId} className="title-reveal-head clip-notice-head">{t("video.moment.head")}</h2>
-                <div className="title-reveal-medal">
-                    <div className="title-reveal-rays" aria-hidden="true"/>
-                    <span className="title-reveal-float video-moment-flag"><CountryFlag code={story.flag}/></span>
-                </div>
-                <p id={lineId} className="title-reveal-name video-moment-line">
-                    {rich("video.moment.losing", {where: countryInOf(story.country)})}
-                </p>
-                <p className="title-reveal-rank video-moment-why">{t("video.moment.why")}</p>
-                <div className="title-reveal-actions clip-notice-actions">
-                    {ready && <>
-                        <button type="button" className="button button-action" onClick={() => {
-                            onClose()
-                            onMake()
-                        }}>
-                            <FilmIcon size={22}/>
-                            {t("video.make")}
-                        </button>
-                        <button type="button" className="button button-secondary" onClick={onClose}>{t("video.moment.later")}</button>
-                    </>}
-                </div>
-            </div>
-            <div className="title-reveal-flash" aria-hidden="true"/>
-        </div>,
-        document.body,
-    )
+    return <Moment dialog={dialog}
+                   headId={headId}
+                   head={t("video.moment.head")}
+                   labelledBy={`${headId} ${lineId}`}
+                   className="video-moment"
+                   style={timing}
+                   // "Make my video" with its icon does not fit half a phone: one choice per row.
+                   stacked
+                   actions={ready && <>
+                       <button type="button" className="button button-action" onClick={() => {
+                           onClose()
+                           onMake()
+                       }}>
+                           <FilmIcon size={22}/>
+                           {t("video.make")}
+                       </button>
+                       <button type="button" className="button button-secondary" onClick={onClose}>{t("video.moment.later")}</button>
+                   </>}
+                   over={<div className="moment-flash" aria-hidden="true"/>}>
+        <div className="moment-medal video-moment-medal">
+            <div className="moment-rays" aria-hidden="true"/>
+            <span className="moment-float video-moment-flag"><CountryFlag code={story.flag}/></span>
+        </div>
+        <p id={lineId} className="moment-name video-moment-line">
+            {rich("video.moment.losing", {where: countryInOf(story.country)})}
+        </p>
+        <p className="moment-line video-moment-why">{t("video.moment.why")}</p>
+    </Moment>
 }
