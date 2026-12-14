@@ -8,12 +8,6 @@ const PODIUM = 3
 
 export const ROUND_REVEAL = {podium: 3.4, slide: 0.7, settle: 1.6, hold: 2.4, champion: 2.2} as const
 
-const MEDALS = ["🥇", "🥈", "🥉"] as const
-
-export function medalOf(rank: number): string {
-    return MEDALS[rank - 1] ?? ""
-}
-
 // round: a day's reveal. over, points, players: a battle's debrief, each a screen of its own. results: the season's
 // table and its champion, after the debrief of the battle that ended the season.
 export type Reveal = {kind: "round" | "over" | "points" | "players" | "results", closed: ClosedRound}

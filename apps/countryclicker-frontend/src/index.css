@@ -111,14 +111,15 @@ body {
     white-space: nowrap;
 }
 
+/* The reader's own nation: ClickPlanet's own row, a pink ring inside the ink outline on a pink-tinted plate. */
 .nation-yours {
-    border-color: var(--gold);
-    background: color-mix(in srgb, var(--gold) 22%, var(--panel-raised));
+    background: color-mix(in srgb, var(--alert) 22%, var(--panel-raised));
+    box-shadow: inset 0 0 0 var(--outline-thin) var(--alert), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
 }
 
+/* Out: faded, with no filter, which repaints on cheap phones. */
 .nation-out {
-    opacity: 0.45;
-    filter: grayscale(1);
+    opacity: 0.4;
 }
 
 .hud-out {
@@ -397,7 +398,10 @@ body {
 
 .result-winner .country-flag {
     margin-right: 0.25em;
-    filter: drop-shadow(0 3px 0 var(--ink));
+}
+
+.result-winner .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink), var(--drop-s);
 }
 
 .result-home {
@@ -520,8 +524,7 @@ body {
 }
 
 .result-out .country-flag {
-    filter: grayscale(1);
-    opacity: 0.6;
+    opacity: 0.45;
 }
 
 @media (max-width: 759px) {

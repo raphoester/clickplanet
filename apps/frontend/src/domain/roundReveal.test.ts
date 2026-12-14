@@ -2,7 +2,6 @@ import {describe, expect, it} from "vitest"
 import {ClosedRound, RoundStanding, Score} from "../backends/standings.ts"
 import {Battle} from "./battle.ts"
 import {
-    medalOf,
     moveOf,
     podiumOf,
     REVEAL_WITHIN_MS,
@@ -172,12 +171,6 @@ describe("revealFollowed", () => {
         expect(revealFollowed({kind: "players", closed: BATTLE})).toBe(false)
         expect(revealFollowed({kind: "players", closed: FINAL_BATTLE})).toBe(true)
         expect(revealFollowed({kind: "results", closed: FINAL_BATTLE})).toBe(false)
-    })
-})
-
-describe("medalOf", () => {
-    it("is a medal for the podium and nothing below it", () => {
-        expect([1, 2, 3, 4].map(medalOf)).toEqual(["🥇", "🥈", "🥉", ""])
     })
 })
 

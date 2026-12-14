@@ -301,18 +301,11 @@ th {
     --button-shade: var(--euros-shade);
 }
 
-/* A price in Shekels: cyan, the Shekels' colour, with ink words since white does not read on it. */
+/* A price in Shekels: cyan, the Shekels' colour, white words with the ink stroke as every candy button. */
 .button-shekels {
     --button-fill: var(--xp);
     --button-light: var(--xp-light);
     --button-shade: var(--xp-shade);
-    color: var(--xp-ink);
-    -webkit-text-stroke-width: 0;
-    text-shadow: none;
-}
-
-.button-shekels:hover {
-    color: var(--xp-ink);
 }
 
 .button-gold {

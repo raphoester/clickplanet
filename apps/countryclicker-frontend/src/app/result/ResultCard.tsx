@@ -57,7 +57,7 @@ export function ResultCard({result, note, rematching, next, now, onRematch, onPl
                                 {next !== undefined && ` ${clockOf(secondsLeft(next.countdownEndsAt, now))} · ${humansOf(next)} in`}
                             </button>
                         )}
-                        <button className="button" onClick={onPlay}>Play again</button>
+                        <button className="button button-secondary" onClick={onPlay}>Play again</button>
                     </div>
                     <button type="button" className="icon-button result-home" aria-label="Home" onClick={onHome}>
                         <HomeIcon size={20}/>
