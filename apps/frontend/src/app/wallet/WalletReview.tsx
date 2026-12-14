@@ -61,7 +61,10 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
                             <span id={comparisonId} className="sr-only">{comparison}</span>
                         </>}
                     </span>
-                    <bdi className="button button-euros wallet-pack-price"><span><EuroPrice text={euros(cents)}/></span></bdi>
+                    <bdi className="button button-euros wallet-pack-price"
+                         style={{"--price-chars": euros(cents).length} as CSSProperties}>
+                        <span><EuroPrice text={euros(cents)}/></span>
+                    </bdi>
                 </span>
             </button>
             return hero ? <div className="prism wallet-pack-prism" key={quantity}>{card}</div> : card
