@@ -17,7 +17,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    padding: var(--space-3) var(--space-4) var(--space-2);
+    padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
 /* The place's title: yellow, a few degrees off level, the logo tilted further. */
@@ -133,8 +133,10 @@
     grid-template-areas: "title tabs coins wallet close";
 }
 
+/* Close sits in the frame's top end corner, at the same gap from its top as from its side. */
 .shop-panel-close {
     grid-area: close;
+    align-self: start;
 }
 
 .shop-panel-head:has(.shop-wallet) .shop-panel-tabs {
@@ -163,6 +165,7 @@
     .shop-panel-head:has(.shop-wallet) {
         gap: var(--space-2) var(--space-1);
         padding-inline: var(--space-2);
+        padding-top: var(--space-2);
     }
 
     .shop-panel-head:has(.shop-wallet) h2 {
@@ -764,7 +767,7 @@
 
     .shop-panel-head {
         gap: var(--space-1);
-        padding: var(--space-1) var(--space-2);
+        padding: var(--space-2) var(--space-2) var(--space-1);
     }
 
     .segment.shop-panel-tab {

@@ -348,7 +348,7 @@
     }
 
     .modal-content.shop-modal {
-        padding: var(--space-2) var(--space-4);
+        padding: var(--space-2);
     }
 
     .shop-modal .modal-header {
