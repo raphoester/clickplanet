@@ -59,6 +59,14 @@
     white-space: nowrap;
 }
 
+/* The extra room on top centres Luckiest Guy's high capitals; the Cyrillic and CJK faces sit centred without it. */
+:lang(ru) .sheet-title,
+:lang(bg) .sheet-title,
+:lang(ja) .sheet-title,
+:lang(zh) .sheet-title {
+    padding-top: 0;
+}
+
 .sheet-title.sheet-title--l {
     font-size: var(--display-l);
 }

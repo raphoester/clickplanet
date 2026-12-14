@@ -98,7 +98,8 @@ disabled one is `--panel-off`, faint text, no stroke, no gloss.
 
 - **A glow only says that something is happening** (a bonus switched on, a message arriving), and the shop uses a
   static halo to separate glossy artwork from its card. No `filter`, `backdrop-filter` or SVG filter on live UI.
-- **A small tilt makes a tag** (the rank tag, a sheet's title, a toast's author): 3 to 6 degrees, never on body text.
+- **A small tilt makes a tag** (the rank tag, a toast's author): 3 to 6 degrees, never on body text. A sheet's title stays
+  upright, inside the frame and centred on Close: tilted, a long one climbed out of the frame.
 - **Radii**: `--radius-xs` 6, `-s` 10, `-m` 16, `-l` 22, `-pill`. **Spacing** is in 4px steps (`--space-*`).
 - **Bonus artwork** lives in `packages/ui/src/bonus/`, with streak ice in `src/app/streak/freeze.svg`. Render each SVG
   as an image so its gradient IDs stay local when the same reward appears in several places at once.
