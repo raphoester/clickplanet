@@ -2,6 +2,7 @@ package apply_move_usecase_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -68,6 +69,7 @@ func (w *world) Flush(ctx context.Context) error {
 
 type book struct {
 	events  []ledger.Event
+	fail    error
 	flushed *[]string
 }
 
@@ -76,6 +78,9 @@ func (b *book) Append(_ clicks.Stage, event ledger.Event) { b.events = append(b.
 func (b *book) Flush(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("the ledger was not written: %w", err)
+	}
+	if b.fail != nil {
+		return b.fail
 	}
 	*b.flushed = append(*b.flushed, "ledger")
 	return nil
@@ -123,6 +128,27 @@ func TestAStopDuringTheRepaintStillWritesTheLedgerFirstThenEndsTheMove(t *testin
 	kept := f.store.saved[0].TakeSnapshot()
 	assert.Equal(t, moves.Applied, kept.Progress)
 	assert.Empty(t, kept.Scope)
+}
+
+func TestARepaintWhoseWriteFailedEndsAppliedOnceItsDayIsOver(t *testing.T) {
+	f := newFixture(t)
+	repaints := 0
+	f.world.moving = func() { repaints++ }
+	f.book.fail = errors.New("the ledger is down")
+	_, err := f.apply.Execute(t.Context())
+	require.ErrorIs(t, err, f.book.fail)
+	f.book.fail = nil
+	f.clock.Advance(8 * time.Hour)
+
+	out, err := f.apply.Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Applied, out.Outcome)
+	assert.Equal(t, 1, out.Tiles)
+	assert.Equal(t, 1, repaints)
+	assert.Equal(t, []string{"ledger", "tiles"}, f.flushed)
+	require.Len(t, f.store.saved, 1)
+	assert.Equal(t, moves.Applied, f.store.saved[0].TakeSnapshot().Progress)
 }
 
 func TestAMoveNeverRepaintsAnotherMapThanTheWorld(t *testing.T) {

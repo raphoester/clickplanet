@@ -49,7 +49,15 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 		return 0, fmt.Errorf("could not check destination: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), spendTimeout)
+	until := in.Window.ExpiresAt
+	if status.ClosesAt.Before(until) {
+		until = status.ClosesAt
+	}
+	remaining := until.Sub(u.Policy.Clock.Now())
+	if remaining <= 0 {
+		return 0, moves.ErrUnavailable
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), min(remaining, spendTimeout))
 	defer cancel()
 	account := allegiances.Account(in.Account.String())
 	var (
@@ -76,7 +84,8 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 			return move.Pledged(a), nil
 		})
 	})
-	if errors.Is(err, allegiances.ErrLocked) || errors.Is(err, moves.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) {
+	// The driver names a statement its deadline cancelled by a code of its own, not the context's error.
+	if errors.Is(err, allegiances.ErrLocked) || errors.Is(err, moves.ErrUnavailable) || (err != nil && ctx.Err() != nil) {
 		return 0, moves.ErrUnavailable
 	}
 	if err != nil {

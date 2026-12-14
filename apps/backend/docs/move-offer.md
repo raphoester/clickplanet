@@ -1,7 +1,8 @@
 # The seasonal territory move
 
 Every identified account, including a guest, may move its remaining territory to any playable flag once per season.
-The normal flag picker offers this for free. Only a successful move that changes at least one tile spends it.
+The normal flag picker offers this for free. Only a move that would change at least one tile when it is asked spends
+it.
 
 ## One decision in Planet
 
@@ -36,21 +37,24 @@ An account's streams hear `MoveOfferChanged` to refresh. Map writes never consul
 failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms statement timeout. A
 [revert](revert-erasure.md#a-revert-runs-in-the-background-and-is-kept) runs in the background for the same reason.
 
-- **The answer is one small transaction, with four seconds**: the destination held open under the catalog's lock, the
-  allegiance's lock taken without waiting, the decision made again on the tiles the move would change now, the move
-  spent as `pending` in `season_moves`, and the account pledged to the destination. That decision dates the spend and
-  the one-hour wait. A busy allegiance lock or the end of the four seconds refuses the move, and spends nothing.
+- **The answer is one small transaction**: the destination held open under the catalog's lock, the allegiance's lock
+  taken without waiting, the decision made again on the tiles the move would change now, the move spent as `pending`
+  in `season_moves`, and the account pledged to the destination. That decision dates the spend and the one-hour wait.
   [Gamemaster protects the plan](gamemaster.md) through the decision.
+- **It ends before the plan expires or the moves close, and within four seconds.** Past that, or on a busy allegiance
+  lock, the move is refused and nothing is spent. Nothing in memory waits on its commit: a lost commit reply leaves a
+  spent move that the runner applies, or nothing.
 - **The runner (`planet-moves`) takes the oldest pending move, every second.** Under the stage lock, it repaints every
   tile the account holds then and the move would change: one change on the streams and one `move` event, dated at the
   repaint. It writes the ledger, then the tiles, then marks the move `applied`. A destination closed in between keeps
   the land, as every closed flag does.
 - **It waits while the world's map does not play, while the rules lock or freeze it, and while a play of the account
   is in flight.** That play read the old flag: its tile moves too, once it lands.
-- **A repaint is idempotent, so a move not marked `applied` repaints again**, after a failed write or a restart, on
-  what the account holds then. Shutdown gives the runner ten seconds to end the move it started. The ledger goes first,
-  so a crash between the two writes records the move twice rather than never. As for any play, a hard kill can lose
-  the last second of the map.
+- **A repaint is idempotent, so a move not marked `applied` repaints again after a restart**, on what the account holds
+  then. A stop lets the runner end the move it started. A failed write is tried again with no second repaint, past the
+  day too. The runner writes the ledger first, so a crash between its two writes records the move twice rather than
+  never. But the periodic flush can write the tiles first: as for any play, a hard kill can then lose the move's
+  event, and with it the move's line in the chat.
 - **A move not applied before its day ends is dropped, and stays spent.** After the day, the repaint could land on the
   next season's map. Only an outage or a lock that lasts the day keeps a move waiting that long.
 - **The caller's address stays only while the move waits**, for its `move` event. The ledger keeps it 72 hours.

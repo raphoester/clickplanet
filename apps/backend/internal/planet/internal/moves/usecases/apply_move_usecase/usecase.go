@@ -57,38 +57,53 @@ func New(store Store, tiles Map, events Ledger, locked func() bool, clock cptime
 	return &UseCase{store: store, tiles: tiles, events: events, locked: locked, clock: clock}
 }
 
+// One runner only: a move it repainted but could not end is ended at its next run, whatever its day.
 type UseCase struct {
 	store  Store
 	tiles  Map
 	events Ledger
 	locked func() bool
 	clock  cptime.Clock
+
+	ending *Out
 }
 
 var _ Executor = (*UseCase)(nil)
 
 func (u *UseCase) Execute(ctx context.Context) (Out, error) {
-	move, found, err := u.store.Pending(ctx)
-	if err != nil {
-		return Out{}, fmt.Errorf("failed to read the next pending move: %w", err)
-	}
-	if !found {
-		return Out{Outcome: Idle}, nil
-	}
-	out, err := u.repaint(move)
-	if err != nil || out.Outcome == Waiting {
-		return out, err
+	if u.ending == nil {
+		move, found, err := u.store.Pending(ctx)
+		if err != nil {
+			return Out{}, fmt.Errorf("failed to read the next pending move: %w", err)
+		}
+		if !found {
+			return Out{Outcome: Idle}, nil
+		}
+		out, err := u.repaint(move)
+		if err != nil || out.Outcome == Waiting {
+			return out, err
+		}
+		u.ending = &out
 	}
 
 	// A stop must not cut a repaint from its flush and its end.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTimeout)
 	defer cancel()
-	ended := move.Dropped()
+	out, err := u.end(ctx, *u.ending)
+	if err != nil {
+		return out, err
+	}
+	u.ending = nil
+	return out, nil
+}
+
+func (u *UseCase) end(ctx context.Context, out Out) (Out, error) {
+	ended := out.Move.Dropped()
 	if out.Outcome == Applied {
 		if err := u.flush(ctx); err != nil {
 			return out, err
 		}
-		ended = move.Applied()
+		ended = out.Move.Applied()
 	}
 	if err := u.store.Save(ctx, ended); err != nil {
 		return out, fmt.Errorf("failed to keep the end of the move: %w", err)

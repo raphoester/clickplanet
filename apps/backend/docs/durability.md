@@ -7,7 +7,8 @@ nothing.
 ## The tile map
 
 A [tile transfer](tile-locks.md#what-keeps-it-whole) commits its rows and events in one transaction before it
-publishes. Every other write, the [seasonal move](move-offer.md) too, keeps the periodic flush below.
+publishes. Every other write keeps the periodic flush below. The [seasonal move](move-offer.md) repaints in memory too,
+and flushes before it marks the move applied.
 
 - **A failed load refuses the boot.** An empty map that then flushes would erase every player's land. A row on another
   board than the one the map's era plays refuses it too (see [Boards and eras](boards-and-eras.md)).

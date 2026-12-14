@@ -3,6 +3,7 @@ package move_tiles_usecase_test
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"strconv"
 	"sync"
 	"testing"
@@ -290,7 +291,7 @@ func TestAMoveStillPendingAtBootIsAppliedThenOnWhatTheAccountHolds(t *testing.T)
 	out := f.applied(t)
 
 	require.Equal(t, apply_move_usecase.Applied, out.Outcome)
-	require.Equal(t, 3, out.Tiles, "a tile a play in flight took with the old flag moves too")
+	require.Equal(t, 3, out.Tiles, "the repaint moves what the account holds then")
 	f.boot(t)
 	require.Equal(t, "it", f.status(t, window).AllHeldFor)
 	require.Equal(t, 3, f.tiles.Shields(1))
@@ -322,7 +323,7 @@ func TestAFailedFlushLeavesTheMovePendingAndARetryEndsItWithoutMovingTwice(t *te
 	require.NoError(t, err)
 	out := f.applied(t)
 	require.Equal(t, apply_move_usecase.Applied, out.Outcome)
-	require.Zero(t, out.Tiles, "the first run repainted them")
+	require.Equal(t, 2, out.Tiles, "the retry ends the first repaint")
 	f.boot(t)
 	require.Equal(t, "it", f.status(t, window).AllHeldFor)
 	require.Len(t, f.moved(t), 1)
@@ -459,6 +460,26 @@ func TestMoveRefusesChangedRulesOrAClosingFlagEvenAfterPreflight(t *testing.T) {
 	require.Equal(t, moves.Available, f.status(t, window).State)
 	require.Equal(t, apply_move_usecase.Idle, f.applied(t).Outcome)
 	require.Equal(t, "de", f.owner(1))
+}
+
+func TestAMoveThatWaitsPastItsPlanOnAClosingFlagIsRefusedWithNothingSpent(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	require.NoError(t, f.flags.Open(ctx, sold, now))
+	w := window
+	w.ExpiresAt = now.Add(100 * time.Millisecond)
+	require.NoError(t, f.db.InTx(ctx, func(ctx context.Context) error {
+		if err := f.flags.Close(ctx, sold, now.Add(time.Second)); err != nil {
+			return fmt.Errorf("could not close the flag: %w", err)
+		}
+		_, err := f.move.Execute(t.Context(), move_tiles_usecase.In{Account: ada, Flag: sold, Window: w, ExpectedSeason: w.Season})
+		require.ErrorIs(t, err, moves.ErrUnavailable)
+		return nil
+	}))
+	require.Equal(t, moves.Available, f.status(t, window).State)
+	held, err := f.book.FlagOf(ctx, clicks.Payer{Account: ada.String()})
+	require.NoError(t, err)
+	require.Empty(t, held)
 }
 
 func TestScoringCutoffReachedDuringPreparationCancelsTheMove(t *testing.T) {

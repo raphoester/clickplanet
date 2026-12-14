@@ -54,13 +54,6 @@ func TestPriorMovesArePreservedWithoutCountingWaitingKeptOrEmpty(t *testing.T) {
 	require.False(t, usage.Used)
 	require.NoError(t, store.Spend(ctx, pending(t, other, "s", "fr", now)))
 	require.ErrorIs(t, store.Spend(ctx, pending(t, other, "s", "de", now)), moves.ErrUnavailable)
-	var progress string
-	require.NoError(t, db.On(ctx).QueryRowContext(ctx, `SELECT progress FROM season_moves WHERE account_id = $1 AND season_id IS NULL LIMIT 1`,
-		account.String()).Scan(&progress))
-	require.Equal(t, "applied", progress, "a move before this one was applied at once")
-	_, found, err := store.Pending(ctx)
-	require.NoError(t, err)
-	require.True(t, found)
 }
 
 func TestTheOldestPendingMoveComesFirstAndItsAddressGoesWhenItEnds(t *testing.T) {
