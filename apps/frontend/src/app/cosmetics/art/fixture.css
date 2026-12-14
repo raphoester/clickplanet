@@ -37,7 +37,7 @@ figure, article {
     margin: 0;
     background: radial-gradient(ellipse at 50% 40%, var(--panel-raised), var(--ground));
     border: var(--outline) solid var(--ink);
-    box-shadow: inset 0 0 0 1px var(--text-faint), var(--drop-m);
+    box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), var(--drop-m);
     border-radius: var(--radius-l);
     padding-block: var(--space-4);
 }
