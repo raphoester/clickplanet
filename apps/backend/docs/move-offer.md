@@ -44,19 +44,24 @@ failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms
 - **It ends before the plan expires or the moves close, and within four seconds.** Past that, or on a busy allegiance
   lock, the move is refused and nothing is spent. Nothing in memory waits on its commit: a lost commit reply leaves a
   spent move that the runner applies, or nothing.
-- **The runner (`planet-moves`) takes the oldest pending move, every second.** Under the stage lock, it repaints every
-  tile the account holds then and the move would change: one change on the streams and one `move` event, dated at the
-  repaint. It writes the ledger, then the tiles, then marks the move `applied`. A destination closed in between keeps
-  the land, as every closed flag does.
-- **It waits while the world's map does not play, while the rules lock or freeze it, and while a play of the account
-  is in flight.** That play read the old flag: its tile moves too, once it lands.
+- **Every second, the runner (`planet-moves`) applies the oldest pending move it can.** Under the stage lock, it
+  repaints every tile the account holds then and the move would change: one change on the streams and one `move`
+  event, dated at the repaint. It writes the ledger, then the tiles, then marks the move `applied`. A destination
+  closed in between keeps the land, as every closed flag does.
+- **It waits while the world's map does not play, and while the rules lock or freeze it.** A move also waits while a
+  play of its account is in flight, and the moves after it go first: one busy account holds back no other move. That
+  play read the old flag: its tile moves too, once it lands.
+- **The event enters the ledger just after the repaint, as a click's does.** Encoding thousands of tiles takes
+  milliseconds: a click on a moved tile in that time comes before the move in the ledger, and a replay shows that tile
+  wrong.
 - **A repaint is idempotent, so a move not marked `applied` repaints again after a restart**, on what the account holds
   then. A stop lets the runner end the move it started. A failed write is tried again with no second repaint, past the
-  day too. The runner writes the ledger first, so a crash between its two writes records the move twice rather than
+  close too. The runner writes the ledger first, so a crash between its two writes records the move twice rather than
   never. But the periodic flush can write the tiles first: as for any play, a hard kill can then lose the move's
   event, and with it the move's line in the chat.
-- **A move not applied before its day ends is dropped, and stays spent.** After the day, the repaint could land on the
-  next season's map. Only an outage or a lock that lasts the day keeps a move waiting that long.
+- **A move not applied by a minute after the moves close is dropped, and stays spent.** The last hour before scoring
+  takes no move, and a later repaint could land on the next season's map. The minute lets a move asked just before the
+  close land. Only an outage or a lock until the close keeps a move waiting that long.
 - **The caller's address stays only while the move waits**, for its `move` event. The ledger keeps it 72 hours.
 - **The down migration refuses while a move waits.**
 

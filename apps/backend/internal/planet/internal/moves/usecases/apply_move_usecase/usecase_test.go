@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/apply_move_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -27,11 +29,8 @@ type store struct {
 	saved   []moves.Move
 }
 
-func (s *store) Pending(context.Context) (moves.Move, bool, error) {
-	if len(s.pending) == 0 {
-		return moves.Move{}, false, nil
-	}
-	return s.pending[0], true, nil
+func (s *store) Pending(_ context.Context, most int) ([]moves.Move, error) {
+	return s.pending[:min(most, len(s.pending))], nil
 }
 
 func (s *store) Save(ctx context.Context, move moves.Move) error {
@@ -39,23 +38,29 @@ func (s *store) Save(ctx context.Context, move moves.Move) error {
 		return fmt.Errorf("the move was not saved: %w", err)
 	}
 	s.saved = append(s.saved, move)
-	s.pending = s.pending[1:]
+	s.pending = slices.DeleteFunc(s.pending, func(m moves.Move) bool {
+		return m.TakeSnapshot().Account == move.TakeSnapshot().Account
+	})
 	return nil
 }
 
 type world struct {
 	on      clicks.Stage
-	held    []clicks.Recolored
+	held    map[moves.AccountID][]clicks.Recolored
+	playing *cpcolls.Set[moves.AccountID]
 	moving  func()
 	flushed *[]string
 }
 
 func (w *world) During(write func(on clicks.Stage)) { write(w.on) }
 
-func (w *world) MoveHeld(moves.AccountID, string) ([]clicks.Recolored, error) {
+func (w *world) MoveHeld(account moves.AccountID, _ string) ([]clicks.Recolored, error) {
+	if w.playing.Contains(account) {
+		return nil, clicks.ErrWorldBusy
+	}
 	w.moving()
-	moved := w.held
-	w.held = nil
+	moved := w.held[account]
+	delete(w.held, account)
 	return moved, nil
 }
 
@@ -103,7 +108,8 @@ func newFixture(t *testing.T) *fixture {
 	require.NoError(t, err)
 	f := &fixture{store: &store{pending: []moves.Move{move}}, clock: cptime.NewFixedClock(at.Add(time.Second))}
 	f.world = &world{
-		on: clicks.WorldStage, held: []clicks.Recolored{{Tile: 1, Previous: "de", Shields: 3}}, moving: func() {}, flushed: &f.flushed,
+		on: clicks.WorldStage, held: map[moves.AccountID][]clicks.Recolored{ada: {{Tile: 1, Previous: "de", Shields: 3}}},
+		playing: cpcolls.NewSet[moves.AccountID](), moving: func() {}, flushed: &f.flushed,
 	}
 	f.book = &book{flushed: &f.flushed}
 	f.apply = apply_move_usecase.New(f.store, f.world, f.book, func() bool { return false }, f.clock)
@@ -149,6 +155,32 @@ func TestARepaintWhoseWriteFailedEndsAppliedOnceItsDayIsOver(t *testing.T) {
 	assert.Equal(t, []string{"ledger", "tiles"}, f.flushed)
 	require.Len(t, f.store.saved, 1)
 	assert.Equal(t, moves.Applied, f.store.saved[0].TakeSnapshot().Progress)
+}
+
+func TestAMoveWhoseAccountPlaysLetsTheMovesAfterItGoFirst(t *testing.T) {
+	f := newFixture(t)
+	bob := moves.AccountID{15: 2}
+	later, err := moves.Snapshot{
+		Account: bob, Season: "s1", Flag: "pl", At: at.Add(time.Second), Until: at.Add(8 * time.Hour), Progress: moves.Pending,
+	}.Restore()
+	require.NoError(t, err)
+	f.store.pending = append(f.store.pending, later)
+	f.world.held[bob] = []clicks.Recolored{{Tile: 2, Previous: "fr"}}
+	f.world.playing.Add(ada)
+
+	out, err := f.apply.Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Applied, out.Outcome)
+	assert.Equal(t, bob, out.Move.TakeSnapshot().Account)
+	out, err = f.apply.Execute(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Waiting, out.Outcome)
+	f.world.playing.Delete(ada)
+	out, err = f.apply.Execute(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Applied, out.Outcome)
+	assert.Equal(t, ada, out.Move.TakeSnapshot().Account)
 }
 
 func TestAMoveNeverRepaintsAnotherMapThanTheWorld(t *testing.T) {

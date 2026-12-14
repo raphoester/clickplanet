@@ -337,31 +337,39 @@ func TestTheRunnerWaitsForALockedMapAndForThePlaysOfTheAccountInFlight(t *testin
 	finish := f.tiles.BeginPlay(ada.String())
 	_, err := f.request(ctx, "it")
 	require.NoError(t, err, "the decision does not wait for play")
+	f.clock.Advance(time.Second)
+	_, err = f.move.Execute(ctx, move_tiles_usecase.In{Account: bob, Scope: "127.0.0.2", Flag: "it", Window: window, ExpectedSeason: window.Season})
+	require.NoError(t, err)
 	f.locked = true
 
 	require.Equal(t, apply_move_usecase.Waiting, f.applied(t).Outcome)
 
 	f.locked = false
+	out := f.applied(t)
+	require.Equal(t, apply_move_usecase.Applied, out.Outcome, "a busy account holds back no other move")
+	require.Equal(t, bob, out.Move.TakeSnapshot().Account)
+	require.Equal(t, "it", f.owner(3))
 	require.Equal(t, apply_move_usecase.Waiting, f.applied(t).Outcome, "a play in flight read the old flag")
 	require.NoError(t, f.tiles.Claim(ctx, func(tiles clicks.Claimable) error {
 		return tiles.Set(ctx, clicks.TileSnapshot{ID: 4, Owner: "de", Holder: ada}.Restore())
 	}))
 	require.Equal(t, "de", f.owner(1))
 	finish()
-	out := f.applied(t)
+	out = f.applied(t)
 	require.Equal(t, apply_move_usecase.Applied, out.Outcome)
+	require.Equal(t, ada, out.Move.TakeSnapshot().Account)
 	require.Equal(t, 3, out.Tiles)
 	require.Equal(t, "it", f.owner(4))
 }
 
-func TestAMoveNotAppliedBeforeItsDayEndsIsDroppedAndStaysSpent(t *testing.T) {
+func TestAMoveNotAppliedBeforeTheMovesCloseIsDroppedAndStaysSpent(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
 	_, err := f.request(ctx, "it")
 	require.NoError(t, err)
 	f.locked = true
 	require.Equal(t, apply_move_usecase.Waiting, f.applied(t).Outcome)
-	f.clock.Advance(window.DayEndsAt.Sub(now))
+	f.clock.Advance(window.DayEndsAt.Add(-time.Hour + time.Minute).Sub(now))
 
 	out := f.applied(t)
 

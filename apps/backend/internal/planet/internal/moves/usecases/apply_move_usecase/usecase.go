@@ -13,7 +13,7 @@ import (
 )
 
 type Store interface {
-	Pending(ctx context.Context) (moves.Move, bool, error)
+	Pending(ctx context.Context, most int) ([]moves.Move, error)
 	Save(ctx context.Context, move moves.Move) error
 }
 
@@ -51,7 +51,10 @@ func (o Out) Ended() bool {
 	return o.Outcome == Applied || o.Outcome == Dropped
 }
 
-const endTimeout = 10 * time.Second
+const (
+	endTimeout  = 10 * time.Second
+	pendingRead = 100
+)
 
 func New(store Store, tiles Map, events Ledger, locked func() bool, clock cptime.Clock) *UseCase {
 	return &UseCase{store: store, tiles: tiles, events: events, locked: locked, clock: clock}
@@ -72,14 +75,14 @@ var _ Executor = (*UseCase)(nil)
 
 func (u *UseCase) Execute(ctx context.Context) (Out, error) {
 	if u.ending == nil {
-		move, found, err := u.store.Pending(ctx)
+		pending, err := u.store.Pending(ctx, pendingRead)
 		if err != nil {
-			return Out{}, fmt.Errorf("failed to read the next pending move: %w", err)
+			return Out{}, fmt.Errorf("failed to read the pending moves: %w", err)
 		}
-		if !found {
+		if len(pending) == 0 {
 			return Out{Outcome: Idle}, nil
 		}
-		out, err := u.repaint(move)
+		out, err := u.repaint(pending)
 		if err != nil || out.Outcome == Waiting {
 			return out, err
 		}
@@ -112,37 +115,41 @@ func (u *UseCase) end(ctx context.Context, out Out) (Out, error) {
 	return out, nil
 }
 
-func (u *UseCase) repaint(move moves.Move) (Out, error) {
-	kept := move.TakeSnapshot()
-	out := Out{Move: move, Outcome: Waiting}
+// A move whose account plays waits, and the moves after it go first.
+func (u *UseCase) repaint(pending []moves.Move) (Out, error) {
+	out := Out{Move: pending[0], Outcome: Waiting}
 	var err error
 	u.tiles.During(func(on clicks.Stage) {
-		if move.Overdue(u.clock.Now()) {
-			out.Outcome = Dropped
-			return
+		now := u.clock.Now()
+		for _, move := range pending {
+			if move.Overdue(now) {
+				out = Out{Move: move, Outcome: Dropped}
+				return
+			}
 		}
 		if on.Map != clicks.World || u.locked() {
 			return
 		}
-		var moved []clicks.Recolored
-		moved, err = u.tiles.MoveHeld(kept.Account, kept.Flag)
-		if err != nil {
+		for _, move := range pending {
+			kept := move.TakeSnapshot()
+			moved, moveErr := u.tiles.MoveHeld(kept.Account, kept.Flag)
+			if errors.Is(moveErr, clicks.ErrWorldBusy) {
+				continue
+			}
+			if moveErr != nil {
+				out, err = Out{Move: move, Outcome: Waiting}, fmt.Errorf("failed to repaint the tiles of %s: %w", kept.Account, moveErr)
+				return
+			}
+			if len(moved) > 0 {
+				u.events.Append(on, ledger.Moving{
+					Scope: kept.Scope, Account: kept.Account.String(), Country: kept.Flag, At: now, Moved: moved,
+				})
+			}
+			out = Out{Move: move, Outcome: Applied, Tiles: len(moved)}
 			return
 		}
-		if len(moved) > 0 {
-			u.events.Append(on, ledger.Moving{
-				Scope: kept.Scope, Account: kept.Account.String(), Country: kept.Flag, At: u.clock.Now(), Moved: moved,
-			})
-		}
-		out.Outcome, out.Tiles = Applied, len(moved)
 	})
-	if errors.Is(err, clicks.ErrWorldBusy) {
-		return out, nil
-	}
-	if err != nil {
-		return out, fmt.Errorf("failed to repaint the tiles of %s: %w", kept.Account, err)
-	}
-	return out, nil
+	return out, err
 }
 
 // The ledger first: a stop between the two flushes records the move twice at the next boot, rather than never.

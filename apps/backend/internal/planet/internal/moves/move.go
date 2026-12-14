@@ -28,17 +28,20 @@ type Move struct {
 	progress Progress
 }
 
+// A move asked in the last seconds before the close still lands: the runner takes it within a second.
+const lateRepaint = time.Minute
+
 func (s Status) Spent(account AccountID, flag, scope string) (Move, error) {
-	if s.State != Available {
+	if s.State != Available || s.ClosesAt.IsZero() {
 		return Move{}, ErrUnavailable
 	}
 	return Snapshot{
-		Account: account, Season: s.Window.Season, Flag: flag, Scope: scope, At: s.DecidedAt, Until: s.Window.DayEndsAt,
+		Account: account, Season: s.Window.Season, Flag: flag, Scope: scope, At: s.DecidedAt, Until: s.ClosesAt.Add(lateRepaint),
 		Progress: Pending,
 	}.Restore()
 }
 
-// Past the day it was decided in, a repaint could land on the next season's map.
+// The last hour before scoring takes no move, and a later repaint could land on the next season's map.
 func (m Move) Overdue(now time.Time) bool {
 	return !now.Before(m.until)
 }

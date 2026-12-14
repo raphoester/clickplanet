@@ -11,20 +11,23 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
 )
 
-func TestAnAvailableDecisionSpendsAMoveThatWaitsUntilItsDayEnds(t *testing.T) {
+func TestAnAvailableDecisionSpendsAMoveThatLandsByAMinuteAfterTheClose(t *testing.T) {
 	account := moves.AccountID{15: 1}
 	decided := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
-	dayEnd := decided.Add(5 * time.Hour)
-	decision := moves.Status{State: moves.Available, DecidedAt: decided, Window: moves.Window{Season: "s2", DayEndsAt: dayEnd}}
+	closes := decided.Add(4 * time.Hour)
+	decision := moves.Status{
+		State: moves.Available, DecidedAt: decided, ClosesAt: closes, Window: moves.Window{Season: "s2", DayEndsAt: closes.Add(time.Hour)},
+	}
 
 	move, err := decision.Spent(account, "pl", "203.0.113.7")
 
 	require.NoError(t, err)
+	until := closes.Add(time.Minute)
 	assert.Equal(t, moves.Snapshot{
-		Account: account, Season: "s2", Flag: "pl", Scope: "203.0.113.7", At: decided, Until: dayEnd, Progress: moves.Pending,
+		Account: account, Season: "s2", Flag: "pl", Scope: "203.0.113.7", At: decided, Until: until, Progress: moves.Pending,
 	}, move.TakeSnapshot())
-	assert.False(t, move.Overdue(dayEnd.Add(-time.Nanosecond)))
-	assert.True(t, move.Overdue(dayEnd))
+	assert.False(t, move.Overdue(until.Add(-time.Nanosecond)))
+	assert.True(t, move.Overdue(until))
 	assert.Equal(t, allegiances.Snapshot{Flag: "pl", ChangedAt: decided},
 		move.Pledged(allegiances.Snapshot{Flag: "se"}.Restore()).TakeSnapshot())
 	for _, ended := range []moves.Move{move.Applied(), move.Dropped()} {
@@ -34,10 +37,17 @@ func TestAnAvailableDecisionSpendsAMoveThatWaitsUntilItsDayEnds(t *testing.T) {
 	assert.Equal(t, moves.Dropped, move.Dropped().TakeSnapshot().Progress)
 }
 
-func TestOnlyAnAvailableDecisionSpends(t *testing.T) {
-	for _, state := range []moves.State{moves.Paused, moves.Used, moves.Empty} {
-		_, err := moves.Status{State: state, DecidedAt: time.Now(), Window: moves.Window{Season: "s", DayEndsAt: time.Now()}}.
-			Spent(moves.AccountID{15: 1}, "pl", "")
+func TestOnlyAnAvailableDecisionWithAClosingTimeSpends(t *testing.T) {
+	at := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+	for _, decision := range []moves.Status{
+		{State: moves.Paused, ClosesAt: at},
+		{State: moves.Used, ClosesAt: at},
+		{State: moves.Empty, ClosesAt: at},
+		{State: moves.Available},
+	} {
+		decision.DecidedAt, decision.Window = at, moves.Window{Season: "s", DayEndsAt: at.Add(time.Hour)}
+
+		_, err := decision.Spent(moves.AccountID{15: 1}, "pl", "")
 
 		require.ErrorIs(t, err, moves.ErrUnavailable)
 	}

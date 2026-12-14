@@ -3,7 +3,6 @@ package postgres_move_store
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 
@@ -110,29 +109,37 @@ func (s *Store) Spend(ctx context.Context, move moves.Move) error {
 	return nil
 }
 
-func (s *Store) Pending(ctx context.Context) (moves.Move, bool, error) {
-	var (
-		account  uuid.UUID
-		scope    sql.NullString
-		progress string
-		kept     moves.Snapshot
-	)
-	err := s.db.On(ctx).QueryRowContext(ctx, `
+func (s *Store) Pending(ctx context.Context, most int) ([]moves.Move, error) {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT account_id, season_id, flag, scope, moved_at, apply_by, progress FROM season_moves
-		WHERE progress = 'pending' ORDER BY moved_at, account_id LIMIT 1
-	`).Scan(&account, &kept.Season, &kept.Flag, &scope, &kept.At, &kept.Until, &progress)
-	if errors.Is(err, sql.ErrNoRows) {
-		return moves.Move{}, false, nil
-	}
+		WHERE progress = 'pending' ORDER BY moved_at, account_id LIMIT $1
+	`, most)
 	if err != nil {
-		return moves.Move{}, false, fmt.Errorf("failed to read the next pending move: %w", err)
+		return nil, fmt.Errorf("failed to read the pending moves: %w", err)
 	}
-	kept.Account, kept.Scope, kept.Progress = moves.AccountID(account), scope.String, moves.Progress(progress)
-	move, err := kept.Restore()
-	if err != nil {
-		return moves.Move{}, false, fmt.Errorf("failed to read the pending move of %s: %w", kept.Account, err)
+	defer func() { _ = rows.Close() }()
+	var pending []moves.Move
+	for rows.Next() {
+		var (
+			account  uuid.UUID
+			scope    sql.NullString
+			progress string
+			kept     moves.Snapshot
+		)
+		if err := rows.Scan(&account, &kept.Season, &kept.Flag, &scope, &kept.At, &kept.Until, &progress); err != nil {
+			return nil, fmt.Errorf("failed to read a pending move: %w", err)
+		}
+		kept.Account, kept.Scope, kept.Progress = moves.AccountID(account), scope.String, moves.Progress(progress)
+		move, err := kept.Restore()
+		if err != nil {
+			return nil, fmt.Errorf("failed to read the pending move of %s: %w", kept.Account, err)
+		}
+		pending = append(pending, move)
 	}
-	return move, true, nil
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read the pending moves: %w", err)
+	}
+	return pending, nil
 }
 
 func (s *Store) Save(ctx context.Context, move moves.Move) error {
