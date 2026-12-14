@@ -6,7 +6,7 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Rules } from "./rules_pb.js";
-import { CancelReason, Clash, Gift, Phase } from "./clashes_pb.js";
+import { EndedClash, Phase } from "./clashes_pb.js";
 
 /**
  * @generated from message clashes.v1.GetRulesRequest
@@ -225,71 +225,6 @@ export class ListClashesResponse extends Message<ListClashesResponse> {
 
   static equals(a: ListClashesResponse | PlainMessage<ListClashesResponse> | undefined, b: ListClashesResponse | PlainMessage<ListClashesResponse> | undefined): boolean {
     return proto3.util.equals(ListClashesResponse, a, b);
-  }
-}
-
-/**
- * @generated from message clashes.v1.EndedClash
- */
-export class EndedClash extends Message<EndedClash> {
-  /**
-   * @generated from field: clashes.v1.Clash clash = 1;
-   */
-  clash?: Clash;
-
-  /**
-   * The countries from first to last: none for a cancelled clash.
-   *
-   * @generated from field: repeated string ranking = 2;
-   */
-  ranking: string[] = [];
-
-  /**
-   * @generated from field: repeated clashes.v1.Gift gifts = 3;
-   */
-  gifts: Gift[] = [];
-
-  /**
-   * Unset for a finished clash.
-   *
-   * @generated from field: clashes.v1.CancelReason cancel_reason = 4;
-   */
-  cancelReason = CancelReason.UNSPECIFIED;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp ended_at = 5;
-   */
-  endedAt?: Timestamp;
-
-  constructor(data?: PartialMessage<EndedClash>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "clashes.v1.EndedClash";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "clash", kind: "message", T: Clash },
-    { no: 2, name: "ranking", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
-    { no: 3, name: "gifts", kind: "message", T: Gift, repeated: true },
-    { no: 4, name: "cancel_reason", kind: "enum", T: proto3.getEnumType(CancelReason) },
-    { no: 5, name: "ended_at", kind: "message", T: Timestamp },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EndedClash {
-    return new EndedClash().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EndedClash {
-    return new EndedClash().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EndedClash {
-    return new EndedClash().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: EndedClash | PlainMessage<EndedClash> | undefined, b: EndedClash | PlainMessage<EndedClash> | undefined): boolean {
-    return proto3.util.equals(EndedClash, a, b);
   }
 }
 

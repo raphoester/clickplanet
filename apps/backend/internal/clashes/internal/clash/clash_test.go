@@ -238,6 +238,43 @@ func TestABetOverFewerTilesThanItsCountShowsShortWithTheTilesHeld(t *testing.T) 
 	assert.Equal(t, near(9, 40), l.Snapshot().Players[1].Stake)
 }
 
+func TestAPlayerShortOfItsBetCannotBeReady(t *testing.T) {
+	l := opened(t, 2)
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 40}, "earth-2", near(9, 25), rules(t)))
+
+	require.ErrorIs(t, l.MarkReady(bob), clash.ErrShortBet)
+
+	assert.False(t, l.Snapshot().Players[1].Ready)
+}
+
+func TestARestakeShowsTheTilesLostSinceTheBetAndKeepsTheReadyMarks(t *testing.T) {
+	l := opened(t, 2)
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 40}, "earth-2", near(9, 40), rules(t)))
+	ready(t, l, ada)
+	l = clash.ClashOf(l.Snapshot())
+
+	require.NoError(t, l.Restake(bob, near(9, 37)))
+
+	snapshot := l.Snapshot()
+	assert.True(t, snapshot.Players[0].Ready)
+	assert.Equal(t, clash.Player{
+		Account: bob, Country: "de", Bet: clash.Bet{Epicentre: 9, Count: 40}, Stake: near(9, 37), Short: true,
+	}, snapshot.Players[1])
+	assert.Equal(t, []clash.Fact{clash.BetChanged{
+		Clash: snapshot.ID, Version: snapshot.Version, Account: bob, Bet: clash.Bet{Epicentre: 9, Count: 40},
+		Stake: near(9, 37), Short: true,
+	}}, l.Facts())
+	require.ErrorIs(t, l.MarkReady(bob), clash.ErrShortBet)
+	l = clash.ClashOf(l.Snapshot())
+	require.NoError(t, l.Restake(bob, near(9, 37)))
+	assert.Empty(t, l.Facts(), "the same tiles held change nothing")
+	require.NoError(t, l.Restake(bob, near(9, 45)))
+	require.NoError(t, l.MarkReady(bob))
+	assert.Equal(t, near(9, 40), l.Snapshot().Players[1].Stake)
+}
+
 func TestTheLockedTilesBecomeTheStake(t *testing.T) {
 	l := full(t)
 	require.NoError(t, l.Lock(ada))

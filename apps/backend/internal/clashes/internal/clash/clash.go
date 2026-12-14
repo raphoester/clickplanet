@@ -23,6 +23,7 @@ var (
 	ErrTooFewCountries  = errors.New("a clash needs at least two countries")
 	ErrUnevenTeams      = errors.New("every country needs the clash's team size")
 	ErrNotReady         = errors.New("every player must be ready")
+	ErrShortBet         = errors.New("the player holds fewer tiles than its bet")
 	ErrSettling         = errors.New("the clash's tiles are moving: it cannot be cancelled")
 	ErrOver             = errors.New("the clash is over")
 	ErrWrongPhase       = errors.New("the clash is not in the phase this step needs")
@@ -252,6 +253,31 @@ func (l *Clash) SetBet(account AccountID, bet Bet, board string, held []TileID, 
 	return nil
 }
 
+// Restake picks the player's stake again from held, its tiles now the nearest its epicentre first: the tiles it lost
+// or took since its bet was set. The bet does not change, so no ready mark is cleared.
+func (l *Clash) Restake(account AccountID, held []TileID) error {
+	if l.state.Phase != PhaseOpen {
+		return ErrNotOpen
+	}
+	at := l.seat(account)
+	if at < 0 {
+		return ErrNotSeated
+	}
+	player := &l.state.Players[at]
+	tiles, short := stake(held, player.Bet.Count)
+	if player.Short == short && slices.Equal(player.Stake, tiles) {
+		return nil
+	}
+	l.touch()
+	player.Stake, player.Short = tiles, short
+	l.facts = append(l.facts, BetChanged{
+		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: player.Bet, Stake: slices.Clone(tiles),
+		Short: short,
+	})
+	return nil
+}
+
+// MarkReady: the player is ready for the clash as it is, a bet it holds the tiles of.
 func (l *Clash) MarkReady(account AccountID) error {
 	if l.state.Phase != PhaseOpen {
 		return ErrNotOpen
@@ -259,6 +285,9 @@ func (l *Clash) MarkReady(account AccountID) error {
 	at := l.seat(account)
 	if at < 0 {
 		return ErrNotSeated
+	}
+	if l.state.Players[at].Short {
+		return fmt.Errorf("%w: %d of %d", ErrShortBet, len(l.state.Players[at].Stake), l.state.Players[at].Bet.Count)
 	}
 	if l.state.Players[at].Ready {
 		return nil

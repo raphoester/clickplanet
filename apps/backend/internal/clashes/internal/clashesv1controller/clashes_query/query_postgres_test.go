@@ -21,6 +21,7 @@ import (
 var (
 	ada  = clash.AccountID{15: 1}
 	bob  = clash.AccountID{15: 2}
+	cleo = clash.AccountID{15: 3}
 	now  = time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	ohio = clash.Region{Board: "earth-2", Province: 173, Tiles: 400, Held: 250, Centre: 77}
 )
@@ -46,6 +47,8 @@ func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
 	open, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 2, []clash.TileID{77, 78}, rules(t), now)
 	require.NoError(t, err)
+	require.NoError(t, open.Join(cleo, "de", 0, rules(t)))
+	require.NoError(t, open.Kick(ada, cleo))
 	require.NoError(t, open.Join(bob, "de", 0, rules(t)))
 	require.NoError(t, open.SetBet(bob, clash.Bet{Epicentre: 9, Count: 1}, "earth-2", []clash.TileID{9}, rules(t)))
 	require.NoError(t, open.MarkReady(bob))
@@ -55,6 +58,7 @@ func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, clashes, 1)
 	assert.True(t, proto.Equal(clashmessage.Clash(open.Snapshot()), clashes[0]), "%v", clashes[0])
+	assert.Equal(t, []string{cleo.String()}, clashes[0].GetKickedAccountIds())
 	mine, err := query.Mine(t.Context(), bob)
 	require.NoError(t, err)
 	assert.True(t, proto.Equal(clashes[0], mine))
@@ -80,11 +84,52 @@ func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	ended, err := query.Ended(t.Context(), now, now.Add(time.Hour))
 	require.NoError(t, err)
 	require.Len(t, ended, 1)
-	assert.True(t, proto.Equal(&clashesv1.EndedClash{
+	want := &clashesv1.EndedClash{
 		Clash: clashmessage.Clash(open.Snapshot()), Ranking: []string{"de", "fr"},
 		Gifts: clashmessage.Gifts(open.Snapshot().Gifts), EndedAt: timestamppb.New(now.Add(time.Minute)),
-	}, ended[0]), "%v", ended[0])
+		Outcomes: []*clashesv1.Outcome{
+			{AccountId: ada.String(), Lost: 2}, {AccountId: bob.String(), Won: 2},
+		},
+		Awards: []*clashesv1.Award{{AccountId: bob.String(), TileIds: clashmessage.TileIDs(open.Snapshot().Awards[0].Tiles)}},
+	}
+	assert.True(t, proto.Equal(want, ended[0]), "%v", ended[0])
 	ended, err = query.Ended(t.Context(), now.Add(time.Hour), now.Add(2*time.Hour))
 	require.NoError(t, err)
 	assert.Empty(t, ended)
+	endedOfBob, err := query.EndedOf(t.Context(), bob, now)
+	require.NoError(t, err)
+	require.Len(t, endedOfBob, 1)
+	assert.True(t, proto.Equal(want, endedOfBob[0]), "%v", endedOfBob[0])
+	for name, missed := range map[string]func() ([]*clashesv1.EndedClash, error){
+		"a kicked player": func() ([]*clashesv1.EndedClash, error) { return query.EndedOf(t.Context(), cleo, now) },
+		"an older end":    func() ([]*clashesv1.EndedClash, error) { return query.EndedOf(t.Context(), bob, now.Add(time.Hour)) },
+	} {
+		none, err := missed()
+		require.NoError(t, err)
+		assert.Empty(t, none, name)
+	}
+}
+
+func TestTheQueryCountsTheDaysClashesAsTheStore(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
+	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), now)
+	require.NoError(t, err)
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.MarkReady(ada))
+	require.NoError(t, l.MarkReady(bob))
+	require.NoError(t, l.Lock(ada))
+	require.True(t, l.Seal(now, rules(t)))
+	require.NoError(t, store.Save(t.Context(), l))
+
+	for account, want := range map[clash.AccountID]clash.Allowance{
+		ada: {Organised: 1}, bob: {Joined: 1}, cleo: {},
+	} {
+		fromStore, err := store.Allowance(t.Context(), account, now)
+		require.NoError(t, err)
+		fromQuery, err := query.Allowance(t.Context(), account, now)
+		require.NoError(t, err)
+		assert.Equal(t, want, fromQuery)
+		assert.Equal(t, fromStore, fromQuery)
+	}
 }

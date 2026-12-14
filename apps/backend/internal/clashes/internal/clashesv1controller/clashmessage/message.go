@@ -21,13 +21,21 @@ func Clash(s clash.Snapshot) *clashesv1.Clash {
 	message := &clashesv1.Clash{
 		ClashId: s.ID.String(), Version: s.Version, OrganiserAccountId: s.Organiser.String(), Board: s.Board,
 		ProvinceId: s.Province, CentreTileId: uint32(s.Centre), TeamSize: s.TeamSize, Phase: Phase(s.Phase),
-		Players: players, OpenedAtUnixMs: s.OpenedAt.UnixMilli(),
+		Players: players, OpenedAtUnixMs: s.OpenedAt.UnixMilli(), KickedAccountIds: accountIDs(s.Kicked),
 	}
 	if s.StartsAt != nil {
 		startsAt := s.StartsAt.UnixMilli()
 		message.StartsAtUnixMs = &startsAt
 	}
 	return message
+}
+
+func accountIDs(accounts []clash.AccountID) []string {
+	ids := make([]string, 0, len(accounts))
+	for _, account := range accounts {
+		ids = append(ids, account.String())
+	}
+	return ids
 }
 
 func TileIDs(tiles []clash.TileID) []uint32 {
@@ -219,7 +227,7 @@ func ToConnect(err error) error {
 		return Refused(connect.CodeResourceExhausted, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotOpen), errors.Is(err, clash.ErrNotSeated), errors.Is(err, clash.ErrOrganiserStays),
 		errors.Is(err, clash.ErrNoFlag), errors.Is(err, clash.ErrTooFewCountries), errors.Is(err, clash.ErrUnevenTeams),
-		errors.Is(err, clash.ErrNotReady), errors.Is(err, clash.ErrSettling), errors.Is(err, clash.ErrOver),
+		errors.Is(err, clash.ErrNotReady), errors.Is(err, clash.ErrShortBet), errors.Is(err, clash.ErrSettling), errors.Is(err, clash.ErrOver),
 		errors.Is(err, clash.ErrBusy), errors.Is(err, clash.ErrLevel), errors.Is(err, clash.ErrRegion):
 		return Refused(connect.CodeFailedPrecondition, err, reasonOf(err))
 	}
@@ -257,6 +265,12 @@ func reasonOf(err error) clashesv1.ClashRefusalReason {
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_BUSY
 	case errors.Is(err, clash.ErrOtherBoard):
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_MAP_CHANGED
+	case errors.Is(err, clash.ErrShortBet):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SHORT_BET
+	case errors.Is(err, clash.ErrNotReady):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_READY
+	case errors.Is(err, clash.ErrUnevenTeams), errors.Is(err, clash.ErrTooFewCountries):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL
 	}
 	return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/suite"
 	"google.golang.org/protobuf/proto"
 
@@ -189,6 +190,21 @@ func (s *testSuite) TestATileMovedByItsHolderIsNoLoss() {
 	s.record(ledger.Moving{Scope: "203.0.113.9", Account: string(bob), Country: "r-moved", At: left.Add(time.Hour), Moved: moved})
 
 	s.Equal(uint32(10), s.recap(left).GetTiles())
+}
+
+func (s *testSuite) TestTilesAClashGaveAwayAreNoLoss() {
+	s.tiles.now = mapOf(repeated("de", 22)...)
+	s.record(takes(13, 22, "fr", "de", left.Add(time.Hour))...)
+	moved := make([]clicks.Recolored, 0, 12)
+	for tile := uint32(1); tile <= 12; tile++ {
+		moved = append(moved, clicks.Recolored{Tile: tile, Previous: "fr"})
+	}
+	s.record(ledger.Transferring{
+		Transfer: clicks.TransferID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e07")), From: string(ada),
+		Account: string(bob), Country: "de", At: left.Add(2 * time.Hour), Moved: moved,
+	})
+
+	s.Equal(uint32(10), s.recap(left).GetTiles(), "a clash is a fight the player chose: its bet is no take")
 }
 
 func (s *testSuite) TestTooFewTilesLostShowNothing() {
