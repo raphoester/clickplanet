@@ -3,6 +3,7 @@ package walletmessage
 import (
 	"context"
 	"errors"
+	"net/http"
 
 	"connectrpc.com/connect"
 
@@ -45,6 +46,11 @@ func Refusal(err error) error {
 	}
 }
 
+// Cloudflare overwrites this header on every request, and the origin takes traffic from Cloudflare only.
+func Country(header http.Header) wallet.Country {
+	return wallet.CountryOf(header.Get("Cf-Ipcountry"))
+}
+
 func Private[T any](message *T) *connect.Response[T] {
 	response := connect.NewResponse(message)
 	response.Header().Set("Cache-Control", "private, no-store")
@@ -66,6 +72,38 @@ func State(s wallet.State) shopv1.WalletState {
 	return states[s]
 }
 
+var methods = map[wallet.Method]shopv1.WalletPaymentMethod{
+	wallet.Card:        shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_CARD,
+	wallet.Paysafecard: shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_PAYSAFECARD,
+	wallet.PhoneCredit: shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_PHONE_CREDIT,
+	wallet.Epin:        shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_EPIN,
+}
+
+// An old page sends no method: it pays by card.
+func Method(p shopv1.WalletPaymentMethod) (wallet.Method, bool) {
+	if p == shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED {
+		return wallet.Card, true
+	}
+	for method, value := range methods {
+		if value == p {
+			return method, true
+		}
+	}
+	return "", false
+}
+
+func MethodProto(m wallet.Method) shopv1.WalletPaymentMethod {
+	return methods[m]
+}
+
+func Methods(list []wallet.Method) []shopv1.WalletPaymentMethod {
+	out := make([]shopv1.WalletPaymentMethod, 0, len(list))
+	for _, m := range list {
+		out = append(out, MethodProto(m))
+	}
+	return out
+}
+
 func TopUp(order wallet.TopUp, url string, balance int64) *shopv1.WalletTopUp {
 	var revoked uint32
 	if order.State == wallet.Paid || order.State == wallet.Reversed {
@@ -74,7 +112,7 @@ func TopUp(order wallet.TopUp, url string, balance int64) *shopv1.WalletTopUp {
 	return &shopv1.WalletTopUp{
 		Id: string(order.ID), OperationId: order.RequestID, Quantity: order.Quote.Quantity, Cents: order.Quote.Cents,
 		Sku: order.SKU, State: State(order.State), Url: url, Balance: balance, LiveMode: order.LiveMode,
-		RefundedCents: order.RefundedCents, RevokedShekels: revoked,
+		RefundedCents: order.RefundedCents, RevokedShekels: revoked, Method: MethodProto(order.Method),
 	}
 }
 

@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Souhlasím, že zaplatím {price} jednorázově za {amount}. Ať se připíšou na můj účet, jakmile bude platba potvrzena.",
   "wallet.paused": "Dobíjení je pozastaveno. Své Shekely můžeš dál utrácet a kontrolovat minulé objednávky.",
   "wallet.unitPrice": "{price} za Shekel",
-  "wallet.unitSaving": "Za Shekel o {percent} méně než v balení {count} Shekelů"
+  "wallet.unitSaving": "Za Shekel o {percent} méně než v balení {count} Shekelů",
+  "wallet.paymentMethod": "Jak chceš platit?",
+  "wallet.card": "Karta",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefonní kredit",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Toto dobití ti prodává Xsolla. Xsolla přijme platbu, pošle potvrzení a vyřizuje vratky."
 }

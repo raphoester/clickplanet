@@ -12,16 +12,16 @@ import (
 // WithTopUps supplies the same hosted live pages to all three reports. Only settlement
 // sets paid_at. A spend never has a session, and even an exact shortfall is funding.
 // A nil mode denotes a direct-only installation, which can predate the wallet tables.
-// Sandbox funding stays in its own report.
+// Sandbox funding stays in its own report. A card-free top-up is Xsolla's sale: only a funnel counts it.
 func WithTopUps(walletLive *bool) string {
 	if walletLive == nil || !*walletLive {
-		return `WITH live_topups(account_id, paid_at, cents, source) AS (
-			SELECT NULL::uuid, NULL::timestamptz, NULL::integer, NULL::text WHERE false
+		return `WITH live_topups(account_id, paid_at, cents, source, method) AS (
+			SELECT NULL::uuid, NULL::timestamptz, NULL::integer, NULL::text, NULL::text WHERE false
 		)`
 	}
 	// The monthly report reads these twice, by date and by buyer. Keep both lookups indexable.
 	return `WITH live_topups AS NOT MATERIALIZED (
-		SELECT account_id, paid_at, cents, source FROM wallet_orders
+		SELECT account_id, paid_at, cents, source, payment_method::text AS method FROM wallet_orders
 		WHERE kind = 'topup' AND livemode AND session_id IS NOT NULL
 	)`
 }
@@ -52,6 +52,33 @@ const fundingSQL = `
         COALESCE(sum(cents) FILTER (WHERE paid), 0), COALESCE(sum(refunded_cents) FILTER (WHERE paid AND NOT $5), 0),
         (SELECT COALESCE(credited, 0) FROM postings), (SELECT COALESCE(revoked, 0) FROM postings)
     FROM matching
+`
+
+const paidByMethodSQL = `
+    WITH matching AS (
+        SELECT * FROM (
+            SELECT id, payment_method, cents, refunded_cents, 'shekels' AS product, source FROM wallet_orders
+            WHERE kind = 'topup' AND session_id IS NOT NULL AND livemode = $5 AND paid_at >= $1 AND paid_at < $2
+        ) paid` + Segment + `
+    )
+`
+
+const methodsSQL = paidByMethodSQL + `
+    SELECT 'WALLET_PAYMENT_METHOD_' || upper(payment_method::text), count(*), sum(cents)
+    FROM matching GROUP BY payment_method ORDER BY payment_method
+`
+
+// Xsolla states each amount in its own currency, so sums never cross one.
+const payoutsSQL = paidByMethodSQL + `
+    SELECT 'WALLET_PAYMENT_METHOD_' || upper(m.payment_method::text), x.payout_currency,
+        round(sum(x.payout * (m.cents - m.refunded_cents) / m.cents), 4)::text,
+        x.xsolla_fee_currency, sum(x.xsolla_fee)::text, x.method_fee_currency, sum(x.method_fee)::text, count(*),
+        x.payment_method_id, x.payment_method_name
+    FROM matching m JOIN wallet_xsolla_payments x ON x.order_id = m.id
+    GROUP BY m.payment_method, x.payment_method_id, x.payment_method_name, x.payout_currency, x.xsolla_fee_currency,
+        x.method_fee_currency
+    ORDER BY m.payment_method, x.payment_method_id, x.payment_method_name, x.payout_currency, x.xsolla_fee_currency,
+        x.method_fee_currency
 `
 
 // A failed refund can restore funds and a later refund can reach the same
@@ -95,6 +122,7 @@ func Wallets(ctx context.Context, db cppg.Querier, since, until time.Time, produ
 }
 
 func wallet(ctx context.Context, db cppg.Querier, since, until time.Time, product, source string, live bool) (*shopv1.WalletReport, error) {
+	var err error
 	report := &shopv1.WalletReport{}
 	if product == "" || product == "shekels" {
 		f := &shopv1.WalletFunding{}
@@ -110,6 +138,9 @@ func wallet(ctx context.Context, db cppg.Querier, since, until time.Time, produc
 			); err != nil {
 				return nil, fmt.Errorf("read wallet reversals: %w", err)
 			}
+		}
+		if f.Methods, err = byMethod(ctx, db, since, until, product, source, live); err != nil {
+			return nil, err
 		}
 		report.Funding = f
 	}
@@ -133,4 +164,52 @@ func wallet(ctx context.Context, db cppg.Querier, since, until time.Time, produc
 		return nil, fmt.Errorf("read wallet purchases: %w", err)
 	}
 	return report, nil
+}
+
+// A split by method appears once a card-free top-up was paid. Before that, the funding total says it all.
+func byMethod(ctx context.Context, db cppg.Querier, since, until time.Time, product, source string, live bool,
+) ([]*shopv1.WalletMethodFunding, error) {
+	rows, err := db.QueryContext(ctx, methodsSQL, since, until, product, source, live)
+	if err != nil {
+		return nil, fmt.Errorf("query wallet funding by method: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var methods []*shopv1.WalletMethodFunding
+	index := map[shopv1.WalletPaymentMethod]*shopv1.WalletMethodFunding{}
+	for rows.Next() {
+		var name string
+		m := &shopv1.WalletMethodFunding{}
+		if err := rows.Scan(&name, &m.TopUps, &m.GrossEurCents); err != nil {
+			return nil, fmt.Errorf("read wallet funding by method: %w", err)
+		}
+		m.Method = shopv1.WalletPaymentMethod(shopv1.WalletPaymentMethod_value[name])
+		index[m.Method] = m
+		methods = append(methods, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read wallet funding by method: %w", err)
+	}
+	if len(methods) == 1 && methods[0].Method == shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_CARD {
+		return nil, nil
+	}
+	payouts, err := db.QueryContext(ctx, payoutsSQL, since, until, product, source, live)
+	if err != nil {
+		return nil, fmt.Errorf("query Xsolla payouts: %w", err)
+	}
+	defer func() { _ = payouts.Close() }()
+	for payouts.Next() {
+		var name string
+		p := &shopv1.XsollaPayouts{}
+		if err := payouts.Scan(&name, &p.PayoutCurrency, &p.Payout, &p.XsollaFeeCurrency, &p.XsollaFee,
+			&p.MethodFeeCurrency, &p.MethodFee, &p.Payments, &p.PaidMethodId, &p.PaidMethodName); err != nil {
+			return nil, fmt.Errorf("read Xsolla payouts: %w", err)
+		}
+		if m := index[shopv1.WalletPaymentMethod(shopv1.WalletPaymentMethod_value[name])]; m != nil {
+			m.Xsolla = append(m.Xsolla, p)
+		}
+	}
+	if err := payouts.Err(); err != nil {
+		return nil, fmt.Errorf("read Xsolla payouts: %w", err)
+	}
+	return methods, nil
 }

@@ -1,7 +1,8 @@
 import {useCallback, useState} from "react"
 import {ShopAdmin} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse, WalletFunding} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {CommerceCurrency, CommerceInputs, GetCommerceReportResponse} from "../gen/grpc/shop/v1/admin_pb.ts"
+import {cardFunding, xsollaCurrencies, xsollaPayouts} from "../shop/cardFunding.ts"
 import {ShopFunnel, WalletReports} from "../shop/ShopFunnel.tsx"
 import {useCall} from "../useCall.ts"
 import {breakEven, decimal, digitsOf, lastMonth, total, validCurrency} from "./figures.ts"
@@ -71,7 +72,10 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
     const [editing, setEditing] = useState("")
     const [currency, setCurrency] = useState("")
     if (!report.excluded) return <ReceiptScope/>
-    const rows = report.currencies
+    const funding = report.liveWallet?.funding
+    const rows = [...report.currencies, ...xsollaCurrencies(funding)
+        .filter(code => !report.currencies.some(row => row.currency === code))
+        .map(code => new CommerceCurrency({currency: code}))]
     const extra = editing && !rows.some(row => row.currency === editing)
     const exists = rows.some(row => row.currency === currency)
     const valid = validCurrency(currency)
@@ -90,7 +94,8 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
                     <p className="hint">Each account counts once across flags, cosmetics, Shekel top-ups and currencies. Repeat buyers
                         made an earlier payment, including earlier this month.</p>
                     <p className="hint">Older charges without a recorded Stripe mode also cannot establish repeat
-                        purchases or renewals. Break-even uses the net amount entered from the live statement.</p>
+                        purchases or renewals. Break-even uses the net amount entered from Stripe's live statement plus the payouts
+                        Xsolla recorded for card-free top-ups paid this month.</p>
                     <p className="hint">Gross includes tax and charges later reversed. For direct flag and cosmetic sales,
                         full refunds and lost disputes count at the original charge value. Direct partial refunds are unknown.
                         Wallet reversals include partial refunds and count when posted. If a refund later fails,
@@ -110,7 +115,8 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
                                 Edit costs and net
                             </button>}
                         </div>
-                        <Figures row={row} funding={code === "eur" ? report.liveWallet?.funding : undefined}/>
+                        <Figures row={row} funding={code === "eur" && funding ? cardFunding(funding) : undefined}
+                            xsolla={xsollaPayouts(funding, code, digitsOf(code))}/>
                         {editing === code && <InputsEditor shop={shop} month={month} changing={changing} row={row}
                             close={() => setEditing("")} onSaved={() => {
                                 setEditing("")
@@ -141,9 +147,11 @@ function Report({shop, month, changing, report, onSaved}: ReportProps) {
     )
 }
 
-function Figures({row, funding}: {row: CommerceCurrency, funding?: WalletFunding}) {
+type FiguresProps = {row: CommerceCurrency, funding?: {topUps: number, grossEurCents: bigint}, xsolla?: bigint}
+
+function Figures({row, funding, xsolla}: FiguresProps) {
     const inputs = row.inputs ?? new CommerceInputs()
-    const result = breakEven(inputs)
+    const result = breakEven(inputs, xsolla)
     const places = digitsOf(row.currency)
     const amount = (n: bigint) => decimal(n, places)
     const recorded = inputs.costs.length > 0 && !row.costsFrom
@@ -151,6 +159,7 @@ function Figures({row, funding}: {row: CommerceCurrency, funding?: WalletFunding
         <>
             <dl className="commerce-figures">
                 <div><dt>Actual net settlement</dt><dd>{inputs.netSettlement === undefined ? "Unknown" : amount(inputs.netSettlement)}</dd></div>
+                {xsolla !== undefined && <div><dt>Xsolla payouts</dt><dd>{amount(xsolla)}</dd></div>}
                 <div><dt>Recurring costs</dt><dd>{recorded ? amount(total(inputs)) : "Unknown"}
                     {recorded && !inputs.costsComplete && " (incomplete)"}</dd></div>
                 {result && <>
@@ -162,14 +171,14 @@ function Figures({row, funding}: {row: CommerceCurrency, funding?: WalletFunding
                 </>}
                 <div><dt>Gross charged</dt><dd>{amount(row.gross)}</dd></div>
                 <div><dt>Reversed direct charges</dt><dd>{amount(row.reversedAmount)}</dd></div>
-                {funding && funding.topUps > 0 && <div><dt>Top-ups in gross</dt><dd>{amount(funding.grossEurCents)}</dd></div>}
+                {funding && funding.topUps > 0 && <div><dt>Card top-ups in gross</dt><dd>{amount(funding.grossEurCents)}</dd></div>}
                 {row.cosmeticOrders > 0 && <div><dt>Cosmetics in gross</dt><dd>{amount(row.cosmeticGross)}</dd></div>}
             </dl>
             {!result && <p className="hint">Break-even needs the actual net settlement and confirmed costs in this currency.</p>}
             <dl className="stats">
                 <div><dt>Successful charges</dt><dd>{row.charges}</dd></div>
                 <div><dt>One-offs</dt><dd>{row.oneOffs}</dd></div>
-                {funding && funding.topUps > 0 && <div><dt>Of which Shekel top-ups</dt><dd>{funding.topUps}</dd></div>}
+                {funding && funding.topUps > 0 && <div><dt>Of which card top-ups</dt><dd>{funding.topUps}</dd></div>}
                 {row.cosmeticOrders > 0 && <div><dt>Of which cosmetic orders</dt><dd>{row.cosmeticOrders}</dd></div>}
                 <div><dt>First invoices</dt><dd>{row.firstInvoices}</dd></div>
                 <div><dt>Renewals by order</dt><dd>{row.renewalsByOrder}</dd></div>

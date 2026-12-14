@@ -1053,9 +1053,11 @@ type GetJourneyFunnelResponse struct {
 	Sales  *JourneySales `protobuf:"bytes,7,opt,name=sales,proto3" json:"sales,omitempty"`
 	Capped bool          `protobuf:"varint,8,opt,name=capped,proto3" json:"capped,omitempty"`
 	// Earliest report received in this window before any filters. Absent for no observations.
-	FirstReport   *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=first_report,json=firstReport,proto3" json:"first_report,omitempty"`
-	TestWallet    *WalletReport          `protobuf:"bytes,10,opt,name=test_wallet,json=testWallet,proto3" json:"test_wallet,omitempty"`
-	LiveWallet    *WalletReport          `protobuf:"bytes,11,opt,name=live_wallet,json=liveWallet,proto3" json:"live_wallet,omitempty"`
+	FirstReport *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=first_report,json=firstReport,proto3" json:"first_report,omitempty"`
+	TestWallet  *WalletReport          `protobuf:"bytes,10,opt,name=test_wallet,json=testWallet,proto3" json:"test_wallet,omitempty"`
+	LiveWallet  *WalletReport          `protobuf:"bytes,11,opt,name=live_wallet,json=liveWallet,proto3" json:"live_wallet,omitempty"`
+	// Shekels checkouts by the method the buyer chose, under the same filters as steps.
+	Methods       []*JourneyMethod `protobuf:"bytes,12,rep,name=methods,proto3" json:"methods,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1167,6 +1169,73 @@ func (x *GetJourneyFunnelResponse) GetLiveWallet() *WalletReport {
 	return nil
 }
 
+func (x *GetJourneyFunnelResponse) GetMethods() []*JourneyMethod {
+	if x != nil {
+		return x.Methods
+	}
+	return nil
+}
+
+type JourneyMethod struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Method        WalletPaymentMethod    `protobuf:"varint,1,opt,name=method,proto3,enum=shop.v1.WalletPaymentMethod" json:"method,omitempty"`
+	Accounts      uint32                 `protobuf:"varint,2,opt,name=accounts,proto3" json:"accounts,omitempty"`
+	Interactions  uint32                 `protobuf:"varint,3,opt,name=interactions,proto3" json:"interactions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JourneyMethod) Reset() {
+	*x = JourneyMethod{}
+	mi := &file_shop_v1_admin_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JourneyMethod) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JourneyMethod) ProtoMessage() {}
+
+func (x *JourneyMethod) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JourneyMethod.ProtoReflect.Descriptor instead.
+func (*JourneyMethod) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *JourneyMethod) GetMethod() WalletPaymentMethod {
+	if x != nil {
+		return x.Method
+	}
+	return WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED
+}
+
+func (x *JourneyMethod) GetAccounts() uint32 {
+	if x != nil {
+		return x.Accounts
+	}
+	return 0
+}
+
+func (x *JourneyMethod) GetInteractions() uint32 {
+	if x != nil {
+		return x.Interactions
+	}
+	return 0
+}
+
 // Funding is available for all products or the Shekels product.
 // Spends have no source tag and are omitted under a source filter.
 type WalletReport struct {
@@ -1179,7 +1248,7 @@ type WalletReport struct {
 
 func (x *WalletReport) Reset() {
 	*x = WalletReport{}
-	mi := &file_shop_v1_admin_proto_msgTypes[14]
+	mi := &file_shop_v1_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1191,7 +1260,7 @@ func (x *WalletReport) String() string {
 func (*WalletReport) ProtoMessage() {}
 
 func (x *WalletReport) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[14]
+	mi := &file_shop_v1_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1204,7 +1273,7 @@ func (x *WalletReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletReport.ProtoReflect.Descriptor instead.
 func (*WalletReport) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{14}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *WalletReport) GetFunding() *WalletFunding {
@@ -1238,13 +1307,15 @@ type WalletFunding struct {
 	CreditedShekels  int64 `protobuf:"varint,9,opt,name=credited_shekels,json=creditedShekels,proto3" json:"credited_shekels,omitempty"`
 	// Net units revoked on the same basis as reversed_eur_cents. Negative restores units.
 	RevokedShekels int64 `protobuf:"varint,10,opt,name=revoked_shekels,json=revokedShekels,proto3" json:"revoked_shekels,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Successful top-ups by payment date and method.
+	Methods       []*WalletMethodFunding `protobuf:"bytes,11,rep,name=methods,proto3" json:"methods,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WalletFunding) Reset() {
 	*x = WalletFunding{}
-	mi := &file_shop_v1_admin_proto_msgTypes[15]
+	mi := &file_shop_v1_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1256,7 +1327,7 @@ func (x *WalletFunding) String() string {
 func (*WalletFunding) ProtoMessage() {}
 
 func (x *WalletFunding) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[15]
+	mi := &file_shop_v1_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1269,7 +1340,7 @@ func (x *WalletFunding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletFunding.ProtoReflect.Descriptor instead.
 func (*WalletFunding) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{15}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *WalletFunding) GetCheckouts() uint32 {
@@ -1342,6 +1413,191 @@ func (x *WalletFunding) GetRevokedShekels() int64 {
 	return 0
 }
 
+func (x *WalletFunding) GetMethods() []*WalletMethodFunding {
+	if x != nil {
+		return x.Methods
+	}
+	return nil
+}
+
+type WalletMethodFunding struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Method        WalletPaymentMethod    `protobuf:"varint,1,opt,name=method,proto3,enum=shop.v1.WalletPaymentMethod" json:"method,omitempty"`
+	TopUps        uint32                 `protobuf:"varint,2,opt,name=top_ups,json=topUps,proto3" json:"top_ups,omitempty"`
+	GrossEurCents int64                  `protobuf:"varint,3,opt,name=gross_eur_cents,json=grossEurCents,proto3" json:"gross_eur_cents,omitempty"`
+	// Xsolla's own figures, summed per currency triple as its notices gave them. Empty for cards.
+	Xsolla        []*XsollaPayouts `protobuf:"bytes,4,rep,name=xsolla,proto3" json:"xsolla,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WalletMethodFunding) Reset() {
+	*x = WalletMethodFunding{}
+	mi := &file_shop_v1_admin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WalletMethodFunding) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WalletMethodFunding) ProtoMessage() {}
+
+func (x *WalletMethodFunding) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WalletMethodFunding.ProtoReflect.Descriptor instead.
+func (*WalletMethodFunding) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *WalletMethodFunding) GetMethod() WalletPaymentMethod {
+	if x != nil {
+		return x.Method
+	}
+	return WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED
+}
+
+func (x *WalletMethodFunding) GetTopUps() uint32 {
+	if x != nil {
+		return x.TopUps
+	}
+	return 0
+}
+
+func (x *WalletMethodFunding) GetGrossEurCents() int64 {
+	if x != nil {
+		return x.GrossEurCents
+	}
+	return 0
+}
+
+func (x *WalletMethodFunding) GetXsolla() []*XsollaPayouts {
+	if x != nil {
+		return x.Xsolla
+	}
+	return nil
+}
+
+// Decimal strings, never rounded.
+type XsollaPayouts struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	PayoutCurrency    string                 `protobuf:"bytes,1,opt,name=payout_currency,json=payoutCurrency,proto3" json:"payout_currency,omitempty"`
+	Payout            string                 `protobuf:"bytes,2,opt,name=payout,proto3" json:"payout,omitempty"`
+	XsollaFeeCurrency string                 `protobuf:"bytes,3,opt,name=xsolla_fee_currency,json=xsollaFeeCurrency,proto3" json:"xsolla_fee_currency,omitempty"`
+	XsollaFee         string                 `protobuf:"bytes,4,opt,name=xsolla_fee,json=xsollaFee,proto3" json:"xsolla_fee,omitempty"`
+	MethodFeeCurrency string                 `protobuf:"bytes,5,opt,name=method_fee_currency,json=methodFeeCurrency,proto3" json:"method_fee_currency,omitempty"`
+	MethodFee         string                 `protobuf:"bytes,6,opt,name=method_fee,json=methodFee,proto3" json:"method_fee,omitempty"`
+	Payments          uint32                 `protobuf:"varint,7,opt,name=payments,proto3" json:"payments,omitempty"`
+	PaidMethodId      uint32                 `protobuf:"varint,8,opt,name=paid_method_id,json=paidMethodId,proto3" json:"paid_method_id,omitempty"`
+	PaidMethodName    string                 `protobuf:"bytes,9,opt,name=paid_method_name,json=paidMethodName,proto3" json:"paid_method_name,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *XsollaPayouts) Reset() {
+	*x = XsollaPayouts{}
+	mi := &file_shop_v1_admin_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *XsollaPayouts) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*XsollaPayouts) ProtoMessage() {}
+
+func (x *XsollaPayouts) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_admin_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use XsollaPayouts.ProtoReflect.Descriptor instead.
+func (*XsollaPayouts) Descriptor() ([]byte, []int) {
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *XsollaPayouts) GetPayoutCurrency() string {
+	if x != nil {
+		return x.PayoutCurrency
+	}
+	return ""
+}
+
+func (x *XsollaPayouts) GetPayout() string {
+	if x != nil {
+		return x.Payout
+	}
+	return ""
+}
+
+func (x *XsollaPayouts) GetXsollaFeeCurrency() string {
+	if x != nil {
+		return x.XsollaFeeCurrency
+	}
+	return ""
+}
+
+func (x *XsollaPayouts) GetXsollaFee() string {
+	if x != nil {
+		return x.XsollaFee
+	}
+	return ""
+}
+
+func (x *XsollaPayouts) GetMethodFeeCurrency() string {
+	if x != nil {
+		return x.MethodFeeCurrency
+	}
+	return ""
+}
+
+func (x *XsollaPayouts) GetMethodFee() string {
+	if x != nil {
+		return x.MethodFee
+	}
+	return ""
+}
+
+func (x *XsollaPayouts) GetPayments() uint32 {
+	if x != nil {
+		return x.Payments
+	}
+	return 0
+}
+
+func (x *XsollaPayouts) GetPaidMethodId() uint32 {
+	if x != nil {
+		return x.PaidMethodId
+	}
+	return 0
+}
+
+func (x *XsollaPayouts) GetPaidMethodName() string {
+	if x != nil {
+		return x.PaidMethodName
+	}
+	return ""
+}
+
 // Game purchases by agreement date and current state. Only delivered purchases count toward buyers and spent.
 type WalletProduct struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
@@ -1358,7 +1614,7 @@ type WalletProduct struct {
 
 func (x *WalletProduct) Reset() {
 	*x = WalletProduct{}
-	mi := &file_shop_v1_admin_proto_msgTypes[16]
+	mi := &file_shop_v1_admin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1370,7 +1626,7 @@ func (x *WalletProduct) String() string {
 func (*WalletProduct) ProtoMessage() {}
 
 func (x *WalletProduct) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_admin_proto_msgTypes[16]
+	mi := &file_shop_v1_admin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1383,7 +1639,7 @@ func (x *WalletProduct) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletProduct.ProtoReflect.Descriptor instead.
 func (*WalletProduct) Descriptor() ([]byte, []int) {
-	return file_shop_v1_admin_proto_rawDescGZIP(), []int{16}
+	return file_shop_v1_admin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WalletProduct) GetProduct() string {
@@ -1439,7 +1695,7 @@ var File_shop_v1_admin_proto protoreflect.FileDescriptor
 
 const file_shop_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x13shop/v1/admin.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"0\n" +
+	"\x13shop/v1/admin.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14shop/v1/wallet.proto\"0\n" +
 	"\x18GetCommerceReportRequest\x12\x14\n" +
 	"\x05month\x18\x01 \x01(\tR\x05month\"\xba\x02\n" +
 	"\x19GetCommerceReportResponse\x12\x16\n" +
@@ -1532,7 +1788,7 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\baccounts\x18\x01 \x01(\rR\baccounts\x12\x16\n" +
 	"\x06payers\x18\x02 \x01(\rR\x06payers\x12+\n" +
 	"\x0fgross_eur_cents\x18\x03 \x01(\x03H\x00R\rgrossEurCents\x88\x01\x01B\x12\n" +
-	"\x10_gross_eur_cents\"\xf0\x03\n" +
+	"\x10_gross_eur_cents\"\xa2\x04\n" +
 	"\x18GetJourneyFunnelResponse\x120\n" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
 	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x12*\n" +
@@ -1547,10 +1803,15 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	" \x01(\v2\x15.shop.v1.WalletReportR\n" +
 	"testWallet\x126\n" +
 	"\vlive_wallet\x18\v \x01(\v2\x15.shop.v1.WalletReportR\n" +
-	"liveWallet\"t\n" +
+	"liveWallet\x120\n" +
+	"\amethods\x18\f \x03(\v2\x16.shop.v1.JourneyMethodR\amethods\"\x85\x01\n" +
+	"\rJourneyMethod\x124\n" +
+	"\x06method\x18\x01 \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\x12\x1a\n" +
+	"\baccounts\x18\x02 \x01(\rR\baccounts\x12\"\n" +
+	"\finteractions\x18\x03 \x01(\rR\finteractions\"t\n" +
 	"\fWalletReport\x120\n" +
 	"\afunding\x18\x01 \x01(\v2\x16.shop.v1.WalletFundingR\afunding\x122\n" +
-	"\bproducts\x18\x02 \x03(\v2\x16.shop.v1.WalletProductR\bproducts\"\xd6\x02\n" +
+	"\bproducts\x18\x02 \x03(\v2\x16.shop.v1.WalletProductR\bproducts\"\x8e\x03\n" +
 	"\rWalletFunding\x12\x1c\n" +
 	"\tcheckouts\x18\x01 \x01(\rR\tcheckouts\x12\x18\n" +
 	"\apending\x18\x02 \x01(\rR\apending\x12\x16\n" +
@@ -1562,7 +1823,25 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\x12reversed_eur_cents\x18\b \x01(\x03R\x10reversedEurCents\x12)\n" +
 	"\x10credited_shekels\x18\t \x01(\x03R\x0fcreditedShekels\x12'\n" +
 	"\x0frevoked_shekels\x18\n" +
-	" \x01(\x03R\x0erevokedShekels\"\xeb\x01\n" +
+	" \x01(\x03R\x0erevokedShekels\x126\n" +
+	"\amethods\x18\v \x03(\v2\x1c.shop.v1.WalletMethodFundingR\amethods\"\xbc\x01\n" +
+	"\x13WalletMethodFunding\x124\n" +
+	"\x06method\x18\x01 \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\x12\x17\n" +
+	"\atop_ups\x18\x02 \x01(\rR\x06topUps\x12&\n" +
+	"\x0fgross_eur_cents\x18\x03 \x01(\x03R\rgrossEurCents\x12.\n" +
+	"\x06xsolla\x18\x04 \x03(\v2\x16.shop.v1.XsollaPayoutsR\x06xsolla\"\xda\x02\n" +
+	"\rXsollaPayouts\x12'\n" +
+	"\x0fpayout_currency\x18\x01 \x01(\tR\x0epayoutCurrency\x12\x16\n" +
+	"\x06payout\x18\x02 \x01(\tR\x06payout\x12.\n" +
+	"\x13xsolla_fee_currency\x18\x03 \x01(\tR\x11xsollaFeeCurrency\x12\x1d\n" +
+	"\n" +
+	"xsolla_fee\x18\x04 \x01(\tR\txsollaFee\x12.\n" +
+	"\x13method_fee_currency\x18\x05 \x01(\tR\x11methodFeeCurrency\x12\x1d\n" +
+	"\n" +
+	"method_fee\x18\x06 \x01(\tR\tmethodFee\x12\x1a\n" +
+	"\bpayments\x18\a \x01(\rR\bpayments\x12$\n" +
+	"\x0epaid_method_id\x18\b \x01(\rR\fpaidMethodId\x12(\n" +
+	"\x10paid_method_name\x18\t \x01(\tR\x0epaidMethodName\"\xeb\x01\n" +
 	"\rWalletProduct\x12\x18\n" +
 	"\aproduct\x18\x01 \x01(\tR\aproduct\x12\x16\n" +
 	"\x06buyers\x18\x02 \x01(\rR\x06buyers\x12\x1c\n" +
@@ -1592,7 +1871,7 @@ func file_shop_v1_admin_proto_rawDescGZIP() []byte {
 	return file_shop_v1_admin_proto_rawDescData
 }
 
-var file_shop_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_shop_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_shop_v1_admin_proto_goTypes = []any{
 	(*GetCommerceReportRequest)(nil),   // 0: shop.v1.GetCommerceReportRequest
 	(*GetCommerceReportResponse)(nil),  // 1: shop.v1.GetCommerceReportResponse
@@ -1608,42 +1887,51 @@ var file_shop_v1_admin_proto_goTypes = []any{
 	(*JourneyCheckouts)(nil),           // 11: shop.v1.JourneyCheckouts
 	(*JourneyActiveSales)(nil),         // 12: shop.v1.JourneyActiveSales
 	(*GetJourneyFunnelResponse)(nil),   // 13: shop.v1.GetJourneyFunnelResponse
-	(*WalletReport)(nil),               // 14: shop.v1.WalletReport
-	(*WalletFunding)(nil),              // 15: shop.v1.WalletFunding
-	(*WalletProduct)(nil),              // 16: shop.v1.WalletProduct
-	(*timestamppb.Timestamp)(nil),      // 17: google.protobuf.Timestamp
+	(*JourneyMethod)(nil),              // 14: shop.v1.JourneyMethod
+	(*WalletReport)(nil),               // 15: shop.v1.WalletReport
+	(*WalletFunding)(nil),              // 16: shop.v1.WalletFunding
+	(*WalletMethodFunding)(nil),        // 17: shop.v1.WalletMethodFunding
+	(*XsollaPayouts)(nil),              // 18: shop.v1.XsollaPayouts
+	(*WalletProduct)(nil),              // 19: shop.v1.WalletProduct
+	(*timestamppb.Timestamp)(nil),      // 20: google.protobuf.Timestamp
+	(WalletPaymentMethod)(0),           // 21: shop.v1.WalletPaymentMethod
 }
 var file_shop_v1_admin_proto_depIdxs = []int32{
 	3,  // 0: shop.v1.GetCommerceReportResponse.currencies:type_name -> shop.v1.CommerceCurrency
 	2,  // 1: shop.v1.GetCommerceReportResponse.excluded:type_name -> shop.v1.ExcludedReceipts
-	14, // 2: shop.v1.GetCommerceReportResponse.test_wallet:type_name -> shop.v1.WalletReport
-	14, // 3: shop.v1.GetCommerceReportResponse.live_wallet:type_name -> shop.v1.WalletReport
+	15, // 2: shop.v1.GetCommerceReportResponse.test_wallet:type_name -> shop.v1.WalletReport
+	15, // 3: shop.v1.GetCommerceReportResponse.live_wallet:type_name -> shop.v1.WalletReport
 	4,  // 4: shop.v1.CommerceCurrency.inputs:type_name -> shop.v1.CommerceInputs
 	5,  // 5: shop.v1.CommerceInputs.costs:type_name -> shop.v1.RecurringCost
 	4,  // 6: shop.v1.SaveCommerceInputsRequest.inputs:type_name -> shop.v1.CommerceInputs
 	12, // 7: shop.v1.JourneySales.active:type_name -> shop.v1.JourneyActiveSales
 	11, // 8: shop.v1.JourneySales.outcomes:type_name -> shop.v1.JourneyCheckouts
 	2,  // 9: shop.v1.JourneySales.excluded:type_name -> shop.v1.ExcludedReceipts
-	17, // 10: shop.v1.GetJourneyFunnelResponse.since:type_name -> google.protobuf.Timestamp
-	17, // 11: shop.v1.GetJourneyFunnelResponse.until:type_name -> google.protobuf.Timestamp
+	20, // 10: shop.v1.GetJourneyFunnelResponse.since:type_name -> google.protobuf.Timestamp
+	20, // 11: shop.v1.GetJourneyFunnelResponse.until:type_name -> google.protobuf.Timestamp
 	9,  // 12: shop.v1.GetJourneyFunnelResponse.steps:type_name -> shop.v1.JourneyStep
 	10, // 13: shop.v1.GetJourneyFunnelResponse.sales:type_name -> shop.v1.JourneySales
-	17, // 14: shop.v1.GetJourneyFunnelResponse.first_report:type_name -> google.protobuf.Timestamp
-	14, // 15: shop.v1.GetJourneyFunnelResponse.test_wallet:type_name -> shop.v1.WalletReport
-	14, // 16: shop.v1.GetJourneyFunnelResponse.live_wallet:type_name -> shop.v1.WalletReport
-	15, // 17: shop.v1.WalletReport.funding:type_name -> shop.v1.WalletFunding
-	16, // 18: shop.v1.WalletReport.products:type_name -> shop.v1.WalletProduct
-	8,  // 19: shop.v1.AdminService.GetJourneyFunnel:input_type -> shop.v1.GetJourneyFunnelRequest
-	0,  // 20: shop.v1.AdminService.GetCommerceReport:input_type -> shop.v1.GetCommerceReportRequest
-	6,  // 21: shop.v1.AdminService.SaveCommerceInputs:input_type -> shop.v1.SaveCommerceInputsRequest
-	13, // 22: shop.v1.AdminService.GetJourneyFunnel:output_type -> shop.v1.GetJourneyFunnelResponse
-	1,  // 23: shop.v1.AdminService.GetCommerceReport:output_type -> shop.v1.GetCommerceReportResponse
-	7,  // 24: shop.v1.AdminService.SaveCommerceInputs:output_type -> shop.v1.SaveCommerceInputsResponse
-	22, // [22:25] is the sub-list for method output_type
-	19, // [19:22] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	20, // 14: shop.v1.GetJourneyFunnelResponse.first_report:type_name -> google.protobuf.Timestamp
+	15, // 15: shop.v1.GetJourneyFunnelResponse.test_wallet:type_name -> shop.v1.WalletReport
+	15, // 16: shop.v1.GetJourneyFunnelResponse.live_wallet:type_name -> shop.v1.WalletReport
+	14, // 17: shop.v1.GetJourneyFunnelResponse.methods:type_name -> shop.v1.JourneyMethod
+	21, // 18: shop.v1.JourneyMethod.method:type_name -> shop.v1.WalletPaymentMethod
+	16, // 19: shop.v1.WalletReport.funding:type_name -> shop.v1.WalletFunding
+	19, // 20: shop.v1.WalletReport.products:type_name -> shop.v1.WalletProduct
+	17, // 21: shop.v1.WalletFunding.methods:type_name -> shop.v1.WalletMethodFunding
+	21, // 22: shop.v1.WalletMethodFunding.method:type_name -> shop.v1.WalletPaymentMethod
+	18, // 23: shop.v1.WalletMethodFunding.xsolla:type_name -> shop.v1.XsollaPayouts
+	8,  // 24: shop.v1.AdminService.GetJourneyFunnel:input_type -> shop.v1.GetJourneyFunnelRequest
+	0,  // 25: shop.v1.AdminService.GetCommerceReport:input_type -> shop.v1.GetCommerceReportRequest
+	6,  // 26: shop.v1.AdminService.SaveCommerceInputs:input_type -> shop.v1.SaveCommerceInputsRequest
+	13, // 27: shop.v1.AdminService.GetJourneyFunnel:output_type -> shop.v1.GetJourneyFunnelResponse
+	1,  // 28: shop.v1.AdminService.GetCommerceReport:output_type -> shop.v1.GetCommerceReportResponse
+	7,  // 29: shop.v1.AdminService.SaveCommerceInputs:output_type -> shop.v1.SaveCommerceInputsResponse
+	27, // [27:30] is the sub-list for method output_type
+	24, // [24:27] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_shop_v1_admin_proto_init() }
@@ -1651,6 +1939,7 @@ func file_shop_v1_admin_proto_init() {
 	if File_shop_v1_admin_proto != nil {
 		return
 	}
+	file_shop_v1_wallet_proto_init()
 	file_shop_v1_admin_proto_msgTypes[4].OneofWrappers = []any{}
 	file_shop_v1_admin_proto_msgTypes[8].OneofWrappers = []any{}
 	file_shop_v1_admin_proto_msgTypes[10].OneofWrappers = []any{}
@@ -1661,7 +1950,7 @@ func file_shop_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_admin_proto_rawDesc), len(file_shop_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

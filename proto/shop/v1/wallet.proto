@@ -39,6 +39,17 @@ message ShekelPack {
   uint32 quantity = 1;
   // EUR cents.
   uint32 cents = 2;
+  // Empty when the buyer's country has no card-free method: the pack is paid by card.
+  repeated WalletPaymentMethod methods = 3;
+}
+
+// A page must treat a value it does not know as a method it cannot offer.
+enum WalletPaymentMethod {
+  WALLET_PAYMENT_METHOD_UNSPECIFIED = 0;
+  WALLET_PAYMENT_METHOD_CARD = 1;
+  WALLET_PAYMENT_METHOD_PAYSAFECARD = 2;
+  WALLET_PAYMENT_METHOD_PHONE_CREDIT = 3;
+  WALLET_PAYMENT_METHOD_EPIN = 4;
 }
 
 message ShekelOffer {
@@ -94,6 +105,7 @@ message CreateTopUpRequest {
   string source = 6;
   // Echo the mode presented to the buyer. A test screen cannot start a real payment.
   bool live_mode = 7;
+  WalletPaymentMethod method = 8;
 }
 
 message GetMyTopUpRequest {
@@ -114,6 +126,7 @@ message WalletTopUp {
   uint32 refunded_cents = 9;
   uint32 revoked_shekels = 10;
   bool live_mode = 11;
+  WalletPaymentMethod method = 12;
 }
 
 message SpendShekelsRequest {

@@ -20,6 +20,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/xsolla_gateway"
 )
 
 type WalletConfig struct {
@@ -28,6 +29,87 @@ type WalletConfig struct {
 	TaxCode       string
 	PauseTopUps   bool
 	LocalPayments bool
+	Xsolla        XsollaConfig
+}
+
+// XsollaConfig sells fixed packs for card-free methods. Xsolla is the seller: it collects, refunds and pays out.
+// Its mode follows the wallet's, and a notice of the other mode is refused.
+type XsollaConfig struct {
+	// New orders. Off keeps the notifications and the recovery of earlier orders while credentials are set.
+	Enabled       bool
+	ProjectID     int
+	APIKey        string
+	WebhookSecret string
+	// One Pay Station catalog item per pack, all priced in euros as the wallet's pack.
+	Items   []XsollaItem
+	Methods []XsollaMethod
+}
+
+type XsollaItem struct {
+	Shekels uint32
+	SKU     string
+}
+
+// XsollaMethod offers one card-free method in the listed countries, for the listed packs.
+type XsollaMethod struct {
+	Method string
+	// Xsolla's id for the method, from its Pay Station settings.
+	PaymentMethodID int
+	Countries       []string
+	Packs           []uint32
+}
+
+func (x XsollaConfig) configured() bool {
+	return x.ProjectID != 0 || x.APIKey != "" || x.WebhookSecret != ""
+}
+
+// The gateway is built while credentials are set, for earlier orders. Only Enabled offers the methods to new ones.
+func (c Config) xsollaGateway() (*xsolla_gateway.Gateway, wallet.Routes, error) {
+	x := c.Wallet.Xsolla
+	if !x.configured() {
+		if x.Enabled {
+			return nil, wallet.Routes{}, errors.New("enabled requires a project id, an API key and a webhook secret")
+		}
+		return nil, wallet.Routes{}, nil
+	}
+	if x.Enabled && !c.Wallet.Enabled {
+		return nil, wallet.Routes{}, errors.New("enabled requires shop.wallet.enabled")
+	}
+	skus := make(map[uint32]string, len(x.Items))
+	for _, item := range x.Items {
+		if _, seen := skus[item.Shekels]; seen {
+			return nil, wallet.Routes{}, fmt.Errorf("two items for %d Shekels", item.Shekels)
+		}
+		skus[item.Shekels] = item.SKU
+	}
+	ids := make(map[wallet.Method]int, len(x.Methods))
+	routes := make([]wallet.Route, 0, len(x.Methods))
+	for _, m := range x.Methods {
+		method := wallet.Method(m.Method)
+		route := wallet.Route{Method: method, Packs: m.Packs}
+		for _, country := range m.Countries {
+			route.Countries = append(route.Countries, wallet.Country(country))
+		}
+		for _, pack := range m.Packs {
+			if skus[pack] == "" {
+				return nil, wallet.Routes{}, fmt.Errorf("%s sells %d Shekels, which has no item", m.Method, pack)
+			}
+		}
+		ids[method] = m.PaymentMethodID
+		routes = append(routes, route)
+	}
+	table, err := wallet.NewRoutes(routes)
+	if err != nil {
+		return nil, wallet.Routes{}, fmt.Errorf("methods: %w", err)
+	}
+	gateway, err := xsolla_gateway.New(xsolla_gateway.Config{
+		ProjectID: x.ProjectID, APIKey: x.APIKey, WebhookSecret: x.WebhookSecret, LiveMode: c.walletLiveMode(),
+		ReturnURL: c.Stripe.ReturnURL, SKUs: skus, PaymentMethods: ids,
+	})
+	if err != nil {
+		return nil, wallet.Routes{}, err //nolint:wrapcheck // the caller names the config block.
+	}
+	return gateway, table, nil
 }
 
 func (c Config) directPlans() (plans.Catalog, error) {

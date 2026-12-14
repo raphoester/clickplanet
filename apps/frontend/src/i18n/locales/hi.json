@@ -1233,5 +1233,11 @@
   "wallet.payNow": "मैं {amount} के लिए {price} एक बार देने के लिए सहमत हूँ। पेमेंट कन्फ़र्म होते ही इन्हें मेरे अकाउंट में जोड़ दो।",
   "wallet.paused": "टॉप-अप रुके हुए हैं। तुम अब भी अपने शेकेल खर्च कर सकते हो और पुराने ऑर्डर देख सकते हो।",
   "wallet.unitPrice": "{price} प्रति शेकेल",
-  "wallet.unitSaving": "{count} वाले पैक से प्रति शेकेल {percent} कम"
+  "wallet.unitSaving": "{count} वाले पैक से प्रति शेकेल {percent} कम",
+  "wallet.paymentMethod": "पेमेंट कैसे करना चाहते हो?",
+  "wallet.card": "कार्ड",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "फ़ोन क्रेडिट",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla यह टॉप-अप तुम्हें बेचता है। Xsolla पेमेंट लेता है, रसीद भेजता है और रिफ़ंड संभालता है।"
 }

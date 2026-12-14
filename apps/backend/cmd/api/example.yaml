@@ -507,6 +507,27 @@ shop:
     pauseTopUps: false
     # Enable eligible local payment methods on newly reserved Stripe Checkout orders.
     localPayments: false
+    # Card-free top-ups sold by Xsolla, the merchant of record. Off: no method choice and no new Xsolla order.
+    # With credentials and enabled false, notices and recovery of earlier orders still work.
+    # Its mode follows liveMode. The runbook is in docs/wallet.md.
+    xsolla:
+      enabled: false
+      projectID: 0
+      apiKey: ""
+      webhookSecret: ""
+      # One Pay Station catalog item per card-free pack, priced in euros as the pack.
+      items:
+        - {shekels: 50, sku: cp_shekel_50}
+        - {shekels: 125, sku: cp_shekel_125}
+        - {shekels: 350, sku: cp_shekel_350}
+        - {shekels: 1000, sku: cp_shekel_1000}
+      # Xsolla's payment method id, the buyer countries that see it, the packs it sells. Remove a line to hide it.
+      methods:
+        - {method: paysafecard, paymentMethodID: 57, packs: [50, 125, 350, 1000], countries: [PL, DE, AT, BE, BG, CA,
+            CH, CY, CZ, DK, EE, ES, FI, FR, GB, GE, GI, GR, HR, HU, IE, IS, IT, KW, LI, LT, LU, LV, MD, ME, MT, MX, NL,
+            NO, NZ, AU, PE, PT, PY, RO, SA, SE, SI, SK, AE, US, UY]}
+        - {method: phone_credit, paymentMethodID: 1738, packs: [50, 125], countries: [DE]}
+        - {method: epin, paymentMethodID: 3058, packs: [50, 125, 350, 1000], countries: [TR]}
 
 support:
   database:

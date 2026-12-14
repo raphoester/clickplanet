@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Zgadzam się zapłacić {price} jednorazowo za {amount}. Dodaj je do mojego konta, gdy tylko płatność zostanie potwierdzona.",
   "wallet.paused": "Doładowania są wstrzymane. Nadal możesz wydawać swoje Shekele i sprawdzać poprzednie zamówienia.",
   "wallet.unitPrice": "{price} za Shekel",
-  "wallet.unitSaving": "{percent} taniej za Shekel niż w paczce {count}"
+  "wallet.unitSaving": "{percent} taniej za Shekel niż w paczce {count}",
+  "wallet.paymentMethod": "Jak chcesz zapłacić?",
+  "wallet.card": "Karta",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Kredyt telefoniczny",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla sprzedaje ci to doładowanie. Xsolla pobiera płatność, wysyła paragon i obsługuje zwroty."
 }

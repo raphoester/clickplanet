@@ -27,6 +27,7 @@ const maxCharges = 50_000
 
 // Count buyers once across currencies. Keep money grouped by currency, even for a cost-only month.
 // The first invoice carries the checkout reference or source. Older untagged renewals can only be inferred.
+// Only what we charged counts: a card-free top-up was sold by Xsolla, and its payout is in the wallet's report.
 const report = `
 	, receipts AS (
 		SELECT p.account_id, p.paid_at, p.currency, p.amount, p.state::text, p.livemode,
@@ -46,7 +47,7 @@ const report = `
 		WHERE paid_at >= $1 AND paid_at < $2 AND state IN ('paid', 'reversed')
 		UNION ALL
 		SELECT account_id, paid_at, 'eur', cents, 'paid', true, 'topup'
-		FROM live_topups WHERE paid_at >= $1 AND paid_at < $2
+		FROM live_topups WHERE method = 'card' AND paid_at >= $1 AND paid_at < $2
 		LIMIT $4
 	), charges AS (
 		SELECT * FROM receipts WHERE livemode
@@ -59,7 +60,7 @@ const report = `
 				OR EXISTS (SELECT 1 FROM cosmetic_orders o WHERE o.account_id = c.account_id
 					AND o.livemode AND o.state IN ('paid', 'reversed') AND o.paid_at < c.paid_at)
 				OR EXISTS (SELECT 1 FROM live_topups w
-					WHERE w.account_id = c.account_id AND w.paid_at < c.paid_at)) AS repeats
+					WHERE w.account_id = c.account_id AND w.method = 'card' AND w.paid_at < c.paid_at)) AS repeats
 		FROM last_charge c
 	), coverage AS (
 		SELECT count(*) AS receipt_count, count(*) FILTER (WHERE NOT livemode) AS test,

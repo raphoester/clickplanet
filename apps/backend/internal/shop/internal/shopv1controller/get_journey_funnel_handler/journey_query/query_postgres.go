@@ -44,6 +44,11 @@ func (q PostgresQuery) Funnel(ctx context.Context, filters *shopv1.GetJourneyFun
 		if err := signIns(ctx, db, args, answer); err != nil {
 			return err
 		}
+		if q.walletLive != nil {
+			if err := methods(ctx, db, args, answer); err != nil {
+				return err
+			}
+		}
 		if !canReadSales(filters) {
 			return nil
 		}
@@ -88,6 +93,28 @@ func steps(ctx context.Context, db cppg.Querier, args []any, answer *shopv1.GetJ
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("read shop steps: %w", err)
+	}
+	return nil
+}
+
+func methods(ctx context.Context, db cppg.Querier, args []any, answer *shopv1.GetJourneyFunnelResponse) error {
+	rows, err := db.QueryContext(ctx, `SELECT 'WALLET_PAYMENT_METHOD_' || upper(method::text), count(DISTINCT account_hash), count(*)`+
+		matches+` AND event = 'checkout' AND method IS NOT NULL GROUP BY method ORDER BY method`, args...)
+	if err != nil {
+		return fmt.Errorf("count shop methods: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var name string
+		m := &shopv1.JourneyMethod{}
+		if err := rows.Scan(&name, &m.Accounts, &m.Interactions); err != nil {
+			return fmt.Errorf("read shop method: %w", err)
+		}
+		m.Method = shopv1.WalletPaymentMethod(shopv1.WalletPaymentMethod_value[name])
+		answer.Methods = append(answer.Methods, m)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read shop methods: %w", err)
 	}
 	return nil
 }

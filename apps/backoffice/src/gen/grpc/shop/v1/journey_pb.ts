@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3 } from "@bufbuild/protobuf";
+import { WalletPaymentMethod } from "./wallet_pb.js";
 
 /**
  * @generated from message shop.v1.RecordJourneyRequest
@@ -59,6 +60,13 @@ export class RecordJourneyRequest extends Message<RecordJourneyRequest> {
    */
   promo?: boolean;
 
+  /**
+   * Only on a Shekels checkout.
+   *
+   * @generated from field: shop.v1.WalletPaymentMethod method = 10;
+   */
+  method = WalletPaymentMethod.UNSPECIFIED;
+
   constructor(data?: PartialMessage<RecordJourneyRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -76,6 +84,7 @@ export class RecordJourneyRequest extends Message<RecordJourneyRequest> {
     { no: 7, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 8, name: "experiment", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 9, name: "promo", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 10, name: "method", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RecordJourneyRequest {

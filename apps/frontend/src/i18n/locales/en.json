@@ -1233,5 +1233,11 @@
   "wallet.payNow": "I agree to pay {price} once for {amount}. Add them to my account as soon as payment is confirmed.",
   "wallet.paused": "Top-ups are paused. You can still spend your Shekels and check past orders.",
   "wallet.unitPrice": "{price} per Shekel",
-  "wallet.unitSaving": "{percent} less per Shekel than the pack of {count}"
+  "wallet.unitSaving": "{percent} less per Shekel than the pack of {count}",
+  "wallet.paymentMethod": "How do you want to pay?",
+  "wallet.card": "Card",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Phone credit",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla sells you this top-up. Xsolla takes the payment, sends the receipt and handles refunds."
 }

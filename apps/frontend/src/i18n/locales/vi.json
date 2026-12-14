@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Tôi đồng ý trả {price} một lần để nhận {amount}. Thêm vào tài khoản của tôi ngay khi thanh toán được xác nhận.",
   "wallet.paused": "Nạp Shekel đang tạm dừng. Bạn vẫn có thể tiêu Shekel và xem các đơn hàng cũ.",
   "wallet.unitPrice": "{price} mỗi Shekel",
-  "wallet.unitSaving": "Mỗi Shekel rẻ hơn {percent} so với gói {count}"
+  "wallet.unitSaving": "Mỗi Shekel rẻ hơn {percent} so với gói {count}",
+  "wallet.paymentMethod": "Bạn muốn thanh toán bằng cách nào?",
+  "wallet.card": "Thẻ",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Tiền điện thoại",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla bán cho bạn lần nạp này. Xsolla thu tiền, gửi biên lai và xử lý hoàn tiền."
 }

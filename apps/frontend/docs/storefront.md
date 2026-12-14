@@ -23,6 +23,27 @@ Close the panel during checkout creation or receipt verification and press **+**
 status must reopen without another request. Closing the original panel also cancels permission to
 redirect to Stripe when a delayed checkout reply arrives.
 
+### Card-free methods
+
+**A choice appears only when the server lists the card and one more method for that pack.** The server decides by
+the buyer's country; the page never guesses. A pack with no list, or with one method, is paid by card as before, so
+a country without a card-free method sees the wallet as it was. A method this tab does not know is dropped, never the
+pack: an old tab keeps working when the server adds one.
+
+- **The method belongs to the confirmation.** A method change unchecks consent; the order's echo must match it;
+  recovery and the sign-in return keep it. An order read later with a method this tab does not know reads as
+  `unknown`: the order and its receipt still show, and its own id still matches it.
+- **A card-free order opens only Xsolla's Pay Station**: `sandbox-secure.xsolla.com` for a test order,
+  `secure.xsolla.com` for a live one, path `/paystation4/`, one `token` parameter. Anything else is refused.
+- **Xsolla is named as the seller** above the consent: it sells that payment and refunds it.
+- **The return URL carries Xsolla's own `user_id`, `status` and `invoice_id`.** The page reads only `order`, strips
+  them all, and trusts only the buyer's read of the order.
+- **The checkout journey event carries the method**, for the funnel.
+
+To try it, open `/play?shekelsDemo=1&xsollaDemo=1` for Germany's choice (paysafecard up to 1000 Shekels, phone
+credit up to 125), or `xsollaDemo=tr` for Turkey's E-PIN. The real flow needs the local API and Xsolla's sandbox: see the
+[backend's runbook](../../backend/docs/wallet.md#card-free-top-ups-through-xsolla).
+
 Check the turquoise portrait at the smallest balance size (18 px) and on all five packs. The portrait
 stays still on hover and keyboard focus. The price button shows the response. The amount and currency
 remain in the accessible label, so players do not need to recognize the portrait.
@@ -42,7 +63,7 @@ shortfall quote. Test the 75-Shekel frame from zero (€2.67) and a single freez
 15 Shekels, with 10 left after spending). A custom top-up uses the interpolated whole-cent charge.
 Keep earlier receipts and refunds at their original amounts when the catalog changes.
 
-Keep the payment mode attached to the confirmation and the returned receipt. A test screen cannot
+Keep the payment method attached to the confirmation and the returned receipt. A test screen cannot
 authorize a live debit. During a funding pause, check that the player can read earlier receipts and
 spend their balance. A shortage must not open another payment page.
 
