@@ -81,6 +81,8 @@ its schema created on a database that never had a clash.
   `GetHeldTilesOf` (internal, added for this module) for a bet's tiles, `LockTiles`, `UnlockTiles`, `TransferTiles`,
   and `GetTiles` for the points the split reads. `GetHeldTilesOf` is the public `GetHeldTiles` for a named holder:
   the reconciler acts for every player, not as the caller.
+- **Progression**: `GetLevel` for the organiser's gate, and for each player's level when it sits, kept on its seat
+  for the page's badge (`Player.level`). It is not read again: a level gained in the room shows at the next clash.
 - **The minigame**: `PlayMatch` books a match with its teams; `GetMatch` reads whether it ended and its ranking
   (`minigames.v1.InternalService`). The booked matches run as the practice's do, in memory.
 - **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the

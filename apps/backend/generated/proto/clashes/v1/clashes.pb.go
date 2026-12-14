@@ -392,7 +392,9 @@ type Player struct {
 	Short bool `protobuf:"varint,5,opt,name=short,proto3" json:"short,omitempty"`
 	// The tiles its bet would lock, for the page to paint: picked when the bet was set, the locked ones once locked.
 	// Fewer than the count for a short bet. The lock picks them again, so they can differ from the ones locked.
-	StakeTileIds  []uint32 `protobuf:"varint,6,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
+	StakeTileIds []uint32 `protobuf:"varint,6,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
+	// Its level when it sat, from progression.
+	Level         uint32 `protobuf:"varint,7,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -467,6 +469,13 @@ func (x *Player) GetStakeTileIds() []uint32 {
 		return x.StakeTileIds
 	}
 	return nil
+}
+
+func (x *Player) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
 }
 
 type Bet struct {
@@ -1819,11 +1828,13 @@ func (x *NewClash) GetClash() *Clash {
 }
 
 type PlayerJoined struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	CountryId     string                 `protobuf:"bytes,4,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ClashId   string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version   uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	CountryId string                 `protobuf:"bytes,4,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	// As the player's.
+	Level         uint32 `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1884,6 +1895,13 @@ func (x *PlayerJoined) GetCountryId() string {
 		return x.CountryId
 	}
 	return ""
+}
+
+func (x *PlayerJoined) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
 }
 
 type PlayerLeft struct {
@@ -3045,7 +3063,7 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x11opened_at_unix_ms\x18\n" +
 	" \x01(\x03R\x0eopenedAtUnixMs\x12.\n" +
 	"\x11starts_at_unix_ms\x18\v \x01(\x03H\x00R\x0estartsAtUnixMs\x88\x01\x01B\x14\n" +
-	"\x12_starts_at_unix_ms\"\xbb\x01\n" +
+	"\x12_starts_at_unix_ms\"\xd1\x01\n" +
 	"\x06Player\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1d\n" +
@@ -3054,7 +3072,8 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x03bet\x18\x03 \x01(\v2\x0f.clashes.v1.BetR\x03bet\x12\x14\n" +
 	"\x05ready\x18\x04 \x01(\bR\x05ready\x12\x14\n" +
 	"\x05short\x18\x05 \x01(\bR\x05short\x12$\n" +
-	"\x0estake_tile_ids\x18\x06 \x03(\rR\fstakeTileIds\"G\n" +
+	"\x0estake_tile_ids\x18\x06 \x03(\rR\fstakeTileIds\x12\x14\n" +
+	"\x05level\x18\a \x01(\rR\x05level\"G\n" +
 	"\x03Bet\x12*\n" +
 	"\x11epicentre_tile_id\x18\x01 \x01(\rR\x0fepicentreTileId\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\rR\x05count\"\x16\n" +
@@ -3124,14 +3143,15 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x05event\"\v\n" +
 	"\tHeartbeat\"3\n" +
 	"\bNewClash\x12'\n" +
-	"\x05clash\x18\x01 \x01(\v2\x11.clashes.v1.ClashR\x05clash\"\x81\x01\n" +
+	"\x05clash\x18\x01 \x01(\v2\x11.clashes.v1.ClashR\x05clash\"\x97\x01\n" +
 	"\fPlayerJoined\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x03 \x01(\tR\taccountId\x12\x1d\n" +
 	"\n" +
-	"country_id\x18\x04 \x01(\tR\tcountryId\"\x91\x01\n" +
+	"country_id\x18\x04 \x01(\tR\tcountryId\x12\x14\n" +
+	"\x05level\x18\x05 \x01(\rR\x05level\"\x91\x01\n" +
 	"\n" +
 	"PlayerLeft\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +

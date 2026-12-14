@@ -17,21 +17,27 @@ type Allowances interface {
 	Allowance(ctx context.Context, account clash.AccountID, now time.Time) (clash.Allowance, error)
 }
 
-type Allegiances interface {
-	CountryOf(ctx context.Context, account clash.AccountID) (clash.Country, error)
+// What the use case asks other modules: the player's flag and its level, as create asks them of the organiser.
+type Ports struct {
+	Allegiances interface {
+		CountryOf(ctx context.Context, account clash.AccountID) (clash.Country, error)
+	}
+	Levels interface {
+		LevelOf(ctx context.Context, account clash.AccountID) (uint32, error)
+	}
 }
 
-func New(clashes clashtx.Runner, rules Rules, allowances Allowances, allegiances Allegiances, clock cptime.Clock) *UseCase {
-	return &UseCase{clashes: clashes, rules: rules, allowances: allowances, allegiances: allegiances, clock: clock}
+func New(clashes clashtx.Runner, rules Rules, allowances Allowances, ports Ports, clock cptime.Clock) *UseCase {
+	return &UseCase{clashes: clashes, rules: rules, allowances: allowances, ports: ports, clock: clock}
 }
 
 // UseCase seats a player for its flag, with a bet of 0. The player leaves the open clash it waited in.
 type UseCase struct {
-	clashes     clashtx.Runner
-	rules       Rules
-	allowances  Allowances
-	allegiances Allegiances
-	clock       cptime.Clock
+	clashes    clashtx.Runner
+	rules      Rules
+	allowances Allowances
+	ports      Ports
+	clock      cptime.Clock
 }
 
 func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash.ID) error {
@@ -39,7 +45,11 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
 	}
-	country, err := u.allegiances.CountryOf(ctx, account)
+	country, err := u.ports.Allegiances.CountryOf(ctx, account)
+	if err != nil {
+		return err //nolint:wrapcheck // the port names the account.
+	}
+	level, err := u.ports.Levels.LevelOf(ctx, account)
 	if err != nil {
 		return err //nolint:wrapcheck // the port names the account.
 	}
@@ -61,7 +71,7 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 				return err //nolint:wrapcheck // the rule says why.
 			}
 		}
-		if err := target.Join(account, country, rules); err != nil {
+		if err := target.Join(account, country, level, rules); err != nil {
 			return err //nolint:wrapcheck // the clash says why.
 		}
 		return tx.Keep(ctx, target) //nolint:wrapcheck // the store names the clash.

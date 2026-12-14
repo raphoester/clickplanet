@@ -108,6 +108,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	clashes := clashtx.New(db, store, feed)
 	allegiances := rpc_planet_allegiance.New(planet)
 	tiles := rpc_planet_tiles.New(planet)
+	levels := rpc_progression_level.New(progression)
 	var advance advance_clashes_usecase.Executor = advance_clashes_usecase.New(clashes,
 		advance_clashes_usecase.Stores{Clashes: store, Rules: rulesStore, Outbox: outbox},
 		advance_clashes_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
@@ -135,10 +136,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		CreateClashHandler: create_clash_handler.New(create_clash_usecase.New(clashes,
 			create_clash_usecase.Stores{Rules: rulesStore, Allowances: store, Outbox: outbox},
 			create_clash_usecase.Ports{
-				Levels: rpc_progression_level.New(progression), Allegiances: allegiances, Regions: rpc_planet_region.New(planet),
+				Levels: levels, Allegiances: allegiances, Regions: rpc_planet_region.New(planet),
 				Tiles: tiles,
 			}, clock)),
-		JoinClashHandler:       join_clash_handler.New(join_clash_usecase.New(clashes, rulesStore, store, allegiances, clock)),
+		JoinClashHandler: join_clash_handler.New(join_clash_usecase.New(clashes, rulesStore, store,
+			join_clash_usecase.Ports{Allegiances: allegiances, Levels: levels}, clock)),
 		LeaveClashHandler:      leave_clash_handler.New(leave_clash_usecase.New(clashes, clock)),
 		SetBetHandler:          set_bet_handler.New(set_bet_usecase.New(clashes, store, rulesStore, tiles)),
 		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(clashes)),

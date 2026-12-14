@@ -65,7 +65,8 @@ func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 func (s *Store) readRows(ctx context.Context, snapshot *clash.Snapshot) error {
 	q, id := s.db.On(ctx), uuid.UUID(snapshot.ID)
 	if err := scanAll(ctx, q, `
-		SELECT account_id, country_id, epicentre_tile_id, count, stake, ready, short FROM players WHERE clash_id = $1
+		SELECT account_id, country_id, level, epicentre_tile_id, count, stake, ready, short FROM players
+		WHERE clash_id = $1
 		ORDER BY seat
 	`, func(rows *sql.Rows) error {
 		var (
@@ -74,8 +75,8 @@ func (s *Store) readRows(ctx context.Context, snapshot *clash.Snapshot) error {
 			epicentre, count int64
 			stake            []int64
 		)
-		if err := rows.Scan(&account, &player.Country, &epicentre, &count, pq.Array(&stake), &player.Ready,
-			&player.Short); err != nil {
+		if err := rows.Scan(&account, &player.Country, &player.Level, &epicentre, &count, pq.Array(&stake),
+			&player.Ready, &player.Short); err != nil {
 			return err //nolint:wrapcheck // wrapped by scanAll.
 		}
 		player.Stake = tilesOf(stake)
@@ -175,9 +176,9 @@ func (s *Store) Save(ctx context.Context, l *clash.Clash) error {
 		for seat, player := range snapshot.Players {
 			if _, err := q.ExecContext(ctx, `
 				INSERT INTO players (
-					clash_id, account_id, seat, country_id, epicentre_tile_id, count, stake, ready, short, waiting
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-			`, id, uuid.UUID(player.Account), seat, string(player.Country), player.Bet.Epicentre, player.Bet.Count,
+					clash_id, account_id, seat, country_id, level, epicentre_tile_id, count, stake, ready, short, waiting
+				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+			`, id, uuid.UUID(player.Account), seat, string(player.Country), player.Level, player.Bet.Epicentre, player.Bet.Count,
 				pq.Array(intsOf(player.Stake)), player.Ready, player.Short, !snapshot.Phase.Over()); err != nil {
 				return fmt.Errorf("failed to keep player %s of clash %s: %w", player.Account, snapshot.ID, err)
 			}

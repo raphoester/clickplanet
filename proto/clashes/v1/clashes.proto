@@ -94,6 +94,8 @@ message Player {
   // The tiles its bet would lock, for the page to paint: picked when the bet was set, the locked ones once locked.
   // Fewer than the count for a short bet. The lock picks them again, so they can differ from the ones locked.
   repeated uint32 stake_tile_ids = 6;
+  // Its level when it sat, from progression.
+  uint32 level = 7;
 }
 
 message Bet {
@@ -206,6 +208,8 @@ message PlayerJoined {
   uint64 version = 2;
   string account_id = 3;
   string country_id = 4;
+  // As the player's.
+  uint32 level = 5;
 }
 
 message PlayerLeft {

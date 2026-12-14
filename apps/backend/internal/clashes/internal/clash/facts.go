@@ -31,6 +31,7 @@ type Joined struct {
 	Version uint64
 	Account AccountID
 	Country Country
+	Level   uint32
 }
 
 type Left struct {

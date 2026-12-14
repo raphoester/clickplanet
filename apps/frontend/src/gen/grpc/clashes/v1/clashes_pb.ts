@@ -329,6 +329,13 @@ export class Player extends Message<Player> {
    */
   stakeTileIds: number[] = [];
 
+  /**
+   * Its level when it sat, from progression.
+   *
+   * @generated from field: uint32 level = 7;
+   */
+  level = 0;
+
   constructor(data?: PartialMessage<Player>) {
     super();
     proto3.util.initPartial(data, this);
@@ -343,6 +350,7 @@ export class Player extends Message<Player> {
     { no: 4, name: "ready", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "short", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 6, name: "stake_tile_ids", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 7, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Player {
@@ -1405,6 +1413,13 @@ export class PlayerJoined extends Message<PlayerJoined> {
    */
   countryId = "";
 
+  /**
+   * As the player's.
+   *
+   * @generated from field: uint32 level = 5;
+   */
+  level = 0;
+
   constructor(data?: PartialMessage<PlayerJoined>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1417,6 +1432,7 @@ export class PlayerJoined extends Message<PlayerJoined> {
     { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlayerJoined {

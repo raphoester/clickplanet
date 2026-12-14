@@ -41,7 +41,9 @@ type Bet struct {
 type Player struct {
 	Account AccountID
 	Country Country
-	Bet     Bet
+	// Its level when it sat, for the page's badge.
+	Level uint32
+	Bet   Bet
 	// The tiles its bet would lock, the nearest its epicentre first: picked when the bet was set, and again at the lock.
 	Stake []TileID
 	Ready bool
@@ -123,8 +125,8 @@ func (l *Clash) Snapshot() Snapshot { return clone(l.state) }
 func (l *Clash) Facts() []Fact { return slices.Clone(l.facts) }
 
 func Open(
-	id ID, organiser AccountID, country Country, region Region, teamSize, count uint32, held []TileID, rules Rules,
-	now time.Time,
+	id ID, organiser AccountID, country Country, level uint32, region Region, teamSize, count uint32, held []TileID,
+	rules Rules, now time.Time,
 ) (*Clash, error) {
 	if err := rules.checkRegion(region); err != nil {
 		return nil, err
@@ -143,8 +145,8 @@ func Open(
 		ID: id, Version: 1, Organiser: organiser, Board: region.Board, Province: region.Province, Centre: region.Centre,
 		TeamSize: teamSize, Phase: PhaseOpen, OpenedAt: now,
 		Players: []Player{{
-			Account: organiser, Country: country, Bet: Bet{Epicentre: region.Centre, Count: count}, Stake: tiles,
-			Short: short,
+			Account: organiser, Country: country, Level: level, Bet: Bet{Epicentre: region.Centre, Count: count},
+			Stake: tiles, Short: short,
 		}},
 	}}
 	l.facts = append(l.facts, Opened{Clash: l.Snapshot()})
@@ -154,7 +156,7 @@ func Open(
 // Seats: the account plays in the clash.
 func (l *Clash) Seats(account AccountID) bool { return l.seat(account) >= 0 }
 
-func (l *Clash) Join(account AccountID, country Country, rules Rules) error {
+func (l *Clash) Join(account AccountID, country Country, level uint32, rules Rules) error {
 	switch {
 	case l.state.Phase != PhaseOpen:
 		return ErrNotOpen
@@ -173,8 +175,10 @@ func (l *Clash) Join(account AccountID, country Country, rules Rules) error {
 		return fmt.Errorf("%w: %d", ErrTooManyCountries, rules.mostCountries)
 	}
 	l.touch()
-	l.state.Players = append(l.state.Players, Player{Account: account, Country: country, Stake: []TileID{}})
-	l.facts = append(l.facts, Joined{Clash: l.state.ID, Version: l.state.Version, Account: account, Country: country})
+	l.state.Players = append(l.state.Players, Player{Account: account, Country: country, Level: level, Stake: []TileID{}})
+	l.facts = append(l.facts, Joined{
+		Clash: l.state.ID, Version: l.state.Version, Account: account, Country: country, Level: level,
+	})
 	l.clearReady()
 	return nil
 }
