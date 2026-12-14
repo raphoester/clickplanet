@@ -60,7 +60,7 @@ function Stage({player, renderArt, mapBackdrop, itemId, productId, label, celebr
                 <EmoteArt design={emote.design} reaction={emote.reaction}/>
             </button>)}
         </div>}
-        {frame && <div className="collection-size segments" role="group" aria-label={t("collection.frameUse")}>
+        {frame && <div className="collection-size segments segments-quiet" role="group" aria-label={t("collection.frameUse")}>
             <button type="button" className="segment" aria-pressed={view === "showcase"} onClick={() => onView("showcase")}>
                 {t("collection.profilePreview")}
             </button>

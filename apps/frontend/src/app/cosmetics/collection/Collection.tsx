@@ -76,7 +76,7 @@ function Gallery(props: GalleryProps) {
     }
 
     return <div className="collection">
-        <div className="collection-categories segments" role="group" aria-label={t("collection.categories")}>
+        <div className="collection-categories segments segments-quiet" role="group" aria-label={t("collection.categories")}>
             {Object.entries(categories).map(([key, label]) => {
                 const first = products.find(p => categoryOf(p.offer.productId) === key)
                 if (!first) return null
