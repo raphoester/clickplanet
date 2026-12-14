@@ -491,7 +491,7 @@ th {
 
 .pill-number {
     padding-top: 0.18em;
-    translate: 0 calc(-1 * var(--display-sink));
+    translate: var(--display-lift);
 }
 
 .pill-coins {

@@ -27,8 +27,9 @@
     min-height: 44px;
     padding-top: 0.12em;
     font-size: var(--display-l);
-    line-height: 1.05;
+    line-height: calc(1.05 * var(--display-leading));
     color: var(--gold);
+    translate: var(--display-lift);
 }
 
 .recap-news-close {
@@ -98,6 +99,7 @@
     padding-top: 0.15em;
     min-width: 0;
     overflow-wrap: anywhere;
+    translate: var(--display-lift);
 }
 
 .recap-news-tiles {

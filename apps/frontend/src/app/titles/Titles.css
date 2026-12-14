@@ -86,6 +86,7 @@
     color: var(--gold);
     text-shadow: var(--text-outline);
     overflow-wrap: anywhere;
+    translate: var(--display-lift);
 }
 
 .title-banner-compact .title-banner-name {
@@ -201,6 +202,7 @@
     text-wrap: balance;
     color: var(--text-faint);
     text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .track-path-steps-small .track-path-step-name {

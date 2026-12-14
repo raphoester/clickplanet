@@ -23,7 +23,7 @@
 
 .switch--main .switch-label {
     padding-top: 3px;
-    translate: 0 calc(-1 * var(--display-sink));
+    translate: var(--display-lift);
 }
 
 .switch:has(.switch-input:disabled) {

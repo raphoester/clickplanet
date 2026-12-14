@@ -80,6 +80,7 @@
     grid-area: 1 / 1;
     padding: 0.08em 0.12em 0;
     text-align: center;
+    translate: var(--display-lift);
 }
 
 .streak-moment-from {
@@ -147,6 +148,7 @@
     -webkit-text-stroke: var(--stroke-l) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-l);
+    translate: var(--display-lift);
 }
 
 .streak-moment-freezes {
@@ -169,6 +171,7 @@
 
 .streak-moment-freezes > span {
     padding: 0.12em 0 0 var(--space-1);
+    translate: var(--display-lift);
 }
 
 /* The streak broke: the quiet frame (no rays, no thud), no sound, the flame grey and the count it had. */

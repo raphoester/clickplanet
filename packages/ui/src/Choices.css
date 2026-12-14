@@ -30,8 +30,9 @@
 }
 
 /* An option has a button's shape, so it has a button's face: in Rubik it read as a mistake beside the segments. A word
-   too long for its plate steps a size down with the rest of its row (useFitSteps), then breaks on two lines, hyphenated where the language
-   allows ("Разделени" at 320px), never out of its plate. */
+   too long for its plate steps a size down with the rest of its row (useFitSteps), then the row's columns take their
+   words' widths ("Разделить" beside "Выкл" at 320px). An option never breaks inside a word: one that still does not
+   fit ends with an ellipsis. */
 .choice {
     min-width: 0;
     min-height: 44px;
@@ -42,6 +43,8 @@
     font-size: var(--display-s);
     line-height: var(--display-leading);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
 }
 
@@ -49,12 +52,12 @@
     font-size: var(--display-xs);
 }
 
-.choices-options--wrap .choice {
+.choices-options--words {
+    grid-template-columns: repeat(var(--choices-columns), minmax(min-content, 1fr));
+}
+
+.choices-options--words .choice {
     font-size: var(--display-xs);
-    white-space: normal;
-    overflow-wrap: break-word;
-    -webkit-hyphens: auto;
-    hyphens: auto;
 }
 
 /* The picked choice is on the yellow plate, as a picked segment: the plate changes, never the font. */

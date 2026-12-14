@@ -52,19 +52,11 @@
     align-items: center;
     min-height: 44px;
     margin: 0;
-    padding: 0.12em 0 0;
+    padding: calc(0.12em - var(--display-sink)) 0 var(--display-sink);
     font-size: var(--display-xl);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--gold);
     white-space: nowrap;
-}
-
-/* The extra room on top centres Luckiest Guy's high capitals; the Cyrillic and CJK faces sit centred without it. */
-:lang(ru) .sheet-title,
-:lang(bg) .sheet-title,
-:lang(ja) .sheet-title,
-:lang(zh) .sheet-title {
-    padding-top: 0;
 }
 
 .sheet-title.sheet-title--l {
@@ -73,7 +65,7 @@
 
 .sheet-title.sheet-title--wrap {
     font-size: var(--display-l);
-    line-height: 1.1;
+    line-height: calc(1.1 * var(--display-leading));
     white-space: normal;
     overflow-wrap: anywhere;
 }

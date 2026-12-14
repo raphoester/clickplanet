@@ -47,8 +47,9 @@
     paint-order: stroke fill;
     text-shadow: var(--text-drop);
     white-space: nowrap;
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
+    translate: var(--display-lift);
 }
 
 /* A long title steps down one size, then takes two lines, before it is cut. */

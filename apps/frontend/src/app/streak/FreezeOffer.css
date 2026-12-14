@@ -36,6 +36,7 @@
     color: var(--freeze-light);
     font-size: var(--display-m);
     line-height: 1;
+    translate: var(--display-lift);
 }
 
 .freeze-offer-left {

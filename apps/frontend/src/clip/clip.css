@@ -89,6 +89,7 @@ html, body {
     text-wrap: balance;
     color: var(--text);
     text-shadow: var(--text-outline-l);
+    translate: var(--display-lift);
 }
 
 /* A lab story's opening words, alone over the first second and a half, under where the headline then comes in, so the

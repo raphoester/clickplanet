@@ -148,7 +148,8 @@
 .season-stats-row .coin {
     width: 28px;
     height: 28px;
-    padding-top: 0.18em;
+    padding-top: calc(0.18em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     border-width: var(--outline);
     font-family: var(--font-display);
     font-weight: normal;
@@ -171,7 +172,7 @@
 }
 
 .season-stats-name {
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
     padding-top: 0.14em;
@@ -181,6 +182,7 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .season-stats-player {
@@ -210,6 +212,7 @@
     -webkit-text-stroke: var(--stroke-m) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .season-stats-numbers {
@@ -254,6 +257,7 @@
     -webkit-text-stroke: var(--stroke-m) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .season-stats-number--hero dd {

@@ -27,6 +27,7 @@
     font-size: var(--display-xl);
     color: var(--gold);
     rotate: -3deg;
+    translate: var(--display-lift);
 }
 
 .season-map-switch {
@@ -191,6 +192,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
     text-align: end;
+    translate: var(--display-lift);
 }
 
 @media (max-width: 768px), (max-height: 600px) {

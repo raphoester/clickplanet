@@ -52,13 +52,15 @@ function Option({label, picked, onPick}: {label: string, picked: boolean, onPick
     </button>
 }
 
-// A word too long for its option steps the whole row a size down, then lets it break on two lines: the options of
-// one setting keep one size, and no word leaves its plate.
-const FIT_STEPS = ["", "choices-options--s", "choices-options--wrap"] as const
+// A word too long for its option steps the whole row a size down, then sizes the columns to their words: the options
+// of one setting keep one size, and no word breaks. When even that is too wide, the smaller even row ends the longest
+// word with an ellipsis.
+const FIT_STEPS = ["", "choices-options--s", "choices-options--words"] as const
 
+// Strict on an option's width: its ellipsis shows at any overflow, so a pixel over is a cut word.
 function everyOptionFits(row: HTMLElement): boolean {
-    return [...row.children].every((option) => option.scrollWidth <= option.clientWidth + 1
-        && option.scrollHeight <= option.clientHeight + 1)
+    return row.scrollWidth <= row.clientWidth + 1 && [...row.children].every((option) =>
+        option.scrollWidth <= option.clientWidth && option.scrollHeight <= option.clientHeight + 1)
 }
 
-const FIT = {fits: everyOptionFits}
+const FIT = {fits: everyOptionFits, fallback: "choices-options--s"}

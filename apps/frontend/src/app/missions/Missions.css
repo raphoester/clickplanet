@@ -267,6 +267,7 @@
     text-align: end;
     color: var(--text);
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 .mission-done,
@@ -340,6 +341,7 @@
     line-height: 1;
     color: var(--gold);
     rotate: -4deg;
+    translate: var(--display-lift);
 }
 
 .missions-done {
@@ -413,6 +415,7 @@
     line-height: 1;
     font-variant-numeric: tabular-nums;
     color: var(--text);
+    translate: var(--display-lift);
 }
 
 @keyframes mission-progress-in {

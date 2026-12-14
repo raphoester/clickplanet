@@ -127,9 +127,10 @@ export class Translator {
         return a.localeCompare(b, this.locale)
     }
 
-    // An opened flag the list does not name yet reads as its code, and is not kept: the list names it later.
+    // An opened flag the list does not name yet reads as its region's name, else as its code, and is not kept: the list
+    // names it later. A ground the build ships no flag for (New Caledonia, nc) is such a code, and a region.
     country(code: string): string {
-        if (isOpenedCode(code)) return openedNameOf(code) ?? code
+        if (isOpenedCode(code)) return openedNameOf(code) ?? this.regionNameOf(code) ?? code
         const known = this.countries.get(code)
         if (known !== undefined) return known
         const name = this.countryNameOf(code)
@@ -139,6 +140,11 @@ export class Translator {
 
     private countryNameOf(code: string): string {
         if (OWN_COUNTRY_NAMES.has(code)) return this.t(`country.${code}` as Key)
+        return this.regionNameOf(code) ?? code.toUpperCase()
+    }
+
+    private regionNameOf(code: string): string | undefined {
+        if (!/^[a-z]{2}$/.test(code)) return undefined
         const region = code.toUpperCase()
         const named = (names: Intl.DisplayNames) => {
             try {
@@ -151,7 +157,7 @@ export class Translator {
         const short = named(this.regionNames("short"))
         if (short !== undefined && !ABBREVIATED.test(short) && !TWO_PLACES.test(short)) return short
         const long = named(this.regionNames("long"))
-        if (long === undefined) return region
+        if (long === undefined) return undefined
         return TWO_PLACES.test(long) ? long.replace(/\s*\([^)]*\)/g, "") : long
     }
 

@@ -79,6 +79,11 @@ describe("a country's name", () => {
     it("is the game's own line for a flag ISO has no code for, or one CLDR names as two places", () => {
         expect(names("en", ["xk", "cd", "cg", "sx"])).toEqual(["Kosovo", "DR Congo", "Congo", "Sint Maarten"])
     })
+
+    it("is the browser's for a ground the game ships no flag for, never its code", () => {
+        expect(names("en", ["nc", "pm", "sh", "hm"]).filter((name) => /^[a-z]{2}$/i.test(name))).toEqual([])
+        expect(names("fr", ["nc"])).toEqual(["Nouvelle-Calédonie"])
+    })
 })
 
 describe("the clock", () => {

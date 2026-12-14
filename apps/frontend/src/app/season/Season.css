@@ -63,6 +63,7 @@
     color: var(--gold);
     text-shadow: var(--text-drop);
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 .season-chip--compact .season-chip-left {
@@ -268,6 +269,7 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .season-fact-text {
@@ -379,6 +381,7 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .finale-details-disc {

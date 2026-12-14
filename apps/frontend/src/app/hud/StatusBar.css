@@ -48,16 +48,18 @@
 .status-bar-name {
     min-width: 0;
     padding: 0.2em 2px 0.05em;
+    translate: var(--display-lift);
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: var(--display-leading);
     text-align: start;
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* A long name steps down before it is cut (useFitText): smaller, then on two lines. "Vereinigtes Königreich" and
-   "Bosnien und Herzegowina" show whole. */
+/* A long name steps down before it is cut (useFitText): smaller, then on two lines broken between words. A name that
+   fits neither way, one long word, ends with an ellipsis on one line: it never breaks inside a word. "Vereinigtes
+   Königreich" and "Bosnien und Herzegowina" show whole. */
 .status-bar-name.status-bar-name--s {
     font-size: var(--display-s);
 }
@@ -70,11 +72,13 @@
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    overflow: hidden;
     font-size: var(--display-xs);
-    line-height: 1.05;
+    line-height: calc(1.05 * var(--display-leading));
     white-space: normal;
     text-wrap: balance;
-    overflow-wrap: anywhere;
+    /* Japanese has no spaces: a line breaks between its phrases, never inside one (アラブ / 首長国連邦). */
+    word-break: auto-phrase;
 }
 
 .status-bar-rank {
@@ -148,4 +152,13 @@
         position: static;
         transform: none;
     }
+}
+
+/* The shop door's shine is a layer inside it, clipped there: the door clips nothing, so its 44px hit area, its own
+   ::before, reaches past its drawn edge. */
+.shop-shine.status-bar-shop-shine {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
 }
