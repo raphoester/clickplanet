@@ -12,9 +12,9 @@ export type YourSeasonProps = {
 }
 
 export default function YourSeason({mine, rankedAmong, caller, onSignIn}: YourSeasonProps) {
-    if (!mine && !onSignIn) return null
-
     const ranked = mine !== undefined && caller.username !== undefined
+    // The tiles alone, with no rank and no sign-in beside them, would be a lone card: nothing is said then.
+    if (!ranked && !onSignIn) return null
 
     return <section className="your-season" aria-label={t("standings.yourSeason")}>
         <StatTiles>
