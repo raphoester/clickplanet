@@ -7,6 +7,7 @@
 
 .leaderboard-table-container {
     margin-top: var(--space-2);
+    container: board-table / inline-size;
 }
 
 /* The gap under the line belongs to the head: on the first row it would widen the highlight. */
@@ -118,6 +119,12 @@
     white-space: nowrap;
     text-align: end;
     padding-inline-start: var(--space-3);
+}
+
+/* A number is never cut: its column grows to it, and the name gives way. */
+.leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today) {
+    overflow: visible;
+    text-overflow: clip;
 }
 
 /* Its sort arrow sits in the gap before its word, as every head's does. */
@@ -399,6 +406,15 @@
     }
 }
 
+/* In the hero card the arrow starts the line, in the text's column: hung before it, it stood out of the column. */
+.leader-frame-tiles .leaderboard-delta {
+    position: static;
+    display: inline-flex;
+    margin-inline-end: 3px;
+    vertical-align: middle;
+    translate: none;
+}
+
 /* The leader: the one hero card of the board, in the prism frame, its name and its points big. */
 .leader-frame-prism {
     flex-shrink: 0;
@@ -417,10 +433,34 @@
     box-shadow: inset 0 0 0 var(--outline) var(--alert), inset 0 calc(var(--outline) + var(--edge)) 0 var(--panel-light), inset 0 calc(-1 * var(--lip)) 0 var(--panel-shade);
 }
 
+/* The name and the points share the first line; the stats run under both: beside the points alone, each stat took
+   two lines, four in all at 320. */
 .leader-frame-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-2);
+    gap: 2px var(--space-2);
+}
+
+.leader-frame-row > :is(.coin, .leader-frame-flag) {
+    grid-row: 1 / span 3;
+}
+
+.leader-frame-who {
+    display: contents;
+}
+
+.leader-frame-name {
+    grid-area: 1 / 3;
+}
+
+.leader-frame-share {
+    grid-area: 1 / 4;
+}
+
+.leader-frame-line,
+.leader-frame-ranks {
+    grid-column: 3 / 5;
 }
 
 .leader-frame-coin {
@@ -447,14 +487,6 @@
 
 .leader-frame-flag .country-flag-sprite {
     box-shadow: 0 0 0 var(--outline) var(--ink), 0 4px 0 var(--outline) var(--ink);
-}
-
-.leader-frame-who {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1 1 auto;
-    min-width: 0;
 }
 
 .leader-frame-line {
@@ -596,26 +628,8 @@
         text-align: end;
     }
 
-    /* The gain and the points lie between two heads of one line: each is at least two figures wide, so those heads never
-       touch. A cell's own width gives way to the name's 100%: a flat block inside it does not. */
-    .leaderboard-entry :is(.leaderboard-table-gain, .leaderboard-table-points)::after {
-        content: "";
-        display: block;
-        width: 2em;
-        height: 0;
-    }
-
-    /* The trend arrow stands in the cell's own gap, before a count as wide as its digits: never over the name. */
-    .leaderboard-entry .leaderboard-table-tiles {
-        padding-inline-start: 14px;
-    }
-
     .leaderboard-table :is(th, td):last-child {
         padding-inline-end: 6px;
-    }
-
-    .leaderboard-entry .leaderboard-table-today {
-        text-overflow: clip;
     }
 
     /* A column is as wide as its numbers, not as its head: "Obsazeno", "Сегодня" are wider than "+94K". So a head may be
@@ -623,10 +637,6 @@
        line. The players' table has three heads with room for them: one line. */
     .leaderboard-table-head {
         vertical-align: bottom;
-    }
-
-    .leaderboard-table:not(.standings-table) .leaderboard-table-head:is(.leaderboard-table-rank, .leaderboard-table-tiles, .leaderboard-table-points, :nth-child(2)) {
-        padding-bottom: calc(var(--space-1) + 1.35em);
     }
 
     .leaderboard-table-head .leaderboard-hint {
@@ -644,12 +654,42 @@
         font-size: var(--display-m);
     }
 
-    /* A phone writes a six-digit count and a five-digit gain short ("129K", "+94K"). The share goes under the count, so
-       the column is as narrow as a short count. */
+}
+
+/* The countries' table lays itself out by its own width, not the screen's: a narrow desktop panel needs a phone's layout,
+   or its heads take the names' room. */
+@container board-table (max-width: 420px) {
+    .leaderboard-table,
+    .leaderboard-entry .leaderboard-table-number {
+        font-size: var(--display-s);
+    }
+
+    .leaderboard-entry .leaderboard-entry-index {
+        padding-inline: 4px 6px;
+    }
+
+    .leaderboard-table-number,
+    .leaderboard-table-today {
+        padding-inline-start: var(--space-2);
+        text-align: end;
+    }
+
+    /* The gain and the points lie between two heads of one line: each is at least two figures wide, so those heads never
+       touch. A cell's own width gives way to the name's 100%: a flat block inside it does not. */
+    .leaderboard-entry :is(.leaderboard-table-gain, .leaderboard-table-points)::after {
+        content: "";
+        display: block;
+        width: 2em;
+        height: 0;
+    }
+
+    /* The trend arrow stands in the cell's own gap, before a count as wide as its digits: never over the name. */
     .leaderboard-entry .leaderboard-table-tiles {
+        padding-inline-start: 14px;
         line-height: 1;
     }
 
+    /* The share goes under the count, so the column is as narrow as the count. */
     .leaderboard-entry .leaderboard-table-tiles .leaderboard-count {
         display: block;
         width: fit-content;
@@ -660,6 +700,26 @@
         display: block;
         min-width: 0;
         margin-top: 1px;
+    }
+
+    .leaderboard-table :is(th, td):last-child {
+        padding-inline-end: 6px;
+    }
+
+    /* A head may be wider than its column: it ends over its numbers and runs back over the column before, whose head is
+       on the other line. */
+    .leaderboard-table-head {
+        vertical-align: bottom;
+    }
+
+    .leaderboard-table-head:is(.leaderboard-table-rank, .leaderboard-table-tiles, .leaderboard-table-points, :nth-child(2)) {
+        padding-bottom: calc(var(--space-1) + 1.35em);
+    }
+
+    .leaderboard-table-head .leaderboard-hint {
+        display: inline-block;
+        margin-inline-start: -40px;
+        white-space: nowrap;
     }
 }
 
@@ -672,6 +732,18 @@
 
     .leader-frame-name[data-fit] {
         font-size: var(--display-s);
+    }
+
+
+    /* A smaller coin and flag leave the name and the stats their room. */
+    .leader-frame-coin {
+        width: 32px;
+        height: 32px;
+        font-size: var(--display-s);
+    }
+
+    .leader-frame-flag {
+        font-size: var(--display-l);
     }
 }
 

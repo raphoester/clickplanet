@@ -2,7 +2,7 @@ import {type RefObject, useId, useMemo, useRef, useState} from "react"
 import {useEdge} from "@clickplanet/ui/useEdge.ts"
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import HoldButton from "@clickplanet/ui/HoldButton.tsx"
-import {BotIcon, CopyIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
+import {BotIcon, CloseIcon, CopyIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Modal from "@clickplanet/ui/Modal.tsx"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import SelectWithSearch from "@clickplanet/ui/SelectWithSearch.tsx"
@@ -282,8 +282,11 @@ function KickSeat({name, onKick}: {name: string, onKick: () => void}) {
     const [asking, setAsking] = useState(false)
     return (
         <>
-            <button type="button" className="seat-kick" aria-label={`Kick ${name} from the room`} onClick={() => setAsking(true)}>
-                ×
+            <button type="button"
+                    className="button button-mini button-secondary seat-kick"
+                    aria-label={`Kick ${name} from the room`}
+                    onClick={() => setAsking(true)}>
+                <CloseIcon size={14}/>
             </button>
             {asking && (
                 <Modal

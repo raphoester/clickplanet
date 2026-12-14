@@ -80,6 +80,8 @@
     font-size: var(--text-xs);
     line-height: 1.25;
     color: var(--text-muted);
+    /* Two lines of one length: never "Band" alone under "Frankreich · US Navy". */
+    text-wrap: balance;
 }
 
 .anthem-volume {

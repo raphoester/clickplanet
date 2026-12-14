@@ -405,6 +405,11 @@ describe("Your season", () => {
         expect(within(yours()!).getByRole("button", {name: "Sign in"})).toBeDefined()
     })
 
+    it("says nothing when the tiles would be its only fact: no rank, no sign-in", async () => {
+        await shown({backend: backendOf(season({countryCode: "fr", tiles: 9})), caller: GUEST, view: "players"})
+        expect(yours()).toBeNull()
+    })
+
     it("offers no sign-in where none is offered, and says nothing while the season is unknown", async () => {
         await shown({backend: backendOf(undefined), caller: {linked: true}, view: "players"})
         expect(yours()).toBeNull()

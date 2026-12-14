@@ -24,28 +24,37 @@
 }
 
 .choices-options {
-    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(var(--choices-columns), minmax(0, 1fr));
     gap: var(--space-2);
 }
 
-/* A label is one word in most languages: on a narrow row it gets smaller, down to the smallest size the game allows;
-   a word still too long ("Разделени" at 360px) then breaks on two lines, hyphenated where the language allows,
-   never spilling out of its button. */
+/* An option has a button's shape, so it has a button's face: in Rubik it read as a mistake beside the segments. A word
+   too long for its plate steps a size down with the rest of its row (useFitSteps), then breaks on two lines, hyphenated where the language
+   allows ("Разделени" at 320px), never out of its plate. */
 .choice {
     min-width: 0;
     min-height: 44px;
-    padding: var(--space-1);
+    padding: calc(var(--space-1) - var(--display-sink)) var(--space-1) calc(var(--space-1) + var(--display-sink));
     color: var(--text);
-    font-family: var(--font-text);
-    font-weight: var(--weight-text);
-    font-size: min(var(--text-m), max(var(--text-xs), calc(12.5cqi / var(--choices-columns))));
-    line-height: 1.1;
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    line-height: var(--display-leading);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.choices-options--s .choice {
+    font-size: var(--display-xs);
+}
+
+.choices-options--wrap .choice {
+    font-size: var(--display-xs);
+    white-space: normal;
     overflow-wrap: break-word;
     -webkit-hyphens: auto;
     hyphens: auto;
-    cursor: pointer;
 }
 
 /* The picked choice is on the yellow plate, as a picked segment: the plate changes, never the font. */

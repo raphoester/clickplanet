@@ -56,6 +56,8 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 
 - **The view is picked from the board's heading, not from tabs**: the board is already a tab of the menu, and tabs in
   a tab read as one row.
+- **In the sheet the heading is the place's title**: 34px on the Close row like every sheet's title, with its chevron.
+  A long name (the player's country) steps down to 26px, then 20px, then takes two lines: never cut.
 - **The view's list is `position: fixed` under its button**: absolute, it was clipped by the menu's scrolling body.
 - **The whole sheet scrolls, not the table alone**, with the column heads stuck on top. Each row is a raised box of its
   own, so a phone of about 390 × 844 shows about six rows under the leader.
@@ -65,8 +67,11 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   two staggered lines, each ending over its numbers and running back over the column before, whose head is on the
   other line; Gained and Points are at least two figures wide, so the two heads on a line never touch over them. The
   players' table has three heads, on one line. A name gets about 117px at 360 wide.
+- **The countries' table picks this layout by its own width** (a container query, 420px or less), not the screen's:
+  a desktop panel at 800 wide is as narrow as a phone, and its one-line heads left the names 1px. A number is never
+  cut and never ends in "…": its column grows to it, and the name gives way.
 - **The rank column is as wide as the widest rank**, three figures for a country and four for a player, and keeps 6px
   from the flag: a fixed one put "120" on the flag.
-- **A name is cut only when its row has no room** (`standings/nameFit.ts`): it steps down one size, then takes two
+- **A name is cut only when its row has no room** (`standings/nameSteps.ts`, on the shared `useFitSteps`): it steps down one size, then takes two
   lines, breaking between words or where the language hyphenates; a name that fits neither is cut on one line, smaller.
   The leader's name and the anthem's title take the same steps. Nothing is cut by its number of letters.
