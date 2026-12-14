@@ -120,7 +120,7 @@ describe("collection purchases with Shekels", () => {
         const topUp = document.querySelector(".wallet-top-up")?.textContent ?? ""
         expect(topUp).toMatch(/€|EUR/)
         expect(document.querySelector(".wallet-panel")?.textContent?.replace(topUp, "")).not.toMatch(/€|EUR/)
-        fireEvent.click(document.querySelector(".wallet-top-up")!)
+        click("Top up 125 Shekels €4.00")
         fireEvent.click(screen.getByRole("checkbox"))
         click(/^Pay €/)
         await settle()

@@ -135,8 +135,8 @@ export function WalletReview() {
             {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p> : <>
                 {pack && <button type="button" className="button button-euros wallet-top-up" disabled={disabled}
                                  onClick={() => choose(pack, true)}>
-                    <span>{t("wallet.topUp")}</span>
-                    <ShekelAmount amount={pack.quantity}/>
+                    <span>{t("wallet.topUp")}</span>{" "}
+                    <ShekelAmount amount={pack.quantity}/>{" "}
                     <bdi className="wallet-top-up-price"><EuroPrice text={euros(pack.cents)}/></bdi>
                 </button>}
                 <button type="button" className="wallet-history-button" disabled={disabled} onClick={back}>
