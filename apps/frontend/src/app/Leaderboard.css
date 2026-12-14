@@ -82,7 +82,7 @@
     margin-inline-end: 0.35em;
 }
 
-/* A name that does not fit steps down one size before it is cut. */
+/* A name that does not fit steps down one size, then takes two lines in the row's height, before it is cut. */
 .leaderboard-name {
     min-width: 0;
     padding-block: 2px;
@@ -93,6 +93,17 @@
 
 .leaderboard-name[data-fit] {
     font-size: var(--display-s);
+}
+
+.leaderboard-name[data-fit="wrap"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    padding-block: 0;
+    line-height: 1.05;
+    white-space: normal;
+    hyphens: auto;
 }
 
 .leaderboard-table .country-flag-sprite {
@@ -461,7 +472,6 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
     white-space: normal;
-    overflow-wrap: break-word;
     hyphens: auto;
 }
 

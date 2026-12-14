@@ -153,7 +153,7 @@ export default function Leaderboard(props: LeaderboardProps) {
                         <td className="leaderboard-entry-country">
                             <span className="leaderboard-who">
                                 <CountryFlag code={line.country.code}/>
-                                <FitName className="leaderboard-name">{translator().country(line.country.code)}</FitName>
+                                <FitName className="leaderboard-name" wrap>{translator().country(line.country.code)}</FitName>
                             </span>
                         </td>
                         <td className={tilesClass(delta?.net)}>
