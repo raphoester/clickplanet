@@ -7,7 +7,7 @@
     --moment-head: var(--gold);
     --medal: min(240px, 30vh, 58vw);
     --reach: min(44vmin, 340px);
-    /* Luckiest Guy rides high in its box (titleFont.ts); the faces of other scripts sit in the middle of theirs. */
+    /* Luckiest Guy rides high in its box: 6px more on top centres its capitals. Other faces take off their sink. */
     --moment-lift: 6px;
     position: fixed;
     inset: 0;
@@ -21,10 +21,6 @@
     text-align: center;
     /* Opaque: nothing of the game reads through a moment. */
     background: radial-gradient(circle at 50% 42%, var(--ground-glow), var(--ground) 70%) var(--ground);
-}
-
-.moment-frame:is(:lang(ru), :lang(bg), :lang(vi), :lang(hi), :lang(ar), :lang(ja), :lang(zh)) {
-    --moment-lift: 0px;
 }
 
 .moment-frame:focus {
@@ -184,7 +180,7 @@
     min-width: 0;
     height: 68px;
     /* More room on top centres the capitals of a face that rides high, and keeps them under the gloss. */
-    padding: calc(var(--edge) + 4px + var(--moment-lift)) var(--space-3) var(--button-lip);
+    padding: calc(var(--edge) + 4px + var(--moment-lift) - var(--display-sink)) var(--space-3) calc(var(--button-lip) + var(--display-sink));
     border-radius: var(--radius-l);
     font-size: var(--display-xl);
     -webkit-text-stroke-width: var(--stroke-m);
@@ -227,7 +223,7 @@
 .moment-frame-actions[data-wrap] .button {
     height: auto;
     min-height: 68px;
-    padding-block: calc(var(--edge) + 4px + var(--moment-lift) + var(--space-2)) calc(var(--button-lip) + var(--space-2));
+    padding-block: calc(var(--edge) + 4px + var(--moment-lift) + var(--space-2) - var(--display-sink)) calc(var(--button-lip) + var(--space-2) + var(--display-sink));
 }
 
 .moment-frame-actions .button:disabled {
