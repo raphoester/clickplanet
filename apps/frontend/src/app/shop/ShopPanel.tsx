@@ -4,6 +4,7 @@ import BonusIcon from "@clickplanet/ui/BonusIcon.tsx"
 import {CloseIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
+import {useFitSteps, type FitOptions} from "@clickplanet/ui/useFitSteps.ts"
 import {t} from "../../i18n/page.ts"
 import {CoinAmount} from "../coins/Coins.tsx"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
@@ -16,10 +17,14 @@ import FlagWorld from "./FlagWorld.tsx"
 import OfferShelf from "./OfferShelf.tsx"
 import {ShopTab, useShopPanel} from "./shopPanelStore.ts"
 import {useShop} from "./shopStore.ts"
-import {useTitleFit} from "./titleFit.ts"
 import {useShopDisplay} from "./useShopDisplay.ts"
 import "../level/Level.css"
 import "./ShopPanel.css"
+
+// The steps the title takes until it fits beside the pills: whole, then without its logo, then smaller. The pills
+// never give way.
+const TITLE_STEPS = ["", "bare", "small"] as const
+const TITLE_FIT: FitOptions = {mark: "data", fits: (title) => title.scrollWidth <= title.clientWidth + 1}
 
 export type ShopCollection = {label: string, content: ReactNode}
 
@@ -88,7 +93,7 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
     const held = useFlagSubmissions((store) => store.credits.length)
     const tabsId = useId()
     const title = useRef<HTMLHeadingElement>(null)
-    useTitleFit(title)
+    useFitSteps(title, TITLE_STEPS, TITLE_FIT)
     useModalDialog(panel, onClose)
     usePanelSound()
 

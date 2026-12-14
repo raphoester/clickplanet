@@ -61,6 +61,7 @@
 
 .wallet-panel--shop .wallet-heading h2 > span {
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 /* The title takes the room the face and the balance leave, and gets smaller before a word would break. */
@@ -123,6 +124,7 @@
 
 .wallet-total .shekel-amount bdi {
     padding-top: 0.18em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .wallet-total .shekel-icon {
@@ -271,6 +273,7 @@
 
 .wallet-log-amount .shekel-amount bdi {
     padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .wallet-net {

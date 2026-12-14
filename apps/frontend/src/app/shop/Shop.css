@@ -125,6 +125,7 @@
 /* One size for the three names (nameFit.ts): the one at which the longest word fits a card. */
 .shop-plan-name {
     padding-top: 0.2em;
+    translate: 0 calc(-1 * var(--display-sink));
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1.1;
