@@ -23,10 +23,11 @@
     color: var(--text-soft);
 }
 
+/* One column for every row's button, so every Go in the list has the same box. */
 .missions-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -110,6 +111,7 @@
 
 .mission-hero-foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     margin-top: var(--space-3);
@@ -117,7 +119,7 @@
 
 .mission-progress-block {
     display: flex;
-    flex: 1;
+    flex: 999 1 96px;
     flex-direction: column;
     gap: 6px;
     min-width: 0;
@@ -134,7 +136,9 @@
     text-align: start;
 }
 
+/* It grows only when it wraps under a bar too short to share its line. */
 .button.mission-go--big {
+    flex-grow: 1;
     min-width: 108px;
     height: 58px;
     padding-inline: var(--space-4);
@@ -153,21 +157,37 @@
 /* ───── A mission: a raised box, its line, its rewards and its progress, Go at the end ───── */
 
 .mission {
-    display: flex;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: var(--space-2);
+    column-gap: var(--space-2);
     padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--lip-s)) var(--space-3);
 }
 
 .mission-main {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 6px;
     min-width: 0;
+    container-type: inline-size;
+}
+
+/* A mission with nothing to press takes the button's column too. */
+.mission-main:last-child {
+    grid-column: 1 / -1;
+}
+
+/* The line takes the full width; the rewards, the bar and the count share one line under it. */
+.mission-body {
+    display: grid;
+    grid-template-columns: auto minmax(72px, 1fr) auto;
+    grid-template-areas:
+        "line line line"
+        "rewards bar count";
+    align-items: center;
+    gap: 6px;
 }
 
 .mission-order {
+    grid-area: line;
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-l);
@@ -176,10 +196,34 @@
 }
 
 .mission-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+    display: contents;
+}
+
+.mission-body .mission-rewards {
+    grid-area: rewards;
+}
+
+.mission-body .mission-bar {
+    grid-area: bar;
+    min-width: 72px;
+}
+
+.mission-body .mission-count {
+    grid-area: count;
+}
+
+/* Too narrow for a 72px bar: the count goes to the end of the line's text. */
+@container (width < 222px) {
+    .mission-body {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "line line count"
+            "rewards bar bar";
+    }
+
+    .mission-body .mission-count {
+        align-self: end;
+    }
 }
 
 /* What a mission pays, its XP then its coins: chips by job. */
@@ -240,6 +284,24 @@
     min-width: 60px;
     height: 46px;
     font-size: var(--display-m);
+    white-space: nowrap;
+}
+
+.mission .mission-go,
+.mission .mission-done {
+    justify-self: stretch;
+}
+
+.mission .mission-done {
+    text-align: center;
+}
+
+.button.mission-go.mission-sign-in {
+    max-width: 120px;
+    height: auto;
+    min-height: 46px;
+    white-space: normal;
+    text-wrap: balance;
 }
 
 /* ───── Missions done: the card that passes by itself, on a sun ───── */

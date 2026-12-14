@@ -77,18 +77,20 @@ function MissionRow({mission, onSignIn, onGo}: MissionRowProps) {
 
     return <li className={`panel-box mission${mission.paid ? " mission--paid" : ""}`}>
         <div className="mission-main">
-            <span className="mission-order">{parts.line}</span>
-            <div className="mission-foot">
-                <span className="mission-rewards">
-                    {xp !== undefined && <span className="chip chip-display chip-xp mission-reward">{t("mission.xp", {xp})}</span>}
-                    <MissionCoins order={mission.order}/>
-                </span>
-                {parts.progress}
+            <div className="mission-body">
+                <span className="mission-order">{parts.line}</span>
+                <div className="mission-foot">
+                    <span className="mission-rewards">
+                        {xp !== undefined && <span className="chip chip-display chip-xp mission-reward">{t("mission.xp", {xp})}</span>}
+                        <MissionCoins order={mission.order}/>
+                    </span>
+                    {parts.progress}
+                </div>
             </div>
         </div>
         {mission.done
             ? (!mission.paid && onSignIn
-                ? <button type="button" className="button button-mini button-action mission-go" onClick={onSignIn}>{t("mission.signInToGetIt")}</button>
+                ? <button type="button" className="button button-mini button-action mission-go mission-sign-in" onClick={onSignIn}>{t("mission.signInToGetIt")}</button>
                 : <span className="chip chip-display chip-gain mission-done">{t("mission.done")}</span>)
             : <GoButton order={mission.order} onGo={onGo}/>}
     </li>
