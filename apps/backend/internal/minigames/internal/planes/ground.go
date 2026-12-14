@@ -187,20 +187,15 @@ func (g *Ground) tilesWithin(x, y, r float64, out []int) []int {
 	return out
 }
 
-func (g *Ground) split(n int, random *rand.Rand) ([]uint8, []int) {
+func (g *Ground) everyCell() []int {
 	all := make([]int, g.Count())
 	for i := range all {
 		all[i] = i
 	}
-	part, middles := g.splitTiles(all, n, random)
-	owner := make([]uint8, g.Count())
-	for k, tile := range all {
-		owner[tile] = part[k] + 1
-	}
-	return owner, middles
+	return all
 }
 
-// splitTiles cuts the tiles into n parts. A part left empty has the middle -1.
+// splitTiles cuts the tiles into n parts by k-means, of no set size. A part left empty has the middle -1.
 func (g *Ground) splitTiles(tiles []int, n int, random *rand.Rand) ([]uint8, []int) {
 	type seed struct{ x, y float64 }
 	if len(tiles) == 0 {

@@ -70,6 +70,7 @@ func TestSteadyFireFromATailDownsARival(t *testing.T) {
 		h := random.Float64() * 2 * math.Pi
 		place(target, cx+math.Cos(h)*20, cy+math.Sin(h)*20, h+math.Pi)
 		place(gun, target.X+math.Cos(h)*5, target.Y+math.Sin(h)*5+random.Float64()-0.5, h+math.Pi)
+		gun.ShieldUntil = math.Inf(1)
 		firstShot := -1.0
 		for t := 0.0; t < 15 && target.Alive; t += step {
 			if firstShot < 0 && gun.GunAt > 0 {

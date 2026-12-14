@@ -748,7 +748,7 @@ func (b *Dogfight) record() {
 
 func padsOf(g *Ground, teams int) []Pad {
 	random := rand.New(rand.NewPCG(7, 7)) //nolint:gosec // fixed spots, not a secret.
-	_, middles := g.split(2*teams+1, random)
+	_, middles := g.splitTiles(g.everyCell(), 2*teams+1, random)
 	pads := make([]Pad, 0, len(middles))
 	for _, tile := range middles {
 		if tile >= 0 {
