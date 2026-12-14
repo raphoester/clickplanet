@@ -203,6 +203,11 @@
 
     --outline: 3px;
     --outline-thin: 2px;
+    /* The smallest box a finger hits: a piece drawn smaller still takes this much (base.css, "Tap targets"). */
+    --tap: 44px;
+    /* The keyboard's ring: one for every piece, yellow, off the piece's edge so its ink outline stays whole. */
+    --focus-ring: 3px solid var(--gold);
+    --focus-offset: 2px;
     --radius-xs: 6px;
     --radius-s: 10px;
     --radius-m: 16px;

@@ -170,7 +170,8 @@ th {
     inset-inline-start: 0;
     width: calc(var(--bar-value, 0) * 100%);
     background: repeating-linear-gradient(-55deg, var(--bar-fill) 0 8px, var(--bar-stripe) 8px 13px);
-    border-inline-end: var(--outline-thin) solid var(--ink);
+    /* Its ink end is as thin as the fill when the fill is thinner: at 0 nothing is drawn, not a 2px stub. */
+    border-inline-end: min(var(--outline-thin), calc(var(--bar-value, 0) * 100vw)) solid var(--ink);
     box-shadow: inset 0 3px 0 color-mix(in srgb, var(--text) 55%, transparent);
 }
 
@@ -329,6 +330,30 @@ th {
 /* The navy of every other button, named where a button must say it is not the action. */
 .button-secondary {
     --button-fill: var(--secondary);
+}
+
+/* ───── Tap targets: a piece drawn under --tap still takes a --tap box for a finger, centred on it, from an empty
+   pseudo-element. The drawn size does not change. Pieces in a row keep a gap of at least the overhang, so two boxes
+   never overlap. ───── */
+
+:where(.icon-button) {
+    position: relative;
+}
+
+.icon-button::before,
+.button-mini::before {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc((100% - var(--tap)) / 2));
+    inset-inline: min(0px, calc((100% - var(--tap)) / 2));
+}
+
+/* ───── Focus: one ring for every piece a keyboard reaches, never the browser's. A piece that draws its own (a field,
+   the check) draws the same yellow. ───── */
+
+:where(button, a, input, select, textarea, summary, [role="tab"], [role="switch"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
 }
 
 /* A square button holding one icon: navy, with no gloss. */
