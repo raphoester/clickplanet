@@ -4,6 +4,20 @@
     gap: 10px;
 }
 
+/* Sound's switch is one more row of the switches over it: their face, open or closed. */
+.settings .switch--main {
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-m);
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+}
+
+.settings .switch--main .switch-label {
+    padding-top: 0;
+    translate: none;
+}
+
 .settings-choices {
     padding: var(--space-2) var(--space-3);
 }
