@@ -57,8 +57,8 @@ export default function PointerCard({point, touch, label, className, style, shap
                  aria-label={label}
                  onPointerEnter={() => onHold(true)}
                  onPointerLeave={() => onHold(false)}>
-            <button type="button" className="pointer-card-close" aria-label={t("common.close")} onClick={onClose}>
-                <CloseIcon size={14}/>
+            <button type="button" className="icon-button pointer-card-close" aria-label={t("common.close")} onClick={onClose}>
+                <CloseIcon/>
             </button>
             {children}
         </section>,
