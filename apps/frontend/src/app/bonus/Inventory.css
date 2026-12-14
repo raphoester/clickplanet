@@ -136,7 +136,7 @@
     position: absolute;
     right: -7px;
     bottom: -8px;
-    padding: 4px 5px 1px;
+    padding: calc(4px - var(--display-sink)) 5px calc(1px + var(--display-sink));
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-xs);
     background: var(--ink);

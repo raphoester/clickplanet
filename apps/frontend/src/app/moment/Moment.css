@@ -7,7 +7,7 @@
     --moment-head: var(--gold);
     --medal: min(240px, 30vh, 58vw);
     --reach: min(44vmin, 340px);
-    /* Luckiest Guy rides high in its box (titleFont.ts); the faces of other scripts sit in the middle of theirs. */
+    /* Luckiest Guy rides high in its box: 6px more on top centres its capitals. Other faces take off their sink. */
     --moment-lift: 6px;
     position: fixed;
     inset: 0;
@@ -21,10 +21,6 @@
     text-align: center;
     /* Opaque: nothing of the game reads through a moment. */
     background: radial-gradient(circle at 50% 42%, var(--ground-glow), var(--ground) 70%) var(--ground);
-}
-
-.moment-frame:is(:lang(ru), :lang(bg), :lang(vi), :lang(hi), :lang(ar), :lang(ja), :lang(zh)) {
-    --moment-lift: 0px;
 }
 
 .moment-frame:focus {
@@ -137,6 +133,7 @@
     overflow-wrap: normal;
     rotate: -5deg;
     animation: moment-slam 440ms cubic-bezier(0.2, 0.8, 0.3, 1) 180ms both;
+    translate: var(--display-lift);
 }
 
 .moment-frame-head[data-step="down"] {
@@ -183,7 +180,7 @@
     min-width: 0;
     height: 68px;
     /* More room on top centres the capitals of a face that rides high, and keeps them under the gloss. */
-    padding: calc(var(--edge) + 4px + var(--moment-lift)) var(--space-3) var(--button-lip);
+    padding: calc(var(--edge) + 4px + var(--moment-lift) - var(--display-sink)) var(--space-3) calc(var(--button-lip) + var(--display-sink));
     border-radius: var(--radius-l);
     font-size: var(--display-xl);
     -webkit-text-stroke-width: var(--stroke-m);
@@ -226,7 +223,7 @@
 .moment-frame-actions[data-wrap] .button {
     height: auto;
     min-height: 68px;
-    padding-block: calc(var(--edge) + 4px + var(--moment-lift) + var(--space-2)) calc(var(--button-lip) + var(--space-2));
+    padding-block: calc(var(--edge) + 4px + var(--moment-lift) + var(--space-2) - var(--display-sink)) calc(var(--button-lip) + var(--space-2) + var(--display-sink));
 }
 
 .moment-frame-actions .button:disabled {
@@ -249,6 +246,7 @@
     text-shadow: var(--display-drop-l);
     overflow-wrap: anywhere;
     animation: moment-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--impact, 0ms) + 250ms) both;
+    translate: var(--display-lift);
 }
 
 /* A sentence under it. */
@@ -405,6 +403,7 @@
     text-align: end;
     -webkit-text-stroke-width: var(--stroke-m);
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .moment-row-value--gain {
@@ -422,7 +421,8 @@
 .moment-row .coin {
     width: 30px;
     height: 30px;
-    padding-top: 0.18em;
+    padding-top: calc(0.18em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     border-width: var(--outline);
     font-family: var(--font-display);
     font-weight: normal;
@@ -443,16 +443,18 @@
     text-align: center;
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .moment-row-name {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
+    overflow-x: clip;
     padding-top: 0.14em;
     line-height: 1;
     text-overflow: ellipsis;
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 /* A short screen (a phone held sideways): less room around the zones, the title one token down, the hero smaller. */

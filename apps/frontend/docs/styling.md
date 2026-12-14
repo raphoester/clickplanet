@@ -76,7 +76,7 @@ to 30% longer than English. **A side is `start` or `end`, never `left` or `right
 
 ## Display text in every face
 
-**The boxes are tuned on Luckiest Guy, and each other display face carries its own metrics as two tokens**, set per
+**The boxes are tuned on Luckiest Guy, and each other display face carries its own metrics as tokens**, set per
 language in the `:lang()` blocks of `tokens.css`. Luckiest Guy's capitals ride 0.156em above the centre of their line
 box, so the pieces give it more room on top. The faces of the other scripts sit 0.13em to 0.22em lower: in those boxes
 their words sat low, numbers below their chips and prices out of their buttons.
@@ -85,7 +85,15 @@ their words sat low, numbers below their chips and prices out of their buttons.
   Luckiest Guy). A box that holds the words itself takes it off its top padding and adds it to its bottom padding
   (`padding: calc(P - var(--display-sink)) … calc(Q + var(--display-sink))`): that lifts the text by the sink whether
   the box has a fixed height or follows its text, and keeps its size. An element of its own (a span, a heading) is
-  lifted with `translate: 0 calc(-1 * var(--display-sink))`, which moves nothing around it.
+  lifted with `translate: var(--display-lift)`, which moves nothing around it: `none` in Luckiest Guy, so a Latin page
+  gets no new stacking context.
+- **`--display-sink-digits`** (and `--display-lift-digits`) is the sink of a face's digits alone. Digits and words
+  sit apart in every face, and in Arabic by 0.08em: a price or a count lifted by the words' sink rode high in its
+  button. A box whose text is digits and signs only (a price, an amount, a percent, a count, a timer) sets
+  `--display-sink: var(--display-sink-digits)` on itself, so its padding rule stays the same, or lifts an element of
+  its own with `translate: var(--display-lift-digits)`. Luckiest Guy's own digits ride about 0.1em higher than the
+  capitals a button is set for: a digits box takes that back in its Luckiest Guy padding (the wallet's price, its
+  burst, its balance pill). The target is the ink centre within 1px of the face of its box in every language.
 - **`--display-leading`** is the line height at which a face's marks stay inside the pieces (`1` for Luckiest Guy). A
   piece whose height follows its text sets `line-height: var(--display-leading)`, so its plate grows for Vietnamese,
   Hindi and Arabic.
@@ -99,17 +107,19 @@ their words sat low, numbers below their chips and prices out of their buttons.
   digits and the words: the capitals in Latin and Cyrillic, the words between headline and baseline in Devanagari, the
   words in Arabic, the ideographs in Chinese and Japanese. Measure again when a face changes.
 
-| Face (languages) | Ascent, descent (em) | Optical centre above baseline | Sink | Leading |
-|---|---|---|---|---|
-| Luckiest Guy (Latin) | 0.70, 0.30 | 0.356 | 0 | 1 |
-| Nunito 900 (ru, bg) | 1.01, 0.35 | 0.352 | 0.13em | 1 |
-| Baloo 2 800 (vi) | 1.08, 0.52 | 0.30 | 0.14em | 1.25 |
-| Baloo 2 800 (hi) | 1.08, 0.52 | 0.31 | 0.13em | 1.25 |
-| Baloo Bhaijaan 2 800 (ar) | 1.08, 0.63 | 0.239 | 0.14em | 1.21 |
-| M PLUS Rounded 1c 800 (ja) | 1.07, 0.32 | 0.375 | 0.16em | 1 |
-| Noto Sans SC 900 (zh) | 1.16, 0.29 | 0.374 | 0.22em | 1 |
+| Face (languages) | Ascent, descent (em) | Optical centre above baseline | Sink | Digits' sink | Leading |
+|---|---|---|---|---|---|
+| Luckiest Guy (Latin) | 0.70, 0.30 | 0.356 | 0 | 0 | 1 |
+| Nunito 900 (ru, bg) | 1.01, 0.35 | 0.352 | 0.13em | 0.1em | 1 |
+| Baloo 2 800 (vi) | 1.08, 0.52 | 0.30 | 0.14em | 0.12em | 1.25 |
+| Baloo 2 800 (hi) | 1.08, 0.52 | 0.31 | 0.13em | 0.12em | 1.25 |
+| Baloo Bhaijaan 2 800 (ar) | 1.08, 0.63 | 0.239 | 0.14em | 0.055em | 1.21 |
+| M PLUS Rounded 1c 800 (ja) | 1.07, 0.32 | 0.375 | 0.16em | 0.16em | 1 |
+| Noto Sans SC 900 (zh) | 1.16, 0.29 | 0.374 | 0.22em | 0.2em | 1 |
 
-The sink is `(ascent − descent) / 2 − centre`, less Luckiest Guy's −0.156em. **One known limit**: a hamza that carries
+The sink is `(ascent − descent) / 2 − centre`, less Luckiest Guy's −0.156em. The digits' sink is measured in the page
+itself, in the wallet's price buttons, bursts and balance pill (ink centre against the face of the box, at 390 and
+320px), because the digits come from the face's Latin file, whose metrics are not its script's. **One known limit**: a hamza that carries
 a damma (أُ) stacks 0.3em higher than any other mark; in a fixed-height button at 16px it rises up to 5px over the
 top outline.
 

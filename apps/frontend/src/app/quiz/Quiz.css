@@ -77,6 +77,7 @@
     -webkit-text-stroke: var(--stroke-m) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
+    translate: var(--display-lift);
 }
 
 .quiz-banner-detail {
@@ -171,6 +172,7 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .quiz-prize--won {
@@ -318,7 +320,8 @@
     flex: 0 0 auto;
     width: 44px;
     height: 44px;
-    padding-top: 0.2em;
+    padding-top: calc(0.2em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     border: var(--outline) solid var(--ink);
     border-radius: 50%;
     background: var(--gold);
@@ -382,7 +385,8 @@
     flex: 0 0 auto;
     width: 30px;
     height: 30px;
-    padding-top: 0.2em;
+    padding-top: calc(0.2em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
     background: var(--gold);
@@ -524,6 +528,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
     animation: quiz-rise 300ms ease-out 450ms both;
+    translate: var(--display-lift);
 }
 
 .quiz-reward-detail {

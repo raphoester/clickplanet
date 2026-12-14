@@ -68,6 +68,7 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .battle-reveal-disc {
@@ -349,6 +350,7 @@
 
 .battle-brief-times span {
     padding-top: 0.16em;
+    translate: var(--display-lift);
 }
 
 .battle-brief-text {
@@ -463,6 +465,7 @@
     padding-top: 0.14em;
     font-size: var(--display-m);
     line-height: 1;
+    translate: var(--display-lift);
 }
 
 .battle-over-coming {

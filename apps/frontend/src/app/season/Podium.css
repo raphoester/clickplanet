@@ -53,7 +53,7 @@
 .podium-country {
     max-width: 100%;
     margin: var(--space-1) 0 var(--space-2);
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
     padding-top: 0.12em;
@@ -63,6 +63,7 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .podium-block {
@@ -72,7 +73,8 @@
     width: 100%;
     height: var(--step);
     box-sizing: border-box;
-    padding-top: calc(var(--space-2) + 0.12em);
+    padding-top: calc(var(--space-2) + 0.12em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     border: var(--outline) solid var(--ink);
     border-bottom: none;
     border-radius: var(--radius-m) var(--radius-m) 0 0;

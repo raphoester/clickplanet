@@ -39,7 +39,7 @@
     margin: 0;
     padding-top: 0.15em;
     padding-top: calc((var(--icon-button-size) - 1lh + 0.15em) / 2);
-    translate: 0 calc(-1 * var(--display-sink));
+    translate: var(--display-lift);
     font-size: var(--display-xl);
     line-height: var(--display-leading);
     color: var(--gold);

@@ -45,6 +45,7 @@
     line-height: 1;
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
+    translate: var(--display-lift);
 }
 
 .about-legal {

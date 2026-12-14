@@ -48,10 +48,11 @@
 .status-bar-name {
     min-width: 0;
     padding: 0.2em 2px 0.05em;
+    translate: var(--display-lift);
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: var(--display-leading);
     text-align: start;
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -71,8 +72,9 @@
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    overflow: hidden;
     font-size: var(--display-xs);
-    line-height: 1.05;
+    line-height: calc(1.05 * var(--display-leading));
     white-space: normal;
     text-wrap: balance;
     /* Japanese has no spaces: a line breaks between its phrases, never inside one (アラブ / 首長国連邦). */

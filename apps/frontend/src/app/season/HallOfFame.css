@@ -86,6 +86,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
     rotate: -3deg;
+    translate: var(--display-lift);
 }
 
 .hall-of-fame-dates {
@@ -129,6 +130,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-l);
     rotate: 6deg;
+    translate: var(--display-lift);
 }
 
 /* A fat medal in the titles' locked look: a grey ring, a sunk enamel, the "?" where the winner's flag will be. */

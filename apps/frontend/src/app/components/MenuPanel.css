@@ -20,9 +20,10 @@
     font-size: var(--display-xl);
     line-height: 1.1;
     color: var(--gold);
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 .menu-panel-title:focus {
