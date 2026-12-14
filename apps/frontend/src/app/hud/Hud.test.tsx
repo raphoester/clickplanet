@@ -135,9 +135,10 @@ describe("StatusBar", () => {
         expect(useScreen.getState().sheet).toBe("board")
     })
 
-    it("says when the country has no rank yet", () => {
-        render(<StatusBar rank={null}/>)
+    it("says when the country has no rank yet, and shows no rank tag", () => {
+        const {container} = render(<StatusBar rank={null}/>)
         expect(screen.getByRole("button", {name: "France, no rank yet. Leaderboard"})).toBeDefined()
+        expect(container.querySelector(".status-bar-rank")).toBeNull()
     })
 
     it("opens the flag preview from the shop while it sells, and shows no door to it while it is off", () => {
