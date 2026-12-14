@@ -1,5 +1,6 @@
 import type {ShopReport} from "../../backends/journeyBackend.ts"
 import {deviceOf} from "../../domain/device.ts"
+import type {WalletPaymentMethod} from "../../domain/wallet.ts"
 import {visitSource} from "../flags/mailVisit.ts"
 
 export type ShopEvent = "eligible" | "exposure" | "visit" | "impression" | "detail" | "preview" | "intent" |
@@ -15,6 +16,7 @@ export type ShopContext = {
     entry?: ShopEntry
     promo?: boolean
     experiment?: "control" | "variant" | "a" | "b"
+    method?: WalletPaymentMethod
 }
 
 const TAB_KEY = "clickplanet-shop-journey"
@@ -59,7 +61,7 @@ export function reportShopTo(reporter: Reporter | undefined): void {
 // React can run the same display effect twice in one turn. Never collapse separate taps.
 const displayed = new Set<string>()
 
-export function trackShop(event: ShopEvent, {product, entry, promo, experiment}: ShopContext = {}): void {
+export function trackShop(event: ShopEvent, {product, entry, promo, experiment, method}: ShopContext = {}): void {
     if (!send) return
     try {
         if (event === "exposure" || event === "visit" || event === "impression" || event === "detail") {
@@ -70,7 +72,7 @@ export function trackShop(event: ShopEvent, {product, entry, promo, experiment}:
         }
         tab = tabJourney(tab)
         void send({
-            event, product, entry, promo, experiment,
+            event, product, entry, promo, experiment, method,
             eventId: crypto.randomUUID(), journeyId: tab.id,
             device: deviceOf(navigator.userAgent, navigator.maxTouchPoints),
             source: visitSource() ? "mail" : "unknown",

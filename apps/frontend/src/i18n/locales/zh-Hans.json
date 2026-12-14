@@ -1233,5 +1233,11 @@
   "wallet.payNow": "我同意一次性支付{price}，购买{amount}。付款确认后，立即把它们加入我的账户。",
   "wallet.paused": "充值已暂停。你仍可花用谢克尔，也能查看过往订单。",
   "wallet.unitPrice": "每谢克尔 {price}",
-  "wallet.unitSaving": "每谢克尔比 {count} 个装便宜 {percent}"
+  "wallet.unitSaving": "每谢克尔比 {count} 个装便宜 {percent}",
+  "wallet.paymentMethod": "你想怎么付款？",
+  "wallet.card": "银行卡",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "话费",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "这笔充值由 Xsolla 卖给你。付款由 Xsolla 收取，收据由 Xsolla 发送，退款也由 Xsolla 处理。"
 }

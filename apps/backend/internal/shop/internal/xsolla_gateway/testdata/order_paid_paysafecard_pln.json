@@ -1,0 +1,108 @@
+{
+  "items": [
+    {
+      "sku": "cp_shekel_125",
+      "type": "virtual_good",
+      "is_pre_order": false,
+      "quantity": 1,
+      "amount": "4.0000",
+      "promotions": []
+    }
+  ],
+  "notification_type": "order_paid",
+  "order": {
+    "id": 822153485,
+    "mode": "sandbox",
+    "currency_type": "real",
+    "currency": "EUR",
+    "amount": "4.0000",
+    "status": "paid",
+    "platform": "xsolla",
+    "comment": null,
+    "invoice_id": "1000000002",
+    "promotions": []
+  },
+  "user": {
+    "external_id": "035f36d3-7710-4ce0-a0cf-88429e933d45",
+    "email": "buyer@example.org",
+    "country": "PL"
+  },
+  "billing": {
+    "notification_type": "payment",
+    "settings": {
+      "project_id": 42,
+      "merchant_id": 7
+    },
+    "purchase": {
+      "total": {
+        "currency": "EUR",
+        "amount": 4
+      }
+    },
+    "transaction": {
+      "id": 1000000002,
+      "payment_method_order_id": "testPayment1",
+      "dry_run": 1,
+      "agreement": 1,
+      "payment_date": "2026-12-14T10:20:50+03:00",
+      "payment_method": 57,
+      "payment_method_name": "paysafecard"
+    },
+    "payment_details": {
+      "payment": {
+        "currency": "PLN",
+        "amount": 19.02
+      },
+      "payment_method_sum": {
+        "currency": "PLN",
+        "amount": 19.02
+      },
+      "xsolla_balance_sum": {
+        "currency": "PLN",
+        "amount": 0
+      },
+      "payout": {
+        "currency": "EUR",
+        "amount": 2.72
+      },
+      "xsolla_fee": {
+        "currency": "PLN",
+        "amount": 0.95
+      },
+      "payment_method_fee": {
+        "currency": "PLN",
+        "amount": 1.96
+      },
+      "vat": {
+        "currency": "PLN",
+        "amount": 3.17,
+        "percent": 20
+      },
+      "sales_tax": {
+        "currency": "PLN",
+        "amount": 0,
+        "percent": 0
+      },
+      "direct_wht": {
+        "currency": "PLN",
+        "amount": 0,
+        "percent": 0
+      },
+      "payout_currency_rate": "0.2103060857",
+      "repatriation_commission": {
+        "currency": "PLN",
+        "amount": 0
+      },
+      "country_wht": {
+        "currency": "PLN",
+        "amount": 0,
+        "percent": 0
+      },
+      "user_acquisition_fee": {
+        "currency": "PLN",
+        "amount": 0,
+        "percent": 0
+      }
+    }
+  }
+}

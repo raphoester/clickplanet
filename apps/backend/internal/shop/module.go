@@ -77,6 +77,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet/fulfillment"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet/postgres_wallet"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/xsollacallback"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/xsollacallback/log_receive_xsolla"
 )
 
 const moduleName = "shop"
@@ -116,6 +118,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	decorationCatalog, err := config.cosmeticCatalog()
 	if err != nil {
 		return fmt.Errorf("shop.cosmetics: %w", err)
+	}
+	xsolla, routes, err := config.xsollaGateway()
+	if err != nil {
+		return fmt.Errorf("shop.wallet.xsolla: %w", err)
 	}
 	walletLive := config.walletLiveMode()
 	var stripeAPI gateway = stripe_gateway.Off{}
@@ -209,6 +215,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		}
 		shekels = wallet.New(clock, decorationCatalog, walletStore, topUps, delivery).
 			InMode(walletLive).WithTaxCode(config.Wallet.TaxCode).WithLocalPayments(config.Wallet.LocalPayments)
+		switch {
+		case xsolla != nil && config.Wallet.Xsolla.Enabled:
+			shekels.WithXsolla(xsolla, routes)
+		case xsolla != nil:
+			shekels.WithoutNewXsollaOrders(xsolla)
+		}
 		restore, err := cpredis.Subscribe(ctx, streams, "shop-restore-shekels", fulfillment.Rejected(shekels))
 		if err != nil {
 			_ = streams.Close()
@@ -310,6 +322,15 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			reader, receive, maxNoticeBytes,
 		)); err != nil {
 			return fmt.Errorf("failed to mount Stripe's webhook endpoint: %w", err)
+		}
+	}
+
+	// No credentials, no route: a notice nobody can sign is never served.
+	if xsolla != nil && shekels != nil {
+		if err := props.AdminHTTP.Handle("POST "+xsollacallback.Path, xsollacallback.New(
+			log_receive_xsolla.New(shekels, props.Logger), maxNoticeBytes,
+		)); err != nil {
+			return fmt.Errorf("failed to mount Xsolla's webhook endpoint: %w", err)
 		}
 	}
 
@@ -439,6 +460,9 @@ func (c Config) Validate() error {
 	}
 	if _, err := c.directPlans(); err != nil {
 		errs = append(errs, fmt.Errorf("shop.stripe: %w", err))
+	}
+	if _, _, err := c.xsollaGateway(); err != nil {
+		errs = append(errs, fmt.Errorf("shop.wallet.xsolla: %w", err))
 	}
 	stripeConfig := c.Stripe
 	if (stripeConfig.SecretKey == "") != (stripeConfig.WebhookSecret == "") {

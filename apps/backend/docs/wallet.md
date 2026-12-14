@@ -28,7 +28,7 @@ including an address that incurs tax. The Checkout Session total must equal the 
   Disabling the wallet stops spending and restores configured direct sales. Earlier orders still
   protect their flag targets.
 
-After migration, any rollback image must include Shop migrations through `20261213151812_wallet_local_payments`
+After migration, any rollback image must include Shop migrations through `20261214064949_wallet_xsolla`
 and Progression migration `20261212232408_paid_freeze_decisions`. The server checks each recorded version
 at startup, even when the wallet is off. The quantity limit applies to both funding and spending.
 Restoring the old limit fails if any order exceeds 1,875 Shekels. Retain the freeze decisions so a
@@ -81,9 +81,103 @@ Shop reserves before contacting Stripe, binds the session before publishing a UR
 and cosmetic ownership before returning the URL. New and pending checkouts must match the current catalog
 before Shop returns a link. An already issued page can still settle at its original price. A settled replay
 returns the original receipt even after the pack or product leaves the catalog.
-Each session has a fixed two-hour expiry. An uncertain creation can reuse its key until the final
+Each Stripe session has a fixed two-hour expiry. An uncertain creation can reuse its key until the final
 31 minutes. Recovery expires an unpublished reservation only while it remains unbound. Bound orders require
 provider verification. Closing Checkout or following a return link proves nothing about payment.
+
+## Card-free top-ups through Xsolla
+
+**Cards stay on Stripe. Xsolla sells only the card-free methods**: paysafecard vouchers, phone credit and Turkey's
+E-PIN, at the same euro prices, with no surcharge. Xsolla is the merchant of record: it collects, charges the tax,
+sends the receipt, refunds and pays out. The 3,000 pack and exact shortfalls stay card-only (`wallet_card_free`
+refuses them in the database too).
+
+- **One switch, off by default**: `shop.wallet.xsolla.enabled`, apart from `pauseTopUps`. Off: the catalog lists no
+  method, `CreateTopUp` refuses one, and new orders pay by card. With the credentials still set, notices and recovery
+  of earlier orders go on. Without credentials the webhook is not mounted at all.
+- **Live and sandbox follow `shop.wallet.liveMode`.** A sandbox notice on a live server, or the reverse, is refused,
+  and the page opens only the Pay Station of its mode. Sandbox and live number their orders and transactions apart, so
+  the same number can come from both: a sandbox order is `xs_test_order_N` (live `xs_order_N`), and a payment row is
+  known by its mode and transaction, never the transaction alone.
+- **The country is Cloudflare's** (`Cf-Ipcountry`), kept on the order and sent to Xsolla locked
+  (`allow_modify: false`). An unknown country sees cards only. The buyer never names a method id: the config maps a
+  method to Xsolla's id, its countries and its packs, and the catalog lists the methods of the buyer's country only.
+- **Credit exactly once, through the wallet's own paths.** A paid notice, the buyer's return and recovery all end in
+  the same `Apply`; a second one changes nothing. A refund, a partial refund, a cancellation and a chargeback all
+  arrive as refund notices and go through the Stripe reversal path: revoked Shekels only grow, and a partial refund
+  counts its share of the euro price. A refund before the payment is answered 500, so Xsolla sends it again later.
+- **A partial refund has no id of its own.** It is known by the transaction and a digest of every field Xsolla documents
+  for it: `refund_details.date`, `transaction.date`, the code, the author and the amount in `purchase.total`. Two
+  equal refunds on different dates are two refunds; a notice sent again is one. Xsolla has already paid the buyer
+  back, so one without `refund_details.date` is still taken, by its other fields, with a warning: an equal undated
+  refund later would count as the same one. Its share is of what the buyer paid: the euro price, or else the payment
+  row's amount, or else the notice's `payment_details.payment` (equal to the refund is a full reversal). A share
+  rounds up to the cent and the total stops at the pack, so refunds that add up to the payment always reverse the
+  whole order and rounding never refuses one.
+- **Each notice is checked**: the SHA-1 signature over body and secret, in constant time, first; then the project, the
+  order (`user.id` is our order UUID, bound to Xsolla's order id before the page opens), the item and the euro amount,
+  and the mode. Free and bonus items (`is_free`, `is_bonus`, or a price of zero) are ignored: the one paid item must be
+  the pack, once, at its euro price. `user_validation` answers Xsolla's codes: `INVALID_USER` for an order we do not
+  know or that is closed.
+- **A refused money notice is never silent.** When a paid, canceled, refund or partial refund notice fails a check
+  for good, the server answers 400 and journald logs it at error level with the order, the session and the
+  transaction. Xsolla never retries a 4xx. A refused payment says `Xsolla took a payment the shop refused`: with
+  Xsolla's automatic refund on (runbook, step 2) the buyer is refunded at once, else the operator refunds the buyer in
+  Xsolla or credits the order by hand. A refused refund says `Xsolla gave money back that the shop did not take
+  back`: the operator takes the order's Shekels back by hand. A 500 would be retried for days and then dropped. A fault on our side (database,
+  timeout) still answers 500, so Xsolla retries it. A refund for a payment we never saw logs `an Xsolla refund names no
+  payment the shop knows` and answers 500 for Xsolla's 48 hours of retries.
+- **A missed notice heals**: the buyer's return and recovery search Xsolla's orders and check what a paid notice
+  checks (our UUID as the user, one paid item, neither free nor a bonus, the pack's euros). An open order is checked
+  again every 30 minutes after two hours, and closes after 26 hours (a voucher can be paid late). An open order the
+  search finds and refuses (another price, item or mode) closes at once, with one `wallet recovery failed` error that
+  names it, so it never takes the Xsolla budget again. Paid orders are
+  checked daily for 180 days after payment, then never: a `canceled` status counts as a full refund. A reversed one is
+  not checked again. The search states no fees, so a healed order has no payment row until its late notice comes; its
+  refunds find it by the order id Xsolla signs.
+- **Xsolla never delays Stripe.** Recovery handles every card and delivery order first, then the Xsolla orders in one
+  40-second budget per run, each search in 20 seconds. What does not fit waits for the next run.
+- **The method actually paid is Xsolla's**: Pay Station can let a buyer switch, and no token setting locks the method
+  or hides the list (`is_payment_methods_list_mode` only chooses the first screen). So the payment row keeps the method
+  id and name Xsolla reports, and the backoffice shows them as "Paid with". Cards stay on Stripe only if the project
+  offers no card method (runbook, step 1).
+- **The figures are kept**: `wallet_xsolla_payments` holds Xsolla's transaction, the method's id and name, what the
+  buyer paid in their currency, Xsolla's fee, the method's fee and the payout in euros. The revenue view splits payouts
+  by method, the monthly break-even counts the payouts as receipts ([commerce](../../backoffice/docs/commerce.md)),
+  and the journey funnel counts checkouts by method.
+
+**What the sandbox showed** (December 2026): the order is always in euros; the fees come in the buyer's currency.
+PLN was converted at 4.755 per euro and showed 20% VAT, not Poland's 23%: check the live rate and tax. Phone credit
+paid out 55.5% of the price, E-PIN and MTCEPIN 63.5%, paysafecard about 68%. E-PIN Gpay (3058) shows the price in lira
+and needs no code typed on Xsolla's page, so Turkey gets it rather than MTCEPIN (2991). Pay Station asks the buyer to
+confirm their legal age under Xsolla's terms, loads ads scripts and a chat, and after a payment showed a "choose a
+bonus" picker of demo items.
+
+### Runbook
+
+**Switch on** (the owner signs Xsolla's agreement and tax forms first):
+
+1. In Xsolla's Publisher Account, project settings: **webhooks** to `https://api.clickplanet.lol/xsolla/webhook`, with
+   its secret key. **Items**: one per card-free pack, SKUs as in `items`, each priced in EUR as the pack, enabled and
+   shown in the store (a hidden item gives error 1455). Turn off rewards and bonus pickers, and promotions on these
+   items.
+   **Mandatory: switch on only the payment methods `methods` lists, and no card method.** Nothing in our code can stop
+   a buyer from picking another method Xsolla offers on its page. The method's id is in Pay Station's settings.
+2. **Mandatory: ask Xsolla (the account manager, or csm@xsolla.com) to turn on automatic refunds** for a payment
+   notice we refuse. Without it, a refused paid notice leaves the money charged until the operator acts on the log.
+3. An **API key** for the project. Set the Actions secrets `XSOLLA_API_KEY` and `XSOLLA_WEBHOOK_SECRET`.
+4. In `backend.yaml`, under `shop.wallet`, the `xsolla` block of `cmd/api/example.yaml`, with
+   `apiKey: env://XSOLLA_API_KEY`, `webhookSecret: env://XSOLLA_WEBHOOK_SECRET` and `enabled: true`. Remove a line of
+   `methods` to hide that method; remove a country from its list to hide it there.
+5. Deploy. Check: a German address sees Card, paysafecard and Phone credit on the 50 pack; Xsolla's "send test
+   webhook" answers 204 or `INVALID_USER`; journald shows `Xsolla notification heard`.
+
+**Pause**: `pauseTopUps` stops all top-ups, card or not. `enabled: false` stops only new Xsolla orders and keeps the
+rest. **Never remove the credentials while an Xsolla order can still change**: refunds can come months later.
+
+**Test locally**: a test database and Redis ([local stack](../../../docs/local-stack.md)), a sandbox project, the
+block above with `liveMode: false`, and a `cloudflared` quick tunnel to the admin listener for the webhook. Send
+`Cf-Ipcountry` yourself, since no Cloudflare stands in front. Sandbox methods finish with a Continue button.
 
 ## Posting and reversing funds
 
@@ -141,6 +235,7 @@ The worker wakes once a minute and handles two independent quotas. It claims the
 |---|---:|---|
 | Outstanding checkouts, grants and revocations | 32 combined | Two minutes after claim |
 | Paid and reversed orders checked for refund changes and lost disputes | 8 | 24 hours after claim |
+| Of which Xsolla orders: after the rest, in 40 seconds per run | in the quotas above | 24 hours paid, 180 days at most |
 
 New deliveries first become due after one minute and bound checkouts after two. The first paid recheck is
 due 24 hours after payment. A fully refunded payment still needs checks in case a refund fails later.

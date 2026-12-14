@@ -3,6 +3,7 @@ syntax = "proto3";
 package shop.v1;
 
 import "google/protobuf/timestamp.proto";
+import "shop/v1/wallet.proto";
 
 // Only a signed-in backoffice operator may read or record these figures.
 service AdminService {
@@ -168,6 +169,14 @@ message GetJourneyFunnelResponse {
   google.protobuf.Timestamp first_report = 9;
   WalletReport test_wallet = 10;
   WalletReport live_wallet = 11;
+  // Shekels checkouts by the method the buyer chose, under the same filters as steps.
+  repeated JourneyMethod methods = 12;
+}
+
+message JourneyMethod {
+  WalletPaymentMethod method = 1;
+  uint32 accounts = 2;
+  uint32 interactions = 3;
 }
 
 // Funding is available for all products or the Shekels product.
@@ -193,6 +202,29 @@ message WalletFunding {
   int64 credited_shekels = 9;
   // Net units revoked on the same basis as reversed_eur_cents. Negative restores units.
   int64 revoked_shekels = 10;
+  // Successful top-ups by payment date and method.
+  repeated WalletMethodFunding methods = 11;
+}
+
+message WalletMethodFunding {
+  WalletPaymentMethod method = 1;
+  uint32 top_ups = 2;
+  int64 gross_eur_cents = 3;
+  // Xsolla's own figures, summed per currency triple as its notices gave them. Empty for cards.
+  repeated XsollaPayouts xsolla = 4;
+}
+
+// Decimal strings, never rounded.
+message XsollaPayouts {
+  string payout_currency = 1;
+  string payout = 2;
+  string xsolla_fee_currency = 3;
+  string xsolla_fee = 4;
+  string method_fee_currency = 5;
+  string method_fee = 6;
+  uint32 payments = 7;
+  uint32 paid_method_id = 8;
+  string paid_method_name = 9;
 }
 
 // Game purchases by agreement date and current state. Only delivered purchases count toward buyers and spent.

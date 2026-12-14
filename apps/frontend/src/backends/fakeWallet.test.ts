@@ -14,6 +14,17 @@ const picture = {url: "blob:fake", width: 600, height: 400, stretch: false, focu
 const origin = "https://game.test"
 
 describe("the development wallet", () => {
+    it("keeps card-free methods off unless the local demo opts in, then offers the German choice", async () => {
+        const standard = new FakeWallet(true, () => "a", () => true)
+        const enabled = new FakeWallet(true, () => "a", () => true, undefined, "de")
+        const turkey = new FakeWallet(true, () => "a", () => true, undefined, "tr")
+        expect((await standard.catalog())?.packs.map(pack => pack.methods)).toEqual([["card"], ["card"], ["card"], ["card"], ["card"]])
+        expect((await enabled.catalog())?.packs.map(pack => pack.methods)).toEqual([
+            ["card", "paysafecard", "phoneCredit"], ["card", "paysafecard", "phoneCredit"], ["card", "paysafecard"], ["card", "paysafecard"], ["card"],
+        ])
+        expect((await turkey.catalog())?.packs.map(pack => pack.methods)).toEqual([["card", "epin"], ["card", "epin"], ["card", "epin"], ["card", "epin"], ["card"]])
+    })
+
     it("scopes each operation to its buyer and never changes the reviewed terms on replay", async () => {
         let buyer: string | undefined
         const grant = vi.fn(() => true)
@@ -21,8 +32,8 @@ describe("the development wallet", () => {
         const catalog = await wallet.catalog()
         expect(catalog).toMatchObject({liveMode: false, enabled: true, topUpsPaused: false})
         expect(catalog?.packs).toEqual([
-            {quantity: 50, cents: 200}, {quantity: 125, cents: 400}, {quantity: 350, cents: 980},
-            {quantity: 1000, cents: 2400}, {quantity: 3000, cents: 6000},
+            {quantity: 50, cents: 200, methods: ["card"]}, {quantity: 125, cents: 400, methods: ["card"]}, {quantity: 350, cents: 980, methods: ["card"]},
+            {quantity: 1000, cents: 2400, methods: ["card"]}, {quantity: 3000, cents: 6000, methods: ["card"]},
         ])
         expect(catalog?.prices).toEqual({
             "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75, "emotes.rivals": 50,

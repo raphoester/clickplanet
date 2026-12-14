@@ -1233,5 +1233,11 @@
   "wallet.payNow": "Jag godkänner att betala {price} en gång för {amount}. Lägg till dem på mitt konto så snart betalningen är bekräftad.",
   "wallet.paused": "Påfyllningar är pausade. Du kan fortfarande spendera dina Shekels och se tidigare beställningar.",
   "wallet.unitPrice": "{price} per Shekel",
-  "wallet.unitSaving": "{percent} billigare per Shekel än paketet med {count}"
+  "wallet.unitSaving": "{percent} billigare per Shekel än paketet med {count}",
+  "wallet.paymentMethod": "Hur vill du betala?",
+  "wallet.card": "Kort",
+  "wallet.paysafecard": "paysafecard",
+  "wallet.phoneCredit": "Telefonkredit",
+  "wallet.epin": "E-PIN",
+  "wallet.xsollaSeller": "Xsolla säljer den här påfyllningen till dig. Xsolla tar emot betalningen, skickar kvittot och hanterar återbetalningar."
 }

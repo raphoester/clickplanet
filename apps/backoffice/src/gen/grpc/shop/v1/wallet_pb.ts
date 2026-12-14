@@ -7,6 +7,46 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 
 /**
+ * A page must treat a value it does not know as a method it cannot offer.
+ *
+ * @generated from enum shop.v1.WalletPaymentMethod
+ */
+export enum WalletPaymentMethod {
+  /**
+   * @generated from enum value: WALLET_PAYMENT_METHOD_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: WALLET_PAYMENT_METHOD_CARD = 1;
+   */
+  CARD = 1,
+
+  /**
+   * @generated from enum value: WALLET_PAYMENT_METHOD_PAYSAFECARD = 2;
+   */
+  PAYSAFECARD = 2,
+
+  /**
+   * @generated from enum value: WALLET_PAYMENT_METHOD_PHONE_CREDIT = 3;
+   */
+  PHONE_CREDIT = 3,
+
+  /**
+   * @generated from enum value: WALLET_PAYMENT_METHOD_EPIN = 4;
+   */
+  EPIN = 4,
+}
+// Retrieve enum metadata with: proto3.getEnumType(WalletPaymentMethod)
+proto3.util.setEnumType(WalletPaymentMethod, "shop.v1.WalletPaymentMethod", [
+  { no: 0, name: "WALLET_PAYMENT_METHOD_UNSPECIFIED" },
+  { no: 1, name: "WALLET_PAYMENT_METHOD_CARD" },
+  { no: 2, name: "WALLET_PAYMENT_METHOD_PAYSAFECARD" },
+  { no: 3, name: "WALLET_PAYMENT_METHOD_PHONE_CREDIT" },
+  { no: 4, name: "WALLET_PAYMENT_METHOD_EPIN" },
+]);
+
+/**
  * @generated from enum shop.v1.WalletState
  */
 export enum WalletState {
@@ -186,6 +226,13 @@ export class ShekelPack extends Message<ShekelPack> {
    */
   cents = 0;
 
+  /**
+   * Empty when the buyer's country has no card-free method: the pack is paid by card.
+   *
+   * @generated from field: repeated shop.v1.WalletPaymentMethod methods = 3;
+   */
+  methods: WalletPaymentMethod[] = [];
+
   constructor(data?: PartialMessage<ShekelPack>) {
     super();
     proto3.util.initPartial(data, this);
@@ -196,6 +243,7 @@ export class ShekelPack extends Message<ShekelPack> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "cents", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "methods", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod), repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ShekelPack {
@@ -482,6 +530,11 @@ export class CreateTopUpRequest extends Message<CreateTopUpRequest> {
    */
   liveMode = false;
 
+  /**
+   * @generated from field: shop.v1.WalletPaymentMethod method = 8;
+   */
+  method = WalletPaymentMethod.UNSPECIFIED;
+
   constructor(data?: PartialMessage<CreateTopUpRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -497,6 +550,7 @@ export class CreateTopUpRequest extends Message<CreateTopUpRequest> {
     { no: 5, name: "sku", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "method", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateTopUpRequest {
@@ -616,6 +670,11 @@ export class WalletTopUp extends Message<WalletTopUp> {
    */
   liveMode = false;
 
+  /**
+   * @generated from field: shop.v1.WalletPaymentMethod method = 12;
+   */
+  method = WalletPaymentMethod.UNSPECIFIED;
+
   constructor(data?: PartialMessage<WalletTopUp>) {
     super();
     proto3.util.initPartial(data, this);
@@ -635,6 +694,7 @@ export class WalletTopUp extends Message<WalletTopUp> {
     { no: 9, name: "refunded_cents", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 10, name: "revoked_shekels", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 11, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "method", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletTopUp {

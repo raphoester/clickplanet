@@ -463,5 +463,11 @@
   "wallet.payNow": "Unchecked consent for a real, one-time payment and immediate delivery once confirmed. {price} is the exact euro total, {amount} is a quantity with its unit, such as 250 Shekels. There is no subscription.",
   "wallet.paused": "The store has temporarily stopped selling Shekels. Existing balances and order checks remain available.",
   "wallet.unitPrice": "Compact unit cost under a pack. The price includes the currency, for example €0.032. Use the glossary word for a single Shekel.",
-  "wallet.unitSaving": "A unit price comparison against the smallest pack. {percent} already includes the percent sign, {count} is the localized number 50. This is a lower price per Shekel, not a sale or a discount on the entire pack."
+  "wallet.unitSaving": "A unit price comparison against the smallest pack. {percent} already includes the percent sign, {count} is the localized number 50. This is a lower price per Shekel, not a sale or a discount on the entire pack.",
+  "wallet.paymentMethod": "Short question before selecting a payment method. Use the informal singular form.",
+  "wallet.card": "Payment by debit or credit card. Short label.",
+  "wallet.paysafecard": "Name of the prepaid voucher brand, sold in shops. Keep paysafecard unchanged, in lower case.",
+  "wallet.phoneCredit": "Pay with the credit of a prepaid phone or on the phone bill, through the mobile operator. Short label. This is not a mobile wallet app.",
+  "wallet.epin": "E-PIN: a prepaid game code bought in a shop. Keep E-PIN unchanged.",
+  "wallet.xsollaSeller": "Shown before a voucher or phone payment. Xsolla is a company name: keep it unchanged. Xsolla, not ClickPlanet, is the seller of this payment."
 }

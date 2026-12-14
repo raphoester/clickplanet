@@ -1,0 +1,80 @@
+{
+  "notification_type": "refund",
+  "settings": {
+    "project_id": 42,
+    "merchant_id": 7
+  },
+  "user": {
+    "id": "035f36d3-7710-4ce0-a0cf-88429e933d45",
+    "email": "buyer@example.org",
+    "country": "PL"
+  },
+  "purchase": {
+    "checkout": {
+      "currency": "EUR",
+      "amount": 4
+    },
+    "total": {
+      "currency": "PLN",
+      "amount": 19.02
+    }
+  },
+  "transaction": {
+    "id": 1000000002,
+    "external_id": "",
+    "payment_method_order_id": "testPayment1",
+    "dry_run": 1,
+    "agreement": 1
+  },
+  "refund_details": {
+    "code": 1,
+    "reason": "Cancellation by the user request / game request",
+    "author": "support@xsolla.com"
+  },
+  "payment_details": {
+    "payment": {
+      "currency": "PLN",
+      "amount": 19.02
+    },
+    "payment_method_sum": {
+      "currency": "PLN",
+      "amount": 19.02
+    },
+    "xsolla_balance_sum": {
+      "currency": "PLN",
+      "amount": 0
+    },
+    "payout": {
+      "currency": "EUR",
+      "amount": 2.72
+    },
+    "vat": {
+      "currency": "PLN",
+      "amount": 3.17,
+      "percent": 20
+    },
+    "payout_currency_rate": "0.2103060857",
+    "xsolla_fee": {
+      "currency": "PLN",
+      "amount": 0.95
+    },
+    "payment_method_fee": {
+      "currency": "PLN",
+      "amount": 1.96
+    },
+    "sales_tax": {
+      "currency": "PLN",
+      "amount": 0,
+      "percent": 0
+    },
+    "direct_wht": {
+      "currency": "PLN",
+      "amount": 0,
+      "percent": 0
+    },
+    "repatriation_commission": {
+      "currency": "PLN",
+      "amount": 0
+    }
+  }
+}

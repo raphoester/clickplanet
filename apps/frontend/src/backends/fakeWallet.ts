@@ -6,8 +6,8 @@ const CATALOG: WalletCatalog = {
     enabled: true, liveMode: false, topUpsPaused: false,
     referenceUnitCents: 4,
     packs: [
-        {quantity: 50, cents: 200}, {quantity: 125, cents: 400}, {quantity: 350, cents: 980},
-        {quantity: 1000, cents: 2400}, {quantity: 3000, cents: 6000},
+        {quantity: 50, cents: 200, methods: ["card"]}, {quantity: 125, cents: 400, methods: ["card"]}, {quantity: 350, cents: 980, methods: ["card"]},
+        {quantity: 1000, cents: 2400, methods: ["card"]}, {quantity: 3000, cents: 6000, methods: ["card"]},
     ],
     prices: {
         "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
@@ -33,13 +33,23 @@ export class FakeWallet implements Wallet {
         private readonly account: () => string | undefined,
         private readonly grant: Grant,
         private readonly changed?: () => void,
+        private readonly xsollaDemo?: "de" | "tr",
     ) {}
 
     public respondTopUp(state: Payment) { this.payment = state }
     public respondSpend(state: Delivery) { this.delivery = state }
 
     public async catalog() {
-        return this.demo ? structuredClone(CATALOG) : undefined
+        if (!this.demo) return
+        const catalog = structuredClone(CATALOG)
+        if (!this.xsollaDemo) return catalog
+        // Germany: vouchers up to 1000 Shekels, phone credit up to 125. Turkey: E-PIN up to 1000.
+        for (const pack of catalog.packs) {
+            if (pack.quantity > 1000) continue
+            if (this.xsollaDemo === "tr") pack.methods = ["card", "epin"]
+            else pack.methods = pack.quantity <= 125 ? ["card", "paysafecard", "phoneCredit"] : ["card", "paysafecard"]
+        }
+        return catalog
     }
 
     private current() {
@@ -65,12 +75,14 @@ export class FakeWallet implements Wallet {
     }
 
     public async create(request: BuyPack): Promise<TopUp> {
-        const {operationId, quantity, cents, sku = "", startsNow} = request
+        const {operationId, quantity, cents, sku = "", startsNow, method = "card"} = request
         const {ledger} = this.current()
         if (request.liveMode !== false || !startsNow || !WALLET_ID.test(operationId)) throw new WalletRefused()
+        if (method !== "card" && !(await this.catalog())?.packs.find(pack => pack.quantity === quantity)?.methods?.includes(method)
+            || method !== "card" && sku) throw new WalletRefused()
         const kept = ledger.entries.get(operationId)?.receipt
         if (kept) {
-            if (!("quantity" in kept) || !samePack(request, kept) || sku !== kept.sku) throw new WalletRefused()
+            if (!("quantity" in kept) || !samePack(request, kept) || sku !== kept.sku || (kept.method ?? "card") !== method) throw new WalletRefused()
             return {...kept, balance: ledger.balance}
         }
         const valid = sku ? samePack(request, shortfall(CATALOG, CATALOG.prices[sku], ledger.balance))
@@ -79,7 +91,7 @@ export class FakeWallet implements Wallet {
         const state = this.payment
         this.payment = "paid"
         if (state === "paid") ledger.balance += quantity
-        const receipt = {id: crypto.randomUUID(), operationId, quantity, cents, sku, state, liveMode: false, balance: ledger.balance}
+        const receipt = {id: crypto.randomUUID(), operationId, quantity, cents, sku, method, state, liveMode: false, balance: ledger.balance}
         ledger.entries.set(operationId, {at: Date.now(), receipt})
         return {...receipt}
     }
