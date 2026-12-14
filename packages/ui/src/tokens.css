@@ -17,13 +17,13 @@
 :root:lang(vi) {
     --font-text: system-ui, sans-serif;
     --display-sink: 0.14em;
-    --display-sink-digits: 0.095em;
+    --display-sink-digits: 0.12em;
     --display-leading: 1.25;
 }
 
 :root:lang(hi) {
     --display-sink: 0.13em;
-    --display-sink-digits: 0.095em;
+    --display-sink-digits: 0.12em;
     --display-leading: 1.25;
 }
 
