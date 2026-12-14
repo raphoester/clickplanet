@@ -60,8 +60,8 @@ to 30% longer than English. **A side is `start` or `end`, never `left` or `right
   both do not fit beside a button.
 - **A hero word that cannot wrap** is sized to its box: its box is a container and the font size has a `cqi` bound.
   One word wider than its box spilled to one side and looked off centre.
-- **A fixed column** (the board's numbers) keeps its width, and its head's note in `notes.json` tells the translator to
-  keep the word short.
+- **A number column** (the board's) is as wide as its numbers, never as its head, and its head's note in `notes.json`
+  tells the translator to keep the word short.
 - **Measure every panel in every language** at 360px, 390px and 1280px wide, with the bank not full too: a full bank
   hides the countdown, and that measure once missed an overflow.
 

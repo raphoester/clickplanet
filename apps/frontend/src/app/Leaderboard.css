@@ -20,10 +20,11 @@
 }
 
 /* Each row is a raised box of its own: the cells share its plate, the first and last close its ends. The spacing under
-   a row leaves room for its ink drop. */
+   a row leaves room for its ink drop. The layout is automatic: the rank and number columns are as wide as what they
+   hold, and the name takes all the rest of the row. */
 .leaderboard-table {
     width: 100%;
-    table-layout: fixed;
+    table-layout: auto;
     border-collapse: separate;
     border-spacing: 0 var(--space-2);
     margin-top: calc(-1 * var(--space-1));
@@ -64,38 +65,65 @@
     border-end-end-radius: var(--radius-m);
 }
 
-.leaderboard-entry-country .country-flag {
+/* The name's cell takes the free width: max-width 0 keeps its text from widening it. */
+.leaderboard-entry-country {
+    width: 100%;
+    max-width: 0;
+}
+
+.leaderboard-who {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.leaderboard-who .country-flag {
+    flex: none;
     margin-inline-end: 0.35em;
+}
+
+/* A name that does not fit steps down one size, then takes two lines in the row's height, before it is cut. */
+.leaderboard-name {
+    min-width: 0;
+    padding-block: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.leaderboard-name[data-fit] {
+    font-size: var(--display-s);
+}
+
+.leaderboard-name[data-fit="wrap"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    padding-block: 0;
+    line-height: 1.05;
+    white-space: normal;
+    hyphens: auto;
+    /* The display face has no U+2010, the hyphen a browser inserts: a plain one. */
+    hyphenate-character: "-";
 }
 
 .leaderboard-table .country-flag-sprite {
     box-shadow: 0 0 0 var(--outline-thin) var(--ink);
 }
 
+/* As wide as its widest number: a width of 1px grows to its content in an automatic table. */
 .leaderboard-table-number {
-    width: 66px;
+    width: 1px;
+    white-space: nowrap;
     text-align: end;
     padding-inline-start: var(--space-3);
 }
 
-/* A count up to 999,999 and its share on one line, as earth-2's million tiles need; a longer count puts the share under
-   it. */
-.leaderboard-table-tiles {
-    width: 116px;
-}
-
-/* A day's gain up to six digits: +128,977. */
-.leaderboard-table-gain {
-    width: 84px;
-}
-
-.leaderboard-table-points {
-    width: 54px;
-}
-
 /* Its sort arrow sits in the gap before its word, as every head's does. */
 .leaderboard-table-today {
-    width: 45px;
+    width: 1px;
+    white-space: nowrap;
     padding-inline-start: 10px;
     text-align: start;
 }
@@ -134,10 +162,20 @@
 }
 
 .leaderboard-battle {
+    color: var(--war);
+}
+
+.leaderboard-battle-sign {
     display: inline-flex;
     align-items: center;
     gap: 1px;
-    color: var(--war);
+}
+
+/* "⚔ ×3" reads left to right in every language (docs/i18n.md). Only the sign's box turns: the head around it keeps the
+   line's direction, so its margin still runs it back over the column before. */
+.leaderboard-battle-sign:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
 }
 
 .leaderboard-today {
@@ -236,12 +274,15 @@
     text-shadow: none;
 }
 
+/* As wide as the widest rank on screen, a three-figure country or a four-figure player: never over the flag. */
 .leaderboard-table-rank {
-    width: 42px;
+    width: 1px;
 }
 
-/* Scoped under .leaderboard-entry so it outranks `.leaderboard-entry td`, whose ellipsis drew ".." after a coin wider than the column. */
+/* Scoped under .leaderboard-entry so it outranks `.leaderboard-entry td`, whose ellipsis cut a wide coin. */
 .leaderboard-entry .leaderboard-entry-index {
+    width: 1px;
+    white-space: nowrap;
     text-align: center;
     padding-inline: var(--space-1) var(--space-2);
     overflow: visible;
@@ -309,7 +350,6 @@
 .leaderboard-entry .leaderboard-table-tiles {
     position: relative;
     overflow: visible;
-    white-space: normal;
     transition: color 300ms ease;
 }
 
@@ -425,6 +465,7 @@
 }
 
 .leader-frame-name {
+    min-width: 0;
     padding-top: 0.12em;
     font-family: var(--font-display);
     font-size: var(--display-xl);
@@ -436,6 +477,22 @@
     -webkit-text-stroke: var(--stroke-m) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
+}
+
+/* The hero's name steps down one size, then takes two lines, before it is cut. */
+.leader-frame-name[data-fit] {
+    font-size: var(--display-l);
+}
+
+.leader-frame-name[data-fit="wrap"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    hyphens: auto;
+    /* The display face has no U+2010, the hyphen a browser inserts: a plain one. */
+    hyphenate-character: "-";
 }
 
 .leader-frame-tiles {
@@ -517,13 +574,13 @@
         height: 44px;
     }
 
-    /* The country's name needs the room: the rank, the coins, the gaps and the number columns are tight. */
-    .leaderboard-table-rank {
-        width: 30px;
+    .leaderboard-name[data-fit] {
+        font-size: var(--text-m);
     }
 
+    /* The country's name needs the room: the rank keeps 6px to the flag and no more. */
     .leaderboard-entry .leaderboard-entry-index {
-        padding-inline: 2px 2px;
+        padding-inline: 4px 6px;
     }
 
     .leaderboard-entry-index .coin {
@@ -535,17 +592,22 @@
 
     .leaderboard-table-number,
     .leaderboard-table-today {
-        padding-inline-start: 6px;
+        padding-inline-start: var(--space-2);
         text-align: end;
     }
 
-    /* A column is as wide as its numbers, not as its head: "Obsazeno", "Сегодня" are wider than "+94K". */
-    .leaderboard-table-points {
-        width: 40px;
+    /* The gain and the points lie between two heads of one line: each is at least two figures wide, so those heads never
+       touch. A cell's own width gives way to the name's 100%: a flat block inside it does not. */
+    .leaderboard-entry :is(.leaderboard-table-gain, .leaderboard-table-points)::after {
+        content: "";
+        display: block;
+        width: 2em;
+        height: 0;
     }
 
-    .leaderboard-table-today {
-        width: 44px;
+    /* The trend arrow stands in the cell's own gap, before a count as wide as its digits: never over the name. */
+    .leaderboard-entry .leaderboard-table-tiles {
+        padding-inline-start: 14px;
     }
 
     .leaderboard-table :is(th, td):last-child {
@@ -556,14 +618,14 @@
         text-overflow: clip;
     }
 
-    /* So a head may be wider than its column: it ends over its numbers and runs back over the column before, whose head
-       is on the other line. */
+    /* A column is as wide as its numbers, not as its head: "Obsazeno", "Сегодня" are wider than "+94K". So a head may be
+       wider than its column: it ends over its numbers and runs back over the column before, whose head is on the other
+       line. The players' table has three heads with room for them: one line. */
     .leaderboard-table-head {
         vertical-align: bottom;
     }
 
-    .leaderboard-table-head:is(.leaderboard-table-rank, .leaderboard-table-tiles, .leaderboard-table-points),
-    .leaderboard-table-head:nth-child(2) {
+    .leaderboard-table:not(.standings-table) .leaderboard-table-head:is(.leaderboard-table-rank, .leaderboard-table-tiles, .leaderboard-table-points, :nth-child(2)) {
         padding-bottom: calc(var(--space-1) + 1.35em);
     }
 
@@ -578,28 +640,26 @@
         font-size: var(--display-l);
     }
 
-    /* A phone writes a six-digit count and a five-digit gain short ("129K", "+94K"), so they keep their earth-1 widths. */
-    /* The share goes under the count, so the column is as narrow as a short count. */
-    .leaderboard-table-tiles {
-        width: 46px;
+    .leader-frame-name[data-fit] {
+        font-size: var(--display-m);
     }
 
+    /* A phone writes a six-digit count and a five-digit gain short ("129K", "+94K"). The share goes under the count, so
+       the column is as narrow as a short count. */
     .leaderboard-entry .leaderboard-table-tiles {
         line-height: 1;
     }
 
     .leaderboard-entry .leaderboard-table-tiles .leaderboard-count {
         display: block;
+        width: fit-content;
+        margin-inline-start: auto;
     }
 
     .leaderboard-entry .leaderboard-table-tiles .leaderboard-map-share {
         display: block;
         min-width: 0;
         margin-top: 1px;
-    }
-
-    .leaderboard-table-gain {
-        width: 46px;
     }
 }
 
@@ -608,6 +668,10 @@
     .leader-frame-name,
     .leader-frame-share {
         font-size: var(--display-m);
+    }
+
+    .leader-frame-name[data-fit] {
+        font-size: var(--display-s);
     }
 }
 

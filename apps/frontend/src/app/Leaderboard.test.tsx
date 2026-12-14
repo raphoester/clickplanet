@@ -51,6 +51,13 @@ describe("Leaderboard", () => {
         ])
     })
 
+    it("writes a long name whole, for the layout to fit to its room", () => {
+        render(<Leaderboard tilesCount={1000} data={[entry("gs", 500), entry("cf", 250)]}/>)
+
+        expect(leader()!.querySelector(".leader-frame-name")!.textContent).toBe("South Georgia & South Sandwich Islands")
+        expect(cells()[0][1]).toBe("Central African Republic")
+    })
+
     it("gives the first country its share of the map and its tiles", () => {
         render(<Leaderboard tilesCount={1000} data={[entry("fr", 123)]}/>)
 

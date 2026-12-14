@@ -48,6 +48,9 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--refill`, `--spread`, `--bomb`, `--enclose`, `--shield`, `--virus`, `--mine`, `--rally`, `--trap` (and `-light`) | A bonus kind: its box, its slot, its reward line. `--rally` is also its halo and marks on the globe |
 | `--bronze` … `--pumpkin-glow`, `--conquest` … `--halloween-enamel` | Medals only |
 
+- **A moment's main button is lime**: it is the one thing to press, and it sends the player back to the game (OK,
+  Close, Play, an offer), whatever the moment paid. **Gold only when the press itself takes or wears something**
+  ("Wear it", a "Claim"). Its second choice is navy.
 - **One loudest thing per screen.** Lime is the one button to press; a second lime button on the same screen is a bug.
   A screen has one hero (one `prism` card, one burst, one big title), not three. **The first row of tabs of a place is
   `segments`; every row nested under it is `segments segments-quiet`**, so one yellow plate leads the place.
@@ -100,7 +103,8 @@ disabled one is `--panel-off`, faint text, no stroke, no gloss.
 
 - **A glow only says that something is happening** (a bonus switched on, a message arriving), and the shop uses a
   static halo to separate glossy artwork from its card. No `filter`, `backdrop-filter` or SVG filter on live UI.
-- **A small tilt makes a tag** (the rank tag, a sheet's title, a toast's author): 3 to 6 degrees, never on body text.
+- **A small tilt makes a tag** (the rank tag, a toast's author): 3 to 6 degrees, never on body text. A sheet's title stays
+  upright, inside the frame and centred on Close: tilted, a long one climbed out of the frame.
 - **Radii**: `--radius-xs` 6, `-s` 10, `-m` 16, `-l` 22, `-pill`. **Spacing** is in 4px steps (`--space-*`).
 - **Bonus artwork** lives in `packages/ui/src/bonus/`, with streak ice in `src/app/streak/freeze.svg`. Render each SVG
   as an image so its gradient IDs stay local when the same reward appears in several places at once.
@@ -139,6 +143,11 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `burst` | A spiky star behind a bonus number or a discount. `--burst-fill`, `--burst-size`, `--burst-turn` |
 | `coin`, `coin-1`…`coin-3`, `coin-you` | A rank coin: the podium, and the reader's own place |
 | `menu-label`, `leaderboard-rank` | The small label over a group in a menu; a rank number in a list |
+| `Moment` (`src/app/moment/`) | Every full-screen moment: an opaque ground (moods default, `battle`, `quiet`), the title at the top in one size (a step down when it does not fit), the hero and its lines in the middle, one row of 68px buttons at the bottom ([Moments](docs/moments.md)) |
+| `MomentMedal` | A moment's hero that lands: its rays, a ring going out, sparks, then a float |
+
+- **A moment's second choice is `button-secondary`, as wide as the main button, at the same height and in the same
+  size of type.** Long labels or more than two choices stack, the main one on top.
 
 Components in `packages/ui/src` (Modal, Tabs, Choices, Switch, ClickMeter, Bubble, SelectWithSearch, StatTiles,
 HoldButton, ConnectionLost, the chat parts) are built from these pieces.

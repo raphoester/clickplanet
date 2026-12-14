@@ -35,14 +35,13 @@ export default function FlagMissionDone({mission, country, play, onClose}: FlagM
 
     const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`} as CSSProperties
 
-    // The mission paid season points: its Close takes them, gold.
     return <Moment dialog={dialog}
                    headId={headId}
                    head={t("mission.flagDone.congratulations")}
                    labelledBy={`${headId} ${nameId}`}
                    className="flag-mission-done"
                    style={timing}
-                   actions={ready && <button type="button" className="button button-gold" onClick={onClose}>{t("common.close")}</button>}
+                   actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("common.close")}</button>}
                    over={<div className="moment-flash" aria-hidden="true"/>}>
         <div className="flag-mission-done-flag">
             <div className="moment-rays flag-mission-done-rays" aria-hidden="true"/>

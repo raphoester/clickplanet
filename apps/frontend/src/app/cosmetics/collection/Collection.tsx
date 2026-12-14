@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react"
+import {useEffect, useRef, useState} from "react"
 import EuroPrice from "../../components/EuroPrice.tsx"
 import {UserIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
@@ -10,6 +10,7 @@ import type {CollectionProps} from "./collectionTypes.ts"
 import {DisplayCase, Tray} from "./DisplayCase.tsx"
 import {Details, Retry} from "./Details.tsx"
 import {SetPicker} from "./SetPicker.tsx"
+import {useScrollFade} from "./scrollFade.ts"
 import "./Collection.css"
 
 export function Collection(props: CollectionProps) {
@@ -47,6 +48,8 @@ function Gallery(props: GalleryProps) {
     const equipped = owned && equippedItemIds.includes(itemId)
     const collected = selected?.order === "confirmed" && pieces.every(id => ownedItemIds.includes(id))
     const art = {player, renderArt}
+    const row = useRef<HTMLDivElement>(null)
+    useScrollFade(row)
 
     // The wallet refreshes its ledger when opening a review. Another tab may already have bought
     // this item. Leave explicit retries of the original operation to the wallet.
@@ -77,7 +80,8 @@ function Gallery(props: GalleryProps) {
     }
 
     return <div className="collection">
-        <div className="collection-categories segments segments-quiet" role="group" aria-label={t("collection.categories")}>
+        <div className="collection-categories segments segments-quiet" role="group" aria-label={t("collection.categories")}
+             ref={row}>
             {Object.entries(categories).map(([key, label]) => {
                 const first = products.find(p => categoryOf(p.offer.productId) === key)
                 if (!first) return null

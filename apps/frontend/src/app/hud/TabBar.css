@@ -1,9 +1,12 @@
 /* The bar is a slab along the bottom: a fat ink top, the panel's light edge under it. Each tab is its symbol alone, on a
    plate of one size for every tab; the open tab's plate turns yellow and stands out of the bar. */
 .tab-bar {
-    --tab-bar-plate-width: 52px;
-    --tab-bar-plate-height: 42px;
-    --tab-bar-rise: -12px;
+    /* Each plate is as close to square as its tab allows (a tab is a sixth of the bar, less 7px between plates), never
+       wider than tall; the symbol grows with it. */
+    --tab-bar-plate-width: min(56px, calc((100vw - 6px) / 6 - 7px));
+    --tab-bar-plate-height: max(54px, min(56px, calc(var(--tab-bar-plate-width) + 2px)));
+    --tab-bar-symbol: min(36px, calc(var(--tab-bar-plate-width) - 18px));
+    --tab-bar-rise: -22px;
     position: fixed;
     left: 0;
     right: 0;
@@ -48,6 +51,8 @@
 
 /* The symbol carries the tab alone: drawn heavier than the same icon beside a word. */
 .tab-bar-plate svg {
+    width: var(--tab-bar-symbol);
+    height: var(--tab-bar-symbol);
     stroke-width: 2.8;
 }
 
@@ -114,14 +119,18 @@
         border-radius: 0 var(--radius-l) var(--radius-l) 0;
     }
 
+    .tab-bar {
+        --tab-bar-plate-width: min(52px, calc((100vh - 2 * var(--space-2)) / 6 - 8px));
+        --tab-bar-plate-height: var(--tab-bar-plate-width);
+        --tab-bar-symbol: calc(var(--tab-bar-plate-width) - 18px);
+    }
+
     .tab-bar-tab {
-        flex: 0 1 52px;
+        flex: 0 1 60px;
         min-height: 44px;
     }
 
     .tab-bar-plate {
-        width: 48px;
-        height: 44px;
         margin-top: 0;
     }
 
