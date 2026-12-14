@@ -146,6 +146,16 @@
     animation: quiz-reel 4.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--face) * 750ms) infinite backwards var(--endless, running);
 }
 
+/* A reel paused where it stands may show an empty window: a page nobody watches rests it on the "?" instead. */
+:root[data-unwatched] .quiz-prize:not(.quiz-prize--won) .quiz-prize-face {
+    animation: none;
+    opacity: 0;
+}
+
+:root[data-unwatched] .quiz-prize:not(.quiz-prize--won) .quiz-prize-ask {
+    opacity: 1;
+}
+
 .quiz-prize-face .bonus-icon {
     width: 100%;
     height: 100%;
@@ -515,6 +525,7 @@
 
 .quiz-reward-detail {
     margin: 2px 0 0;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     line-height: 1.35;
     color: var(--text-muted);

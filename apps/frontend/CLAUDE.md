@@ -67,6 +67,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Level](docs/level.md) — the page computes no XP; XP moves, never the level.
 - [Titles](docs/titles.md) — the server's order; unknown titles still show; an unlock never closed unseen.
 - [Badges](docs/badges.md) — by account id from one batched store; own changes written at once.
+- [Moments](docs/moments.md) — one frame for every full-screen moment: opaque, three zones, one title and button size.
 - [Streak moment](docs/streak-moment.md) — compared with what the account saw, never twice, a light loss screen.
 - [Loss recap](docs/loss-recap.md) — why it exists, what a return is, told once.
 - [Nudges](docs/nudges.md) — nudges vs moments; one queue; their order and timing.
