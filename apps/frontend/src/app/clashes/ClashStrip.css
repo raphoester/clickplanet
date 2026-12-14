@@ -1,0 +1,49 @@
+/* The poster's flags across a VS (Clashes.css, before the strip), in one row for any number of countries. */
+.clash-strip {
+    --strip-flag: 36px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.clash-strip-place {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.clash-strip-place .country-flag {
+    margin: 0;
+    font-size: var(--strip-flag);
+}
+
+.clash-strip-place .clash-side-unknown {
+    width: var(--strip-flag);
+    height: calc(var(--strip-flag) * 0.716);
+    font-size: var(--display-m);
+}
+
+.clash-strip-seats {
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    color: var(--text);
+}
+
+/* As tall as a flag's box, its word on the flags' middle line. */
+.clash-strip-vs {
+    display: flex;
+    align-items: center;
+    height: calc(var(--strip-flag) * 0.716);
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    line-height: 1;
+    color: var(--gold);
+    text-shadow: var(--text-outline);
+    rotate: -8deg;
+}

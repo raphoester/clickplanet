@@ -44,7 +44,8 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
     if (gone) return null
     const own = clash.players.find((player) => player.accountId === accountId)?.country
     const teams = teamsOf(clash, own)
-    const cells = teams.map((team, i) => <div key={team.country} className={`clash-splash-side clash-splash-side--${i % 2 === 0 ? "home" : "away"}`}>
+    const places = PLACES[Math.min(teams.length, 4)] ?? PLACES[2]
+    const cells = teams.map((team, i) => <div key={team.country} className={`clash-splash-side clash-splash-side--${places[i]}`}>
         <CountryFlag code={team.country}/>
         <span className="clash-splash-name">{translator().country(team.country)}</span>
     </div>)
@@ -53,28 +54,38 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
 
     return createPortal(
         <div className={going ? "clash-splash clash-splash--go" : "clash-splash"} role="status" aria-live="assertive">
-            <div className="clash-splash-stage">
-                {teams.length > 2
-                    ? <div className="clash-splash-face clash-splash-face--four">{cells.slice(0, 2)}{vs}{cells.slice(2)}</div>
-                    : <div className="clash-splash-face clash-splash-face--two">{cells[0]}{vs}{cells[1]}</div>}
-                <p className="clash-splash-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
-                <p className="clash-splash-pot">
-                    <span className="clash-tile clash-tile--big" aria-hidden="true"/>
-                    {translator().number(pot)}
-                    <span className="clash-splash-pot-label">{t("clashes.potLabel", {count: pot})}</span>
-                </p>
-                <div className="clash-splash-count">
-                    {counting && <span key={number} className="clash-splash-number">{translator().number(number)}</span>}
-                    {going && <>
-                        <span className="clash-splash-rays" aria-hidden="true"/>
-                        <span className="clash-splash-go">{t("clashes.go")}</span>
-                    </>}
+            <div className="clash-splash-play">
+                <div className="clash-splash-stage">
+                    {teams.length > 2
+                        ? <div className={`clash-splash-face clash-splash-face--ring clash-splash-face--${teams.length}`}>{vs}{cells}</div>
+                        : <div className="clash-splash-face clash-splash-face--two">{cells[0]}{vs}{cells[1]}</div>}
+                    <p className="clash-splash-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
+                    <p className="clash-splash-pot">
+                        <span className="clash-tile clash-tile--big" aria-hidden="true"/>
+                        {translator().number(pot)}
+                        <span className="clash-splash-pot-label">{t("clashes.potLabel", {count: pot})}</span>
+                    </p>
+                    <div className="clash-splash-count">
+                        {counting && <span key={number} className="clash-splash-number">{translator().number(number)}</span>}
+                    </div>
                 </div>
+                {going && <div className="clash-splash-start">
+                    <span className="clash-splash-rays" aria-hidden="true"/>
+                    <span className="clash-splash-go">{t("clashes.go")}</span>
+                </div>}
             </div>
             {going && <div className="clash-splash-flash" aria-hidden="true"/>}
         </div>,
         document.body,
     )
+}
+
+// Where each country stands around the VS, the player's own first: face to face for two; a triangle for three; a
+// diamond for four. Every flag is as far from the VS as the others: all against all, no side.
+const PLACES: Record<number, string[]> = {
+    2: ["home", "away"],
+    3: ["top", "bottom-left", "bottom-right"],
+    4: ["top", "left", "right", "bottom"],
 }
 
 // A thump as the flags land, a tick on each number, and the start's own sound.

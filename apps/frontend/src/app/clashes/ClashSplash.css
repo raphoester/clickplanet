@@ -1,21 +1,37 @@
 /* The lock's tease, after the title reveal (titles/TitleUnlocked.css): the same slam, shake, rays and flash, timed on
    the clash's start. The globe stays seen behind it, and shows whole at "Clash!" while it dives. */
 
-/* One column, centred both ways in the screen inside its safe areas. */
+/* It dims the whole screen; its column is centred in the play area, between the top bar and the dock. */
 .clash-splash {
     --flag: min(24vw, 22vh, 150px);
+    --name-size: clamp(var(--display-m), 6vw, var(--display-xl));
+    /* What the dock takes at the bottom, as the chat's toast stacks over it (ChatPanel.css). */
+    --dock-room: calc(16px + var(--dock-drawn-height, var(--dock-height)));
     /* The flag's box: as wide as --flag and as tall as the display face's capitals (CountryFlag), whatever the flag's
        shape, so that both sides' flags share their middle and their names one baseline. */
     --flag-box: calc(var(--flag) * 0.716);
     position: fixed;
     inset: 0;
     z-index: 300;
-    display: flex;
-    box-sizing: border-box;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overflow: hidden;
     text-align: center;
     pointer-events: none;
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    .clash-splash {
+        --dock-room: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + 10px + var(--dock-drawn-height, 72px));
+    }
+}
+
+/* The play area: under the top bar's edge, which the quiz also sits under (Quiz.css), and over the dock. */
+.clash-splash-play {
+    position: absolute;
+    top: var(--status-bottom, env(safe-area-inset-top, 0px));
+    bottom: var(--dock-room);
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
+    display: flex;
 }
 
 .clash-splash::before {
@@ -55,41 +71,91 @@
     width: 100%;
     max-width: 720px;
     margin: auto;
-    padding: var(--space-5) var(--space-4);
+    padding: var(--space-3) var(--space-4);
     animation: title-reveal-shake 440ms linear 380ms;
 }
 
-/* One symmetric grid, the VS on the screen's centre line, each country centred in its own cell, its flag in a box of
-   one size. Two: side, VS, side, the flags on one line. Three or four: two by two, the VS in its own row between them
-   and in the middle of the group; a third country alone takes the middle of its row. */
+/* The VS on the screen's centre line, each country's flag in a box of one size. Two: side, VS, side, the flags on one
+   line, each country centred in its own cell. */
 .clash-splash-face {
-    display: grid;
-    align-items: start;
-    gap: var(--space-3);
     width: 100%;
 }
 
 .clash-splash-face--two {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
 }
 
-.clash-splash-face--four {
-    --flag: min(17vw, 14vh, 110px);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--space-2);
+/* Three or four: all against all, so no rows that read as teams. The flags stand on a ring around the VS, each flag's
+   middle --ring from the VS's middle: a triangle for three, a diamond for four. The box is as tall as the ring and the
+   names under its lowest flags; --up is the VS's middle from its top. */
+.clash-splash-face--ring {
+    --flag: min(21vw, 10vh, 100px);
+    --flag-box: calc(var(--flag) * 0.716);
+    --name-size: clamp(var(--display-m), 5vw, var(--display-l));
+    --ring: calc(var(--flag) * 1.45);
+    --name-room: calc(var(--space-3) + var(--name-size));
+    position: relative;
+    height: calc(var(--up) + var(--down));
 }
 
-.clash-splash-face--four > .clash-splash-vs {
-    grid-column: 1 / -1;
-    justify-self: center;
+.clash-splash-face--4 {
+    --reach: var(--ring);
+    --up: calc(var(--ring) + var(--flag-box) / 2);
+    --down: calc(var(--ring) + var(--flag-box) / 2 + var(--name-room));
+}
+
+.clash-splash-face--3 {
+    --reach: calc(var(--ring) * 0.866);
+    --up: calc(var(--ring) + var(--flag-box) / 2);
+    --down: calc(var(--ring) / 2 + var(--flag-box) / 2 + var(--name-room));
+}
+
+.clash-splash-face--ring > .clash-splash-vs {
+    position: absolute;
+    left: 50%;
+    top: var(--up);
+    translate: -50% -50%;
     height: auto;
     font-size: clamp(var(--display-xl), 12vw, var(--display-xxl));
 }
 
-.clash-splash-face--four > .clash-splash-side:nth-child(4):last-child {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc((100% - var(--space-3)) / 2);
+/* A side's flag middle on its place of the ring; its name under it, never wider than the room beside the ring. */
+.clash-splash-face--ring > .clash-splash-side {
+    position: absolute;
+    left: calc(50% + var(--x, 0px));
+    top: calc(var(--up) + var(--y, 0px));
+    width: max-content;
+    max-width: calc(100% - 2 * var(--reach));
+    translate: -50% calc(var(--flag-box) / -2);
+}
+
+.clash-splash-side--top {
+    --y: calc(-1 * var(--ring));
+}
+
+.clash-splash-side--bottom {
+    --y: var(--ring);
+}
+
+.clash-splash-side--left {
+    --x: calc(-1 * var(--ring));
+}
+
+.clash-splash-side--right {
+    --x: var(--ring);
+}
+
+.clash-splash-side--bottom-left {
+    --x: calc(-0.866 * var(--ring));
+    --y: calc(var(--ring) / 2);
+}
+
+.clash-splash-side--bottom-right {
+    --x: calc(0.866 * var(--ring));
+    --y: calc(var(--ring) / 2);
 }
 
 .clash-splash-side {
@@ -106,19 +172,27 @@
     filter: drop-shadow(0 5px 0 var(--ink));
 }
 
-.clash-splash-side--home {
+.clash-splash-side:is(.clash-splash-side--home, .clash-splash-side--left, .clash-splash-side--bottom-left) {
     animation: clash-splash-from-start 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
 }
 
-.clash-splash-side--away {
+.clash-splash-side:is(.clash-splash-side--away, .clash-splash-side--right, .clash-splash-side--bottom-right) {
     animation: clash-splash-from-end 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+
+.clash-splash-side--top {
+    animation: clash-splash-from-above 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+
+.clash-splash-side--bottom {
+    animation: clash-splash-from-below 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
 }
 
 .clash-splash-name {
     max-width: 100%;
     overflow-wrap: anywhere;
     font-family: var(--font-display);
-    font-size: clamp(var(--display-m), 6vw, var(--display-xl));
+    font-size: var(--name-size);
     line-height: 1;
     color: var(--text);
     text-shadow: var(--text-outline);
@@ -184,10 +258,17 @@
 }
 
 .clash-splash-count {
-    position: relative;
     display: grid;
     place-items: center;
-    height: calc(var(--display-hero) * 1.3);
+    height: var(--display-hero);
+}
+
+/* "Clash!" and its rays in the middle of the play area, whatever the column above it held: the column fades under it. */
+.clash-splash-start {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
 }
 
 .clash-splash-number {
@@ -253,6 +334,18 @@
     100% { opacity: 1; transform: none; }
 }
 
+@keyframes clash-splash-from-above {
+    0% { opacity: 0; transform: translateY(-60vh) rotate(-14deg) scale(1.4); }
+    70% { opacity: 1; transform: translateY(3vh) rotate(3deg) scale(0.95); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes clash-splash-from-below {
+    0% { opacity: 0; transform: translateY(60vh) rotate(14deg) scale(1.4); }
+    70% { opacity: 1; transform: translateY(-3vh) rotate(-3deg) scale(0.95); }
+    100% { opacity: 1; transform: none; }
+}
+
 @keyframes clash-splash-number {
     0% { opacity: 0; scale: 2.6; }
     25% { opacity: 1; scale: 0.92; }
@@ -273,8 +366,7 @@
     }
 
     .clash-splash-stage,
-    .clash-splash-side--home,
-    .clash-splash-side--away,
+    .clash-splash-side,
     .clash-splash-rays,
     .clash-splash-flash {
         animation: none;

@@ -96,65 +96,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* A symmetric row: the VS on the poster's centre line, each side centred in its own column; rivals share theirs. */
-.clash-poster-sides {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.clash-poster-team {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-3);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.clash-poster-side {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-}
-
-.clash-poster-side .country-flag {
-    margin: 0;
-    font-size: 36px;
-}
-
-.clash-poster-side .clash-side-unknown {
-    width: 36px;
-    height: calc(36px * 0.716);
-    font-size: var(--display-m);
-}
-
-.clash-poster-side--home {
-    transform: rotate(-3deg);
-}
-
-.clash-poster-side--away {
-    transform: rotate(3deg);
-}
-
-.clash-poster-seats {
-    font-family: var(--font-display);
-    font-size: var(--display-s);
-    color: var(--text);
-}
-
-.clash-poster-vs {
-    font-family: var(--font-display);
-    font-size: var(--display-l);
-    color: var(--gold);
-    text-shadow: var(--text-outline);
-    transform: rotate(-8deg);
-}
-
 .clash-poster-foot {
     display: flex;
     align-items: center;
@@ -308,9 +249,10 @@
 }
 
 .clash-planet-frame {
-    /* Takes the height the panel has left above the foot, so the planet is whole and the foot needs no scroll. */
+    /* Takes the height the panel has left above the foot, never less than a 220 px planet: below that the bet's tiles
+       could not be picked. A short panel then scrolls under its stuck foot. */
     flex: 1 1 0;
-    min-height: 96px;
+    min-height: calc(220px + 2 * var(--outline));
     container-type: size;
     display: flex;
     justify-content: center;
@@ -408,17 +350,16 @@
     place-items: center;
 }
 
-/* The flags stand clear of the stamp, which lies across the VS. */
-.clash-closed-art .clash-poster-sides {
-    gap: calc(2 * var(--space-6));
+/* The flags stand clear of the stamp, which lies across the middle. Two are drawn as large as the room's. */
+.clash-closed-art .clash-strip {
     padding-block: var(--space-2) var(--space-5);
     filter: grayscale(1);
     opacity: 0.6;
 }
 
-.clash-closed-art .country-flag {
-    margin: 0;
-    font-size: 48px;
+.clash-closed-art .clash-strip:not(:has(> :nth-child(4))) {
+    --strip-flag: 48px;
+    column-gap: calc(2 * var(--space-6));
 }
 
 .clash-closed-stamp {

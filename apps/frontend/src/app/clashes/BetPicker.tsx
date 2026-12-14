@@ -28,6 +28,7 @@ const READ_AFTER_MS = 400
 
 export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange, onBack}: BetPickerProps) {
     const canvas = useRef<HTMLCanvasElement>(null)
+    const foot = useRef<HTMLDivElement>(null)
     const planet = useRef<SmallPlanet>()
     const [held, setHeld] = useState<readonly number[]>()
     const [epicentre, setEpicentre] = useState<number | undefined>(fixed ? start : bet.epicentre || undefined)
@@ -60,7 +61,9 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const chosen = useMemo(() => betTiles(nearest, shown), [nearest, shown])
 
     // The planet is built again when the board's ground changes: it takes the marks known by then, and frames the bet
-    // once its tiles are known.
+    // once its tiles are known. The door gives a new ground object on each render, so the planet is keyed on the
+    // ground's arrays: keyed on the object, each render built it again and undid the player's drag.
+    const {positions, cells, chunks, scale} = ground
     const marks = useRef<PlanetMarks>({own: [], chosen: [], epicentre: undefined})
     marks.current = {own: held ?? [], chosen, epicentre}
     const framed = useRef(false)
@@ -69,7 +72,7 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     useEffect(() => {
         const element = canvas.current
         if (!element) return
-        const made = new SmallPlanet(element, ground, (tile) => tapped.current(tile))
+        const made = new SmallPlanet(element, {positions, cells, chunks, scale}, (tile) => tapped.current(tile))
         planet.current = made
         framed.current = false
         made.show(marks.current)
@@ -77,13 +80,21 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
             made.dispose()
             planet.current = undefined
         }
-    }, [ground])
+    }, [positions, cells, chunks, scale])
 
     useEffect(() => {
         if (framed.current || !planet.current || held === undefined || epicentre === undefined) return
         framed.current = true
         planet.current.fit(epicentre, chosen)
-    }, [ground, held, chosen, epicentre])
+        // A panel too short for the planet scrolls, and its stuck foot would cover the planet's bottom: once the panel
+        // is laid out, it is scrolled so the whole planet shows above the foot (ReactionBar's "nearest", with the foot
+        // as a margin).
+        const lens = canvas.current
+        if (lens && foot.current) {
+            lens.style.scrollMarginBottom = `${foot.current.offsetHeight}px`
+            lens.scrollIntoView?.({block: "nearest"})
+        }
+    }, [positions, held, chosen, epicentre])
 
     useEffect(() => {
         planet.current?.show(marks.current)
@@ -124,7 +135,7 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
                     aria-label={t("clashes.yourBet")}/>
         </div>
         {!fixed && <p className="clash-hint">{t("clashes.betHint")}</p>}
-        <div className="clash-picker-foot">
+        <div className="clash-picker-foot" ref={foot}>
         <label className="clash-count">
             <span className="clash-count-label">{t("clashes.yourBet")}</span>
             <span className="clash-count-value" aria-hidden="true"><span className="clash-tile clash-tile--big"/>{translator().number(shown)}</span>

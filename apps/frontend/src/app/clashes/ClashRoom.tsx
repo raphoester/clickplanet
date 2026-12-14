@@ -12,6 +12,7 @@ import type {BoardGround} from "../viewer/globe.ts"
 import {flashKey, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {WinnerIcon} from "./ClashIcons.tsx"
+import ClashStrip from "./ClashStrip.tsx"
 import {teamsOf} from "./clashTeams.ts"
 import "./ClashRoom.css"
 
@@ -65,7 +66,6 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
                                         onKick={organising && open ? onKick : undefined}/>),
         ...Array.from({length: spots}, (_, i) => <OpenSpot key={`open-${i}`}/>),
     ]
-    const vs = <span key="vs" className="clash-vs display" aria-hidden="true">{t("clashes.versus")}</span>
     const crowded = cells.length > 2
 
     return <div ref={room} className={set ? "clash-room clash-room--set" : "clash-room"}>
@@ -74,6 +74,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
             <Pot count={pot} potRef={potRef}/>
             <p className="clash-pot-label">{t("clashes.potLabel", {count: pot})}</p>
             <p className="clash-pot-rule"><WinnerIcon className="clash-pot-rule-icon"/>{t("clashes.firstTakesAll")}</p>
+            <ClashStrip clash={clash} own={me?.country} spots={spots}/>
             {clash.phase === "locking" && <p className="clash-note" role="status">{t("clashes.locking")}</p>}
             {(clash.phase === "reopening" || clash.phase === "cancelling") &&
                 <p className="clash-note" role="status">{t("clashes.givingBack")}</p>}
@@ -83,9 +84,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
         {me?.short && short && <p className="clash-short panel-box" role="status">
             {t("clashes.shortHeld", {held: translator().number(short.held), count: short.count})}
         </p>}
-        {crowded
-            ? <div className="clash-sides clash-sides--four">{cells.slice(0, 2)}{vs}{cells.slice(2)}</div>
-            : <div className="clash-sides clash-sides--two">{cells[0]}{vs}{cells[1]}</div>}
+        <div className={crowded ? "clash-sides clash-sides--four" : "clash-sides"}>{cells}</div>
         {open && me && <div className="clash-actions">
             <button type="button"
                     className={me.ready ? "button display clash-ready clash-ready--on" : "button button-action display clash-ready"}

@@ -26,7 +26,7 @@ type Paint = {sea: string, rim: string, land: number[], own: string, chosen: str
 
 // The whole planet with a margin: zoom 1 is a planet as wide as the canvas.
 const LEAST_ZOOM = 0.92
-// The main globe's: a tap moves less than this; the planet turns as fast under the finger.
+// The main globe's: a tap moves less than this.
 const CLICK_TOLERANCE = {mousePx: 6, touchPx: 12}
 // The ranges joined as the globe joins its draws.
 const MOST_RANGES = 16
@@ -75,11 +75,12 @@ export class SmallPlanet {
         controls.minZoom = LEAST_ZOOM
         controls.maxZoom = maxZoomOf(ground.scale)
         controls.enablePan = false
+        this.controls = controls
+        this.followFinger()
         controls.addEventListener("change", () => {
-            controls.rotateSpeed = (1 / this.camera.zoom) / 1.5
+            this.followFinger()
             this.draw()
         })
-        this.controls = controls
         endStrayFingers(canvas, this.lifetime.signal)
 
         // The panel gives the planet the height it has left: a turned phone or a moved foot resizes it.
@@ -123,8 +124,16 @@ export class SmallPlanet {
         this.camera.lookAt(0, 0, 0)
         this.camera.zoom = zoom
         this.camera.updateProjectionMatrix()
+        this.followFinger()
         this.controls.update()
         this.draw()
+    }
+
+    // The planet turns as fast as the finger moves over its middle: OrbitControls turns 2π per canvas height times
+    // rotateSpeed, and the planet's radius spans half the canvas times the zoom. The main globe's 1 / zoom / 1.5 is for
+    // its own camera, and turned this one twice as far as the finger.
+    private followFinger() {
+        this.controls.rotateSpeed = 1 / (Math.PI * this.camera.zoom)
     }
 
     show(marks: PlanetMarks) {

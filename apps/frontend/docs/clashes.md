@@ -62,9 +62,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   is framed as 40 tiles would be. The player zooms out for the rest.
 - **The planet is a round lens with the game's ink outline**, as the quiz's round marks are: a square canvas in a
   sunk disc, so the planet reads as an object, not as a map cut by the panel's edges.
-- **The bet and its button stay in view**: the planet takes the height the panel has left (a size container), at
-  least 96 px (an 800 px desktop frame leaves it about 107), and the foot sticks to the bottom of the place as the settings' foot does. Back is in the foot,
-  beside the action: a button after the foot made the place scroll, and the stuck foot covered the planet's bottom.
+- **The bet's button stays in view, and the planet is never under 220 px**: the planet takes the height the panel has
+  left (a size container), at least 220 px; below that, as the 107 px an 800 px desktop frame left, its tiles could not
+  be picked. A panel too short for it scrolls, and the foot (Back beside the action) sticks to its bottom as the
+  settings' foot does. The picker scrolls that panel once as it opens, so the whole planet shows above the foot.
 - **The open form lives in `clashDoor`** (`draft`): a phone turned sideways moves the place from the sheet to the menu,
   and the form goes with it.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
@@ -112,24 +113,27 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The clash's own icons (`clashes/icons/`, `minigames/plane/bomb.svg`, `loop.svg`) copy the bonus icons of
   `packages/ui/src/bonus/`**: the same viewBox, gradients, thick dark outline and white gloss, drawn as `<img>` as
   `BonusIcon` does. A flat glyph beside them read as from another game.
-- **The trophy is the winner, never the crown**: the crown is the capital's ([Capitals](capitals.md)). The stack of
-  gold tiles is "at stake" wherever a count of tiles is bet: the pot, the chips, the picker.
+- **The trophy is the winner, never the crown**: the crown is the capital's ([Capitals](capitals.md)).
+- **Three land tiles are "at stake"** wherever a count of tiles is bet (the pot, the chips, the picker): flat hexes in a
+  honeycomb, in the globe's land green. A stack of gold tiles read as coins at 16 px, and coins are another currency.
 
 ## The list is posters
 
-- **Each open clash is a poster, drawn as its room's head**: the region and the pot on top, the flags facing across a
-  VS with their seats taken, the organiser and Join at the foot. A country with no rival yet faces a "+": any country
-  may join.
+- **Each open clash is a poster, drawn as its room's head**: the region and the pot on top, the strip of its countries
+  with their seats taken (below), the organiser and Join at the foot.
 
 ## The room is a stake screen
 
-- **The countries face each other across a VS; the pot is the big number on top** (`ClashRoom.tsx`). Gold is the
+- **The pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
 - **The organiser picks no country**: any country may join, up to the rules' `mostCountries`. While the room is open,
   each country that may still join has a spot, "Any country" with a "+"; a single "?" read as a pick.
-- **Every clash screen is one symmetric grid, checked by its boxes**: two countries are side, VS, side, the VS on the
-  centre line; three or four are two by two with the VS in its own row between them, a third country alone in the
+- **Three or four countries are all against all, never two teams**: two by two with a VS between the rows read as
+  "France and Germany against Italy and Brazil". So one strip says who fights (`ClashStrip.tsx`): flag VS flag VS flag,
+  then VS and a dashed "+" for each place still free up to `mostCountries`. The room shows it under the rule, and every
+  poster of the list draws the same strip.
+- **Under the strip each country is a column of its seats**, two to a row with no VS, a third country alone in the
   middle of its row. Each flag sits in a box of one size (`CountryFlag`'s box, without its margin for text), so flags
   of other shapes keep their names on one line. With three or four countries the seats get compact, so that four
   countries of five fit a phone.
@@ -144,9 +148,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 ## The lock's tease
 
 - **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`, the title reveal's slam, shake, rays
-  and flash): one column centred both ways inside the safe areas, its countries in the room's grid. The flags slam in
-  from each side with a thump, the region and the pot, 3-2-1 with a tick each, then
-  "Clash!" while the globe dives into the region. It is timed on the clash's `startsAt`, not on the page's clock of the
+  and flash): one column centred in the play area, under the top bar's edge (`--status-bottom`) and over the dock.
+  Two flags face each other across the VS; three or four stand on a ring around it, each as far from it as the others
+  (a triangle, a diamond), for no row to read as a team. The region and the pot are under them, then 3-2-1 with a tick
+  each. "Clash!" and its rays are in the middle of the play area, whatever the column held, while the globe dives into
+  the region. It is timed on the clash's `startsAt`, not on the page's clock of the
   lock, so a late or reloaded page shows the same moment.
 - **It is a moment, not a place**: the runtime shows it wherever the player looks, it holds no button and catches no
   pointer, and its scrim clears at "Clash!" so the dive shows.

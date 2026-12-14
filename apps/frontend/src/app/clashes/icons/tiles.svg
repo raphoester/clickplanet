@@ -1,30 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" stroke-linejoin="round" stroke-linecap="round">
   <defs>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="20%" y2="100%">
-      <stop offset="0" stop-color="#ffffed" />
-      <stop offset="0.25" stop-color="#fff47e" />
-      <stop offset="0.5" stop-color="#ffc010" />
-      <stop offset="0.75" stop-color="#ff7a00" />
-      <stop offset="1" stop-color="#ffee45" />
-    </linearGradient>
-    <linearGradient id="side" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0" stop-color="#ff9a00" />
-      <stop offset="1" stop-color="#c44400" />
+    <linearGradient id="land" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#f3ffe0" />
+      <stop offset="0.25" stop-color="#b9ea7a" />
+      <stop offset="0.5" stop-color="#6caf43" />
+      <stop offset="0.75" stop-color="#2f7a2c" />
+      <stop offset="1" stop-color="#9fdc5a" />
     </linearGradient>
   </defs>
-  <g transform="rotate(-10 50 50) translate(50 56) scale(1.18) translate(-49 -57)">
-    <path d="M72 76 59.0 88.4 33.0 88.4 20 76 20 85 33.0 97.4 59.0 97.4 72 85Z" fill="url(#side)" stroke="#090e26" stroke-width="4" />
-    <path d="M72 76 59.0 88.4 33.0 88.4 20 76 33.0 63.6 59.0 63.6Z" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
-    <path d="M80 57 67.0 69.4 41.0 69.4 28 57 28 66 41.0 78.4 67.0 78.4 80 66Z" fill="url(#side)" stroke="#090e26" stroke-width="4" />
-    <path d="M80 57 67.0 69.4 41.0 69.4 28 57 41.0 44.6 67.0 44.6Z" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
-    <path d="M73 38 60.0 50.4 34.0 50.4 21 38 21 47 34.0 59.4 60.0 59.4 73 47Z" fill="url(#side)" stroke="#090e26" stroke-width="4" />
-    <path d="M73 38 60.0 50.4 34.0 50.4 21 38 34.0 25.6 60.0 25.6Z" fill="url(#gold)" stroke="#090e26" stroke-width="4" />
-    <ellipse cx="40" cy="35" rx="10" ry="3" fill="white" transform="rotate(-8 40 35)" />
+  <g transform="rotate(-6 50 50) translate(50 50) scale(1.12) translate(-50 -49)">
+    <path d="M50.0 9.5 68.6 20.2 68.6 41.8 50.0 52.5 31.4 41.8 31.4 20.2Z" fill="url(#land)" stroke="#090e26" stroke-width="4" />
+    <ellipse cx="44.0" cy="21.0" rx="7" ry="2.6" fill="white" transform="rotate(-28 44.0 21.0)" />
+    <path d="M29.2 45.5 47.8 56.2 47.8 77.8 29.2 88.5 10.6 77.8 10.6 56.2Z" fill="url(#land)" stroke="#090e26" stroke-width="4" />
+    <ellipse cx="23.2" cy="57.0" rx="7" ry="2.6" fill="white" transform="rotate(-28 23.2 57.0)" />
+    <path d="M70.8 45.5 89.4 56.2 89.4 77.8 70.8 88.5 52.2 77.8 52.2 56.2Z" fill="url(#land)" stroke="#090e26" stroke-width="4" />
+    <ellipse cx="64.8" cy="57.0" rx="7" ry="2.6" fill="white" transform="rotate(-28 64.8 57.0)" />
   </g>
-  <g transform="translate(80 16) scale(0.99)">
+  <g transform="translate(84 14) scale(0.99)">
     <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="#fff79755" />
   </g>
-  <g transform="translate(80 16) scale(0.6)">
+  <g transform="translate(84 14) scale(0.6)">
     <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="white" />
   </g>
 </svg>
