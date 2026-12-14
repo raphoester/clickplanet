@@ -121,8 +121,8 @@
     --burst-fill: var(--gold);
     --burst-size: 76px;
     --burst-turn: 14deg;
-    top: -58px;
-    inset-inline-end: -16px;
+    top: -34px;
+    inset-inline-end: -12px;
     color: var(--gold-ink);
     -webkit-text-stroke: 0;
     font-size: var(--display-m);
@@ -131,7 +131,7 @@
 /* The rays are clipped to the card; the burst is not. */
 .wallet-pack-rays {
     position: absolute;
-    z-index: 0;
+    z-index: -1;
     inset: 0;
     overflow: hidden;
     border-radius: inherit;
@@ -145,7 +145,8 @@
     inset-inline-start: 50%;
     width: 300px;
     aspect-ratio: 1;
-    margin: -150px 0 0 -150px;
+    margin-block-start: -150px;
+    margin-inline-start: -150px;
     background: repeating-conic-gradient(color-mix(in srgb, var(--gold) 40%, transparent) 0deg 12deg, transparent 12deg 30deg);
     border-radius: 50%;
     -webkit-mask-image: radial-gradient(closest-side, var(--ink) 30%, transparent 100%);
@@ -157,11 +158,6 @@
     to {
         transform: rotate(1turn);
     }
-}
-
-.wallet-pack--hero .wallet-pack-info {
-    position: relative;
-    z-index: 1;
 }
 
 .wallet-pack--hero .wallet-pack-count {

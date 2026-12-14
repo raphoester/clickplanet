@@ -364,6 +364,8 @@
 .shop-card-name {
     max-width: 100%;
     overflow-wrap: anywhere;
+    -webkit-hyphens: auto;
+    hyphens: auto;
     margin-bottom: var(--space-1);
     padding-top: 0.2em;
     font-size: var(--display-m);
