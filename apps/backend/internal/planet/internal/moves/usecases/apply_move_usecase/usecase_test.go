@@ -1,0 +1,144 @@
+package apply_move_usecase_test
+
+import (
+	"context"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/apply_move_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
+)
+
+var (
+	at  = time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	ada = moves.AccountID{15: 1}
+)
+
+type store struct {
+	pending []moves.Move
+	saved   []moves.Move
+}
+
+func (s *store) Pending(context.Context) (moves.Move, bool, error) {
+	if len(s.pending) == 0 {
+		return moves.Move{}, false, nil
+	}
+	return s.pending[0], true, nil
+}
+
+func (s *store) Save(ctx context.Context, move moves.Move) error {
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("the move was not saved: %w", err)
+	}
+	s.saved = append(s.saved, move)
+	s.pending = s.pending[1:]
+	return nil
+}
+
+type world struct {
+	on      clicks.Stage
+	held    []clicks.Recolored
+	moving  func()
+	flushed *[]string
+}
+
+func (w *world) During(write func(on clicks.Stage)) { write(w.on) }
+
+func (w *world) MoveHeld(moves.AccountID, string) ([]clicks.Recolored, error) {
+	w.moving()
+	moved := w.held
+	w.held = nil
+	return moved, nil
+}
+
+func (w *world) Flush(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("the tiles were not written: %w", err)
+	}
+	*w.flushed = append(*w.flushed, "tiles")
+	return nil
+}
+
+type book struct {
+	events  []ledger.Event
+	flushed *[]string
+}
+
+func (b *book) Append(_ clicks.Stage, event ledger.Event) { b.events = append(b.events, event) }
+
+func (b *book) Flush(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("the ledger was not written: %w", err)
+	}
+	*b.flushed = append(*b.flushed, "ledger")
+	return nil
+}
+
+type fixture struct {
+	store   *store
+	world   *world
+	book    *book
+	clock   *cptime.FixedClock
+	flushed []string
+	apply   *apply_move_usecase.UseCase
+}
+
+func newFixture(t *testing.T) *fixture {
+	t.Helper()
+	move, err := moves.Snapshot{
+		Account: ada, Season: "s1", Flag: "it", Scope: "203.0.113.7", At: at, Until: at.Add(8 * time.Hour), Progress: moves.Pending,
+	}.Restore()
+	require.NoError(t, err)
+	f := &fixture{store: &store{pending: []moves.Move{move}}, clock: cptime.NewFixedClock(at.Add(time.Second))}
+	f.world = &world{
+		on: clicks.WorldStage, held: []clicks.Recolored{{Tile: 1, Previous: "de", Shields: 3}}, moving: func() {}, flushed: &f.flushed,
+	}
+	f.book = &book{flushed: &f.flushed}
+	f.apply = apply_move_usecase.New(f.store, f.world, f.book, func() bool { return false }, f.clock)
+	return f
+}
+
+func TestAStopDuringTheRepaintStillWritesTheLedgerFirstThenEndsTheMove(t *testing.T) {
+	f := newFixture(t)
+	ctx, stop := context.WithCancel(t.Context())
+	f.world.moving = stop
+
+	out, err := f.apply.Execute(ctx)
+
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Applied, out.Outcome)
+	assert.Equal(t, []string{"ledger", "tiles"}, f.flushed)
+	assert.Equal(t, []ledger.Event{ledger.Moving{
+		Scope: "203.0.113.7", Account: ada.String(), Country: "it", At: at.Add(time.Second),
+		Moved: []clicks.Recolored{{Tile: 1, Previous: "de", Shields: 3}},
+	}}, f.book.events)
+	require.Len(t, f.store.saved, 1)
+	kept := f.store.saved[0].TakeSnapshot()
+	assert.Equal(t, moves.Applied, kept.Progress)
+	assert.Empty(t, kept.Scope)
+}
+
+func TestAMoveNeverRepaintsAnotherMapThanTheWorld(t *testing.T) {
+	f := newFixture(t)
+	f.world.on = clicks.MapID("arena").On(clicks.TestBoard)
+
+	out, err := f.apply.Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Waiting, out.Outcome)
+	assert.Empty(t, f.book.events)
+	assert.Empty(t, f.flushed)
+	assert.Empty(t, f.store.saved)
+	f.world.on = clicks.WorldStage
+	out, err = f.apply.Execute(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Applied, out.Outcome)
+	assert.Equal(t, 1, out.Tiles)
+}

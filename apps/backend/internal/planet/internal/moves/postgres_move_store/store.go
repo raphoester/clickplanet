@@ -2,6 +2,8 @@ package postgres_move_store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -88,11 +90,13 @@ func (s *Store) Usage(ctx context.Context, account moves.AccountID, w moves.Wind
 	return usage, nil
 }
 
-func (s *Store) Spend(ctx context.Context, account moves.AccountID, w moves.Window, flag string, at time.Time) error {
+func (s *Store) Spend(ctx context.Context, move moves.Move) error {
+	kept := move.TakeSnapshot()
 	result, err := s.db.On(ctx).ExecContext(ctx, `
-		INSERT INTO season_moves (account_id, season_id, moved_at, flag) VALUES ($1, $2, $3, $4)
+		INSERT INTO season_moves (account_id, season_id, moved_at, flag, progress, scope, apply_by)
+		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7)
 		ON CONFLICT DO NOTHING
-	`, uuid.UUID(account), w.Season, at.UTC(), flag)
+	`, uuid.UUID(kept.Account), kept.Season, kept.At.UTC(), kept.Flag, string(kept.Progress), kept.Scope, timeOrNull(kept.Until))
 	if err != nil {
 		return fmt.Errorf("failed to keep the seasonal move: %w", err)
 	}
@@ -104,6 +108,53 @@ func (s *Store) Spend(ctx context.Context, account moves.AccountID, w moves.Wind
 		return moves.ErrUnavailable
 	}
 	return nil
+}
+
+func (s *Store) Pending(ctx context.Context) (moves.Move, bool, error) {
+	var (
+		account  uuid.UUID
+		scope    sql.NullString
+		progress string
+		kept     moves.Snapshot
+	)
+	err := s.db.On(ctx).QueryRowContext(ctx, `
+		SELECT account_id, season_id, flag, scope, moved_at, apply_by, progress FROM season_moves
+		WHERE progress = 'pending' ORDER BY moved_at, account_id LIMIT 1
+	`).Scan(&account, &kept.Season, &kept.Flag, &scope, &kept.At, &kept.Until, &progress)
+	if errors.Is(err, sql.ErrNoRows) {
+		return moves.Move{}, false, nil
+	}
+	if err != nil {
+		return moves.Move{}, false, fmt.Errorf("failed to read the next pending move: %w", err)
+	}
+	kept.Account, kept.Scope, kept.Progress = moves.AccountID(account), scope.String, moves.Progress(progress)
+	move, err := kept.Restore()
+	if err != nil {
+		return moves.Move{}, false, fmt.Errorf("failed to read the pending move of %s: %w", kept.Account, err)
+	}
+	return move, true, nil
+}
+
+func (s *Store) Save(ctx context.Context, move moves.Move) error {
+	kept := move.TakeSnapshot()
+	result, err := s.db.On(ctx).ExecContext(ctx, `
+		UPDATE season_moves SET progress = $3, scope = NULLIF($4, '') WHERE account_id = $1 AND season_id = $2
+	`, uuid.UUID(kept.Account), kept.Season, string(kept.Progress), kept.Scope)
+	if err != nil {
+		return fmt.Errorf("failed to keep the progress of the move of %s: %w", kept.Account, err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("failed to count the moves kept: %w", err)
+	}
+	if n == 0 {
+		return fmt.Errorf("no move of %s in season %q to keep", kept.Account, kept.Season)
+	}
+	return nil
+}
+
+func timeOrNull(at time.Time) sql.NullTime {
+	return sql.NullTime{Time: at.UTC(), Valid: !at.IsZero()}
 }
 
 func (s *Store) Offered(ctx context.Context, flag string) ([]moves.AccountID, error) {

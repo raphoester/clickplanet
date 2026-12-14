@@ -12,7 +12,7 @@ type Store interface {
 	Waiting(ctx context.Context, account AccountID, since time.Time) ([]string, error)
 	Dismiss(ctx context.Context, account AccountID, flag string, at time.Time) error
 	Usage(ctx context.Context, account AccountID, window Window) (Usage, error)
-	Spend(ctx context.Context, account AccountID, window Window, flag string, at time.Time) error
+	Spend(ctx context.Context, move Move) error
 }
 
 type Usage struct {

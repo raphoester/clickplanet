@@ -19,14 +19,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-func TestRecolorCommitWatchdog(t *testing.T) {
-	// Run the actual fail-stop in a child. Virtual time makes a hung commit
-	// deterministic and a missing watchdog a deadlock failure, not a hung test.
+func TestWorldLockWatchdog(t *testing.T) {
 	stall := os.Getenv("CP_STALL_COMMIT") == "1"
 	if !stall {
 		binary, err := os.Executable()
 		require.NoError(t, err)
-		cmd := exec.CommandContext(t.Context(), binary, "-test.run=^TestRecolorCommitWatchdog$") //nolint:gosec // only this test binary and a fixed test name.
+		cmd := exec.CommandContext(t.Context(), binary, "-test.run=^TestWorldLockWatchdog$") //nolint:gosec // only this test binary and a fixed test name.
 		cmd.Env = append(os.Environ(), "CP_STALL_COMMIT=1")
 		output, err := cmd.CombinedOutput()
 		var exit *exec.ExitError
@@ -43,7 +41,8 @@ func TestRecolorCommitWatchdog(t *testing.T) {
 			clicks.NewPlayed(), clicks.NoCapitals(), inmemory_tile_storage.Config{}, rows,
 			cpatomic.FakeTransactioner{}, &inmemory_tile_storage.RecordedPlacements{}, cptime.SystemClock{}, nil)
 		require.NoError(t, tiles.Load(t.Context(), clicks.WorldStage))
-		commit := func(ctx context.Context, _ clicks.Stage, _ []clicks.Recolored, save func(context.Context) error) error {
+		require.NoError(t, tiles.Lock(held, account, testBoard, []uint32{1}))
+		commit := func(ctx context.Context, _ clicks.Stage, _ []clicks.Given, save func(context.Context) error) error {
 			start := time.Now()
 			require.NoError(t, save(ctx))
 			<-ctx.Done()
@@ -55,9 +54,10 @@ func TestRecolorCommitWatchdog(t *testing.T) {
 			}
 			return nil
 		}
-		n, err := tiles.Recolor(t.Context(), account, "fr", time.Now().Add(time.Minute), commit)
+		given, err := tiles.Transfer(t.Context(), handed, []clicks.LockID{held}, testBoard,
+			[]clicks.Handover{{Tile: 1, To: account, Country: "fr"}}, commit)
 		require.NoError(t, err)
-		require.Equal(t, 1, n)
+		require.Len(t, given, 1)
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		owner, _ := tiles.Owner(1)
@@ -65,7 +65,7 @@ func TestRecolorCommitWatchdog(t *testing.T) {
 	})
 }
 
-func (s *testSuite) TestARecolorMovesEveryTileTheAccountHoldsToTheFlagWithItsShieldsAndItsHolder() {
+func (s *testSuite) TestAMoveRepaintsEveryTileTheAccountHoldsToTheFlagWithItsShieldsAndItsHolder() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	ana, bob := cpsession.AccountID(uuid.New()), cpsession.AccountID(uuid.New())
@@ -79,31 +79,17 @@ func (s *testSuite) TestARecolorMovesEveryTileTheAccountHoldsToTheFlagWithItsShi
 	persistence.Shield(12, 2)
 	storage := s.loadedOn(inmemory_tile_storage.Config{}, persistence)
 	s.Equal(map[clicks.ProvinceID]string{1: "fr"}, storage.Fortresses())
-	held, all, world := storage.HeldFor(ana)
-	s.Equal(4, held)
-	s.Empty(all)
+	movable, world := storage.Movable(ana, "xb")
+	s.Equal(4, movable)
 	s.True(world)
 	listener, _, err := storage.Subscribe(ctx)
 	s.Require().NoError(err)
+	before := storage.Version()
 
-	until := time.Now().Add(5 * time.Second)
-	_, err = storage.Recolor(ctx, ana, "xb", until, func(context.Context, clicks.Stage, []clicks.Recolored, func(context.Context) error) error {
-		return context.Canceled
-	})
-	s.Require().ErrorIs(err, context.Canceled)
-	before, _ := storage.Owner(12)
-	s.Equal("de", before)
-	var moved []clicks.Recolored
-	commit := func(ctx context.Context, _ clicks.Stage, tiles []clicks.Recolored, save func(context.Context) error) error {
-		moved = tiles
-		return save(ctx)
-	}
-	n, err := storage.Recolor(ctx, ana, "xb", until, commit)
+	moved, err := storage.MoveHeld(ana, "xb")
+
 	s.Require().NoError(err)
-	s.Equal(4, n)
-	none, err := storage.Recolor(ctx, ana, "xb", until, commit)
-	s.Require().NoError(err)
-	s.Zero(none)
+	s.Len(moved, 4)
 	s.Contains(moved, clicks.Recolored{Tile: 12, Previous: "de", Shields: 2})
 	for _, tile := range append([]uint32{12}, island...) {
 		owner, _ := storage.Owner(tile)
@@ -114,17 +100,44 @@ func (s *testSuite) TestARecolorMovesEveryTileTheAccountHoldsToTheFlagWithItsShi
 	s.Equal("it", owner, "another account's tile stays")
 	s.Equal([]clicks.TileHold{{Tile: 12, Flag: "xb", Holder: ana}, {Tile: 13, Flag: "it", Holder: bob}},
 		storage.HoldsOf([]uint32{12, 13}))
-	held, all, world = storage.HeldFor(ana)
+	held, all, world := storage.HeldFor(ana)
 	s.Equal(4, held)
 	s.Equal("xb", all)
 	s.True(world)
 	s.Equal(map[clicks.ProvinceID]string{1: "xb"}, storage.Fortresses(), "the island it held whole is locked to the flag")
 	change := <-listener
-	s.Require().Len(change.Updates, 4)
-	update := change.Updates[0]
-	s.False(update.Clicked)
-	s.Equal("xb", update.Value)
+	s.Require().Len(change.Updates, 4, "one change for the whole move")
+	s.Equal(before.Seq+4, change.Version.Seq)
+	s.False(change.Updates[0].Clicked)
+	s.Equal("xb", change.Updates[0].Value)
+	again, err := storage.MoveHeld(ana, "xb")
+	s.Require().NoError(err)
+	s.Empty(again, "a second run moves nothing")
+	movable, _ = storage.Movable(ana, "xb")
+	s.Zero(movable)
+
+	s.Require().NoError(storage.Flush(ctx))
 	restarted := s.loadedOn(inmemory_tile_storage.Config{}, persistence)
 	s.Equal(2, restarted.Shields(12))
 	s.Equal(storage.HoldsOf([]uint32{12, 13}), restarted.HoldsOf([]uint32{12, 13}))
+	s.Equal(map[clicks.ProvinceID]string{1: "xb"}, restarted.Fortresses())
+}
+
+func (s *testSuite) TestAMoveWaitsForThePlaysOfItsAccountInFlight() {
+	ana := cpsession.AccountID(uuid.New())
+	persistence := inmemory_tile_storage.NewMemoryPersistence(map[uint32]string{12: "de"})
+	persistence.Hold(12, ana)
+	storage := s.loadedOn(inmemory_tile_storage.Config{}, persistence)
+	done := storage.BeginPlay(ana.String())
+
+	moved, err := storage.MoveHeld(ana, "xb")
+
+	s.Require().ErrorIs(err, clicks.ErrWorldBusy)
+	s.Empty(moved)
+	owner, _ := storage.Owner(12)
+	s.Equal("de", owner)
+	done()
+	moved, err = storage.MoveHeld(ana, "xb")
+	s.Require().NoError(err)
+	s.Len(moved, 1)
 }
