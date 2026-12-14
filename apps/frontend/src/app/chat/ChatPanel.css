@@ -45,6 +45,7 @@
     cursor: nwse-resize;
 }
 
+/* The grip shows only under the pointer: at rest, a short light arc in the corner read as a panel edge cut short. */
 .chat-resize-corner::after {
     content: "";
     position: absolute;
@@ -53,8 +54,6 @@
     width: 20px;
     height: 20px;
     border: var(--outline-thin) solid transparent;
-    border-top-color: var(--text-muted);
-    border-left-color: var(--text-muted);
     border-top-left-radius: var(--radius-m);
     transition: border-color 0.125s ease;
 }
@@ -172,6 +171,7 @@
 
 .chat-peek-text {
     min-width: 0;
+    font-weight: var(--weight-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -244,6 +244,7 @@
 
 .chat-tab--flag .country-flag {
     margin-top: -4px;
+    margin-right: 0;
 }
 
 .chat-tab-name {
@@ -786,4 +787,77 @@
     .chat-reaction-choice:focus-visible img {
         transform: none;
     }
+}
+
+/* The composer's row is one height on one line: the field, Emotes, GIF and Send are all as tall as a one-line field, so
+   their centres meet. A longer draft grows the field upwards and the buttons stay on its last line. */
+.chat-composer-row :is(.chat-emotes, .chat-gif, .chat-send) {
+    flex-shrink: 0;
+    height: 44px;
+    margin-bottom: 0;
+}
+
+.chat-composer-row .chat-emotes {
+    width: 44px;
+}
+
+/* A balloon's tail and its flat corner sit on the author's side, which is the right in Arabic: logical sides, laid
+   over the shared balloon (packages/ui/src/chat/chat.css) that still draws them on the physical left. */
+.chat-log .chat-message-text {
+    border-radius: var(--radius-m);
+    border-end-start-radius: var(--radius-xs);
+    font-weight: var(--weight-text);
+}
+
+.chat-log :is(.chat-message-time, .chat-quote-text) {
+    font-weight: var(--weight-text);
+}
+
+.chat-log .chat-message-cont .chat-message-text {
+    border-start-start-radius: var(--radius-xs);
+}
+
+.chat-log .chat-message:has(+ .chat-message-cont) .chat-message-text {
+    border-end-start-radius: var(--radius-m);
+}
+
+.chat-log .chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::before {
+    left: auto;
+    inset-inline-start: 13px;
+    border-width: 0;
+    border-block-start-width: 11px;
+    border-inline-end-width: 13px;
+}
+
+.chat-log .chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::after {
+    left: auto;
+    inset-inline-start: 15px;
+    border-width: 0;
+    border-block-start-width: 7px;
+    border-inline-end-width: 9px;
+}
+
+.chat-log .chat-quote {
+    border-radius: var(--radius-s);
+    border-end-start-radius: var(--radius-xs);
+}
+
+.chat-log .chat-message-gif {
+    border-radius: var(--radius-m);
+    border-end-start-radius: var(--radius-xs);
+}
+
+.chat-toast .chat-toast-text {
+    border-radius: var(--radius-m);
+    border-end-start-radius: var(--radius-xs);
+}
+
+.chat-toast .chat-toast-author {
+    margin: 0;
+    margin-block-end: -6px;
+    margin-inline-start: 10px;
+}
+
+:dir(rtl) .chat-toast .chat-toast-author {
+    transform: rotate(3deg);
 }

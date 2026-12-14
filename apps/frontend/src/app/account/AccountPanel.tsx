@@ -90,13 +90,18 @@ export function AccountSettings({state, store, onDelete, linkedMultiplier, clips
     const [marketing, setMarketing] = useState(true)
     const signingIn = linked.length === 0
 
-    return <div className="account-panel" aria-busy={busy}>
-        {linked.length === 0
-            ? <p className="account-text">
-                {linkedMultiplier
-                    ? t("account.signInFaster", {times: factor(linkedMultiplier)})
-                    : t("account.signInStats")}
-            </p>
+    return <div className={signingIn ? "account-panel account-panel-guest" : "account-panel"} aria-busy={busy}>
+        {signingIn
+            ? <div className="account-pitch">
+                {linkedMultiplier ? <span className="burst account-pitch-burst" dir="ltr" aria-hidden="true">
+                    {t("clicks.factor", {factor: factor(linkedMultiplier)})}
+                </span> : undefined}
+                <p className="account-text account-pitch-text">
+                    {linkedMultiplier
+                        ? t("account.signInFaster", {times: factor(linkedMultiplier)})
+                        : t("account.signInStats")}
+                </p>
+            </div>
             : <p className="account-text">{t("account.signedInWith", {providers: providerList(linked)})}</p>}
 
         {linked.length > 0 && <UsernameForm key={state.username ?? ""} state={state} store={store}/>}
