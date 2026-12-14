@@ -108,8 +108,8 @@
     text-decoration-thickness: 2px;
 }
 
-.chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::before,
-.chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::after {
+.chat-message:not(.chat-message-runs-on) .chat-message-text::before,
+.chat-message:not(.chat-message-runs-on) .chat-message-text::after {
     content: "";
     position: absolute;
     width: 0;
@@ -118,14 +118,14 @@
     border-color: transparent;
 }
 
-.chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::before {
+.chat-message:not(.chat-message-runs-on) .chat-message-text::before {
     left: 13px;
     bottom: -11px;
     border-width: 11px 13px 0 0;
     border-top-color: var(--ink);
 }
 
-.chat-message:not(:has(+ .chat-message-cont)) .chat-message-text::after {
+.chat-message:not(.chat-message-runs-on) .chat-message-text::after {
     left: 15px;
     bottom: -6px;
     border-width: 7px 9px 0 0;
@@ -136,7 +136,7 @@
     border-top-left-radius: var(--radius-xs);
 }
 
-.chat-message:has(+ .chat-message-cont) .chat-message-text {
+.chat-message-runs-on .chat-message-text {
     border-bottom-left-radius: var(--radius-m);
 }
 
@@ -198,15 +198,26 @@ button.chat-quote:hover {
     white-space: nowrap;
 }
 
-.chat-message-spotlit .chat-message-text {
-    animation: chat-message-glow 1.6s ease-out;
-}
-
 .chat-message-new {
     animation: chat-message-in 0.34s cubic-bezier(0.18, 1.6, 0.42, 1);
 }
 
-.chat-message-new .chat-message-text {
+/* The light of a new or spotlit line fades by its opacity, which the compositor animates: an animated box-shadow
+   repainted the log in each frame of its 1.6 s, the most an open chat cost a phone. The balloon isolates the light, so
+   it shows above the sheet and under the tail. It repeats the drop, which stays on top of it as before. */
+.chat-message-new .chat-message-text,
+.chat-message-spotlit .chat-message-text {
+    isolation: isolate;
+}
+
+.chat-message-glow {
+    position: absolute;
+    inset: calc(-1 * var(--outline-thin));
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--drop-xs), 0 0 22px 2px color-mix(in srgb, var(--author) 75%, transparent);
+    pointer-events: none;
+    opacity: 0;
     animation: chat-message-glow 1.6s ease-out;
 }
 
@@ -219,7 +230,7 @@ button.chat-quote:hover {
 
 @keyframes chat-message-glow {
     from {
-        box-shadow: var(--drop-xs), 0 0 22px 2px color-mix(in srgb, var(--author) 75%, transparent);
+        opacity: 1;
     }
 }
 
