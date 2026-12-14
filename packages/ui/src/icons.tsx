@@ -318,6 +318,13 @@ export function BotIcon({size = 14}: IconProps) {
     </svg>
 }
 
+export function ShieldIcon({size = 14}: IconProps) {
+    return <svg {...base(size)} strokeWidth={2.2}>
+        <path d="M12 2.8 4.5 5.6v6c0 4.6 3.1 8 7.5 9.6 4.4-1.6 7.5-5 7.5-9.6v-6z"/>
+        <path d="m8.8 12 2.3 2.3 4.3-4.6"/>
+    </svg>
+}
+
 export function TruckIcon({size = 18}: IconProps) {
     return <svg {...base(size)} strokeWidth={2.2}>
         <path d="M14 16.5V6H3v10.5h2"/>

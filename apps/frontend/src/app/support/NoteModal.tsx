@@ -24,8 +24,6 @@ export type NoteModalProps = {
     files?: NoteFiles
     // Asks for an email to answer at, as a "no-reply-address" refusal does.
     asksAddress?: boolean
-    // A report is sent on a navy button: lime is the screen's one action, and a report is not one to invite.
-    reports?: boolean
     // Called once every file is up, with the id of each, in order.
     onSend: (text: string, attachmentIds: string[], replyAddress?: string) => Promise<void>
     onClose: () => void
@@ -155,7 +153,7 @@ export default function NoteModal(props: NoteModalProps) {
                   stayOnBackdropClick={busy || length > 0 || files.length > 0 || address.length > 0}
                   footer={<button type="submit"
                                   form={formId}
-                                  className={props.reports ? "button button-secondary support-wide" : "button button-action support-wide"}
+                                  className="button button-action support-wide"
                                   disabled={!canSend}>
                       {state.kind === "uploading" ? t("support.uploadingCount", {place: state.going.place + 1, count: files.length}) : t("common.send")}
                   </button>}

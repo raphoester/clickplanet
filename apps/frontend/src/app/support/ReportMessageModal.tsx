@@ -32,7 +32,6 @@ export default function ReportMessageModal({message, reporter, onSent, onClose}:
                       </blockquote>}
                       ready
                       optional
-                      reports
                       onSend={send}
                       onClose={onClose}/>
 }

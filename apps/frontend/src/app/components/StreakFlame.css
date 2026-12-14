@@ -26,8 +26,25 @@
     white-space: nowrap;
 }
 
+/* The flame's ink drop is its own silhouette in ink, cut from the same picture: a filter repaints on cheap phones. */
+.streak-flame-fire {
+    position: relative;
+    display: block;
+    isolation: isolate;
+}
+
+.streak-flame-fire::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--ink);
+    -webkit-mask: var(--fire) center / contain no-repeat;
+    mask: var(--fire) center / contain no-repeat;
+    transform: translateY(1px);
+}
+
 .streak-flame img {
     display: block;
-    filter: drop-shadow(0 1px 0 var(--ink));
     user-select: none;
 }
