@@ -97,7 +97,9 @@ it("keeps Xsolla's sales out of our EUR charges and shows its payout by method",
             {method: WalletPaymentMethod.CARD, topUps: 1, grossEurCents: 400n},
             {method: WalletPaymentMethod.EPIN, topUps: 2, grossEurCents: 400n, xsolla: [
                 {payoutCurrency: "EUR", payout: "2.5400", xsollaFeeCurrency: "TRY", xsollaFee: "11.7400",
-                    methodFeeCurrency: "TRY", methodFee: "35.2600", payments: 2},
+                    methodFeeCurrency: "TRY", methodFee: "35.2600", payments: 2, paidMethodId: 3058, paidMethodName: "E-pin"},
+                {payoutCurrency: "EUR", payout: "1.2700", xsollaFeeCurrency: "TRY", xsollaFee: "5.8700",
+                    methodFeeCurrency: "TRY", methodFee: "17.6300", payments: 1, paidMethodId: 1380, paidMethodName: "Bank card"},
             ]},
         ]}},
     }))
@@ -107,8 +109,36 @@ it("keeps Xsolla's sales out of our EUR charges and shows its payout by method",
     expect(eur.getByText("Card top-ups in gross").nextSibling?.textContent).toBe("4.00")
     const table = within(screen.getByRole("table", {name: "Paid top-ups by method"}))
     const epin = within(table.getByRole("row", {name: /E-PIN/}))
-    expect(epin.getAllByRole("cell").map(cell => cell.textContent)).toEqual(["2", "€4.00", "2.5400 EUR", "11.7400 TRY", "35.2600 TRY"])
-    expect(within(table.getByRole("row", {name: /Card/})).getAllByRole("cell")[2].textContent).toBe("")
+    expect(epin.getAllByRole("cell").map(cell => cell.textContent)).toEqual([
+        "E-pin #3058 · Bank card #1380", "2", "€4.00", "2.5400 EUR · 1.2700 EUR", "11.7400 TRY · 5.8700 TRY", "35.2600 TRY · 17.6300 TRY",
+    ])
+    expect(within(table.getByRole("row", {name: /^Card/})).getAllByRole("cell")[0].textContent).toBe("")
+    expect(eur.getByText("Xsolla payouts").nextSibling?.textContent).toBe("3.81")
+})
+
+it("counts Xsolla's recorded payouts in break-even, in their own currency", async () => {
+    const shop = new FakeAdmin()
+    shop.commerce.set(month, new GetCommerceReportResponse({
+        excluded: {}, payers: 1,
+        currencies: [{currency: "eur", charges: 1, oneOffs: 1, gross: 400n,
+            inputs: {costs: [{name: "Host", amount: 1000n}], costsComplete: true, netSettlement: 720n}}],
+        liveWallet: {funding: {topUps: 3, methods: [
+            {method: WalletPaymentMethod.PAYSAFECARD, topUps: 2, grossEurCents: 400n, xsolla: [
+                {payoutCurrency: "EUR", payout: "1.3650", payments: 1, paidMethodId: 57, paidMethodName: "paysafecard"},
+                {payoutCurrency: "EUR", payout: "1.3700", payments: 1, paidMethodId: 57, paidMethodName: "paysafecard"},
+                {payoutCurrency: "USD", payout: "1.5000", payments: 1, paidMethodId: 57, paidMethodName: "paysafecard"},
+            ]},
+        ]}},
+    }))
+    render(<CommercePage shop={shop} item={month} open={vi.fn()}/>)
+    const eur = within(await screen.findByRole("region", {name: "EUR"}))
+    expect(eur.getByText("Actual net settlement").nextSibling?.textContent).toBe("7.20")
+    expect(eur.getByText("Xsolla payouts").nextSibling?.textContent).toBe("2.74")
+    expect(eur.getByText("Break-even gap").nextSibling?.textContent).toBe("0.06")
+    expect(eur.getByText("Cost coverage").nextSibling?.textContent).toBe("99.4%")
+    const usd = within(screen.getByRole("region", {name: "USD"}))
+    expect(usd.getByText("Xsolla payouts").nextSibling?.textContent).toBe("1.50")
+    expect(usd.getByText("Actual net settlement").nextSibling?.textContent).toBe("Unknown")
 })
 
 it.each([

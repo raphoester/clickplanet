@@ -231,11 +231,14 @@ func keepSettlement(ctx context.Context, db cppg.Querier, id wallet.ID, s wallet
 	if !s.Recorded() {
 		return nil
 	}
-	_, err := db.ExecContext(ctx, `INSERT INTO wallet_xsolla_payments(order_id,transaction_id,payment_method_id,
-		payment,payment_currency,payout,payout_currency,xsolla_fee,xsolla_fee_currency,method_fee,method_fee_currency,recorded_at)
-	VALUES ($1,$2,$3,$4::numeric,$5,$6::numeric,$7,$8::numeric,$9,$10::numeric,$11,clock_timestamp())
+	_, err := db.ExecContext(ctx, `INSERT INTO wallet_xsolla_payments(order_id,livemode,transaction_id,payment_method_id,
+		payment_method_name,payment,payment_currency,payout,payout_currency,xsolla_fee,xsolla_fee_currency,method_fee,
+		method_fee_currency,recorded_at)
+	SELECT id,livemode,$2,$3,$12,$4::numeric,$5,$6::numeric,$7,$8::numeric,$9,$10::numeric,$11,clock_timestamp()
+	FROM wallet_orders WHERE id=$1
 	ON CONFLICT (order_id) DO NOTHING`, id, s.Transaction, s.PaymentMethod, s.Payment.Amount, s.Payment.Currency,
-		s.Payout.Amount, s.Payout.Currency, s.XsollaFee.Amount, s.XsollaFee.Currency, s.MethodFee.Amount, s.MethodFee.Currency)
+		s.Payout.Amount, s.Payout.Currency, s.XsollaFee.Amount, s.XsollaFee.Currency, s.MethodFee.Amount, s.MethodFee.Currency,
+		s.PaymentMethodName)
 	if err != nil {
 		return fmt.Errorf("keep Xsolla settlement: %w", err)
 	}
@@ -245,9 +248,10 @@ func keepSettlement(ctx context.Context, db cppg.Querier, id wallet.ID, s wallet
 func (s Store) XsollaPayment(ctx context.Context, transaction int64) (wallet.TopUp, wallet.Settlement, error) {
 	var id wallet.ID
 	settlement := wallet.Settlement{Transaction: transaction}
-	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT order_id,payment_method_id,payment::text,payment_currency,payout::text,
-		payout_currency,xsolla_fee::text,xsolla_fee_currency,method_fee::text,method_fee_currency
-	FROM wallet_xsolla_payments WHERE transaction_id=$1`, transaction).Scan(&id, &settlement.PaymentMethod,
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT order_id,payment_method_id,payment_method_name,payment::text,
+		payment_currency,payout::text,payout_currency,xsolla_fee::text,xsolla_fee_currency,method_fee::text,method_fee_currency
+	FROM wallet_xsolla_payments WHERE livemode=$2 AND transaction_id=$1`, transaction, s.live).Scan(&id,
+		&settlement.PaymentMethod, &settlement.PaymentMethodName,
 		&settlement.Payment.Amount, &settlement.Payment.Currency, &settlement.Payout.Amount, &settlement.Payout.Currency,
 		&settlement.XsollaFee.Amount, &settlement.XsollaFee.Currency, &settlement.MethodFee.Amount, &settlement.MethodFee.Currency)
 	if errors.Is(err, sql.ErrNoRows) {

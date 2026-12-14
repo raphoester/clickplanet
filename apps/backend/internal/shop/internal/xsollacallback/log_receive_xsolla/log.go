@@ -2,6 +2,7 @@ package log_receive_xsolla
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
@@ -30,9 +31,23 @@ func (l Log) ReceiveXsolla(ctx context.Context, raw []byte, authorization string
 	}
 	if n.Settlement.Recorded() {
 		attributes = append(attributes, slog.Int("method", n.Settlement.PaymentMethod),
+			slog.String("method_name", n.Settlement.PaymentMethodName),
 			slog.String("payout", n.Settlement.Payout.Amount+" "+n.Settlement.Payout.Currency))
 	}
-	if err != nil {
+	if n.RefundID != "" {
+		attributes = append(attributes, slog.String("refund", n.RefundID),
+			slog.String("refunded", n.Refunded.Amount+" "+n.Refunded.Currency))
+	}
+	switch {
+	case errors.Is(err, wallet.ErrUnsettled):
+		l.logger.ErrorContext(ctx, "Xsolla moved money the shop refused: refund the buyer or settle the order by hand",
+			append(attributes, slog.Any("error", err))...)
+		return n, err //nolint:wrapcheck // a decorator adds nothing.
+	case errors.Is(err, wallet.ErrUnpaid):
+		l.logger.ErrorContext(ctx, "an Xsolla refund names no payment the shop knows: Xsolla retries for 48 hours",
+			append(attributes, slog.Any("error", err))...)
+		return n, err //nolint:wrapcheck // a decorator adds nothing.
+	case err != nil:
 		l.logger.WarnContext(ctx, "refused or failed an Xsolla notification", append(attributes, slog.Any("error", err))...)
 		return n, err //nolint:wrapcheck // a decorator adds nothing.
 	}

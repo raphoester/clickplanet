@@ -16,7 +16,8 @@ type Operation = {id: string, operationId: string, sku: string, state: WalletSta
 type Reversal = {refundedCents?: number, revokedShekels?: number}
 export type WalletActivity = Operation & Reversal & {delta: number, cents: number, at: number, returnedShekels?: number}
 type Balance = {liveMode: boolean, balance: number}
-export type TopUp = Operation & Reversal & Pack & Balance & {url?: string, method?: WalletPaymentMethod}
+export type TopUpMethod = WalletPaymentMethod | "unknown"
+export type TopUp = Operation & Reversal & Pack & Balance & {url?: string, method?: TopUpMethod}
 export type WalletSpend = Operation & Balance & {cost: number, target?: CheckoutTarget}
 export type WalletBalance = Balance & {activity: WalletActivity[]}
 

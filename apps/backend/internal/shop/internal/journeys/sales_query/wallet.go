@@ -71,10 +71,13 @@ const methodsSQL = paidByMethodSQL + `
 // Xsolla states each amount in its own currency, so sums never cross one.
 const payoutsSQL = paidByMethodSQL + `
     SELECT 'WALLET_PAYMENT_METHOD_' || upper(m.payment_method::text), x.payout_currency, sum(x.payout)::text,
-        x.xsolla_fee_currency, sum(x.xsolla_fee)::text, x.method_fee_currency, sum(x.method_fee)::text, count(*)
+        x.xsolla_fee_currency, sum(x.xsolla_fee)::text, x.method_fee_currency, sum(x.method_fee)::text, count(*),
+        x.payment_method_id, x.payment_method_name
     FROM matching m JOIN wallet_xsolla_payments x ON x.order_id = m.id
-    GROUP BY m.payment_method, x.payout_currency, x.xsolla_fee_currency, x.method_fee_currency
-    ORDER BY m.payment_method, x.payout_currency, x.xsolla_fee_currency, x.method_fee_currency
+    GROUP BY m.payment_method, x.payment_method_id, x.payment_method_name, x.payout_currency, x.xsolla_fee_currency,
+        x.method_fee_currency
+    ORDER BY m.payment_method, x.payment_method_id, x.payment_method_name, x.payout_currency, x.xsolla_fee_currency,
+        x.method_fee_currency
 `
 
 // A failed refund can restore funds and a later refund can reach the same
@@ -197,7 +200,7 @@ func byMethod(ctx context.Context, db cppg.Querier, since, until time.Time, prod
 		var name string
 		p := &shopv1.XsollaPayouts{}
 		if err := payouts.Scan(&name, &p.PayoutCurrency, &p.Payout, &p.XsollaFeeCurrency, &p.XsollaFee,
-			&p.MethodFeeCurrency, &p.MethodFee, &p.Payments); err != nil {
+			&p.MethodFeeCurrency, &p.MethodFee, &p.Payments, &p.PaidMethodId, &p.PaidMethodName); err != nil {
 			return nil, fmt.Errorf("read Xsolla payouts: %w", err)
 		}
 		if m := index[shopv1.WalletPaymentMethod(shopv1.WalletPaymentMethod_value[name])]; m != nil {

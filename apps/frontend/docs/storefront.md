@@ -31,7 +31,8 @@ a country without a card-free method sees the wallet as it was. A method this ta
 pack: an old tab keeps working when the server adds one.
 
 - **The method belongs to the confirmation.** A method change unchecks consent; the order's echo must match it;
-  recovery and the sign-in return keep it.
+  recovery and the sign-in return keep it. An order read later with a method this tab does not know reads as
+  `unknown`: the order and its receipt still show, and its own id still matches it.
 - **A card-free order opens only Xsolla's Pay Station**: `sandbox-secure.xsolla.com` for a test order,
   `secure.xsolla.com` for a live one, path `/paystation4/`, one `token` parameter. Anything else is refused.
 - **Xsolla is named as the seller** above the consent: it sells that payment and refunds it.

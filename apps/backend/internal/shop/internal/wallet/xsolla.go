@@ -31,7 +31,6 @@ const (
 
 // XsollaNotice is a notification whose signature, project and mode the gateway checked.
 // An order notice names Shop's order and Xsolla's order; a refund notice names the transaction, and Shop's order
-// when Xsolla gives it.
 type XsollaNotice struct {
 	Kind        XsollaKind
 	LiveMode    bool
@@ -43,6 +42,7 @@ type XsollaNotice struct {
 	Transaction int64
 	RefundID    string
 	Refunded    Money
+	Paid        Money
 }
 
 // Money is an amount as Xsolla states it, a decimal in its own currency.
@@ -53,12 +53,13 @@ type Money struct {
 
 // Settlement is what Xsolla says the buyer paid, what it keeps and what it will pay out.
 type Settlement struct {
-	Transaction   int64
-	PaymentMethod int
-	Payment       Money
-	Payout        Money
-	XsollaFee     Money
-	MethodFee     Money
+	Transaction       int64
+	PaymentMethod     int
+	PaymentMethodName string
+	Payment           Money
+	Payout            Money
+	XsollaFee         Money
+	MethodFee         Money
 }
 
 func (s Settlement) Recorded() bool { return s.Transaction > 0 }
@@ -66,6 +67,7 @@ func (s Settlement) Recorded() bool { return s.Transaction > 0 }
 var (
 	ErrUnpaid    = errors.New("no recorded Xsolla payment for this transaction")
 	ErrSignature = fmt.Errorf("%w: Xsolla signature", ErrInvalid)
+	ErrUnsettled = errors.New("xsolla moved money that the shop refused")
 )
 
 // WithXsolla sets the card-free gateway and routes. Without a gateway every order pays by card.
@@ -88,12 +90,27 @@ func (s *Service) ReceiveXsolla(ctx context.Context, raw []byte, authorization s
 	}
 	n, err := s.xsolla.Verify(raw, authorization)
 	if err != nil {
-		return XsollaNotice{}, fmt.Errorf("verify Xsolla notice: %w", err)
+		return n, unsettled(n, fmt.Errorf("verify Xsolla notice: %w", err))
 	}
 	if n.Kind != XsollaIgnored && n.LiveMode != s.live {
-		return n, ErrMismatch
+		return n, unsettled(n, ErrMismatch)
 	}
-	return n, s.actOn(ctx, n)
+	return n, unsettled(n, s.actOn(ctx, n))
+}
+
+func unsettled(n XsollaNotice, err error) error {
+	if err == nil || errors.Is(err, ErrSignature) {
+		return err
+	}
+	final := errors.Is(err, ErrInvalid) || errors.Is(err, ErrMismatch) || errors.Is(err, ErrUnknown)
+	switch n.Kind {
+	case XsollaPaid, XsollaCanceled, XsollaRefunded, XsollaPartialRefund:
+		if final {
+			return fmt.Errorf("%w: %w", ErrUnsettled, err)
+		}
+	case XsollaUser, XsollaIgnored:
+	}
+	return err
 }
 
 func (s *Service) actOn(ctx context.Context, n XsollaNotice) error {
@@ -153,20 +170,32 @@ func (s *Service) refundXsolla(ctx context.Context, n XsollaNotice) error {
 	}
 	r := Reversal{Intent: XsollaPayment(order.Session), Cents: order.Quote.Cents}
 	if n.Kind == XsollaPartialRefund {
-		whole := paid.Payment
-		if !paid.Recorded() && n.Refunded.Currency != "EUR" {
-			return ErrUnpaid
-		}
-		if n.Refunded.Currency == "EUR" {
-			whole = Money{Amount: fmt.Sprintf("%d.%02d", order.Quote.Cents/100, order.Quote.Cents%100), Currency: "EUR"}
-		}
-		cents, err := Share(n.Refunded, whole, order.Quote.Cents)
+		cents, err := Share(n.Refunded, wholePayment(order, paid, n), order.Quote.Cents)
 		if err != nil {
 			return err
 		}
 		r = Reversal{Intent: r.Intent, Refunds: []Refund{{ID: n.RefundID, Cents: cents}}}
 	}
 	return s.reverseXsolla(ctx, r)
+}
+
+func wholePayment(order TopUp, paid Settlement, n XsollaNotice) Money {
+	switch {
+	case n.Refunded.Currency == "EUR":
+		return Money{Amount: fmt.Sprintf("%d.%02d", order.Quote.Cents/100, order.Quote.Cents%100), Currency: "EUR"}
+	case paid.Recorded():
+		return paid.Payment
+	case larger(n.Paid, n.Refunded):
+		return n.Paid
+	default:
+		return Money{}
+	}
+}
+
+func larger(a, b Money) bool {
+	x, okA := minorUnits(a.Amount)
+	y, okB := minorUnits(b.Amount)
+	return okA && okB && a.Currency == b.Currency && x > y
 }
 
 // healedOrder is a paid order whose payment notice never came: recovery credited it from Xsolla's order search,
@@ -220,13 +249,47 @@ func minorUnits(amount string) (int64, bool) {
 	return w*10_000 + f, true
 }
 
-func XsollaPayment(session checkouts.SessionID) payments.IntentID {
-	return payments.IntentID("xs_payment_" + strings.TrimPrefix(session.String(), "xs_order_"))
+const (
+	xsollaOrder       = "xs_order_"
+	xsollaPayment     = "xs_payment_"
+	xsollaTestOrder   = "xs_test_order_"
+	xsollaTestPayment = "xs_test_payment_"
+)
+
+func XsollaSession(live bool, order int64) checkouts.SessionID {
+	prefix := xsollaTestOrder
+	if live {
+		prefix = xsollaOrder
+	}
+	return checkouts.SessionID(prefix + strconv.FormatInt(order, 10))
 }
 
-func IsXsollaOrderID(value string) bool { return isXsollaID(value, "xs_order_") }
+func XsollaOrderNumber(session checkouts.SessionID, live bool) (int64, bool) {
+	prefix := xsollaTestOrder
+	if live {
+		prefix = xsollaOrder
+	}
+	if !isXsollaID(session.String(), prefix) {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(strings.TrimPrefix(session.String(), prefix), 10, 64)
+	return n, err == nil
+}
 
-func IsXsollaPaymentID(value string) bool { return isXsollaID(value, "xs_payment_") }
+func XsollaPayment(session checkouts.SessionID) payments.IntentID {
+	if number, ok := strings.CutPrefix(session.String(), xsollaTestOrder); ok {
+		return payments.IntentID(xsollaTestPayment + number)
+	}
+	return payments.IntentID(xsollaPayment + strings.TrimPrefix(session.String(), xsollaOrder))
+}
+
+func IsXsollaOrderID(value string) bool {
+	return isXsollaID(value, xsollaOrder) || isXsollaID(value, xsollaTestOrder)
+}
+
+func IsXsollaPaymentID(value string) bool {
+	return isXsollaID(value, xsollaPayment) || isXsollaID(value, xsollaTestPayment)
+}
 
 func isXsollaID(value, prefix string) bool {
 	number := strings.TrimPrefix(value, prefix)

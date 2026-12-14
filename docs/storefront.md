@@ -55,7 +55,8 @@ holding those methods ourselves (the sandbox paid out 55 to 69%). The decisions:
   buyer's country; a country with none sees the wallet unchanged. paysafecard goes to every country Xsolla lists for it
   but Turkey; phone credit to Germany only, at 50 and 125 Shekels; Turkey gets E-PIN Gpay.
 - **The €60 pack stays card-only**: the big spend keeps the method that can be refunded and disputed by the payer.
-- **The review screen names Xsolla as the seller**, and `/sale#shekels` says it sells and refunds those payments. The
+- **The review screen names Xsolla as the seller.** The terms pages (`/sale`, `/refunds`, `/privacy`) say so only
+  when the methods are switched on: their paragraphs wait in their own pull request, merged with the switch. The
   guardian rule of the terms stays as it is.
 - **No method is ever shown as a button that cannot work**, no surcharge, no urgency.
 

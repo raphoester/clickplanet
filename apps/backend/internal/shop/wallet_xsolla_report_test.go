@@ -50,10 +50,10 @@ func TestTheFunnelCountsCheckoutsAndRevenueByMethod(t *testing.T) {
 	checkout(second, shopv1.WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED)
 	pay(first, wallet.Card, 50, wallet.Settlement{})
 	pay(first, wallet.Paysafecard, 50, wallet.Settlement{
-		Transaction: 1, PaymentMethod: 57, Payment: euros("2"), Payout: euros("1.37"), XsollaFee: euros("0.10"), MethodFee: euros("0.20"),
+		Transaction: 1, PaymentMethod: 57, PaymentMethodName: "paysafecard", Payment: euros("2"), Payout: euros("1.37"), XsollaFee: euros("0.10"), MethodFee: euros("0.20"),
 	})
 	pay(second, wallet.Paysafecard, 125, wallet.Settlement{
-		Transaction: 2, PaymentMethod: 57, Payment: euros("4"), Payout: euros("2.74"), XsollaFee: euros("0.20"), MethodFee: euros("0.41"),
+		Transaction: 2, PaymentMethod: 57, PaymentMethodName: "paysafecard", Payment: euros("4"), Payout: euros("2.74"), XsollaFee: euros("0.20"), MethodFee: euros("0.41"),
 	})
 
 	clock.Advance(time.Hour)
@@ -71,6 +71,7 @@ func TestTheFunnelCountsCheckoutsAndRevenueByMethod(t *testing.T) {
 			Xsolla: []*shopv1.XsollaPayouts{{
 				PayoutCurrency: "EUR", Payout: "4.1100", XsollaFeeCurrency: "EUR", XsollaFee: "0.3000",
 				MethodFeeCurrency: "EUR", MethodFee: "0.6100", Payments: 2,
+				PaidMethodId: 57, PaidMethodName: "paysafecard",
 			}},
 		},
 	}, funnel.GetTestWallet().GetFunding().GetMethods())
@@ -84,7 +85,7 @@ func TestTheMonthlyReportCountsOnlyCardTopUpsAsOurCharges(t *testing.T) {
 	buyer := orders.AccountID(uuid.New())
 	pay(buyer, wallet.Card, 125, wallet.Settlement{})
 	pay(buyer, wallet.Epin, 50, wallet.Settlement{
-		Transaction: 3, PaymentMethod: 3058, Payment: wallet.Money{Amount: "117.48", Currency: "TRY"},
+		Transaction: 3, PaymentMethod: 3058, PaymentMethodName: "E-pin", Payment: wallet.Money{Amount: "117.48", Currency: "TRY"},
 		Payout: euros("1.27"), XsollaFee: wallet.Money{Amount: "5.87", Currency: "TRY"},
 		MethodFee: wallet.Money{Amount: "17.63", Currency: "TRY"},
 	})
@@ -106,6 +107,7 @@ func TestTheMonthlyReportCountsOnlyCardTopUpsAsOurCharges(t *testing.T) {
 			Xsolla: []*shopv1.XsollaPayouts{{
 				PayoutCurrency: "EUR", Payout: "1.2700", XsollaFeeCurrency: "TRY", XsollaFee: "5.8700",
 				MethodFeeCurrency: "TRY", MethodFee: "17.6300", Payments: 1,
+				PaidMethodId: 3058, PaidMethodName: "E-pin",
 			}},
 		},
 	}, funding.GetMethods())

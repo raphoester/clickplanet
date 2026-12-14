@@ -37,7 +37,7 @@ type payStation struct {
 
 func (g *payStation) OpenTopUp(_ context.Context, o wallet.TopUp) (checkouts.Page, error) {
 	g.opened = append(g.opened, o)
-	return checkouts.Page{Session: "xs_order_123", URL: "https://sandbox-secure.xsolla.com/paystation4/?token=test"}, nil
+	return checkouts.Page{Session: "xs_test_order_123", URL: "https://sandbox-secure.xsolla.com/paystation4/?token=test"}, nil
 }
 
 func (*payStation) TopUpResult(context.Context, wallet.TopUp) (wallet.Result, error) {

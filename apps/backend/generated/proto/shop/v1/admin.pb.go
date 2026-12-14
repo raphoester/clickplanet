@@ -1499,6 +1499,8 @@ type XsollaPayouts struct {
 	MethodFeeCurrency string                 `protobuf:"bytes,5,opt,name=method_fee_currency,json=methodFeeCurrency,proto3" json:"method_fee_currency,omitempty"`
 	MethodFee         string                 `protobuf:"bytes,6,opt,name=method_fee,json=methodFee,proto3" json:"method_fee,omitempty"`
 	Payments          uint32                 `protobuf:"varint,7,opt,name=payments,proto3" json:"payments,omitempty"`
+	PaidMethodId      uint32                 `protobuf:"varint,8,opt,name=paid_method_id,json=paidMethodId,proto3" json:"paid_method_id,omitempty"`
+	PaidMethodName    string                 `protobuf:"bytes,9,opt,name=paid_method_name,json=paidMethodName,proto3" json:"paid_method_name,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1580,6 +1582,20 @@ func (x *XsollaPayouts) GetPayments() uint32 {
 		return x.Payments
 	}
 	return 0
+}
+
+func (x *XsollaPayouts) GetPaidMethodId() uint32 {
+	if x != nil {
+		return x.PaidMethodId
+	}
+	return 0
+}
+
+func (x *XsollaPayouts) GetPaidMethodName() string {
+	if x != nil {
+		return x.PaidMethodName
+	}
+	return ""
 }
 
 // Game purchases by agreement date and current state. Only delivered purchases count toward buyers and spent.
@@ -1813,7 +1829,7 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\x06method\x18\x01 \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\x12\x17\n" +
 	"\atop_ups\x18\x02 \x01(\rR\x06topUps\x12&\n" +
 	"\x0fgross_eur_cents\x18\x03 \x01(\x03R\rgrossEurCents\x12.\n" +
-	"\x06xsolla\x18\x04 \x03(\v2\x16.shop.v1.XsollaPayoutsR\x06xsolla\"\x8a\x02\n" +
+	"\x06xsolla\x18\x04 \x03(\v2\x16.shop.v1.XsollaPayoutsR\x06xsolla\"\xda\x02\n" +
 	"\rXsollaPayouts\x12'\n" +
 	"\x0fpayout_currency\x18\x01 \x01(\tR\x0epayoutCurrency\x12\x16\n" +
 	"\x06payout\x18\x02 \x01(\tR\x06payout\x12.\n" +
@@ -1823,7 +1839,9 @@ const file_shop_v1_admin_proto_rawDesc = "" +
 	"\x13method_fee_currency\x18\x05 \x01(\tR\x11methodFeeCurrency\x12\x1d\n" +
 	"\n" +
 	"method_fee\x18\x06 \x01(\tR\tmethodFee\x12\x1a\n" +
-	"\bpayments\x18\a \x01(\rR\bpayments\"\xeb\x01\n" +
+	"\bpayments\x18\a \x01(\rR\bpayments\x12$\n" +
+	"\x0epaid_method_id\x18\b \x01(\rR\fpaidMethodId\x12(\n" +
+	"\x10paid_method_name\x18\t \x01(\tR\x0epaidMethodName\"\xeb\x01\n" +
 	"\rWalletProduct\x12\x18\n" +
 	"\aproduct\x18\x01 \x01(\tR\aproduct\x12\x16\n" +
 	"\x06buyers\x18\x02 \x01(\rR\x06buyers\x12\x1c\n" +

@@ -116,20 +116,25 @@ func post(ctx context.Context, db cppg.Querier, id wallet.ID, reason string, del
 	return nil
 }
 
+const xsollaRefundWindow = "180 days"
+
 func (s Store) Due(ctx context.Context, at time.Time) ([]wallet.Work, error) {
-	// A fully refunded payment can still have a late refund failure.
+	// A fully refunded card payment can still have a late refund failure.
 	// The daily sweep must never crowd out pending receipts or deliveries.
 	rows, err := s.db.On(ctx).QueryContext(ctx, `WITH pending AS (
 	SELECT id FROM wallet_orders WHERE state IN ('pending','processing') AND check_at<=$1 AND livemode=$4
 	ORDER BY check_at LIMIT 32 FOR UPDATE SKIP LOCKED), paid AS (
 	SELECT id FROM wallet_orders WHERE state IN ('paid','reversed') AND check_at<=$1 AND livemode=$4
 	ORDER BY check_at LIMIT 8 FOR UPDATE SKIP LOCKED)
-	UPDATE wallet_orders SET check_at=CASE WHEN state IN ('paid','reversed') THEN $3::timestamptz
+	UPDATE wallet_orders SET check_at=CASE
+		WHEN state IN ('paid','reversed') AND payment_method<>'card' AND
+			(state='reversed' OR paid_at<$1::timestamptz-$5::interval) THEN 'infinity'::timestamptz
+		WHEN state IN ('paid','reversed') THEN $3::timestamptz
 		WHEN payment_method<>'card' AND agreed_at<$1::timestamptz-interval '2 hours' THEN $1::timestamptz+interval '30 minutes'
 		ELSE $2::timestamptz END
 	WHERE id IN (SELECT id FROM pending UNION ALL SELECT id FROM paid)
-	RETURNING id,account_id,CASE WHEN kind='spend' THEN request_id::text ELSE '' END`,
-		at, at.Add(2*time.Minute), at.Add(24*time.Hour), s.live)
+	RETURNING id,account_id,CASE WHEN kind='spend' THEN request_id::text ELSE '' END,payment_method<>'card'`,
+		at, at.Add(2*time.Minute), at.Add(24*time.Hour), s.live, xsollaRefundWindow)
 	if err != nil {
 		return nil, fmt.Errorf("claim wallet retries: %w", err)
 	}
@@ -138,7 +143,7 @@ func (s Store) Due(ctx context.Context, at time.Time) ([]wallet.Work, error) {
 	for rows.Next() {
 		var w wallet.Work
 		var buyer uuid.UUID
-		if err := rows.Scan(&w.ID, &buyer, &w.SpendRequest); err != nil {
+		if err := rows.Scan(&w.ID, &buyer, &w.SpendRequest, &w.Xsolla); err != nil {
 			return nil, fmt.Errorf("scan wallet retry: %w", err)
 		}
 		w.Buyer = orders.AccountID(buyer)

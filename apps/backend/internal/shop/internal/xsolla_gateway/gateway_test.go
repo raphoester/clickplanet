@@ -1,6 +1,7 @@
 package xsolla_gateway
 
 import (
+	"context"
 	//nolint:gosec // Test fixtures must reproduce Xsolla's documented SHA-1 signature.
 	"crypto/sha1"
 	"encoding/hex"
@@ -76,7 +77,7 @@ func TestOpenTopUpAsksForOneSandboxOrderWithTheCountryLocked(t *testing.T) {
 	page, err := testGateway(t, testConfig(), server).OpenTopUp(t.Context(), topUp(wallet.PhoneCredit, 125, "DE"))
 	require.NoError(t, err)
 
-	assert.Equal(t, checkouts.SessionID("xs_order_123"), page.Session)
+	assert.Equal(t, checkouts.SessionID("xs_test_order_123"), page.Session)
 	assert.Equal(t, sandboxPayURL+url.QueryEscape("tok+sandbox"), page.URL)
 	assert.Equal(t, true, request["sandbox"])
 	assert.Equal(t, map[string]any{
@@ -172,10 +173,11 @@ func TestVerifyReadsARealCardPayment(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, wallet.XsollaNotice{
-		Kind: wallet.XsollaPaid, Order: wallet.ID(testOrder), Session: "xs_order_822146342", Quote: pack(50),
-		PaidAt: time.Date(2026, 12, 14, 7, 10, 26, 0, time.UTC),
+		Kind: wallet.XsollaPaid, Order: wallet.ID(testOrder), Session: "xs_test_order_822146342", Quote: pack(50),
+		Transaction: 1000000001,
+		PaidAt:      time.Date(2026, 12, 14, 7, 10, 26, 0, time.UTC),
 		Settlement: wallet.Settlement{
-			Transaction: 1000000001, PaymentMethod: 1380,
+			Transaction: 1000000001, PaymentMethod: 1380, PaymentMethodName: "Bank card",
 			Payment: wallet.Money{Amount: "2.49", Currency: "USD"}, Payout: wallet.Money{Amount: "1.78", Currency: "EUR"},
 			XsollaFee: wallet.Money{Amount: "0.12", Currency: "USD"}, MethodFee: wallet.Money{Amount: "0.13", Currency: "USD"},
 		},
@@ -190,7 +192,7 @@ func TestVerifyReadsARealPaysafecardPaymentInZloty(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, pack(125), n.Quote)
 	assert.Equal(t, wallet.Settlement{
-		Transaction: 1000000002, PaymentMethod: 57,
+		Transaction: 1000000002, PaymentMethod: 57, PaymentMethodName: "paysafecard",
 		Payment: wallet.Money{Amount: "19.02", Currency: "PLN"}, Payout: wallet.Money{Amount: "2.72", Currency: "EUR"},
 		XsollaFee: wallet.Money{Amount: "0.95", Currency: "PLN"}, MethodFee: wallet.Money{Amount: "1.96", Currency: "PLN"},
 	}, n.Settlement)
@@ -278,39 +280,120 @@ func TestVerifyReadsACancellationWithoutPaymentDetails(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, wallet.XsollaNotice{
-		Kind: wallet.XsollaCanceled, Order: wallet.ID(testOrder), Session: "xs_order_77", Quote: pack(350),
+		Kind: wallet.XsollaCanceled, Order: wallet.ID(testOrder), Session: "xs_test_order_77", Quote: pack(350),
 	}, n)
 }
 
-func TestVerifyReadsRefundsByTransaction(t *testing.T) {
-	g := testGateway(t, testConfig(), nil)
-	full := []byte(`{"notification_type":"refund","settings":{"project_id":42},` +
-		`"transaction":{"id":1000000001,"dry_run":1,"payment_date":"2026-12-14T10:10:26+03:00"}}`)
-	n, err := g.Verify(full, sign(full, testSecret))
-	require.NoError(t, err)
-	assert.Equal(t, wallet.XsollaNotice{Kind: wallet.XsollaRefunded, Transaction: 1000000001}, n)
+func TestVerifyReadsAFullRefund(t *testing.T) {
+	raw := fixture(t, "refund.json")
 
-	partial := func(date, amount string) []byte {
-		return []byte(`{"notification_type":"partial_refund","settings":{"project_id":42},` +
-			`"transaction":{"id":1000000001,"dry_run":1,"date":"2026-12-14T07:10:26Z"},` +
-			`"purchase":{"total":{"currency":"USD","amount":` + amount + `}},"refund_details":{"date":"` + date + `"}}`)
-	}
-	first := partial("2026-12-15T08:00:00Z", "1.00")
-	n, err = g.Verify(first, sign(first, testSecret))
+	n, err := testGateway(t, testConfig(), nil).Verify(raw, sign(raw, testSecret))
+
+	require.NoError(t, err)
+	assert.Equal(t, wallet.XsollaNotice{Kind: wallet.XsollaRefunded, Order: wallet.ID(testOrder), Transaction: 1000000002}, n)
+}
+
+func TestVerifyReadsAPartialRefundAsAShareOfThePayment(t *testing.T) {
+	raw := fixture(t, "partial_refund.json")
+
+	n, err := testGateway(t, testConfig(), nil).Verify(raw, sign(raw, testSecret))
+
 	require.NoError(t, err)
 	assert.Equal(t, wallet.XsollaPartialRefund, n.Kind)
-	assert.Equal(t, wallet.Money{Amount: "1.00", Currency: "USD"}, n.Refunded)
-	again, err := g.Verify(first, sign(first, testSecret))
-	require.NoError(t, err)
-	assert.Equal(t, n.RefundID, again.RefundID)
-	second := partial("2026-12-16T08:00:00Z", "1.00")
-	other, err := g.Verify(second, sign(second, testSecret))
-	require.NoError(t, err)
-	assert.NotEqual(t, n.RefundID, other.RefundID)
+	assert.Equal(t, wallet.ID(testOrder), n.Order)
+	assert.Equal(t, int64(1000000002), n.Transaction)
+	assert.Equal(t, wallet.Money{Amount: "9.51", Currency: "PLN"}, n.Refunded)
+	assert.Equal(t, wallet.Money{Amount: "19.02", Currency: "PLN"}, n.Paid)
+	assert.Regexp(t, `^xs_partial_1000000002_[0-9a-f]{16}$`, n.RefundID)
+}
 
-	live := []byte(`{"notification_type":"refund","settings":{"project_id":42},"transaction":{"id":5,"dry_run":0}}`)
-	_, err = g.Verify(live, sign(live, testSecret))
+func TestTwoEqualPartialRefundsAreTwoRefunds(t *testing.T) {
+	g := testGateway(t, testConfig(), nil)
+	refund := func(change func(map[string]any)) string {
+		notice := decode(t, fixture(t, "partial_refund.json"))
+		change(notice)
+		raw := encode(t, notice)
+		n, err := g.Verify(raw, sign(raw, testSecret))
+		require.NoError(t, err)
+		return n.RefundID
+	}
+	first := refund(func(map[string]any) {})
+
+	assert.Equal(t, first, refund(func(map[string]any) {}), "a retry of one notice")
+	assert.NotEqual(t, first, refund(func(n map[string]any) {
+		at(n, "refund_details")["date"] = "2026-12-20T11:00:01+03:00"
+	}), "the same amount refunded a second later")
+	assert.NotEqual(t, first, refund(func(n map[string]any) {
+		at(n, "purchase", "total")["amount"] = json.Number("4.00")
+	}), "another amount")
+}
+
+func TestAPartialRefundWithoutADateIsRefused(t *testing.T) {
+	notice := decode(t, fixture(t, "partial_refund.json"))
+	delete(at(notice, "refund_details"), "date")
+	raw := encode(t, notice)
+
+	n, err := testGateway(t, testConfig(), nil).Verify(raw, sign(raw, testSecret))
+
 	assert.ErrorIs(t, err, wallet.ErrInvalid)
+	assert.Equal(t, wallet.ID(testOrder), n.Order, "the operator is told which order")
+}
+
+func TestALiveGatewayRefusesASandboxRefund(t *testing.T) {
+	config := testConfig()
+	config.LiveMode = true
+	raw := fixture(t, "refund.json")
+
+	_, err := testGateway(t, config, nil).Verify(raw, sign(raw, testSecret))
+
+	assert.ErrorIs(t, err, wallet.ErrInvalid)
+}
+
+func TestVerifyCreditsThePaidItemBesideBonusItems(t *testing.T) {
+	g := testGateway(t, testConfig(), nil)
+	for name, bonus := range map[string]map[string]any{
+		"webhook version 1, priced at zero": {"sku": "cp_skin_gift", "quantity": 1, "amount": "0.0000"},
+		"webhook version 2, marked bonus":   {"sku": "cp_skin_gift", "quantity": 1, "amount": "0", "is_bonus": true},
+		"marked free":                       {"sku": "cp_skin_gift", "quantity": 3, "amount": "0", "is_free": true},
+		"another pack as a gift":            {"sku": "cp_shekel_125", "quantity": 1, "amount": "0.0000", "is_bonus": true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			notice := decode(t, fixture(t, "order_paid_card_usd.json"))
+			notice["items"] = append([]any{bonus}, notice["items"].([]any)...)
+			raw := encode(t, notice)
+
+			n, err := g.Verify(raw, sign(raw, testSecret))
+
+			require.NoError(t, err)
+			assert.Equal(t, pack(50), n.Quote)
+			assert.Equal(t, int64(1000000001), n.Settlement.Transaction)
+		})
+	}
+}
+
+func TestVerifyRefusesAPaidNoticeWithASecondPricedItem(t *testing.T) {
+	notice := decode(t, fixture(t, "order_paid_card_usd.json"))
+	notice["items"] = append(notice["items"].([]any), map[string]any{"sku": "cp_skin_gift", "quantity": 1, "amount": "1.0000"})
+	raw := encode(t, notice)
+
+	n, err := testGateway(t, testConfig(), nil).Verify(raw, sign(raw, testSecret))
+
+	assert.ErrorIs(t, err, wallet.ErrInvalid)
+	assert.Equal(t, wallet.XsollaNotice{
+		Kind: wallet.XsollaPaid, Order: wallet.ID(testOrder), Session: "xs_test_order_822146342", Transaction: 1000000001,
+	}, n, "a refused payment still names the order and the transaction")
+}
+
+func TestVerifyRefusesAChangedPrice(t *testing.T) {
+	notice := decode(t, fixture(t, "order_paid_card_usd.json"))
+	at(notice, "order")["amount"] = "1.5000"
+	item(notice)["amount"] = "1.5000"
+	raw := encode(t, notice)
+
+	n, err := testGateway(t, testConfig(), nil).Verify(raw, sign(raw, testSecret))
+
+	assert.ErrorIs(t, err, wallet.ErrInvalid)
+	assert.Equal(t, wallet.ID(testOrder), n.Order)
 }
 
 func TestARefundNamesShopsOrderWhenXsollaGivesIt(t *testing.T) {
@@ -338,7 +421,7 @@ func TestVerifyIgnoresOtherSignedNotices(t *testing.T) {
 }
 
 func TestTopUpResultReadsTheOrderSearch(t *testing.T) {
-	paid := wallet.Result{State: wallet.Paid, Intent: "xs_payment_123", LiveMode: new(bool)}
+	paid := wallet.Result{State: wallet.Paid, Intent: "xs_test_payment_123", LiveMode: new(bool)}
 	canceled := paid
 	canceled.RefundedCents = 400
 	for name, tc := range map[string]struct {
@@ -397,9 +480,48 @@ func TestTopUpResultRefusesAnOrderThatDoesNotMatch(t *testing.T) {
 	assert.ErrorIs(t, err, wallet.ErrMismatch)
 }
 
+func TestTopUpResultIgnoresABonusItem(t *testing.T) {
+	o, _ := sandboxOrder(searched(), "paid")
+	o["items"] = append(o["items"].([]any), map[string]any{
+		"sku": "cp_skin_gift", "quantity": 1, "is_free": false, "is_bonus": true,
+		"price": map[string]any{"amount": "0.0000", "currency": "EUR"},
+	})
+	server := searchServer(t, []string{searchAnswer(t, o)})
+	defer server.Close()
+
+	got, err := testGateway(t, testConfig(), server).TopUpResult(t.Context(), searched())
+
+	require.NoError(t, err)
+	assert.Equal(t, wallet.Paid, got.State)
+}
+
+func TestTopUpResultGivesUpWhenXsollaIsSlow(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	defer server.Close()
+	defer close(release)
+	g := testGateway(t, testConfig(), server)
+	g.budget = 50 * time.Millisecond
+	start := time.Now()
+
+	_, err := g.TopUpResult(t.Context(), searched())
+
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.Less(t, time.Since(start), 5*time.Second)
+}
+
+func TestASandboxGatewayRefusesALiveOrder(t *testing.T) {
+	live := searched()
+	live.Session = "xs_order_123"
+
+	_, err := testGateway(t, testConfig(), nil).TopUpResult(t.Context(), live)
+
+	assert.ErrorIs(t, err, wallet.ErrMismatch)
+}
+
 func searched() wallet.TopUp {
 	order := topUp(wallet.Paysafecard, 125, "PL")
-	order.Session = "xs_order_123"
+	order.Session = "xs_test_order_123"
 	order.AgreedAt = time.Date(2026, 12, 14, 7, 0, 0, 0, time.UTC)
 	return order
 }

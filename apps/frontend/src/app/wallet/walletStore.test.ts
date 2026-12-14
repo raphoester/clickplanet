@@ -109,6 +109,26 @@ describe("wallet mode, identity and guest intent", () => {
         expect(wallet().topUp).toMatchObject({method: "paysafecard", state: "processing"})
     })
 
+    it("keeps checking its own order when the server names a method this tab does not know", async () => {
+        const {backend, server, start} = setup("ana", "de")
+        server.respondTopUp("processing")
+        await start()
+        await tick()
+        wallet().open()
+        await tick()
+        wallet().choose({quantity: 50, cents: 200})
+        wallet().chooseMethod("paysafecard")
+        confirm()
+        await tick()
+        const created = wallet().topUp
+        expect(created).toBeDefined()
+        vi.mocked(backend.topUp).mockResolvedValueOnce({...created!, method: "unknown"})
+        wallet().retry()
+        await tick()
+        expect(wallet().topUp).toMatchObject({id: created!.id, method: "unknown", state: "processing"})
+        expect(savedRecovery("ana", false).payment?.id).toBe(created!.id)
+    })
+
     it("restores only a matching sign-in choice, never the consent or an earlier no-charge prompt", async () => {
         const {backend, start, signIn, live} = setup()
         signIn()

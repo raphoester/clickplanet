@@ -46,12 +46,10 @@ function amount(value: bigint): number {
 
 function orderOf({id, operationId, sku, quantity, cents, state, balance, liveMode, url, refundedCents, revokedShekels, method}: TopUpPb): TopUp {
     if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !quantity || !cents) throw new Error("invalid top-up")
-    const paidBy = methodOf(method)
-    if (!paidBy) throw new Error("invalid top-up method")
     const known = STATES[state]
     return {
         id, operationId, sku, quantity, cents, liveMode, balance: amount(balance), url: url || undefined, refundedCents, revokedShekels,
-        method: paidBy,
+        method: methodOf(method) ?? "unknown",
         state: known === "delivered" || known === "refunded" ? "unknown" : known ?? "unknown",
     }
 }

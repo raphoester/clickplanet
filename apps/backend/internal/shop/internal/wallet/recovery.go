@@ -15,7 +15,10 @@ type Work struct {
 	Buyer orders.AccountID
 	// Empty for top-ups.
 	SpendRequest string
+	Xsolla       bool
 }
+
+const xsollaBudget = 40 * time.Second
 
 func (s *Service) Recover(ctx context.Context) error {
 	due, err := s.store.Due(ctx, s.clock.Now())
@@ -23,15 +26,30 @@ func (s *Service) Recover(ctx context.Context) error {
 		return fmt.Errorf("claim overdue wallet orders: %w", err)
 	}
 	var failures []error
+	var xsolla []Work
 	for _, w := range due {
-		if ctx.Err() != nil {
-			break
+		if w.Xsolla {
+			xsolla = append(xsolla, w)
+			continue
 		}
-		if err := s.retry(ctx, w); err != nil {
-			failures = append(failures, fmt.Errorf("recover wallet order %s: %w", w.ID, err))
-		}
+		failures = s.recover(ctx, w, failures)
+	}
+	ctx, cancel := context.WithTimeout(ctx, xsollaBudget)
+	defer cancel()
+	for _, w := range xsolla {
+		failures = s.recover(ctx, w, failures)
 	}
 	return errors.Join(failures...)
+}
+
+func (s *Service) recover(ctx context.Context, w Work, failures []error) []error {
+	if ctx.Err() != nil {
+		return failures
+	}
+	if err := s.retry(ctx, w); err != nil {
+		return append(failures, fmt.Errorf("recover wallet order %s: %w", w.ID, err))
+	}
+	return failures
 }
 
 func (s *Service) retry(ctx context.Context, w Work) error {

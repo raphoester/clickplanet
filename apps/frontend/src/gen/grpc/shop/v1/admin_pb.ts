@@ -1272,6 +1272,16 @@ export class XsollaPayouts extends Message<XsollaPayouts> {
    */
   payments = 0;
 
+  /**
+   * @generated from field: uint32 paid_method_id = 8;
+   */
+  paidMethodId = 0;
+
+  /**
+   * @generated from field: string paid_method_name = 9;
+   */
+  paidMethodName = "";
+
   constructor(data?: PartialMessage<XsollaPayouts>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1287,6 +1297,8 @@ export class XsollaPayouts extends Message<XsollaPayouts> {
     { no: 5, name: "method_fee_currency", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "method_fee", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "payments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "paid_method_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "paid_method_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): XsollaPayouts {

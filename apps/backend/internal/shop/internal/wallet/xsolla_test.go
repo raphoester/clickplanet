@@ -2,6 +2,8 @@ package wallet_test
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -50,6 +52,7 @@ type store struct {
 	applied   []wallet.Result
 	reversals []wallet.Reversal
 	binds     int
+	applyErr  error
 }
 
 func (s *store) Reserve(_ context.Context, o wallet.TopUp, _ wallet.Offer) (wallet.TopUp, error) {
@@ -74,6 +77,9 @@ func (s *store) Order(context.Context, wallet.ID) (wallet.TopUp, error) {
 }
 
 func (s *store) Apply(_ context.Context, _ wallet.TopUp, r wallet.Result) error {
+	if s.applyErr != nil {
+		return s.applyErr
+	}
 	s.applied = append(s.applied, r)
 	return nil
 }
@@ -273,10 +279,50 @@ func TestANoticeThatDoesNotMatchItsOrderChangesNothing(t *testing.T) {
 			_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
 
 			assert.ErrorIs(t, err, wallet.ErrMismatch)
+			assert.ErrorIs(t, err, wallet.ErrUnsettled, "Xsolla took the money: the operator must refund it")
 			assert.Empty(t, kept.applied)
 			assert.Empty(t, kept.reversals)
 		})
 	}
+}
+
+func TestAPaidNoticeTheGatewayRefusesIsUnsettled(t *testing.T) {
+	kept := &store{order: pending(wallet.Paysafecard)}
+	notice := wallet.XsollaNotice{Kind: wallet.XsollaPaid, Order: kept.order.ID, Session: "xs_order_77", Transaction: 9}
+	s, _ := service(t, kept, &xsolla{notice: notice, err: wallet.ErrInvalid})
+
+	n, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+
+	assert.ErrorIs(t, err, wallet.ErrUnsettled)
+	assert.ErrorIs(t, err, wallet.ErrInvalid)
+	assert.Equal(t, notice, n, "the operator is told which order and transaction")
+	assert.Empty(t, kept.applied)
+}
+
+func TestAFaultOnShopsSideIsNeverFinal(t *testing.T) {
+	kept := &store{order: pending(wallet.Paysafecard), applyErr: errors.New("database is down")}
+	s, _ := service(t, kept, &xsolla{notice: wallet.XsollaNotice{
+		Kind: wallet.XsollaPaid, Order: kept.order.ID, Session: "xs_order_77", Quote: small, PaidAt: now,
+	}})
+
+	_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, wallet.ErrUnsettled)
+	assert.NotErrorIs(t, err, wallet.ErrInvalid)
+	assert.NotErrorIs(t, err, wallet.ErrMismatch)
+}
+
+func TestAnUnknownOrderPaidIsUnsettled(t *testing.T) {
+	kept := &store{missing: true}
+	s, _ := service(t, kept, &xsolla{notice: wallet.XsollaNotice{
+		Kind: wallet.XsollaPaid, Order: wallet.ID(uuid.NewString()), Session: "xs_order_77", Quote: small,
+	}})
+
+	_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+
+	assert.ErrorIs(t, err, wallet.ErrUnknown)
+	assert.ErrorIs(t, err, wallet.ErrUnsettled)
 }
 
 func TestABadSignatureReachesNoOrder(t *testing.T) {
@@ -286,6 +332,7 @@ func TestABadSignatureReachesNoOrder(t *testing.T) {
 	_, err := s.ReceiveXsolla(t.Context(), nil, "forged")
 
 	assert.ErrorIs(t, err, wallet.ErrSignature)
+	assert.NotErrorIs(t, err, wallet.ErrUnsettled)
 	assert.Empty(t, kept.applied)
 }
 
@@ -348,14 +395,20 @@ func TestARefundFindsAHealedOrderByItsID(t *testing.T) {
 	}
 	zloty := euro
 	zloty.Refunded = wallet.Money{Amount: "2.00", Currency: "PLN"}
+	zloty.Paid = wallet.Money{Amount: "8.00", Currency: "PLN"}
+	unstated := zloty
+	unstated.Paid = wallet.Money{}
+	whole := zloty
+	whole.Paid = wallet.Money{Amount: "2.0", Currency: "PLN"}
 	unnamed := full
 	unnamed.Order = ""
 	open, card, reversed := healed, healed, healed
 	open.State, card.Method, reversed.State = wallet.Pending, wallet.Card, wallet.Reversed
 	for name, tc := range map[string]struct {
-		order  wallet.TopUp
-		notice wallet.XsollaNotice
-		want   []wallet.Reversal
+		order   wallet.TopUp
+		notice  wallet.XsollaNotice
+		want    []wallet.Reversal
+		refused error
 	}{
 		"full refund": {order: healed, notice: full, want: []wallet.Reversal{
 			{Provider: wallet.Xsolla, Intent: "xs_payment_77", Cents: 200, At: now},
@@ -366,10 +419,14 @@ func TestARefundFindsAHealedOrderByItsID(t *testing.T) {
 		"partial refund in euros": {order: healed, notice: euro, want: []wallet.Reversal{
 			{Provider: wallet.Xsolla, Intent: "xs_payment_77", At: now, Refunds: []wallet.Refund{{ID: "xs_partial_9_c", Cents: 50}}},
 		}},
-		"partial refund in another currency": {order: healed, notice: zloty},
-		"no order named":                     {order: healed, notice: unnamed},
-		"order not paid yet":                 {order: open, notice: full},
-		"card order":                         {order: card, notice: full},
+		"partial refund in another currency, a share of what it states was paid": {order: healed, notice: zloty, want: []wallet.Reversal{
+			{Provider: wallet.Xsolla, Intent: "xs_payment_77", At: now, Refunds: []wallet.Refund{{ID: "xs_partial_9_c", Cents: 50}}},
+		}},
+		"partial refund in another currency, no payment stated": {order: healed, notice: unstated, refused: wallet.ErrUnsettled},
+		"partial refund as large as the payment it states":      {order: healed, notice: whole, refused: wallet.ErrUnsettled},
+		"no order named":     {order: healed, notice: unnamed, refused: wallet.ErrUnpaid},
+		"order not paid yet": {order: open, notice: full, refused: wallet.ErrUnpaid},
+		"card order":         {order: card, notice: full, refused: wallet.ErrUnpaid},
 	} {
 		t.Run(name, func(t *testing.T) {
 			kept := &store{order: tc.order}
@@ -377,8 +434,8 @@ func TestARefundFindsAHealedOrderByItsID(t *testing.T) {
 
 			_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
 
-			if tc.want == nil {
-				assert.ErrorIs(t, err, wallet.ErrUnpaid)
+			if tc.refused != nil {
+				assert.ErrorIs(t, err, tc.refused)
 				assert.Empty(t, kept.reversals)
 				return
 			}
@@ -399,6 +456,7 @@ func TestAPartialRefundInAnotherCurrencyIsRefused(t *testing.T) {
 	_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
 
 	assert.ErrorIs(t, err, wallet.ErrMismatch)
+	assert.ErrorIs(t, err, wallet.ErrUnsettled)
 	assert.Empty(t, kept.reversals)
 }
 
@@ -455,4 +513,54 @@ func TestALateNoticeStillCreditsAClosedVoucherOrder(t *testing.T) {
 	assert.True(t, order.PayableLate(wallet.Paid))
 	order.Method = wallet.Card
 	assert.False(t, order.PayableLate(wallet.Paid))
+}
+
+type slow struct{ xsolla }
+
+func (*slow) TopUpResult(ctx context.Context, _ wallet.TopUp) (wallet.Result, error) {
+	<-ctx.Done()
+	return wallet.Result{}, fmt.Errorf("search Xsolla: %w", ctx.Err())
+}
+
+type stripe struct{ checked []wallet.ID }
+
+func (*stripe) OpenTopUp(context.Context, wallet.TopUp) (checkouts.Page, error) {
+	return checkouts.Page{}, nil
+}
+
+func (g *stripe) TopUpResult(_ context.Context, o wallet.TopUp) (wallet.Result, error) {
+	g.checked = append(g.checked, o.ID)
+	return wallet.Result{State: wallet.Pending}, nil
+}
+
+type due struct {
+	store
+	orders map[wallet.ID]wallet.TopUp
+	work   []wallet.Work
+}
+
+func (s *due) Due(context.Context, time.Time) ([]wallet.Work, error) { return s.work, nil }
+
+func (s *due) Order(_ context.Context, id wallet.ID) (wallet.TopUp, error) { return s.orders[id], nil }
+
+func TestRecoveryNeverMakesCardOrdersWaitForASlowXsolla(t *testing.T) {
+	voucher := pending(wallet.Paysafecard)
+	card := pending(wallet.Card)
+	card.Session = "cs_test_1"
+	kept := &due{
+		orders: map[wallet.ID]wallet.TopUp{voucher.ID: voucher, card.ID: card},
+		work:   []wallet.Work{{ID: voucher.ID, Buyer: voucher.Buyer, Xsolla: true}, {ID: card.ID, Buyer: card.Buyer}},
+	}
+	cards := &stripe{}
+	s := wallet.New(cptime.NewFixedClock(now), cosmetics.Catalog{}, kept, cards, nil).InMode(false).
+		WithXsolla(&slow{}, routes(t))
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+
+	err := s.Recover(ctx)
+
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.Equal(t, []wallet.ID{card.ID}, cards.checked)
+	assert.Less(t, time.Since(start), 5*time.Second)
 }

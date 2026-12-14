@@ -308,7 +308,8 @@ export const useWallet = create<WalletStore>()((set, get) => {
             // Match the server order ID and the original terms, never SKU alone.
             if (payment && (payment.id === receipt.id || !payment.id && payment.operationId === receipt.operationId)) {
                 if (payment.liveMode !== receipt.liveMode || !samePack(payment, receipt) ||
-                    (payment.sku ?? "") !== receipt.sku || (payment.method ?? "card") !== (receipt.method ?? "card")) {
+                    (payment.sku ?? "") !== receipt.sku ||
+                    receipt.method !== "unknown" && (payment.method ?? "card") !== (receipt.method ?? "card")) {
                     throw new Error("unrelated top-up")
                 }
                 payment = pending ? {...payment, id: receipt.id} : undefined

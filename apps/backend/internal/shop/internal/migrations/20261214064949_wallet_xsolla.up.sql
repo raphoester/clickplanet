@@ -21,10 +21,13 @@ CREATE UNIQUE INDEX wallet_open_card_quote ON wallet_orders (account_id, quantit
 DROP INDEX wallet_open_quote;
 
 -- Xsolla sells these payments. Its notice states what the buyer paid, its fees and the payout, each in its own currency.
+ALTER TABLE wallet_orders ADD CONSTRAINT wallet_order_mode UNIQUE (id, livemode);
 CREATE TABLE wallet_xsolla_payments (
-    order_id            uuid PRIMARY KEY REFERENCES wallet_orders (id),
-    transaction_id      bigint NOT NULL UNIQUE CHECK (transaction_id > 0),
+    order_id            uuid PRIMARY KEY,
+    livemode            boolean NOT NULL,
+    transaction_id      bigint NOT NULL CHECK (transaction_id > 0),
     payment_method_id   integer NOT NULL CHECK (payment_method_id > 0),
+    payment_method_name text NOT NULL,
     payment             numeric(18, 4) NOT NULL,
     payment_currency    text NOT NULL CHECK (payment_currency ~ '^[A-Z]{3}$'),
     payout              numeric(18, 4) NOT NULL,
@@ -33,7 +36,9 @@ CREATE TABLE wallet_xsolla_payments (
     xsolla_fee_currency text NOT NULL CHECK (xsolla_fee_currency ~ '^[A-Z]{3}$'),
     method_fee          numeric(18, 4) NOT NULL,
     method_fee_currency text NOT NULL CHECK (method_fee_currency ~ '^[A-Z]{3}$'),
-    recorded_at         timestamptz NOT NULL
+    recorded_at         timestamptz NOT NULL,
+    FOREIGN KEY (order_id, livemode) REFERENCES wallet_orders (id, livemode),
+    UNIQUE (livemode, transaction_id)
 );
 CREATE TRIGGER wallet_xsolla_payments_kept BEFORE UPDATE OR DELETE ON wallet_xsolla_payments
     FOR EACH ROW EXECUTE FUNCTION keep_wallet_history();

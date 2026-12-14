@@ -211,7 +211,7 @@ describe("ConnectWallet", () => {
         }
     })
 
-    it("sends the chosen method, checks its echo and refuses an order paid by an unknown method", async () => {
+    it("sends the chosen method, checks its echo and reads an order paid by an unknown method as unknown", async () => {
         const xsollaOrder = new WalletTopUp({...order, url: "https://sandbox-secure.xsolla.com/paystation4/?token=abc", method: WalletPaymentMethod.PHONE_CREDIT})
         const createTopUp = vi.fn().mockResolvedValue(xsollaOrder)
         const backend = adapter({createTopUp}, linked())
@@ -219,7 +219,9 @@ describe("ConnectWallet", () => {
         expect(createTopUp.mock.calls[0][0].method).toBe(WalletPaymentMethod.PHONE_CREDIT)
         await expect(backend.create({...terms, method: "paysafecard"})).rejects.toThrow("different top-up")
         const strange = adapter({getMyTopUp: async () => new WalletTopUp({...order, method: 99 as WalletPaymentMethod})}, linked())
-        await expect(strange.topUp(id)).rejects.toThrow("invalid top-up method")
+        expect(await strange.topUp(id)).toMatchObject({id, method: "unknown"})
+        const echo = adapter({createTopUp: async () => new WalletTopUp({...order, method: 99 as WalletPaymentMethod})}, linked())
+        await expect(echo.create(terms)).rejects.toThrow("different top-up")
         const old = adapter({getMyTopUp: async () => new WalletTopUp({...order, method: WalletPaymentMethod.UNSPECIFIED})}, linked())
         expect(await old.topUp(id)).toMatchObject({method: "card"})
     })

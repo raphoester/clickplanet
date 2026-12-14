@@ -165,14 +165,17 @@ function WalletPanel({wallet, period, filters, live, repeats}: WalletProps & {
 function MethodFunding({rows}: {rows: WalletMethodFunding[]}) {
     const sums = (rows: XsollaPayouts[], pick: (row: XsollaPayouts) => [string, string]) =>
         rows.map(row => pick(row).join(" ")).join(" · ") || "None"
+    const paid = (rows: XsollaPayouts[]) =>
+        [...new Set(rows.map(row => `${row.paidMethodName || "Unnamed"} #${row.paidMethodId}`))].join(" · ") || "None"
     return <table className="table" aria-label="Paid top-ups by method">
         <thead><tr>
-            <th scope="col">Method</th><th scope="col" className="num">Top-ups</th><th scope="col" className="num">Price</th>
+            <th scope="col">Method</th><th scope="col">Paid with</th><th scope="col" className="num">Top-ups</th><th scope="col" className="num">Price</th>
             <th scope="col" className="num">Xsolla payout</th><th scope="col" className="num">Xsolla fee</th>
             <th scope="col" className="num">Method fee</th>
         </tr></thead>
         <tbody>{rows.map(row => <tr key={row.method}>
             <th scope="row">{methodName(row.method)}</th>
+            <td>{row.method === Method.CARD ? "" : paid(row.xsolla)}</td>
             <td className="num">{row.topUps}</td>
             <td className="num">{euros(row.grossEurCents)}</td>
             <td className="num">{row.method === Method.CARD ? "" : sums(row.xsolla, x => [x.payout, x.payoutCurrency])}</td>

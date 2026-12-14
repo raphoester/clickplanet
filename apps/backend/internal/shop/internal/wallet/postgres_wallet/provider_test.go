@@ -2,18 +2,22 @@ package postgres_wallet_test
 
 import (
 	"context"
-	"strconv"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 )
 
 type xsolla struct {
+	live   bool
 	next   int64
 	notice wallet.XsollaNotice
 	result wallet.Result
@@ -21,7 +25,7 @@ type xsolla struct {
 
 func (g *xsolla) OpenTopUp(context.Context, wallet.TopUp) (checkouts.Page, error) {
 	g.next++
-	return checkouts.Page{Session: checkouts.SessionID("xs_order_" + strconv.FormatInt(g.next, 10)), URL: "https://pay.invalid"}, nil
+	return checkouts.Page{Session: wallet.XsollaSession(g.live, g.next), URL: "https://pay.invalid"}, nil
 }
 
 func (g *xsolla) TopUpResult(context.Context, wallet.TopUp) (wallet.Result, error) {
@@ -37,7 +41,7 @@ func withXsolla(t *testing.T, f fixture) (*wallet.Service, *xsolla) {
 		{Method: wallet.PhoneCredit, Countries: []wallet.Country{"DE"}, Packs: []uint32{50, 125}},
 	})
 	require.NoError(t, err)
-	g := &xsolla{result: wallet.Result{State: wallet.Pending}}
+	g := &xsolla{live: f.catalog.LiveMode, result: wallet.Result{State: wallet.Pending}}
 	return f.restart().WithXsolla(g, routes), g
 }
 
@@ -53,7 +57,7 @@ func (f fixture) xsollaOrder(t *testing.T, s *wallet.Service, method wallet.Meth
 
 func settlement(transaction int64) wallet.Settlement {
 	return wallet.Settlement{
-		Transaction: transaction, PaymentMethod: 57,
+		Transaction: transaction, PaymentMethod: 57, PaymentMethodName: "paysafecard",
 		Payment: wallet.Money{Amount: "19.02", Currency: "PLN"}, Payout: wallet.Money{Amount: "2.72", Currency: "EUR"},
 		XsollaFee: wallet.Money{Amount: "0.95", Currency: "PLN"}, MethodFee: wallet.Money{Amount: "1.96", Currency: "PLN"},
 	}
@@ -75,7 +79,7 @@ func TestAnXsollaOrderKeepsItsMethodAndCountry(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, wallet.PhoneCredit, kept.Method)
 	assert.Equal(t, wallet.Country("DE"), kept.Country)
-	assert.Equal(t, checkouts.SessionID("xs_order_1"), kept.Session)
+	assert.Equal(t, checkouts.SessionID("xs_test_order_1"), kept.Session)
 	assert.Empty(t, kept.TaxCode)
 
 	other := o
@@ -132,7 +136,7 @@ func TestAPaidNoticeCreditsOnceAndKeepsXsollasFigures(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, o.ID, order.ID)
 	assert.Equal(t, wallet.Settlement{
-		Transaction: 1000000002, PaymentMethod: 57,
+		Transaction: 1000000002, PaymentMethod: 57, PaymentMethodName: "paysafecard",
 		Payment: wallet.Money{Amount: "19.0200", Currency: "PLN"}, Payout: wallet.Money{Amount: "2.7200", Currency: "EUR"},
 		XsollaFee: wallet.Money{Amount: "0.9500", Currency: "PLN"}, MethodFee: wallet.Money{Amount: "1.9600", Currency: "PLN"},
 	}, kept)
@@ -266,10 +270,137 @@ func TestAnOpenVoucherOrderIsCheckedEveryHalfHourAfterItsPage(t *testing.T) {
 
 	due, err := f.store.Due(t.Context(), late)
 	require.NoError(t, err)
-	require.Equal(t, []wallet.Work{{ID: o.ID, Buyer: f.buyer}}, due)
+	require.Equal(t, []wallet.Work{{ID: o.ID, Buyer: f.buyer, Xsolla: true}}, due)
 
 	var next time.Time
 	require.NoError(t, f.db.On(t.Context()).QueryRowContext(t.Context(),
 		`SELECT check_at FROM wallet_orders WHERE id=$1`, o.ID).Scan(&next))
 	assert.WithinDuration(t, late.Add(30*time.Minute), next, time.Second)
+}
+
+func (f fixture) live() fixture {
+	f.catalog.LiveMode = true
+	f.store = f.store.InMode(true)
+	f.taxCode = "txcd_12345678"
+	f.buyer = orders.AccountID(uuid.New())
+	f.Service = f.restart()
+	return f
+}
+
+func TestSandboxAndLiveCanShareAnXsollaNumber(t *testing.T) {
+	sandbox := setup(t)
+	live := sandbox.live()
+	for _, f := range []fixture{sandbox, live} {
+		s, _ := withXsolla(t, f)
+		o := f.xsollaOrder(t, s, wallet.Paysafecard, 125)
+		g := &xsolla{live: f.catalog.LiveMode, notice: paidNotice(o, 1000000002, f.clock.Now())}
+		g.notice.LiveMode = f.catalog.LiveMode
+		s.WithXsolla(g, wallet.Routes{})
+
+		_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+
+		require.NoError(t, err)
+		f.balance(t, 125)
+	}
+	for _, f := range []fixture{sandbox, live} {
+		order, _, err := f.store.XsollaPayment(t.Context(), 1000000002)
+		require.NoError(t, err)
+		assert.Equal(t, f.catalog.LiveMode, order.LiveMode)
+		assert.Equal(t, f.buyer, order.Buyer)
+	}
+}
+
+func TestANoticeAndRecoveryAtOnceCreditOnce(t *testing.T) {
+	for range 5 {
+		f := setup(t)
+		s, g := withXsolla(t, f)
+		o := f.xsollaOrder(t, s, wallet.Paysafecard, 50)
+		g.notice = paidNotice(o, 12, f.clock.Now())
+		g.result = wallet.Result{State: wallet.Paid, Intent: wallet.XsollaPayment(o.Session), LiveMode: new(bool)}
+		f.clock.Advance(3 * time.Hour)
+
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		errs := make([]error, 2)
+		wg.Go(func() {
+			<-start
+			_, errs[0] = s.ReceiveXsolla(t.Context(), nil, "signed")
+		})
+		wg.Go(func() {
+			<-start
+			errs[1] = s.Recover(t.Context())
+		})
+		close(start)
+		wg.Wait()
+
+		require.NoError(t, errs[0])
+		require.NoError(t, errs[1])
+		f.balance(t, 50)
+		_, kept, err := f.store.XsollaPayment(t.Context(), 12)
+		require.NoError(t, err)
+		assert.Equal(t, "2.7200", kept.Payout.Amount)
+	}
+}
+
+func TestASettledVoucherOrderIsNotSearchedForEver(t *testing.T) {
+	f := setup(t)
+	s, _ := withXsolla(t, f)
+	o := f.xsollaOrder(t, s, wallet.Paysafecard, 125)
+	g := &xsolla{notice: paidNotice(o, 13, f.clock.Now())}
+	s.WithXsolla(g, wallet.Routes{})
+	_, err := s.ReceiveXsolla(t.Context(), nil, "signed")
+	require.NoError(t, err)
+	checkAt := func() time.Time {
+		var at time.Time
+		require.NoError(t, f.db.On(t.Context()).QueryRowContext(t.Context(),
+			`SELECT check_at FROM wallet_orders WHERE id=$1`, o.ID).Scan(&at))
+		return at
+	}
+	never := func() bool {
+		var never bool
+		require.NoError(t, f.db.On(t.Context()).QueryRowContext(t.Context(),
+			`SELECT check_at='infinity' FROM wallet_orders WHERE id=$1`, o.ID).Scan(&never))
+		return never
+	}
+	claim := func(at time.Time) []wallet.Work {
+		_, err := f.db.On(t.Context()).ExecContext(t.Context(), `UPDATE wallet_orders SET check_at=$2 WHERE id=$1`, o.ID, at)
+		require.NoError(t, err)
+		due, err := f.store.Due(t.Context(), at)
+		require.NoError(t, err)
+		return due
+	}
+
+	soon := f.clock.Now().Add(30 * 24 * time.Hour)
+	assert.Equal(t, []wallet.Work{{ID: o.ID, Buyer: f.buyer, Xsolla: true}}, claim(soon))
+	assert.WithinDuration(t, soon.Add(24*time.Hour), checkAt(), time.Second, "searched daily while a refund can come")
+
+	claim(f.clock.Now().Add(181 * 24 * time.Hour))
+	assert.True(t, never(), "then never again")
+
+	g.notice = wallet.XsollaNotice{Kind: wallet.XsollaRefunded, Transaction: 13}
+	_, err = s.ReceiveXsolla(t.Context(), nil, "signed")
+	require.NoError(t, err)
+	claim(soon)
+	assert.True(t, never(), "a fully refunded one is done")
+}
+
+const beforeXsolla = 20261213151812
+
+func TestTheXsollaMigrationGoesDownOnlyWithoutCardFreeOrders(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	card := f.open(t, 50)
+	require.NoError(t, f.store.Apply(ctx, card, f.paid()))
+
+	require.NoError(t, f.db.MigrateTo(ctx, migrations.FS, beforeXsolla))
+	var count int
+	require.NoError(t, f.db.On(ctx).QueryRowContext(ctx, `SELECT count(*) FROM wallet_orders`).Scan(&count))
+	assert.Equal(t, 1, count, "card orders stay")
+	_, err := f.db.On(ctx).ExecContext(ctx, `SELECT payment_method FROM wallet_orders`)
+	require.Error(t, err)
+
+	require.NoError(t, f.db.MigrateTo(ctx, migrations.FS, 20261214064949))
+	s, _ := withXsolla(t, f)
+	f.xsollaOrder(t, s, wallet.Paysafecard, 50)
+	require.ErrorContains(t, f.db.MigrateTo(ctx, migrations.FS, beforeXsolla), "Cannot remove card-free Shekel orders")
 }

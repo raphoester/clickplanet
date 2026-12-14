@@ -8,6 +8,7 @@ END $$;
 
 ALTER TABLE journey_events DROP COLUMN method;
 DROP TABLE wallet_xsolla_payments;
+ALTER TABLE wallet_orders DROP CONSTRAINT wallet_order_mode;
 CREATE UNIQUE INDEX wallet_open_quote ON wallet_orders (account_id, quantity, cents, sku)
     WHERE kind = 'topup' AND state IN ('pending', 'processing');
 DROP INDEX wallet_open_card_quote;

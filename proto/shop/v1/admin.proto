@@ -223,6 +223,8 @@ message XsollaPayouts {
   string method_fee_currency = 5;
   string method_fee = 6;
   uint32 payments = 7;
+  uint32 paid_method_id = 8;
+  string paid_method_name = 9;
 }
 
 // Game purchases by agreement date and current state. Only delivered purchases count toward buyers and spent.
