@@ -370,6 +370,11 @@
     transform: rotate(6deg);
 }
 
+/* "×20" stays "×20" in Arabic: a line with no letter is set left to right, and the plate keeps its corner. */
+.shop-card-quantity:dir(rtl) {
+    unicode-bidi: plaintext;
+}
+
 .shop-card-name {
     max-width: 100%;
     overflow-wrap: anywhere;
