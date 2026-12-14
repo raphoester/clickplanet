@@ -1,7 +1,10 @@
 /* The clash's mode card: the name big, the minigame playing, three steps, the controls. */
 
+/* "Clash" is one long word in some languages ("Enfrentamiento"): on a phone the title shrinks toward the modal's own
+   size, and a word still too long breaks rather than run under the close button. */
 .clash-mode-title {
-    font-size: var(--display-xxl);
+    font-size: clamp(var(--display-l), 7vw, var(--display-xxl));
+    overflow-wrap: anywhere;
     color: var(--gold);
     text-shadow: var(--text-outline);
 }
