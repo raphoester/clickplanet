@@ -1,6 +1,6 @@
 import type {ComponentType} from "react"
 import {create} from "zustand"
-import type {BoardGround} from "../viewer/globe.ts"
+import type {BoardGround, ClashStage} from "../viewer/globe.ts"
 import {translator} from "../../i18n/page.ts"
 import {COMPACT} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
@@ -22,7 +22,15 @@ type LobbyDoor = {
     draw: (draft: Draft | undefined) => void
     battleEnd: BattleEnd | undefined
     endBattlesWith: (end: BattleEnd | undefined) => void
+    // The clash the globe shows, from the form to the result (LobbiesRuntime's), and the player's own bet as the picker
+    // chooses it, before it is sent.
+    stage: ClashStage | undefined
+    setStage: (stage: ClashStage | undefined) => void
+    preview: BetPreview | undefined
+    previewBet: (preview: BetPreview | undefined) => void
 }
+
+export type BetPreview = {epicentre: number, tiles: readonly number[]}
 
 // close answers whether the lobby's end was seen there.
 export type Draft = {province?: number, seats: number, count: number}
@@ -40,6 +48,10 @@ export const useLobbyDoor = create<LobbyDoor>()((set) => ({
     draw: (draft) => set({draft}),
     battleEnd: undefined,
     endBattlesWith: (battleEnd) => set({battleEnd}),
+    stage: undefined,
+    setStage: (stage) => set({stage}),
+    preview: undefined,
+    previewBet: (preview) => set({preview}),
     show: (shown) => {
         set({shown})
         const screen = useScreen.getState()

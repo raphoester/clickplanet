@@ -53,6 +53,13 @@ const TRAP_MARK = 64
 // Must match marked(128.0) in shaders/display.
 const OUTLINE_MARK = 128
 
+// A clash's marks, in the stake slot (shaders/display's marked(256.0) and marked(512.0)): the tile is at stake, the tile
+// is a bet's epicentre. The compact layout has a free byte for them; the plain layout's pulse slot is a float, so they go
+// there as the two bits over its eight.
+const STAKE_MARK = 1
+const EPICENTRE_MARK = 2
+const STAKE_OVER_PULSE = 256
+
 // The only marks a tile draws while the painted flags cover it: everything else it draws fades with it.
 const RINGS = FORTIFY_PULSE | FRONT_PULSE
 
@@ -64,9 +71,10 @@ const PACK = 2048
 
 type Slot = {attribute: THREE.BufferAttribute, offset: number, width: number}
 
-type Slots = {flag: Slot, province: Slot, hover: Slot, shield: Slot, pulse: Slot}
+type Slots = {flag: Slot, province: Slot, hover: Slot, shield: Slot, pulse: Slot, stake: Slot}
 
-type Layout = {slots: Slots, attributes: Record<string, THREE.BufferAttribute>}
+// stakeBit: what a clash's mark is multiplied by in its slot.
+type Layout = {slots: Slots, stakeBit: number, attributes: Record<string, THREE.BufferAttribute>}
 
 export type TileUniforms = {
     pointSize: THREE.IUniform<number>
@@ -91,6 +99,7 @@ export class TileField {
     private readonly uniforms: TileUniforms
     private readonly compact: boolean
     private readonly slots: Slots
+    private readonly stakeBit: number
     private readonly texels: Uint32Array
     private readonly tileValues: Uint16Array
     private readonly tileSource: THREE.DataTexture
@@ -127,8 +136,9 @@ export class TileField {
         this.tileSource = tileTexture(this.tileValues, rows)
         this.footprints = new FootprintField(positions, cells.texels, FLAG_NUMBERS)
 
-        const {slots, attributes} = this.compact ? compactLayout(size) : plainLayout(size)
+        const {slots, stakeBit, attributes} = this.compact ? compactLayout(size) : plainLayout(size)
         this.slots = slots
+        this.stakeBit = stakeBit
 
         const geometry = new THREE.BufferGeometry()
         geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
@@ -243,6 +253,16 @@ export class TileField {
         this.mark(tiles, INFECTED_MARK, on)
     }
 
+    // A clash's tiles at stake: they keep their flags, with a beating gold ring and a light that sweeps over them.
+    setStakeMarks(tiles: readonly number[], on: boolean) {
+        this.stakeMark(tiles, STAKE_MARK, on)
+    }
+
+    // Where a clash's bet starts: a target at the tile's centre.
+    setEpicentreMarks(tiles: readonly number[], on: boolean) {
+        this.stakeMark(tiles, EPICENTRE_MARK, on)
+    }
+
     setMineMarks(tiles: readonly number[], on: boolean) {
         this.mark(tiles, MINE_MARK, on)
     }
@@ -332,6 +352,13 @@ export class TileField {
         })
     }
 
+    private stakeMark(tiles: readonly number[], mark: number, on: boolean) {
+        const bit = mark * this.stakeBit
+        this.patch(this.slots.stake, tiles, (values, at) => {
+            values[at] = on ? values[at] | bit : values[at] & ~bit
+        })
+    }
+
     private wear(values: THREE.TypedArray, at: number, tile: number, is: number) {
         const was = values[at]
         values[at] = is
@@ -374,7 +401,9 @@ function plainLayout(size: number): Layout {
             hover: at(tileMarks, 1),
             pulse: at(tileMarks, 2),
             shield: at(tileMarks, 3),
+            stake: at(tileMarks, 2),
         },
+        stakeBit: STAKE_OVER_PULSE,
         attributes: {flagRegion, tileMarks},
     }
 }
@@ -391,7 +420,9 @@ function compactLayout(size: number): Layout {
             hover: at(marks, 0),
             pulse: at(marks, 1),
             shield: at(marks, 2),
+            stake: at(marks, 3),
         },
+        stakeBit: 1,
         attributes: {ids, marks},
     }
 }

@@ -1,0 +1,98 @@
+import {useEffect, useRef, useState} from "react"
+import {createPortal} from "react-dom"
+import type {Lobby} from "../../backends/lobbies.ts"
+import {t, translator} from "../../i18n/page.ts"
+import CountryFlag from "../components/CountryFlag.tsx"
+import type {PlaySound} from "../sound/soundPlayer.ts"
+import type {BoardGround} from "../viewer/globe.ts"
+import {regionName} from "./lobbyDoor.ts"
+import {teamsOf} from "./lobbyTeams.ts"
+import "../titles/TitleUnlocked.css"
+import "./ClashRoom.css"
+import "./ClashSplash.css"
+
+export type ClashSplashProps = {
+    lobby: Lobby & {startsAt: number}
+    ground?: BoardGround
+    accountId?: string
+    play?: PlaySound
+}
+
+// "Clash!" stays this long after the start, while the globe dives into the region.
+export const GO_MS = 1_400
+// The count shows its last numbers only.
+const COUNT_FROM = 3
+
+// The lock's tease, as BattleReveal opens a battle: the flags slam in face to face, the region and the pot, a count
+// to the start, then "Clash!" while the globe dives. It holds no button and catches no pointer: it is a moment.
+export default function ClashSplash({lobby, ground, accountId, play}: ClashSplashProps) {
+    const [now, setNow] = useState(() => Date.now())
+    const left = lobby.startsAt - now
+    const gone = left <= -GO_MS
+
+    useEffect(() => {
+        if (gone) return
+        const timer = window.setInterval(() => setNow(Date.now()), 100)
+        return () => window.clearInterval(timer)
+    }, [gone])
+
+    const number = left > 0 ? Math.ceil(left / 1000) : 0
+    const counting = number > 0 && number <= COUNT_FROM
+    const going = left <= 0
+    useSplashSounds(gone ? undefined : number, play)
+
+    if (gone) return null
+    const own = lobby.players.find((player) => player.accountId === accountId)?.country
+    const [home, ...away] = teamsOf(lobby, own)
+    const pot = lobby.players.reduce((sum, player) => sum + player.bet.count, 0)
+
+    return createPortal(
+        <div className={going ? "clash-splash clash-splash--go" : "clash-splash"} role="status" aria-live="assertive">
+            <div className="clash-splash-stage">
+                <div className="clash-splash-face">
+                    <div className="clash-splash-side clash-splash-side--home">
+                        {home && <>
+                            <CountryFlag code={home.country}/>
+                            <span className="clash-splash-name">{translator().country(home.country)}</span>
+                        </>}
+                    </div>
+                    <span className="clash-splash-vs" aria-hidden="true">{t("lobbies.versus")}</span>
+                    <div className="clash-splash-side clash-splash-side--away">
+                        {away.map((team) => <span key={team.country} className="clash-splash-team">
+                            <CountryFlag code={team.country}/>
+                            <span className="clash-splash-name">{translator().country(team.country)}</span>
+                        </span>)}
+                    </div>
+                </div>
+                <p className="clash-splash-region">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</p>
+                <p className="clash-splash-pot">
+                    <span className="clash-tile clash-tile--big" aria-hidden="true"/>
+                    {translator().number(pot)}
+                    <span className="clash-splash-pot-label">{t("lobbies.potLabel", {count: pot})}</span>
+                </p>
+                <div className="clash-splash-count">
+                    {counting && <span key={number} className="clash-splash-number">{translator().number(number)}</span>}
+                    {going && <>
+                        <span className="clash-splash-rays" aria-hidden="true"/>
+                        <span className="clash-splash-go">{t("lobbies.go")}</span>
+                    </>}
+                </div>
+            </div>
+            {going && <div className="clash-splash-flash" aria-hidden="true"/>}
+        </div>,
+        document.body,
+    )
+}
+
+// A thump as the flags land, a tick on each number, and the start's own sound.
+function useSplashSounds(number: number | undefined, play: PlaySound | undefined) {
+    const was = useRef<number>()
+    useEffect(() => {
+        const before = was.current
+        was.current = number
+        if (number === undefined || !play || number === before) return
+        if (before === undefined) play("clashSlam")
+        if (number === 0) play("clashGo")
+        else if (number <= COUNT_FROM) play("clashTick")
+    }, [number, play])
+}

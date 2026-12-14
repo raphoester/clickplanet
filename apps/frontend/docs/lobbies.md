@@ -74,6 +74,50 @@ the wire and the chat's kinds (`lobby`, `lobby_battle`) keep their names.
 - **The regions a player may open come from its held tiles and the board's provinces** (`organisableRegions`). The
   server checks again; the page leaves out tiles already locked in another lobby.
 
+## The globe is the stage
+
+- **From the form to the result, the main globe shows the clash's region** (`clashStage.ts` → `globe.setClashStage`):
+  the region outlined as the territory card outlines one, every player's stake tiles marked, each epicentre marked. A
+  bet changed in the picker marks its tiles at once (`lobbyDoor.preview`), before it is sent.
+- **One look means "at stake": the tile keeps its flag and gets a beating gold ring and a passing light** (the display
+  shader's `staked()`). It is the war paint's technique (a mark in the tile's pulse bits, drawn in the shader) and never
+  its look: a clash must not look like a world battle. The pulse byte's eight bits are taken, so the stake and
+  epicentre marks use the compact layout's free fourth mark byte and, in the plain layout, the pulse float's bits 256
+  and 512.
+- **The flight frames the region above the sheet.** On a phone the room's sheet takes at most half the screen
+  (`sheet--stage`, `STAGE_COVER`), and the camera is lifted so the region sits in the half left. It zooms in until the
+  tiles show rather than the painted flags: a stake on a painted flag cannot be seen.
+- **The other players' stake tiles are the page's guess until the server sends them**: the nearest tiles their country
+  holds to their epicentre (`nearestOwned`). The server's read of each bet's tiles replaces it.
+
+## The room is a stake screen
+
+- **The countries face each other across a VS; the pot is the big number on top** (`ClashRoom.tsx`). Gold is the
+  stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
+  shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
+- **A slot shows the player's level when the server sends it** (`LobbyPlayer.level`): no read gives other players'
+  levels yet.
+- **Short sounds mark a join, a bet, a ready mark and everyone ready**, built from the game's own synths: the owner
+  prefers a short click and a thump to rich sounds.
+
+## The lock's tease
+
+- **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`, the title reveal's slam, shake, rays
+  and flash): the flags slam in from each side with a thump, the region and the pot, 3-2-1 with a tick each, then
+  "Clash!" while the globe dives into the region. It is timed on the lobby's `startsAt`, not on the page's clock of the
+  lock, so a late or reloaded page shows the same moment.
+- **It is a moment, not a place**: the runtime shows it wherever the player looks, it holds no button and catches no
+  pointer, and its scrim clears at "Clash!" so the dive shows.
+
+## The mode card
+
+- **Before a player's first clash, a card shows the mode**: its name, the plane battle playing, three steps, the
+  controls. Later the place's "?" opens it. It is marked once per account (the `clash` guide, see
+  [Guides](guides.md)), so a second browser does not show it again.
+- **The clip is the real plane battle, recorded at a phone's size**: H.264 so an iPhone plays it, muted, looping, under
+  600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
+  shows.
+
 ## Refusals are plain
 
 - **The server's refusals share codes**: a full country and the day's limit are both `ResourceExhausted`. The backend
@@ -84,7 +128,7 @@ the wire and the chat's kinds (`lobby`, `lobby_battle`) keep their names.
 
 ## The end
 
-- **The count, a closed room and a result the player did not see open the place wherever it looks**
+- **The lock, a closed room and a result the player did not see open the place wherever it looks**
   (`useLobbyDoor.show`).
 - **One card ends a clash: the plane battle's.** It shows the player's tiles won or lost (`LobbyStakes`, given to the
   minigame through `lobbyDoor.battleEnd`), or "Moving the tiles…" until the server tells them. Its button closes the

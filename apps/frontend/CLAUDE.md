@@ -65,7 +65,8 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Quizzes](docs/quizzes.md) — a state machine, the countdown on the compositor, leaving forfeits.
 - [Minigames](docs/minigames.md) — testers only and lazy; the globe sleeps under the battle; only the own plane predicted.
 - [Lobbies](docs/lobbies.md) — players see "Clash", the code says lobbies, "Battle" is the world battles'; `?battles=1`;
-  facts by version; the picker is the globe's camera on a 2D canvas; one end card.
+  facts by version; the picker is the globe's camera on a 2D canvas; the globe is the stage; one gold "at stake" look;
+  the splash on `startsAt`; the mode card once per account; one end card.
 - [Level](docs/level.md) — the page computes no XP; XP moves, never the level.
 - [Titles](docs/titles.md) — the server's order; unknown titles still show; an unlock never closed unseen.
 - [Badges](docs/badges.md) — by account id from one batched store; own changes written at once.

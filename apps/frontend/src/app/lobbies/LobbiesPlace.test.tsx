@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {cleanup, render, screen} from "@testing-library/react"
-import type {Lobby, LobbyPlayer} from "../../backends/lobbies.ts"
-import {Room} from "./LobbiesPlace.tsx"
+import {cleanup, fireEvent, render, screen} from "@testing-library/react"
+import type {LobbiesBackend, Lobby, LobbyPlayer, LobbyRules} from "../../backends/lobbies.ts"
+import {marked, NO_MARKS} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import {Room} from "./ClashRoom.tsx"
+import LobbiesPlace from "./LobbiesPlace.tsx"
 import {flashKey, useLobbies} from "./lobbiesStore.ts"
 
 const player = (accountId: string, country: string, ready = true, count = 10): LobbyPlayer =>
@@ -18,6 +21,7 @@ const noop = () => undefined
 afterEach(() => {
     cleanup()
     useLobbies.setState(useLobbies.getInitialState(), true)
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
 })
 
 describe("the room", () => {
@@ -56,11 +60,42 @@ describe("the room", () => {
             const {container} = render(<Room lobby={lobbyOf([short, player("a-3", "de")])} accountId="a-1"
                                              onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
 
-            expect(container.querySelectorAll(".lobby-seat--flash")).toHaveLength(1)
+            expect(container.querySelectorAll(".clash-slot--flash")).toHaveLength(1)
             expect(screen.getByText("Short")).toBeTruthy()
             expect(screen.getByRole("status").textContent).toBe("Holds 12 of 30 tiles")
         } finally {
             vi.useRealTimers()
         }
+    })
+})
+
+describe("the mode card", () => {
+    const rules: LobbyRules = {
+        organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 2,
+        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+    }
+    const backend = Promise.resolve({} as LobbiesBackend)
+    const place = () => <LobbiesPlace backend={backend} accountId="a-1" country="fr" onRegion={noop}/>
+
+    it("shows before the account's first clash, once, and again only when asked", async () => {
+        useLobbies.setState({rules})
+        useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
+        const {rerender} = render(place())
+
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
+        rerender(place())
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+
+        fireEvent.click(screen.getByRole("button", {name: "How a clash works"}))
+        expect(await screen.findByRole("button", {name: "Got it"})).toBeTruthy()
+    })
+
+    it("waits for the account's marks", async () => {
+        useLobbies.setState({rules})
+        render(place())
+
+        expect(await screen.findByRole("button", {name: "How a clash works"})).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
     })
 })

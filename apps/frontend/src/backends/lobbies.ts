@@ -21,6 +21,8 @@ export type LobbyPlayer = {
     ready: boolean
     // Its bet's tiles could not be locked at the last lock.
     short: boolean
+    // The player's level, once the server says it: the room shows none until then.
+    level?: number
 }
 
 export type Lobby = {

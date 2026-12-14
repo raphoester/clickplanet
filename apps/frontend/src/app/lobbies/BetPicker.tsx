@@ -4,6 +4,7 @@ import type {BoardGround} from "../viewer/globe.ts"
 import {betTiles, mostBetOf, nearestFirst} from "../../domain/lobbyBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {type PlanetMarks, SmallPlanet} from "./smallPlanet.ts"
+import {useLobbyDoor} from "./lobbyDoor.ts"
 
 export type BetPickerProps = {
     backend: Pick<LobbiesBackend, "heldTiles">
@@ -91,6 +92,12 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         const timer = window.setTimeout(() => read.current(epicentre), READ_AFTER_MS)
         return () => window.clearTimeout(timer)
     }, [epicentre, fixed])
+
+    // The globe paints the bet as it is chosen.
+    useEffect(() => {
+        useLobbyDoor.getState().previewBet(epicentre === undefined ? undefined : {epicentre, tiles: chosen})
+    }, [epicentre, chosen])
+    useEffect(() => () => useLobbyDoor.getState().previewBet(undefined), [])
 
     const placed = shown > 0 ? epicentre ?? 0 : 0
     const changed = useRef(onChange)

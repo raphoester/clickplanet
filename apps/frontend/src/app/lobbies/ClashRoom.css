@@ -1,0 +1,380 @@
+/* A clash's room as a stake screen: the pot on top, the countries face to face across a VS. Gold is the stake, as it is
+   the reward it becomes; --war stays the world battles'. */
+
+.clash-room {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+/* Everyone is ready: the room glows, as a clock running out does. */
+.clash-room--set::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-2));
+    border-radius: var(--radius-l);
+    box-shadow: 0 0 0 var(--outline) var(--gold), 0 0 24px 4px color-mix(in srgb, var(--gold) 55%, transparent);
+    pointer-events: none;
+    animation: clash-glow 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes clash-glow {
+    from {
+        opacity: 0.35;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.clash-pot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    text-align: center;
+}
+
+.clash-pot-region {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--display-m);
+    color: var(--text-soft);
+    text-shadow: var(--text-drop);
+}
+
+.clash-pot-count {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--display-xxl);
+    line-height: 1.1;
+    color: var(--gold);
+    text-shadow: var(--text-outline);
+    font-variant-numeric: tabular-nums;
+}
+
+.clash-pot-count[data-shake] {
+    animation: clash-shake 0.45s ease-out;
+}
+
+@keyframes clash-shake {
+    0% {
+        transform: scale(1.25);
+    }
+    20% {
+        transform: scale(1.15) translateX(-4px) rotate(-3deg);
+    }
+    40% {
+        transform: scale(1.08) translateX(4px) rotate(2deg);
+    }
+    60% {
+        transform: translateX(-2px) rotate(-1deg);
+    }
+    100% {
+        transform: none;
+    }
+}
+
+.clash-pot-label {
+    margin: 0;
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
+.clash-note {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-s);
+    color: var(--gold);
+}
+
+.clash-short {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-color: var(--loss);
+    font-size: var(--text-s);
+}
+
+/* The two sides face each other: the home side on the start, the rivals on the end, the VS between. */
+.clash-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-2);
+}
+
+.clash-away {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.clash-vs {
+    align-self: center;
+    font-family: var(--font-display);
+    font-size: var(--display-xl);
+    color: var(--gold);
+    text-shadow: var(--text-outline);
+    transform: rotate(-8deg);
+}
+
+.clash-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.clash-side-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    font-weight: 400;
+    text-align: center;
+}
+
+.clash-side-head .country-flag {
+    font-size: 48px;
+}
+
+.clash-side--home .clash-side-head {
+    transform: rotate(-2deg);
+}
+
+.clash-side--away .clash-side-head {
+    transform: rotate(2deg);
+}
+
+.clash-side-unknown {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 38px;
+    border: var(--outline-thin) dashed var(--text-faint);
+    border-radius: var(--radius-s);
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    color: var(--text-faint);
+}
+
+.clash-side-name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: var(--display-m);
+    color: var(--text);
+    text-shadow: var(--text-drop);
+}
+
+.clash-slots {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A slot: the ready light and the name on top, the level and the bet under them. */
+.clash-slot {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+    min-height: 56px;
+    padding: var(--space-2);
+    background: var(--panel-raised);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--drop-s);
+    font-size: var(--text-s);
+}
+
+.clash-slot--mine {
+    border-color: var(--action);
+}
+
+.clash-slot--empty {
+    display: grid;
+    place-items: center;
+    grid-template-columns: 1fr;
+    background: none;
+    border-style: dashed;
+    border-color: var(--text-faint);
+    box-shadow: none;
+    color: var(--text-faint);
+}
+
+.clash-slot-light {
+    width: 12px;
+    height: 12px;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    background: var(--panel-sunk);
+}
+
+/* Ready: the light is the color of a player playing now, and it glows. */
+.clash-slot--ready .clash-slot-light {
+    background: var(--online);
+    box-shadow: 0 0 8px 2px color-mix(in srgb, var(--online) 70%, transparent);
+}
+
+.clash-slot--ready {
+    border-color: var(--online);
+}
+
+.clash-slot--mine.clash-slot--ready {
+    border-color: var(--action);
+}
+
+.clash-slot-who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    color: var(--gold);
+}
+
+.clash-slot-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.clash-slot-meta {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.clash-slot-bet {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-display);
+    color: var(--gold);
+}
+
+.clash-slot-short {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.clash-kick {
+    position: absolute;
+    bottom: var(--space-1);
+    inset-inline-end: var(--space-1);
+    width: 28px;
+    height: 28px;
+}
+
+/* A bet that changed: a gold flash over the slot, once. */
+.clash-slot--flash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--gold) 45%, transparent);
+    pointer-events: none;
+    animation: clash-flash 1.6s ease-out forwards;
+}
+
+.clash-slot--flash {
+    animation: clash-bump 0.3s ease-out;
+}
+
+@keyframes clash-flash {
+    0%, 30% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes clash-bump {
+    40% {
+        transform: scale(1.05);
+    }
+}
+
+/* A tile of the stake: a gold square in ink, as the globe rings a staked tile. */
+.clash-tile {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    background: var(--gold);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 2px;
+    transform: rotate(45deg);
+}
+
+.clash-tile--big {
+    width: 22px;
+    height: 22px;
+    border-width: var(--outline);
+    border-radius: 4px;
+    box-shadow: var(--drop-s);
+}
+
+/* A tile flying from a slot to the pot: over everything, moved by transform alone. */
+.clash-tile--flying {
+    position: fixed;
+    z-index: 1000;
+    margin: -5px 0 0 -5px;
+    pointer-events: none;
+}
+
+.clash-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.clash-actions .button {
+    flex: 1 1 auto;
+}
+
+.clash-actions .clash-leave {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+}
+
+/* Everyone is ready: the organiser's start beats. */
+.clash-start--set {
+    animation: clash-beat 0.9s ease-in-out infinite;
+}
+
+@keyframes clash-beat {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.06);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clash-room--set::before,
+    .clash-start--set,
+    .clash-pot-count[data-shake],
+    .clash-slot--flash {
+        animation: none;
+    }
+
+    .clash-slot--flash::after {
+        animation: none;
+        opacity: 0.6;
+    }
+}

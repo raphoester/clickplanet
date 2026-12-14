@@ -327,6 +327,13 @@ export type BoardGround = {
     scale: BoardScale
 }
 
+// A bet in a clash. tiles: the bet's tiles, once the server says them; until then the globe takes the country's tiles
+// nearest the epicentre, a stand-in.
+export type StakedBet = {country: string, epicentre: number, count: number, tiles?: readonly number[]}
+
+// A clash on the globe: its region outlined, every bet's tiles at stake, each epicentre marked.
+export type ClashStage = {province: number, bets: readonly StakedBet[]}
+
 export type Globe = {
     readonly tilesCount: number
     ground(): BoardGround
@@ -355,6 +362,9 @@ export type Globe = {
     flyToPoint(direction: GlobePoint): number
     sleep(asleep: boolean): void
     setMissions(targets: readonly MissionTarget[]): void
+    // The globe flies to a new stage's region. raise: the share of the screen's height a sheet covers at the bottom,
+    // so the region shows above it.
+    setClashStage(stage: ClashStage | undefined, raise: number): void
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
     // The map at a new flag's capital, at a tile's playing size, its picture on the tiles around it for one frame.
@@ -695,8 +705,16 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         invalidate()
     }
 
+    // The clash on the stage: its tiles at stake and its epicentres, as marked.
+    let clash: {province: number, raise: number, staked: number[], epicentres: number[]} | undefined
+    let staging: ClashStage | undefined
+
     const pulsing = (camera: THREE.Camera) => {
         if (tiles.infections.count() > 0) return true
+        if (clash) {
+            const at = clash.province * 5
+            if (camera.position.x * provinces.frames[at] + camera.position.y * provinces.frames[at + 1] + camera.position.z * provinces.frames[at + 2] > 0) return true
+        }
         for (const province of targets.provinces()) {
             const at = province * 5
             const along = camera.position.x * provinces.frames[at] + camera.position.y * provinces.frames[at + 1] + camera.position.z * provinces.frames[at + 2]
@@ -1029,6 +1047,40 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const flyDown = (tile: number) => fly(downTo(tile))
 
+    // The territory card's flight to a province, its zoom fit to the part of the screen a sheet leaves, the province
+    // lifted into it: north stays up, so the screen's up is the meridian's.
+    const flyToStage = (province: number, raise: number) => {
+        const shot = territoryShot(tilesOfProvince(province))
+        if (!shot) return
+        // Never out to the painted flags: the tiles at stake wear their marks.
+        let zoom = shot.zoom * (1 - raise)
+        const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
+        const top = Math.min(most, maxZoom)
+        const viewHeight = renderer.getSize(viewSize).y
+        while (zoom < top && flagPaint(zoom, viewHeight, mapView, scale) > 0) zoom = Math.min(top, zoom * 1.15)
+        const to = new THREE.Vector3(shot.direction.x, shot.direction.y, shot.direction.z).normalize()
+        const up = new THREE.Vector3(0, 1, 0).addScaledVector(to, -to.y).normalize()
+        // The camera's half height, in the globe's radius at zoom 1: the screen's centre to its top.
+        const lift = Math.asin(Math.min(0.8, raise * (camera.top - camera.bottom) / 2 / zoom))
+        to.multiplyScalar(Math.cos(lift)).addScaledVector(up, -Math.sin(lift)).normalize()
+        fly({direction: {x: to.x, y: to.y, z: to.z}, zoom})
+    }
+
+    // A stand-in for a bet's tiles until the server says them: the country's tiles nearest the epicentre.
+    const nearestOwned = (country: string, epicentre: number, count: number): number[] => {
+        if (count <= 0 || epicentre < 1 || epicentre > geometryData.size) return []
+        const p = geometryData.positions
+        const e = (epicentre - 1) * 3
+        const held: {tile: number, along: number}[] = []
+        for (let tile = 1; tile <= geometryData.size; tile++) {
+            if (ownership.ownerOf(tile) !== country) continue
+            const i = (tile - 1) * 3
+            held.push({tile, along: p[i] * p[e] + p[i + 1] * p[e + 1] + p[i + 2] * p[e + 2]})
+        }
+        held.sort((a, b) => b.along - a.along)
+        return held.slice(0, count).map(({tile}) => tile)
+    }
+
     const pilot: Pilot = {
         shotAt: (seconds) => {
             if (!flight) return undefined
@@ -1264,15 +1316,18 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     // The territory under the pointer, else the one whose card is open, lit in orbit: its tiles and its outline.
+    // With nothing lit, a clash's region keeps its outline, its tiles unlit.
     let lit = ""
     const highlight = (orbit: boolean) => {
         const place = !orbit ? undefined : hoveredTerritory !== undefined ? placeOf(hoveredTerritory) : shownTerritory
-        const key = place ? placeKey(place) : ""
+        const staged = place === undefined ? clash?.province : undefined
+        const key = place ? placeKey(place) : staged !== undefined ? `clash ${staged}` : ""
         if (key === lit) return false
         lit = key
         const span = place === undefined ? NO_PROVINCES : place.kind === "province" ? {first: place.province, last: place.province} : spans.of(place.landmass)
         uniforms.highlight.value.set(span.first, span.last)
         if (place?.kind === "province") outline.setHighlight("provinces", place.province)
+        else if (staged !== undefined) outline.setHighlight("provinces", staged)
         else outline.setHighlight("countries", place?.landmass ?? 0)
         return true
     }
@@ -2129,6 +2184,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const tilesRead = new Promise<void>((resolve) => {
         tilesWereRead = resolve
     })
+    let ownersRead = false
+    void tilesRead.then(() => {
+        ownersRead = true
+    })
 
     const takeBatch = (batch: Ownerships) => {
         const changes = noChanges()
@@ -2587,6 +2646,28 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 if (grounds.has(borders.codes[landmass])) aimed.add(landmass)
             }
             outline.setAimed(aimed)
+            invalidate()
+        },
+        setClashStage: function stageClash(stage: ClashStage | undefined, raise: number) {
+            // The stand-in reads who holds each tile: a stage set before they are read is painted again once they are.
+            if (!ownersRead && stage?.bets.some((bet) => bet.tiles === undefined)) void tilesRead.then(() => {
+                if (staging === stage) stageClash(stage, raise)
+            })
+            staging = stage
+            const staked = stage ? stage.bets.flatMap((bet) => bet.tiles ?? nearestOwned(bet.country, bet.epicentre, bet.count)) : []
+            const epicentres = stage ? stage.bets.filter((bet) => bet.count > 0 && bet.epicentre > 0).map((bet) => bet.epicentre) : []
+            const flies = stage !== undefined && (stage.province !== clash?.province || raise !== clash.raise)
+            if (clash) {
+                field.setStakeMarks(clash.staked, false)
+                field.setEpicentreMarks(clash.epicentres, false)
+            }
+            field.setStakeMarks(staked, true)
+            field.setEpicentreMarks(epicentres, true)
+            clash = stage && {province: stage.province, raise, staked, epicentres}
+            if (stage && flies) {
+                pilot.cancel()
+                flyToStage(stage.province, raise)
+            }
             invalidate()
         },
         flyToMission: (target: MissionTarget) => {

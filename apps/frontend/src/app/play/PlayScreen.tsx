@@ -438,6 +438,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToTile,
         flyToPoint,
         sleep,
+        setClashStage,
         ground,
     } = useGlobe({
         container,
@@ -614,9 +615,16 @@ export default function PlayScreen(props: PlayScreenProps) {
     const lobbiesOn = useLobbyDoor((door) => door.on)
     const lobbySeated = useLobbyDoor((door) => door.seated)
     const battleEnd = useLobbyDoor((door) => door.battleEnd)
+    // In a clash's room the globe is the stage: on a phone the sheet leaves it the top of the screen.
+    const clashStage = useLobbyDoor((door) => door.stage)
+    const onStage = compact && sheet === "lobbies" && lobbySeated
+    useEffect(() => {
+        setClashStage(clashStage, onStage ? STAGE_COVER : 0)
+    }, [clashStage, onStage, setClashStage])
     const level = useLevel((levels) => levels.own?.level)
     const lobbies = lobbiesOn && backends.lobbies ? <Suspense fallback={null}>
         <LobbiesPlace backend={backends.lobbies}
+                      play={sound.play}
                       accountId={ownAccountId}
                       country={countryState.code}
                       level={level}
@@ -692,7 +700,9 @@ export default function PlayScreen(props: PlayScreenProps) {
             {sheet === "season" && <SeasonSheet onClose={closeSheet}/>}
             {sheet === "battle" && <BattleSheet onClose={closeSheet}/>}
             {sheet === "clicks" && <Sheet title={t("clicks.yours")} onClose={closeSheet}>{clicks}</Sheet>}
-            {sheet === "lobbies" && lobbies && <Sheet title={t("lobbies.name")} onClose={closeSheet}>{lobbies}</Sheet>}
+            {sheet === "lobbies" && lobbies && <Sheet title={t("lobbies.name")}
+                                                     className={onStage ? "sheet--stage" : undefined}
+                                                     onClose={closeSheet}>{lobbies}</Sheet>}
 
             <TabBar you={account.kind === 'ready' ? (linked ? "player" : "guest") : undefined}
                     missions={missionsNews}
@@ -801,7 +811,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         <SessionUnavailableModal/>
 
         {ready && backends.lobbies && <Suspense fallback={null}>
-            <LobbiesRuntime backend={backends.lobbies} accountId={ownAccountId} ground={ground}/>
+            <LobbiesRuntime backend={backends.lobbies} accountId={ownAccountId} ground={ground} play={sound.play}/>
         </Suspense>}
 
         {ready && backends.minigames && (!backends.lobbies || lobbySeated) && <Suspense fallback={null}>
@@ -818,6 +828,9 @@ export default function PlayScreen(props: PlayScreenProps) {
         </Suspense>}
     </>
 }
+
+// The share of a phone's screen a clash's room covers at the bottom, its sheet and the tabs under it.
+const STAGE_COVER = 0.6
 
 const LobbiesPlace = lazy<ComponentType<LobbiesPlaceProps>>(() => import("../lobbies/LobbiesPlace.tsx").catch((e: unknown) => {
     console.error("could not load the lobbies", e)

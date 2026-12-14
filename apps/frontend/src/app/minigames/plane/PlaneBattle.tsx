@@ -11,6 +11,7 @@ import {Game, type Hud, type Phase, type Result} from "./run.ts"
 import {IDENTITY, loadAtlas} from "./draw.ts"
 import {Province} from "./province.ts"
 import {InputSender} from "./inputs.ts"
+import {BombIcon, LoopIcon} from "./PlaneIcons.tsx"
 import "./plane.css"
 
 export type PlaneBattleProps = {
@@ -125,18 +126,11 @@ export default function PlaneBattle({match, over, board, backend, stakes, onDone
             </div>
             <div className="plane-health"><div className="plane-health-fill"/></div>
             <button className="plane-bomb" type="button" aria-label={t("battleTest.bomb")}>
-                <svg viewBox="0 0 64 64" className="plane-bomb-icon" aria-hidden="true">
-                    <ellipse cx="32" cy="34" rx="13" ry="20" className="plane-bomb-body"/>
-                    <path d="M22 14 L32 6 L42 14 Z" className="plane-bomb-body" strokeLinejoin="round"/>
-                </svg>
+                <BombIcon className="plane-bomb-icon"/>
                 <span className="plane-pips">{Array.from({length: match.rules.bombs}, (_, k) => <i key={k} className="on"/>)}</span>
             </button>
             <button className="plane-loop" type="button" aria-label={t("battleTest.loop")}>
-                <svg viewBox="0 0 64 64" className="plane-loop-icon" aria-hidden="true">
-                    <path d="M18 54 V 28 A 14 14 0 0 1 46 28 V 38" className="plane-loop-edge" strokeLinecap="round"/>
-                    <path d="M18 54 V 28 A 14 14 0 0 1 46 28 V 38" className="plane-loop-line" strokeLinecap="round"/>
-                    <path d="M35 38 L46 53 L57 38 Z" className="plane-loop-head" strokeLinejoin="round"/>
-                </svg>
+                <LoopIcon className="plane-loop-icon"/>
             </button>
             <div className="plane-hint display">{t("battleTest.hint")}</div>
             <div className="plane-banner" data-kind="kill">

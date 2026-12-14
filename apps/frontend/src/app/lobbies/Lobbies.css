@@ -6,6 +6,23 @@
     gap: var(--space-3);
 }
 
+/* Open a clash, and the mode card's "?" at the end. */
+.lobbies-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.lobbies-head .lobbies-open {
+    flex: 1;
+}
+
+.lobbies-mode {
+    margin-inline-start: auto;
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+}
+
 .lobbies-refused {
     display: flex;
     align-items: center;
@@ -198,19 +215,12 @@
     color: var(--text-faint);
 }
 
-/* The room. */
+/* The end card. */
 
-.lobby-room,
 .lobby-result {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-}
-
-.lobby-room-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
 }
 
 .lobby-room-region {
@@ -218,25 +228,6 @@
     overflow-wrap: anywhere;
     font-size: var(--display-m);
     color: var(--text);
-}
-
-.lobby-room-phase {
-    margin: 0;
-    color: var(--war);
-    font-size: var(--text-s);
-}
-
-.lobby-room-short {
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border-color: var(--loss);
-    font-size: var(--text-s);
-}
-
-.lobby-team {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
 }
 
 .lobby-team-head {
@@ -255,122 +246,8 @@
     overflow-wrap: anywhere;
 }
 
-.lobby-team-seats {
-    font-family: var(--font-text);
-    font-size: var(--text-s);
-    color: var(--text-muted);
-}
+/* A battle on, a closed room. */
 
-.lobby-seats {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.lobby-seat {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 44px;
-    padding-block: var(--space-1);
-    padding-inline: var(--space-3) var(--space-2);
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-    font-size: var(--text-s);
-}
-
-.lobby-seat--mine {
-    border-color: var(--action);
-}
-
-.lobby-seat--empty {
-    background: none;
-    border-style: dashed;
-    border-color: var(--text-faint);
-    color: var(--text-faint);
-}
-
-.lobby-seat-name {
-    flex: 1;
-}
-
-.lobby-seat-bet {
-    flex-shrink: 0;
-    color: var(--text-soft);
-}
-
-.lobby-seat-short {
-    flex-shrink: 0;
-    min-width: min-content;
-}
-
-.lobby-seat-ready {
-    display: flex;
-    flex-shrink: 0;
-    color: var(--text-faint);
-    opacity: 0.35;
-}
-
-.lobby-seat-ready--on {
-    color: var(--online);
-    opacity: 1;
-}
-
-.lobby-kick {
-    width: 32px;
-    height: 32px;
-}
-
-/* A bet that changed: a flash of the battle's color over the seat, once. */
-.lobby-seat--flash::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: color-mix(in srgb, var(--war) 45%, transparent);
-    pointer-events: none;
-    animation: lobby-flash 1.6s ease-out forwards;
-}
-
-@keyframes lobby-flash {
-    0%, 30% {
-        opacity: 1;
-    }
-    100% {
-        opacity: 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .lobby-seat--flash::after {
-        animation: none;
-        opacity: 0.6;
-    }
-}
-
-.lobby-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.lobby-actions .button {
-    flex: 1 1 auto;
-}
-
-.lobby-actions .lobby-leave {
-    flex: 0 0 auto;
-    margin-inline-start: auto;
-}
-
-/* The count, a battle on, an end. */
-
-.lobby-count-card,
 .lobby-note-card {
     display: flex;
     flex-direction: column;
@@ -380,36 +257,8 @@
     text-align: center;
 }
 
-.lobby-note-card p,
-.lobby-count-card p {
+.lobby-note-card p {
     margin: 0;
-}
-
-.lobby-count-label {
-    color: var(--text-muted);
-}
-
-.lobby-count-seconds {
-    font-size: var(--display-xxl);
-    color: var(--war);
-    animation: lobby-tick 0.4s ease-out;
-}
-
-@keyframes lobby-tick {
-    from {
-        transform: scale(1.4);
-        opacity: 0.4;
-    }
-    to {
-        transform: none;
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .lobby-count-seconds {
-        animation: none;
-    }
 }
 
 .lobby-result-head {
@@ -518,4 +367,11 @@
 .lobby-stakes-label,
 .lobby-stakes-wait {
     color: var(--text-muted);
+}
+
+/* In a clash's room the globe is the stage: on a phone the sheet takes the bottom half and the region shows above it
+   (PlayScreen's STAGE_COVER). */
+.sheet.sheet--stage {
+    top: auto;
+    max-height: 50dvh;
 }

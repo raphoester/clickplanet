@@ -8,22 +8,27 @@ import {lookingAtLobbies, useLobbyDoor} from "./lobbyDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
 import LobbyStakes from "./LobbyStakes.tsx"
+import {sameStage, stageOf} from "./clashStage.ts"
+import ClashSplash from "./ClashSplash.tsx"
+import type {PlaySound} from "../sound/soundPlayer.ts"
 
 export type LobbiesRuntimeProps = {
     backend: Promise<LobbiesBackend>
     accountId?: string
     ground: () => BoardGround | undefined
+    play?: PlaySound
 }
 
 // The lobbies' life behind the page: whether they play, the caller's own lobby after a reload, and the stream, open
 // only while the player looks at the lobbies or sits in one.
-export default function LobbiesRuntime({backend: loading, accountId, ground}: LobbiesRuntimeProps) {
+export default function LobbiesRuntime({backend: loading, accountId, ground, play}: LobbiesRuntimeProps) {
     const backend = useLoaded(loading)
     const on = useLobbyDoor((door) => door.on)
     const compact = useCompact()
     const looking = useScreen(lookingAtLobbies(compact))
     const seated = useLobbies((state) => state.mine !== undefined)
     const rereads = useLobbies((state) => state.rereads)
+    const mine = useLobbies(myLobby)
     const following = on && (looking || seated)
 
     useEffect(() => {
@@ -83,6 +88,21 @@ export default function LobbiesRuntime({backend: loading, accountId, ground}: Lo
         return () => useLobbyDoor.getState().endBattlesWith(undefined)
     }, [])
 
+    // The globe is the clash's stage from the form to the result.
+    useEffect(() => {
+        const publish = () => {
+            const door = useLobbyDoor.getState()
+            const stage = stageOf(useLobbies.getState(), door.draft, door.preview)
+            if (!sameStage(stage, door.stage)) door.setStage(stage)
+        }
+        publish()
+        const unlisten = [useLobbies.subscribe(publish), useLobbyDoor.subscribe(publish)]
+        return () => {
+            unlisten.forEach((stop) => stop())
+            useLobbyDoor.getState().setStage(undefined)
+        }
+    }, [])
+
     // The count, the battle's end and a closed room come to the player wherever it looks.
     useEffect(() => useLobbies.subscribe((state, was) => {
         const lobby = myLobby(state)
@@ -94,5 +114,7 @@ export default function LobbiesRuntime({backend: loading, accountId, ground}: Lo
         if (ended || (lobby.phase === "locked" && before?.phase !== "locked")) useLobbyDoor.getState().show()
     }), [])
 
-    return null
+    // The lock's tease comes to the player wherever it looks, as the count does.
+    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return null
+    return <ClashSplash key={mine.id} lobby={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
 }

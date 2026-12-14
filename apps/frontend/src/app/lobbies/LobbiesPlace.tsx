@@ -1,20 +1,23 @@
-import {useEffect, useMemo, useState} from "react"
+import {type ComponentType, lazy, Suspense, useEffect, useMemo, useState} from "react"
+import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {useShallow} from "zustand/react/shallow"
-import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
-import {type Bet, isOpen, type LobbiesBackend, type Lobby, type LobbyPlayer, LobbyRefused} from "../../backends/lobbies.ts"
+import {type Bet, isOpen, type LobbiesBackend, type Lobby, LobbyRefused} from "../../backends/lobbies.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/lobbyBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
-import {nameOf} from "../nameplates/nameplate.ts"
-import {useNameplate} from "../nameplates/nameplatesStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import BetPicker from "./BetPicker.tsx"
 import {Delta} from "./LobbyStakes.tsx"
-import {type BattleResult, flashKey, myLobby, openLobbies, useLobbies} from "./lobbiesStore.ts"
+import {Room} from "./ClashRoom.tsx"
+import type {PlaySound} from "../sound/soundPlayer.ts"
+import {type BattleResult, myLobby, openLobbies, useLobbies} from "./lobbiesStore.ts"
 import {regionName, useLobbyDoor} from "./lobbyDoor.ts"
 import {teamsOf} from "./lobbyTeams.ts"
 import {useLoaded} from "./useLoaded.ts"
+import {marked} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import type {ClashModeCardProps} from "./ClashModeCard.tsx"
 import "./Lobbies.css"
 
 export type LobbiesPlaceProps = {
@@ -23,12 +26,10 @@ export type LobbiesPlaceProps = {
     // The flag the player plays for: its seat's country.
     country: string
     level?: number
+    play?: PlaySound
     // The battle's region, shown on the globe once the player is done with its end.
     onRegion: (tile: number) => void
 }
-
-// How long a changed bet flashes in the room.
-const FLASH_MS = 1_600
 
 export default function LobbiesPlace(props: LobbiesPlaceProps) {
     const backend = useLoaded(props.backend)
@@ -37,8 +38,15 @@ export default function LobbiesPlace(props: LobbiesPlaceProps) {
     const mine = useLobbies(myLobby)
     const refused = useLobbies((state) => state.refused)
     const creating = useLobbyDoor((door) => door.draft !== undefined)
+    const [asked, setAsked] = useState(false)
+    const unseen = useGuides((guides) => guides.known && !marked(guides.marks, "clash", MODE_CARD))
 
     if (!backend || !rules) return null
+    const moding = asked || (unseen && !mine)
+    const closeMode = () => {
+        setAsked(false)
+        if (unseen) useGuides.getState().mark("clash", MODE_CARD)
+    }
 
     const act = (call: () => Promise<unknown>) => {
         useLobbies.getState().refuse(undefined)
@@ -52,6 +60,7 @@ export default function LobbiesPlace(props: LobbiesPlaceProps) {
     const reread = () => backend.mine().then(useLobbies.getState().setMine, (e: unknown) => console.error("could not read the lobby", e))
 
     return <div className="lobbies">
+        {moding && <Suspense fallback={null}><ClashModeCard onClose={closeMode}/></Suspense>}
         {refused && <p className="lobbies-refused panel-box" role="alert">
             <span>{t(`lobbies.refused.${refused}`)}</span>
             <button type="button" className="icon-button" aria-label={t("common.close")}
@@ -61,15 +70,27 @@ export default function LobbiesPlace(props: LobbiesPlaceProps) {
             ? <Seated {...props} lobby={mine} backend={backend} ground={ground} mostBet={rules.mostBet} act={act} reread={reread}/>
             : creating && ground
                 ? <Create {...props} backend={backend} ground={ground} act={act} reread={reread} onBack={() => useLobbyDoor.getState().draw(undefined)}/>
-                : <List {...props} backend={backend} ground={ground} act={act} reread={reread} onCreate={() => useLobbyDoor.getState().draw({seats: 1, count: 0})}/>}
+                : <List {...props} backend={backend} ground={ground} act={act} reread={reread} onCreate={() => useLobbyDoor.getState().draw({seats: 1, count: 0})}
+                        onMode={() => setAsked(true)}/>}
     </div>
 }
+
+// The mode card's mark: the card shows before a player's first clash, then only when asked.
+const MODE_CARD = "mode"
+
+// The card holds the clip: its chunk and its video load only when it shows.
+const ClashModeCard = lazy<ComponentType<ClashModeCardProps>>(() => import("./ClashModeCard.tsx").catch((e: unknown) => {
+    console.error("could not load the clash's mode card", e)
+    return {default: () => null}
+}))
 
 type Act = (call: () => Promise<unknown>) => Promise<boolean>
 
 type Shared = Omit<LobbiesPlaceProps, "backend"> & {backend: LobbiesBackend, act: Act, reread: () => void}
 
-function List({backend, ground, accountId, country, level, act, reread, onCreate}: Shared & {ground?: BoardGround, onCreate: () => void}) {
+function List({backend, ground, accountId, country, level, act, reread, onCreate, onMode}: Shared & {
+    ground?: BoardGround, onCreate: () => void, onMode: () => void
+}) {
     const lobbies = useLobbies(useShallow(openLobbies))
     const rules = useLobbies((state) => state.rules)!
     const shown = useLobbyDoor((door) => door.shown)
@@ -80,9 +101,12 @@ function List({backend, ground, accountId, country, level, act, reread, onCreate
     ], [lobbies, shown])
 
     return <>
-        {regions && regions.length > 0 && <button type="button" className="button button-action display lobbies-open" onClick={onCreate}>
-            {t("lobbies.open")}
-        </button>}
+        <div className="lobbies-head">
+            {regions && regions.length > 0 && <button type="button" className="button button-action display lobbies-open" onClick={onCreate}>
+                {t("lobbies.open")}
+            </button>}
+            <button type="button" className="icon-button lobbies-mode" aria-label={t("lobbies.modeHelp")} onClick={onMode}>?</button>
+        </div>
         {ordered.length === 0
             ? <p className="lobbies-empty">{t("lobbies.empty")}</p>
             : <ul className="lobbies-list">
@@ -194,7 +218,7 @@ function Create({backend, ground, level, accountId, act, reread, onBack}: Shared
     </div>
 }
 
-function Seated({lobby, backend, ground, accountId, mostBet, act, reread, onRegion}: Shared & {lobby: Lobby, ground?: BoardGround, mostBet: number}) {
+function Seated({lobby, backend, ground, accountId, mostBet, act, reread, onRegion, play}: Shared & {lobby: Lobby, ground?: BoardGround, mostBet: number}) {
     const result = useLobbies((state) => state.results[lobby.id])
     const closed = useLobbies((state) => state.closed[lobby.id])
     const [betting, setBetting] = useState(false)
@@ -211,7 +235,6 @@ function Seated({lobby, backend, ground, accountId, mostBet, act, reread, onRegi
         <p>{t(`lobbies.cancelled.${closed}`)}</p>
         <button type="button" className="button button-action" onClick={() => useLobbies.getState().dismiss()}>{t("common.ok")}</button>
     </div>
-    if (lobby.phase === "locked" && lobby.startsAt !== undefined) return <Count lobby={lobby} ground={ground}/>
     if (lobby.phase === "playing" || lobby.phase === "settling") return <div className="lobby-note-card panel-box" role="status">
         <p className="display">{t(lobby.phase === "playing" ? "lobbies.fighting" : "lobbies.settling")}</p>
     </div>
@@ -236,6 +259,7 @@ function Seated({lobby, backend, ground, accountId, mostBet, act, reread, onRegi
         }}/>
 
     return <Room lobby={lobby}
+                 play={play}
                  ground={ground}
                  accountId={accountId}
                  onReady={() => void act(() => backend.markReady(lobby.id))}
@@ -245,109 +269,6 @@ function Seated({lobby, backend, ground, accountId, mostBet, act, reread, onRegi
                  })}
                  onKick={(player) => void act(() => backend.kick(lobby.id, player))}
                  onLock={() => void act(() => backend.lock(lobby.id))}/>
-}
-
-type RoomProps = {
-    lobby: Lobby
-    ground?: BoardGround
-    accountId?: string
-    onReady: () => void
-    onBet: () => void
-    onLeave: () => void
-    onKick: (accountId: string) => void
-    onLock: () => void
-}
-
-export function Room({lobby, ground, accountId, onReady, onBet, onLeave, onKick, onLock}: RoomProps) {
-    const me = lobby.players.find((player) => player.accountId === accountId)
-    const organising = lobby.organiser === accountId
-    const open = isOpen(lobby)
-    const teams = teamsOf(lobby, me?.country)
-    const allReady = lobby.players.length > 0 && lobby.players.every((player) => player.ready)
-    const full = teams.length >= 2 && teams.every((team) => team.players.length === lobby.teamSize)
-    const short = useLobbies((state) => accountId === undefined ? undefined : state.shorts[flashKey(lobby.id, accountId)])
-    const stop = useLobbies((state) => state.stops[lobby.id])
-
-    return <div className="lobby-room">
-        <div className="lobby-room-head">
-            <h3 className="lobby-room-region display">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</h3>
-            {lobby.phase === "locking" && <p className="lobby-room-phase" role="status">{t("lobbies.locking")}</p>}
-            {(lobby.phase === "reopening" || lobby.phase === "cancelling") &&
-                <p className="lobby-room-phase" role="status">{t("lobbies.givingBack")}</p>}
-        </div>
-        {stop === "mapBusy" && (open || lobby.phase === "reopening") &&
-            <p className="lobby-room-short panel-box" role="status">{t("lobbies.mapBusy")}</p>}
-        {me?.short && short && <p className="lobby-room-short panel-box" role="status">
-            {t("lobbies.shortHeld", {held: translator().number(short.held), count: short.count})}
-        </p>}
-        {teams.map((team) => <section key={team.country} className="lobby-team">
-            <h4 className="lobby-team-head">
-                <CountryFlag code={team.country}/>
-                <span className="lobby-team-name">{translator().country(team.country)}</span>
-                <span className="lobby-team-seats">{t("lobbies.seatsTaken", {taken: team.players.length, seats: lobby.teamSize})}</span>
-            </h4>
-            <ul className="lobby-seats">
-                {team.players.map((player) => <Seat key={player.accountId}
-                                                    lobby={lobby}
-                                                    player={player}
-                                                    mine={player.accountId === accountId}
-                                                    onKick={organising && open && player.accountId !== accountId ? onKick : undefined}/>)}
-                {Array.from({length: Math.max(0, lobby.teamSize - team.players.length)}, (_, i) =>
-                    <li key={`empty-${i}`} className="lobby-seat lobby-seat--empty">{t("lobbies.emptySeat")}</li>)}
-            </ul>
-        </section>)}
-        {open && me && <div className="lobby-actions">
-            <button type="button"
-                    className={me.ready ? "button display lobby-ready lobby-ready--on" : "button button-action display lobby-ready"}
-                    aria-pressed={me.ready}
-                    onClick={me.ready ? undefined : onReady}>
-                {me.ready && <CheckIcon/>}
-                {t("lobbies.ready")}
-            </button>
-            <button type="button" className="button button-secondary" onClick={onBet}>{t("lobbies.changeBet")}</button>
-            {organising && <button type="button" className="button button-gold display" disabled={!allReady || !full} onClick={onLock}>
-                {t("lobbies.start")}
-            </button>}
-            <button type="button" className="button button-mini lobby-leave" onClick={onLeave}>{t("lobbies.leave")}</button>
-        </div>}
-    </div>
-}
-
-function Seat({lobby, player, mine, onKick}: {lobby: Lobby, player: LobbyPlayer, mine: boolean, onKick?: (accountId: string) => void}) {
-    const flashed = useLobbies((state) => state.flashes[flashKey(lobby.id, player.accountId)])
-    const flashing = useFlashing(flashed)
-    const name = nameOf(useNameplate(player.accountId))
-    const classes = ["lobby-seat", mine && "lobby-seat--mine", flashing && "lobby-seat--flash", player.short && "lobby-seat--short"]
-
-    return <li className={classes.filter(Boolean).join(" ")}>
-        <PlayerName accountId={player.accountId} className="lobby-seat-name"/>
-        {player.accountId === lobby.organiser && <CrownIcon/>}
-        <span className="lobby-seat-bet">{t("lobbies.tilesBet", {count: player.bet.count})}</span>
-        {player.short && <span className="chip chip-loss lobby-seat-short">{t("lobbies.short")}</span>}
-        <span className={player.ready ? "lobby-seat-ready lobby-seat-ready--on" : "lobby-seat-ready"}
-              role="img"
-              aria-label={player.ready ? t("lobbies.ready") : undefined}
-              aria-hidden={player.ready ? undefined : true}>
-            <CheckIcon/>
-        </span>
-        {onKick && <button type="button" className="icon-button lobby-kick" aria-label={t("lobbies.kick", {player: name})}
-                           onClick={() => onKick(player.accountId)}><CloseIcon/></button>}
-    </li>
-}
-
-function Count({lobby, ground}: {lobby: Lobby, ground?: BoardGround}) {
-    const [now, setNow] = useState(() => Date.now())
-    useEffect(() => {
-        const timer = window.setInterval(() => setNow(Date.now()), 250)
-        return () => window.clearInterval(timer)
-    }, [])
-    const seconds = Math.max(0, Math.ceil(((lobby.startsAt ?? now) - now) / 1000))
-
-    return <div className="lobby-count-card panel-box" role="status">
-        <p className="lobby-room-region display">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</p>
-        <p className="lobby-count-label">{t("lobbies.startsIn")}</p>
-        <p className="lobby-count-seconds display" key={seconds}>{translator().number(seconds)}</p>
-    </div>
 }
 
 export function Result({lobby, result, ground, accountId, onDone}: {
@@ -413,17 +334,4 @@ function useRegions(backend: LobbiesBackend, ground: BoardGround | undefined, le
         }
     }, [backend, eligible, ground, rules, level])
     return regions
-}
-
-function useFlashing(at: number | undefined): boolean {
-    const [now, setNow] = useState(() => Date.now())
-    useEffect(() => {
-        if (at === undefined) return
-        setNow(Date.now())
-        const left = at + FLASH_MS - Date.now()
-        if (left <= 0) return
-        const timer = window.setTimeout(() => setNow(Date.now()), left)
-        return () => window.clearTimeout(timer)
-    }, [at])
-    return at !== undefined && now - at < FLASH_MS
 }

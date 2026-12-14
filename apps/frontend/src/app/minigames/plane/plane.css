@@ -177,12 +177,6 @@
     height: 46px;
 }
 
-.plane-bomb-body {
-    fill: var(--panel-raised);
-    stroke: var(--ink);
-    stroke-width: 4;
-}
-
 .plane-pips {
     display: flex;
     flex-wrap: wrap;
@@ -227,24 +221,6 @@
     width: 44px;
     height: 44px;
     opacity: 0.45;
-}
-
-.plane-loop-edge {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 12;
-}
-
-.plane-loop-line {
-    fill: none;
-    stroke: var(--cream);
-    stroke-width: 5.5;
-}
-
-.plane-loop-head {
-    fill: var(--cream);
-    stroke: var(--ink);
-    stroke-width: 3.5;
 }
 
 .plane-loop.ready {

@@ -2,6 +2,7 @@ export const SOUNDS = [
     "click", "refused", "bonusSpawn", "bonusCaught", "spread", "enclose", "bomb", "mine", "chat",
     "quiz", "quizRight", "quizWrong", "title", "fortify", "trap", "wave", "clang", "shatter",
     "press", "hover", "panel",
+    "clashJoin", "clashBet", "clashReady", "clashAllReady", "clashTick", "clashSlam", "clashGo",
 ] as const
 
 export type SoundName = typeof SOUNDS[number]
@@ -28,7 +29,15 @@ export function switchOf(name: SoundName): SwitchName {
             return "bomb"
         case "hover":
         case "panel":
+        case "clashJoin":
+        case "clashBet":
+        case "clashReady":
+        case "clashAllReady":
             return "press"
+        case "clashTick":
+        case "clashSlam":
+        case "clashGo":
+            return "title"
         default:
             return name
     }
