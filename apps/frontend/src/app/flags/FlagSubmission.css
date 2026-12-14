@@ -1,7 +1,10 @@
 /* A door to the region's flag: a gold candy button, the shop's door colour. */
+/* The door's words show whole: where they do not fit one line, the button grows to two. */
 .flag-entry {
     flex-shrink: 0;
     width: 100%;
+    height: auto;
+    min-block-size: 48px;
     margin-block: var(--space-3) var(--space-2);
 }
 
@@ -22,10 +25,8 @@
 .flag-entry-name {
     flex: 0 1 auto;
     min-width: 0;
-    overflow: hidden;
     padding-block: 0.12em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-wrap: balance;
 }
 
 .flag-state {
