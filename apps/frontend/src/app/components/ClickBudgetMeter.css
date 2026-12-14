@@ -225,11 +225,11 @@
 }
 
 .click-budget-dock:has(.click-budget-low) {
-    border-color: color-mix(in srgb, var(--loss) 55%, var(--ink));
+    border-color: color-mix(in srgb, var(--alert) 55%, var(--ink));
 }
 
 .click-budget-dock:has(.click-budget-empty) {
-    border-color: var(--loss);
+    border-color: var(--alert);
 }
 
 .click-budget-dock:has(.click-budget-refused) {
