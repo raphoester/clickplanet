@@ -146,7 +146,7 @@ function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {ki
     switch (fact.kind) {
         case "joined":
             if (!next.players.some((p) => p.accountId === fact.accountId)) {
-                next.players = [...next.players, {accountId: fact.accountId, country: fact.country, bet: {epicentre: 0, count: 0}, ready: false, short: false}]
+                next.players = [...next.players, {accountId: fact.accountId, country: fact.country, bet: {epicentre: 0, count: 0}, ready: false, short: false, stake: []}]
             }
             if (fact.accountId === me) out.mine = lobby.id
             break
@@ -162,7 +162,7 @@ function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {ki
             break
         case "betChanged": {
             const was = lobby.players.find((p) => p.accountId === fact.accountId)
-            player(fact.accountId, (p) => ({...p, bet: fact.bet, short: false}))
+            player(fact.accountId, (p) => ({...p, bet: fact.bet, short: fact.short, stake: fact.stake}))
             const told = fact.version === lobby.version && was?.bet.epicentre === fact.bet.epicentre && was.bet.count === fact.bet.count
             if (!told) out.flashes = {...state.flashes, [flashKey(lobby.id, fact.accountId)]: Date.now()}
             break
@@ -183,10 +183,11 @@ function applied(state: LobbiesState, lobby: Lobby, fact: Exclude<LobbyFact, {ki
         case "locked":
             next.phase = "locked"
             next.startsAt = fact.startsAt
+            for (const {accountId, tiles} of fact.stakes) player(accountId, (p) => ({...p, stake: tiles}))
             break
         case "short":
             next.phase = "reopening"
-            player(fact.accountId, (p) => ({...p, short: true}))
+            player(fact.accountId, (p) => ({...p, short: true, stake: fact.stake}))
             out.shorts = {...state.shorts, [flashKey(lobby.id, fact.accountId)]: {count: fact.count, held: fact.held}}
             break
         case "stopped":

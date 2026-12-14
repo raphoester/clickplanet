@@ -9,7 +9,7 @@ import LobbiesPlace from "./LobbiesPlace.tsx"
 import {flashKey, useLobbies} from "./lobbiesStore.ts"
 
 const player = (accountId: string, country: string, ready = true, count = 10): LobbyPlayer =>
-    ({accountId, country, bet: {epicentre: count ? 5 : 0, count}, ready, short: false})
+    ({accountId, country, bet: {epicentre: count ? 5 : 0, count}, ready, short: false, stake: []})
 
 const lobbyOf = (players: LobbyPlayer[]): Lobby => ({
     id: "l-1", version: 4, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 2, phase: "open",

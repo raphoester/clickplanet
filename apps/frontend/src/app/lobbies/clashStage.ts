@@ -10,14 +10,14 @@ export function stageOf(state: Pick<LobbiesState, "lobbies" | "mine" | "me">, dr
         return {
             province: lobby.province,
             bets: lobby.players.map((player) => player.accountId === state.me && preview
-                ? {country: player.country, epicentre: preview.epicentre, count: preview.tiles.length, tiles: preview.tiles}
-                : {country: player.country, epicentre: player.bet.epicentre, count: player.bet.count}),
+                ? {epicentre: preview.epicentre, count: preview.tiles.length, tiles: preview.tiles}
+                : {epicentre: player.bet.epicentre, count: player.bet.count, tiles: player.stake}),
         }
     }
     if (draft?.province === undefined) return undefined
     return {
         province: draft.province,
-        bets: preview ? [{country: "", epicentre: preview.epicentre, count: preview.tiles.length, tiles: preview.tiles}] : [],
+        bets: preview ? [{epicentre: preview.epicentre, count: preview.tiles.length, tiles: preview.tiles}] : [],
     }
 }
 

@@ -178,8 +178,8 @@ export function factOf(message: ClashEventPb): LobbyFact | undefined {
         case "kicked":
             return {kind: "kicked", lobbyId: event.value.clashId, version: Number(event.value.version), accountId: event.value.accountId}
         case "betChanged": {
-            const {clashId: lobbyId, version, accountId, bet} = event.value
-            return {kind: "betChanged", lobbyId, version: Number(version), accountId, bet: betOf(bet)}
+            const {clashId: lobbyId, version, accountId, bet, stakeTileIds, short} = event.value
+            return {kind: "betChanged", lobbyId, version: Number(version), accountId, bet: betOf(bet), stake: stakeTileIds, short}
         }
         case "readyMarked":
             return {kind: "readyMarked", lobbyId: event.value.clashId, version: Number(event.value.version), accountId: event.value.accountId}
@@ -188,10 +188,13 @@ export function factOf(message: ClashEventPb): LobbyFact | undefined {
         case "locking":
             return {kind: "locking", lobbyId: event.value.clashId, version: Number(event.value.version)}
         case "locked":
-            return {kind: "locked", lobbyId: event.value.clashId, version: Number(event.value.version), startsAt: Number(event.value.startsAtUnixMs)}
+            return {
+                kind: "locked", lobbyId: event.value.clashId, version: Number(event.value.version), startsAt: Number(event.value.startsAtUnixMs),
+                stakes: event.value.stakes.map((s) => ({accountId: s.accountId, tiles: s.tileIds})),
+            }
         case "shortBet": {
-            const {clashId: lobbyId, version, accountId, count, held} = event.value
-            return {kind: "short", lobbyId, version: Number(version), accountId, count, held}
+            const {clashId: lobbyId, version, accountId, count, held, stakeTileIds} = event.value
+            return {kind: "short", lobbyId, version: Number(version), accountId, count, held, stake: stakeTileIds}
         }
         case "lockingStopped":
             return {kind: "stopped", lobbyId: event.value.clashId, version: Number(event.value.version), reason: STOPS[event.value.reason] ?? "unknown"}
@@ -229,7 +232,7 @@ export function lobbyOf(l: ClashPb): Lobby {
         centre: l.centreTileId,
         teamSize: l.teamSize,
         phase: phaseOf(l.phase),
-        players: l.players.map((p) => ({accountId: p.accountId, country: p.countryId, bet: betOf(p.bet), ready: p.ready, short: p.short})),
+        players: l.players.map((p) => ({accountId: p.accountId, country: p.countryId, bet: betOf(p.bet), ready: p.ready, short: p.short, stake: p.stakeTileIds})),
         openedAt: Number(l.openedAtUnixMs),
         ...(l.startsAtUnixMs === undefined ? {} : {startsAt: Number(l.startsAtUnixMs)}),
     }

@@ -54,8 +54,11 @@ describe("the lobbies' facts", () => {
         const joined = new LobbyEvent({event: {case: "joined", value: {clashId: "l-1", version: 7n, accountId: "a-1", countryId: "fr"}}})
         expect(factOf(joined)).toEqual({kind: "joined", lobbyId: "l-1", version: 7, accountId: "a-1", country: "fr"})
 
-        const bet = new LobbyEvent({event: {case: "betChanged", value: {clashId: "l-1", version: 8n, accountId: "a-1", bet: {epicentreTileId: 42, count: 30}}}})
-        expect(factOf(bet)).toEqual({kind: "betChanged", lobbyId: "l-1", version: 8, accountId: "a-1", bet: {epicentre: 42, count: 30}})
+        const bet = new LobbyEvent({event: {case: "betChanged", value: {clashId: "l-1", version: 8n, accountId: "a-1", bet: {epicentreTileId: 42, count: 30}, stakeTileIds: [42, 43], short: true}}})
+        expect(factOf(bet)).toEqual({kind: "betChanged", lobbyId: "l-1", version: 8, accountId: "a-1", bet: {epicentre: 42, count: 30}, stake: [42, 43], short: true})
+
+        const locked = new LobbyEvent({event: {case: "locked", value: {clashId: "l-1", version: 9n, startsAtUnixMs: 5000n, stakes: [{accountId: "a-1", tileIds: [42]}]}}})
+        expect(factOf(locked)).toEqual({kind: "locked", lobbyId: "l-1", version: 9, startsAt: 5000, stakes: [{accountId: "a-1", tiles: [42]}]})
     })
 
     it("are none for a heartbeat", () => {

@@ -327,9 +327,8 @@ export type BoardGround = {
     scale: BoardScale
 }
 
-// A bet in a clash. tiles: the bet's tiles, once the server says them; until then the globe takes the country's tiles
-// nearest the epicentre, a stand-in.
-export type StakedBet = {country: string, epicentre: number, count: number, tiles?: readonly number[]}
+// A bet in a clash: its epicentre, its count and the tiles at stake, which the server picks.
+export type StakedBet = {epicentre: number, count: number, tiles: readonly number[]}
 
 // A clash on the globe: its region outlined, every bet's tiles at stake, each epicentre marked.
 export type ClashStage = {province: number, bets: readonly StakedBet[]}
@@ -707,7 +706,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     // The clash on the stage: its tiles at stake and its epicentres, as marked.
     let clash: {province: number, raise: number, staked: number[], epicentres: number[]} | undefined
-    let staging: ClashStage | undefined
 
     const pulsing = (camera: THREE.Camera) => {
         if (tiles.infections.count() > 0) return true
@@ -1064,21 +1062,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const lift = Math.asin(Math.min(0.8, raise * (camera.top - camera.bottom) / 2 / zoom))
         to.multiplyScalar(Math.cos(lift)).addScaledVector(up, -Math.sin(lift)).normalize()
         fly({direction: {x: to.x, y: to.y, z: to.z}, zoom})
-    }
-
-    // A stand-in for a bet's tiles until the server says them: the country's tiles nearest the epicentre.
-    const nearestOwned = (country: string, epicentre: number, count: number): number[] => {
-        if (count <= 0 || epicentre < 1 || epicentre > geometryData.size) return []
-        const p = geometryData.positions
-        const e = (epicentre - 1) * 3
-        const held: {tile: number, along: number}[] = []
-        for (let tile = 1; tile <= geometryData.size; tile++) {
-            if (ownership.ownerOf(tile) !== country) continue
-            const i = (tile - 1) * 3
-            held.push({tile, along: p[i] * p[e] + p[i + 1] * p[e + 1] + p[i + 2] * p[e + 2]})
-        }
-        held.sort((a, b) => b.along - a.along)
-        return held.slice(0, count).map(({tile}) => tile)
     }
 
     const pilot: Pilot = {
@@ -2184,10 +2167,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const tilesRead = new Promise<void>((resolve) => {
         tilesWereRead = resolve
     })
-    let ownersRead = false
-    void tilesRead.then(() => {
-        ownersRead = true
-    })
 
     const takeBatch = (batch: Ownerships) => {
         const changes = noChanges()
@@ -2648,13 +2627,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             outline.setAimed(aimed)
             invalidate()
         },
-        setClashStage: function stageClash(stage: ClashStage | undefined, raise: number) {
-            // The stand-in reads who holds each tile: a stage set before they are read is painted again once they are.
-            if (!ownersRead && stage?.bets.some((bet) => bet.tiles === undefined)) void tilesRead.then(() => {
-                if (staging === stage) stageClash(stage, raise)
-            })
-            staging = stage
-            const staked = stage ? stage.bets.flatMap((bet) => bet.tiles ?? nearestOwned(bet.country, bet.epicentre, bet.count)) : []
+        setClashStage: (stage: ClashStage | undefined, raise: number) => {
+            const staked = stage ? stage.bets.flatMap((bet) => bet.tiles) : []
             const epicentres = stage ? stage.bets.filter((bet) => bet.count > 0 && bet.epicentre > 0).map((bet) => bet.epicentre) : []
             const flies = stage !== undefined && (stage.province !== clash?.province || raise !== clash.raise)
             if (clash) {

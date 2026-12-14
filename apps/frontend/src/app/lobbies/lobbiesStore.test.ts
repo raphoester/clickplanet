@@ -5,7 +5,7 @@ import {closeBattle, flashKey, myLobby, openLobbies, useLobbies} from "./lobbies
 const ME = "acc-me"
 
 function seat(accountId: string, country: string, ready = false): LobbyPlayer {
-    return {accountId, country, bet: {epicentre: 0, count: 0}, ready, short: false}
+    return {accountId, country, bet: {epicentre: 0, count: 0}, ready, short: false, stake: []}
 }
 
 function lobby(id: string, version: number, players: LobbyPlayer[], extra: Partial<Lobby> = {}): Lobby {
@@ -74,12 +74,14 @@ describe("the lobbies store", () => {
         const {take, list} = useLobbies.getState()
         list([lobby("l1", 4, [seat("acc-org", "fr", true), seat("acc-b", "de", true)])])
 
-        take({kind: "betChanged", lobbyId: "l1", version: 5, accountId: "acc-b", bet: {epicentre: 77, count: 12}})
+        take({kind: "betChanged", lobbyId: "l1", version: 5, accountId: "acc-b", bet: {epicentre: 77, count: 12}, stake: [77, 78], short: true})
         take({kind: "readyCleared", lobbyId: "l1", version: 5})
 
         const state = useLobbies.getState()
         expect(state.lobbies.l1.players.map((p) => p.ready)).toEqual([false, false])
         expect(state.lobbies.l1.players[1].bet).toEqual({epicentre: 77, count: 12})
+        expect(state.lobbies.l1.players[1].stake).toEqual([77, 78])
+        expect(state.lobbies.l1.players[1].short).toBe(true)
         expect(state.flashes[flashKey("l1", "acc-b")]).toBeGreaterThan(0)
     })
 
@@ -87,7 +89,7 @@ describe("the lobbies store", () => {
         const {take, list} = useLobbies.getState()
         list([lobby("l1", 6, [seat("acc-org", "fr", true), seat("acc-b", "de", true)], {phase: "locking"})])
 
-        take({kind: "short", lobbyId: "l1", version: 7, accountId: "acc-b", count: 40, held: 31})
+        take({kind: "short", lobbyId: "l1", version: 7, accountId: "acc-b", count: 40, held: 31, stake: [3, 4]})
         expect(useLobbies.getState().lobbies.l1.phase).toBe("reopening")
         expect(useLobbies.getState().shorts[flashKey("l1", "acc-b")]).toEqual({count: 40, held: 31})
 
@@ -97,6 +99,17 @@ describe("the lobbies store", () => {
         expect(l1.phase).toBe("open")
         expect(l1.players.map((p) => p.ready)).toEqual([false, false])
         expect(l1.players[1].short).toBe(true)
+        expect(l1.players[1].stake).toEqual([3, 4])
+    })
+
+    it("keeps each player's locked tiles as its stake once the clash is locked", () => {
+        const {take, list} = useLobbies.getState()
+        list([lobby("l1", 6, [seat("acc-org", "fr", true), seat("acc-b", "de", true)], {phase: "locking"})])
+
+        take({kind: "locked", lobbyId: "l1", version: 7, startsAt: 9_000, stakes: [{accountId: "acc-b", tiles: [8, 9]}]})
+        const l1 = useLobbies.getState().lobbies.l1
+        expect(l1.phase).toBe("locked")
+        expect(l1.players.map((p) => p.stake)).toEqual([[], [8, 9]])
     })
 
     it("applies every fact of one version, and again on a lobby read at that version without a second flash", () => {
@@ -120,10 +133,10 @@ describe("the lobbies store", () => {
         for (const fact of facts) take(fact)
         expect(useLobbies.getState().lobbies.l1).toEqual(told)
 
-        take({kind: "betChanged", lobbyId: "l1", version: 8, accountId: "acc-b", bet: {epicentre: 5, count: 3}})
+        take({kind: "betChanged", lobbyId: "l1", version: 8, accountId: "acc-b", bet: {epicentre: 5, count: 3}, stake: [5, 6, 7], short: false})
         const flashed = useLobbies.getState().flashes[flashKey("l1", "acc-b")]
         vi.setSystemTime(flashed + 5_000)
-        take({kind: "betChanged", lobbyId: "l1", version: 8, accountId: "acc-b", bet: {epicentre: 5, count: 3}})
+        take({kind: "betChanged", lobbyId: "l1", version: 8, accountId: "acc-b", bet: {epicentre: 5, count: 3}, stake: [5, 6, 7], short: false})
         expect(useLobbies.getState().flashes[flashKey("l1", "acc-b")]).toBe(flashed)
     })
 

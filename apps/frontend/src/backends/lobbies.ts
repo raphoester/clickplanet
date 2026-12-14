@@ -19,8 +19,10 @@ export type LobbyPlayer = {
     country: string
     bet: Bet
     ready: boolean
-    // Its bet's tiles could not be locked at the last lock.
+    // It held fewer tiles than its bet, when the bet was set or at the last lock.
     short: boolean
+    // The tiles its bet puts at stake, for the globe: the locked ones once locked; fewer than the count when short.
+    stake: number[]
     // The player's level, once the server says it: the room shows none until then.
     level?: number
 }
@@ -55,6 +57,9 @@ export type Outcome = {accountId: string, won: number, lost: number}
 
 export type Gift = {from: string, to: string, tiles: number}
 
+// A player's locked tiles.
+export type Stake = {accountId: string, tiles: number[]}
+
 export type CancelReason = "organiserLeft" | "matchLost" | "planetRefused" | "operator" | "switchedOff" | "unknown"
 
 // A player left by choice, or it pledged another flag before the bets were locked.
@@ -70,12 +75,12 @@ export type LobbyFact =
     | {kind: "joined", lobbyId: string, version: number, accountId: string, country: string}
     | {kind: "left", lobbyId: string, version: number, accountId: string, reason: LeaveReason}
     | {kind: "kicked", lobbyId: string, version: number, accountId: string}
-    | {kind: "betChanged", lobbyId: string, version: number, accountId: string, bet: Bet}
+    | {kind: "betChanged", lobbyId: string, version: number, accountId: string, bet: Bet, stake: number[], short: boolean}
     | {kind: "readyMarked", lobbyId: string, version: number, accountId: string}
     | {kind: "readyCleared", lobbyId: string, version: number}
     | {kind: "locking", lobbyId: string, version: number}
-    | {kind: "locked", lobbyId: string, version: number, startsAt: number}
-    | {kind: "short", lobbyId: string, version: number, accountId: string, count: number, held: number}
+    | {kind: "locked", lobbyId: string, version: number, startsAt: number, stakes: Stake[]}
+    | {kind: "short", lobbyId: string, version: number, accountId: string, count: number, held: number, stake: number[]}
     | {kind: "stopped", lobbyId: string, version: number, reason: StopReason}
     | {kind: "reopened", lobbyId: string, version: number}
     | {kind: "started", lobbyId: string, version: number, matchId: string}

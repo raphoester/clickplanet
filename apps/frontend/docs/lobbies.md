@@ -87,8 +87,9 @@ the wire and the chat's kinds (`lobby`, `lobby_battle`) keep their names.
 - **The flight frames the region above the sheet.** On a phone the room's sheet takes at most half the screen
   (`sheet--stage`, `STAGE_COVER`), and the camera is lifted so the region sits in the half left. It zooms in until the
   tiles show rather than the painted flags: a stake on a painted flag cannot be seen.
-- **The other players' stake tiles are the page's guess until the server sends them**: the nearest tiles their country
-  holds to their epicentre (`nearestOwned`). The server's read of each bet's tiles replaces it.
+- **The globe paints the server's stake tiles, never a guess of its own** (`stake_tile_ids` on each player, on
+  `BetChanged` and `BetShort`; `ClashLocked.stakes` once locked). Only the player's own bet, while its picker shows,
+  is the page's: the tiles the picker counted. A short bet's stake holds only the tiles the player still has.
 
 ## The room is a stake screen
 
