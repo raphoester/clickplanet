@@ -3,7 +3,7 @@ import type {ClashesBackend} from "../../backends/clashes.ts"
 import {useCompact} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
-import {closeBattle, closedHead, myClash, useClashes} from "./clashesStore.ts"
+import {closeBattle, closedHead, endedAs, myClash, useClashes} from "./clashesStore.ts"
 import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
@@ -99,18 +99,17 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
             if (clash && result) useClashDoor.getState().payOff(payoffOf(clash, result, state.me))
             return true
         }})
-        // A clash called off after its match, the winner's flag closed at the settle: the end card says so.
+        // A clash called off during or after its match, the winner's flag closed at the settle: the end card says so.
         const title = () => {
-            const state = useClashes.getState()
-            const closed = state.mine === undefined ? undefined : state.closed[state.mine]
+            const closed = endedAs(useClashes.getState(), useMinigames.getState().cut)
             const door = useClashDoor.getState()
             const told = closed === undefined ? undefined : t(closedHead(closed))
             if (door.matchEnd && door.matchEnd.title !== told) door.endMatchesWith({...door.matchEnd, title: told})
         }
         title()
-        const unlisten = useClashes.subscribe(title)
+        const unlisten = [useClashes.subscribe(title), useMinigames.subscribe(title)]
         return () => {
-            unlisten()
+            unlisten.forEach((stop) => stop())
             useClashDoor.getState().endMatchesWith(undefined)
         }
     }, [])

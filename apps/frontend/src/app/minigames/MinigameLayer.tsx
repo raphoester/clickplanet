@@ -147,7 +147,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     {calledOff}
-                    <button className="button button-action" type="button" onClick={leave}>{t("battleTest.back")}</button>
+                    <button className="button button-action display" type="button" onClick={leave}>{t("battleTest.back")}</button>
                 </div>
             </div>}
         </div>, document.body)}

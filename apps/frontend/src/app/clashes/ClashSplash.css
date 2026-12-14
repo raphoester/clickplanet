@@ -8,6 +8,8 @@
     /* The flag's box: as wide as --flag and as tall as the display face's capitals (CountryFlag), whatever the flag's
        shape, so that both sides' flags share their middle and their names one baseline. */
     --flag-box: calc(var(--flag) * 0.716);
+    /* Its faces ask its width, as the shop's tabs do (ShopPanel.css): a phone held sideways is short, not narrow. */
+    container-type: inline-size;
     position: fixed;
     inset: 0;
     z-index: 300;
@@ -81,8 +83,8 @@
 }
 
 /* Three or four: all against all, so no two flags stand apart from the others as a team. One row, flag VS flag VS
-   flag, where the screen is wide; on a phone, where a row cuts the longest names, one column with a VS between each
-   pair. */
+   flag, where the screen is wide, a phone held sideways too; on a narrow screen, where a row cuts the longest names,
+   one column with a VS between each pair. */
 .clash-splash-stage--many {
     max-width: 960px;
 }
@@ -105,7 +107,7 @@
     font-size: clamp(var(--display-l), 5vw, var(--display-xxl));
 }
 
-@media (max-width: 768px) {
+@container (max-width: 768px) {
     .clash-splash-face--many {
         --flag: min(18vw, 8vh, 72px);
         --name-size: var(--display-l);

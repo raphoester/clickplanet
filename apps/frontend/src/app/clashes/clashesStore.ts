@@ -27,6 +27,13 @@ export function closedHead(reason: ClosedReason): Key {
     return CLOSED_HEAD[reason] ?? "clashes.calledOff"
 }
 
+// Why the caller's clash ended, if it did. A clash's match cut short ends the clash with every bet kept: the server
+// called the match off, or a restart lost it. Its cancel comes a moment later, with its reason.
+export function endedAs(state: ClashesState, matchCut: boolean): ClosedReason | undefined {
+    const closed = state.mine === undefined ? undefined : state.closed[state.mine]
+    return closed ?? (matchCut && state.mine !== undefined ? "unknown" : undefined)
+}
+
 export type ClashesState = {
     // The caller's account: a fact about it seats or unseats the caller.
     me: string | undefined

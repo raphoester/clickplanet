@@ -539,11 +539,17 @@
 
 .clash-takings-player {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
+    gap: var(--space-1) var(--space-2);
     min-width: 0;
     font-size: var(--text-s);
+}
+
+/* A name too long for its share's side keeps its line, and the share goes under it, at the end. */
+.clash-takings-player > .chip {
+    margin-inline-start: auto;
 }
 
 .clash-takings-player--mine .clash-takings-name {
@@ -551,7 +557,8 @@
     color: var(--text);
 }
 
-/* The card a player reads its share on: a name wraps, never cut, so every player finds its own whole. */
+/* The card a player reads its share on: a name is never cut, so every player finds its own whole; it breaks only when
+   it is wider than its whole cell. */
 .clash-takings-name {
     min-width: 0;
     overflow-wrap: anywhere;

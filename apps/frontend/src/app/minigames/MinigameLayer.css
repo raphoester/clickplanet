@@ -24,6 +24,18 @@
     margin: 0;
 }
 
+/* A clash's title on the cut card, as the match's own titles are (plane.css .plane-screen .display). */
+.minigame-card .display {
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    text-shadow: var(--text-outline);
+}
+
+/* A thumb's height on a phone, as the clash's own buttons (Clashes.css .clashes .button). */
+.minigame-cut .button {
+    min-height: 44px;
+}
+
 .minigame-refused {
     padding: var(--space-2) var(--space-3);
     font-size: var(--text-s);

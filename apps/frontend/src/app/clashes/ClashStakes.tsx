@@ -3,7 +3,8 @@ import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
 import {WinnerIcon} from "./ClashIcons.tsx"
-import {type BattleResult, myClash, useClashes} from "./clashesStore.ts"
+import {type BattleResult, endedAs, myClash, useClashes} from "./clashesStore.ts"
+import {useMinigames} from "../minigames/minigamesStore.ts"
 import "./Clashes.css"
 
 // The clash's land on the plane match's end card: who took the tiles, or the settling line until the server tells.
@@ -12,7 +13,8 @@ export default function ClashStakes() {
     const clash = useClashes(myClash)
     const me = useClashes((state) => state.me)
     const result = useClashes((state) => state.mine === undefined ? undefined : state.results[state.mine])
-    const closed = useClashes((state) => state.mine === undefined ? undefined : state.closed[state.mine])
+    const cut = useMinigames((state) => state.cut)
+    const closed = useClashes((state) => endedAs(state, cut))
     if (!clash) return null
 
     return <div className="clash-stakes" role="status" aria-busy={(result === undefined && closed === undefined) || undefined}>

@@ -160,13 +160,14 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## The lock's tease
 
-- **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`, the title reveal's slam, shake, rays
-  and flash): one column centred on the whole screen, inside the safe areas only, since the overlay covers the screen
-  and the eye judges it whole. Two flags face each other across the VS. Three or four are one row, flag VS flag VS
-  flag, where it fits, and a column with a VS between each pair on a phone: a triangle read as one against two, and two
-  rows as teams. The region and the pot are under them, then 3-2-1 with a tick each. "Clash!" and its rays are in the
-  middle, while the globe dives into the region. It is timed on the clash's `startsAt`, not on the page's clock of the
-  lock, so a late or reloaded page shows the same moment.
+- **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`, the title reveal's slam, shake, rays and
+  flash): one column centred on the whole screen, inside the safe areas only, since the overlay covers the screen and
+  the eye judges it whole. Two flags face each other across the VS. Three or four are one row, flag VS flag VS flag,
+  where it fits, and a column with a VS between each pair on a narrow screen: a triangle read as one against two, and
+  two rows as teams. The splash asks its own width (a container query), not the compact layout's: a phone held sideways
+  is short, and a column would not fit its height. The region and the pot are under them, then 3-2-1 with a tick each.
+  "Clash!" and its rays are in the middle, while the globe dives into the region. It is timed on the clash's `startsAt`,
+  not on the page's clock of the lock, so a late or reloaded page shows the same moment.
 - **It is a moment, not a place**: the runtime shows it wherever the player looks, it holds no button and catches no
   pointer, and its scrim clears at "Clash!" so the dive shows.
 - **The room steps aside while it shows**: the sheet or the menu slides out (`:root:has(.clash-splash)`), so its text
@@ -176,8 +177,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 - **Before a player's first clash, a card shows the mode**: its name, the plane match playing, three steps, the
   controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
-  (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?" opens it. It is marked once per account (the `clash` guide, see
-  [Guides](guides.md)), so a second browser does not show it again.
+  (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"
+  opens it. It is marked once per account (the `clash` guide, see [Guides](guides.md)), so a second browser does not
+  show it again.
 - **The clip is the real plane match, recorded at a phone's size**: H.264 so an iPhone plays it, muted, looping, under
   600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
   shows.
@@ -202,14 +204,18 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   prize for it. Its button closes the match and the clash's end.
 - **A clash called off after its match ends as called off, never as a victory**: the end card's title is the closed
   card's stamp (`clashDoor.matchEnd.title`) and its takings say why, with "You keep your bet.".
+- **A match cut short is a clash called off at once** (`endedAs`): the server calls the match off before the clash's
+  cancel comes, or a restart lost it and the cancel follows. Either way no tile moves and the bets are kept, so the
+  card never says "Moving the tiles…": it says the clash is off until the cancel brings its reason.
 - **The result card is only for a player who did not see the end card**: one who closed it before the result came, or
   who comes back after the match. It shows the same takings.
-- **Closing the card plays the payoff on the globe** (`payoffOf` → `clashDoor.payoff` → `globe.playPayoff`): the
-  sheet closes on a phone and the menu on a desktop, so the "−40" is never under the panel, the globe flies to the region, and a wave from its centre turns each loser's tiles at stake to the
-  winning flag, as a fortification's wave shows its shields, each tile with a click's glint. The player's own tiles won
-  ("+40", `--gain`) or lost (`--loss`) rise from the centre, as a rally's "2×". The tiles already wear the winner's
-  flag when the card closes: the globe paints them back in the loser's flag for the flight, and only a tile the winner
-  still holds turns. The server tells no tile of each gift, so the turned tiles are the losers' stakes.
+- **Closing the card plays the payoff on the globe** (`payoffOf` → `clashDoor.payoff` → `globe.playPayoff`): the sheet
+  closes on a phone and the menu on a desktop, so the "−40" is never under the panel, the globe flies to the region, and
+  a wave from its centre turns each loser's tiles at stake to the winning flag, as a fortification's wave shows its
+  shields, each tile with a click's glint. The player's own tiles won ("+40", `--gain`) or lost (`--loss`) rise from the
+  centre, as a rally's "2×". The tiles already wear the winner's flag when the card closes: the globe paints them back
+  in the loser's flag for the flight, and only a tile the winner still holds turns. The server tells no tile of each
+  gift, so the turned tiles are the losers' stakes.
 - **Ready on is green, with its check, as the seat's mark**, and never looks disabled: a player must see at a glance
   that it is set. Both use `--online`: a player present and set.
 
