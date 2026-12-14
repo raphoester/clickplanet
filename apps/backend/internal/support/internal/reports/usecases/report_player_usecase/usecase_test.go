@@ -97,15 +97,15 @@ func (s *testSuite) TestAPlayerCannotReportItself() {
 	s.Empty(s.reports.Kept())
 }
 
-func (s *testSuite) TestASecondReportOfTheSamePlayerTheSameDayIsRefusedAndTheNextDayIsKept() {
+func (s *testSuite) TestARepeatedPlayerReportWaitsFiveMinutes() {
 	in := report_player_usecase.In{Reporter: ada, Reported: bob, Complaint: cheating}
 	s.Require().NoError(s.report(in))
 
 	s.Require().ErrorIs(s.report(in), reports.ErrReportedAlready)
 	s.Len(s.reports.Kept(), 1)
 
-	s.clock.Advance(4 * time.Hour)
-	s.Require().NoError(s.report(in), "past midnight UTC")
+	s.clock.Advance(5 * time.Minute)
+	s.Require().NoError(s.report(in), "the cooldown has elapsed")
 	s.Len(s.reports.Kept(), 2)
 }
 
