@@ -32,7 +32,10 @@
 .flag-mission-done-art .country-flag {
     display: block;
     margin: 0;
-    filter: drop-shadow(0 4px 0 var(--ink));
+}
+
+.flag-mission-done-art .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 calc(var(--outline) + 5px) 0 var(--ink);
 }
 
 .flag-mission-done-country {

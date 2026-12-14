@@ -33,10 +33,37 @@
     display: block;
     width: var(--medal);
     height: var(--medal);
-    filter: drop-shadow(0 6px 0 var(--ink));
     user-select: none;
     animation: title-reveal-slam 480ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--impact) - 450ms) both,
         streak-moment-flare 420ms ease-out var(--impact);
+}
+
+.streak-moment-fire img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The flame's own shape, in ink, a step below it: the hard drop every piece casts. Its ::after is a tint over it. */
+.streak-moment-fire::before,
+.streak-moment-fire::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    -webkit-mask: var(--fire) center / contain no-repeat;
+    mask: var(--fire) center / contain no-repeat;
+}
+
+.streak-moment-fire::before {
+    background: var(--ink);
+    translate: 0 6px;
+}
+
+.streak-moment-fire::after {
+    z-index: 1;
+    background: var(--freeze-light);
+    opacity: 0;
 }
 
 .streak-moment-count {
@@ -104,8 +131,12 @@
 
 .streak-moment--frozen .streak-moment-fire {
     animation: title-reveal-appear 300ms ease-out 150ms both,
-        streak-moment-thaw 360ms ease-out var(--impact) both,
         streak-moment-flare 420ms ease-out var(--impact);
+}
+
+/* A cold flame under the ice, that warms as the ice breaks. */
+.streak-moment--frozen .streak-moment-fire::after {
+    animation: streak-moment-thaw 360ms ease-out var(--impact) both;
 }
 
 .streak-moment-ice {
@@ -125,7 +156,6 @@
     display: block;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 6px 0 var(--ink));
 }
 
 .streak-moment-ice-count {
@@ -178,8 +208,13 @@
     animation: title-reveal-appear 300ms ease-out 100ms both;
 }
 
+/* The grey flame: its shape in a flat grey over the picture. */
+.streak-moment--broken .streak-moment-fire::after {
+    background: var(--text-muted);
+    opacity: 1;
+}
+
 .streak-moment--broken .streak-moment-fire {
-    filter: grayscale(1) drop-shadow(0 6px 0 var(--ink));
     opacity: 0.5;
     animation: title-reveal-appear 400ms ease-out both;
 }
@@ -198,7 +233,7 @@
 }
 
 @keyframes streak-moment-thaw {
-    from { filter: saturate(0.25) brightness(0.8) drop-shadow(0 6px 0 var(--ink)); }
+    from { opacity: 0.7; }
 }
 
 @keyframes streak-moment-ice-drop {

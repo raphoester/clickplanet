@@ -70,7 +70,9 @@ export default function StreakMoment({moment, play, onClose}: StreakMomentProps)
                 <h2 id={headId} className="title-reveal-head streak-moment-head">{t(HEAD[moment.kind])}</h2>
                 <div className="streak-moment-art" aria-hidden="true">
                     {!broken && <div className="title-reveal-rays streak-moment-rays"/>}
-                    {FIRE && <img className="streak-moment-fire" src={FIRE} alt="" draggable={false}/>}
+                    {FIRE && <span className="streak-moment-fire" style={{"--fire": `url("${FIRE}")`} as CSSProperties}>
+                        <img src={FIRE} alt="" draggable={false}/>
+                    </span>}
                     {moment.kind === "frozen" && <span className="streak-moment-ice">
                         <FreezeIcon/>
                         {moment.freezesUsed > 1 && <span className="streak-moment-ice-count">
