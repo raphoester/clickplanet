@@ -75,7 +75,7 @@
 .sale-nudge-cut {
     font-family: var(--font-display);
     padding-top: 0.1em;
-    font-size: clamp(72px, min(24vw, 16vh), var(--display-hero));
+    font-size: clamp(56px, min(19vw, 14vh), var(--display-hero));
     line-height: 1;
     color: var(--text);
     -webkit-text-stroke: var(--stroke-l) var(--ink);
