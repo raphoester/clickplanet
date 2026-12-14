@@ -63,10 +63,9 @@
     --halftone-ink: color-mix(in srgb, var(--gold) 24%, transparent);
 }
 
-/* The slot still to be filled: a well. */
+/* The slot still to be filled: the same plaque, its halftone grey, its medal still locked. */
 .hall-of-fame-plaque--teased {
-    background: var(--panel-sunk);
-    box-shadow: var(--depth-well), 0 4px 0 var(--ink);
+    --halftone-ink: color-mix(in srgb, var(--text-faint) 22%, transparent);
 }
 
 /* The season's name over its dates: side by side, the bigger name wrapped. */
@@ -130,4 +129,25 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-l);
     rotate: 6deg;
+}
+
+/* A fat medal in the titles' locked look: a grey ring, a sunk enamel, the "?" where the winner's flag will be. */
+.hall-of-fame-locked {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(2 * var(--display-xxl));
+    height: calc(2 * var(--display-xxl));
+    box-sizing: border-box;
+    border: 12px solid color-mix(in srgb, var(--text-faint) 35%, var(--panel));
+    border-radius: 50%;
+    background: var(--panel-sunk);
+    box-shadow: 0 0 0 var(--outline) var(--ink), inset 0 0 0 3px var(--ink), 0 6px 0 var(--outline) var(--ink);
+    font-size: var(--display-xxl);
+}
+
+.hall-of-fame-locked .hall-of-fame-unknown {
+    color: color-mix(in srgb, var(--text-faint) 70%, var(--panel));
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
 }

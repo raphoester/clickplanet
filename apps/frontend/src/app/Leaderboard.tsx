@@ -15,7 +15,8 @@ import {useBoardGuide} from "./boardGuideStore.ts";
 import {useCompact} from "./compact.ts";
 import {useStanding} from "./knockout/standingStore.ts";
 import {useRace} from "./standings/raceStore.ts";
-import {useNameFit} from "./standings/nameFit.ts";
+import {useFitSteps} from "@clickplanet/ui/useFitSteps.ts";
+import {NAME_FIT, NAME_STEPS} from "./standings/nameSteps.ts";
 import {Key} from "../i18n/translator.ts";
 import {t, translator} from "../i18n/page.ts";
 import {rich} from "../i18n/rich.tsx";
@@ -155,7 +156,7 @@ export default function Leaderboard(props: LeaderboardProps) {
                         <td className="leaderboard-entry-country">
                             <span className="leaderboard-who">
                                 <CountryFlag code={line.country.code}/>
-                                <FitName className="leaderboard-name" wrap>{translator().country(line.country.code)}</FitName>
+                                <FitName className="leaderboard-name">{translator().country(line.country.code)}</FitName>
                             </span>
                         </td>
                         <td className={tilesClass(delta?.net)}>
@@ -206,7 +207,7 @@ function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, 
             <span className={isPlayer ? "coin coin-you leader-frame-coin" : "coin coin-1 leader-frame-coin"}>1</span>
             <span className="leader-frame-flag"><CountryFlag code={line.country.code}/></span>
             <span className="leader-frame-who">
-                <FitName className="leader-frame-name" wrap>{translator().country(line.country.code)}</FitName>
+                <FitName className="leader-frame-name">{translator().country(line.country.code)}</FitName>
                 <span className="leader-frame-line">
                     {line.gain !== undefined && <span className="leader-frame-map">
                         <Hint {...hint("gained")}>
@@ -253,9 +254,9 @@ function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, 
     </section></div>
 }
 
-function FitName({className, wrap, children}: {className: string, wrap?: boolean, children: string}) {
+function FitName({className, children}: {className: string, children: string}) {
     const name = useRef<HTMLSpanElement>(null)
-    useNameFit(name, wrap)
+    useFitSteps(name, NAME_STEPS, NAME_FIT)
     return <span ref={name} className={className}>{children}</span>
 }
 
@@ -270,8 +271,9 @@ type HintProps = {
 
 type Sort = {on: boolean, pick: () => void}
 
-// The guide's bubble is wide, so it is short, and stands clear of the box it must not hide.
-const GUIDE_WIDTH_PX = 360
+// The guide's bubble is wide, so it is short, and stands clear of the box it must not hide. On a phone it takes the
+// screen's whole width: narrower, it would lean on the edge by its anchor and leave a wider margin on the other side.
+const GUIDE_WIDTH_PX = 440
 
 type HintOwnProps = {sort?: Sort, clear?: RefObject<HTMLElement | null>, className?: string, children: ReactNode}
 
