@@ -12,40 +12,70 @@
 /* The gap under the line belongs to the head: on the first row it would widen the highlight. */
 .leaderboard-table-head {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
-    padding: var(--space-1) 0 calc(6px + var(--outline-thin) + 7px) 0;
-    background: linear-gradient(var(--ink), var(--ink)) left bottom 7px / 100% var(--outline-thin) no-repeat;
+    padding: var(--space-1) 0 var(--space-1) 0;
 }
 
+/* Each row is a raised box of its own: the cells share its plate, the first and last close its ends. The spacing under
+   a row leaves room for its ink drop. */
 .leaderboard-table {
     width: 100%;
     table-layout: fixed;
     border-collapse: separate;
-    border-spacing: 0;
+    border-spacing: 0 var(--space-2);
+    margin-top: calc(-1 * var(--space-1));
     font-family: var(--font-display);
     font-size: var(--display-m);
     color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
     text-shadow: var(--text-drop);
+}
+
+.leaderboard-entry {
+    --row-fill: var(--panel-raised);
+    --row-light: var(--panel-light);
+    --row-ring: transparent;
 }
 
 .leaderboard-entry td {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding-block: 5px 3px;
+    height: 46px;
+    padding-block: 4px calc(var(--lip-s) + 1px);
+    background: var(--row-fill);
+    border-block: var(--outline) solid var(--ink);
+    box-shadow: inset 0 var(--edge-s) 0 var(--row-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
+}
+
+.leaderboard-entry td:first-child {
+    border-inline-start: var(--outline) solid var(--ink);
+    border-start-start-radius: var(--radius-m);
+    border-end-start-radius: var(--radius-m);
+}
+
+.leaderboard-entry td:last-child {
+    border-inline-end: var(--outline) solid var(--ink);
+    border-start-end-radius: var(--radius-m);
+    border-end-end-radius: var(--radius-m);
 }
 
 .leaderboard-entry-country .country-flag {
-    margin-right: 0.35em;
+    margin-inline-end: 0.35em;
+}
+
+.leaderboard-table .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
 }
 
 .leaderboard-table-number {
     width: 66px;
     text-align: end;
-    padding-left: var(--space-3);
+    padding-inline-start: var(--space-3);
 }
 
 /* A count up to 999,999 and its share on one line, as earth-2's million tiles need; a longer count puts the share under
@@ -66,12 +96,12 @@
 /* Its sort arrow sits in the gap before its word, as every head's does. */
 .leaderboard-table-today {
     width: 45px;
-    padding-left: 10px;
+    padding-inline-start: 10px;
     text-align: start;
 }
 
 .leaderboard-table :is(th, td):last-child {
-    padding-right: var(--space-2);
+    padding-inline-end: var(--space-2);
 }
 
 .leaderboard-hint {
@@ -93,6 +123,8 @@
 }
 
 .leaderboard-table-head .leaderboard-hint {
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
     text-decoration: underline dotted;
     text-underline-offset: 3px;
 }
@@ -109,11 +141,12 @@
 }
 
 .leaderboard-today {
-    font-family: var(--font-text);
-    font-weight: 700;
-    font-size: var(--text-s);
+    font-family: var(--font-display);
+    font-size: var(--display-s);
     color: var(--gain);
-    text-shadow: none;
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
 }
 
 .leaderboard-gain-up {
@@ -137,7 +170,7 @@
 .leaderboard-sort {
     position: absolute;
     top: 50%;
-    right: calc(100% + 1px);
+    inset-inline-end: calc(100% + 1px);
     display: flex;
     transform: translateY(-50%);
     color: var(--text-faint);
@@ -152,7 +185,13 @@
 }
 
 .leaderboard-entry .leaderboard-table-gain {
-    color: var(--text-muted);
+    color: var(--text-soft);
+}
+
+/* The points rank the board: the loudest number of a row. */
+.leaderboard-entry .leaderboard-table-points {
+    font-size: var(--display-m);
+    color: var(--gold);
 }
 
 /* A box of one width, so the counts above and below line up. */
@@ -160,11 +199,18 @@
     display: inline-block;
     min-width: 2.1em;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
     text-align: end;
+    -webkit-text-stroke-width: 0;
     text-shadow: none;
+}
+
+/* "<1%" is written left to right in every language: right to left mirrors its sign into "1%>". */
+.leaderboard-map-share:dir(rtl) {
+    direction: ltr;
+    text-align: left;
 }
 
 .leader-frame-tiles .leaderboard-map-share {
@@ -180,43 +226,74 @@
     font-size: var(--text-xs);
     line-height: 1;
     color: var(--text-muted);
+    -webkit-text-stroke-width: 0;
     text-shadow: none;
 }
 
 .leaderboard-table-rank {
-    width: 38px;
+    width: 42px;
 }
 
 /* Scoped under .leaderboard-entry so it outranks `.leaderboard-entry td`, whose ellipsis drew ".." after a coin wider than the column. */
 .leaderboard-entry .leaderboard-entry-index {
     text-align: center;
-    padding-right: var(--space-2);
+    padding-inline: var(--space-1) var(--space-2);
     overflow: visible;
     text-overflow: clip;
 }
 
+/* The first three are coins, fatter than the shared one: the places a row is proud of. */
 .leaderboard-entry-index .coin {
-    min-width: 24px;
+    min-width: 30px;
     width: auto;
-    padding: 0 5px;
+    height: 30px;
+    padding: 0 6px;
+    border-width: var(--outline);
     border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    padding-top: 0.18em;
     vertical-align: middle;
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
 }
 
+.leaderboard-entry-index .leaderboard-rank {
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    color: var(--text-soft);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    text-shadow: var(--text-drop);
+}
+
+/* The player's own row: a pink ring on a pink-tinted plate. */
+.leaderboard-entry-player {
+    --row-fill: color-mix(in srgb, var(--alert) 22%, var(--panel-raised));
+    --row-light: color-mix(in srgb, var(--alert) 45%, var(--panel-raised));
+}
+
+/* The ring is inset under the ink outline, top and bottom on every cell, and on the row's two ends. */
 .leaderboard-entry-player td {
-    background: var(--alert-shade);
-}
-
-.leaderboard-entry-player td:not(:last-child) {
-    box-shadow: 1px 0 0 var(--alert-shade);
+    --ring: inset 0 var(--outline) 0 var(--alert), inset 0 calc(-1 * var(--outline)) 0 var(--alert);
+    box-shadow: var(--ring), inset 0 calc(var(--outline) + var(--edge-s)) 0 var(--row-light), 0 4px 0 var(--ink);
 }
 
 .leaderboard-entry-player td:first-child {
-    border-radius: var(--radius-m) 0 0 var(--radius-m);
+    box-shadow: var(--ring), inset var(--ring-side, var(--outline)) 0 0 var(--alert), inset 0 calc(var(--outline) + var(--edge-s)) 0 var(--row-light), 0 4px 0 var(--ink);
 }
 
 .leaderboard-entry-player td:last-child {
-    border-radius: 0 var(--radius-m) var(--radius-m) 0;
+    box-shadow: var(--ring), inset calc(-1 * var(--ring-side, var(--outline))) 0 0 var(--alert), inset 0 calc(var(--outline) + var(--edge-s)) 0 var(--row-light), 0 4px 0 var(--ink);
+}
+
+.leaderboard-entry-player td:only-child {
+    box-shadow: var(--ring), inset 0 0 0 var(--outline) var(--alert), 0 4px 0 var(--ink);
+}
+
+.leaderboard-entry-player:dir(rtl) {
+    --ring-side: calc(-1 * var(--outline));
 }
 
 .leaderboard-entry-player :is(.leaderboard-table-gain, .leaderboard-map-share) {
@@ -246,11 +323,10 @@
 .leaderboard-delta {
     position: absolute;
     top: 50%;
-    right: calc(100% + 3px);
+    inset-inline-end: calc(100% + 3px);
     display: flex;
     translate: 0 -60%;
     pointer-events: none;
-    filter: drop-shadow(var(--text-drop));
     animation: leaderboard-delta 2.5s ease-out forwards;
 }
 
@@ -277,18 +353,22 @@
     }
 }
 
+/* The leader: the one hero card of the board, in the prism frame, its name and its points big. */
+.leader-frame-prism {
+    flex-shrink: 0;
+    margin-bottom: var(--space-1);
+}
+
 .leader-frame {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    flex-shrink: 0;
-    padding: var(--space-2) var(--space-3) var(--space-3);
-    border-width: var(--outline);
-    box-shadow: var(--drop-m), inset 0 0 0 var(--outline-thin) var(--gold);
+    padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--lip-s));
 }
 
 .leader-frame--you {
-    box-shadow: var(--drop-m), inset 0 0 0 var(--outline) var(--alert);
+    background: color-mix(in srgb, var(--alert) 22%, var(--panel));
+    box-shadow: inset 0 0 0 var(--outline) var(--alert), inset 0 calc(var(--outline) + var(--edge)) 0 var(--panel-light), inset 0 calc(-1 * var(--lip)) 0 var(--panel-shade);
 }
 
 .leader-frame-row {
@@ -298,25 +378,35 @@
 }
 
 .leader-frame-coin {
-    width: 28px;
-    height: 28px;
-    font-size: var(--text-m);
+    width: 40px;
+    height: 40px;
+    padding-top: 0.18em;
+    border-width: var(--outline);
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-m);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
 }
 
 .leader-frame-flag {
     flex-shrink: 0;
-    font-size: var(--display-l);
+    font-size: var(--display-xl);
     line-height: 0;
 }
 
 .leader-frame-flag .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
+}
+
+.leader-frame-flag .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 4px 0 var(--outline) var(--ink);
 }
 
 .leader-frame-who {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -329,20 +419,23 @@
 }
 
 .leader-frame-name {
-    padding-top: 3px;
+    padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-l);
+    font-size: var(--display-xl);
     line-height: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-shadow: var(--text-drop);
+    color: var(--gold);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 .leader-frame-tiles {
     position: relative;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
     transition: color 300ms ease;
@@ -358,14 +451,14 @@
 
 .leader-frame-ranks {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }
 
 .leader-frame-map {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }
@@ -375,24 +468,27 @@
     flex-direction: column;
     align-items: flex-end;
     flex-shrink: 0;
-    padding-top: 3px;
+    padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-l);
+    font-size: var(--display-xl);
     line-height: 1;
-    color: var(--gold);
-    text-shadow: var(--text-drop);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 .leader-frame-share .leaderboard-today {
-    margin-left: 0.3em;
+    margin-inline-start: 0.3em;
 }
 
 .leader-frame-share-unit {
     margin-top: 2px;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
+    -webkit-text-stroke-width: 0;
     text-shadow: none;
 }
 
@@ -402,16 +498,104 @@
     }
 
     .leaderboard-entry .leaderboard-table-number {
+        font-size: var(--display-s);
+    }
+
+    .leaderboard-entry td {
+        height: 44px;
+    }
+
+    /* The country's name needs the room: the rank, the coins, the gaps and the number columns are tight. */
+    .leaderboard-table-rank {
+        width: 30px;
+    }
+
+    .leaderboard-entry .leaderboard-entry-index {
+        padding-inline: 2px 2px;
+    }
+
+    .leaderboard-entry-index .coin {
+        min-width: 26px;
+        height: 26px;
+        padding-inline: 4px;
         font-size: var(--text-m);
     }
 
+    .leaderboard-table-number,
+    .leaderboard-table-today {
+        padding-inline-start: 6px;
+        text-align: end;
+    }
+
+    /* A column is as wide as its numbers, not as its head: "Obsazeno", "Сегодня" are wider than "+94K". */
+    .leaderboard-table-points {
+        width: 40px;
+    }
+
+    .leaderboard-table-today {
+        width: 44px;
+    }
+
+    .leaderboard-table :is(th, td):last-child {
+        padding-inline-end: 6px;
+    }
+
+    .leaderboard-entry .leaderboard-table-today {
+        text-overflow: clip;
+    }
+
+    /* So a head may be wider than its column: it ends over its numbers and runs back over the column before, whose head
+       is on the other line. */
+    .leaderboard-table-head {
+        vertical-align: bottom;
+    }
+
+    .leaderboard-table-head:is(.leaderboard-table-rank, .leaderboard-table-tiles, .leaderboard-table-points),
+    .leaderboard-table-head:nth-child(2) {
+        padding-bottom: calc(var(--space-1) + 1.35em);
+    }
+
+    .leaderboard-table-head .leaderboard-hint {
+        display: inline-block;
+        margin-inline-start: -40px;
+        white-space: nowrap;
+    }
+
+    .leader-frame-name,
+    .leader-frame-share {
+        font-size: var(--display-l);
+    }
+
     /* A phone writes a six-digit count and a five-digit gain short ("129K", "+94K"), so they keep their earth-1 widths. */
+    /* The share goes under the count, so the column is as narrow as a short count. */
     .leaderboard-table-tiles {
-        width: 86px;
+        width: 46px;
+    }
+
+    .leaderboard-entry .leaderboard-table-tiles {
+        line-height: 1;
+    }
+
+    .leaderboard-entry .leaderboard-table-tiles .leaderboard-count {
+        display: block;
+    }
+
+    .leaderboard-entry .leaderboard-table-tiles .leaderboard-map-share {
+        display: block;
+        min-width: 0;
+        margin-top: 1px;
     }
 
     .leaderboard-table-gain {
-        width: 58px;
+        width: 46px;
+    }
+}
+
+/* "Frankreich", "Франция" whole on a 360 phone. */
+@media (max-width: 380px) {
+    .leader-frame-name,
+    .leader-frame-share {
+        font-size: var(--display-m);
     }
 }
 

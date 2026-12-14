@@ -191,9 +191,10 @@ type LeaderFrameProps = {
 }
 
 function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, anthem, hint}: LeaderFrameProps) {
-    const className = isPlayer ? "leader-frame panel-box leader-frame--you" : "leader-frame panel-box"
+    const className = isPlayer ? "leader-frame prism-in leader-frame--you" : "leader-frame prism-in"
 
-    return <section className={className}
+    // The leader is the board's loudest line: the one hero card, in the prism frame.
+    return <div className="prism leader-frame-prism"><section className={className}
                     aria-label={t("board.first", {country: translator().country(line.country.code)})}
                     aria-current={isPlayer ? "true" : undefined}>
         <div className="leader-frame-row">
@@ -244,7 +245,7 @@ function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, 
                 </Hint>}
         </div>
         {anthem}
-    </section>
+    </section></div>
 }
 
 type HintProps = {

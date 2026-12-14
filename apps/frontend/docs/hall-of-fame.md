@@ -1,7 +1,8 @@
 # The Hall of Fame
 
 **The Hall of Fame is the one place that shows every season**, opened from the board. On a desktop it is a small gold
-crown in the board's header: a full-width gold button shouted over the board.
+crown in the board's header: a full-width gold button shouted over the board. On a phone it is a navy button with a gold
+trophy, for the same reason: the leader's card is the board's one loud thing.
 
 - **An ended season's winner is every country first in its book's table**, ranked with the finale as the tiebreak:
   countries level on everything show side by side.

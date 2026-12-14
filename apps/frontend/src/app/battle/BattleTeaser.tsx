@@ -10,6 +10,7 @@ import {PlaySound} from "../sound/soundPlayer.ts"
 import {battleName, battleWhenLine, teaserClockLine} from "./battleLines.ts"
 import TeaserCarousel from "./TeaserCarousel.tsx"
 import "../titles/TitleUnlocked.css"
+import "../season/Moment.css"
 import "./Battle.css"
 
 export type BattleTeaserProps = {
@@ -44,15 +45,16 @@ export default function BattleTeaser({battle, cards, asked = false, play, onClos
 
     return createPortal(
         <div ref={dialog}
-             className={asked ? "title-reveal battle-reveal battle-teaser battle-teaser--asked" : "title-reveal battle-reveal battle-teaser"}
+             className={asked ? "title-reveal moment battle-reveal battle-teaser battle-teaser--asked" : "title-reveal moment battle-reveal battle-teaser"}
              data-mood="battle"
              role="dialog"
              aria-modal="true"
              aria-labelledby={headId}
              tabIndex={-1}
              style={timing}>
+            <div className="moment-burst" aria-hidden="true"/>
             <div className="title-reveal-stage">
-                <h2 id={headId} className="title-reveal-head">{battleName(battle)}</h2>
+                <h2 id={headId} className="title-reveal-head moment-title">{battleName(battle)}</h2>
                 <p className="battle-brief-times battle-teaser-left" role="timer">
                     <span>{teaserClockLine(battle, now)}</span>
                 </p>
@@ -60,7 +62,7 @@ export default function BattleTeaser({battle, cards, asked = false, play, onClos
                 {battle.description !== "" && <p className="battle-brief-text battle-teaser-words">{battle.description}</p>}
                 <TeaserCarousel cards={cards}/>
                 <div className="title-reveal-actions">
-                    {ready && <button type="button" className="button" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
+                    {ready && <button type="button" className="button button-action button-hero" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
                 </div>
             </div>
             {!asked && <div className="title-reveal-flash" aria-hidden="true"/>}

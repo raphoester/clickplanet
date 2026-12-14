@@ -8,6 +8,7 @@ import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import {battleEndsLine} from "./battleLines.ts"
 import "../titles/TitleUnlocked.css"
+import "../season/Moment.css"
 import "./Battle.css"
 
 export type BattleRevealProps = {
@@ -36,14 +37,15 @@ export default function BattleReveal({battle, play, onClose}: BattleRevealProps)
 
     return createPortal(
         <div ref={dialog}
-             className="title-reveal battle-reveal"
+             className="title-reveal moment battle-reveal"
              role="dialog"
              aria-modal="true"
              aria-labelledby={headId}
              tabIndex={-1}
              style={timing}>
+            <div className="moment-burst" aria-hidden="true"/>
             <div className="title-reveal-stage">
-                <h2 id={headId} className="title-reveal-head">{t(battle.endsSeason ? "finale.started" : "battle.started")}</h2>
+                <h2 id={headId} className="title-reveal-head moment-title">{t(battle.endsSeason ? "finale.started" : "battle.started")}</h2>
                 <div className="title-reveal-medal">
                     <div className="title-reveal-rays" aria-hidden="true"/>
                     <div className="title-reveal-wave" aria-hidden="true"/>
@@ -54,7 +56,7 @@ export default function BattleReveal({battle, play, onClose}: BattleRevealProps)
                 {battle.description && <p className="title-reveal-rank battle-reveal-text">{battle.description}</p>}
                 <p className="title-reveal-rank">{battleEndsLine(battle, openedAt)}</p>
                 <div className="title-reveal-actions">
-                    {ready && <button type="button" className="button" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
+                    {ready && <button type="button" className="button button-action button-hero" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
                 </div>
             </div>
             <div className="title-reveal-flash" aria-hidden="true"/>

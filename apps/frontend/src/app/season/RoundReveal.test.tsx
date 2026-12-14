@@ -111,7 +111,7 @@ describe("RoundReveal", () => {
         after(ROUND_REVEAL.hold)
 
         const dialog = screen.getByRole("dialog", {name: "Germany wins Season 0"})
-        expect(within(dialog).getByText("🏆")).toBeDefined()
+        expect(dialog.querySelector(".trophy-art")).not.toBeNull()
         expect(screen.queryByRole("button", {name: "Close"})).toBeNull()
         after(ROUND_REVEAL.champion)
         await user().click(screen.getByRole("button", {name: "Close"}))
@@ -144,7 +144,7 @@ describe("RoundReveal", () => {
         after(ROUND_REVEAL.slide + ROUND_REVEAL.settle)
         after(ROUND_REVEAL.hold)
 
-        expect(screen.queryByText("🏆")).toBeNull()
+        expect(document.querySelector(".trophy-art")).toBeNull()
         expect(screen.getByText("Season 0")).toBeDefined()
         expect(screen.getByRole("button", {name: "Close"})).toBeDefined()
     })
