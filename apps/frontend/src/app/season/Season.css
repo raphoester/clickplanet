@@ -196,7 +196,7 @@
 }
 
 .season-details-countdown.season-chip-face--final .season-chip-left,
-.season-details-countdown .battle-chip-left {
+.season-details-countdown .season-chip-left.battle-chip-left {
     color: var(--war);
 }
 

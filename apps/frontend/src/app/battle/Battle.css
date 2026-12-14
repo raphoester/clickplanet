@@ -79,7 +79,9 @@
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .battle-reveal {

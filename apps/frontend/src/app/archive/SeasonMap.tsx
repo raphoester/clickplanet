@@ -105,9 +105,9 @@ export default function SeasonMap({turn, geometry}: SeasonMapProps) {
                 ? <Switch label={t("archive.seasonPicker")} value={String(season)} onChange={(value) => setPicked(Number(value))}
                           choices={ended.map((kept) => [String(kept.number), t("season.name", {season: kept.number})])}/>
                 : <h1 className="season-map-title">{season === undefined ? t("archive.title") : t("season.name", {season})}</h1>}
-            <Switch label={t("archive.window")} value={part} onChange={setPart}
+            <Switch label={t("archive.window")} value={part} onChange={setPart} quiet={ended !== undefined && ended.length > 1 && season !== undefined}
                     choices={[["season", t("archive.wholeSeason")], ["finale", t("finale.name")]]}/>
-            <Switch label={t("archive.view")} value={view} onChange={setView}
+            <Switch label={t("archive.view")} value={view} onChange={setView} quiet
                     choices={[["replay", t("archive.replay")], ["heat", t("archive.heatmap")]]}/>
         </header>
 
@@ -135,13 +135,15 @@ function useEnded(turn: Pick<TurnBackend, "follow">): Season[] | undefined {
     return ended
 }
 
-function Switch<T extends string>({label, value, onChange, choices}: {
+// The head's first row leads with a yellow plate; the rows under it are quiet.
+function Switch<T extends string>({label, value, onChange, choices, quiet = false}: {
     label: string,
     value: T,
     onChange: (value: T) => void,
     choices: [T, string][],
+    quiet?: boolean,
 }) {
-    return <div className="segments season-map-switch" role="radiogroup" aria-label={label}>
+    return <div className={quiet ? "segments segments-quiet season-map-switch" : "segments season-map-switch"} role="radiogroup" aria-label={label}>
         {choices.map(([choice, name]) => <button key={choice}
                                                  type="button"
                                                  role="radio"
