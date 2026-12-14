@@ -35,6 +35,7 @@
     --font-display: "Luckiest Guy", "Rubik", system-ui, sans-serif;
     --font-text: "Rubik", system-ui, sans-serif;
     --weight-text: 800;
+    --weight-body: 700;
 
     --text-xs: 12px;
     --text-s: 13px;
@@ -172,6 +173,8 @@
     --tape: repeating-linear-gradient(45deg, var(--war) 0 12px, var(--ink) 12px 24px);
 
     --discord: #5865F2;
+    --discord-light: #ABB2F9;
+    --discord-shade: #3440C2;
 
     --author-saturation: 80%;
     --author-name-lightness: 78%;
@@ -243,6 +246,9 @@
     --secondary: #4A5468;
     --secondary-light: #7E8BA6;
     --secondary-shade: #232A38;
+    --panel-off: #241A1C;
+    --panel-off-light: #3A2D2F;
+    --panel-off-shade: #120A0B;
     --depth-panel: inset 0 var(--edge) 0 var(--panel-light), inset 0 calc(-1 * var(--lip)) 0 var(--panel-shade), var(--drop-l);
     --depth-box: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
 }

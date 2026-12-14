@@ -96,7 +96,8 @@
     flex-wrap: wrap;
     row-gap: 0;
 }
-.click-budget-line:not(:has(> :not([hidden]))) {
+/* No band for an empty line: the rally's chip is hidden and the wait is empty most of the time. */
+.click-budget-line:not(:has(> :not([hidden], :empty))) {
     display: none;
 }
 
@@ -349,7 +350,7 @@
 }
 
 .click-budget-invite .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .click-budget-frozen-lines {

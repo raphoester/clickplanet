@@ -43,7 +43,7 @@
 }
 
 .player-card-country .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .player-card-country-name {

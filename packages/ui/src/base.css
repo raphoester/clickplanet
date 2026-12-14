@@ -314,6 +314,13 @@ th {
     --button-shade: var(--gold-shade);
 }
 
+/* Discord's own blurple: a door to Discord, whose brand keeps its colour (DESIGN.md, Color). */
+.button-discord {
+    --button-fill: var(--discord);
+    --button-light: var(--discord-light);
+    --button-shade: var(--discord-shade);
+}
+
 /* The navy of every other button, named where a button must say it is not the action. */
 .button-secondary {
     --button-fill: var(--secondary);
@@ -687,6 +694,67 @@ button.pill:active {
 }
 
 .field:disabled {
+    opacity: 0.55;
+}
+
+/* ───── The check: a fat checkbox, a well with a lime tick. On the input itself: <input type="checkbox" class="check">.
+   The tick is drawn with borders, so it needs no picture. A tick is not mirrored in Arabic. ───── */
+.check {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    background: var(--panel-sunk);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-xs);
+    box-shadow: var(--depth-well), var(--drop-xs);
+    cursor: pointer;
+}
+
+/* The tick stands out of the box, a lime stroke over a fatter ink one. */
+.check::before,
+.check::after {
+    content: "";
+    position: absolute;
+    border-style: solid;
+    border-color: transparent;
+    transform: rotate(40deg);
+    opacity: 0;
+}
+
+.check::before {
+    left: 4px;
+    top: -6px;
+    width: 9px;
+    height: 17px;
+    border-width: 0 7px 7px 0;
+    border-color: var(--ink);
+}
+
+.check::after {
+    left: 6px;
+    top: -4px;
+    width: 6px;
+    height: 13px;
+    border-width: 0 4px 4px 0;
+    border-color: var(--action);
+}
+
+.check:checked::before,
+.check:checked::after {
+    opacity: 1;
+}
+
+.check:focus-visible {
+    outline: none;
+    box-shadow: var(--depth-well), var(--drop-xs), 0 0 0 3px var(--gold);
+}
+
+.check:disabled {
+    cursor: default;
     opacity: 0.55;
 }
 

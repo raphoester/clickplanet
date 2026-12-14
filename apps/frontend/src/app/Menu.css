@@ -180,7 +180,7 @@
 }
 
 .menu-playing-name .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .menu-playing-country {

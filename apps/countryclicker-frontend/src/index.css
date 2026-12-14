@@ -397,7 +397,7 @@ body {
 }
 
 .result-winner .country-flag {
-    margin-right: 0.25em;
+    margin-inline-end: 0.25em;
 }
 
 .result-winner .country-flag-sprite {

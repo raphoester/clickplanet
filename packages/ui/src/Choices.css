@@ -30,7 +30,9 @@
     gap: var(--space-2);
 }
 
-/* A label is one word in most languages, so it cannot wrap: on a narrow row it gets smaller, never cut. */
+/* A label is one word in most languages: on a narrow row it gets smaller, down to the smallest size the game allows;
+   a word still too long ("Разделени" at 360px) then breaks on two lines, hyphenated where the language allows,
+   never spilling out of its button. */
 .choice {
     min-width: 0;
     min-height: 44px;
@@ -38,7 +40,11 @@
     color: var(--text);
     font-family: var(--font-text);
     font-weight: var(--weight-text);
-    font-size: min(var(--text-m), max(var(--text-xs) - 1px, calc(14cqi / var(--choices-columns))));
+    font-size: min(var(--text-m), max(var(--text-xs), calc(14cqi / var(--choices-columns))));
+    line-height: 1.1;
+    overflow-wrap: break-word;
+    -webkit-hyphens: auto;
+    hyphens: auto;
     cursor: pointer;
 }
 
