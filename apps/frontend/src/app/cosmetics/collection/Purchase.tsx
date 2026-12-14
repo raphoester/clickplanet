@@ -43,7 +43,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
                         setReview(!review)
                         setAgreed(false)
                     }}>
-                {review ? t("common.back") : resume ? t("shop.resumeCheckout") : rich("collection.buy", {price: money})}
+                <span>{review ? t("common.back") : resume ? t("shop.resumeCheckout") : rich("collection.buy", {price: money})}</span>
             </button>
             {review && <button type="button" className="button button-euros" disabled={!agreed || busy}
                                onClick={() => {
@@ -53,7 +53,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
                                    onBuy({productId, liveMode, amount, currency, startsNow: true},
                                        () => consent.current === reviewed)
                                }}>
-                {busy ? t("common.loading") : rich("shop.payPrice", {price: money})}
+                <span>{busy ? t("common.loading") : rich("shop.payPrice", {price: money})}</span>
             </button>}
         </div>
         {review && <FinePrint renews={false} cosmetics/>}

@@ -127,7 +127,9 @@
     overscroll-behavior: contain;
 }
 
+/* Sentences in Rubik 700, labels in the label weight. */
 .wallet-body {
+    font-weight: 700;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -167,7 +169,7 @@
     margin: 0;
     color: var(--text-muted);
     font-size: var(--text-s);
-    font-weight: 600;
+    font-weight: 700;
     text-wrap: balance;
 }
 
@@ -234,6 +236,10 @@
     gap: var(--space-1);
 }
 
+.wallet-log strong {
+    font-weight: var(--weight-text);
+}
+
 .wallet-log time {
     font-size: var(--text-xs);
     color: var(--text-soft);
@@ -257,7 +263,7 @@
 }
 
 .wallet-net {
-    font: 600 var(--text-s)/1.2 var(--font-text);
+    font: 700 var(--text-s)/1.2 var(--font-text);
     color: var(--text-soft);
 }
 

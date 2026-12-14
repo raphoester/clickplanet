@@ -408,8 +408,12 @@
     font-size: var(--text-s);
 }
 
+/* The screen's main action after the case: as big as Make my flag on Your flag, on a phone too, and taller only
+   when its words take two lines. */
 .collection-action .button {
-    min-block-size: min-content;
+    height: auto;
+    min-block-size: 48px;
+    font-size: var(--display-m);
 }
 
 .collection-purchase .shop-consent {
@@ -419,8 +423,6 @@
 
 .collection-actions > .button {
     flex: auto;
-    /* Let translated text flow around the isolated price without flex gaps. */
-    display: block;
 }
 
 .collection-actions .collection-price {
@@ -519,7 +521,6 @@
     }
 
     .collection-details .button {
-        font-size: var(--text-m);
         padding-inline: var(--space-2);
     }
 }
