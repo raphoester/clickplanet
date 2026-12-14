@@ -181,8 +181,11 @@
     font-size: var(--text-s);
 }
 
+/* The shared mini button, square: its colour is the piece's, as every button's. */
 .player .seat-kick {
     flex: none;
+    aspect-ratio: 1;
+    padding: 0 0 var(--button-lip);
 }
 
 .picks {

@@ -206,23 +206,6 @@ body {
     user-select: none;
 }
 
-.seat-kick {
-    margin-inline-start: var(--space-1);
-    padding: 0 6px;
-    color: var(--text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--radius-s);
-    font-family: var(--font-text);
-    font-size: var(--text-s);
-    cursor: pointer;
-}
-
-.seat-kick:hover {
-    color: var(--text);
-    background: var(--panel-sunk);
-}
-
 .room-line {
     font-size: var(--text-m);
     text-align: center;
