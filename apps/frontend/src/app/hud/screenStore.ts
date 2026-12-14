@@ -1,6 +1,6 @@
 import {create} from "zustand"
 
-export type MenuTab = "board" | "missions" | "lobbies" | "share" | "settings"
+export type MenuTab = "board" | "missions" | "clashes" | "share" | "settings"
 
 export type SheetName = MenuTab | "chat" | "you" | "season" | "battle" | "clicks"
 

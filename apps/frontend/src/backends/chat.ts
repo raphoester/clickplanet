@@ -41,7 +41,7 @@ export type ChatQuote = {
 
 export type ChatAnnouncement = BombAnnouncement | MuteAnnouncement | RoundAnnouncement | FortifyAnnouncement | ChampionAnnouncement
     | FlagMissionAnnouncement | KnockOutAnnouncement | RallyAnnouncement | WorldGrewAnnouncement | TsunamiAnnouncement
-    | MoveAnnouncement | LobbyAnnouncement | LobbyBattleAnnouncement
+    | MoveAnnouncement | ClashOpenedAnnouncement | ClashEndedAnnouncement
 
 export type BombAnnouncement = {
     kind: "bomb"
@@ -149,12 +149,12 @@ export type MoveAnnouncement = {
     tiles: number
 }
 
-// A player opened a lobby for a battle over a region, betting tiles.
-export type LobbyAnnouncement = {
-    kind: "lobby"
+// A player opened a clash for a battle over a region, betting tiles.
+export type ClashOpenedAnnouncement = {
+    kind: "clash_opened"
     id: string
     announcedAt: number
-    lobbyId: string
+    clashId: string
     name: string
     country: string
     board: string
@@ -162,9 +162,9 @@ export type LobbyAnnouncement = {
     count: number
 }
 
-// A lobby's battle ended: the country that won, and the tiles the bets moved.
-export type LobbyBattleAnnouncement = {
-    kind: "lobby_battle"
+// A clash's battle ended: the country that won, and the tiles the bets moved.
+export type ClashEndedAnnouncement = {
+    kind: "clash_ended"
     id: string
     announcedAt: number
     winner: string

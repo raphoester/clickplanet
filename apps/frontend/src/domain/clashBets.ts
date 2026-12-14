@@ -1,4 +1,4 @@
-// What the page needs of the lobbies' rules to find the regions a player may organise over.
+// What the page needs of the clashes' rules to find the regions a player may organise over.
 export type RegionRules = {organiserLevel: number, regionSharePercent: number, leastRegionTiles: number}
 
 // The board's provinces as the globe read them: a tile's index is its id minus 1.
@@ -7,7 +7,7 @@ export type ProvinceGround = {province: ArrayLike<number>, provinceTiles: ArrayL
 export type Region = {province: number, held: number, tiles: number}
 
 // The provinces the player holds more than the rules' share of, among those big enough, most held first. The server
-// checks again: its count leaves out no tile, the page's leaves out the tiles a lobby already locked.
+// checks again: its count leaves out no tile, the page's leaves out the tiles a clash already locked.
 export function organisableRegions(held: readonly number[], ground: ProvinceGround, rules: RegionRules, level: number): Region[] {
     if (level < rules.organiserLevel) return []
     const counts = new Map<number, number>()
@@ -49,7 +49,7 @@ export function betTiles(nearest: readonly number[], count: number): readonly nu
     return nearest.slice(0, Math.max(0, count))
 }
 
-// The tile of a province nearest its middle, as the server picks the organiser's epicentre (lobby.RegionOf): the most
+// The tile of a province nearest its middle, as the server picks the organiser's epicentre (clash.RegionOf): the most
 // along the sum of its tiles' points, a tie going to the lower id.
 export function regionCentre(positions: ArrayLike<number>, province: ArrayLike<number>, region: number): number | undefined {
     let sx = 0, sy = 0, sz = 0

@@ -70,8 +70,8 @@ export type YouPlaceProps = {
 export type MenuProps = BoardPlaceProps & YouPlaceProps & SettingsPlaceProps & Omit<SharePlaceProps, "stats"> & {
     missions?: MissionsPlaceProps,
     missionsNews?: number,
-    // The organised battles' place, where they play.
-    lobbies?: ReactNode,
+    // The clashes' place, where they play.
+    clashes?: ReactNode,
 }
 
 // Where the menu ends: what is centred at the top centres in the room right of it.
@@ -108,7 +108,7 @@ export default function Menu(props: MenuProps) {
             news: props.missionsNews,
             newsName: props.missionsNews ? t("menu.missionsNews", {count: props.missionsNews}) : undefined,
         }] : [],
-        ...props.lobbies ? [{id: "lobbies" as const, label: t("lobbies.name"), title: t("lobbies.name"), icon: <SwordsIcon size={22}/>}] : [],
+        ...props.clashes ? [{id: "clashes" as const, label: t("clashes.name"), title: t("clashes.name"), icon: <SwordsIcon size={22}/>}] : [],
         {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <ShareIcon size={22}/>, dot: props.video?.dot},
         {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <SettingsIcon/>},
     ]
@@ -209,7 +209,7 @@ export default function Menu(props: MenuProps) {
                              aria-labelledby={`${tabsId}-${shown.id}`}>
                             {shown.id === "board" && <BoardPlace {...props} hallOfFame={undefined} headless={props.standings !== undefined}/>}
                             {shown.id === "missions" && props.missions && <MissionsPlace {...props.missions}/>}
-                            {shown.id === "lobbies" && props.lobbies}
+                            {shown.id === "clashes" && props.clashes}
                             {shown.id === "share" && <SharePlace stats={shareStats(linesShown(props, race), props.country)}
                                                                  address={props.address}
                                                                  onTakePicture={props.onTakePicture}

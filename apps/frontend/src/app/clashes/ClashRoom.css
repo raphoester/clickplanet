@@ -16,7 +16,7 @@
     border-radius: var(--radius-l);
     box-shadow: 0 0 0 var(--outline) var(--gold), 0 0 24px 4px color-mix(in srgb, var(--gold) 55%, transparent);
     pointer-events: none;
-    animation: clash-glow 1.2s ease-in-out infinite alternate;
+    animation: clash-glow 1.2s ease-in-out infinite alternate var(--endless, running);
 }
 
 @keyframes clash-glow {
@@ -353,7 +353,7 @@
 
 /* Everyone is ready: the organiser's start beats. */
 .clash-start--set {
-    animation: clash-beat 0.9s ease-in-out infinite;
+    animation: clash-beat 0.9s ease-in-out infinite var(--endless, running);
 }
 
 @keyframes clash-beat {

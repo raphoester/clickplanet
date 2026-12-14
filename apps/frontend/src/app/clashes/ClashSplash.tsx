@@ -1,18 +1,18 @@
 import {useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
-import type {Lobby} from "../../backends/lobbies.ts"
+import type {Clash} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 import type {BoardGround} from "../viewer/globe.ts"
-import {regionName} from "./lobbyDoor.ts"
-import {teamsOf} from "./lobbyTeams.ts"
+import {regionName} from "./clashDoor.ts"
+import {teamsOf} from "./clashTeams.ts"
 import "../titles/TitleUnlocked.css"
 import "./ClashRoom.css"
 import "./ClashSplash.css"
 
 export type ClashSplashProps = {
-    lobby: Lobby & {startsAt: number}
+    clash: Clash & {startsAt: number}
     ground?: BoardGround
     accountId?: string
     play?: PlaySound
@@ -25,9 +25,9 @@ const COUNT_FROM = 3
 
 // The lock's tease, as BattleReveal opens a battle: the flags slam in face to face, the region and the pot, a count
 // to the start, then "Clash!" while the globe dives. It holds no button and catches no pointer: it is a moment.
-export default function ClashSplash({lobby, ground, accountId, play}: ClashSplashProps) {
+export default function ClashSplash({clash, ground, accountId, play}: ClashSplashProps) {
     const [now, setNow] = useState(() => Date.now())
-    const left = lobby.startsAt - now
+    const left = clash.startsAt - now
     const gone = left <= -GO_MS
 
     useEffect(() => {
@@ -42,9 +42,9 @@ export default function ClashSplash({lobby, ground, accountId, play}: ClashSplas
     useSplashSounds(gone ? undefined : number, play)
 
     if (gone) return null
-    const own = lobby.players.find((player) => player.accountId === accountId)?.country
-    const [home, ...away] = teamsOf(lobby, own)
-    const pot = lobby.players.reduce((sum, player) => sum + player.bet.count, 0)
+    const own = clash.players.find((player) => player.accountId === accountId)?.country
+    const [home, ...away] = teamsOf(clash, own)
+    const pot = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
 
     return createPortal(
         <div className={going ? "clash-splash clash-splash--go" : "clash-splash"} role="status" aria-live="assertive">
@@ -56,7 +56,7 @@ export default function ClashSplash({lobby, ground, accountId, play}: ClashSplas
                             <span className="clash-splash-name">{translator().country(home.country)}</span>
                         </>}
                     </div>
-                    <span className="clash-splash-vs" aria-hidden="true">{t("lobbies.versus")}</span>
+                    <span className="clash-splash-vs" aria-hidden="true">{t("clashes.versus")}</span>
                     <div className="clash-splash-side clash-splash-side--away">
                         {away.map((team) => <span key={team.country} className="clash-splash-team">
                             <CountryFlag code={team.country}/>
@@ -64,17 +64,17 @@ export default function ClashSplash({lobby, ground, accountId, play}: ClashSplas
                         </span>)}
                     </div>
                 </div>
-                <p className="clash-splash-region">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</p>
+                <p className="clash-splash-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
                 <p className="clash-splash-pot">
                     <span className="clash-tile clash-tile--big" aria-hidden="true"/>
                     {translator().number(pot)}
-                    <span className="clash-splash-pot-label">{t("lobbies.potLabel", {count: pot})}</span>
+                    <span className="clash-splash-pot-label">{t("clashes.potLabel", {count: pot})}</span>
                 </p>
                 <div className="clash-splash-count">
                     {counting && <span key={number} className="clash-splash-number">{translator().number(number)}</span>}
                     {going && <>
                         <span className="clash-splash-rays" aria-hidden="true"/>
-                        <span className="clash-splash-go">{t("lobbies.go")}</span>
+                        <span className="clash-splash-go">{t("clashes.go")}</span>
                     </>}
                 </div>
             </div>

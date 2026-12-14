@@ -7,7 +7,7 @@ export function useLoaded<T>(loading: Promise<T>): T | undefined {
         let stopped = false
         loading.then((value) => {
             if (!stopped) setLoaded(() => value)
-        }, (e: unknown) => console.error("could not load the lobbies", e))
+        }, (e: unknown) => console.error("could not load the clashes", e))
         return () => {
             stopped = true
         }

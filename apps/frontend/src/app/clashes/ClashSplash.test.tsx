@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render, screen} from "@testing-library/react"
-import type {Lobby} from "../../backends/lobbies.ts"
+import type {Clash} from "../../backends/clashes.ts"
 import ClashSplash, {GO_MS} from "./ClashSplash.tsx"
 
 const NOW = 100_000
 
-const lobby: Lobby & {startsAt: number} = {
+const clash: Clash & {startsAt: number} = {
     id: "l-1", version: 9, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 1, phase: "locked",
     players: [
         {accountId: "a-1", country: "fr", bet: {epicentre: 5, count: 30}, ready: true, short: false, stake: []},
@@ -31,7 +31,7 @@ const passTo = (at: number) => act(() => {
 describe("the lock's splash", () => {
     it("slams the flags in, counts the last three seconds, says clash at the start, then goes", () => {
         const play = vi.fn()
-        render(<ClashSplash lobby={lobby} accountId="a-1" play={play}/>)
+        render(<ClashSplash clash={clash} accountId="a-1" play={play}/>)
 
         expect(screen.getByText("42")).toBeTruthy()
         expect(screen.queryByText("3")).toBeNull()
@@ -54,7 +54,7 @@ describe("the lock's splash", () => {
     it("shows nothing to a page that comes back after the start", () => {
         vi.setSystemTime(NOW + 5_000 + GO_MS)
         const play = vi.fn()
-        render(<ClashSplash lobby={lobby} accountId="a-1" play={play}/>)
+        render(<ClashSplash clash={clash} accountId="a-1" play={play}/>)
 
         expect(screen.queryByRole("status")).toBeNull()
         expect(play).not.toHaveBeenCalled()

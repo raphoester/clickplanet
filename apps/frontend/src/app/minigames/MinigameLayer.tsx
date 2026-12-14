@@ -15,9 +15,9 @@ export type MinigameLayerProps = {
     country: string
     flyToPoint: (direction: GlobePoint) => number
     sleep: (asleep: boolean) => void
-    // The testers' practice room: its entry and its seat. A lobby's battle has its own.
+    // The testers' practice room: its entry and its seat. A clash's match has its own.
     practice?: boolean
-    // A lobby's land, on the end card, and what closing the battle also closes.
+    // A clash's land, on the end card, and what closing the match also closes.
     stakes?: React.ReactNode
     onClosed?: () => void
 }

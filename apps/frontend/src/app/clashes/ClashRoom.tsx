@@ -1,6 +1,6 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react"
 import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
-import {isOpen, type Lobby, type LobbyPlayer} from "../../backends/lobbies.ts"
+import {isOpen, type Clash, type ClashPlayer} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import LevelChip from "../level/LevelChip.tsx"
@@ -9,13 +9,13 @@ import {nameOf} from "../nameplates/nameplate.ts"
 import {useNameplate} from "../nameplates/nameplatesStore.ts"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 import type {BoardGround} from "../viewer/globe.ts"
-import {flashKey, useLobbies} from "./lobbiesStore.ts"
-import {regionName} from "./lobbyDoor.ts"
-import {teamsOf} from "./lobbyTeams.ts"
+import {flashKey, useClashes} from "./clashesStore.ts"
+import {regionName} from "./clashDoor.ts"
+import {teamsOf} from "./clashTeams.ts"
 import "./ClashRoom.css"
 
 export type RoomProps = {
-    lobby: Lobby
+    clash: Clash
     ground?: BoardGround
     accountId?: string
     play?: PlaySound
@@ -34,25 +34,25 @@ const COUNT_MS = 700
 const MOST_FLYING = 6
 
 // The room as a stake screen: the pot on top, the countries facing each other across a VS, each player a slot.
-export function Room({lobby, ground, accountId, play, onReady, onBet, onLeave, onKick, onLock}: RoomProps) {
-    const me = lobby.players.find((player) => player.accountId === accountId)
-    const organising = lobby.organiser === accountId
-    const open = isOpen(lobby)
-    const [first, ...others] = teamsOf(lobby, me?.country)
-    const allReady = lobby.players.length > 0 && lobby.players.every((player) => player.ready)
-    const full = first !== undefined && others.length >= 1 && [first, ...others].every((team) => team.players.length === lobby.teamSize)
+export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, onKick, onLock}: RoomProps) {
+    const me = clash.players.find((player) => player.accountId === accountId)
+    const organising = clash.organiser === accountId
+    const open = isOpen(clash)
+    const [first, ...others] = teamsOf(clash, me?.country)
+    const allReady = clash.players.length > 0 && clash.players.every((player) => player.ready)
+    const full = first !== undefined && others.length >= 1 && [first, ...others].every((team) => team.players.length === clash.teamSize)
     const set = allReady && full && open
-    const short = useLobbies((state) => accountId === undefined ? undefined : state.shorts[flashKey(lobby.id, accountId)])
-    const stop = useLobbies((state) => state.stops[lobby.id])
-    const pot = lobby.players.reduce((sum, player) => sum + player.bet.count, 0)
+    const short = useClashes((state) => accountId === undefined ? undefined : state.shorts[flashKey(clash.id, accountId)])
+    const stop = useClashes((state) => state.stops[clash.id])
+    const pot = clash.players.reduce((sum, player) => sum + player.bet.count, 0)
     const room = useRef<HTMLDivElement>(null)
     const potRef = useRef<HTMLParagraphElement>(null)
 
-    useRoomSounds(lobby, set, play)
-    useTileFlights(lobby, room, potRef)
+    useRoomSounds(clash, set, play)
+    useTileFlights(clash, room, potRef)
 
     const side = (team: typeof first | undefined, at: "home" | "away") => <Side key={team?.country ?? at}
-                                                                                 lobby={lobby}
+                                                                                 clash={clash}
                                                                                  country={team?.country}
                                                                                  players={team?.players ?? []}
                                                                                  at={at}
@@ -61,77 +61,77 @@ export function Room({lobby, ground, accountId, play, onReady, onBet, onLeave, o
 
     return <div ref={room} className={set ? "clash-room clash-room--set" : "clash-room"}>
         <header className="clash-pot">
-            <h3 className="clash-pot-region display">{regionName(ground, lobby.board, lobby.province) ?? t("lobbies.name")}</h3>
+            <h3 className="clash-pot-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</h3>
             <Pot count={pot} potRef={potRef}/>
-            <p className="clash-pot-label">{t("lobbies.potLabel", {count: pot})}</p>
-            {lobby.phase === "locking" && <p className="clash-note" role="status">{t("lobbies.locking")}</p>}
-            {(lobby.phase === "reopening" || lobby.phase === "cancelling") &&
-                <p className="clash-note" role="status">{t("lobbies.givingBack")}</p>}
+            <p className="clash-pot-label">{t("clashes.potLabel", {count: pot})}</p>
+            {clash.phase === "locking" && <p className="clash-note" role="status">{t("clashes.locking")}</p>}
+            {(clash.phase === "reopening" || clash.phase === "cancelling") &&
+                <p className="clash-note" role="status">{t("clashes.givingBack")}</p>}
         </header>
-        {stop === "mapBusy" && (open || lobby.phase === "reopening") &&
-            <p className="clash-short panel-box" role="status">{t("lobbies.mapBusy")}</p>}
+        {stop === "mapBusy" && (open || clash.phase === "reopening") &&
+            <p className="clash-short panel-box" role="status">{t("clashes.mapBusy")}</p>}
         {me?.short && short && <p className="clash-short panel-box" role="status">
-            {t("lobbies.shortHeld", {held: translator().number(short.held), count: short.count})}
+            {t("clashes.shortHeld", {held: translator().number(short.held), count: short.count})}
         </p>}
         <div className="clash-sides">
             {side(first, "home")}
-            <span className="clash-vs display" aria-hidden="true">{t("lobbies.versus")}</span>
+            <span className="clash-vs display" aria-hidden="true">{t("clashes.versus")}</span>
             <div className="clash-away">
                 {others.length > 0 ? others.map((team) => side(team, "away")) : side(undefined, "away")}
             </div>
         </div>
         {open && me && <div className="clash-actions">
             <button type="button"
-                    className={me.ready ? "button display lobby-ready lobby-ready--on" : "button button-action display lobby-ready"}
+                    className={me.ready ? "button display clash-ready clash-ready--on" : "button button-action display clash-ready"}
                     aria-pressed={me.ready}
                     onClick={me.ready ? undefined : onReady}>
                 {me.ready && <CheckIcon/>}
-                {t("lobbies.ready")}
+                {t("clashes.ready")}
             </button>
-            <button type="button" className="button button-secondary" onClick={onBet}>{t("lobbies.changeBet")}</button>
+            <button type="button" className="button button-secondary" onClick={onBet}>{t("clashes.changeBet")}</button>
             {organising && <button type="button"
                                    className={set ? "button button-gold display clash-start clash-start--set" : "button button-gold display clash-start"}
                                    disabled={!set}
                                    onClick={onLock}>
-                {t("lobbies.start")}
+                {t("clashes.start")}
             </button>}
-            <button type="button" className="button button-mini clash-leave" onClick={onLeave}>{t("lobbies.leave")}</button>
+            <button type="button" className="button button-mini clash-leave" onClick={onLeave}>{t("clashes.leave")}</button>
         </div>}
     </div>
 }
 
 type SideProps = {
-    lobby: Lobby
+    clash: Clash
     country: string | undefined
-    players: LobbyPlayer[]
+    players: ClashPlayer[]
     at: "home" | "away"
     accountId?: string
     onKick?: (accountId: string) => void
 }
 
 // One country's column: its flag and name, its players, its empty seats. A side with no country yet waits for one.
-function Side({lobby, country, players, at, accountId, onKick}: SideProps) {
+function Side({clash, country, players, at, accountId, onKick}: SideProps) {
     return <section className={`clash-side clash-side--${at}`}>
         <h4 className="clash-side-head">
             {country ? <CountryFlag code={country}/> : <span className="clash-side-unknown" aria-hidden="true">?</span>}
-            <span className="clash-side-name display">{country ? translator().country(country) : t("lobbies.rival")}</span>
+            <span className="clash-side-name display">{country ? translator().country(country) : t("clashes.rival")}</span>
         </h4>
         <ul className="clash-slots">
             {players.map((player) => <Slot key={player.accountId}
-                                           lobby={lobby}
+                                           clash={clash}
                                            player={player}
                                            mine={player.accountId === accountId}
                                            onKick={onKick && player.accountId !== accountId ? onKick : undefined}/>)}
-            {Array.from({length: Math.max(0, lobby.teamSize - players.length)}, (_, i) =>
+            {Array.from({length: Math.max(0, clash.teamSize - players.length)}, (_, i) =>
                 <li key={`empty-${i}`} className="clash-slot clash-slot--empty">
-                    <span className="clash-slot-name">{t("lobbies.emptySeat")}</span>
+                    <span className="clash-slot-name">{t("clashes.emptySeat")}</span>
                 </li>)}
         </ul>
     </section>
 }
 
-function Slot({lobby, player, mine, onKick}: {lobby: Lobby, player: LobbyPlayer, mine: boolean, onKick?: (accountId: string) => void}) {
-    const flashed = useLobbies((state) => state.flashes[flashKey(lobby.id, player.accountId)])
+function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer, mine: boolean, onKick?: (accountId: string) => void}) {
+    const flashed = useClashes((state) => state.flashes[flashKey(clash.id, player.accountId)])
     const flashing = useFlashing(flashed)
     const name = nameOf(useNameplate(player.accountId))
     const classes = ["clash-slot", mine && "clash-slot--mine", player.ready && "clash-slot--ready", flashing && "clash-slot--flash",
@@ -140,18 +140,18 @@ function Slot({lobby, player, mine, onKick}: {lobby: Lobby, player: LobbyPlayer,
     return <li className={classes.filter(Boolean).join(" ")} data-account={player.accountId}>
         <span className="clash-slot-light"
               role="img"
-              aria-label={player.ready ? t("lobbies.ready") : undefined}
+              aria-label={player.ready ? t("clashes.ready") : undefined}
               aria-hidden={player.ready ? undefined : true}/>
         <span className="clash-slot-who">
-            {player.accountId === lobby.organiser && <CrownIcon/>}
+            {player.accountId === clash.organiser && <CrownIcon/>}
             <PlayerName accountId={player.accountId} className="clash-slot-name"/>
         </span>
         <span className="clash-slot-meta">
             {player.level !== undefined && <LevelChip level={player.level}/>}
             <span className="chip clash-slot-bet"><span className="clash-tile" aria-hidden="true"/>{translator().number(player.bet.count)}</span>
         </span>
-        {player.short && <span className="chip chip-loss clash-slot-short">{t("lobbies.short")}</span>}
-        {onKick && <button type="button" className="icon-button clash-kick" aria-label={t("lobbies.kick", {player: name})}
+        {player.short && <span className="chip chip-loss clash-slot-short">{t("clashes.short")}</span>}
+        {onKick && <button type="button" className="icon-button clash-kick" aria-label={t("clashes.kick", {player: name})}
                            onClick={() => onKick(player.accountId)}><CloseIcon/></button>}
     </li>
 }
@@ -188,15 +188,15 @@ function Pot({count, potRef}: {count: number, potRef: React.RefObject<HTMLParagr
 }
 
 // A bet that grew sends its tiles flying from its slot to the pot: DOM squares that move by transform alone.
-function useTileFlights(lobby: Lobby, room: React.RefObject<HTMLDivElement>, pot: React.RefObject<HTMLParagraphElement>) {
+function useTileFlights(clash: Clash, room: React.RefObject<HTMLDivElement>, pot: React.RefObject<HTMLParagraphElement>) {
     const bets = useRef<Map<string, number>>()
     useLayoutEffect(() => {
         const was = bets.current
-        bets.current = new Map(lobby.players.map((player) => [player.accountId, player.bet.count]))
+        bets.current = new Map(clash.players.map((player) => [player.accountId, player.bet.count]))
         if (!was || !room.current || !pot.current) return
         if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
         const to = pot.current.getBoundingClientRect()
-        for (const player of lobby.players) {
+        for (const player of clash.players) {
             const grew = player.bet.count - (was.get(player.accountId) ?? 0)
             if (grew <= 0) continue
             const slot = room.current.querySelector(`[data-account="${CSS.escape(player.accountId)}"]`)
@@ -218,17 +218,17 @@ function useTileFlights(lobby: Lobby, room: React.RefObject<HTMLDivElement>, pot
                 ], {duration: 600, delay: i * 60, easing: "ease-in", fill: "both"}).finished.finally(() => tile.remove())
             }
         }
-    }, [lobby, room, pot])
+    }, [clash, room, pot])
 }
 
 // Short sounds for the room's moments: a player sat down, a bet changed, a player is ready, everyone is.
-function useRoomSounds(lobby: Lobby, set: boolean, play: PlaySound | undefined) {
+function useRoomSounds(clash: Clash, set: boolean, play: PlaySound | undefined) {
     const was = useRef<{players: number, ready: number, bets: string, set: boolean}>()
     useEffect(() => {
         const now = {
-            players: lobby.players.length,
-            ready: lobby.players.filter((player) => player.ready).length,
-            bets: lobby.players.map((player) => `${player.accountId}:${player.bet.count}`).join(),
+            players: clash.players.length,
+            ready: clash.players.filter((player) => player.ready).length,
+            bets: clash.players.map((player) => `${player.accountId}:${player.bet.count}`).join(),
             set,
         }
         const before = was.current
@@ -238,7 +238,7 @@ function useRoomSounds(lobby: Lobby, set: boolean, play: PlaySound | undefined) 
         else if (now.ready > before.ready) play("clashReady")
         else if (now.players > before.players) play("clashJoin")
         else if (now.bets !== before.bets) play("clashBet")
-    }, [lobby, set, play])
+    }, [clash, set, play])
 }
 
 function useFlashing(at: number | undefined): boolean {

@@ -494,12 +494,12 @@ describe("decodedAnnouncement", () => {
         expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"r-bavaria0001"}`, "move"))).toBeUndefined()
     })
 
-    it("reads an opened lobby: its id, who opened it, the region and the tiles bet", () => {
+    it("reads an opened clash: its id, who opened it, the region and the tiles bet", () => {
         expect(decodedAnnouncement(bomb(`{"clash":"l-1","name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "clash_opened"))).toEqual({
-            kind: "lobby",
+            kind: "clash_opened",
             id: "announcement-1",
             announcedAt: 1_700_000_000_000,
-            lobbyId: "l-1",
+            clashId: "l-1",
             name: "Raph",
             country: "fr",
             board: "earth-2",
@@ -510,9 +510,9 @@ describe("decodedAnnouncement", () => {
         expect(decodedAnnouncement(bomb(`{"clash":"l-1","name":"Raph","country":"fr","board":"earth-2","province":0,"count":40}`, "clash_opened"))).toBeUndefined()
     })
 
-    it("reads a lobby's battle: the winner, the region and the tiles moved", () => {
+    it("reads a clash's battle: the winner, the region and the tiles moved", () => {
         expect(decodedAnnouncement(bomb(`{"winner":"de","board":"earth-2","province":173,"tiles":0}`, "clash_ended"))).toEqual({
-            kind: "lobby_battle",
+            kind: "clash_ended",
             id: "announcement-1",
             announcedAt: 1_700_000_000_000,
             winner: "de",

@@ -1,10 +1,10 @@
 import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
-import type {LobbiesBackend} from "../../backends/lobbies.ts";
-import type {LobbiesPlaceProps} from "../lobbies/LobbiesPlace.tsx";
-import type {LobbiesRuntimeProps} from "../lobbies/LobbiesRuntime.tsx";
-import {useLobbyDoor} from "../lobbies/lobbyDoor.ts";
+import type {ClashesBackend} from "../../backends/clashes.ts";
+import type {ClashesPlaceProps} from "../clashes/ClashesPlace.tsx";
+import type {ClashesRuntimeProps} from "../clashes/ClashesRuntime.tsx";
+import {useClashDoor} from "../clashes/clashDoor.ts";
 import {
     AllegianceSource,
     MoveOfferSource,
@@ -275,8 +275,8 @@ export type Backends = {
     // Goes to Stripe's page.
     toCheckout: (url: string) => void
     minigames?: Promise<MinigamesBackend>
-    // The organised battles, played over the minigames: their place replaces the testers' practice room.
-    lobbies?: Promise<LobbiesBackend>
+    // The clashes, played over the minigames: their place replaces the testers' practice room.
+    clashes?: Promise<ClashesBackend>
 }
 
 export type PlayScreenProps = {
@@ -612,18 +612,18 @@ export default function PlayScreen(props: PlayScreenProps) {
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
-    const lobbiesOn = useLobbyDoor((door) => door.on)
-    const lobbySeated = useLobbyDoor((door) => door.seated)
-    const battleEnd = useLobbyDoor((door) => door.battleEnd)
+    const clashesOn = useClashDoor((door) => door.on)
+    const clashSeated = useClashDoor((door) => door.seated)
+    const matchEnd = useClashDoor((door) => door.matchEnd)
     // In a clash's room the globe is the stage: on a phone the sheet leaves it the top of the screen.
-    const clashStage = useLobbyDoor((door) => door.stage)
-    const onStage = compact && sheet === "lobbies" && lobbySeated
+    const clashStage = useClashDoor((door) => door.stage)
+    const onStage = compact && sheet === "clashes" && clashSeated
     useEffect(() => {
         setClashStage(clashStage, onStage ? STAGE_COVER : 0)
     }, [clashStage, onStage, setClashStage])
     const level = useLevel((levels) => levels.own?.level)
-    const lobbies = lobbiesOn && backends.lobbies ? <Suspense fallback={null}>
-        <LobbiesPlace backend={backends.lobbies}
+    const clashes = clashesOn && backends.clashes ? <Suspense fallback={null}>
+        <ClashesPlace backend={backends.clashes}
                       play={sound.play}
                       accountId={ownAccountId}
                       country={countryState.code}
@@ -643,7 +643,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         {ready && !compact && <Menu {...board} {...you} {...share} {...settings}
                                     missions={missions}
                                     missionsNews={missionsNews}
-                                    lobbies={lobbies}/>}
+                                    clashes={clashes}/>}
 
         {ready && !compact && <ScheduleChip compact={false}/>}
 
@@ -700,14 +700,14 @@ export default function PlayScreen(props: PlayScreenProps) {
             {sheet === "season" && <SeasonSheet onClose={closeSheet}/>}
             {sheet === "battle" && <BattleSheet onClose={closeSheet}/>}
             {sheet === "clicks" && <Sheet title={t("clicks.yours")} onClose={closeSheet}>{clicks}</Sheet>}
-            {sheet === "lobbies" && lobbies && <Sheet title={t("lobbies.name")}
+            {sheet === "clashes" && clashes && <Sheet title={t("clashes.name")}
                                                      className={onStage ? "sheet--stage" : undefined}
-                                                     onClose={closeSheet}>{lobbies}</Sheet>}
+                                                     onClose={closeSheet}>{clashes}</Sheet>}
 
             <TabBar you={account.kind === 'ready' ? (linked ? "player" : "guest") : undefined}
                     missions={missionsNews}
                     videoDot={video.dot}
-                    lobbies={lobbiesOn}/>
+                    clashes={clashesOn}/>
         </>}
 
         {shot && <SharePreview shot={shot}
@@ -810,20 +810,20 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <SessionUnavailableModal/>
 
-        {ready && backends.lobbies && <Suspense fallback={null}>
-            <LobbiesRuntime backend={backends.lobbies} accountId={ownAccountId} ground={ground} play={sound.play}/>
+        {ready && backends.clashes && <Suspense fallback={null}>
+            <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} ground={ground} play={sound.play}/>
         </Suspense>}
 
-        {ready && backends.minigames && (!backends.lobbies || lobbySeated) && <Suspense fallback={null}>
+        {ready && backends.minigames && (!backends.clashes || clashSeated) && <Suspense fallback={null}>
             <MinigameLayer backend={backends.minigames}
                            board={backends.board}
                            country={countryState.code}
                            flyToPoint={flyToPoint}
                            sleep={sleep}
-                           practice={!backends.lobbies}
-                           stakes={battleEnd && <battleEnd.Stakes/>}
-                           onClosed={battleEnd && (() => {
-                               if (battleEnd.close()) closeSheet()
+                           practice={!backends.clashes}
+                           stakes={matchEnd && <matchEnd.Stakes/>}
+                           onClosed={matchEnd && (() => {
+                               if (matchEnd.close()) closeSheet()
                            })}/>
         </Suspense>}
     </>
@@ -832,13 +832,13 @@ export default function PlayScreen(props: PlayScreenProps) {
 // The share of a phone's screen a clash's room covers at the bottom, its sheet and the tabs under it.
 const STAGE_COVER = 0.6
 
-const LobbiesPlace = lazy<ComponentType<LobbiesPlaceProps>>(() => import("../lobbies/LobbiesPlace.tsx").catch((e: unknown) => {
-    console.error("could not load the lobbies", e)
+const ClashesPlace = lazy<ComponentType<ClashesPlaceProps>>(() => import("../clashes/ClashesPlace.tsx").catch((e: unknown) => {
+    console.error("could not load the clashes", e)
     return {default: () => null}
 }))
 
-const LobbiesRuntime = lazy<ComponentType<LobbiesRuntimeProps>>(() => import("../lobbies/LobbiesRuntime.tsx").catch((e: unknown) => {
-    console.error("could not load the lobbies", e)
+const ClashesRuntime = lazy<ComponentType<ClashesRuntimeProps>>(() => import("../clashes/ClashesRuntime.tsx").catch((e: unknown) => {
+    console.error("could not load the clashes", e)
     return {default: () => null}
 }))
 

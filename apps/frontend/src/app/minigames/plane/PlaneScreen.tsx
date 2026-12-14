@@ -19,7 +19,7 @@ export type PlaneScreenProps = {
     over: MatchOver | undefined
     board: Promise<BoardAsset>
     backend: MinigamesBackend
-    // What the battle won or lost outside the plane, shown on the end card: a lobby's land.
+    // What the match won or lost outside the plane, shown on the end card: a clash's land.
     stakes?: React.ReactNode
     onDone: () => void
 }

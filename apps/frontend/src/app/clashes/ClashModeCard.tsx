@@ -9,24 +9,24 @@ import "./ClashModeCard.css"
 export type ClashModeCardProps = {onClose: () => void}
 
 // The clash's mode, before a player's first one and from the place's "?": its minigame playing, three steps, the
-// controls. The clip is the real plane battle at a phone's size; it loads only while the card shows.
+// controls. The clip is the real plane match at a phone's size; it loads only while the card shows.
 export default function ClashModeCard({onClose}: ClashModeCardProps) {
-    return <Modal title={<span className="clash-mode-title">{t("lobbies.name")}</span>}
+    return <Modal title={<span className="clash-mode-title">{t("clashes.name")}</span>}
                   className="clash-mode"
                   closeLabel={t("common.close")}
                   onClose={onClose}
-                  footer={<button type="button" className="button button-action display" onClick={onClose}>{t("lobbies.modeGotIt")}</button>}>
-        <p className="clash-mode-name"><span className="chip">{t("lobbies.modeName")}</span></p>
+                  footer={<button type="button" className="button button-action display" onClick={onClose}>{t("clashes.modeGotIt")}</button>}>
+        <p className="clash-mode-name"><span className="chip">{t("clashes.modeName")}</span></p>
         <video className="clash-mode-clip" src={clip} autoPlay muted loop playsInline preload="auto" aria-hidden="true"/>
         <ol className="clash-mode-steps">
-            <li><span className="clash-mode-icon"><span className="clash-tile clash-tile--big"/></span>{t("lobbies.modeStepBet")}</li>
-            <li><span className="clash-mode-icon"><BombIcon className="clash-mode-svg"/></span>{t("lobbies.modeStepFight")}</li>
-            <li><span className="clash-mode-icon clash-mode-icon--gold"><CrownIcon/></span>{t("lobbies.modeStepWin")}</li>
+            <li><span className="clash-mode-icon"><span className="clash-tile clash-tile--big"/></span>{t("clashes.modeStepBet")}</li>
+            <li><span className="clash-mode-icon"><BombIcon className="clash-mode-svg"/></span>{t("clashes.modeStepFight")}</li>
+            <li><span className="clash-mode-icon clash-mode-icon--gold"><CrownIcon/></span>{t("clashes.modeStepWin")}</li>
         </ol>
         <ul className="clash-mode-controls">
-            <li><Glove/>{t("lobbies.modeSteer")}</li>
-            <li><BombIcon className="clash-mode-svg"/>{t("lobbies.modeBomb")}</li>
-            <li><LoopIcon className="clash-mode-svg"/>{t("lobbies.modeLoop")}</li>
+            <li><Glove/>{t("clashes.modeSteer")}</li>
+            <li><BombIcon className="clash-mode-svg"/>{t("clashes.modeBomb")}</li>
+            <li><LoopIcon className="clash-mode-svg"/>{t("clashes.modeLoop")}</li>
         </ul>
     </Modal>
 }

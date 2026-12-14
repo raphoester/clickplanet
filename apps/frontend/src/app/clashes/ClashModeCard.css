@@ -22,7 +22,7 @@
     font-size: var(--display-m);
 }
 
-/* A phone's screen, upright: the clip is the plane battle recorded at 390 × 844. */
+/* A phone's screen, upright: the clip is the plane match recorded at 390 × 844. */
 .clash-mode-clip {
     display: block;
     width: min(100%, 170px);

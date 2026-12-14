@@ -146,8 +146,8 @@ if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
 const shot = linkedShot(page)
 const joinDiscord = discordJoinAsked(page)
-// The organised battles, while only testers play them: no call and no stream without it.
-const battles = page.searchParams.get("battles") === "1"
+// The clashes, while only testers play them: no call and no stream without it.
+const clashes = page.searchParams.get("clashes") === "1"
 const browserTakes = enterFrontGuide()
 const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
@@ -829,11 +829,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: new ConnectShop(clients.shop, session),
         wallet: new ConnectWallet(clients.wallet, session),
         toCheckout: (url) => window.location.assign(url),
-        minigames: page.searchParams.get("planeTest") === "1" || battles
+        minigames: page.searchParams.get("planeTest") === "1" || clashes
             ? import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))
             : undefined,
-        lobbies: battles
-            ? import("./backends/lobbiesBackend.ts").then(({lobbiesBackendOf}) => lobbiesBackendOf(clientConfig, session))
+        clashes: clashes
+            ? import("./backends/clashesBackend.ts").then(({clashesBackendOf}) => clashesBackendOf(clientConfig, session))
             : undefined,
     }, visitFromMail(mailLink, new ConnectEmailKeyBackend(clients.emails)), decideFrontGuide(browserTakes, progression))
 }

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {betTiles, mostBetOf, nearestFirst, organisableRegions, regionCentre} from "./lobbyBets.ts"
+import {betTiles, mostBetOf, nearestFirst, organisableRegions, regionCentre} from "./clashBets.ts"
 
 // Tile n at longitude n × 10° on the equator, as planet's nearest_test.go places them; tile 9 sits on tile 2.
 function onTheEquator(tiles: number): Float64Array {

@@ -415,10 +415,10 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
             if (typeof values.board !== "string" || typeof values.province !== "number" || !(values.province > 0)) return undefined
             if (typeof values.count !== "number" || !(values.count >= 0)) return undefined
             return {
-                kind: "lobby",
+                kind: "clash_opened",
                 id: announcement.id,
                 announcedAt: Number(announcement.announcedAtUnixMs),
-                lobbyId: values.clash,
+                clashId: values.clash,
                 name: values.name,
                 country: values.country,
                 board: values.board,
@@ -430,7 +430,7 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
             if (typeof values.board !== "string" || typeof values.province !== "number" || !(values.province > 0)) return undefined
             if (typeof values.tiles !== "number" || !(values.tiles >= 0)) return undefined
             return {
-                kind: "lobby_battle",
+                kind: "clash_ended",
                 id: announcement.id,
                 announcedAt: Number(announcement.announcedAtUnixMs),
                 winner: values.winner,

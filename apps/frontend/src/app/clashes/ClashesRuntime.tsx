@@ -1,0 +1,120 @@
+import {useEffect} from "react"
+import type {ClashesBackend} from "../../backends/clashes.ts"
+import {useCompact} from "../compact.ts"
+import {useScreen} from "../hud/screenStore.ts"
+import type {BoardGround} from "../viewer/globe.ts"
+import {closeBattle, myClash, useClashes} from "./clashesStore.ts"
+import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
+import {useLoaded} from "./useLoaded.ts"
+import {useMinigames} from "../minigames/minigamesStore.ts"
+import ClashStakes from "./ClashStakes.tsx"
+import {sameStage, stageOf} from "./clashStage.ts"
+import ClashSplash from "./ClashSplash.tsx"
+import type {PlaySound} from "../sound/soundPlayer.ts"
+
+export type ClashesRuntimeProps = {
+    backend: Promise<ClashesBackend>
+    accountId?: string
+    ground: () => BoardGround | undefined
+    play?: PlaySound
+}
+
+// The clashes' life behind the page: whether they play, the caller's own clash after a reload, and the stream, open
+// only while the player looks at the clashes or sits in one.
+export default function ClashesRuntime({backend: loading, accountId, ground, play}: ClashesRuntimeProps) {
+    const backend = useLoaded(loading)
+    const on = useClashDoor((door) => door.on)
+    const compact = useCompact()
+    const looking = useScreen(lookingAtClashes(compact))
+    const seated = useClashes((state) => state.mine !== undefined)
+    const rereads = useClashes((state) => state.rereads)
+    const mine = useClashes(myClash)
+    const following = on && (looking || seated)
+
+    useEffect(() => {
+        if (!backend) return
+        let stopped = false
+        backend.rules().then((rules) => {
+            if (stopped) return
+            useClashes.getState().setRules(rules)
+            useClashDoor.getState().serve(true, ground)
+        }, (e: unknown) => {
+            // The switch is off, or the server does not know the clashes: the page shows no door.
+            console.info("the clashes are closed", e)
+        })
+        return () => {
+            stopped = true
+            useClashDoor.getState().serve(false, () => undefined)
+        }
+    }, [backend, ground])
+
+    useEffect(() => {
+        useClashes.getState().setMe(accountId)
+    }, [accountId])
+
+    useEffect(() => {
+        useClashDoor.getState().seat(seated)
+    }, [seated])
+
+    // A reload comes back into the caller's clash, or its match.
+    useEffect(() => {
+        if (!backend || !on || accountId === undefined) return
+        backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the caller's clash", e))
+    }, [backend, on, accountId])
+
+    useEffect(() => {
+        if (!backend || !following) return
+        return backend.follow(useClashes.getState().take)
+    }, [backend, following])
+
+    // The stream (re)opened or skipped a version: the list and the caller's clash are read again.
+    useEffect(() => {
+        if (!backend || !following || rereads === 0) return
+        let stopped = false
+        backend.list().then((clashes) => {
+            if (!stopped) useClashes.getState().list(clashes)
+        }, (e: unknown) => console.error("could not list the clashes", e))
+        if (accountId !== undefined) backend.mine().then((clash) => {
+            if (!stopped) useClashes.getState().setMine(clash)
+        }, (e: unknown) => console.error("could not read the caller's clash", e))
+        return () => {
+            stopped = true
+        }
+    }, [backend, following, rereads, accountId])
+
+    // The plane match's end card tells the clash's land, and closing it closes the clash's end.
+    useEffect(() => {
+        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: closeBattle})
+        return () => useClashDoor.getState().endMatchesWith(undefined)
+    }, [])
+
+    // The globe is the clash's stage from the form to the result.
+    useEffect(() => {
+        const publish = () => {
+            const door = useClashDoor.getState()
+            const stage = stageOf(useClashes.getState(), door.draft, door.preview)
+            if (!sameStage(stage, door.stage)) door.setStage(stage)
+        }
+        publish()
+        const unlisten = [useClashes.subscribe(publish), useClashDoor.subscribe(publish)]
+        return () => {
+            unlisten.forEach((stop) => stop())
+            useClashDoor.getState().setStage(undefined)
+        }
+    }, [])
+
+    // The count, the match's end and a closed room come to the player wherever it looks.
+    useEffect(() => useClashes.subscribe((state, was) => {
+        const clash = myClash(state)
+        if (!clash) return
+        const before = myClash(was)
+        // A result the plane's end card shows needs no second card: the place opens for it only after the match.
+        const told = state.results[clash.id] !== was.results[clash.id] && useMinigames.getState().match === undefined
+        const ended = told || state.closed[clash.id] !== was.closed[clash.id]
+        if (ended || (clash.phase === "locked" && before?.phase !== "locked")) useClashDoor.getState().show()
+    }), [])
+
+    // The lock's tease comes to the player wherever it looks, as the count does.
+    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return null
+    return <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
+}

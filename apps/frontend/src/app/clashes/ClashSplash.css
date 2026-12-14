@@ -1,5 +1,5 @@
 /* The lock's tease, after the title reveal (titles/TitleUnlocked.css): the same slam, shake, rays and flash, timed on
-   the lobby's start. The globe stays seen behind it, and shows whole at "Clash!" while it dives. */
+   the clash's start. The globe stays seen behind it, and shows whole at "Clash!" while it dives. */
 
 .clash-splash {
     --flag: min(24vw, 22vh, 150px);

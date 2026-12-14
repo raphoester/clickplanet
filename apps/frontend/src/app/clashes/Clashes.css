@@ -1,4 +1,4 @@
-.lobbies {
+.clashes {
     display: flex;
     flex-direction: column;
     /* Fills the panel, so the bet picker's planet can take the height left. */
@@ -7,23 +7,23 @@
 }
 
 /* Open a clash, and the mode card's "?" at the end. */
-.lobbies-head {
+.clashes-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
 }
 
-.lobbies-head .lobbies-open {
+.clashes-head .clashes-open {
     flex: 1;
 }
 
-.lobbies-mode {
+.clashes-mode {
     margin-inline-start: auto;
     font-family: var(--font-display);
     font-size: var(--display-l);
 }
 
-.lobbies-refused {
+.clashes-refused {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -34,18 +34,18 @@
     font-size: var(--text-s);
 }
 
-.lobbies-refused span {
+.clashes-refused span {
     flex: 1;
 }
 
-.lobbies-empty {
+.clashes-empty {
     margin: var(--space-4) 0;
     text-align: center;
     color: var(--text-muted);
     font-size: var(--text-s);
 }
 
-.lobbies-list {
+.clashes-list {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -54,37 +54,37 @@
     list-style: none;
 }
 
-.lobbies-row {
+.clashes-row {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
 }
 
-.lobbies-row--shown {
+.clashes-row--shown {
     border-color: var(--war);
 }
 
-.lobbies-row-head,
-.lobbies-row-foot {
+.clashes-row-head,
+.clashes-row-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
 }
 
-.lobbies-region {
+.clashes-region {
     min-width: 0;
     overflow-wrap: anywhere;
     color: var(--text);
 }
 
-.lobbies-bet {
+.clashes-bet {
     flex-shrink: 0;
     min-width: min-content;
 }
 
-.lobbies-organiser {
+.clashes-organiser {
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -93,8 +93,8 @@
     font-size: var(--text-s);
 }
 
-.lobbies-name,
-.lobby-seat-name {
+.clashes-name,
+.clash-seat-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -102,7 +102,7 @@
     font-weight: 600;
 }
 
-.lobbies-teams {
+.clashes-teams {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -111,7 +111,7 @@
     list-style: none;
 }
 
-.lobbies-team-chip {
+.clashes-team-chip {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -119,52 +119,52 @@
     color: var(--text-soft);
 }
 
-.lobbies-full {
+.clashes-full {
     flex-shrink: 0;
     color: var(--text-muted);
 }
 
-/* Creating a lobby, and the bet picker. */
+/* Creating a clash, and the bet picker. */
 
-.lobby-create {
+.clash-create {
     display: flex;
     flex-direction: column;
     flex: 1 0 auto;
     gap: var(--space-3);
 }
 
-.lobby-field {
+.clash-field {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
 }
 
-.lobby-field-label,
-.lobby-count-label {
+.clash-field-label,
+.clash-count-label {
     font-size: var(--text-s);
     color: var(--text-muted);
 }
 
-.lobby-stepper {
+.clash-stepper {
     display: flex;
     align-items: center;
     gap: var(--space-3);
 }
 
-.lobby-stepper-value {
+.clash-stepper-value {
     min-width: 2ch;
     text-align: center;
     font-size: var(--display-m);
 }
 
-.lobby-picker {
+.clash-picker {
     display: flex;
     flex-direction: column;
     flex: 1 0 auto;
     gap: var(--space-2);
 }
 
-.lobby-planet-frame {
+.clash-planet-frame {
     /* Takes the height the panel has left above the foot, so the planet is whole and the foot needs no scroll. */
     flex: 1 1 0;
     min-height: 160px;
@@ -173,7 +173,7 @@
     justify-content: center;
 }
 
-.lobby-planet {
+.clash-planet {
     display: block;
     width: min(100cqw, 100cqh, 360px);
     aspect-ratio: 1;
@@ -181,33 +181,33 @@
     cursor: crosshair;
 }
 
-.lobby-hint {
+.clash-hint {
     margin: 0;
     text-align: center;
     font-size: var(--text-s);
     color: var(--text-muted);
 }
 
-.lobby-count {
+.clash-count {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: baseline;
     gap: var(--space-1) var(--space-2);
 }
 
-.lobby-count-value {
+.clash-count-value {
     color: var(--war);
     font-size: var(--display-m);
 }
 
-.lobby-range {
+.clash-range {
     grid-column: 1 / -1;
     width: 100%;
     margin: 0;
     accent-color: var(--war);
 }
 
-.lobby-count-ends {
+.clash-count-ends {
     grid-column: 1 / -1;
     display: flex;
     justify-content: space-between;
@@ -217,20 +217,20 @@
 
 /* The end card. */
 
-.lobby-result {
+.clash-result {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
 }
 
-.lobby-room-region {
+.clash-room-region {
     margin: 0;
     overflow-wrap: anywhere;
     font-size: var(--display-m);
     color: var(--text);
 }
 
-.lobby-team-head {
+.clash-team-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -240,7 +240,7 @@
     font-size: var(--display-s);
 }
 
-.lobby-team-name {
+.clash-team-name {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -248,7 +248,7 @@
 
 /* A battle on, a closed room. */
 
-.lobby-note-card {
+.clash-note-card {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -257,36 +257,36 @@
     text-align: center;
 }
 
-.lobby-note-card p {
+.clash-note-card p {
     margin: 0;
 }
 
-.lobby-result-head {
+.clash-result-head {
     margin: 0;
     font-size: var(--display-l);
     color: var(--loss);
     text-align: center;
 }
 
-.lobby-result-head--won {
+.clash-result-head--won {
     color: var(--gold);
 }
 
-.lobby-result .lobby-room-region {
+.clash-result .clash-room-region {
     text-align: center;
     font-family: var(--font-text);
     font-size: var(--text-m);
     color: var(--text-soft);
 }
 
-.lobby-result-mine {
+.clash-result-mine {
     display: flex;
     justify-content: center;
     gap: var(--space-2);
     margin: 0;
 }
 
-.lobby-result-list {
+.clash-result-list {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -295,23 +295,23 @@
     list-style: none;
 }
 
-.lobby-result-team {
+.clash-result-team {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
 }
 
-.lobby-result-team--mine {
+.clash-result-team--mine {
     border-color: var(--action);
 }
 
-.lobby-result-rank {
+.clash-result-rank {
     min-width: 1.5ch;
     color: var(--gold);
 }
 
-.lobby-result-players {
+.clash-result-players {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -320,7 +320,7 @@
     list-style: none;
 }
 
-.lobby-result-players li {
+.clash-result-players li {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -328,7 +328,7 @@
 }
 
 /* The bet and the button stay in view while the planet scrolls: the settings' foot. */
-.lobby-picker-foot {
+.clash-picker-foot {
     position: sticky;
     bottom: 0;
     z-index: 1;
@@ -342,21 +342,21 @@
 }
 
 /* Ready is on: a player present and set, as the seat's check says; never a disabled look. */
-.lobby-ready--on,
-.lobby-ready--on:hover {
+.clash-ready--on,
+.clash-ready--on:hover {
     color: var(--ink);
     background: var(--online);
     text-shadow: none;
     cursor: default;
 }
 
-.lobby-ready--on:active {
+.clash-ready--on:active {
     transform: none;
     box-shadow: var(--drop-m);
 }
 
-/* The lobby's land on the plane battle's end card. */
-.lobby-stakes {
+/* The clash's land on the plane match's end card. */
+.clash-stakes {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -364,8 +364,8 @@
     margin: 0;
 }
 
-.lobby-stakes-label,
-.lobby-stakes-wait {
+.clash-stakes-label,
+.clash-stakes-wait {
     color: var(--text-muted);
 }
 

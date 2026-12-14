@@ -1,13 +1,13 @@
 import {useEffect, useMemo, useRef, useState} from "react"
-import type {Bet, LobbiesBackend} from "../../backends/lobbies.ts"
+import type {Bet, ClashesBackend} from "../../backends/clashes.ts"
 import type {BoardGround} from "../viewer/globe.ts"
-import {betTiles, mostBetOf, nearestFirst} from "../../domain/lobbyBets.ts"
+import {betTiles, mostBetOf, nearestFirst} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {type PlanetMarks, SmallPlanet} from "./smallPlanet.ts"
-import {useLobbyDoor} from "./lobbyDoor.ts"
+import {useClashDoor} from "./clashDoor.ts"
 
 export type BetPickerProps = {
-    backend: Pick<LobbiesBackend, "heldTiles">
+    backend: Pick<ClashesBackend, "heldTiles">
     ground: BoardGround
     mostBet: number
     // The tile the player's tiles are first read around: the region's centre.
@@ -95,9 +95,9 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
 
     // The globe paints the bet as it is chosen.
     useEffect(() => {
-        useLobbyDoor.getState().previewBet(epicentre === undefined ? undefined : {epicentre, tiles: chosen})
+        useClashDoor.getState().previewBet(epicentre === undefined ? undefined : {epicentre, tiles: chosen})
     }, [epicentre, chosen])
-    useEffect(() => () => useLobbyDoor.getState().previewBet(undefined), [])
+    useEffect(() => () => useClashDoor.getState().previewBet(undefined), [])
 
     const placed = shown > 0 ? epicentre ?? 0 : 0
     const changed = useRef(onChange)
@@ -114,34 +114,34 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
 
     tapped.current = aim
 
-    return <div className="lobby-picker">
-        <div className="lobby-planet-frame">
+    return <div className="clash-picker">
+        <div className="clash-planet-frame">
             <canvas ref={canvas}
-                    className="lobby-planet"
+                    className="clash-planet"
                     role="img"
-                    aria-label={t("lobbies.yourBet")}/>
+                    aria-label={t("clashes.yourBet")}/>
         </div>
-        {!fixed && <p className="lobby-hint">{t("lobbies.betHint")}</p>}
-        <div className="lobby-picker-foot">
-        <label className="lobby-count">
-            <span className="lobby-count-label">{t("lobbies.yourBet")}</span>
-            <span className="lobby-count-value display">{t("lobbies.tilesBet", {count: shown})}</span>
+        {!fixed && <p className="clash-hint">{t("clashes.betHint")}</p>}
+        <div className="clash-picker-foot">
+        <label className="clash-count">
+            <span className="clash-count-label">{t("clashes.yourBet")}</span>
+            <span className="clash-count-value display">{t("clashes.tilesBet", {count: shown})}</span>
             <input type="range"
-                   className="lobby-range"
+                   className="clash-range"
                    min={0}
                    max={most}
                    step={1}
                    value={shown}
                    disabled={held === undefined || most === 0}
-                   aria-valuetext={t("lobbies.tilesBet", {count: shown})}
+                   aria-valuetext={t("clashes.tilesBet", {count: shown})}
                    onChange={(e) => setCount(Number(e.target.value))}/>
-            <span className="lobby-count-ends" aria-hidden="true">
+            <span className="clash-count-ends" aria-hidden="true">
                 <span>{translator().number(0)}</span>
                 <span>{translator().number(most)}</span>
             </span>
         </label>
         <button type="button"
-                className="button button-action display lobby-picker-action"
+                className="button button-action display clash-picker-action"
                 disabled={busy || held === undefined || (shown > 0 && epicentre === undefined)}
                 onClick={() => onBet({epicentre: placed, count: shown})}>
             {action}

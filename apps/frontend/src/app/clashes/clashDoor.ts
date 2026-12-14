@@ -5,24 +5,24 @@ import {translator} from "../../i18n/page.ts"
 import {COMPACT} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
 
-// What the main page knows of the lobbies, which load lazily: whether they play, the board's ground to name a region,
-// whether the player sits in one, and the lobby a chat line asked to open.
-type LobbyDoor = {
+// What the main page knows of the clashes, which load lazily: whether they play, the board's ground to name a region,
+// whether the player sits in one, and the clash a chat line asked to open.
+type ClashDoor = {
     on: boolean
     ground: () => BoardGround | undefined
     seated: boolean
     shown: string | undefined
     serve: (on: boolean, ground: () => BoardGround | undefined) => void
     seat: (seated: boolean) => void
-    // Opens the lobbies' place: a sheet on a phone, the menu's place on a desktop.
-    show: (lobbyId?: string) => void
-    // The lobby's part of the plane battle's end card, and what closing the card closes: set once the lobbies load.
-    // The battle being opened, while its form shows.
+    // Opens the clashes' place: a sheet on a phone, the menu's place on a desktop.
+    show: (clashId?: string) => void
+    // The clash's part of the plane match's end card, and what closing the card closes: set once the clashes load.
+    // The clash being opened, while its form shows.
     draft: Draft | undefined
     draw: (draft: Draft | undefined) => void
-    battleEnd: BattleEnd | undefined
-    endBattlesWith: (end: BattleEnd | undefined) => void
-    // The clash the globe shows, from the form to the result (LobbiesRuntime's), and the player's own bet as the picker
+    matchEnd: MatchEnd | undefined
+    endMatchesWith: (end: MatchEnd | undefined) => void
+    // The clash the globe shows, from the form to the result (ClashesRuntime's), and the player's own bet as the picker
     // chooses it, before it is sent.
     stage: ClashStage | undefined
     setStage: (stage: ClashStage | undefined) => void
@@ -32,12 +32,12 @@ type LobbyDoor = {
 
 export type BetPreview = {epicentre: number, tiles: readonly number[]}
 
-// close answers whether the lobby's end was seen there.
+// close answers whether the clash's end was seen there.
 export type Draft = {province?: number, seats: number, count: number}
 
-export type BattleEnd = {Stakes: ComponentType, close: () => boolean}
+export type MatchEnd = {Stakes: ComponentType, close: () => boolean}
 
-export const useLobbyDoor = create<LobbyDoor>()((set) => ({
+export const useClashDoor = create<ClashDoor>()((set) => ({
     on: false,
     ground: () => undefined,
     seated: false,
@@ -46,8 +46,8 @@ export const useLobbyDoor = create<LobbyDoor>()((set) => ({
     seat: (seated) => set({seated}),
     draft: undefined,
     draw: (draft) => set({draft}),
-    battleEnd: undefined,
-    endBattlesWith: (battleEnd) => set({battleEnd}),
+    matchEnd: undefined,
+    endMatchesWith: (matchEnd) => set({matchEnd}),
     stage: undefined,
     setStage: (stage) => set({stage}),
     preview: undefined,
@@ -56,17 +56,17 @@ export const useLobbyDoor = create<LobbyDoor>()((set) => ({
         set({shown})
         const screen = useScreen.getState()
         if (window.matchMedia?.(COMPACT).matches) {
-            screen.openSheet("lobbies")
+            screen.openSheet("clashes")
             return
         }
-        screen.setMenuTab("lobbies")
+        screen.setMenuTab("clashes")
         screen.setMenuOpen(true)
     },
 }))
 
-// Whether the player looks at the lobbies' place now.
-export function lookingAtLobbies(compact: boolean): (screen: ReturnType<typeof useScreen.getState>) => boolean {
-    return (screen) => compact ? screen.sheet === "lobbies" : screen.menuTab === "lobbies" && screen.menuOpen !== false
+// Whether the player looks at the clashes' place now.
+export function lookingAtClashes(compact: boolean): (screen: ReturnType<typeof useScreen.getState>) => boolean {
+    return (screen) => compact ? screen.sheet === "clashes" : screen.menuTab === "clashes" && screen.menuOpen !== false
 }
 
 // A region's name, as the province names it on the board the page draws: none for a province of another board, whose
