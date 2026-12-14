@@ -215,6 +215,14 @@ describe("Shekels", () => {
         expect(spend).not.toHaveBeenCalled()
     })
 
+    it("draws a Shekel price in the Shekels' colour, never the euros' blue", async () => {
+        await shop()
+        render(<SpendButton sku="nameplate.solar" label="Sunwing"/>)
+        const price = button("Buy Sunwing for 75 Shekels")
+        expect(price.classList.contains("button-shekels")).toBe(true)
+        expect(price.classList.contains("button-euros")).toBe(false)
+    })
+
     it("requires fresh consent for a real shortfall even if the earlier test quote was identical", async () => {
         const {user, charge, spend} = await shop()
         render(<SpendButton sku="nameplate.solar" label="Sunwing"/>)
