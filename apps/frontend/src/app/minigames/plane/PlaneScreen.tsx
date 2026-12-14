@@ -13,7 +13,7 @@ import {Province} from "./province.ts"
 import {InputSender} from "./inputs.ts"
 import "./plane.css"
 
-export type PlaneBattleProps = {
+export type PlaneScreenProps = {
     match: PlaneMatch
     over: MatchOver | undefined
     board: Promise<BoardAsset>
@@ -23,7 +23,7 @@ export type PlaneBattleProps = {
 
 type Running = {game: Game, province: Province, sender: InputSender}
 
-export default function PlaneBattle({match, over, board, backend, onDone}: PlaneBattleProps) {
+export default function PlaneScreen({match, over, board, backend, onDone}: PlaneScreenProps) {
     const fieldRef = useRef<HTMLDivElement>(null)
     const overlayRef = useRef<HTMLCanvasElement>(null)
     const hudRef = useRef<HTMLDivElement>(null)
@@ -44,7 +44,7 @@ export default function PlaneBattle({match, over, board, backend, onDone}: Plane
         let started: Running | undefined
         const load = async () => {
             const [asset, atlas] = await Promise.all([board, loadAtlas()])
-            if (asset.name !== match.board) throw new Error(`the battle plays ${match.board}, the page draws ${asset.name}`)
+            if (asset.name !== match.board) throw new Error(`the match plays ${match.board}, the page draws ${asset.name}`)
             const kinds = await loadTerrain(asset.urls.terrain, asset.lattice.cols, controller.signal)
             if (controller.signal.aborted) return
             const province = new Province(match.grid, {lattice: asset.lattice, kinds})
@@ -75,11 +75,11 @@ export default function PlaneBattle({match, over, board, backend, onDone}: Plane
             started = {game, province, sender}
             running.current = started
             stopTicks = useMinigames.getState().listenForTicks((tick) => game.receive(tick))
-            if (import.meta.env.DEV) (window as unknown as {__planeBattle: Running}).__planeBattle = started
+            if (import.meta.env.DEV) (window as unknown as {__planeScreen: Running}).__planeScreen = started
         }
         load().catch((e: unknown) => {
             if (controller.signal.aborted) return
-            console.error("could not open the plane battle", e)
+            console.error("could not open the plane match", e)
             setFailed(true)
         })
         return () => {
@@ -87,7 +87,7 @@ export default function PlaneBattle({match, over, board, backend, onDone}: Plane
             stopTicks()
             started?.sender.stop()
             started?.game.dispose()
-            if (import.meta.env.DEV) delete (window as unknown as {__planeBattle?: Running}).__planeBattle
+            if (import.meta.env.DEV) delete (window as unknown as {__planeScreen?: Running}).__planeScreen
             running.current = undefined
         }
     }, [board, backend])
@@ -104,7 +104,7 @@ export default function PlaneBattle({match, over, board, backend, onDone}: Plane
         now.game.finishNet(over)
     }, [over, loaded])
 
-    return <div className="plane-battle">
+    return <div className="plane-screen">
         <div className="plane-field" ref={fieldRef}/>
         <canvas className="plane-overlay" ref={overlayRef}/>
         <div className="plane-hud" ref={hudRef} data-phase="loading">

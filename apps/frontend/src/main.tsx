@@ -827,7 +827,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: new ConnectShop(clients.shop, session),
         wallet: new ConnectWallet(clients.wallet, session),
         toCheckout: (url) => window.location.assign(url),
-        minigames: page.searchParams.get("battleTest") === "1"
+        minigames: page.searchParams.get("planeTest") === "1"
             ? import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))
             : undefined,
     }, visitFromMail(mailLink, new ConnectEmailKeyBackend(clients.emails)), decideFrontGuide(browserTakes, progression))

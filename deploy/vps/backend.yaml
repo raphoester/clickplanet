@@ -695,7 +695,7 @@ vandalSquad:
     address: redis:6379
     password: env://REDIS_PASSWORD
 
-# Short battles played in memory over a province, and their results. The practice (the testers' plane battle) is off:
+# Short matches played in memory over a province, and their results. The practice (the testers' plane match) is off:
 # see apps/backend/docs/minigames.md before turning it on.
 minigames:
   database:

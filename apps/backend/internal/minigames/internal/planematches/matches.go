@@ -29,7 +29,7 @@ const (
 var (
 	ErrInMatch      = errors.New("a player is in another match")
 	ErrNotInMatch   = errors.New("the caller plays no such match")
-	ErrBadCommand   = errors.New("a command steers to a number, drops at most a few bombs, and names a battle time")
+	ErrBadCommand   = errors.New("a command steers to a number, drops at most a few bombs, and names a match time")
 	ErrTooManyInOne = errors.New("a call carries at most a second of commands")
 )
 
@@ -75,10 +75,10 @@ func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Rank
 	}
 	ground, err := planes.NewGround(world, spacing, len(seats), m.rules.TilesPerPlayer)
 	if err != nil {
-		return nil, fmt.Errorf("failed to lay the battle over province %d on %s: %w", setup.Province.ID, setup.Province.Board, err)
+		return nil, fmt.Errorf("failed to lay the match over province %d on %s: %w", setup.Province.ID, setup.Province.Board, err)
 	}
 	found := &match{
-		setup: setup, ground: ground, battle: planes.NewBattle(ground, len(setup.Teams), factions, m.rules, setup.Seed),
+		setup: setup, ground: ground, dogfight: planes.NewDogfight(ground, len(setup.Teams), factions, m.rules, setup.Seed),
 		seats: seats, intro: IntroSeconds, hub: m.hub, clock: m.clock, done: make(chan minigame.Ranking, 1),
 	}
 	if err := m.seat(found); err != nil {

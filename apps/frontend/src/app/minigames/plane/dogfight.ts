@@ -88,7 +88,7 @@ export const TICK_STEPS = 4
 
 export type Layout = {owner: Uint8Array, forts: Fort[], pads: Pad[]}
 
-export class Battle {
+export class Dogfight {
     readonly planes: Plane[] = []
     bullets: Bullet[] = []
     bombs: Bomb[] = []

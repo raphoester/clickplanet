@@ -91,7 +91,7 @@ function remember(matchId: string) {
     try {
         window.sessionStorage.setItem(PLAYING_KEY, matchId)
     } catch (e) {
-        console.error("could not keep the battle played", e)
+        console.error("could not keep the match played", e)
     }
 }
 
@@ -99,6 +99,6 @@ function forget() {
     try {
         window.sessionStorage.removeItem(PLAYING_KEY)
     } catch (e) {
-        console.error("could not forget the battle played", e)
+        console.error("could not forget the match played", e)
     }
 }

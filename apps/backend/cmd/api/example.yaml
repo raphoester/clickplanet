@@ -616,8 +616,8 @@ vandalSquad:
   interval: 1m
   bannedWords: []
 
-# Short battles a few players play over a province, in memory, and their results in postgres. The practice is the
-# testers' entry: off unless enabled; two countries seated start a battle startDelay later over this province.
+# Short matches a few players play over a province, in memory, and their results in postgres. The practice is the
+# testers' entry: off unless enabled; two countries seated start a match startDelay later over this province.
 minigames:
   database:
     host: localhost

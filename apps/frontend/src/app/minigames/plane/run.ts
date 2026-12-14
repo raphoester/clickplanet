@@ -2,7 +2,7 @@ import * as THREE from "three"
 import {terrainColours} from "@clickplanet/globe/terrain.ts"
 import type {Field, Framing} from "./field.ts"
 import {buzz, sound} from "./sound.ts"
-import {type Battle, FLAK, type Bomb, type Fort, type Plane, type Shell} from "./battle.ts"
+import {type Dogfight, FLAK, type Bomb, type Fort, type Plane, type Shell} from "./dogfight.ts"
 import {FlagFrames} from "./flagFrames.ts"
 import {CREAM, type Floater, GOLD, IDENTITY, INK, loadAtlas, LOSS} from "./draw.ts"
 import type {Province} from "./province.ts"
@@ -61,7 +61,7 @@ type Pulse = {x: number, y: number, at: number, until: number}
 
 export class Game {
     phase: Phase = "loading"
-    battle: Battle | undefined
+    dogfight: Dogfight | undefined
     private province: Province | undefined
     private flagFrames: FlagFrames | undefined
     private repairTick = 0
@@ -142,11 +142,11 @@ export class Game {
     }
 
     private setField(province: Province) {
-        const battle = this.battle!
+        const dogfight = this.dogfight!
         this.province = province
-        this.stage.setRound(battle, IDENTITY)
-        this.field.setMap(province, battle.flags, this.stage.colours)
-        this.flagFrames = new FlagFrames(province, battle.flags, battle.owner)
+        this.stage.setRound(dogfight, IDENTITY)
+        this.field.setMap(province, dogfight.flags, this.stage.colours)
+        this.flagFrames = new FlagFrames(province, dogfight.flags, dogfight.owner)
         this.field.setFlagFrames(this.flagFrames.shown)
         this.paintAll()
         this.menuView = this.wholeView(MENU_TILT, 0.3)
@@ -165,9 +165,9 @@ export class Game {
         }
         const net = new NetPlay(province, match, link, this.handlers, (tiles, faction) => this.paintTiles(tiles, faction))
         this.net = net
-        this.battle = net.mirror
+        this.dogfight = net.mirror
         this.setField(province)
-        const p = this.battle.player
+        const p = this.dogfight.player
         this.leadX = -Math.cos(p.heading) * LEAD_X
         this.leadY = -Math.sin(p.heading) * LEAD_Y
         if (match.time >= 0) {
@@ -185,16 +185,16 @@ export class Game {
     }
 
     finishNet(over: MatchOver) {
-        const net = this.net, battle = this.battle
-        if (!net || !battle || this.phase === "over") return
+        const net = this.net, dogfight = this.dogfight
+        if (!net || !dogfight || this.phase === "over") return
         net.playing = false
-        const total = battle.province.count
+        const total = dogfight.province.count
         const rows = over.standings.map((standing) => {
-            const player = standing.country === battle.flags[0]
+            const player = standing.country === dogfight.flags[0]
             return {flag: standing.country, share: standing.tiles / total, kills: standing.kills, player, colour: IDENTITY[player ? 0 : 1]}
         })
-        const mine = over.standings.find((standing) => standing.country === battle.flags[0])
-        const won = over.standings[0]?.country === battle.flags[0]
+        const mine = over.standings.find((standing) => standing.country === dogfight.flags[0])
+        const won = over.standings[0]?.country === dogfight.flags[0]
         sound.play(won ? "shatter" : "refused", {volume: 0.8})
         buzz(won ? [30, 40, 30, 40, 120] : [200])
         this.overAt = this.clock
@@ -204,9 +204,9 @@ export class Game {
     }
 
     paintTiles(tiles: number[], faction: number) {
-        const battle = this.battle
-        if (!battle || faction === 0) return
-        const {cells} = battle.province
+        const dogfight = this.dogfight
+        if (!dogfight || faction === 0) return
+        const {cells} = dogfight.province
         this.field.setOwners(tiles.map((i) => cells[i]), faction)
         this.flagFrames?.set(tiles, faction)
         this.paintMinimap(tiles, faction)
@@ -226,11 +226,11 @@ export class Game {
     }
 
     private paintAll() {
-        const battle = this.battle!
-        const {cells} = battle.province
-        battle.flags.forEach((_, k) => {
+        const dogfight = this.dogfight!
+        const {cells} = dogfight.province
+        dogfight.flags.forEach((_, k) => {
             const mine: number[] = []
-            for (let i = 0; i < battle.owner.length; i++) if (battle.owner[i] === k + 1) mine.push(cells[i])
+            for (let i = 0; i < dogfight.owner.length; i++) if (dogfight.owner[i] === k + 1) mine.push(cells[i])
             this.field.setOwners(mine, k + 1)
         })
         this.buildMinimap()
@@ -244,10 +244,10 @@ export class Game {
     }
 
     private focus(): {x: number, y: number} {
-        const battle = this.battle!
-        const p = battle.player
+        const dogfight = this.dogfight!
+        const p = dogfight.player
         if (p.alive) return p
-        const k = smooth((battle.time - p.downAt - OUT_HOLD) / OUT_MOVE)
+        const k = smooth((dogfight.time - p.downAt - OUT_HOLD) / OUT_MOVE)
         return {x: this.downX + (p.comebackX - this.downX) * k, y: this.downY + (p.comebackY - this.downY) * k}
     }
 
@@ -260,10 +260,10 @@ export class Game {
     }
 
     private aimFight(dt: number) {
-        const battle = this.battle!
-        const p = battle.player
+        const dogfight = this.dogfight!
+        const p = dogfight.player
         let near: Plane | undefined, nearD = Infinity
-        for (const other of battle.planes) {
+        for (const other of dogfight.planes) {
             if (other.player || !other.alive) continue
             const d = Math.hypot(other.x - p.x, other.y - p.y)
             if (d < nearD) {
@@ -303,12 +303,12 @@ export class Game {
                 } else if (by === 0) sound.play("click", {volume: 0.35, pitch: 1.6})
             },
             killed: (plane: Plane, by: Plane | undefined) => {
-                const battle = this.battle!
-                this.stage.wreck(battle, plane.id, this.battleTime())
+                const dogfight = this.dogfight!
+                this.stage.wreck(dogfight, plane.id, this.matchTime())
                 if (by?.player) {
                     sound.play("shatter", {volume: 1})
                     buzz([40, 30, 90])
-                    this.banner(battle.flags[plane.faction - 1], "kill")
+                    this.banner(dogfight.flags[plane.faction - 1], "kill")
                     this.hud.bombs.animate?.([{transform: "scale(1.5)"}, {transform: "scale(1)"}], {duration: 380, easing: "ease-out"})
                 }
                 if (plane.player) {
@@ -317,7 +317,7 @@ export class Game {
                 }
                 if (!by?.player && plane.player) {
                     buzz([80, 40, 160])
-                    this.banner(battle.flags[0], "crash")
+                    this.banner(dogfight.flags[0], "crash")
                 }
             },
             looped: (plane: Plane) => {
@@ -332,52 +332,52 @@ export class Game {
                 }
             },
             respawned: (plane: Plane) => {
-                const t = this.battleTime()
+                const t = this.matchTime()
                 this.stage.ring(plane.x, plane.y, 0.7, 4, 0.5, "#FFF7E6", 0.9, t)
             },
             bombDropped: (bomb: Bomb) => {
-                const battle = this.battle!
+                const dogfight = this.dogfight!
                 const own = bomb.owner === 0
-                this.stage.falling(bomb.x, bomb.y, this.tuning.bombRadius, bomb.lands - bomb.at, battle.time)
+                this.stage.falling(bomb.x, bomb.y, this.tuning.bombRadius, bomb.lands - bomb.at, dogfight.time)
                 const near = this.nearness(bomb.x, bomb.y)
                 if (own || near > 0.15) sound.play("bomb", {volume: own ? 1 : 0.45 * near})
                 if (own) buzz(10)
-                if (!own && battle.ownerAt(bomb.x, bomb.y) === battle.player.faction) {
-                    this.pulses.push({x: bomb.x, y: bomb.y, at: battle.time, until: bomb.lands + 0.7})
+                if (!own && dogfight.ownerAt(bomb.x, bomb.y) === dogfight.player.faction) {
+                    this.pulses.push({x: bomb.x, y: bomb.y, at: dogfight.time, until: bomb.lands + 0.7})
                 }
             },
             bombLanded: (bomb: Bomb, changed: number[], previous: number[]) => {
-                const battle = this.battle!
-                const {cells} = battle.province
+                const dogfight = this.dogfight!
+                const {cells} = dogfight.province
                 this.field.setOwners(changed.map((i) => cells[i]), bomb.faction)
                 this.flagFrames?.set(changed, bomb.faction)
                 this.paintMinimap(changed, bomb.faction)
-                const t = this.battleTime()
-                this.stage.landed(battle, bomb.x, bomb.y, this.tuning.bombRadius, bomb.faction, changed, previous, t)
+                const t = this.matchTime()
+                this.stage.landed(dogfight, bomb.x, bomb.y, this.tuning.bombRadius, bomb.faction, changed, previous, t)
                 if (bomb.owner === 0) {
                     buzz(35)
                     if (changed.length > 0) this.floater(bomb.x, bomb.y, changed.length, 1, t)
                 } else {
-                    const lost = previous.filter((o) => o === battle.player.faction).length
+                    const lost = previous.filter((o) => o === dogfight.player.faction).length
                     if (lost > 0) this.floater(bomb.x, bomb.y, lost, -1, t)
                 }
             },
             shellFired: (shell: Shell) => {
-                const battle = this.battle!
-                if (shell.faction !== battle.player.faction) this.stage.spot(shell.x, shell.y, FLAK.burst * 1.5, FLAK.burst, shell.bursts - shell.at, "#FF6B5B", 0.6, battle.time)
+                const dogfight = this.dogfight!
+                if (shell.faction !== dogfight.player.faction) this.stage.spot(shell.x, shell.y, FLAK.burst * 1.5, FLAK.burst, shell.bursts - shell.at, "#FF6B5B", 0.6, dogfight.time)
             },
             shellBurst: (shell: Shell) => {
                 const near = this.nearness(shell.x, shell.y)
                 if (near > 0.2) sound.play("flak", {volume: 0.6 * near})
-                const t = this.battleTime()
+                const t = this.matchTime()
                 this.stage.flash(shell.x, shell.y, this.tuning.height, FLAK.burst * 0.8, 0.16, "#FFB13F", t)
                 this.stage.smoke(shell.x, shell.y, this.tuning.height, 5, 1.6, 0.6, 0.8, "#2B2B33", t)
             },
             fortTaken: (fort: Fort, from: number) => {
-                const battle = this.battle!
-                this.stage.fortTaken(battle, fort, this.battleTime())
+                const dogfight = this.dogfight!
+                this.stage.fortTaken(dogfight, fort, this.matchTime())
                 const near = this.nearness(fort.x, fort.y)
-                const mine = battle.holderOf(fort) === battle.player.faction, lost = from === battle.player.faction
+                const mine = dogfight.holderOf(fort) === dogfight.player.faction, lost = from === dogfight.player.faction
                 if (mine || lost || near > 0.2) sound.play(mine ? "spread" : "refused", {volume: mine || lost ? 0.9 : 0.5 * near})
                 if (mine) buzz([20, 30, 40])
                 else if (lost) buzz(60)
@@ -402,12 +402,12 @@ export class Game {
         this.floaters.push({x, y, at: t, until: t + 1, count, sign, colour: sign > 0 ? GOLD : LOSS})
     }
 
-    private battleTime() {
-        return this.battle?.time ?? 0
+    private matchTime() {
+        return this.dogfight?.time ?? 0
     }
 
     private nearness(x: number, y: number): number {
-        const p = this.battle?.player
+        const p = this.dogfight?.player
         if (!p) return 0
         const d = Math.hypot(x - p.x, y - p.y)
         return Math.max(0, Math.min(1, 1.3 - d / (this.tuning.across * 1.4)))
@@ -446,11 +446,11 @@ export class Game {
             p.travel += Math.hypot(e.clientX - p.x, e.clientY - p.y)
             p.x = e.clientX
             p.y = e.clientY
-            if (this.steering !== p || !this.battle) return
+            if (this.steering !== p || !this.dogfight) return
             const dx = p.x - p.anchorX, dy = p.y - p.anchorY
             const d = Math.hypot(dx, dy)
             if (d < STEER_PX) return
-            this.battle.steer(this.screenToHeading(dx, dy))
+            this.dogfight.steer(this.screenToHeading(dx, dy))
             p.anchorX = p.x - dx / d * STEER_PX
             p.anchorY = p.y - dy / d * STEER_PX
         }, {signal})
@@ -491,7 +491,7 @@ export class Game {
     }
 
     private screenToHeading(dx: number, dy: number): number {
-        const p = this.battle!.player
+        const p = this.dogfight!.player
         const o = this.at
         this.field.project(p.x, p.y, 0, o)
         const ox = o.x, oy = o.y
@@ -507,20 +507,20 @@ export class Game {
     }
 
     bomb() {
-        const battle = this.battle
-        if (!battle) return
-        if (!battle.dropBomb(battle.player)) {
+        const dogfight = this.dogfight
+        if (!dogfight) return
+        if (!dogfight.dropBomb(dogfight.player)) {
             sound.play("refused", {volume: 0.5})
             this.hud.bombButton.animate?.([{transform: "translateX(-4px)"}, {transform: "translateX(4px)"}, {transform: "none"}], {duration: 140})
         }
     }
 
     loopBack() {
-        const battle = this.battle
-        if (!battle) return
-        const p = battle.player
-        if (battle.looping(p)) return
-        if (!battle.loop(p, p.heading + Math.PI)) {
+        const dogfight = this.dogfight
+        if (!dogfight) return
+        const p = dogfight.player
+        if (dogfight.looping(p)) return
+        if (!dogfight.loop(p, p.heading + Math.PI)) {
             sound.play("refused", {volume: 0.5})
             this.hud.loopButton.animate?.([{translate: "-4px 0"}, {translate: "4px 0"}, {translate: "0 0"}], {duration: 140})
         }
@@ -541,22 +541,22 @@ export class Game {
             this.fps.since = now
         }
         this.resize()
-        const battle = this.battle
-        if (battle && this.phase === "play") {
+        const dogfight = this.dogfight
+        if (dogfight && this.phase === "play") {
             const rate = this.tuning.turnRate
-            if (this.keys.has("ArrowLeft") || this.keys.has("a")) battle.steer(battle.player.heading + rate * 0.2)
-            if (this.keys.has("ArrowRight") || this.keys.has("d")) battle.steer(battle.player.heading - rate * 0.2)
-            if (this.keys.has("ArrowDown") || this.keys.has("s")) battle.steer(battle.player.heading + Math.PI)
+            if (this.keys.has("ArrowLeft") || this.keys.has("a")) dogfight.steer(dogfight.player.heading + rate * 0.2)
+            if (this.keys.has("ArrowRight") || this.keys.has("d")) dogfight.steer(dogfight.player.heading - rate * 0.2)
+            if (this.keys.has("ArrowDown") || this.keys.has("s")) dogfight.steer(dogfight.player.heading + Math.PI)
             this.net?.frame()
-            const me = battle.player
+            const me = dogfight.player
             if (!me.repairing || !me.alive) this.repairTick = me.hp
             else if (me.hp - this.repairTick >= 10) {
                 this.repairTick = me.hp
                 sound.play("click", {volume: 0.22, pitch: 2.2})
             }
-            this.floaters = this.floaters.filter((f) => battle.time < f.until)
-            this.pulses = this.pulses.filter((p) => battle.time < p.until)
-        } else if (battle && this.phase === "intro") {
+            this.floaters = this.floaters.filter((f) => dogfight.time < f.until)
+            this.pulses = this.pulses.filter((p) => dogfight.time < p.until)
+        } else if (dogfight && this.phase === "intro") {
             this.net?.frame()
             const now = this.net?.serverNow() ?? NaN
             if (!Number.isNaN(now)) this.introAt = this.clock - now - INTRO_SECONDS
@@ -567,13 +567,13 @@ export class Game {
                 setTimeout(() => this.hud.hint.classList.remove("on"), 2600)
             }
         }
-        if (this.flagFrames && battle) {
+        if (this.flagFrames && dogfight) {
             this.flagFrames.update(dt)
             this.field.setFlagFrames(this.flagFrames.shown)
         }
         this.moveCamera(dt)
-        const t = battle ? battle.time + (this.phase === "over" ? this.clock - this.overAt : 0) : 0
-        this.stage.update(battle, t, dt, this.clock, this.phase !== "loading", this.tuning.bombRadius, battle?.bombAhead ?? 0)
+        const t = dogfight ? dogfight.time + (this.phase === "over" ? this.clock - this.overAt : 0) : 0
+        this.stage.update(dogfight, t, dt, this.clock, this.phase !== "loading", this.tuning.bombRadius, dogfight?.bombAhead ?? 0)
         this.field.render()
         this.draw()
         if (this.clock - this.hudAt > 0.08 || this.phase !== "play") {
@@ -583,12 +583,12 @@ export class Game {
     }
 
     private moveCamera(dt: number) {
-        const battle = this.battle
-        if (!battle || !this.province) return
+        const dogfight = this.dogfight
+        if (!dogfight || !this.province) return
         if (this.phase === "over") {
             this.view = blend(this.view, this.wholeView(OVER_TILT, 0.32), 1 - Math.exp(-dt * 2.5))
         } else if (this.phase === "play" || this.phase === "intro") {
-            const p = battle.player
+            const p = dogfight.player
             if (this.phase === "play") this.aimFight(dt)
             const follow = 1 - Math.exp(-dt * LEAD_FOLLOW)
             this.leadX += (-Math.cos(p.heading) * LEAD_X - this.leadX) * follow
@@ -623,7 +623,7 @@ export class Game {
 
     private buildMinimap() {
         const p = this.province!
-        const battle = this.battle!
+        const dogfight = this.dogfight!
         const i0 = Math.max(0, Math.floor((p.minX - p.x0) / p.s) - 3), i1 = Math.min(p.cols - 1, Math.ceil((p.maxX - p.x0) / p.s) + 3)
         const j0 = Math.max(0, Math.floor((p.minY - p.y0) / p.h) - 3), j1 = Math.min(p.rows - 1, Math.ceil((p.maxY - p.y0) / p.h) + 3)
         const cols = i1 - i0 + 1, rows = j1 - j0 + 1
@@ -637,7 +637,7 @@ export class Game {
             for (let i = 0; i < cols; i++) {
                 const cell = (j0 + j) * p.cols + i0 + i
                 const tile = p.tileOf[cell]
-                const rgb = tile >= 0 ? colours[battle.owner[tile]] : ground[p.kind[cell]].map((v) => v * (p.kind[cell] < 8 ? 0.8 : 1))
+                const rgb = tile >= 0 ? colours[dogfight.owner[tile]] : ground[p.kind[cell]].map((v) => v * (p.kind[cell] < 8 ? 0.8 : 1))
                 const at = ((rows - 1 - j) * cols + i) * 4
                 image.data[at] = rgb[0]
                 image.data[at + 1] = rgb[1]
@@ -665,7 +665,7 @@ export class Game {
         m.canvas.getContext("2d")!.putImageData(m.image, 0, 0)
     }
 
-    private drawMinimap(battle: Battle, H: number) {
+    private drawMinimap(dogfight: Dogfight, H: number) {
         const m = this.minimap
         const p = this.province
         if (!m || !p) return
@@ -684,16 +684,16 @@ export class Game {
         ctx.globalAlpha = 1
         const toX = (x: number) => x0 + ((x - p.x0) / p.s - m.i0 + 0.5) / m.cols * w
         const toY = (y: number) => y0 + h - ((y - p.y0) / p.h - m.j0 + 0.5) / m.rows * h
-        battle.pads.forEach((pad, k) => {
+        dogfight.pads.forEach((pad, k) => {
             ctx.beginPath()
             ctx.arc(toX(pad.x), toY(pad.y), 2.6, 0, Math.PI * 2)
-            ctx.fillStyle = battle.clockOf(battle.player) < battle.player.padReady[k] ? "rgba(255,201,60,0.35)" : GOLD
+            ctx.fillStyle = dogfight.clockOf(dogfight.player) < dogfight.player.padReady[k] ? "rgba(255,201,60,0.35)" : GOLD
             ctx.fill()
             ctx.lineWidth = 1.5
             ctx.strokeStyle = INK
             ctx.stroke()
         })
-        for (const plane of battle.planes) {
+        for (const plane of dogfight.planes) {
             if (plane.alive) continue
             const x = toX(plane.comebackX), y = toY(plane.comebackY)
             ctx.beginPath()
@@ -702,12 +702,12 @@ export class Game {
             ctx.strokeStyle = INK
             ctx.stroke()
             ctx.beginPath()
-            ctx.arc(x, y, 5, -Math.PI / 2, -Math.PI / 2 + battle.knockout(plane) * Math.PI * 2)
+            ctx.arc(x, y, 5, -Math.PI / 2, -Math.PI / 2 + dogfight.knockout(plane) * Math.PI * 2)
             ctx.lineWidth = 2.5
             ctx.strokeStyle = plane.player ? CREAM : this.stage.colourCss(plane.faction)
             ctx.stroke()
         }
-        for (const plane of battle.planes) {
+        for (const plane of dogfight.planes) {
             if (!plane.alive) continue
             const x = toX(plane.x), y = toY(plane.y)
             ctx.beginPath()
@@ -734,10 +734,10 @@ export class Game {
         const dpr = this.overlay.width / Math.max(1, this.overlay.clientWidth)
         ctx.setTransform(1, 0, 0, 1, 0, 0)
         ctx.clearRect(0, 0, this.overlay.width, this.overlay.height)
-        const battle = this.battle
-        if (!battle || this.phase === "loading") return
+        const dogfight = this.dogfight
+        if (!dogfight || this.phase === "loading") return
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-        const t = battle.time
+        const t = dogfight.time
         const W = this.overlay.clientWidth, H = this.overlay.clientHeight
         const intro = this.phase === "intro" ? Math.min(1, (this.clock - this.introAt) / INTRO_SECONDS) : 1
         ctx.globalAlpha = intro < 0.6 ? 0 : (intro - 0.6) / 0.4
@@ -766,7 +766,7 @@ export class Game {
         ctx.globalAlpha = 1
         if (!playing) return
 
-        for (const plane of battle.planes) {
+        for (const plane of dogfight.planes) {
             if (plane.player || !plane.alive) continue
             const a = this.screen(plane.x - PLANE_SPAN / 2, plane.y, altitude + 1.3)
             const ax = a.x
@@ -818,7 +818,7 @@ export class Game {
             ctx.restore()
         }
 
-        for (const plane of battle.planes) {
+        for (const plane of dogfight.planes) {
             if (plane.player || !plane.alive) continue
             const s = this.screen(plane.x, plane.y, altitude)
             if (s.front && inside(s.x, s.y, -10)) continue
@@ -838,7 +838,7 @@ export class Game {
             ctx.strokeStyle = INK
             ctx.stroke()
             ctx.restore()
-            const region = REGIONS[battle.flags[plane.faction - 1]]
+            const region = REGIONS[dogfight.flags[plane.faction - 1]]
             if (this.atlas && region) {
                 const fx = ax - Math.cos(e.a) * 18, fy = ay - Math.sin(e.a) * 18
                 ctx.fillStyle = INK
@@ -847,13 +847,13 @@ export class Game {
             }
         }
 
-        for (const plane of battle.planes) if (!plane.alive && plane.respawnAt < Infinity) this.drawComeback(battle, plane, t)
+        for (const plane of dogfight.planes) if (!plane.alive && plane.respawnAt < Infinity) this.drawComeback(dogfight, plane, t)
 
-        this.drawMinimap(battle, H)
+        this.drawMinimap(dogfight, H)
 
-        const me = battle.player
-        if (this.tuning.loop && me.alive && !battle.loopReady(me)) {
-            const charge = battle.loopCharge(me)
+        const me = dogfight.player
+        if (this.tuning.loop && me.alive && !dogfight.loopReady(me)) {
+            const charge = dogfight.loopCharge(me)
             const s = this.screen(me.x, me.y, altitude)
             const r = this.screen(me.x + PLANE_SPAN * 0.75, me.y, altitude).x - s.x
             ctx.save()
@@ -887,9 +887,9 @@ export class Game {
         }
     }
 
-    private drawComeback(battle: Battle, plane: Plane, t: number) {
+    private drawComeback(dogfight: Dogfight, plane: Plane, t: number) {
         const ctx = this.ctx
-        const k = battle.knockout(plane)
+        const k = dogfight.knockout(plane)
         const colour = plane.player ? CREAM : this.stage.colourCss(plane.faction)
         const last = Math.max(0, plane.respawnAt - t)
         const beat = last < 1 ? 0.5 + 0.5 * Math.sin(t * 18) : 0
@@ -937,38 +937,38 @@ export class Game {
     }
 
     private updateHud() {
-        const battle = this.battle
-        if (!battle) return
-        const left = Math.max(0, Math.min(this.tuning.roundSeconds, this.tuning.roundSeconds - battle.time))
+        const dogfight = this.dogfight
+        if (!dogfight) return
+        const left = Math.max(0, Math.min(this.tuning.roundSeconds, this.tuning.roundSeconds - dogfight.time))
         const m = Math.floor(left / 60), s = Math.floor(left % 60)
         this.hud.timer.textContent = `${m}:${String(s).padStart(2, "0")}`
         this.hud.timer.classList.toggle("hurry", left < 10 && this.phase === "play")
-        const total = battle.province.count
+        const total = dogfight.province.count
         const segments = this.hud.shares.children
-        battle.flags.forEach((_, k) => {
+        dogfight.flags.forEach((_, k) => {
             const el = segments[k] as HTMLElement | undefined
             if (el) {
-                el.style.flexGrow = String(battle.held[k + 1] / total)
+                el.style.flexGrow = String(dogfight.held[k + 1] / total)
                 const label = el.querySelector(".plane-share-pct")
-                if (label) label.textContent = this.hud.share(battle.held[k + 1] / total)
+                if (label) label.textContent = this.hud.share(dogfight.held[k + 1] / total)
             }
         })
-        this.hud.kills.textContent = String(battle.player.kills)
-        const p = battle.player
+        this.hud.kills.textContent = String(dogfight.player.kills)
+        const p = dogfight.player
         this.hud.health.style.setProperty("--hp", String(p.alive ? p.hp / p.maxHp : 0))
         this.hud.health.classList.toggle("low", p.alive && p.hp / p.maxHp < 0.35)
         this.hud.health.classList.toggle("repairing", p.alive && p.repairing)
         const pips = this.hud.bombs.children
         for (let k = 0; k < pips.length; k++) pips[k].classList.toggle("on", k < p.bombs)
-        const reloading = p.bombs < battle.maxBombs && battle.ownerAt(p.x, p.y) === p.faction
+        const reloading = p.bombs < dogfight.maxBombs && dogfight.ownerAt(p.x, p.y) === p.faction
         this.hud.bombButton.classList.toggle("reloading", reloading)
         this.hud.bombButton.classList.toggle("empty", p.bombs === 0)
         this.hud.bombButton.style.setProperty("--reload", String(p.reload / this.tuning.reload))
-        const ready = battle.loopReady(p)
+        const ready = dogfight.loopReady(p)
         this.hud.loopButton.hidden = !this.tuning.loop
         this.hud.loopButton.classList.toggle("ready", ready)
-        this.hud.loopButton.classList.toggle("urgent", ready && this.phase === "play" && battle.tailed(p))
-        this.hud.loopButton.style.setProperty("--charge", String(p.alive ? battle.loopCharge(p) : 0))
+        this.hud.loopButton.classList.toggle("urgent", ready && this.phase === "play" && dogfight.tailed(p))
+        this.hud.loopButton.style.setProperty("--charge", String(p.alive ? dogfight.loopCharge(p) : 0))
         if (this.clock > this.bannerUntil) this.hud.banner.classList.remove("on")
     }
 }

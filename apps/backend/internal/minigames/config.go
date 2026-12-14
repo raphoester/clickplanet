@@ -57,7 +57,7 @@ func (c Config) Validate() error {
 		return errors.New("minigames.practice: an enabled practice names its board and province")
 	}
 	if c.Practice.StartDelay <= 0 {
-		return errors.New("minigames.practice.startDelay: a practice battle starts after a delay above zero")
+		return errors.New("minigames.practice.startDelay: a practice match starts after a delay above zero")
 	}
 	return nil
 }

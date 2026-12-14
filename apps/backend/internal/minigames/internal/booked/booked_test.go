@@ -26,7 +26,7 @@ var (
 	ohio = minigame.Province{Board: "earth-2", ID: 173}
 )
 
-var errCrashed = errors.New("the battle crashed")
+var errCrashed = errors.New("the match crashed")
 
 type game struct {
 	release chan struct{}
@@ -196,7 +196,7 @@ func TestBookingTakesThePlayersOutOfPractice(t *testing.T) {
 	assert.Eventually(t, func() bool {
 		_, ended, err := f.booked.Where(t.Context(), match)
 		return err == nil && ended
-	}, time.Second, 10*time.Millisecond, "bob's practice battle stopped: the booked one played")
+	}, time.Second, 10*time.Millisecond, "bob's practice match stopped: the booked one played")
 }
 
 func TestAPlayerBookedTwiceIsBusy(t *testing.T) {

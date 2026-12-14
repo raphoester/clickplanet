@@ -41,7 +41,7 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	}
 
 	away, leave := context.WithCancel(t.Context())
-	adaHears, bobHears := ada.battle(), bob.battleOn(away)
+	adaHears, bobHears := ada.planeMatch(), bob.matchOn(away)
 	clash := ada.createClash(province, 1, bet)
 	bob.joinClash(clash)
 	bob.setBet(clash, &clashesv1.Bet{EpicentreTileId: bobTiles[0], Count: bet})
@@ -60,7 +60,7 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	leave()
 
 	time.Sleep(15 * time.Second)
-	bobBack := bob.battle()
+	bobBack := bob.planeMatch()
 	again := nextOf(t, bobBack.matches, time.Second, "a pilot silent for 15 s still plays the clash")
 	require.Equal(t, clash, again.GetMatchId())
 	go bob.fly(t.Context(), clash, again.GetHeard())

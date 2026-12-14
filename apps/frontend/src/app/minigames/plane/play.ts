@@ -1,4 +1,4 @@
-import {AA_RANGE, angleDiff, Battle, BOMB_FALL, type Bomb, type Bullet, type Command, type Events, type Fort, type Layout, PLANE_RADIUS, type Plane, type Shell, TICK, TICK_STEPS, wrap} from "./battle.ts"
+import {AA_RANGE, angleDiff, Dogfight, BOMB_FALL, type Bomb, type Bullet, type Command, type Events, type Fort, type Layout, PLANE_RADIUS, type Plane, type Shell, TICK, TICK_STEPS, wrap} from "./dogfight.ts"
 import type {Province} from "./province.ts"
 import {tuningOf} from "./tuning.ts"
 import type {PlaneCommand, PlaneEvent, PlaneMatch, PlaneState, PlaneTick} from "../../../backends/minigames.ts"
@@ -23,7 +23,7 @@ export type NetLog = {
     jumps: number
 }
 
-class MirrorBattle extends Battle {
+class MirrorDogfight extends Dogfight {
     sink: {steer(h: number): void, bomb(): boolean, loop(): boolean} | undefined
 
     steer(heading: number) {
@@ -46,8 +46,8 @@ export type Link = {
 }
 
 export class NetPlay {
-    readonly mirror: MirrorBattle
-    private readonly predictor: Battle
+    readonly mirror: MirrorDogfight
+    private readonly predictor: Dogfight
     readonly seat: number
     readonly rivalSeat: number
     readonly matchId: string
@@ -100,9 +100,9 @@ export class NetPlay {
         if (province.count !== match.owners.length) throw new Error(`the province has ${province.count} tiles here, ${match.owners.length} on the server`)
         const layout = this.layoutOf(province, match)
         const events: Events = {...handlers, bulletDone: (b, hit) => this.shownBullet(b, hit)}
-        this.mirror = new MirrorBattle(province, flags, rules, events, layout)
+        this.mirror = new MirrorDogfight(province, flags, rules, events, layout)
         const quiet = new Proxy({}, {get: () => () => undefined}) as Events
-        this.predictor = new Battle(province, flags, rules, quiet, layout)
+        this.predictor = new Dogfight(province, flags, rules, quiet, layout)
         this.serverOwner = layout.owner.slice()
         this.mirror.sink = {
             steer: (h) => {

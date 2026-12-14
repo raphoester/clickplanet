@@ -269,7 +269,7 @@ type PlaneCommand struct {
 	Steers []float32 `protobuf:"fixed32,2,rep,packed,name=steers,proto3" json:"steers,omitempty"`
 	Loop   bool      `protobuf:"varint,3,opt,name=loop,proto3" json:"loop,omitempty"`
 	Bombs  uint32    `protobuf:"varint,4,opt,name=bombs,proto3" json:"bombs,omitempty"`
-	// The battle time the page drew the rivals at: the server aims this plane's guns at them as they were then.
+	// The match time the page drew the rivals at: the server aims this plane's guns at them as they were then.
 	View          float64 `protobuf:"fixed64,5,opt,name=view,proto3" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -679,7 +679,7 @@ type PlaneMatch struct {
 	Owners []uint32     `protobuf:"varint,9,rep,packed,name=owners,proto3" json:"owners,omitempty"`
 	Forts  []*PlaneFort `protobuf:"bytes,10,rep,name=forts,proto3" json:"forts,omitempty"`
 	Pads   []*PlanePad  `protobuf:"bytes,11,rep,name=pads,proto3" json:"pads,omitempty"`
-	// The battle's time now: below 0 before it starts.
+	// The match's time now: below 0 before it starts.
 	Time float64 `protobuf:"fixed64,12,opt,name=time,proto3" json:"time,omitempty"`
 	// The last command the server heard from the caller: a page numbers its next command after it.
 	Heard         uint32 `protobuf:"varint,13,opt,name=heard,proto3" json:"heard,omitempty"`
@@ -808,13 +808,13 @@ func (x *PlaneMatch) GetHeard() uint32 {
 	return 0
 }
 
-// The battle's own hex grid over the province, on its tangent plane: x east and y north, in battle tiles.
+// The match's own hex grid over the province, on its tangent plane: x east and y north, in match tiles.
 type PlaneGround struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	CentreX float64                `protobuf:"fixed64,1,opt,name=centre_x,json=centreX,proto3" json:"centre_x,omitempty"`
 	CentreY float64                `protobuf:"fixed64,2,opt,name=centre_y,json=centreY,proto3" json:"centre_y,omitempty"`
 	CentreZ float64                `protobuf:"fixed64,3,opt,name=centre_z,json=centreZ,proto3" json:"centre_z,omitempty"`
-	// Radians of the globe a battle tile spans.
+	// Radians of the globe a match tile spans.
 	Unit float64 `protobuf:"fixed64,4,opt,name=unit,proto3" json:"unit,omitempty"`
 	Cols uint32  `protobuf:"varint,5,opt,name=cols,proto3" json:"cols,omitempty"`
 	Rows uint32  `protobuf:"varint,6,opt,name=rows,proto3" json:"rows,omitempty"`

@@ -27,13 +27,13 @@ type seat struct {
 }
 
 type match struct {
-	setup  minigame.Setup
-	ground *planes.Ground
-	battle *planes.Battle
-	seats  []*seat
-	hub    Teller
-	clock  cptime.Clock
-	done   chan minigame.Ranking
+	setup    minigame.Setup
+	ground   *planes.Ground
+	dogfight *planes.Dogfight
+	seats    []*seat
+	hub      Teller
+	clock    cptime.Clock
+	done     chan minigame.Ranking
 
 	mu    sync.Mutex
 	intro float64
@@ -66,16 +66,16 @@ func (mt *match) started(account minigame.AccountID) live.MatchStarted {
 	}
 	return live.MatchStarted{
 		Match: mt.setup.Match, Province: mt.setup.Province, Grid: mt.ground.Grid, Cells: mt.ground.Cells,
-		Teams: teams, Pilots: pilots, Plane: plane, Rules: mt.battle.Rules(), Owners: mt.battle.Owners(),
-		Forts: mt.battle.Forts(), Pads: mt.battle.Pads(), Time: mt.battleTime(), Heard: heard,
+		Teams: teams, Pilots: pilots, Plane: plane, Rules: mt.dogfight.Rules(), Owners: mt.dogfight.Owners(),
+		Forts: mt.dogfight.Forts(), Pads: mt.dogfight.Pads(), Time: mt.matchTime(), Heard: heard,
 	}
 }
 
-func (mt *match) battleTime() float64 {
+func (mt *match) matchTime() float64 {
 	if mt.intro > 0 {
 		return -mt.intro
 	}
-	return mt.battle.Time()
+	return mt.dogfight.Time()
 }
 
 func (mt *match) receive(account minigame.AccountID, commands []planes.Command) {
@@ -115,12 +115,12 @@ func (mt *match) tick() {
 		mt.commands(k, s, now)
 	}
 	for range planes.TickSteps {
-		mt.battle.Step(planes.Tick / planes.TickSteps)
+		mt.dogfight.Step(planes.Tick / planes.TickSteps)
 	}
-	mt.battle.Thaw()
+	mt.dogfight.Thaw()
 	mt.snapshot()
 
-	if mt.battle.Time() >= mt.battle.Rules().RoundSeconds {
+	if mt.dogfight.Time() >= mt.dogfight.Rules().RoundSeconds {
 		mt.finish()
 	}
 }
@@ -137,7 +137,7 @@ func (mt *match) commands(k int, s *seat, now time.Time) {
 	if len(s.queue) == 0 {
 		s.starved++
 		if s.held < maxHeld && now.Sub(s.heardAt) < onlineSeconds*time.Second {
-			mt.battle.Freeze(k)
+			mt.dogfight.Freeze(k)
 			s.held++
 		}
 		return
@@ -146,7 +146,7 @@ func (mt *match) commands(k int, s *seat, now time.Time) {
 	s.spare = min(s.spare, len(s.queue))
 	if len(s.queue) > s.depth && (s.held > 0 || len(s.queue) > s.depth+2) {
 		for range planes.TickSteps {
-			mt.battle.Advance(k, planes.Tick/planes.TickSteps)
+			mt.dogfight.Advance(k, planes.Tick/planes.TickSteps)
 		}
 		mt.apply(k, s)
 		s.held = max(0, s.held-1)
@@ -156,21 +156,21 @@ func (mt *match) commands(k int, s *seat, now time.Time) {
 func (mt *match) apply(k int, s *seat) {
 	c := s.queue[0]
 	s.queue = s.queue[1:]
-	mt.battle.Command(k, c)
+	mt.dogfight.Command(k, c)
 	s.ack = c.Seq
 }
 
 func (mt *match) snapshot() {
-	all := mt.battle.Planes()
-	events := mt.battle.Events()
-	time := mt.battleTime()
+	all := mt.dogfight.Planes()
+	events := mt.dogfight.Events()
+	time := mt.matchTime()
 	for _, s := range mt.seats {
 		mt.hub.Tell(s.account, live.MatchTick{Match: mt.setup.Match, Time: time, Ack: s.ack, Planes: all, Events: events})
 	}
 }
 
 func (mt *match) finish() {
-	scores := mt.battle.Scores()
+	scores := mt.dogfight.Scores()
 	ranking := make(minigame.Ranking, 0, len(scores))
 	for _, team := range planes.Rank(scores, mt.setup.Seed) {
 		score := scores[team]

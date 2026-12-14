@@ -22,13 +22,13 @@ const (
 )
 
 var (
-	ErrClosed       = errors.New("the practice battle is off on this server")
-	ErrInMatch      = errors.New("the caller plays a battle already")
+	ErrClosed       = errors.New("the practice match is off on this server")
+	ErrInMatch      = errors.New("the caller plays a match already")
 	ErrNoCountry    = errors.New("a seat names the country it plays")
 	ErrNotPlayable  = errors.New("no player may play for this country now")
-	ErrFull         = errors.New("the practice battle seats two pilots")
+	ErrFull         = errors.New("the practice match seats two pilots")
 	ErrCountryTaken = errors.New("another pilot flies for this country")
-	ErrRecordAfter  = errors.New("a battle ended, but its record failed")
+	ErrRecordAfter  = errors.New("a match ended, but its record failed")
 )
 
 type Config struct {
@@ -127,7 +127,7 @@ func (p *Practice) Leave(account minigame.AccountID) {
 	p.hub.Tell(account, p.state(account))
 }
 
-// Withdraw takes the accounts out of practice for a battle that counts: their seats are freed, and a practice battle
+// Withdraw takes the accounts out of practice for a match that counts: their seats are freed, and a practice match
 // one of them flies ends unrecorded.
 func (p *Practice) Withdraw(accounts ...minigame.AccountID) {
 	p.mu.Lock()
@@ -205,7 +205,7 @@ func (p *Practice) launch(ctx context.Context) (context.Context, minigame.Setup,
 	}
 	setup := minigame.Setup{
 		Match: minigame.NewMatchID(), Teams: p.teams(), Province: p.config.Province,
-		Seed: rand.Uint64(), //nolint:gosec // a battle's dice, not a secret.
+		Seed: rand.Uint64(), //nolint:gosec // a match's dice, not a secret.
 	}
 	seated := p.seats
 	p.seats = nil
@@ -248,7 +248,7 @@ func (p *Practice) play(ctx context.Context, setup minigame.Setup) error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("the practice battle %s did not end: %w", setup.Match, err)
+		return fmt.Errorf("the practice match %s did not end: %w", setup.Match, err)
 	}
 	record := records.Record{
 		Match: setup.Match, Kind: p.kind, Province: setup.Province, Seed: setup.Seed,
@@ -272,8 +272,8 @@ func (p *Practice) Runner(failed func(err error)) Runner {
 func (Runner) Name() string { return "minigames practice" }
 
 func (r Runner) Run(ctx context.Context) {
-	var battles sync.WaitGroup
-	defer battles.Wait()
+	var matches sync.WaitGroup
+	defer matches.Wait()
 	ticker := time.NewTicker(checkEvery)
 	defer ticker.Stop()
 	for {
@@ -285,7 +285,7 @@ func (r Runner) Run(ctx context.Context) {
 			if !ok {
 				continue
 			}
-			battles.Go(func() {
+			matches.Go(func() {
 				if err := r.practice.play(flying, setup); err != nil {
 					r.failed(err)
 				}

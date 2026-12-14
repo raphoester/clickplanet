@@ -34,9 +34,9 @@ func testGround(t *testing.T) *Ground {
 	return ground
 }
 
-func duel(t *testing.T, seed uint64) *Battle {
+func duel(t *testing.T, seed uint64) *Dogfight {
 	t.Helper()
-	return NewBattle(testGround(t), 2, []int{1, 2}, DefaultRules(), seed)
+	return NewDogfight(testGround(t), 2, []int{1, 2}, DefaultRules(), seed)
 }
 
 func median(values []float64) float64 {
@@ -44,7 +44,7 @@ func median(values []float64) float64 {
 	return values[len(values)/2]
 }
 
-func centre(b *Battle) (float64, float64) {
+func centre(b *Dogfight) (float64, float64) {
 	return (b.ground.MinX + b.ground.MaxX) / 2, (b.ground.MinY + b.ground.MaxY) / 2
 }
 

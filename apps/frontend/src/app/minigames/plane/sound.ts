@@ -57,11 +57,11 @@ const boost: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "triangle", from: 300, to: 900, start: 0, length: 0.22, gain: 0.18})
 }
 
-export type BattleSound = "bomb" | "click" | "refused" | "shatter" | "mine" | "gun" | "flak" | "hurt" | "loop" | "boost" | "spread"
+export type PlaneSound = "bomb" | "click" | "refused" | "shatter" | "mine" | "gun" | "flak" | "hurt" | "loop" | "boost" | "spread"
 
-const MIN_GAP_MS: Record<BattleSound, number> = {bomb: 150, click: 35, refused: 250, shatter: 60, mine: 80, gun: 55, flak: 90, hurt: 90, loop: 200, boost: 200, spread: 200}
+const MIN_GAP_MS: Record<PlaneSound, number> = {bomb: 150, click: 35, refused: 250, shatter: 60, mine: 80, gun: 55, flak: 90, hurt: 90, loop: 200, boost: 200, spread: 200}
 
-export const sound: SoundPlayer<BattleSound> = createSoundPlayer({
+export const sound: SoundPlayer<PlaneSound> = createSoundPlayer({
     synths: {bomb, click, refused, shatter, mine, gun, flak, hurt, loop, boost, spread},
     minGapMs: MIN_GAP_MS,
     isAudible: () => useSoundSettings.getState().settings.enabled,

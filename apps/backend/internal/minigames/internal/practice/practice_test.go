@@ -33,7 +33,7 @@ func (g game) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranking,
 	g.played <- setup
 	if g.endless {
 		<-ctx.Done()
-		return nil, fmt.Errorf("the battle stopped: %w", ctx.Err())
+		return nil, fmt.Errorf("the match stopped: %w", ctx.Err())
 	}
 	ranking := make(minigame.Ranking, 0, len(setup.Teams))
 	for _, team := range setup.Teams {
@@ -200,7 +200,7 @@ func TestAWithdrawnPilotLeavesItsSeat(t *testing.T) {
 	assert.Nil(t, f.practice.State(ada).StartsAt)
 }
 
-func TestAWithdrawnPilotsBattleEndsUnrecorded(t *testing.T) {
+func TestAWithdrawnPilotsMatchEndsUnrecorded(t *testing.T) {
 	f := newFixtureOf(true, true)
 	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
 	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
@@ -211,7 +211,7 @@ func TestAWithdrawnPilotsBattleEndsUnrecorded(t *testing.T) {
 	f.practice.Withdraw(bob)
 
 	assert.Eventually(t, func() bool { return f.practice.Join(t.Context(), ada, "fr") == nil }, time.Second, 10*time.Millisecond,
-		"the battle stopped: ada may sit again")
+		"the match stopped: ada may sit again")
 	assert.Empty(t, f.book.records())
 	assert.Empty(t, f.failed, "a withdrawal is no failure")
 }

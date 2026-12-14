@@ -14,7 +14,7 @@ function same(mine: THREE.BufferGeometry, theirs: THREE.BufferGeometry) {
     }
 }
 
-describe("the battle's shapes are three's, built from what /play already loads", () => {
+describe("the plane match's shapes are three's, built from what /play already loads", () => {
     it("draws a cylinder as three does, its sides and both caps in their groups", () => {
         same(cylinder(0.078, 0.045, 0.8, 8), new THREE.CylinderGeometry(0.078, 0.045, 0.8, 8))
         same(cylinder(0.4, 0.4, 0.04, 6), new THREE.CylinderGeometry(0.4, 0.4, 0.04, 6))
