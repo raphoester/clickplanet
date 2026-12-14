@@ -103,7 +103,8 @@ The operator writes to a player first about a flag submission (to ask more, or t
 - **A report is never deleted by age**, only forgotten with either account: the chat judge's evals need what it was
   asked. Notes and letters still use `support.retention` (90 days); reports do not read it.
 - **No report of oneself.**
-- **One account reports one player once a UTC day, decided in `NewReport`.** The database holds no part of the rule, so
+- **Distinct messages from the same player can be reported immediately, decided in `NewReport`.**
+  The same reporter cannot report the same message twice; player-level reports with the same reason wait five minutes. The database holds no part of the rule, so
   two reports sent at the very same moment can both be kept. Accepted: a report does nothing by itself.
 - **A report does nothing by itself, and nothing counts reports.** A guest account is free to make and countries are
   rivals, so a threshold would be a weapon. The operator and the chat's judge act on what was said, never on how many
