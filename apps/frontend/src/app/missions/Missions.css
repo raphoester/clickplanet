@@ -33,10 +33,6 @@
     list-style: none;
 }
 
-.mission--paid {
-    opacity: 0.6;
-}
-
 /* ───── The flag mission: the one hero of the sheet, in the prism frame, its tag over the top edge ───── */
 
 .mission-hero {
@@ -63,16 +59,16 @@
 
 .mission-hero-points {
     --burst-fill: var(--gold);
-    --burst-size: 86px;
+    --burst-size: 96px;
     --burst-turn: 12deg;
     position: absolute;
-    inset-inline-end: 34px;
-    top: -40px;
+    inset-inline-end: 22px;
+    top: -46px;
     z-index: 2;
-    padding: 12px 10px 4px;
+    padding: 18px 18px 10px;
     color: var(--gold-ink);
     -webkit-text-stroke-width: 0;
-    font-size: var(--display-m);
+    font-size: var(--display-s);
     overflow-wrap: normal;
 }
 
@@ -175,19 +171,15 @@
     grid-column: 1 / -1;
 }
 
-/* The line takes the full width; the rewards, the bar and the count share one line under it. */
+/* The line takes the full width. Under it the rewards, then the bar and its count as one group: the group shares the
+   rewards' line while it has room, and wraps under them when it has not, so no two of them ever overlap. */
 .mission-body {
-    display: grid;
-    grid-template-columns: auto minmax(72px, 1fr) auto;
-    grid-template-areas:
-        "line line line"
-        "rewards bar count";
-    align-items: center;
+    display: flex;
+    flex-direction: column;
     gap: 6px;
 }
 
 .mission-order {
-    grid-area: line;
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-l);
@@ -196,34 +188,22 @@
 }
 
 .mission-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Each chip wraps on its own: two long rewards side by side may be wider than a narrow phone's column. */
+.mission-foot .mission-rewards {
     display: contents;
 }
 
-.mission-body .mission-rewards {
-    grid-area: rewards;
-}
-
-.mission-body .mission-bar {
-    grid-area: bar;
-    min-width: 72px;
-}
-
-.mission-body .mission-count {
-    grid-area: count;
-}
-
-/* Too narrow for a 72px bar: the count goes to the end of the line's text. */
-@container (width < 222px) {
-    .mission-body {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-areas:
-            "line line count"
-            "rewards bar bar";
-    }
-
-    .mission-body .mission-count {
-        align-self: end;
-    }
+.mission-track {
+    display: flex;
+    flex: 1 1 128px;
+    align-items: center;
+    gap: 6px;
 }
 
 /* What a mission pays, its XP then its coins: chips by job. */
@@ -293,7 +273,19 @@
 }
 
 .mission .mission-done {
-    text-align: center;
+    justify-content: center;
+}
+
+.mission-done svg {
+    flex: none;
+    margin-top: -4px;
+}
+
+/* The shared flag keeps a gap after it; in a sentence the spaces around it are the gaps, equal on both sides. */
+.mission-order .country-flag,
+.mission-hero-order .country-flag,
+.mission-progress-order .country-flag {
+    margin: 0;
 }
 
 .button.mission-go.mission-sign-in {
