@@ -6,23 +6,6 @@
     --row: 52px;
 }
 
-.round-reveal-stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    max-width: 560px;
-    margin: auto;
-    padding: var(--space-5) var(--space-4);
-    animation: title-reveal-shake 440ms linear var(--impact);
-}
-
-.round-reveal-head {
-    font-size: clamp(var(--display-l), min(11vw, 9vh), var(--display-hero));
-    white-space: normal;
-}
-
 .round-reveal-podium {
     display: flex;
     align-items: flex-end;
@@ -60,7 +43,7 @@
     --step-shade: var(--silver-shade);
 }
 
-.round-reveal-rays {
+.round-reveal .round-reveal-rays {
     inset: -30% -40% 30%;
     z-index: 0;
 }
@@ -76,7 +59,7 @@
 .round-reveal-flag {
     font-size: 52px;
     line-height: 1;
-    animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--delay) + var(--rise-time)) both;
+    animation: moment-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--delay) + var(--rise-time)) both;
 }
 
 .round-reveal-step-1 .round-reveal-flag {
@@ -92,21 +75,21 @@
     box-shadow: 0 0 0 var(--outline) var(--ink), 0 5px 0 var(--outline) var(--ink);
 }
 
+/* A step is a third of a phone: a long name ("New Zealand") takes two lines in a smaller size, never an ellipsis. */
 .round-reveal-country {
     max-width: 100%;
     margin-top: var(--space-2);
-    overflow: hidden;
     padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-m);
-    line-height: 1.1;
+    font-size: clamp(var(--display-s), 5vw, var(--display-m));
+    line-height: 1.05;
     color: var(--text);
     -webkit-text-stroke: var(--stroke-m) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    animation: title-reveal-rise 300ms ease-out calc(var(--delay) + var(--rise-time) + 120ms) both;
+    text-wrap: balance;
+    hyphens: auto;
+    animation: moment-rise 300ms ease-out calc(var(--delay) + var(--rise-time) + 120ms) both;
 }
 
 .round-reveal-gain {
@@ -119,7 +102,7 @@
     -webkit-text-stroke: var(--stroke-m) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
-    animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--delay) + var(--rise-time) + 240ms) both;
+    animation: moment-pop 380ms cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--delay) + var(--rise-time) + 240ms) both;
 }
 
 .round-reveal-step-1 .round-reveal-gain {
@@ -162,7 +145,7 @@
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
     box-shadow: inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), var(--drop-s);
-    animation: title-reveal-rise 260ms ease-out both;
+    animation: moment-rise 260ms ease-out both;
 }
 
 .round-reveal-table {
@@ -182,7 +165,7 @@
     height: calc(var(--row) - 10px);
     transform: translateY(calc(var(--slot) * var(--row)));
     transition: transform 900ms cubic-bezier(0.6, 0, 0.2, 1);
-    animation: round-reveal-enter 320ms ease-out calc(var(--enter) * 40ms) both;
+    animation: moment-row-enter 320ms ease-out calc(var(--enter) * 40ms) both;
 }
 
 .round-reveal-row-up {
@@ -194,26 +177,10 @@
     color: var(--gold);
 }
 
-.round-reveal-rank {
-    display: flex;
-    justify-content: center;
-    flex: 0 0 30px;
-    color: var(--text-soft);
-}
-
-.round-reveal-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    padding-top: 0.14em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .round-reveal-gained {
     padding-top: 0.14em;
     color: var(--gain);
-    animation: title-reveal-pop 360ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
+    animation: moment-pop 360ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
 }
 
 .round-reveal-row .round-reveal-points {
@@ -230,7 +197,7 @@
 
 .round-reveal-move > span {
     display: inline-block;
-    animation: title-reveal-pop 300ms cubic-bezier(0.3, 1.8, 0.5, 1) 700ms both;
+    animation: moment-pop 300ms cubic-bezier(0.3, 1.8, 0.5, 1) 700ms both;
 }
 
 .round-reveal-up {
@@ -258,7 +225,7 @@
     margin-top: var(--space-5);
 }
 
-.round-reveal-champion-rays {
+.round-reveal .round-reveal-champion-rays {
     inset: -60% -90%;
     z-index: 0;
 }
@@ -272,7 +239,7 @@
 .round-reveal-trophy {
     width: clamp(120px, 26vh, 200px);
     height: clamp(120px, 26vh, 200px);
-    animation: title-reveal-slam 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    animation: moment-slam 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 .round-reveal-champion-flags {
@@ -281,7 +248,7 @@
     margin-top: var(--space-3);
     font-size: 72px;
     line-height: 1;
-    animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--impact) + 200ms) both;
+    animation: moment-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--impact) + 200ms) both;
 }
 
 .round-reveal-champion-flags .country-flag {
@@ -292,24 +259,11 @@
     --impact: 420ms;
 }
 
-.round-reveal-actions {
-    justify-content: center;
-}
-
-.round-reveal-actions .round-reveal-close {
-    flex: 0 1 40%;
-}
-
 @keyframes round-reveal-rise {
     from { scale: 1 0; }
 }
 
-@keyframes round-reveal-enter {
-    from { opacity: 0; translate: -24px 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .round-reveal-stage,
     .round-reveal-row {
         animation: none;
         transition: none;
@@ -319,11 +273,11 @@
     .round-reveal-flag,
     .round-reveal-country,
     .round-reveal-gain {
-        animation: title-reveal-appear 300ms ease-out var(--delay) both;
+        animation: moment-appear 300ms ease-out var(--delay) both;
     }
 
     .round-reveal-trophy,
     .round-reveal-champion-flags {
-        animation: title-reveal-appear 300ms ease-out both;
+        animation: moment-appear 300ms ease-out both;
     }
 }

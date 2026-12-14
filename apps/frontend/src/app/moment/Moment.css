@@ -34,6 +34,21 @@
     --moment-ray-b: var(--coins);
 }
 
+/* A battle's moment wears the battle's tape along the screen's top. */
+.moment-frame[data-mood="battle"]::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 10px;
+    background: var(--tape);
+    border-bottom: var(--outline) solid var(--ink);
+    pointer-events: none;
+}
+
+.moment-frame[data-mood="battle"] .moment-medal {
+    --medal-rays: var(--war);
+}
+
 .moment-frame[data-mood="quiet"] {
     --moment-head: var(--text-soft);
 }
@@ -246,7 +261,7 @@
     position: absolute;
     inset: -45%;
     border-radius: 50%;
-    background: repeating-conic-gradient(var(--medal-rays) 0deg 7deg, transparent 7deg 18deg);
+    background: repeating-conic-gradient(var(--medal-rays, var(--gold)) 0deg 7deg, transparent 7deg 18deg);
     -webkit-mask-image: radial-gradient(circle, var(--ink) 18%, transparent 66%);
     mask-image: radial-gradient(circle, var(--ink) 18%, transparent 66%);
     opacity: 0.5;
@@ -256,7 +271,7 @@
 .moment-wave {
     position: absolute;
     inset: 0;
-    border: 6px solid var(--medal-rays);
+    border: 6px solid var(--medal-rays, var(--gold));
     border-radius: 50%;
     box-shadow: 0 0 0 var(--outline) var(--ink), inset 0 0 0 var(--outline) var(--ink);
     opacity: 0;
@@ -320,6 +335,107 @@
     background: radial-gradient(circle at 50% 45%, var(--cream), color-mix(in srgb, var(--gold-light) 70%, transparent) 25%, transparent 65%);
     opacity: 0;
     animation: moment-flash 520ms ease-out var(--impact, 0ms);
+}
+
+/* A result row of a moment's table: a raised box, the country or the player, the number at its end, big. */
+.moment-row {
+    --row-fill: var(--panel-raised);
+    --row-light: var(--panel-light);
+    --row-ring: transparent;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    padding: 0 var(--space-3) var(--lip-s) var(--space-2);
+    overflow: hidden;
+    background: var(--row-fill);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: inset 0 0 0 var(--outline) var(--row-ring), inset 0 var(--edge-s) 0 var(--row-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
+}
+
+/* The player's own row: a pink ring inside the ink, on a pink-tinted plate. */
+.moment-row--mine {
+    --row-fill: color-mix(in srgb, var(--alert) 22%, var(--panel-raised));
+    --row-light: color-mix(in srgb, var(--alert) 45%, var(--panel-raised));
+    --row-ring: var(--alert);
+}
+
+.moment-row .country-flag {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.moment-row .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
+}
+
+/* The number at the row's end: big, lime for a gain. */
+.moment-row-value {
+    margin-inline-start: auto;
+    padding-top: 0.14em;
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-s);
+}
+
+.moment-row-value--gain {
+    color: var(--gain);
+}
+
+/* The rank at a row's start: the first three are coins, the rest a number on the names' line. */
+.moment-row-rank {
+    display: flex;
+    justify-content: center;
+    flex: 0 0 30px;
+    color: var(--text-soft);
+}
+
+.moment-row .coin {
+    width: 30px;
+    height: 30px;
+    padding-top: 0.18em;
+    border-width: var(--outline);
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+}
+
+/* Luckiest Guy rides high in its box: the same room on top as the names', so the number sits on their line. */
+.moment-row .leaderboard-rank {
+    flex: 0 0 30px;
+    padding-top: 0.14em;
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    line-height: 1;
+    color: var(--text-soft);
+    text-align: center;
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    text-shadow: var(--text-drop);
+}
+
+.moment-row-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding-top: 0.14em;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 @keyframes moment-burst-in {
@@ -396,6 +512,10 @@
     0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.4); }
     75% { opacity: 1; }
     100% { opacity: 0; transform: translate(calc(var(--x) * var(--reach)), calc(var(--y) * var(--reach) + 70px)) rotate(var(--spin)) scale(1); }
+}
+
+@keyframes moment-row-enter {
+    from { opacity: 0; translate: -24px 0; }
 }
 
 @keyframes moment-flash {
