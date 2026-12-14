@@ -67,7 +67,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
     }, [backend, on, accountId])
 
     // The ends the caller missed, its page closed or its stream down: read when the page opens and each time the stream
-    // opens again; the newest one this device has not shown shows once (clashesStore's missed).
+    // opens again, and each shown once on this device (clashesStore's backlog).
     useEffect(() => {
         if (!backend || !on || accountId === undefined) return
         let stopped = false
