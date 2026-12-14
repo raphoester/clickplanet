@@ -11,7 +11,7 @@
 
 .stat-tile dt {
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }

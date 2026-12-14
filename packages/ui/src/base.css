@@ -665,7 +665,7 @@ button.pill:active {
 /* The small label over a control or a group of them. */
 .menu-label {
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
     text-shadow: none;
