@@ -32,6 +32,7 @@ import {youLabel} from "./youLabel.ts"
 import {useSmallFrame} from "./compact.ts"
 import BoardViews, {BoardHeading, BoardStandings} from "./standings/BoardViews.tsx"
 import Sheet from "./hud/Sheet.tsx"
+import {useFitText} from "./hud/useFitText.ts"
 import {ListenForClicks} from "./clicks/acceptedClicks.ts"
 import {useNow} from "./season/useNow.ts"
 import {HallOfFameButton, HallOfFameSeasons} from "./season/HallOfFame.tsx"
@@ -266,7 +267,11 @@ type PlayingForProps = {
     pill?: boolean,
 }
 
+const COUNTRY_STEPS = ["menu-playing-country--down"] as const
+
 function PlayingFor({country, allegiance, rank, changeRef, onChange, slim, pill}: PlayingForProps) {
+    const name = useRef<HTMLSpanElement>(null)
+    useFitText(name, COUNTRY_STEPS)
     const className = slim ? "menu-playing menu-playing--slim"
         : pill ? "menu-playing menu-playing--pill panel"
             : "menu-playing panel-box"
@@ -275,7 +280,7 @@ function PlayingFor({country, allegiance, rank, changeRef, onChange, slim, pill}
             <span className="menu-label">{slim || pill ? t("menu.playingFor") : t("menu.youArePlayingFor")}</span>
             <span className="menu-playing-name">
                 <CountryFlag code={country.code}/>
-                <span className="menu-playing-country">{translator().country(country.code)}</span>
+                <span className="menu-playing-country" ref={name}>{translator().country(country.code)}</span>
                 <span className="menu-rank-value" aria-label={rank === null ? t("menu.noRankYet") : t("menu.rank", {rank})}>
                     {rank === null ? "—" : t("board.rankNumber", {rank})}
                 </span>
@@ -354,14 +359,16 @@ export function BoardSheet({onClose, ...props}: BoardPlaceProps & {onClose: () =
         ? <BoardHeading view={standings.view} onView={standings.onView} country={props.country}/>
         : undefined
 
-    return <Sheet title={t("board.leaderboard")} head={head} className="board-sheet" onClose={onClose}>
+    return <Sheet title={picker.picking ? t("picker.changeCountry") : t("board.leaderboard")}
+                  head={head}
+                  back={picker.picking ? picker.close : undefined}
+                  className="board-sheet"
+                  onClose={onClose}>
         {picker.picking
-            ? <MenuPanel title={t("picker.changeCountry")} onClose={picker.close}>
-                <CountryPicker country={props.country} allegiance={props.allegiance} setCountry={async (country) => {
-                    await props.setCountry(country)
-                    picker.close()
-                }}/>
-            </MenuPanel>
+            ? <CountryPicker country={props.country} allegiance={props.allegiance} setCountry={async (country) => {
+                await props.setCountry(country)
+                picker.close()
+            }}/>
             : <>
                 <PlayingFor country={props.country}
                             allegiance={props.allegiance}

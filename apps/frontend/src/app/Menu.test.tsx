@@ -431,6 +431,19 @@ describe("Menu", () => {
             expect(setCountry).toHaveBeenCalledWith(Countries.get("jp"))
             expect(within(head()).getByRole("button", {name: "Leaderboard: Countries"})).toBeDefined()
         })
+
+        it("shows one title while picking, with Back beside Close, and walks back on Escape", async () => {
+            const {user} = sheet()
+
+            await user.click(button("Change"))
+            expect(screen.getAllByRole("heading", {level: 2}).map((h) => h.textContent)).toEqual(["Change country"])
+            expect(within(head()).getByRole("button", {name: "Back"})).toBeDefined()
+            expect(within(head()).getByRole("button", {name: "Close"})).toBeDefined()
+
+            await user.keyboard("{Escape}")
+            expect(screen.queryByRole("region", {name: "Change country"})).toBeNull()
+            expect(document.activeElement).toBe(button("Change"))
+        })
     })
 
     describe("the country picker", () => {

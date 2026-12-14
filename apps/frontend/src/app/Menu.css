@@ -183,11 +183,16 @@
     margin-inline-end: 0;
 }
 
+/* A long country steps one size down before it is cut. */
 .menu-playing-country {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.menu-playing-country.menu-playing-country--down {
+    font-size: var(--playing-down, var(--display-m));
 }
 
 .menu-rank-value {
@@ -202,6 +207,7 @@
 }
 
 .menu-playing--pill .menu-playing-name {
+    --playing-down: var(--display-s);
     font-size: var(--display-m);
 }
 
@@ -246,6 +252,7 @@
 }
 
 .sheet .menu-playing-name {
+    --playing-down: var(--display-s);
     font-size: var(--display-m);
 }
 
@@ -254,16 +261,9 @@
     padding: 0;
 }
 
-/* "Tu joues pour" goes above the name when both do not fit beside the button. */
+/* The label stays above the name whatever the rank beside it: the block keeps one height between Countries and Players. */
 .menu-playing--slim .menu-playing-what {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--space-2);
-}
-
-.menu-playing--slim .menu-label {
-    flex-shrink: 0;
+    gap: 0;
 }
 
 .board-sheet .sheet-body {

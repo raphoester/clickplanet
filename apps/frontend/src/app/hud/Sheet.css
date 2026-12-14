@@ -1,5 +1,5 @@
 /* An open sheet starts under the moment lines (useMomentsEdge): a quiz that arrives while a place is open is seen, and
-   the sheet's head stays whole. Its title rides 22px over its top edge. */
+   the sheet's head stays whole. */
 .sheet {
     --sheet-top: max(calc(var(--status-bar-top) + var(--status-bar-height) + 26px), calc(var(--moments-bottom, 0px) + 30px));
     --sheet-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + var(--space-1));
