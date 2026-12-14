@@ -469,5 +469,15 @@
   "wallet.paysafecard": "Name of the prepaid voucher brand, sold in shops. Keep paysafecard unchanged, in lower case.",
   "wallet.phoneCredit": "Pay with the credit of a prepaid phone or on the phone bill, through the mobile operator. Short label. This is not a mobile wallet app.",
   "wallet.epin": "E-PIN: a prepaid game code bought in a shop. Keep E-PIN unchanged.",
-  "wallet.xsollaSeller": "Shown before a voucher or phone payment. Xsolla is a company name: keep it unchanged. Xsolla, not ClickPlanet, is the seller of this payment."
+  "wallet.xsollaSeller": "Shown before a voucher or phone payment. Xsolla is a company name: keep it unchanged. Xsolla, not ClickPlanet, is the seller of this payment.",
+  "clashes.potLabel": "The words under the number of tiles at stake, which the page shows big just above: never write the number here, not even as #. At 0 it reads under a 0, so never \"no tiles\".",
+  "battleTest.tieKills": "A line under a country that holds as much land as the next one: it ranks above because its planes shot down more.",
+  "battleTest.tieDeaths": "A line under a country that holds as much land as the next one, with as many kills: it ranks above because it lost fewer planes.",
+  "battleTest.tieLot": "A line under a country that holds as much land, kills and lost planes as the next one: the order was drawn at random.",
+  "clashes.kickTitle": "Title of the question before the organiser of a clash sends a player out of its room. Use the same verb as clashes.kick.",
+  "clashes.kickFinal": "Under clashes.kickTitle: a player sent out cannot join this clash again.",
+  "clashes.kickConfirm": "The button that sends the player out, beside Cancel. One short verb, the same as in clashes.kick.",
+  "battleTest.elsewhereTab": "Over a plane match in a browser tab when another tab of the same browser flies the player's plane.",
+  "battleTest.elsewhereDevice": "Over a plane match when the server refuses this tab's commands because another device or browser flies the same account's plane.",
+  "battleTest.playHere": "Button: fly the plane from this tab rather than the other one."
 }

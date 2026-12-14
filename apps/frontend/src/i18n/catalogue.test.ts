@@ -34,6 +34,8 @@ const ENGLISH_PROVINCES = Object.fromEntries(Object.values(BOARDS).filter((board
 // earth-2's (2026-11-18). A new board waits here until its names are written.
 const AWAITING_TRANSLATION = new Set<string>()
 
+const LABELS_UNDER_A_NUMBER = ["clashes.potLabel"]
+
 // A count may be a plain number where a language has one form for every count.
 const kindOf = (slot: Slot) => slot === "count" ? "value" : slot
 
@@ -64,6 +66,14 @@ describe("the catalogue", () => {
 
     it("names in English each flag it names itself", () => {
         for (const code of OWN_COUNTRY_NAMES) expect(ENGLISH).toHaveProperty(`country.${code}`)
+    })
+
+    // Words the page sets under a number it shows big itself: the number written in them would show twice.
+    it("keeps the number out of the words under a big number", () => {
+        const problems = LANGUAGES.flatMap((language) => LABELS_UNDER_A_NUMBER
+            .filter((key) => /#|\{count\}/.test(String(linesOf(language)[key])))
+            .map((key) => `${language}: ${key}`))
+        expect(problems).toEqual([])
     })
 
     for (const language of LANGUAGES) {
