@@ -70,6 +70,6 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   cut and never ends in "…": its column grows to it, and the name gives way.
 - **The rank column is as wide as the widest rank**, three figures for a country and four for a player, and keeps 6px
   from the flag: a fixed one put "120" on the flag.
-- **A name is cut only when its row has no room** (`standings/nameFit.ts`): it steps down one size, then takes two
+- **A name is cut only when its row has no room** (`standings/nameSteps.ts`, on the shared `useFitSteps`): it steps down one size, then takes two
   lines, breaking between words or where the language hyphenates; a name that fits neither is cut on one line, smaller.
   The leader's name and the anthem's title take the same steps. Nothing is cut by its number of letters.

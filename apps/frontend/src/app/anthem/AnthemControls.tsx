@@ -1,5 +1,6 @@
 import {useEffect, useRef} from "react";
-import {useNameFit} from "../standings/nameFit.ts";
+import {useFitSteps} from "@clickplanet/ui/useFitSteps.ts";
+import {NAME_FIT, NAME_STEPS} from "../standings/nameSteps.ts";
 import {isAnthemAudible} from "../../domain/soundSettings.ts";
 import CountryFlag from "../components/CountryFlag.tsx";
 import {PauseIcon, PlayIcon} from "@clickplanet/ui/icons.tsx";
@@ -77,7 +78,7 @@ export default function AnthemControls({anthem}: AnthemControlsProps) {
 
 function AnthemTitle({code, name}: {code: string, name: string}) {
     const title = useRef<HTMLDivElement>(null)
-    useNameFit(title, true)
+    useFitSteps(title, NAME_STEPS, NAME_FIT)
     return <div ref={title} className="anthem-title">
         <CountryFlag code={code}/>
         <span className="anthem-name">{name}</span>
