@@ -9,8 +9,8 @@
 
 .click-budget-low,
 .click-budget-empty {
-    --click-budget-ink: var(--loss);
-    --click-budget-stripe: color-mix(in srgb, var(--loss) 70%, var(--ink));
+    --click-budget-ink: var(--alert);
+    --click-budget-stripe: var(--alert-shade);
 }
 
 .click-budget-count {
@@ -37,7 +37,7 @@
 
 .click-budget-low .click-budget-number,
 .click-budget-empty .click-budget-number {
-    color: var(--loss);
+    color: var(--alert);
 }
 
 .click-budget-unit {

@@ -33,7 +33,7 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--text`, `--text-soft`, `--text-muted`, `--text-faint` | Text, from the main line down to what is locked or off |
 | `--action` (lime) | The one thing to press on a screen, and tiles won (`--gain` is the same lime) |
 | `--gold` (yellow) | Reward and progress: a sheet's title, title names, a progress fill, first place, the selected tab or segment, the shop's door |
-| `--alert` (pink) | An attention mark: unread, New, the rank tag, a discount burst, the player's own row |
+| `--alert` (pink) | An attention mark: unread, New, the rank tag, a discount burst, the player's own row. Also "running low": clicks almost gone, a quiz's last seconds |
 | `--xp` (cyan) | The level: its chip, its bar, an XP gain; and the Shekels, with a price in Shekels |
 | `--coins` (red) | A price in coins: the button that pays coins. Nowhere else |
 | `--euros` (blue) | A price in euros: the button that pays real money. Nowhere else |
@@ -48,6 +48,8 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--refill`, `--spread`, `--bomb`, `--enclose`, `--shield`, `--virus`, `--mine`, `--rally`, `--trap` (and `-light`) | A bonus kind: its box, its slot, its reward line. `--rally` is also its halo and marks on the globe |
 | `--bronze` … `--pumpkin-glow`, `--conquest` … `--halloween-enamel` | Medals only |
 
+- **`--war` and `--trap` are orange hues, not orange's job**: a battle's mood and a bonus kind. They do not break the
+  rule that orange on its own means a loss.
 - **A moment's main button is lime**: it is the one thing to press, and it sends the player back to the game (OK,
   Close, Play, an offer), whatever the moment paid. **Gold only when the press itself takes or wears something**
   ("Wear it", a "Claim"). Its second choice is navy.

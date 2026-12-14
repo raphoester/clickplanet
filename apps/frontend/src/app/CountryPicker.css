@@ -9,7 +9,7 @@
     flex-shrink: 0;
     margin: 0 0 var(--space-3);
     font-size: var(--text-m);
-    color: var(--loss);
+    color: var(--danger);
 }
 
 .country-picker-list {

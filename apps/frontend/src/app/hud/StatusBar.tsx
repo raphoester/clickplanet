@@ -26,7 +26,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
     const [bar, setBar] = useState<HTMLElement | null>(null)
     useBarEdge(bar, rank)
     const nameRef = useRef<HTMLSpanElement>(null)
-    useFitText(nameRef, NAME_STEPS)
+    useFitText(nameRef, NAME_STEPS, "status-bar-name--xs")
     const boardOpen = useScreen((screen) => screen.sheet === "board")
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
     const {selling, promo} = useShopDoor()
@@ -50,10 +50,11 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
             </button>
             {selling && <span ref={shopDoor} className="shop-door">
                 <button type="button"
-                        className="icon-button icon-button-gold status-bar-shop shop-shine"
+                        className="icon-button icon-button-gold status-bar-shop"
                         aria-label={t("menu.shop")}
                         aria-haspopup="dialog"
                         onClick={openShopDoor}>
+                    <span className="shop-shine status-bar-shop-shine" aria-hidden="true"/>
                     <ShopIcon/>
                 </button>
                 <SaleTag/>
