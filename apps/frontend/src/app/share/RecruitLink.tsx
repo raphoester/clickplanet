@@ -13,7 +13,7 @@ export type RecruitLinkProps = {
 export default function RecruitLink({stats, address}: RecruitLinkProps) {
     const code = stats.country.code
 
-    return <div className="panel-box recruit">
+    return <div className="prism"><div className="prism-in recruit">
         <span className="recruit-title">
             <CountryFlag code={code}/>
             <span className="recruit-country">{t("recruit.title", {country: translator().country(code)})}</span>
@@ -21,6 +21,6 @@ export default function RecruitLink({stats, address}: RecruitLinkProps) {
         <span className="recruit-link">{shareLabel(address)}</span>
         <RecruitButton address={address}
                        text={shareHeadline(stats)}
-                       className="button button-secondary recruit-send"/>
-    </div>
+                       className="button button-action recruit-send"/>
+    </div></div>
 }

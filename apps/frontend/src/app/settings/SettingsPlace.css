@@ -16,12 +16,30 @@
 
 /* The list is longer than a phone's sheet: the foot stays in view while it scrolls. */
 .settings-foot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
     position: sticky;
     bottom: 0;
     padding: var(--space-2) 0 var(--space-1);
     background: var(--panel);
     /* A sheet's body has padding under the foot, and the list would show in it. */
     box-shadow: 0 var(--space-4) 0 var(--panel);
+}
+
+.settings-foot-button {
+    min-width: 0;
+}
+
+.settings-foot-button svg {
+    flex-shrink: 0;
+    margin-top: -3px;
+}
+
+.settings-foot-button span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .attack-alerts-blocked {

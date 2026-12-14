@@ -76,7 +76,7 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
             name: itemName(item), quantity: t("shop.quantity", {count: item.quantity}), price: t("coin.count", {count: price.coins}),
         })
         return <>
-            <button type="button" className="button button-mini button-coins shop-card-buy" aria-label={label}
+            <button type="button" className="button button-coins shop-card-buy" aria-label={label}
                     disabled={blocked || buying !== undefined || balance === undefined || balance < price.coins}
                     onClick={() => void press(offer)}>
                 {wasBought(offer) ? t("shop.bought") : <CoinAmount count={price.coins}/>}
@@ -159,7 +159,7 @@ type OfferCardProps = {
 }
 
 function OfferCard({item, lockedAt, bought, children}: OfferCardProps) {
-    const classes = ["panel-box", "shop-card", artClass(item), lockedAt !== undefined && "shop-card--locked",
+    const classes = ["panel-box", "shop-card", lockedAt === undefined && "halftone", artClass(item), lockedAt !== undefined && "shop-card--locked",
         bought && "shop-card--bought"]
 
     return <li className={classes.filter(Boolean).join(" ")}>
@@ -167,11 +167,12 @@ function OfferCard({item, lockedAt, bought, children}: OfferCardProps) {
             <ItemArt item={item}/>
             <span className="shop-card-quantity">{t("shop.quantity", {count: item.quantity})}</span>
         </span>
-        <span className="shop-card-name">{itemName(item)}</span>
+        <span className="display shop-card-name">{itemName(item)}</span>
         {lockedAt === undefined
             ? children
-            : <span className="level-chip shop-card-lock" role="img" aria-label={t("inventory.locked", {level: lockedAt})}>
-                <LockIcon size={10}/>{translator().number(lockedAt)}
+            : <span className="shop-card-lock" role="img" aria-label={t("inventory.locked", {level: lockedAt})}>
+                <LockIcon size={18}/>
+                <span className="shop-card-lock-level">{t("level.short", {level: translator().number(lockedAt)})}</span>
             </span>}
     </li>
 }

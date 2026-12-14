@@ -133,11 +133,11 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                 </button>
             </div>
             : <p className="shop-panel-loading" role="status">{t("common.loading")}</p>)}
-        {sale && locked && <div className="shop-panel-gate">
+        {sale && locked && <div className="well shop-panel-gate">
             <span className="shop-panel-gate-lock" aria-hidden="true"><LockIcon size={16}/></span>
             <span className="shop-panel-gate-line">{t("shop.daysLocked", {count: sale.daysPlayed})}</span>
-            <span className="shop-panel-gate-bar" aria-hidden="true">
-                <span style={{width: `${Math.min(100, 100 * daysPlayed / Math.max(1, sale.daysPlayed))}%`}}/>
+            <span className="bar shop-panel-gate-bar" aria-hidden="true">
+                <span className="bar-fill" style={{width: `${Math.min(100, 100 * daysPlayed / Math.max(1, sale.daysPlayed))}%`}}/>
             </span>
             <span className="shop-panel-gate-count">
                 {`${translator().number(daysPlayed)} / ${translator().number(sale.daysPlayed)}`}
@@ -151,7 +151,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                 const tokens = shekels.find(({plan}) => plan === period)
                 const euros = plans.find(({plan}) => plan === period)
                 const paid = tokens ?? (euros && euroSale ? salePriceOf(euros, euroSale) : euros)
-                return <li key={period} className={classes.filter(Boolean).join(" ")}>
+                return <li key={period} className={["panel-box", ...classes].filter(Boolean).join(" ")}>
                     <span className="shop-ticket-flag" aria-hidden="true"><FlagIcon size={20}/></span>
                     <span className="shop-ticket-name">
                         {time}
@@ -173,8 +173,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                             {bought?.period === period ? t("shop.bought") : <CoinAmount count={offer.price}/>}
                         </button>}
                         {paid && <button type="button"
-                                         className={tokens ? "button button-mini button-secondary"
-                                             : "button button-mini button-euros shop-ticket-euros"}
+                                         className="button button-mini button-euros shop-ticket-euros"
                                          aria-label={t("shop.buyFlagTime", {time, price: "cost" in paid
                                              ? t("wallet.count", {count: paid.cost}) : moneyText(paid)})}
                                          aria-haspopup="dialog"

@@ -12,7 +12,8 @@
     gap: var(--space-2);
     max-width: 100%;
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
+    -webkit-text-stroke-width: var(--stroke-s);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
@@ -46,7 +47,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
 }
@@ -56,7 +57,7 @@
     flex-shrink: 0;
     align-items: center;
     gap: var(--space-1);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     line-height: 1;
     color: var(--text-muted);
@@ -87,7 +88,7 @@
 }
 
 .player-card-past-names-list {
-    font-weight: 600;
+    font-weight: var(--weight-text);
     color: var(--text-soft);
 }
 
@@ -134,7 +135,9 @@ button.player-card-held {
     text-align: center;
     overflow-wrap: anywhere;
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .player-card .stat-tiles,
@@ -165,22 +168,8 @@ button.player-card-held {
 }
 
 .player-card-report {
-    display: block;
+    display: flex;
     margin-inline-start: auto;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--text-muted);
-    font-family: var(--font-text);
-    font-weight: 600;
-    font-size: var(--text-s);
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.player-card-report:hover,
-.player-card-report:focus-visible {
-    color: var(--text);
 }
 
 @media (max-width: 768px), (max-height: 600px) {

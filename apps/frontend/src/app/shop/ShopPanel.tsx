@@ -52,23 +52,25 @@ function WalletButton() {
     const mode = useWallet(state => state.mode)
     const balance = useWallet(state => state.balance)
     if (mode === "direct") return null
-    if (mode !== "shekels") return <button type="button" className="chip shop-wallet"
+    if (mode !== "shekels") return <button type="button" className="button button-mini button-secondary shop-wallet"
                                            disabled={mode === "loading"}
                                            title={mode === "error" ? t("wallet.loadError") : undefined}
                                            onClick={() => useWallet.getState().refresh()}>
         {t(mode === "loading" ? "common.loading" : "common.retry")}
     </button>
-    return <button type="button" className="chip shop-wallet" title={t("wallet.open")}
+    return <button type="button" className="pill pill-shekels shop-wallet" title={t("wallet.open")}
                    aria-label={balance === undefined ? t("wallet.open") : undefined}
                    onClick={event => {
                        event.currentTarget.focus({preventScroll: true})
                        useWallet.getState().open()
                    }}>
-        {balance === undefined ? <><ShekelIcon/>{t("wallet.title")}</> : <>
+        {balance === undefined ? <><ShekelIcon/><span className="pill-number">{t("wallet.title")}</span></> : <>
             <span className="sr-only">{t("wallet.open")}</span>
             <ShekelAmount amount={balance}/>
         </>}
-        <span className="shop-wallet-plus" aria-hidden="true">+</span>
+        <span className="shop-wallet-plus" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
     </button>
 }
 
@@ -100,7 +102,7 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
                 tabIndex={tab === value ? 0 : -1}
                 aria-selected={tab === value}
                 aria-controls={`${tabsId}-panel`}
-                className="shop-panel-tab"
+                className="segment shop-panel-tab"
                 onClick={event => {
                     event.currentTarget.focus({preventScroll: true})
                     setTab(value)
@@ -118,18 +120,18 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
             <div className="modal-content panel shop-panel" role="dialog" aria-modal="true" tabIndex={-1}
                  ref={panel} aria-labelledby={tabsId}>
                 <div className="shop-panel-head">
-                    <h2 id={tabsId}>
+                    <h2 id={tabsId} className="display-m">
                         <img src="/static/logo.svg" width={36} height={36} alt=""/>
                         <span>{t("shop.title")}</span>
                     </h2>
-                    <div className="shop-panel-tabs" role="tablist" tabIndex={-1} aria-label={t("shop.title")} onKeyDown={navigateTabs}>
+                    <div className="segments shop-panel-tabs" role="tablist" tabIndex={-1} aria-label={t("shop.title")} onKeyDown={navigateTabs}>
                         {tabButton("flagTime", t("flagSubmission.yours"),
                             <span className="shop-panel-tab-icon" aria-hidden="true"><FlagIcon size={20}/></span>, held)}
                         {collection && tabButton("collection", collection.label)}
                         {tabButton("items", t("shop.section.bonuses"),
                             <span className="shop-panel-tab-icon" aria-hidden="true"><BonusIcon kind="bomb"/></span>)}
                     </div>
-                    {balance !== undefined && <CoinAmount count={balance} className="chip shop-panel-balance"/>}
+                    {balance !== undefined && <CoinAmount count={balance} className="pill pill-coins shop-panel-balance"/>}
                     <WalletButton/>
                     <button className="icon-button shop-panel-close" type="button" aria-label={t("common.close")} onClick={onClose}>
                         <CloseIcon/>
@@ -138,7 +140,7 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
                 <ScrollArea key={tab} className="shop-panel-scroll">
                     <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} className="shop-panel-body">
                         {tab === "items" && <div className="shop-supplies">
-                            <p>{t("shop.world.coins")}</p>
+                            <p className="shop-supplies-earn">{t("shop.world.coins")}</p>
                             <OfferShelf backend={backend}/>
                         </div>}
                         {tab === "flagTime" && <FlagWorld backend={backend} name={name} onName={setName} onClose={onClose}/>}

@@ -32,6 +32,9 @@ A guest has `collection === "guest"` and can preview `offers` without coins, a p
   The tab appears for a current offer, an outstanding order, a return or an owned item. It shows the player's
   country, name and earned title through [the shared art](cosmetic-art.md). The actual-size view uses the
   positioned map pill. On a short landscape screen the price and action sit beside the preview.
+- The display case is the collection's one hero: the prism frame round the stage and its tray, rays behind the
+  piece, a fat card per choice. The categories, the countries and the two sizes are segment rows. Buying is the
+  currency's button (blue for euros), wearing is gold. The art keeps its own colours: only what holds it is styled.
 - The display case takes its height from the available width and screen height. Controls get their own row.
   Only the selected artwork is mounted and it scales down if a wrapped name or a late title makes it too tall.
   Keep the changing stage out of scroll anchoring. Otherwise switching back from the map pill can move the
