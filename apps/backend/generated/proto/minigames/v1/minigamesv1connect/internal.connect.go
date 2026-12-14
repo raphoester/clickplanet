@@ -39,6 +39,9 @@ const (
 	// InternalServiceGetMatchProcedure is the fully-qualified name of the InternalService's GetMatch
 	// RPC.
 	InternalServiceGetMatchProcedure = "/minigames.v1.InternalService/GetMatch"
+	// InternalServiceStopMatchProcedure is the fully-qualified name of the InternalService's StopMatch
+	// RPC.
+	InternalServiceStopMatchProcedure = "/minigames.v1.InternalService/StopMatch"
 )
 
 // InternalServiceClient is a client for the minigames.v1.InternalService service.
@@ -48,8 +51,11 @@ type InternalServiceClient interface {
 	// teams no match can play, FailedPrecondition when a player plays another match.
 	PlayMatch(context.Context, *connect.Request[v1.PlayMatchRequest]) (*connect.Response[v1.PlayMatchResponse], error)
 	// Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-	// recorded: one that failed, or one a restart lost.
+	// recorded: one that failed, one stopped, or one a restart lost.
 	GetMatch(context.Context, *connect.Request[v1.GetMatchRequest]) (*connect.Response[v1.GetMatchResponse], error)
+	// Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
+	// off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
+	StopMatch(context.Context, *connect.Request[v1.StopMatchRequest]) (*connect.Response[v1.StopMatchResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the minigames.v1.InternalService service. By
@@ -77,6 +83,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		stopMatch: connect.NewClient[v1.StopMatchRequest, v1.StopMatchResponse](
+			httpClient,
+			baseURL+InternalServiceStopMatchProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("StopMatch")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -84,6 +97,7 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 type internalServiceClient struct {
 	playMatch *connect.Client[v1.PlayMatchRequest, v1.PlayMatchResponse]
 	getMatch  *connect.Client[v1.GetMatchRequest, v1.GetMatchResponse]
+	stopMatch *connect.Client[v1.StopMatchRequest, v1.StopMatchResponse]
 }
 
 // PlayMatch calls minigames.v1.InternalService.PlayMatch.
@@ -96,6 +110,11 @@ func (c *internalServiceClient) GetMatch(ctx context.Context, req *connect.Reque
 	return c.getMatch.CallUnary(ctx, req)
 }
 
+// StopMatch calls minigames.v1.InternalService.StopMatch.
+func (c *internalServiceClient) StopMatch(ctx context.Context, req *connect.Request[v1.StopMatchRequest]) (*connect.Response[v1.StopMatchResponse], error) {
+	return c.stopMatch.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the minigames.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Plays a plane match between these teams over a province. It answers once the match is seated; the match runs in
@@ -103,8 +122,11 @@ type InternalServiceHandler interface {
 	// teams no match can play, FailedPrecondition when a player plays another match.
 	PlayMatch(context.Context, *connect.Request[v1.PlayMatchRequest]) (*connect.Response[v1.PlayMatchResponse], error)
 	// Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-	// recorded: one that failed, or one a restart lost.
+	// recorded: one that failed, one stopped, or one a restart lost.
 	GetMatch(context.Context, *connect.Request[v1.GetMatchRequest]) (*connect.Response[v1.GetMatchResponse], error)
+	// Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
+	// off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
+	StopMatch(context.Context, *connect.Request[v1.StopMatchRequest]) (*connect.Response[v1.StopMatchResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -128,12 +150,21 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceStopMatchHandler := connect.NewUnaryHandler(
+		InternalServiceStopMatchProcedure,
+		svc.StopMatch,
+		connect.WithSchema(internalServiceMethods.ByName("StopMatch")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/minigames.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServicePlayMatchProcedure:
 			internalServicePlayMatchHandler.ServeHTTP(w, r)
 		case InternalServiceGetMatchProcedure:
 			internalServiceGetMatchHandler.ServeHTTP(w, r)
+		case InternalServiceStopMatchProcedure:
+			internalServiceStopMatchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -149,4 +180,8 @@ func (UnimplementedInternalServiceHandler) PlayMatch(context.Context, *connect.R
 
 func (UnimplementedInternalServiceHandler) GetMatch(context.Context, *connect.Request[v1.GetMatchRequest]) (*connect.Response[v1.GetMatchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.InternalService.GetMatch is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) StopMatch(context.Context, *connect.Request[v1.StopMatchRequest]) (*connect.Response[v1.StopMatchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.InternalService.StopMatch is not implemented"))
 }

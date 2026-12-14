@@ -97,18 +97,20 @@ type Snapshot struct {
 	TeamSize  uint32
 	Phase     Phase
 	// Counts the locks: a bet falling short opens the clash again for a new round.
-	Round    uint32
-	Players  []Player
-	Kicked   []AccountID
-	Locks    []BetLock
-	OpenedAt time.Time
-	LockedAt *time.Time
-	StartsAt *time.Time
-	EndedAt  *time.Time
-	Cancel   CancelReason
-	Ranking  []Country
-	Awards   []Award
-	Gifts    []Gift
+	Round   uint32
+	Players []Player
+	Kicked  []AccountID
+	Locks   []BetLock
+	// The clash was cancelled while its match might play: the minigame is told to stop it before the bets unlock.
+	StopMatch bool
+	OpenedAt  time.Time
+	LockedAt  *time.Time
+	StartsAt  *time.Time
+	EndedAt   *time.Time
+	Cancel    CancelReason
+	Ranking   []Country
+	Awards    []Award
+	Gifts     []Gift
 }
 
 type Clash struct {
@@ -184,7 +186,8 @@ func (l *Clash) Join(account AccountID, country Country, level uint32, rules Rul
 	return nil
 }
 
-// Leave takes the player out of an open clash. The organiser leaving cancels it.
+// Leave takes the player out of an open clash: the clash it was ready for changed, so no one is ready. The organiser
+// leaving cancels it.
 func (l *Clash) Leave(account AccountID, now time.Time) error {
 	if l.state.Phase != PhaseOpen {
 		return ErrNotOpen
@@ -199,6 +202,7 @@ func (l *Clash) Leave(account AccountID, now time.Time) error {
 		return l.Cancel(OrganiserLeft, now)
 	}
 	l.state.Players = slices.Delete(l.state.Players, at, at+1)
+	l.clearReady()
 	return nil
 }
 
@@ -284,6 +288,7 @@ func (l *Clash) Kick(by, account AccountID) error {
 	l.state.Players = slices.Delete(l.state.Players, at, at+1)
 	l.state.Kicked = append(l.state.Kicked, account)
 	l.facts = append(l.facts, Kicked{Clash: l.state.ID, Version: l.state.Version, Account: account})
+	l.clearReady()
 	return nil
 }
 
@@ -492,9 +497,14 @@ func (l *Clash) Free(lock LockID) {
 	}
 }
 
-// Release ends a reopening or a cancelling once every lock is given back.
+// MatchStopped: the minigame stopped the clash's match, or never played it.
+func (l *Clash) MatchStopped() {
+	l.state.StopMatch = false
+}
+
+// Release ends a reopening or a cancelling once every lock is given back and the match is stopped.
 func (l *Clash) Release(now time.Time) bool {
-	if len(l.Holding()) > 0 {
+	if len(l.Holding()) > 0 || l.state.StopMatch {
 		return false
 	}
 	switch l.state.Phase {
@@ -644,7 +654,7 @@ func (l *Clash) Finish(now time.Time) error {
 	return nil
 }
 
-// Cancel gives every lock back and moves nothing. A cancel told twice changes nothing.
+// Cancel stops the clash's match, gives every lock back and moves nothing. A cancel told twice changes nothing.
 func (l *Clash) Cancel(reason CancelReason, now time.Time) error {
 	switch l.state.Phase {
 	case PhaseCancelled, PhaseCancelling:
@@ -655,10 +665,12 @@ func (l *Clash) Cancel(reason CancelReason, now time.Time) error {
 		if reason != PlanetRefused {
 			return ErrSettling
 		}
-	case PhaseOpen, PhaseLocking, PhaseReopening, PhaseLocked, PhasePlaying:
+	case PhaseLocked, PhasePlaying:
+		l.state.StopMatch = true
+	case PhaseOpen, PhaseLocking, PhaseReopening:
 	}
 	l.state.Cancel = reason
-	if len(l.Holding()) == 0 {
+	if len(l.Holding()) == 0 && !l.state.StopMatch {
 		l.cancelled(now)
 		return nil
 	}

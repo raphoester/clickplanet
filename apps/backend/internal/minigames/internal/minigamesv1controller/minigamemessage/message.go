@@ -17,6 +17,10 @@ func Event(event live.Event) *minigamesv1.MinigameEvent {
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_PlaneTick{PlaneTick: tick(e)}}
 	case live.MatchOver:
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_MatchOver{MatchOver: over(e)}}
+	case live.MatchCalledOff:
+		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_MatchCalledOff{
+			MatchCalledOff: &minigamesv1.MatchCalledOff{MatchId: e.Match.String()},
+		}}
 	}
 	return nil
 }

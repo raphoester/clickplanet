@@ -34,7 +34,7 @@ type Rules struct {
 	MostBet uint32 `protobuf:"varint,4,opt,name=most_bet,json=mostBet,proto3" json:"most_bet,omitempty"`
 	// The most players a country fields in one clash: 1 or more.
 	MostTeamSize uint32 `protobuf:"varint,5,opt,name=most_team_size,json=mostTeamSize,proto3" json:"most_team_size,omitempty"`
-	// The most countries in one clash: 2 or more.
+	// The most countries in one clash: 2 to 4, the most the page draws.
 	MostCountries uint32 `protobuf:"varint,6,opt,name=most_countries,json=mostCountries,proto3" json:"most_countries,omitempty"`
 	// The clashes an account organises free in a game day, which ends at 21:00 UTC.
 	FreeOrganised uint32 `protobuf:"varint,7,opt,name=free_organised,json=freeOrganised,proto3" json:"free_organised,omitempty"`

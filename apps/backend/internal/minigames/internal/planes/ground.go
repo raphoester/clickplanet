@@ -200,8 +200,16 @@ func (g *Ground) split(n int, random *rand.Rand) ([]uint8, []int) {
 	return owner, middles
 }
 
+// splitTiles cuts the tiles into n parts. A part left empty has the middle -1.
 func (g *Ground) splitTiles(tiles []int, n int, random *rand.Rand) ([]uint8, []int) {
 	type seed struct{ x, y float64 }
+	if len(tiles) == 0 {
+		middles := make([]int, n)
+		for k := range middles {
+			middles[k] = -1
+		}
+		return []uint8{}, middles
+	}
 	first := tiles[int(random.Float64()*float64(len(tiles)))]
 	seeds := []seed{{g.Xs[first], g.Ys[first]}}
 	for len(seeds) < n {

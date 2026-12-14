@@ -444,17 +444,20 @@ func TestARankingThatDoesNotNameTheCountriesIsRefused(t *testing.T) {
 	}
 }
 
-func TestACancelGivesEveryLockBack(t *testing.T) {
+func TestACancelStopsTheMatchAndGivesEveryLockBack(t *testing.T) {
 	l := played(t)
 
 	require.NoError(t, l.Cancel(clash.MatchLost, now))
 
 	assert.Equal(t, clash.PhaseCancelling, l.Snapshot().Phase)
+	assert.True(t, l.Snapshot().StopMatch, "its match may fly on")
 	require.NoError(t, l.Cancel(clash.OperatorCalled, now), "a cancel told twice changes nothing")
 	for _, held := range l.Holding() {
 		assert.False(t, l.Release(now))
 		l.Free(held.Lock)
 	}
+	assert.False(t, l.Release(now), "the match is not stopped yet")
+	l.MatchStopped()
 	require.True(t, l.Release(now))
 	snapshot := l.Snapshot()
 	assert.Equal(t, clash.PhaseCancelled, snapshot.Phase)

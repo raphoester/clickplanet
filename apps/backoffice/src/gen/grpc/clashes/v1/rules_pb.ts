@@ -48,7 +48,7 @@ export class Rules extends Message<Rules> {
   mostTeamSize = 0;
 
   /**
-   * The most countries in one clash: 2 or more.
+   * The most countries in one clash: 2 to 4, the most the page draws.
    *
    * @generated from field: uint32 most_countries = 6;
    */

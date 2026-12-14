@@ -12,7 +12,11 @@ var (
 	ErrDailyLimit   = errors.New("the day's free clashes are used")
 )
 
-const maxBet = 1_000
+const (
+	maxBet = 1_000
+	// The page draws a clash of four countries at most.
+	maxCountries = 4
+)
 
 // The knobs of the clashes, one document the operator edits.
 type Rules struct {
@@ -49,8 +53,8 @@ func RulesOf(s RulesSnapshot) (Rules, error) {
 		return Rules{}, fmt.Errorf("%w: the most bet is 1 to %d tiles", ErrInvalidRules, maxBet)
 	case s.MostTeamSize == 0:
 		return Rules{}, fmt.Errorf("%w: a team holds at least one player", ErrInvalidRules)
-	case s.MostCountries < 2:
-		return Rules{}, fmt.Errorf("%w: a clash is at least two countries", ErrInvalidRules)
+	case s.MostCountries < 2 || s.MostCountries > maxCountries:
+		return Rules{}, fmt.Errorf("%w: a clash is 2 to %d countries", ErrInvalidRules, maxCountries)
 	case s.StartDelay < 0 || s.StartDelay > time.Minute:
 		return Rules{}, fmt.Errorf("%w: the start delay is 0 to 60 seconds", ErrInvalidRules)
 	}

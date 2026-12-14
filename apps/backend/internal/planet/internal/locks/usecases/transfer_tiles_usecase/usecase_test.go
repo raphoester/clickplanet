@@ -157,6 +157,39 @@ func TestTheSecondTransferAnswersTheFirstAndMovesNothing(t *testing.T) {
 	assert.Len(t, w.events.appended, 2)
 }
 
+type closedFlags struct{}
+
+func (closedFlags) Playable(context.Context, string) (bool, error) {
+	return false, nil
+}
+
+func TestATransferAskedAgainAfterItsFlagClosedAnswersWhatItMoved(t *testing.T) {
+	w := newWorld(t)
+	w.lock(t, anasLock, ana, 1, 2, 3)
+	w.lock(t, bobsLock, bob, 10)
+	first, err := w.useCase.Execute(t.Context(), in(items...))
+	require.NoError(t, err)
+	w.useCase.Flags = closedFlags{}
+
+	second, err := w.useCase.Execute(t.Context(), in(items...))
+
+	require.NoError(t, err, "the tiles moved before the flag closed: the clash ends, not cancelled")
+	assert.Equal(t, first, second)
+	assert.Len(t, w.events.appended, 2)
+}
+
+func TestATransferToAClosedFlagIsRefused(t *testing.T) {
+	w := newWorld(t)
+	w.lock(t, anasLock, ana, 1, 2, 3)
+	w.lock(t, bobsLock, bob, 10)
+	w.useCase.Flags = closedFlags{}
+
+	_, err := w.useCase.Execute(t.Context(), in(items...))
+
+	require.ErrorIs(t, err, clicks.ErrUnknownCountry)
+	assert.Empty(t, w.events.appended)
+}
+
 func TestATransferOfAFreedLockIsRefused(t *testing.T) {
 	w := newWorld(t)
 	w.lock(t, anasLock, ana, 1)

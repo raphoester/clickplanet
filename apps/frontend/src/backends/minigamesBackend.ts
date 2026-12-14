@@ -112,6 +112,8 @@ function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
             return {kind: "tick", tick: tickOf(event.value)}
         case "matchOver":
             return {kind: "over", over: overOf(event.value)}
+        case "matchCalledOff":
+            return {kind: "calledOff", matchId: event.value.matchId}
         case "heartbeat":
         case undefined:
             return undefined

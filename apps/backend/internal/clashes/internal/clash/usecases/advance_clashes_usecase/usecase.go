@@ -55,6 +55,7 @@ type Planet interface {
 type Matches interface {
 	Play(ctx context.Context, id clash.ID, board string, province uint32, teams []clash.Team) error
 	Ranking(ctx context.Context, id clash.ID) ([]clash.Country, bool, error)
+	Stop(ctx context.Context, id clash.ID) error
 }
 
 // Allegiances says the flag each player plays for now.
@@ -221,9 +222,22 @@ func sameTiles(a, b []clash.TileID) bool {
 	return slices.Equal(a, b)
 }
 
-// release gives every lock kept back, then opens the clash again or ends its cancel.
+// release stops the match of a clash cancelled while it might play, gives every lock kept back, then opens the clash
+// again or ends its cancel: no bet unlocks while its match flies on.
 func (u *UseCase) release(ctx context.Context, l *clash.Clash) error {
-	id := l.Snapshot().ID
+	snapshot := l.Snapshot()
+	id := snapshot.ID
+	if snapshot.StopMatch {
+		if err := u.ports.Matches.Stop(ctx, id); err != nil {
+			return err //nolint:wrapcheck // the port names the match.
+		}
+		if err := u.change(ctx, id, func(l *clash.Clash) error {
+			l.MatchStopped()
+			return nil
+		}); err != nil {
+			return err
+		}
+	}
 	for _, held := range l.Holding() {
 		if err := u.ports.Planet.Unlock(ctx, held.Lock); err != nil {
 			return err //nolint:wrapcheck // the port names the lock.

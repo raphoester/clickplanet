@@ -85,6 +85,7 @@ func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Rank
 		return nil, err
 	}
 	defer m.unseat(found)
+	defer found.callOff()
 
 	found.start()
 	ticker := time.NewTicker(time.Second / 30)

@@ -30,3 +30,13 @@ func TestTheRulesAreReadAsTheStoreKeptThem(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, proto.Equal(&clashesv1.GetRulesResponse{Rules: message}, answer), "%v", answer)
 }
+
+func TestTheRulesShippedLetALevel12PlayerOrganise(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
+
+	answer, err := rules_query.NewPostgresQuery(db).Rules(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, uint32(12), answer.GetRules().GetOrganiserLevel(), "the migration seeds the rules GetClashRules answers")
+	assert.Equal(t, uint32(4), answer.GetRules().GetMostCountries())
+}

@@ -14,7 +14,7 @@ message Rules {
   uint32 most_bet = 4;
   // The most players a country fields in one clash: 1 or more.
   uint32 most_team_size = 5;
-  // The most countries in one clash: 2 or more.
+  // The most countries in one clash: 2 to 4, the most the page draws.
   uint32 most_countries = 6;
   // The clashes an account organises free in a game day, which ends at 21:00 UTC.
   uint32 free_organised = 7;

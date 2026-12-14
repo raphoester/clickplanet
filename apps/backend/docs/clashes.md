@@ -8,15 +8,19 @@ minigame only plays a match. The page's side comes with the next PR.
 ## The owner's rules
 
 - **The organiser is a player of level 12 or more** (from progression's internal `GetLevel`), over an admin-1 province
-  of the board with at least 200 tiles, of which it holds more than half. Its bet's epicentre is the region's centre.
-- **Each country seats the same number of players**, set by the organiser; at least two countries. A player plays for
-  its own allegiance.
-- **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre. A bet of 0 needs none. The
+  of the board with at least 200 tiles, of which it holds more than half (exactly half is refused). Its bet's
+  epicentre is the region's centre. These numbers are the rules document's: the migration seeds it, and
+  `GetClashRules` answers it.
+- **Each country seats the same number of players**, set by the organiser; two to four countries, since the page
+  draws four at most (`SaveRules` refuses more). A player plays for its own allegiance.
+- **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre, from every tile it holds,
+  not only the region's. A bet of 0 needs none. The
   epicentre must be a tile of the clash's board (read from planet's `GetTiles` at each bet change), or the call is
   `InvalidArgument`: a tile planet does not know would void the clash at the end. The organiser's is the region's
   centre, from planet.
-- **Any join or bet change clears every ready mark**, and the stream says which bet changed. A kicked player never
-  comes back into that clash. A player waits in one open clash at a time.
+- **Any join, leave, kick or bet change clears every ready mark**, and the stream says which bet changed: a yes is
+  for the clash as it was, so a clash of three that becomes a duel needs a new one. A kicked player never comes back
+  into that clash. A player waits in one open clash at a time.
 - **The organiser locks once all are ready**; then no one joins or leaves. The clash starts 5 s after the lock.
 - **Each allegiance is read again while the bets lock.** A player who pledged another flag since it sat leaves, with a
   `left` event that gives the reason; every ready mark clears and the clash opens again (the organiser leaving
@@ -25,7 +29,8 @@ minigame only plays a match. The page's side comes with the next PR.
   winners by bet size with largest remainders, or equally when the winners bet 0 in all, each winner taking the tiles
   nearest its own epicentre. The split is copied from the stakes settlement of commit `60a2446b1`.
 - **A dropped player may come back; there is no forfeit.** The clash plays its whole round.
-- **A cancel gives everything back**: every lock freed, no tile moved, and the clash not counted in the day.
+- **A cancel gives everything back**: its match stopped, every lock freed, no tile moved, and the clash not counted in
+  the day.
 - **Each game day (to 21:00 UTC), 3 organised and 10 joined clashes are free**; past that the call is refused. A
   clash counts once locked, unless cancelled.
 - **The knobs are one rules document** (`clashes.v1.AdminService/SaveRules`), as the flag missions'. The switch is
@@ -43,7 +48,11 @@ minigame only plays a match. The page's side comes with the next PR.
 - **Each step is idempotent on the other side**: a lock's id is kept before planet is asked, a transfer's id is the
   clash's, a match's id is the clash's. Asked again after a crash, each answers as the first time.
 - **The phases**: open → locking → locked → playing → settling → finished; a stopped locking goes locking →
-  reopening → open; a cancel goes through cancelling while locks are freed, then cancelled.
+  reopening → open; a cancel goes through cancelling while its match is stopped and its locks are freed, then
+  cancelled.
+- **A cancel while locked or playing stops the match before any bet unlocks** (`stop_match`, kept with the clash, so a
+  restart still asks): the reconciler calls the minigame's `StopMatch` first, then frees the locks. A clash locked but
+  not started may have a match booked whose answer was lost; a stop of a match not running changes nothing.
 - **Seat locks the clash left and the clash joined in one statement, in the order of their ids**, so two players
   crossing between two clashes never wait on each other.
 
@@ -53,6 +62,10 @@ minigame only plays a match. The page's side comes with the next PR.
   during play cancels. A match refused at start, or a ranking that is not a permutation of the countries, too.
 - **Planet refused a lock or the transfer for good** (`FailedPrecondition`, `InvalidArgument`), or answers another
   board: a season reset freed the locks, or the world switched board.
+- **The winner's flag closed during the match** (rare): planet moves no tile to a flag no one may play, so it refuses
+  the transfer and the clash is cancelled. The page heard the match's Victory, then hears `ClashCancelling` and
+  `ClashCancelled` with `CANCEL_REASON_PLANET_REFUSED`, and says why nothing moved. A transfer asked again after its
+  tiles moved answers what it moved, even if the flag closed since: planet reads the kept transfer before the flag.
 - **The organiser left** an open clash, or **the operator** called `CancelClash`.
 
 ## When planet refuses a lock
@@ -83,8 +96,9 @@ its schema created on a database that never had a clash.
   the reconciler acts for every player, not as the caller.
 - **Progression**: `GetLevel` for the organiser's gate, and for each player's level when it sits, kept on its seat
   for the page's badge (`Player.level`). It is not read again: a level gained in the room shows at the next clash.
-- **The minigame**: `PlayMatch` books a match with its teams; `GetMatch` reads whether it ended and its ranking
-  (`minigames.v1.InternalService`). The booked matches run as the practice's do, in memory.
+- **The minigame**: `PlayMatch` books a match with its teams; `GetMatch` reads whether it ended and its ranking;
+  `StopMatch` stops it when the clash is cancelled (`minigames.v1.InternalService`). The booked matches run as the
+  practice's do, in memory.
 - **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the
   [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line.
 

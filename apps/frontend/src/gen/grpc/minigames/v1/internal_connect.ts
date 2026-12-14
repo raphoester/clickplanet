@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetMatchRequest, GetMatchResponse, PlayMatchRequest, PlayMatchResponse } from "./internal_pb.js";
+import { GetMatchRequest, GetMatchResponse, PlayMatchRequest, PlayMatchResponse, StopMatchRequest, StopMatchResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -30,7 +30,7 @@ export const InternalService = {
     },
     /**
      * Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-     * recorded: one that failed, or one a restart lost.
+     * recorded: one that failed, one stopped, or one a restart lost.
      *
      * @generated from rpc minigames.v1.InternalService.GetMatch
      */
@@ -40,6 +40,19 @@ export const InternalService = {
       O: GetMatchResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
+     * off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
+     *
+     * @generated from rpc minigames.v1.InternalService.StopMatch
+     */
+    stopMatch: {
+      name: "StopMatch",
+      I: StopMatchRequest,
+      O: StopMatchResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

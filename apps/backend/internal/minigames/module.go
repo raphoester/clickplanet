@@ -22,6 +22,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/play_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_inputs_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/stop_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches/rpc_planet_ground"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
@@ -85,6 +86,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return minigamesv1connect.NewInternalServiceHandler(minigamesv1controller.InternalService{
 			PlayMatchHandler: play_match_handler.New(bookings),
 			GetMatchHandler:  get_match_handler.New(bookings),
+			StopMatchHandler: stop_match_handler.New(bookings),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount minigames.v1.InternalService: %w", err)

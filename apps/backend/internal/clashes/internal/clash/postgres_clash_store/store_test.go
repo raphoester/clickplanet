@@ -140,6 +140,8 @@ func (f fixture) clash(t *testing.T, at time.Time, cancelled bool) {
 	require.NoError(t, l.Start())
 	if cancelled {
 		require.NoError(t, l.Cancel(clash.MatchLost, at))
+		l.MatchStopped()
+		require.True(t, l.Release(at))
 	} else {
 		require.NoError(t, l.Plan([]clash.Country{"fr", "de"}, equator{}))
 		require.NoError(t, l.Finish(at))

@@ -21,10 +21,13 @@ CREATE TABLE clashes (
     starts_at      timestamptz,
     ended_at       timestamptz,
     cancel_reason  cancel_reason,
+    -- Cancelled while its match might play: the minigame is told to stop it before the bets unlock.
+    stop_match     boolean       NOT NULL DEFAULT false,
     -- The minigame's countries, first to last.
     ranking        text[]        NOT NULL DEFAULT '{}',
     CHECK ((phase IN ('finished', 'cancelled')) = (ended_at IS NOT NULL)),
-    CHECK ((cancel_reason IS NOT NULL) = (phase IN ('cancelling', 'cancelled')))
+    CHECK ((cancel_reason IS NOT NULL) = (phase IN ('cancelling', 'cancelled'))),
+    CHECK (NOT stop_match OR phase = 'cancelling')
 );
 
 CREATE INDEX clashes_driven ON clashes (opened_at)

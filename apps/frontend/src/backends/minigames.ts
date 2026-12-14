@@ -91,6 +91,7 @@ export type MinigameEvent =
     | {kind: "match", match: PlaneMatch}
     | {kind: "tick", tick: PlaneTick}
     | {kind: "over", over: MatchOver}
+    | {kind: "calledOff", matchId: string}
 
 export type PlaneCommand = {seq: number, steers: number[], loop: boolean, bombs: number, view: number}
 

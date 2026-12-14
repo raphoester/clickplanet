@@ -38,10 +38,10 @@ func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 	)
 	err := q.QueryRowContext(ctx, `
 		SELECT version, organiser_id, board, province_id, centre_tile_id, team_size, phase, round, opened_at, locked_at,
-			starts_at, ended_at, cancel_reason, ranking
+			starts_at, ended_at, cancel_reason, stop_match, ranking
 		FROM clashes WHERE clash_id = $1 FOR UPDATE
 	`, uuid.UUID(id)).Scan(&snapshot.Version, &organiser, &snapshot.Board, &province, &centre, &teamSize, &phase, &round,
-		&snapshot.OpenedAt, &lockedAt, &startsAt, &endedAt, &cancel, pq.Array(&ranking))
+		&snapshot.OpenedAt, &lockedAt, &startsAt, &endedAt, &cancel, &snapshot.StopMatch, pq.Array(&ranking))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %s", clash.ErrNotFound, id)
 	}
@@ -158,14 +158,14 @@ func (s *Store) Save(ctx context.Context, l *clash.Clash) error {
 		}
 		if _, err := q.ExecContext(ctx, `
 			INSERT INTO clashes (clash_id, version, organiser_id, board, province_id, centre_tile_id, team_size, phase, round,
-				opened_at, locked_at, starts_at, ended_at, cancel_reason, ranking)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+				opened_at, locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 			ON CONFLICT (clash_id) DO UPDATE SET version = EXCLUDED.version, phase = EXCLUDED.phase, round = EXCLUDED.round,
 				locked_at = EXCLUDED.locked_at, starts_at = EXCLUDED.starts_at, ended_at = EXCLUDED.ended_at,
-				cancel_reason = EXCLUDED.cancel_reason, ranking = EXCLUDED.ranking
+				cancel_reason = EXCLUDED.cancel_reason, stop_match = EXCLUDED.stop_match, ranking = EXCLUDED.ranking
 		`, id, snapshot.Version, uuid.UUID(snapshot.Organiser), snapshot.Board, snapshot.Province, snapshot.Centre,
 			snapshot.TeamSize, string(snapshot.Phase), snapshot.Round, snapshot.OpenedAt, snapshot.LockedAt,
-			snapshot.StartsAt, snapshot.EndedAt, cancel, pq.Array(ranking)); err != nil {
+			snapshot.StartsAt, snapshot.EndedAt, cancel, snapshot.StopMatch, pq.Array(ranking)); err != nil {
 			return fmt.Errorf("failed to keep clash %s: %w", snapshot.ID, err)
 		}
 		for _, table := range []string{"players", "kicks", "bet_locks", "awards", "gifts"} {

@@ -255,6 +255,44 @@ func TestOnlyALevel12PlayerWithAFlagWhoHoldsMostOfTheRegionOrganises(t *testing.
 	require.NoError(t, err)
 }
 
+func TestAnOrganiserWhoHoldsHalfItsRegionOrLessIsRefused(t *testing.T) {
+	g := newGame(t)
+	g.levels[cleo] = 12
+	request := create_clash_usecase.Request{Organiser: cleo, Province: 173, TeamSize: 1, Count: 1}
+	for _, held := range []uint32{8, 77, 200} {
+		g.held[cleo] = held
+		_, err := g.create.Execute(g.ctx(), request)
+		require.ErrorIs(t, err, clash.ErrRegion, "%d of the region's 400 tiles", held)
+	}
+
+	g.held[cleo] = 201
+	_, err := g.create.Execute(g.ctx(), request)
+
+	require.NoError(t, err, "201 of 400 is more than half")
+}
+
+func TestABetIsCappedByAllTheTilesItsPlayerHoldsUpToTheMostBet(t *testing.T) {
+	g := newGame(t)
+	for tile := clash.TileID(10_000); tile < 10_600; tile++ {
+		g.planet.give(bob, "de", tile)
+	}
+	id := g.open(ada, 1, 0)
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+
+	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2000, Count: 500}))
+	seated := g.clash(id).Players[1]
+	assert.Len(t, seated.Stake, 500, "more than the region's 400 tiles: a bet reads every tile its player holds")
+	assert.False(t, seated.Short)
+
+	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2000, Count: 1000}))
+	seated = g.clash(id).Players[1]
+	assert.Len(t, seated.Stake, 605, "bob holds 605 tiles in all")
+	assert.True(t, seated.Short)
+
+	require.ErrorIs(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2000, Count: 1001}), clash.ErrInvalidBet,
+		"the rules' most bet is 1,000")
+}
+
 func TestAPlayerWaitsInOneClashAtATime(t *testing.T) {
 	g := newGame(t)
 	first := g.open(ada, 1, 0)
@@ -338,6 +376,30 @@ func TestAJoinOrABetClearsEveryReadyMark(t *testing.T) {
 		Clash: id, Version: g.clash(id).Version, Account: dan, Bet: clash.Bet{Epicentre: 4000, Count: 1},
 		Stake: []clash.TileID{4000},
 	}))
+}
+
+func TestALeaveOrAKickClearsEveryReadyMark(t *testing.T) {
+	for name, out := range map[string]func(g *game, id clash.ID) error{
+		"leave": func(g *game, id clash.ID) error { return g.leave.Execute(g.ctx(), eve, id) },
+		"kick":  func(g *game, id clash.ID) error { return g.kick.Execute(g.ctx(), ada, id, eve) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := newGame(t)
+			id := g.open(ada, 1, 0)
+			g.seat(id, bob, clash.Bet{})
+			g.seat(id, eve, clash.Bet{})
+			g.readyAll(id)
+
+			require.NoError(t, out(g, id))
+
+			for _, player := range g.clash(id).Players {
+				assert.False(t, player.Ready)
+			}
+			require.ErrorIs(t, g.lock.Execute(g.ctx(), ada, id), clash.ErrNotReady,
+				"a clash of three is no duel without a new yes")
+			assert.Contains(t, g.facts(), clash.Fact(clash.ReadyCleared{Clash: id, Version: g.clash(id).Version}))
+		})
+	}
 }
 
 func TestEachPlayerSitsWithItsLevel(t *testing.T) {
@@ -645,6 +707,79 @@ func TestTheOperatorCancelsALockedClash(t *testing.T) {
 	phase, err = g.cancel.Execute(g.ctx(), id)
 	require.NoError(t, err)
 	assert.Equal(t, clash.PhaseCancelled, phase, "a cancel told twice is answered as it is")
+}
+
+func TestTheOperatorCancellingAPlayingClashStopsItsMatchBeforeTheBetsUnlock(t *testing.T) {
+	g := newGame(t)
+	id := g.duel()
+	g.matches.failStop = 1
+
+	phase, err := g.cancel.Execute(g.ctx(), id)
+
+	require.NoError(t, err)
+	assert.Equal(t, clash.PhaseCancelling, phase)
+	require.ErrorIs(t, g.advance.Execute(g.ctx()), errAway)
+	assert.Equal(t, 2, g.planet.held(), "no bet unlocks while its match may fly on")
+	g.assertNothingMoved(id, clash.OperatorCalled)
+	assert.True(t, g.matches.wasStopped(id))
+	_, booked := g.matches.teams(id)
+	assert.False(t, booked, "ada and bob are free for another match")
+	assert.False(t, g.clash(id).StopMatch)
+}
+
+func TestAPlayingClashWithNoBetCancelledStopsItsMatchFirst(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 0)
+	g.seat(id, bob, clash.Bet{})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	require.NoError(t, g.tick())
+	g.clock.Advance(5 * time.Second)
+	require.NoError(t, g.tick())
+	require.Equal(t, clash.PhasePlaying, g.phase(id))
+
+	phase, err := g.cancel.Execute(g.ctx(), id)
+
+	require.NoError(t, err)
+	assert.Equal(t, clash.PhaseCancelling, phase, "it holds no lock, but its match flies")
+	require.NoError(t, g.tick())
+	assert.Equal(t, clash.PhaseCancelled, g.phase(id))
+	assert.True(t, g.matches.wasStopped(id))
+}
+
+func TestAnOpenClashCancelledStopsNoMatch(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 0)
+
+	phase, err := g.cancel.Execute(g.ctx(), id)
+
+	require.NoError(t, err)
+	assert.Equal(t, clash.PhaseCancelled, phase)
+	assert.False(t, g.clash(id).StopMatch)
+}
+
+func TestAWinnersFlagClosedDuringTheMatchCancelsTheClashWithAReason(t *testing.T) {
+	g := newGame(t)
+	id := g.duel()
+	g.planet.closed = "de"
+	g.matches.end(id, "de", "fr")
+
+	require.NoError(t, g.tick())
+
+	var told []clash.Fact
+	for _, fact := range g.facts() {
+		switch fact.(type) {
+		case clash.Settling, clash.Cancelling, clash.Cancelled, clash.Finished:
+			told = append(told, fact)
+		}
+	}
+	require.Len(t, told, 3, "the page hears the ranking, then the cancel and its reason, and never a finish")
+	assert.IsType(t, clash.Settling{}, told[0])
+	assert.Equal(t, clash.PlanetRefused, told[1].(clash.Cancelling).Reason)
+	assert.Equal(t, clash.PlanetRefused, told[2].(clash.Cancelled).Reason)
+	assert.Equal(t, clash.PhaseCancelled, g.phase(id))
+	assert.Zero(t, g.planet.held(), "every lock given back")
+	assert.Equal(t, []clash.TileID{2000, 2001, 2002, 2003, 2004}, g.planet.heldBy(bob), "nothing moved")
 }
 
 func TestARefusedMatchCancelsTheClash(t *testing.T) {

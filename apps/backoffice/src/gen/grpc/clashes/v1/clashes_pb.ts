@@ -163,7 +163,8 @@ export enum CancelReason {
   MATCH_LOST = 2,
 
   /**
-   * Planet refused a lock or the transfer for good: a season reset or a new board freed the locks.
+   * Planet refused a lock or the transfer for good: a season reset or a new board freed the locks, or the winner's flag
+   * closed during the match.
    *
    * @generated from enum value: CANCEL_REASON_PLANET_REFUSED = 3;
    */
