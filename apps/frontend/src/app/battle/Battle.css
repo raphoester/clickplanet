@@ -79,7 +79,9 @@
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .battle-reveal {
@@ -471,6 +473,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* "25 ×3" reads left to right in every language: right to left turns it into "3× 25". */
+.battle-brief-times-of:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
 .battle-over {
     position: fixed;
     top: calc(max(var(--status-bottom, 8px), var(--quiz-bottom, 0px)) + 8px);
@@ -480,40 +488,73 @@
     pointer-events: none;
 }
 
+/* The battle's tape along the top, a war disc with the swords, the words beside it. */
 .battle-over-line {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    color: var(--war);
+    gap: var(--space-3);
+    padding: calc(var(--space-2) + 6px) var(--space-4) var(--space-2) var(--space-2);
     white-space: nowrap;
     animation: battle-over 5s ease-out forwards;
+}
+
+.battle-over-line::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--radius-l) - var(--outline));
+    border-radius: calc(var(--radius-l) - var(--outline)) calc(var(--radius-l) - var(--outline)) 0 0;
+    background:
+        linear-gradient(var(--ink), var(--ink)) 0 6px / 100% var(--outline-thin) no-repeat,
+        var(--tape) 0 0 / 100% 6px no-repeat;
+    pointer-events: none;
 }
 
 .battle-over--awaiting .battle-over-line {
     animation: battle-over-in 600ms ease-out both;
 }
 
+/* The battle's swords on a small war disc: the battle-over line, a battle to come in the season's details. */
+.war-disc {
+    --disc: 44px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--disc);
+    height: var(--disc);
+    border: var(--outline) solid var(--ink);
+    border-radius: 50%;
+    color: var(--cream);
+    background: var(--war);
+    box-shadow: inset 0 var(--edge-s) 0 color-mix(in srgb, var(--text) 40%, var(--war)), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 35%, var(--war)), var(--drop-s);
+}
+
+.war-disc .swords-art {
+    width: 64%;
+    height: 64%;
+}
+
 .battle-over-text {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: 2px;
 }
 
 .battle-over-line strong {
-    padding-top: 3px;
-    font-family: var(--font-display);
-    font-weight: normal;
-    font-size: var(--display-s);
-    color: var(--text);
-    text-shadow: var(--text-drop);
+    padding-top: 0.14em;
+    font-size: var(--display-m);
+    line-height: 1;
 }
 
 .battle-over-coming {
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
-    animation: battle-over-wait 1.6s ease-in-out infinite;
+    animation: battle-over-wait 1.6s ease-in-out infinite var(--endless, running);
 }
 
 @keyframes battle-chip-live {

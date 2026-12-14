@@ -48,7 +48,7 @@
 
 .season-chip-label {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
     white-space: nowrap;
@@ -127,6 +127,14 @@
     animation: none;
 }
 
+/* A new face slides up from below: it shows only inside the chip, never over the map under it. The room around the text
+   keeps its outline and drop; the chip itself is not clipped, as the battle chip's glow lies outside it. */
+.season-chip--compact .season-chip-faces {
+    overflow: hidden;
+    padding: 4px 3px;
+    margin: -4px -3px;
+}
+
 .season-chip--compact .season-chip-face {
     flex-direction: column;
     justify-content: center;
@@ -135,7 +143,7 @@
 
 .season-chip-tag {
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     line-height: 1;
     color: var(--text-muted);
@@ -162,7 +170,7 @@
 .season-details-countdowns {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: var(--space-3);
 }
 
@@ -172,14 +180,56 @@
     gap: var(--space-1);
 }
 
-/* A long countdown ("3 dias 04 h 57 min 29 s") goes on a second line between its units. */
+.season-details-countdown + .season-details-countdown {
+    padding-top: var(--space-2);
+    border-top: var(--outline-thin) solid var(--ink);
+}
+
+/* The first clock is the screen's big number; the others are white and smaller under it. A long countdown
+   ("3 dias 04 h 57 min 29 s") goes on a second line between its units. */
 .season-details-countdown .season-chip-left {
-    font-size: var(--display-xl);
+    font-size: var(--display-l);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     white-space: normal;
+}
+
+.season-details-countdown:first-child .season-chip-left {
+    font-size: var(--display-xl);
+    color: var(--gold);
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+}
+
+.season-details-countdown.season-chip-face--final .season-chip-left,
+.season-details-countdown .season-chip-left.battle-chip-left {
+    color: var(--war);
 }
 
 .season-details-facts {
     padding: var(--space-3);
+}
+
+/* A battle to come wears the battle's tape along its top. */
+.season-details-battle {
+    position: relative;
+    padding-top: calc(var(--space-3) + 6px);
+}
+
+.season-details-battle::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--radius-m) - var(--outline));
+    border-radius: calc(var(--radius-m) - var(--outline)) calc(var(--radius-m) - var(--outline)) 0 0;
+    background:
+        linear-gradient(var(--ink), var(--ink)) 0 6px / 100% var(--outline-thin) no-repeat,
+        var(--tape) 0 0 / 100% 6px no-repeat;
+    pointer-events: none;
 }
 
 .season-facts {
@@ -228,7 +278,9 @@
     font-size: var(--display-s);
     line-height: 1.1;
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .season-fact-text {
@@ -349,7 +401,13 @@
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1.1;
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+}
+
+.finale-details-disc {
+    --disc: 36px;
 }
 
 .finale-details-when {
