@@ -100,7 +100,7 @@ function WalletPanel({account, dialog}: Props & {dialog: Dialog}) {
                     {back && <button type="button" className="icon-button wallet-back" aria-label={t("common.back")}
                                      onClick={back} disabled={busy}><BackIcon/></button>}
                     <div className="wallet-heading">
-                        <h2 id={heading}>{wide && <ShekelIcon/>}{t(shortage ? "wallet.open" : headings[view])}</h2>
+                        <h2 id={heading}>{wide && <ShekelIcon/>}<span>{t(shortage ? "wallet.open" : headings[view])}</span></h2>
                         {liveMode !== undefined && <span className="wallet-mode" id={notice}>
                             {t(liveMode ? "wallet.live" : "wallet.test")}
                         </span>}

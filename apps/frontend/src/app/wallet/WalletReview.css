@@ -1,131 +1,199 @@
-/* One sky and a continuous shelf. On a narrow phone each pile moves to the start
-   of its own step so all five prices are visible without a sideways swipe. */
+/* The packs: fat cards in a row on a wide panel, two across on a phone, the biggest pack as the one hero card under
+   them. The Shekel amounts and their discount bursts are the only italic text of the game: they are an offer. */
 .wallet-packs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-1);
-    padding: var(--space-2);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    background:
-        repeating-conic-gradient(from -6deg at 50% 112%, var(--sheen) 0deg 7deg, transparent 7deg 17deg),
-        linear-gradient(var(--ground) 0%, var(--ground-glow) 42%, var(--rally) 100%);
-    box-shadow: var(--drop-s), inset 0 2px var(--sheen);
+    grid-template-columns: repeat(var(--wallet-columns, 5), minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
+    padding: var(--space-2) var(--space-1) 0;
 }
 
 .wallet-pack {
+    --halftone-ink: color-mix(in srgb, var(--xp) 22%, transparent);
     position: relative;
     min-width: 0;
-    display: grid;
-    place-items: center;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
-    gap: var(--space-2);
-    padding: 0 var(--space-1) var(--space-3);
-    background: none;
-    color: var(--text);
-    border: none;
-    border-radius: var(--radius-s);
-    cursor: pointer;
-    isolation: isolate;
-}
-
-.wallet-pack::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    grid-row-start: 2;
-    inset: calc(-1 * var(--space-1)) -2px 0;
-    border-block-start: var(--outline) solid var(--ink);
-    background: var(--panel-raised);
-    box-shadow: inset 0 4px var(--sheen);
-}
-
-.wallet-pack-info {
-    display: grid;
-    align-self: start;
-    gap: var(--space-1);
-    padding-top: var(--space-1);
-}
-
-.wallet-pack-count {
-    font: var(--display-xl)/1 var(--font-display);
-    text-shadow: var(--text-outline);
-}
-
-.wallet-pack-rate {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    column-gap: var(--space-1);
-    text-wrap: balance;
-    font: 500 var(--text-s)/1.2 var(--font-text);
-    color: var(--text-soft);
-}
-
-.wallet-pack-rate bdi {
-    color: var(--prism-1);
-    font-weight: 700;
-}
-
-.wallet-pack-price {
-    min-width: 0;
-    width: 100%;
-    padding: var(--space-2) var(--space-1);
-    background: var(--euros);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--drop-m), inset 0 2px var(--euros-light), inset 0 -4px var(--euros-shade);
-    text-shadow: var(--text-drop);
-    font: 700 var(--display-m)/1.2 var(--font-text);
-    white-space: nowrap;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-2) var(--space-3);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
 }
 
 .wallet-pack .shekel-pile {
+    position: relative;
     z-index: 1;
+    width: auto;
+    height: 84px;
+    max-width: 100%;
 }
 
-.wallet-pack:is(:hover, :focus-visible):enabled .wallet-pack-price {
-    background: var(--euros-light);
+.wallet-pack-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+}
+
+.wallet-pack-count {
+    padding-top: 0.15em;
+    color: var(--xp);
+    font-size: var(--display-xl);
+    font-style: italic;
+    line-height: 1;
+}
+
+.wallet-pack-rate {
+    margin-bottom: auto;
+    text-wrap: balance;
+    font: var(--weight-text) var(--text-s)/1.2 var(--font-text);
+    color: var(--text-muted);
+}
+
+/* The discount: a pink burst on the card's top corner. */
+.wallet-pack-saving.burst {
+    --burst-size: 60px;
+    --burst-turn: 12deg;
+    position: absolute;
+    z-index: 2;
+    top: -16px;
+    inset-inline-end: -14px;
+    font-style: italic;
+    font-size: var(--display-s);
+    text-shadow: none;
+}
+
+.wallet-pack .wallet-pack-price {
+    width: 100%;
+    margin-top: var(--space-2);
+    font-size: var(--display-l);
+}
+
+.wallet-pack .wallet-pack-price > * {
+    padding-top: 0.15em;
+}
+
+.wallet-pack-price .shop-currency {
+    margin-inline-end: 0.04em;
+    font-weight: 900;
+    font-size: 0.92em;
 }
 
 .wallet-pack:active:enabled .wallet-pack-price {
-    transform: translateY(3px);
-    box-shadow: inset 0 2px var(--euros-light);
+    transform: translateY(var(--button-drop));
+    box-shadow: inset 0 var(--edge) 0 var(--button-light), inset 0 calc(-0.5 * var(--button-lip)) 0 var(--button-shade);
+}
+
+@media (hover: hover) {
+    .wallet-pack:hover:enabled .wallet-pack-price {
+        background: color-mix(in srgb, var(--button-fill) 88%, var(--text));
+    }
+}
+
+.wallet-pack:focus-visible .wallet-pack-price {
+    background: color-mix(in srgb, var(--button-fill) 88%, var(--text));
 }
 
 .wallet-pack:disabled {
-    opacity: .7;
     cursor: progress;
 }
 
+.wallet-pack:disabled .wallet-pack-price {
+    opacity: 0.7;
+}
+
+/* The hero: the biggest pack in the prism, yellow rays turning behind its pile, a yellow burst. */
+.wallet-pack-prism {
+    position: relative;
+    min-width: 0;
+    display: flex;
+}
+
+.wallet-pack--hero {
+    flex: 1;
+    isolation: isolate;
+}
+
+.wallet-pack--hero .wallet-pack-saving.burst {
+    --burst-fill: var(--gold);
+    --burst-size: 76px;
+    --burst-turn: 14deg;
+    top: -34px;
+    inset-inline-end: -12px;
+    color: var(--gold-ink);
+    -webkit-text-stroke: 0;
+    font-size: var(--display-m);
+}
+
+/* The rays are clipped to the card; the burst is not. */
+.wallet-pack-rays {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.wallet-pack-rays::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 50%;
+    width: 300px;
+    aspect-ratio: 1;
+    margin-block-start: -150px;
+    margin-inline-start: -150px;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--gold) 40%, transparent) 0deg 12deg, transparent 12deg 30deg);
+    border-radius: 50%;
+    -webkit-mask-image: radial-gradient(closest-side, var(--ink) 30%, transparent 100%);
+    mask-image: radial-gradient(closest-side, var(--ink) 30%, transparent 100%);
+    animation: wallet-rays 18s linear infinite var(--endless, running);
+}
+
+@keyframes wallet-rays {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+.wallet-pack--hero .wallet-pack-count {
+    font-size: var(--display-xxl);
+}
+
+/* The order under review: a well, the amount big and cyan in the display face. */
 .wallet-order {
     display: flex;
     align-items: center;
     justify-content: space-evenly;
     gap: var(--space-2);
     padding: var(--space-3);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
     background: var(--panel-sunk);
-    font: 700 var(--display-l)/1.2 var(--font-text);
-    color: var(--prism-1);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--depth-well);
+    color: var(--xp);
 }
 
 .wallet-methods {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    gap: var(--space-2);
     padding: var(--space-2);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    background: var(--panel-sunk);
+    box-shadow: var(--depth-well);
     color: var(--text);
 }
 
 .wallet-methods legend {
     padding-inline: var(--space-1);
-    color: var(--text-soft);
-    font: 500 var(--text-s)/1.2 var(--font-text);
+    color: var(--text-muted);
+    font: var(--weight-text) var(--text-s)/1.2 var(--font-text);
 }
 
 .wallet-methods label {
@@ -133,19 +201,20 @@
     align-items: center;
     justify-content: flex-start;
     min-width: 0;
-    min-height: 40px;
-    gap: var(--space-1);
+    min-height: 44px;
+    gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
-    border: var(--outline-thin) solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
     background: var(--panel-raised);
-    box-shadow: 0 2px var(--ink);
+    box-shadow: var(--depth-box);
+    font-weight: var(--weight-text);
     cursor: pointer;
 }
 
+/* The method picked: a yellow edge, the selected colour. */
 .wallet-methods label.is-selected {
-    background: var(--secondary-light);
-    box-shadow: inset 0 2px var(--gold), 0 2px var(--ink);
+    box-shadow: var(--depth-box), inset 0 0 0 3px var(--gold);
 }
 
 .wallet-method-icon {
@@ -167,7 +236,7 @@
 
 .wallet-product {
     color: var(--text);
-    font-size: var(--text-l);
+    font: var(--weight-text) var(--text-l)/1.25 var(--font-text);
     text-align: start;
 }
 
@@ -177,24 +246,48 @@
     justify-items: center;
 }
 
+.wallet-order > .shekel-amount,
+.wallet-order-price > .shekel-amount {
+    font: var(--display-xl)/1 var(--font-display);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
+}
+
+.wallet-order > .shekel-amount bdi,
+.wallet-order-price > .shekel-amount bdi {
+    padding-top: 0.15em;
+}
+
+/* A top-up under review is an offer: its amount leans like the store's. */
+.wallet-panel[data-view="topUp"] .wallet-order-price > .shekel-amount bdi {
+    font-style: italic;
+}
+
 .wallet-order-price > bdi {
     color: var(--text);
-    font-size: var(--display-m);
+    font: var(--weight-text) var(--display-m)/1.2 var(--font-text);
+}
+
+.wallet-order-price > .wallet-pack-rate {
+    margin: 0;
 }
 
 .wallet-order .shekel-pile {
     width: 42%;
+    max-width: 160px;
 }
 
 .wallet-order-price .shekel-icon {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
 }
 
 .wallet-math {
     display: grid;
     gap: var(--space-2);
     font-size: var(--text-m);
+    font-weight: 600;
     color: var(--text-soft);
 }
 
@@ -212,110 +305,100 @@
 .wallet-short .shekel-amount {
     font-size: var(--text-l);
     color: var(--text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
 }
 
 .wallet-math > div + div {
     padding-top: var(--space-2);
-    border-top: var(--outline-thin) dashed var(--text-faint);
-    font-weight: 700;
+    border-top: var(--outline-thin) dashed var(--panel-light);
+    font-weight: var(--weight-text);
 }
 
 .wallet-math > div + div .shekel-amount {
-    color: var(--prism-1);
+    color: var(--xp);
 }
 
+/* A phone: two across, the hero across the whole row with its pile beside its amount. */
 @container (max-width: 624px) {
-    .wallet-pack-count {
-        font-size: var(--display-l);
-    }
-
-    .wallet-pack-price {
-        font-size: var(--text-m);
-    }
-
-    .wallet-pack-rate {
-        font-size: var(--text-xs);
-    }
-}
-
-@container (max-width: 520px) {
     .wallet-packs {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-        padding: var(--space-1);
-        background:
-            repeating-conic-gradient(from -8deg at 0% 50%, var(--sheen) 0deg 7deg, transparent 7deg 17deg),
-            linear-gradient(110deg, var(--ground-glow), var(--rally));
+        --wallet-columns: 2;
     }
 
-    .wallet-pack {
-        grid-template-columns: 30% minmax(0, 1fr) 32%;
-        grid-template-rows: auto;
-        gap: var(--space-1);
-        padding-block: var(--space-3) var(--space-1);
-        padding-inline: 0 var(--space-2);
+    .wallet-pack-prism {
+        grid-column: 1 / -1;
+        margin-top: var(--space-5);
     }
 
-    .wallet-pack::before {
-        grid-row-start: auto;
-        inset: var(--space-1) 0 0;
-        inset-inline-start: 20%;
-        border: var(--outline-thin) solid var(--ink);
-        border-radius: var(--radius-m);
+    .wallet-pack--hero {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-2);
+        padding-block: var(--space-6) var(--space-3);
+        padding-inline: var(--space-1) var(--space-3);
     }
 
-    .wallet-pack .shekel-pile {
-        max-width: 105px;
+    .wallet-pack--hero .shekel-pile {
+        flex: none;
+        width: 46%;
+        height: auto;
+        max-width: 168px;
+        transform: rotate(-4deg);
     }
 
-    .wallet-pack-info {
-        align-self: center;
-        gap: 0;
-        padding-top: 0;
+    .wallet-pack--hero .wallet-pack-info {
+        align-items: flex-start;
+        text-align: start;
     }
 
-    .wallet-pack-price {
-        padding-block: var(--space-2);
-        font-size: var(--text-l);
+    .wallet-pack--hero .wallet-pack-rate {
+        margin-bottom: 0;
+    }
+
+    .wallet-pack--hero .wallet-pack-price {
+        height: 52px;
+        font-size: var(--display-xl);
+    }
+
+    .wallet-pack-rays::before {
+        inset-inline-start: 25%;
     }
 }
 
 @container (max-width: 360px) {
     .wallet-pack-count {
+        font-size: var(--display-l);
+    }
+
+    .wallet-pack .wallet-pack-price {
         font-size: var(--display-m);
     }
 
-    .wallet-pack-price {
-        font-size: var(--text-m);
+    .wallet-pack--hero .wallet-pack-count {
+        font-size: var(--display-xl);
     }
 
-    .wallet-order {
-        font-size: var(--display-m);
+    .wallet-order-price > .shekel-amount {
+        font-size: var(--display-l);
     }
 
     .wallet-order-price .shekel-icon {
-        width: 24px;
-        height: 24px;
+        width: 30px;
+        height: 30px;
     }
 }
 
 @media (min-width: 540px) and (max-height: 460px) {
     .wallet-pack .shekel-pile {
-        max-width: 84px;
+        height: 56px;
     }
 
     .wallet-pack {
-        gap: var(--space-1);
+        gap: 0;
         padding-bottom: var(--space-2);
     }
 
     .wallet-pack-count {
-        font-size: var(--display-m);
-    }
-
-    .wallet-pack-price {
-        padding-block: var(--space-1);
+        font-size: var(--display-l);
     }
 
     .wallet-order {
@@ -345,8 +428,8 @@
         justify-content: center;
     }
 
-    .wallet-order-price {
-        font-size: var(--display-m);
+    .wallet-order-price > .shekel-amount {
+        font-size: var(--display-l);
     }
 }
 
@@ -354,4 +437,13 @@
     .wallet-pack:active:enabled .wallet-pack-price {
         transform: none;
     }
+
+    .wallet-pack-rays::before {
+        animation: none;
+    }
+}
+
+.wallet-order > .shop-currency {
+    color: var(--text);
+    font: var(--weight-text) var(--text-l)/1.2 var(--font-text);
 }
