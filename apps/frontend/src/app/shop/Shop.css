@@ -55,6 +55,7 @@
 }
 
 .shop-plans--shekels {
+    container-type: inline-size;
     padding-top: var(--space-1);
 }
 
@@ -73,11 +74,12 @@
     flex-grow: 1;
 }
 
-@media (max-width: 380px) {
-    /* Keep a localized four-digit price and the token together inside the narrowest card. */
+/* Where three cards are narrow, the coin stands over its amount, so a four-digit price keeps the same room to the
+   card's edges as the others, at one size across the three. */
+@container (max-width: 360px) {
     .shop-plans--shekels .shekel-amount {
         flex-direction: column;
-        font-size: var(--text-l);
+        font-size: clamp(var(--text-l), 6.4cqi, var(--display-m));
     }
 }
 
@@ -111,10 +113,7 @@
     cursor: default;
 }
 
-/* The plan picked is a panel-box-picked; it also stands up a little and its check turns yellow. */
-.shop-plan--picked {
-    transform: translateY(-3px);
-}
+/* The plan picked is a panel-box-picked, level with the others; its check turns yellow. */
 
 .shop-plan-ribbon {
     position: absolute;

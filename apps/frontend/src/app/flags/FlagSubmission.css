@@ -287,6 +287,12 @@
     text-align: start;
 }
 
+/* As wide as the footer's button under it: across the status's own padding, which keeps room for the card's drop. */
+.flag-status-appeal {
+    align-self: stretch;
+    margin-inline: -3px;
+}
+
 .flag-status-line {
     margin: 0;
     font-size: var(--text-m);
@@ -377,10 +383,6 @@
 
 .flag-status-note {
     margin: 0;
-}
-
-.flag-status-appeal {
-    align-self: flex-start;
 }
 
 .flag-sign-in {
@@ -623,6 +625,8 @@
 
 .flag-form-anthem > .button {
     flex-shrink: 0;
+    align-self: stretch;
+    height: auto;
     white-space: nowrap;
 }
 
