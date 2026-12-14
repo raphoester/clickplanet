@@ -87,7 +87,6 @@ function MissionRow({mission, onSignIn, onGo}: MissionRowProps) {
                         {xp !== undefined && <span className="chip chip-display chip-xp mission-reward">{t("mission.xp", {xp})}</span>}
                         <MissionCoins order={mission.order}/>
                     </span>
-                    <span className="mission-track">{parts.progress}</span>
                 </div>
             </div>
         </div>
@@ -96,6 +95,7 @@ function MissionRow({mission, onSignIn, onGo}: MissionRowProps) {
                 ? <button type="button" className="button button-mini button-action mission-go mission-sign-in" onClick={onSignIn}>{t("mission.signInToGetIt")}</button>
                 : <DoneMark/>)
             : <GoButton order={mission.order} onGo={onGo}/>}
+        <span className="mission-track">{parts.progress}</span>
     </li>
 }
 
