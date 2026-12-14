@@ -65,7 +65,7 @@ afterEach(() => {
 })
 
 describe("ShopPanel", () => {
-    it("matches the two balance frames and opens the wallet from the plus sign", async () => {
+    it("draws both balances as pills and opens the wallet from the plus sign", async () => {
         signedIn(25)
         const open = vi.fn()
         useWallet.setState({mode: "shekels", linked: true, balance: 0, open})
@@ -77,16 +77,14 @@ describe("ShopPanel", () => {
 
         const coins = document.querySelector(".shop-panel-balance")!
         const wallet = screen.getByRole("button", {name: /Get Shekels.*0 Shekels/})
-        const plus = within(wallet).getByText("+")
-        const frame = getComputedStyle(coins)
-        expect(parseFloat(frame.minHeight)).toBeGreaterThan(0)
-        expect(getComputedStyle(wallet).minHeight).toBe(frame.minHeight)
-        expect(getComputedStyle(wallet).boxShadow).toBe(frame.boxShadow)
-        const coin = getComputedStyle(coins.querySelector(".coin-icon")!)
-        for (const icon of [wallet.querySelector(".shekel-icon")!, plus]) {
-            expect(getComputedStyle(icon).height).toBe(coin.height)
-            expect(getComputedStyle(icon).width).toBe(coin.width)
-        }
+        const plus = wallet.querySelector<HTMLElement>(".shop-wallet-plus")!
+        expect(coins.classList).toContain("pill")
+        expect(wallet.classList).toContain("pill")
+        expect(wallet.querySelector(".shekel-icon")).toBeTruthy()
+        const round = getComputedStyle(plus)
+        expect(parseFloat(round.width)).toBeGreaterThan(0)
+        expect(round.width).toBe(round.height)
+        expect(round.borderRadius).toBe("50%")
 
         fireEvent.click(plus)
         expect(open).toHaveBeenCalledOnce()

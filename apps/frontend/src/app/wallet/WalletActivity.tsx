@@ -115,6 +115,6 @@ export function WalletResult() {
             <button type="button" className="button button-secondary wallet-review-item" onClick={() => select(selection)}>
                 <bdi>{selection.label}</bdi> <ShekelAmount amount={cost}/>
             </button>}
-        <button type="button" className="button" onClick={close}>{t("common.ok")}</button>
+        <button type="button" className="button button-action" onClick={close}>{t("common.ok")}</button>
     </>
 }

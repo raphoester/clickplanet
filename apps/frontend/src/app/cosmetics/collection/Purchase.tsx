@@ -36,7 +36,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
         </label>}
         <div className="collection-actions">
             <button type="button" disabled={busy}
-                    className={review ? "button button-secondary" : "button button-action"}
+                    className={review ? "button button-secondary" : "button button-euros"}
                     onClick={() => {
                         if (!review) onIntent?.(productId)
                         setReview(!review)
@@ -44,7 +44,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
                     }}>
                 {review ? t("common.back") : resume ? t("shop.resumeCheckout") : rich("collection.buy", {price: money})}
             </button>
-            {review && <button type="button" className="button button-action" disabled={!agreed || busy}
+            {review && <button type="button" className="button button-euros" disabled={!agreed || busy}
                                onClick={() => {
                                    const reviewed = consent.current
                                    if (!reviewed?.checked) return
