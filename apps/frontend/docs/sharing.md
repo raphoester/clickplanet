@@ -24,6 +24,8 @@ a pixel is drawn.
 - **The camera is a button in Share, not on the globe**: it was one of six things over the globe on a phone, and is
   pressed rarely. It sits under the recruit card, which is the place's hero (the prism frame, the lime Share): the link
   is what brings a newcomer in.
+- **The buttons under it never cut a label.** Side by side while both labels fit whole, each on its own full-width line
+  when not (German, Russian at 360px); a label still too long wraps on two lines. A shrinking pair with "…" was tried.
 - **Pressing it opens a preview, and the choice lives there**: the framing is the one thing a player cannot check after
   the fact. A capture that fails opens the preview too, saying so.
 - **`preserveDrawingBuffer` stays off**: it would make the driver keep a second copy of the buffer on every frame of

@@ -167,7 +167,7 @@
 
     .shop-panel-head:has(.shop-wallet) h2 {
         container: shop-title / inline-size;
-        margin-inline-end: 0;
+        margin-inline-end: var(--space-2);
     }
 
     .shop-panel-head:has(.shop-wallet) h2 span {
@@ -183,6 +183,15 @@
         height: 36px;
         font-size: var(--display-s);
     }
+}
+
+/* A title too long for its column (titleFit.ts) drops its logo, then gets smaller: the pills never give way. */
+.shop-panel-head h2[data-fit] img {
+    display: none;
+}
+
+.shop-panel-head h2[data-fit="small"] span {
+    font-size: var(--display-m);
 }
 
 @container shop-title (max-width: 80px) {
