@@ -8,6 +8,10 @@ The shop keeps the same frame and header across tabs. The active tab scrolls bel
 the top on each switch. Check the frame, tab row and close button against the same screen coordinates when
 switching between a short inventory, a long offer and the flag preview.
 
+**In the header the pills win and the title gives way** (`titleFit.ts`). A long title (Russian "Магазин" at 360 px)
+first drops its logo, then takes a smaller size; it keeps at least 8 px from the coin pill. The fit measures, because
+CSS knows the column's width but not the word's.
+
 ## Testing Shekels
 
 With the [fake backend](commands.md), open `/play?shekelsDemo=1`. The usual `/play` exercises direct

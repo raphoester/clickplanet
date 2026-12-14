@@ -19,6 +19,17 @@
     animation: connection-lost 200ms ease-out;
 }
 
+.connection-lost-icon {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--alert);
+}
+
+.connection-lost-icon > svg {
+    width: 1.4em;
+    height: 1.4em;
+}
+
 .connection-lost-line strong {
     font-family: var(--font-display);
     font-weight: normal;
