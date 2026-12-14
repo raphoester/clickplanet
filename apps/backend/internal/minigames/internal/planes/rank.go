@@ -12,7 +12,7 @@ type Score struct {
 	Deaths int
 }
 
-func (b *Battle) Scores() []Score {
+func (b *Dogfight) Scores() []Score {
 	scores := make([]Score, len(b.held)-1)
 	for k := range scores {
 		scores[k].Tiles = b.held[k+1]

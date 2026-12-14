@@ -17,12 +17,12 @@ import (
 
 const practiceProvince = 173
 
-func (s *testSuite) TestTwoPilotsFlyAPracticeBattleToAStrictRanking() {
+func (s *testSuite) TestTwoPilotsFlyAPracticeMatchToAStrictRanking() {
 	t := s.T()
 	ada := s.game.namedPlayer(t, "pilot-ada", "PilotAda")
 	bob := s.game.namedPlayer(t, "pilot-bob", "PilotBob")
 	away, leave := context.WithCancel(t.Context())
-	adaHears, bobHears := ada.battleOn(away), bob.battle()
+	adaHears, bobHears := ada.matchOn(away), bob.planeMatch()
 
 	ada.joinPractice("fr")
 	bob.joinPractice("de")
@@ -41,7 +41,7 @@ func (s *testSuite) TestTwoPilotsFlyAPracticeBattleToAStrictRanking() {
 	leave()
 
 	time.Sleep(15 * time.Second)
-	adaBack := ada.battle()
+	adaBack := ada.planeMatch()
 	again := nextOf(t, adaBack.matches, time.Second, "a pilot who comes back hears the match it still plays")
 	require.Equal(t, adaMatch.GetMatchId(), again.GetMatchId())
 	assert.GreaterOrEqual(t, again.GetHeard(), adaHears.acked.Load())
@@ -56,14 +56,14 @@ func (s *testSuite) TestTwoPilotsFlyAPracticeBattleToAStrictRanking() {
 		[]string{over.GetStandings()[0].GetCountryId(), over.GetStandings()[1].GetCountryId()})
 }
 
-type battleHeard struct {
+type matchHeard struct {
 	matches chan *minigamesv1.PlaneMatch
 	overs   chan *minigamesv1.MatchOver
 	acked   *atomic.Uint32
 	at      *atomic.Uint64
 }
 
-func (h battleHeard) time() float64 {
+func (h matchHeard) time() float64 {
 	return math.Float64frombits(h.at.Load())
 }
 
@@ -71,13 +71,13 @@ func (p *gamer) minigames() minigamesv1connect.MinigameServiceClient {
 	return minigamesv1connect.NewMinigameServiceClient(http.DefaultClient, p.stack.baseURL)
 }
 
-func (p *gamer) battle() battleHeard {
+func (p *gamer) planeMatch() matchHeard {
 	p.t.Helper()
 
-	return p.battleOn(p.t.Context())
+	return p.matchOn(p.t.Context())
 }
 
-func (p *gamer) battleOn(ctx context.Context) battleHeard {
+func (p *gamer) matchOn(ctx context.Context) matchHeard {
 	p.t.Helper()
 
 	req := connect.NewRequest(&minigamesv1.ListenForEventsRequest{})
@@ -86,7 +86,7 @@ func (p *gamer) battleOn(ctx context.Context) battleHeard {
 	require.NoError(p.t, err)
 	require.True(p.t, stream.Receive(), "the stream opens with a heartbeat: %v", stream.Err())
 
-	heard := battleHeard{
+	heard := matchHeard{
 		matches: make(chan *minigamesv1.PlaneMatch, 4), overs: make(chan *minigamesv1.MatchOver, 4), acked: &atomic.Uint32{},
 		at: &atomic.Uint64{},
 	}

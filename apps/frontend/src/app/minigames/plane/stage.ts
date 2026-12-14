@@ -2,7 +2,7 @@ import * as THREE from "three"
 import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
 import {cone, cylinder, dome, merge, polygon, ring} from "./shapes.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
-import {AA_RANGE, angleDiff, type Battle, type Fort, LOOP_HEIGHT, PAD_RADIUS} from "./battle.ts"
+import {AA_RANGE, angleDiff, type Dogfight, type Fort, LOOP_HEIGHT, PAD_RADIUS} from "./dogfight.ts"
 import {loadAtlas} from "./draw.ts"
 
 export const PLANE_SPAN = 2.5
@@ -166,9 +166,9 @@ export class Stage {
         this.altitude = altitude
     }
 
-    setRound(battle: Battle, identity: string[]) {
+    setRound(dogfight: Dogfight, identity: string[]) {
         this.clear()
-        const p = battle.province
+        const p = dogfight.province
         const cx = (p.minX + p.maxX) / 2, cy = (p.minY + p.maxY) / 2
         this.sun.position.set(cx - 4.5, cy - 6, 10)
         this.sun.target.position.set(cx, cy, 0)
@@ -176,9 +176,9 @@ export class Stage {
         this.tileSize = p.s
         this.chipGeometry.dispose()
         this.chipGeometry = chipGeometryOf(p.s)
-        this.factions = battle.flags.map((flag, k) => this.factionOf(flag, new THREE.Color(identity[k])))
-        this.views = battle.planes.map((plane) => this.planeView(this.factions[plane.faction - 1], plane.player))
-        this.forts = battle.forts.map(() => ({range: this.groundMesh(ring(AA_RANGE - 0.12, AA_RANGE + 0.12, 96), CREAM, 0.2), takenAt: -10}))
+        this.factions = dogfight.flags.map((flag, k) => this.factionOf(flag, new THREE.Color(identity[k])))
+        this.views = dogfight.planes.map((plane) => this.planeView(this.factions[plane.faction - 1], plane.player))
+        this.forts = dogfight.forts.map(() => ({range: this.groundMesh(ring(AA_RANGE - 0.12, AA_RANGE + 0.12, 96), CREAM, 0.2), takenAt: -10}))
         this.fortFlags = this.factions.map((f) => {
             const mesh = new THREE.InstancedMesh(this.fortFlagGeometry, f.flagMaterial, 24)
             mesh.count = 0
@@ -371,8 +371,8 @@ export class Stage {
         this.ring(x, y, radius * 1.25, radius, seconds, CREAM, 0.7, t)
     }
 
-    landed(battle: Battle, x: number, y: number, radius: number, faction: number, changed: number[], oldOwners: number[], t: number) {
-        const {xs, ys} = battle.province
+    landed(dogfight: Dogfight, x: number, y: number, radius: number, faction: number, changed: number[], oldOwners: number[], t: number) {
+        const {xs, ys} = dogfight.province
         for (const i of changed) {
             const dx = xs[i] - x, dy = ys[i] - y
             const d = Math.hypot(dx, dy)
@@ -385,21 +385,21 @@ export class Stage {
         this.scorch(x, y, radius * 0.85, t)
     }
 
-    fortTaken(battle: Battle, fort: Fort, t: number) {
-        const k = battle.forts.indexOf(fort)
+    fortTaken(dogfight: Dogfight, fort: Fort, t: number) {
+        const k = dogfight.forts.indexOf(fort)
         if (k >= 0) this.forts[k].takenAt = t
-        const colour = this.colourOf(battle.holderOf(fort))
+        const colour = this.colourOf(dogfight.holderOf(fort))
         const size = fort.capital ? FORT_CAPITAL : FORT_SIZE
         this.flash(fort.x, fort.y, 1.2 * size, 1.6 * size, 0.24, "#FFE58A", t)
         this.debrisBurst(fort.x, fort.y, 1.2 * size, 18, 5, [colour, colour, INK, CREAM], t)
         this.ring(fort.x, fort.y, 0.8, 4.5 * size, 0.6, colour, 0.9, t)
     }
 
-    wreck(battle: Battle, id: number, t: number) {
-        const plane = battle.planes[id]
+    wreck(dogfight: Dogfight, id: number, t: number) {
+        const plane = dogfight.planes[id]
         const view = this.views[id]
         const spin = Math.sign(angleDiff(plane.want, plane.heading)) || (Math.random() < 0.5 ? -1 : 1)
-        const speed = battle.planeSpeed(plane)
+        const speed = dogfight.planeSpeed(plane)
         let x = plane.x, y = plane.y, h = plane.heading, v = speed
         for (let s = 0; s < WRECK_FALL; s += 1 / 60) {
             h += spin * 2.6 / 60
@@ -412,25 +412,25 @@ export class Stage {
         this.explode(plane.x, plane.y, this.altitude, 0.55, this.factions[plane.faction - 1].colour, t)
     }
 
-    update(battle: Battle | undefined, t: number, dt: number, clock: number, show: boolean, bombRadius: number, aimAhead: number) {
+    update(dogfight: Dogfight | undefined, t: number, dt: number, clock: number, show: boolean, bombRadius: number, aimAhead: number) {
         this.clock = clock
-        this.root.visible = show && !!battle
-        if (!battle || !show) return
-        this.updatePads(battle, t)
-        this.updatePlanes(battle, t, dt)
-        this.updateTrails(battle, t)
-        this.updateForts(battle, t)
-        this.updateRacks(battle)
-        this.updateBombs(battle, t)
-        this.updateBullets(battle)
-        this.updateShells(battle, t)
-        this.updateAim(battle, bombRadius, aimAhead)
+        this.root.visible = show && !!dogfight
+        if (!dogfight || !show) return
+        this.updatePads(dogfight, t)
+        this.updatePlanes(dogfight, t, dt)
+        this.updateTrails(dogfight, t)
+        this.updateForts(dogfight, t)
+        this.updateRacks(dogfight)
+        this.updateBombs(dogfight, t)
+        this.updateBullets(dogfight)
+        this.updateShells(dogfight, t)
+        this.updateAim(dogfight, bombRadius, aimAhead)
         this.updateEffects(t, dt)
     }
 
-    private updatePlanes(battle: Battle, t: number, dt: number) {
+    private updatePlanes(dogfight: Dogfight, t: number, dt: number) {
         const altitude = this.altitude
-        battle.planes.forEach((plane, id) => {
+        dogfight.planes.forEach((plane, id) => {
             const view = this.views[id]
             const faction = this.factions[plane.faction - 1]
             if (plane.alive) {
@@ -442,7 +442,7 @@ export class Stage {
                 view.wasAlive = true
                 const bob = Math.sin(t * 2.1 + id * 1.7) * 0.1
                 const span = view.group.userData.span as number
-                const k = battle.loopPhase(plane)
+                const k = dogfight.loopPhase(plane)
                 let z = altitude + bob
                 if (k >= 0) {
                     view.roll *= 1 - Math.min(1, dt * 10)
@@ -456,7 +456,7 @@ export class Stage {
                     view.roll += (want - view.roll) * (1 - Math.exp(-dt * 7))
                     this.place(view.group, plane.x, plane.y, z, plane.heading, span, 0, view.roll)
                 }
-                if (battle.boosting(plane) && t >= view.flameAt) {
+                if (dogfight.boosting(plane) && t >= view.flameAt) {
                     view.flameAt = t + 0.035
                     const back = 0.55 * span
                     this.smoke(plane.x - Math.cos(plane.heading) * back, plane.y - Math.sin(plane.heading) * back, z, 1, 0.15, 0.32, 0.25, FIRE[Math.floor(Math.random() * 2)], t)
@@ -484,7 +484,7 @@ export class Stage {
                 this.compose(plane.x, plane.y, 0.06, 0, 1, view.ring.matrix)
                 view.ring.matrixWorldNeedsUpdate = true
                 view.ring.visible = true
-                const tailed = plane.player && battle.tailed(plane)
+                const tailed = plane.player && dogfight.tailed(plane)
                 view.ring.material.color.copy(tailed ? LOSS : plane.repairing ? GAIN : plane.player ? CREAM : faction.colour)
                 if (plane.repairing && t >= view.sparkAt && k < 0) {
                     view.sparkAt = t + 0.08
@@ -532,12 +532,12 @@ export class Stage {
         })
     }
 
-    private updateTrails(battle: Battle, t: number) {
+    private updateTrails(dogfight: Dogfight, t: number) {
         const geometry = this.trails.geometry
         const position = geometry.getAttribute("position") as THREE.BufferAttribute
         const colour = geometry.getAttribute("color") as THREE.BufferAttribute
         let n = 0
-        battle.planes.forEach((plane, id) => {
+        dogfight.planes.forEach((plane, id) => {
             const view = this.views[id]
             const trail = view.trail
             if (view.group.visible && (plane.alive || view.wreck)) {
@@ -589,25 +589,25 @@ export class Stage {
         geometry.setDrawRange(0, Math.max(0, n))
     }
 
-    private updatePads(battle: Battle, t: number) {
-        const me = battle.player
-        battle.pads.forEach((pad, k) => {
-            const spent = battle.clockOf(me) < me.padReady[k]
+    private updatePads(dogfight: Dogfight, t: number) {
+        const me = dogfight.player
+        dogfight.pads.forEach((pad, k) => {
+            const spent = dogfight.clockOf(me) < me.padReady[k]
             const breath = 1 + 0.05 * Math.sin(t * 3 + k * 1.3)
             this.padMesh.setMatrixAt(k, this.compose(pad.x, pad.y, 0.05, 0, PAD_RADIUS * breath, this.tmp))
             this.padMesh.setColorAt(k, spent ? DIM : WHITE)
         })
-        this.padMesh.count = battle.pads.length
+        this.padMesh.count = dogfight.pads.length
         this.padMesh.instanceMatrix.needsUpdate = true
         if (this.padMesh.instanceColor) this.padMesh.instanceColor.needsUpdate = true
     }
 
-    private updateForts(battle: Battle, t: number) {
+    private updateForts(dogfight: Dogfight, t: number) {
         const counts = this.fortFlags.map(() => 0)
-        const me = battle.player
-        battle.forts.forEach((fort, k) => {
+        const me = dogfight.player
+        dogfight.forts.forEach((fort, k) => {
             const view = this.forts[k]
-            const holder = battle.holderOf(fort)
+            const holder = dogfight.holderOf(fort)
             const colour = this.colourOf(holder)
             const age = t - view.takenAt
             const pop = age >= 0 && age < 0.45 ? 1 + 0.35 * Math.sin(Math.PI * age / 0.45) : 1
@@ -625,7 +625,7 @@ export class Stage {
                 flags.setMatrixAt(counts[holder - 1]++, this.local.multiplyMatrices(m, this.tmp))
             }
             const range = view.range
-            range.visible = battle.antiAirOn
+            range.visible = dogfight.antiAirOn
             if (range.visible) {
                 const enemy = holder !== me.faction
                 const inside = enemy && me.alive && Math.hypot(me.x - fort.x, me.y - fort.y) < AA_RANGE
@@ -635,7 +635,7 @@ export class Stage {
                 range.matrixWorldNeedsUpdate = true
             }
         })
-        const n = battle.forts.length
+        const n = dogfight.forts.length
         for (const mesh of [this.fortStone, this.fortPaint, this.fortGun]) {
             mesh.count = n
             mesh.instanceMatrix.needsUpdate = true
@@ -647,12 +647,12 @@ export class Stage {
         })
     }
 
-    private updateRacks(battle: Battle) {
+    private updateRacks(dogfight: Dogfight) {
         let n = 0
-        battle.planes.forEach((plane, id) => {
+        dogfight.planes.forEach((plane, id) => {
             const view = this.views[id]
             if (!plane.alive || !view.group.visible) return
-            const perSide = Math.ceil(battle.maxBombs / 2)
+            const perSide = Math.ceil(dogfight.maxBombs / 2)
             const step = perSide > 1 ? Math.min(RACK_STEP, RACK_SPAN / (perSide - 1)) : 0
             for (let k = 0; k < plane.bombs && n < this.rackMesh.instanceMatrix.count; k++) {
                 const side = k % 2 === 0 ? 1 : -1, row = Math.floor(k / 2)
@@ -667,10 +667,10 @@ export class Stage {
         this.rackMesh.instanceMatrix.needsUpdate = this.rackOutline.instanceMatrix.needsUpdate = true
     }
 
-    private updateBombs(battle: Battle, t: number) {
+    private updateBombs(dogfight: Dogfight, t: number) {
         let n = 0
         const altitude = this.altitude
-        for (const bomb of battle.bombs) {
+        for (const bomb of dogfight.bombs) {
             if (n >= this.bombMesh.instanceMatrix.count) break
             const k = Math.min(1, (t - bomb.at) / (bomb.lands - bomb.at))
             const x = bomb.x0 + (bomb.x - bomb.x0) * k, y = bomb.y0 + (bomb.y - bomb.y0) * k
@@ -684,10 +684,10 @@ export class Stage {
         this.bombMesh.instanceMatrix.needsUpdate = this.bombShadows.instanceMatrix.needsUpdate = true
     }
 
-    private updateBullets(battle: Battle) {
+    private updateBullets(dogfight: Dogfight) {
         let n = 0
-        const player = battle.player.faction
-        for (const b of battle.bullets) {
+        const player = dogfight.player.faction
+        for (const b of dogfight.bullets) {
             if (n >= this.bulletMesh.instanceMatrix.count) break
             const m = this.compose(b.x, b.y, this.altitude, Math.atan2(b.vy, b.vx), 1, this.tmp, 0, 0, 1.3, 1, 1)
             this.bulletMesh.setMatrixAt(n, m)
@@ -700,10 +700,10 @@ export class Stage {
         if (this.bulletMesh.instanceColor) this.bulletMesh.instanceColor.needsUpdate = true
     }
 
-    private updateShells(battle: Battle, t: number) {
+    private updateShells(dogfight: Dogfight, t: number) {
         let n = 0
         const altitude = this.altitude
-        for (const shell of battle.shells) {
+        for (const shell of dogfight.shells) {
             if (n >= this.shellMesh.instanceMatrix.count) break
             const k = (t - shell.at) / (shell.bursts - shell.at)
             const x = shell.x0 + (shell.x - shell.x0) * k, y = shell.y0 + (shell.y - shell.y0) * k
@@ -716,13 +716,13 @@ export class Stage {
         this.shellMesh.instanceMatrix.needsUpdate = true
     }
 
-    private updateAim(battle: Battle, bombRadius: number, ahead: number) {
-        const p = battle.player
+    private updateAim(dogfight: Dogfight, bombRadius: number, ahead: number) {
+        const p = dogfight.player
         const on = p.alive && p.bombs > 0
         this.aim.visible = this.aimDot.visible = on
         if (!on) return
         const x = p.x + Math.cos(p.heading) * ahead, y = p.y + Math.sin(p.heading) * ahead
-        const owner = battle.ownerAt(x, y)
+        const owner = dogfight.ownerAt(x, y)
         const takes = owner !== 0 && owner !== p.faction
         this.compose(x, y, 0.08, 0, bombRadius, this.aim.matrix)
         this.compose(x, y, 0.08, 0, 1, this.aimDot.matrix)

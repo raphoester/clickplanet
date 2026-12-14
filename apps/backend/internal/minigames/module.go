@@ -70,7 +70,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		StartDelay: config.Practice.StartDelay,
 	}, log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes, records.NewPostgresStore(db), rpc_planet_flags.New(planet), hub, clock)
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, room.Runner(func(err error) {
-		props.Logger.Error("a practice battle failed", slog.Any("error", err))
+		props.Logger.Error("a practice match failed", slog.Any("error", err))
 	})))
 
 	inputs := cpratelimit.New("minigames-input-limiter", config.Inputs, clock)

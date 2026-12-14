@@ -33,7 +33,7 @@ describe("the minigames store", () => {
         vi.unstubAllGlobals()
     })
 
-    it("says the battle ended when the stream comes back without the match", () => {
+    it("says the match ended when the stream comes back without the match", () => {
         const {take} = useMinigames.getState()
         take({kind: "match", match})
 
@@ -55,7 +55,7 @@ describe("the minigames store", () => {
         expect(useMinigames.getState().match?.matchId).toBe("m1")
     })
 
-    it("says the battle ended after a reload that finds no match", () => {
+    it("says the match ended after a reload that finds no match", () => {
         storage.set("clickplanet-minigame-playing", "m1")
 
         useMinigames.getState().take({kind: "practice", practice})

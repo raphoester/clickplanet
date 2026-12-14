@@ -41,7 +41,7 @@ message PlaneCommand {
   repeated float steers = 2;
   bool loop = 3;
   uint32 bombs = 4;
-  // The battle time the page drew the rivals at: the server aims this plane's guns at them as they were then.
+  // The match time the page drew the rivals at: the server aims this plane's guns at them as they were then.
   double view = 5;
 }
 
@@ -87,18 +87,18 @@ message PlaneMatch {
   repeated uint32 owners = 9;
   repeated PlaneFort forts = 10;
   repeated PlanePad pads = 11;
-  // The battle's time now: below 0 before it starts.
+  // The match's time now: below 0 before it starts.
   double time = 12;
   // The last command the server heard from the caller: a page numbers its next command after it.
   uint32 heard = 13;
 }
 
-// The battle's own hex grid over the province, on its tangent plane: x east and y north, in battle tiles.
+// The match's own hex grid over the province, on its tangent plane: x east and y north, in match tiles.
 message PlaneGround {
   double centre_x = 1;
   double centre_y = 2;
   double centre_z = 3;
-  // Radians of the globe a battle tile spans.
+  // Radians of the globe a match tile spans.
   double unit = 4;
   uint32 cols = 5;
   uint32 rows = 6;

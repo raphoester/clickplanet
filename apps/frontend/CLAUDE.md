@@ -63,7 +63,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Coins](docs/coins.md) — earned balances, bonuses and freeze capacity.
 - [Missions](docs/missions.md) — the page never decides done; one red per target.
 - [Quizzes](docs/quizzes.md) — a state machine, the countdown on the compositor, leaving forfeits.
-- [Minigames](docs/minigames.md) — testers only and lazy; the globe sleeps under the battle; only the own plane predicted.
+- [Minigames](docs/minigames.md) — testers only and lazy; the globe sleeps under the match; only the own plane predicted.
 - [Level](docs/level.md) — the page computes no XP; XP moves, never the level.
 - [Titles](docs/titles.md) — the server's order; unknown titles still show; an unlock never closed unseen.
 - [Badges](docs/badges.md) — by account id from one batched store; own changes written at once.

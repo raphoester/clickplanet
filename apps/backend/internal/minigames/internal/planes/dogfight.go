@@ -113,7 +113,7 @@ type Command struct {
 	View   float64
 }
 
-type Battle struct {
+type Dogfight struct {
 	ground  *Ground
 	rules   Rules
 	random  *rand.Rand
@@ -134,10 +134,10 @@ type Battle struct {
 	scratch []int
 }
 
-func NewBattle(ground *Ground, teams int, factions []int, rules Rules, seed uint64) *Battle {
+func NewDogfight(ground *Ground, teams int, factions []int, rules Rules, seed uint64) *Dogfight {
 	random := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)) //nolint:gosec // a game's dice, not a secret.
 	owner, capitals := ground.split(teams, random)
-	b := &Battle{
+	b := &Dogfight{
 		ground: ground, rules: rules, random: random, owner: owner, held: make([]int, teams+1),
 		track: make([]float64, len(factions)*history*5), frozen: cpcolls.NewSet[int](), lagOf: make([]float64, len(factions)),
 	}
@@ -161,11 +161,11 @@ func NewBattle(ground *Ground, teams int, factions []int, rules Rules, seed uint
 	return b
 }
 
-func (b *Battle) Time() float64 { return b.time }
+func (b *Dogfight) Time() float64 { return b.time }
 
-func (b *Battle) Rules() Rules { return b.rules }
+func (b *Dogfight) Rules() Rules { return b.rules }
 
-func (b *Battle) Planes() []Plane {
+func (b *Dogfight) Planes() []Plane {
 	out := make([]Plane, len(b.planes))
 	for k, p := range b.planes {
 		out[k] = *p
@@ -174,23 +174,23 @@ func (b *Battle) Planes() []Plane {
 	return out
 }
 
-func (b *Battle) Owners() []uint8 { return slices.Clone(b.owner) }
+func (b *Dogfight) Owners() []uint8 { return slices.Clone(b.owner) }
 
-func (b *Battle) Held(faction int) int { return b.held[faction] }
+func (b *Dogfight) Held(faction int) int { return b.held[faction] }
 
-func (b *Battle) Forts() []Fort { return slices.Clone(b.forts) }
+func (b *Dogfight) Forts() []Fort { return slices.Clone(b.forts) }
 
-func (b *Battle) Pads() []Pad { return slices.Clone(b.pads) }
+func (b *Dogfight) Pads() []Pad { return slices.Clone(b.pads) }
 
-func (b *Battle) Events() []Event {
+func (b *Dogfight) Events() []Event {
 	out := b.events
 	b.events = nil
 	return out
 }
 
-func (b *Battle) holderOf(f Fort) int { return int(b.owner[f.Tile]) }
+func (b *Dogfight) holderOf(f Fort) int { return int(b.owner[f.Tile]) }
 
-func (b *Battle) capitalOf(faction int) Fort {
+func (b *Dogfight) capitalOf(faction int) Fort {
 	for _, f := range b.forts {
 		if f.Capital && f.Home == faction {
 			return f
@@ -199,16 +199,16 @@ func (b *Battle) capitalOf(faction int) Fort {
 	return b.forts[0]
 }
 
-func (b *Battle) planeSpeed(p *Plane) float64 {
+func (b *Dogfight) planeSpeed(p *Plane) float64 {
 	if b.boosting(p) {
 		return b.rules.Speed * Boost
 	}
 	return b.rules.Speed
 }
 
-func (b *Battle) boosting(p *Plane) bool { return p.Clock < p.BoostUntil }
+func (b *Dogfight) boosting(p *Plane) bool { return p.Clock < p.BoostUntil }
 
-func (b *Battle) loopPhase(p *Plane) float64 {
+func (b *Dogfight) loopPhase(p *Plane) float64 {
 	k := (p.Clock - p.LoopAt) / LoopSeconds
 	if k >= 0 && k < 1 {
 		return k
@@ -216,18 +216,18 @@ func (b *Battle) loopPhase(p *Plane) float64 {
 	return -1
 }
 
-func (b *Battle) looping(p *Plane) bool { return b.loopPhase(p) >= 0 }
+func (b *Dogfight) looping(p *Plane) bool { return b.loopPhase(p) >= 0 }
 
-func (b *Battle) up(p *Plane) bool {
+func (b *Dogfight) up(p *Plane) bool {
 	k := b.loopPhase(p)
 	return k >= loopUpFrom && k <= loopUpTo
 }
 
-func (b *Battle) loopReady(p *Plane) bool {
+func (b *Dogfight) loopReady(p *Plane) bool {
 	return b.rules.Loop && p.Alive && !b.looping(p) && p.Clock >= p.LoopReadyAt
 }
 
-func (b *Battle) loop(p *Plane, heading float64) bool {
+func (b *Dogfight) loop(p *Plane, heading float64) bool {
 	if !b.loopReady(p) {
 		return false
 	}
@@ -239,7 +239,7 @@ func (b *Battle) loop(p *Plane, heading float64) bool {
 	return true
 }
 
-func (b *Battle) ownerAt(x, y float64) int {
+func (b *Dogfight) ownerAt(x, y float64) int {
 	tile := b.ground.TileAt(x, y)
 	if tile < 0 {
 		return 0
@@ -247,7 +247,7 @@ func (b *Battle) ownerAt(x, y float64) int {
 	return int(b.owner[tile])
 }
 
-func (b *Battle) steer(p *Plane, heading float64) {
+func (b *Dogfight) steer(p *Plane, heading float64) {
 	if b.looping(p) {
 		p.Want = heading
 		return
@@ -258,7 +258,7 @@ func (b *Battle) steer(p *Plane, heading float64) {
 	p.Want = heading
 }
 
-func (b *Battle) Command(plane int, c Command) {
+func (b *Dogfight) Command(plane int, c Command) {
 	p := b.planes[plane]
 	b.lagOf[plane] = max(0, b.time-c.View)
 	p.Cmd = c.Seq
@@ -273,11 +273,11 @@ func (b *Battle) Command(plane int, c Command) {
 	}
 }
 
-func (b *Battle) Advance(plane int, dt float64) {
+func (b *Dogfight) Advance(plane int, dt float64) {
 	b.advance(b.planes[plane], dt)
 }
 
-func (b *Battle) advance(p *Plane, dt float64) {
+func (b *Dogfight) advance(p *Plane, dt float64) {
 	if !p.Alive {
 		return
 	}
@@ -286,11 +286,11 @@ func (b *Battle) advance(p *Plane, dt float64) {
 	b.boostOver(p)
 }
 
-func (b *Battle) Freeze(plane int) { b.frozen.Add(plane) }
+func (b *Dogfight) Freeze(plane int) { b.frozen.Add(plane) }
 
-func (b *Battle) Thaw() { b.frozen.Clear() }
+func (b *Dogfight) Thaw() { b.frozen.Clear() }
 
-func (b *Battle) dropBomb(p *Plane) {
+func (b *Dogfight) dropBomb(p *Plane) {
 	if !p.Alive || p.Bombs <= 0 || b.looping(p) {
 		return
 	}
@@ -305,7 +305,7 @@ func (b *Battle) dropBomb(p *Plane) {
 	b.events = append(b.events, Drop{Plane: p.ID, Cmd: p.Cmd, X0: bm.x0, Y0: bm.y0, X: bm.x, Y: bm.y, At: bm.at, Lands: bm.lands})
 }
 
-func (b *Battle) Step(dt float64) {
+func (b *Dogfight) Step(dt float64) {
 	b.time += dt
 	b.record()
 	for _, p := range b.planes {
@@ -341,7 +341,7 @@ func (b *Battle) Step(dt float64) {
 	b.burstShells()
 }
 
-func (b *Battle) placeComeback(p *Plane, first bool) {
+func (b *Dogfight) placeComeback(p *Plane, first bool) {
 	var own []Fort
 	for _, f := range b.forts {
 		if b.holderOf(f) == p.Faction {
@@ -403,7 +403,7 @@ func (b *Battle) placeComeback(p *Plane, first bool) {
 	p.ComebackX, p.ComebackY = x, y
 }
 
-func (b *Battle) spawn(p *Plane, first bool) {
+func (b *Dogfight) spawn(p *Plane, first bool) {
 	cx := (b.ground.MinX + b.ground.MaxX) / 2
 	cy := (b.ground.MinY + b.ground.MaxY) / 2
 	p.X, p.Y = p.ComebackX, p.ComebackY
@@ -424,7 +424,7 @@ func (b *Battle) spawn(p *Plane, first bool) {
 	p.BoostUntil = p.Clock - 10
 }
 
-func (b *Battle) nearestEnemy(p *Plane, x, y float64) float64 {
+func (b *Dogfight) nearestEnemy(p *Plane, x, y float64) float64 {
 	near := math.Inf(1)
 	for _, o := range b.planes {
 		if o.Faction == p.Faction || !o.Alive {
@@ -435,7 +435,7 @@ func (b *Battle) nearestEnemy(p *Plane, x, y float64) float64 {
 	return near
 }
 
-func (b *Battle) fly(p *Plane, dt float64) {
+func (b *Dogfight) fly(p *Plane, dt float64) {
 	if k := b.loopPhase(p); k >= 0 {
 		speed := b.planeSpeed(p)
 		c := math.Cos(math.Pi * k)
@@ -471,7 +471,7 @@ func (b *Battle) fly(p *Plane, dt float64) {
 	p.Y += math.Sin(p.Heading) * speed * dt
 }
 
-func (b *Battle) boostOver(p *Plane) {
+func (b *Dogfight) boostOver(p *Plane) {
 	for k, pad := range b.pads {
 		if p.Clock < p.PadReady[k] {
 			continue
@@ -489,7 +489,7 @@ type seen struct {
 	visible bool
 }
 
-func (b *Battle) seenFrom(shooter, p *Plane) seen {
+func (b *Dogfight) seenFrom(shooter, p *Plane) seen {
 	lag := math.Min(maxUnlag, b.lagOf[shooter.ID])
 	if lag <= 0 {
 		return seen{t: b.time, x: p.X, y: p.Y, visible: p.Alive && !b.up(p)}
@@ -499,7 +499,7 @@ func (b *Battle) seenFrom(shooter, p *Plane) seen {
 	return then
 }
 
-func (b *Battle) shoot(p *Plane) {
+func (b *Dogfight) shoot(p *Plane) {
 	if b.time < p.GunAt || b.looping(p) {
 		return
 	}
@@ -537,7 +537,7 @@ func (b *Battle) shoot(p *Plane) {
 	b.events = append(b.events, Shot{Plane: p.ID, Cmd: p.Cmd, X: bl.x, Y: bl.y, VX: bl.vx, VY: bl.vy, Target: best.ID, At: b.time})
 }
 
-func (b *Battle) moveBullets(dt float64) {
+func (b *Dogfight) moveBullets(dt float64) {
 	kept := b.bullets[:0]
 	for _, bl := range b.bullets {
 		shooter, target := b.planes[bl.owner], b.planes[bl.target]
@@ -573,7 +573,7 @@ func (b *Battle) moveBullets(dt float64) {
 	b.bullets = kept
 }
 
-func (b *Battle) damage(p *Plane, amount float64, by int, bullet int64) {
+func (b *Dogfight) damage(p *Plane, amount float64, by int, bullet int64) {
 	if !p.Alive || b.time < p.ShieldUntil || b.up(p) {
 		return
 	}
@@ -596,7 +596,7 @@ func (b *Battle) damage(p *Plane, amount float64, by int, bullet int64) {
 	b.events = append(b.events, Kill{Plane: p.ID, By: by, At: b.time, ComebackX: p.ComebackX, ComebackY: p.ComebackY, RespawnAt: p.RespawnAt})
 }
 
-func (b *Battle) landBombs() {
+func (b *Dogfight) landBombs() {
 	kept := b.bombs[:0]
 	for _, bm := range b.bombs {
 		if b.time < bm.lands {
@@ -610,7 +610,7 @@ func (b *Battle) landBombs() {
 				continue
 			}
 			b.held[b.owner[i]]--
-			b.owner[i] = uint8(bm.faction) //nolint:gosec // a battle has a few teams.
+			b.owner[i] = uint8(bm.faction) //nolint:gosec // a match has a few teams.
 			b.held[bm.faction]++
 			changed = append(changed, i)
 		}
@@ -624,7 +624,7 @@ func (b *Battle) landBombs() {
 	b.bombs = kept
 }
 
-func (b *Battle) antiAir() {
+func (b *Dogfight) antiAir() {
 	strength := b.rules.AntiAir
 	if strength <= 0 {
 		return
@@ -665,7 +665,7 @@ func (b *Battle) antiAir() {
 	}
 }
 
-func (b *Battle) aimAt(p *Plane, seconds float64) (float64, float64) {
+func (b *Dogfight) aimAt(p *Plane, seconds float64) (float64, float64) {
 	ax, ay := b.ahead(p, seconds)
 	then := b.pastOf(p, flakWindow)
 	span := b.time - then.t
@@ -680,7 +680,7 @@ func (b *Battle) aimAt(p *Plane, seconds float64) (float64, float64) {
 	return ax + (mx-ax)*flakMean, ay + (my-ay)*flakMean
 }
 
-func (b *Battle) pastOf(p *Plane, back float64) seen {
+func (b *Dogfight) pastOf(p *Plane, back float64) seen {
 	n := min(b.trackAt, history)
 	if n == 0 {
 		return seen{t: b.time, x: p.X, y: p.Y, visible: p.Alive && !b.up(p)}
@@ -695,7 +695,7 @@ func (b *Battle) pastOf(p *Plane, back float64) seen {
 	return seen{t: b.track[o], x: b.track[o+1], y: b.track[o+2], visible: b.track[o+4] > 0}
 }
 
-func (b *Battle) ahead(p *Plane, seconds float64) (float64, float64) {
+func (b *Dogfight) ahead(p *Plane, seconds float64) (float64, float64) {
 	speed := b.planeSpeed(p)
 	x, y, heading := p.X, p.Y, p.Heading
 	const steps = 12
@@ -709,7 +709,7 @@ func (b *Battle) ahead(p *Plane, seconds float64) (float64, float64) {
 	return x, y
 }
 
-func (b *Battle) burstShells() {
+func (b *Dogfight) burstShells() {
 	kept := b.shells[:0]
 	for _, s := range b.shells {
 		if b.time < s.bursts {
@@ -730,7 +730,7 @@ func (b *Battle) burstShells() {
 	b.shells = kept
 }
 
-func (b *Battle) record() {
+func (b *Dogfight) record() {
 	at := b.trackAt % history
 	b.trackAt++
 	for k, p := range b.planes {

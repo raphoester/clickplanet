@@ -289,7 +289,7 @@ publishing:
     sslMode: disable
     schema: publishing
 
-# The testers' plane battle is on in the local stack: two signed-in tabs on two countries start one over Ohio.
+# The testers' plane match is on in the local stack: two signed-in tabs on two countries start one over Ohio.
 minigames:
   database:
     host: postgres
