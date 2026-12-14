@@ -4,7 +4,7 @@
 }
 
 .modal-content.wallet-panel {
-    container-type: inline-size;
+    container: wallet / inline-size;
     max-width: 424px;
     padding: 0;
     overflow: hidden;
@@ -30,6 +30,7 @@
 }
 
 .wallet-heading {
+    --wallet-coin: 64px;
     flex: 1;
     min-width: 0;
 }
@@ -58,8 +59,8 @@
 }
 
 .wallet-heading .shekel-icon {
-    width: 64px;
-    height: 64px;
+    width: var(--wallet-coin);
+    height: var(--wallet-coin);
     margin-block: -14px -6px;
     margin-inline: -6px -2px;
     transform: rotate(-12deg);
@@ -71,6 +72,11 @@
     font-size: var(--text-s);
     font-weight: var(--weight-text);
     color: var(--gold-light);
+}
+
+/* Beside the store's coin, the notice starts under the word, clear of the coin that hangs below the title. */
+.wallet-heading:has(.shekel-icon) .wallet-mode {
+    margin-inline-start: calc(var(--wallet-coin) - 8px + var(--space-2));
 }
 
 /* The balance: the Shekel pill. */
@@ -269,6 +275,11 @@
     padding-block: var(--space-1);
 }
 
+/* The item's name is the game's or a player's words, in the text face: its price takes the same face and line. */
+.wallet-review-item .shekel-amount bdi {
+    font: var(--weight-text) var(--text-l)/1.25 var(--font-text);
+}
+
 .wallet-log button {
     grid-column: 1 / -1;
 }
@@ -287,14 +298,14 @@
     margin-inline-end: auto;
 }
 
-@container (max-width: 624px) {
+@container wallet (max-width: 624px) {
     .wallet-foot {
         justify-content: center;
         row-gap: 0;
     }
 }
 
-@container (max-width: 400px) {
+@container wallet (max-width: 400px) {
     .wallet-header {
         gap: var(--space-2);
         padding: var(--space-2) var(--space-3);
@@ -312,9 +323,13 @@
         font-size: var(--display-xl);
     }
 
-    .wallet-heading .shekel-icon {
-        width: 52px;
-        height: 52px;
+    .wallet-heading {
+        --wallet-coin: 52px;
+    }
+
+    /* The phone's smaller coin ends above the notice, which keeps the whole width for one line. */
+    .wallet-heading:has(.shekel-icon) .wallet-mode {
+        margin-inline-start: 0;
     }
 
     .wallet-mode {
@@ -373,4 +388,15 @@
     .wallet-foot .wallet-history-button {
         flex-shrink: 0;
     }
+}
+
+/* A top-up for what a buy lacks: blue, so its price in euros is on it after the Shekels it brings. */
+.wallet-top-up {
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.wallet-top-up-price {
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--outline) solid var(--euros-shade);
 }

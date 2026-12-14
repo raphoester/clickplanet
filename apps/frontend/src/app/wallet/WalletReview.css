@@ -39,11 +39,21 @@
 }
 
 .wallet-pack-count {
+    --count-size: var(--display-xl);
     padding-top: 0.15em;
     color: var(--xp);
-    font-size: var(--display-xl);
+    font-size: min(var(--count-size), calc(100cqi / (var(--count-chars, 4) * 0.62)));
     font-style: italic;
     line-height: 1;
+    white-space: nowrap;
+}
+
+/* An amount never wraps: it gets smaller to fit its card, by its count of characters. */
+.wallet-pack-fit {
+    container-type: inline-size;
+    display: block;
+    width: 100%;
+    text-align: center;
 }
 
 .wallet-pack-rate {
@@ -161,7 +171,7 @@
 }
 
 .wallet-pack--hero .wallet-pack-count {
-    font-size: var(--display-xxl);
+    --count-size: var(--display-xxl);
 }
 
 /* The order under review: a well, the amount big and cyan in the display face. */
@@ -319,7 +329,7 @@
 }
 
 /* A phone: two across, the hero across the whole row with its pile beside its amount. */
-@container (max-width: 624px) {
+@container wallet (max-width: 624px) {
     .wallet-packs {
         --wallet-columns: 2;
     }
@@ -350,6 +360,10 @@
         text-align: start;
     }
 
+    .wallet-pack--hero .wallet-pack-fit {
+        text-align: start;
+    }
+
     .wallet-pack--hero .wallet-pack-rate {
         margin-bottom: 0;
     }
@@ -364,9 +378,9 @@
     }
 }
 
-@container (max-width: 360px) {
+@container wallet (max-width: 360px) {
     .wallet-pack-count {
-        font-size: var(--display-l);
+        --count-size: var(--display-l);
     }
 
     .wallet-pack .wallet-pack-price {
@@ -374,7 +388,7 @@
     }
 
     .wallet-pack--hero .wallet-pack-count {
-        font-size: var(--display-xl);
+        --count-size: var(--display-xl);
     }
 
     .wallet-order-price > .shekel-amount {
@@ -398,7 +412,7 @@
     }
 
     .wallet-pack-count {
-        font-size: var(--display-l);
+        --count-size: var(--display-l);
     }
 
     .wallet-order {

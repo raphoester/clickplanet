@@ -112,7 +112,7 @@ export function WalletResult() {
         </button>}
         {mode === "shekels" && !error && state === "paid" && topUp && topUp.liveMode === catalog?.liveMode
             && selection && selection.sku === topUp.sku && !!cost &&
-            <button type="button" className="button button-secondary wallet-review-item" onClick={() => select(selection)}>
+            <button type="button" className="button button-shekels wallet-review-item" onClick={() => select(selection)}>
                 <bdi>{selection.label}</bdi> <ShekelAmount amount={cost}/>
             </button>}
         <button type="button" className="button button-action" onClick={close}>{t("common.ok")}</button>
