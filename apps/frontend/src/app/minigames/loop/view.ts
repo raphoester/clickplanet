@@ -638,12 +638,13 @@ export class BattleView {
 
     private react() {
         const battle = this.battle
+        const me = battle.human.index
         for (const event of battle.events) {
             if (event.kind === "capture") {
                 const colour = this.colours[event.player - 1]
                 event.tiles.forEach((tile, k) => this.reveals.push({tile, at: this.clock + event.at[k], player: event.player, colour, height: 0.6}))
                 if (!this.started) continue
-                const mine = event.player === 1
+                const mine = event.player === me
                 const share = event.tiles.length / this.province.count * 100
                 this.stage.ring(event.x, event.y, mine ? "#FFFFFF" : colour, Math.min(16, 3 + Math.sqrt(event.tiles.length) * 0.5), 0.5, this.clock)
                 if (mine) {
@@ -656,7 +657,7 @@ export class BattleView {
                     buzz(big ? [18, 30, 18] : 12)
                 }
             } else if (event.kind === "cut") {
-                if (event.killer === 1) {
+                if (event.killer === me) {
                     this.words.push({x: event.x, y: event.y, start: this.clock, text: t("loopTest.cut"), colour: "#FFFFFF", size: 46})
                     this.stage.ring(event.x, event.y, "#FFFFFF", 6, 0.55, this.clock)
                     this.whiteFlash = 0.5
@@ -668,10 +669,10 @@ export class BattleView {
                 this.stage.burst(event.x, event.y, colour, event.path)
                 event.lost.forEach((tile, k) => this.reveals.push({tile, at: this.clock + event.at[k], player: 0, colour: LOSS_GREY, height: 0.45}))
                 const fall = event.lost.length > 0 ? event.at.reduce((a, b) => Math.max(a, b), 0) : 0
-                const seen = event.victim === 1 || event.killer === 1 || this.onScreen(event.x, event.y)
+                const seen = event.victim === me || event.killer === me || this.onScreen(event.x, event.y)
                 if (event.share >= 0.0005 && seen) {
                     let x = event.x, y = event.y
-                    if (event.victim !== 1) {
+                    if (event.victim !== me) {
                         x = y = 0
                         for (const tile of event.lost) {
                             x += this.province.xs[tile]
@@ -680,17 +681,17 @@ export class BattleView {
                         x /= event.lost.length
                         y /= event.lost.length
                     }
-                    this.words.push({x, y, start: this.clock + (event.killer === 1 ? 1 : 0.35), text: `−${percentText(event.share)}`, colour: event.victim === 1 ? "#FF6B5B" : "#FFFFFF", size: 38})
-                    sounds.play("fall", {volume: event.victim === 1 ? 1 : 0.6, pitch: Math.max(0.6, fall)})
+                    this.words.push({x, y, start: this.clock + (event.killer === me ? 1 : 0.35), text: `−${percentText(event.share)}`, colour: event.victim === me ? "#FF6B5B" : "#FFFFFF", size: 38})
+                    sounds.play("fall", {volume: event.victim === me ? 1 : 0.6, pitch: Math.max(0.6, fall)})
                 }
-                if (event.victim === 1) {
+                if (event.victim === me) {
                     this.redFlash = 1
                     sounds.play("death")
                     buzz(120)
-                } else if (event.killer !== 1 && this.onScreen(event.x, event.y)) {
+                } else if (event.killer !== me && this.onScreen(event.x, event.y)) {
                     sounds.play("far", {volume: 0.5})
                 }
-            } else if (event.kind === "leave" && event.player === 1) {
+            } else if (event.kind === "leave" && event.player === me) {
                 sounds.play("leave")
             } else if (event.kind === "respawn") {
                 const p = battle.players[event.player - 1]

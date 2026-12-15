@@ -217,8 +217,9 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   (the server's then matched, never drawn twice). The server sends no trail line and no wave timings: the trail is
   rebuilt from the trail tiles' centres, and the waves take the lab's numbers (fill 0.45 s at 14 tiles a second or
   more; loss after 0.25 s, over 1.3 s, at 12 tiles a second or more).
-- **The view's player 1 is always the own pilot** (or the followed one when watching): the lab's view code reads
-  "mine" as player 1, so the page maps the server's pilots and teams to view numbers, and not the other way round.
+- **The view's player 1 is always the own pilot** (for a watcher, the first followed one, so colours never change):
+  the page maps the server's pilots and teams to view numbers, and not the other way round. "Mine" in the view (a
+  capture's "+%", the red "−%", the flash, the sounds) is `battle.human`: the followed pilot when watching.
 - **Tests play recorded Go runs** (`live.test.ts`, `goRun.json`, 600 ticks with captures, cuts and comebacks; and
   `corners.test.ts`, `goCorners.json`, a head aimed into each corner): the same captured tiles, the same wall side,
   positions within 0.01 tile. A change of the Go sim's rules needs new recordings.
