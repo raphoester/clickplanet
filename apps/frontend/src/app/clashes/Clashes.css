@@ -151,6 +151,10 @@
     margin: 0;
 }
 
+.clashes-full-count {
+    translate: 0 calc(0.165em - var(--display-sink-digits));
+}
+
 .clash-create {
     display: flex;
     flex-direction: column;
