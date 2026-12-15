@@ -7,7 +7,7 @@ function seat(accountId: string, country: string, stake: number[]): ClashPlayer 
 }
 
 const clash: Clash = {
-    id: "c1", version: 9, organiser: "me", board: "earth-2", province: 173, centre: 40, teamSize: 2, phase: "playing",
+    id: "c1", version: 9, organiser: "me", board: "earth-2", province: 173, centre: 40, teamSize: 2, game: "plane", phase: "playing",
     players: [seat("me", "fr", [1, 2]), seat("ally", "fr", [3]), seat("rival", "de", [7, 8, 9])], openedAt: 1_000, kicked: [],
 }
 

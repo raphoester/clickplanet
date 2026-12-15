@@ -6,6 +6,7 @@ import CountryFlag from "../components/CountryFlag.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {regionName} from "./clashDoor.ts"
+import ClashGameTag from "./ClashGameTag.tsx"
 import {teamsOf} from "./clashTeams.ts"
 import "../titles/TitleUnlocked.css"
 import "./ClashRoom.css"
@@ -56,6 +57,7 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
                         ? <div className="clash-splash-face clash-splash-face--many">{cells.flatMap((cell, i) => i === 0 ? [cell] : [vs(`vs-${i}`), cell])}</div>
                         : <div className="clash-splash-face clash-splash-face--two">{cells[0]}{vs("vs")}{cells[1]}</div>}
                     <p className="clash-splash-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
+                    <ClashGameTag game={clash.game}/>
                     <p className="clash-splash-pot">
                         <span className="clash-tile clash-tile--big" aria-hidden="true"/>
                         {translator().number(pot)}

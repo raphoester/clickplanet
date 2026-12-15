@@ -3,10 +3,10 @@ import {type ModeDoor, useClashDoor} from "./clashDoor.ts"
 import type {ClashModeCardProps} from "./ClashModeCard.tsx"
 
 export default function ClashModeGate({door}: {door: ModeDoor}) {
-    const shown = useClashDoor((state) => state.modeCard?.door === door)
-    if (!shown) return null
+    const game = useClashDoor((state) => state.modeCard?.door === door ? state.modeCard.game : undefined)
+    if (!game) return null
     const close = useClashDoor.getState().closeModeCard
-    return <Suspense fallback={null}><ClashModeCard onClose={() => close(false)} onGotIt={() => close(true)}/></Suspense>
+    return <Suspense fallback={null}><ClashModeCard game={game} onClose={() => close(false)} onGotIt={() => close(true)}/></Suspense>
 }
 
 const ClashModeCard = lazy<ComponentType<ClashModeCardProps>>(() => import("./ClashModeCard.tsx").catch((e: unknown) => {

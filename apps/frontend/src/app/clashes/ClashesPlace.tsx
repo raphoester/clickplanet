@@ -2,7 +2,7 @@ import {useEffect, useId, useMemo, useRef, useState} from "react"
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
-import {type Bet, isOpen, type ClashesBackend, type Clash, ClashRefused, potOf} from "../../backends/clashes.ts"
+import {type Bet, isOpen, type ClashesBackend, type Clash, type ClashGame, ClashRefused, potOf} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import type {Key} from "../../i18n/translator.ts"
@@ -22,6 +22,8 @@ import {useLoaded} from "./useLoaded.ts"
 import {useNow} from "../season/useNow.ts"
 import {timeLeftTo} from "../../domain/seasonClock.ts"
 import ClashModeGate from "./ClashModeGate.tsx"
+import ClashGameCards from "./ClashGameCards.tsx"
+import ClashGameTag from "./ClashGameTag.tsx"
 import "./Clashes.css"
 
 export type ClashesPlaceProps = {
@@ -82,10 +84,10 @@ type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act
 function List({backend, ground, regions, accountId, country, act, reread, onCreate}: Shared & {
     ground?: BoardGround, regions?: readonly Region[], onCreate: () => void
 }) {
-    const first = (then: () => void) => useClashDoor.getState().first("place", then)
-    const onMode = useClashDoor.getState().explain
+    const first = (game: ClashGame, then: () => void) => useClashDoor.getState().first("place", game, then)
     const clashes = useClashes(useShallow(listedClashes))
     const rules = useClashes((state) => state.rules)!
+    const onMode = () => useClashDoor.getState().explain(rules.games[0] ?? "plane")
     const allowance = useClashes((state) => state.allowance)
     const opensLeft = allowance === undefined || allowance.organised < rules.freeOrganised
     const joinsLeft = allowance === undefined || allowance.joined < rules.freeJoined
@@ -107,7 +109,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
         <div className="clashes-head">
             {mayOpen && opensLeft
                 ? <>
-                    <button type="button" className="button button-action display clashes-open" onClick={() => first(onCreate)}>{t("clashes.open")}</button>
+                    <button type="button" className="button button-action display clashes-open" onClick={onCreate}>{t("clashes.open")}</button>
                     <button type="button" className="icon-button clashes-mode" aria-label={t("clashes.modeHelp")} onClick={onMode}>?</button>
                 </>
                 : <button type="button" className="button button-secondary display clashes-how" onClick={onMode}>{t("clashes.modeHelp")}</button>}
@@ -124,7 +126,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                  mostCountries={rules.mostCountries}
                                                  shown={clash.id === shown}
                                                  kicked={accountId !== undefined && clash.kicked.includes(accountId)}
-                                                 onJoin={accountId === undefined || !joinsLeft ? undefined : () => first(() => {
+                                                 onJoin={accountId === undefined || !joinsLeft ? undefined : () => first(clash.game, () => {
                                                      void act(() => backend.join(clash.id), "clashes.joinsUsed").then((joined) => {
                                                          if (joined) reread()
                                                      })
@@ -157,6 +159,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
     return <li className={shown ? "clash-poster panel-box clash-poster--shown" : "clash-poster panel-box"}>
         <div className="clash-poster-top">
             <span className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</span>
+            <ClashGameTag game={clash.game}/>
             <span className="clash-poster-pot" role="img" aria-label={t("clashes.tilesBet", {count: bet})}>
                 <span className="clash-tile clash-tile--big"/>{translator().number(bet)}
             </span>
@@ -183,6 +186,7 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
     const draft = useClashDoor((door) => door.draft) ?? {seats: 1, count: 0}
     const draw = (change: Partial<typeof draft>) => useClashDoor.getState().draw({...draft, ...change})
     const seats = draft.seats
+    const game = draft.game !== undefined && rules.games.includes(draft.game) ? draft.game : rules.games[0] ?? "plane"
     const [busy, setBusy] = useState(false)
     const region = regions?.find((r) => r.province === draft.province) ?? regions?.[0]
     const centre = useMemo(() => region && regionCentre(ground.positions, ground.province, region.province), [ground, region])
@@ -199,6 +203,7 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
     </>
 
     return <div className="clash-create">
+        {rules.games.length > 1 && <ClashGameCards games={rules.games} picked={game} onPick={(picked) => draw({game: picked})}/>}
         <RegionCards regions={regions} picked={region.province} ground={ground}
                      onPick={(province) => draw({province, count: 0})}/>
         <Choices label={t("clashes.playersPerCountry")}
@@ -217,15 +222,15 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
                    onChange={(bet) => {
                        if (bet.count !== draft.count) draw({count: bet.count})
                    }}
-                   onBet={(bet) => {
+                   onBet={(bet) => useClashDoor.getState().first("place", game, () => {
                        setBusy(true)
-                       void act(() => backend.create(region.province, seats, bet.count), "clashes.opensUsed").then((made) => {
+                       void act(() => backend.create(region.province, game, seats, bet.count), "clashes.opensUsed").then((made) => {
                            setBusy(false)
                            if (!made) return
                            useClashDoor.getState().draw(undefined)
                            reread()
                        })
-                   }}
+                   })}
                    onBack={onBack}
                    under/>
     </div>

@@ -7,7 +7,7 @@ import ClashSplash, {GO_MS} from "./ClashSplash.tsx"
 const NOW = 100_000
 
 const clash: Clash & {startsAt: number} = {
-    id: "l-1", version: 9, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 1, phase: "locked",
+    id: "l-1", version: 9, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 1, game: "plane", phase: "locked",
     players: [
         {accountId: "a-1", country: "fr", bet: {epicentre: 5, count: 30}, ready: true, short: false, stake: Array.from({length: 30}, (_, k) => k + 1)},
         {accountId: "a-2", country: "de", bet: {epicentre: 9, count: 12}, ready: true, short: false, stake: Array.from({length: 12}, (_, k) => k + 100)},

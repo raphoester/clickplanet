@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { Game } from "../../minigames/v1/minigames_pb.js";
 import { Rules } from "./rules_pb.js";
 
 /**
@@ -244,6 +245,11 @@ export enum ClashRefusalReason {
    * @generated from enum value: CLASH_REFUSAL_REASON_TEAMS_NOT_FULL = 13;
    */
   TEAMS_NOT_FULL = 13,
+
+  /**
+   * @generated from enum value: CLASH_REFUSAL_REASON_GAME_NOT_OFFERED = 14;
+   */
+  GAME_NOT_OFFERED = 14,
 }
 // Retrieve enum metadata with: proto3.getEnumType(ClashRefusalReason)
 proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
@@ -261,6 +267,7 @@ proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
   { no: 11, name: "CLASH_REFUSAL_REASON_SHORT_BET" },
   { no: 12, name: "CLASH_REFUSAL_REASON_NOT_READY" },
   { no: 13, name: "CLASH_REFUSAL_REASON_TEAMS_NOT_FULL" },
+  { no: 14, name: "CLASH_REFUSAL_REASON_GAME_NOT_OFFERED" },
 ]);
 
 /**
@@ -327,6 +334,13 @@ export class Clash extends Message<Clash> {
    */
   kickedAccountIds: string[] = [];
 
+  /**
+   * The minigame that decides it, picked by the organiser at the open; it never changes.
+   *
+   * @generated from field: minigames.v1.Game game = 13;
+   */
+  game = Game.UNSPECIFIED;
+
   constructor(data?: PartialMessage<Clash>) {
     super();
     proto3.util.initPartial(data, this);
@@ -347,6 +361,7 @@ export class Clash extends Message<Clash> {
     { no: 10, name: "opened_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 11, name: "starts_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
     { no: 12, name: "kicked_account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 13, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Clash {
@@ -1037,6 +1052,13 @@ export class CreateClashRequest extends Message<CreateClashRequest> {
    */
   count = 0;
 
+  /**
+   * One of the rules' games, or the call is refused with GAME_NOT_OFFERED.
+   *
+   * @generated from field: minigames.v1.Game game = 4;
+   */
+  game = Game.UNSPECIFIED;
+
   constructor(data?: PartialMessage<CreateClashRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1048,6 +1070,7 @@ export class CreateClashRequest extends Message<CreateClashRequest> {
     { no: 1, name: "province_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "team_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateClashRequest {

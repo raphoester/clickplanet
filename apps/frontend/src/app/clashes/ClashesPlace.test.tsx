@@ -11,13 +11,16 @@ import {useClashDoor} from "./clashDoor.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 
-vi.mock("./BetPicker.tsx", () => ({default: () => null}))
+vi.mock("./BetPicker.tsx", () => ({
+    default: ({action, onBet}: {action: string, onBet: (bet: {epicentre: number, count: number}) => void}) =>
+        <button type="button" onClick={() => onBet({epicentre: 1, count: 3})}>{action}</button>,
+}))
 
 const player = (accountId: string, country: string, ready = true, count = 10): ClashPlayer =>
     ({accountId, country, bet: {epicentre: count ? 5 : 0, count}, ready, short: false, stake: []})
 
 const clashOf = (players: ClashPlayer[]): Clash => ({
-    id: "l-1", version: 4, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 2, phase: "open",
+    id: "l-1", version: 4, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 2, game: "plane", phase: "open",
     players, openedAt: 1, kicked: [],
 })
 
@@ -104,7 +107,7 @@ describe("the room", () => {
 describe("the mode card", () => {
     const rules: ClashRules = {
         organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 2,
-        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000, games: ["plane", "loop"],
     }
     const backend = Promise.resolve(BACKEND)
     const place = () => <ClashesPlace backend={backend} accountId="a-1" country="fr"/>
@@ -113,8 +116,8 @@ describe("the mode card", () => {
         board: "earth-2", positions: new Float32Array(60).fill(1), province: new Array(20).fill(7),
         provinceTiles: {7: 20}, provinceLandmass: [], landmassCodes: [],
     } as unknown as BoardGround
-    const opener = (join = vi.fn(() => Promise.resolve())) => ({
-        ...BACKEND, join, mine: () => Promise.resolve(undefined),
+    const opener = (join = vi.fn(() => Promise.resolve()), create = vi.fn(() => Promise.resolve())) => ({
+        ...BACKEND, join, create, mine: () => Promise.resolve(undefined),
         heldTiles: () => Promise.resolve({board: "earth-2", tiles: Array.from({length: 20}, (_, i) => i + 1)}),
     }) as unknown as ClashesBackend
     const fresh = (clashes = {}) => {
@@ -127,19 +130,35 @@ describe("the mode card", () => {
     beforeAll(() => import("./ClashModeCard.tsx"))
     afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined, modeCard: undefined}))
 
-    it("stands in front of a first Open a clash, which opens the form after Got it", async () => {
+    it("stands in front of the first open of a game, which opens the clash after Got it", async () => {
+        const create = vi.fn(() => Promise.resolve())
         fresh()
-        render(at(opener()))
-        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        render(at(opener(undefined, create)))
 
         fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
-        expect(useClashDoor.getState().draft).toBeUndefined()
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        fireEvent.click(await screen.findByRole("radio", {name: "Loop battle"}))
+        fireEvent.click(screen.getByRole("button", {name: "Open the clash"}))
+        expect(create).not.toHaveBeenCalled()
         fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
 
-        expect(useClashDoor.getState().draft).toMatchObject({seats: 1, count: 0})
-        expect(screen.getByRole("radiogroup", {name: "Region"})).toBeTruthy()
-        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
-        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        expect(create).toHaveBeenCalledWith(7, "loop", 1, 3)
+        expect(marked(useGuides.getState().marks, "loopClash", "mode")).toBe(true)
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(false)
+    })
+
+    it("shows the clash's own game card to a joiner", async () => {
+        const join = vi.fn(() => Promise.resolve())
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4", game: "loop" as const}
+        fresh({[open.id]: open})
+        useGuides.getState().mark("clash", "mode")
+        render(at(opener(join)))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Join"}))
+        expect(join).not.toHaveBeenCalled()
+        expect(screen.getByText("Fly loops to take land, cut their trails")).toBeTruthy()
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+        expect(join).toHaveBeenCalledWith("l-4")
     })
 
     it("stands in front of a first Join, which joins after Got it", async () => {
@@ -161,9 +180,9 @@ describe("the mode card", () => {
         fresh({[open.id]: open})
         render(at(opener(join)))
 
-        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+        fireEvent.click(await screen.findByRole("button", {name: "Join"}))
         fireEvent.click(await screen.findByRole("button", {name: "Close"}))
-        expect(useClashDoor.getState().draft).toBeUndefined()
+        expect(join).not.toHaveBeenCalled()
         expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
 
         fireEvent.click(screen.getByRole("button", {name: "How a clash works"}))
@@ -192,7 +211,7 @@ describe("the mode card", () => {
 describe("the list", () => {
     const rules: ClashRules = {
         organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 3,
-        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000, games: ["plane", "loop"],
     }
     const backend = Promise.resolve(BACKEND)
 

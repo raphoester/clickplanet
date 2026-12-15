@@ -10,7 +10,7 @@ const player = (accountId: string, country: string): ClashPlayer =>
     ({accountId, country, bet: {epicentre: 5, count: 10}, ready: true, short: false, stake: []})
 
 const clash: Clash = {
-    id: "l-1", version: 9, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 1, phase: "cancelled",
+    id: "l-1", version: 9, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 1, game: "plane", phase: "cancelled",
     players: [player("a-1", "fr"), player("a-2", "de")], openedAt: 1, kicked: [],
 }
 
