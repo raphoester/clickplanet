@@ -85,8 +85,10 @@ func build(
 		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
 	loopRoom := practice.New(roomConfig, log_minigame.New(loopMatches, string(records.Loops), props.Logger), records.Loops,
 		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
-	bookings := booked.New(log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
-		records.NewPostgresStore(db), booked.Pilots{Matches: playing, Practice: practice.Rooms{room, loopRoom}}, clock)
+	bookings := booked.New([]booked.Game{
+		{Kind: records.Planes, Minigame: log_minigame.New(matches, string(records.Planes), props.Logger), Matches: matches},
+		{Kind: records.Loops, Minigame: log_minigame.New(loopMatches, string(records.Loops), props.Logger), Matches: loopMatches},
+	}, records.NewPostgresStore(db), practice.Rooms{room, loopRoom}, clock)
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
 		room.Runner(func(err error) {
 			props.Logger.Error("a practice match failed", slog.Any("error", err))

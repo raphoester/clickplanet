@@ -12,6 +12,7 @@ import type {PlaySound} from "../sound/soundPlayer.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {flashKey, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
+import ClashGameTag from "./ClashGameTag.tsx"
 import {WinnerIcon} from "./ClashIcons.tsx"
 import ClashStrip from "./ClashStrip.tsx"
 import {teamsOf} from "./clashTeams.ts"
@@ -58,6 +59,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     return <div ref={room} className={set ? "clash-room clash-room--set" : "clash-room"}>
         <header className="clash-pot">
             <h3 className="clash-pot-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</h3>
+            <ClashGameTag game={clash.game}/>
             <div className="clash-pot-line">
                 <Pot count={pot} potRef={potRef}/>
                 <p className="clash-pot-label">{t("clashes.potLabel", {count: pot})}</p>

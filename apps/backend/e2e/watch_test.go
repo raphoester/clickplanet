@@ -27,7 +27,7 @@ func (s *testSuite) TestAGuestWatchesAClashsMatchToItsEnd() {
 	}
 
 	adaHears := ada.planeMatch()
-	clash := ada.createClash(province, 1, bet)
+	clash := ada.createClash(minigamesv1.Game_GAME_PLANE, province, 1, bet)
 	bob.joinClash(clash)
 	bob.setBet(clash, &clashesv1.Bet{EpicentreTileId: bobTiles[0], Count: bet})
 	ada.markReady(clash)

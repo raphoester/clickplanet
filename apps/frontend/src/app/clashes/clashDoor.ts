@@ -8,6 +8,8 @@ import {COMPACT} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import {marked} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
+import type {ClashGame} from "../../backends/clashes.ts"
+import type {Guide} from "../../backends/guides.ts"
 
 type ClashDoor = {
     on: boolean
@@ -38,14 +40,14 @@ type ClashDoor = {
     pins: readonly ClashPinSpot[]
     setPins: (pins: readonly ClashPinSpot[]) => void
     modeCard: ModeCard | undefined
-    first: (door: ModeDoor, then: () => void) => void
-    explain: () => void
+    first: (door: ModeDoor, game: ClashGame, then: () => void) => void
+    explain: (games: readonly ClashGame[]) => void
     closeModeCard: (carryOn: boolean) => void
 }
 
 export type ModeDoor = "place" | "pin"
 
-export type ModeCard = {door: ModeDoor, then?: () => void}
+export type ModeCard = {door: ModeDoor, game: ClashGame, games?: readonly ClashGame[], then?: () => void}
 
 const MODE_CARD = "mode"
 
@@ -53,7 +55,7 @@ export type Watching = {clashId: string, live: boolean}
 
 export type BetPreview = {epicentre: number, tiles: readonly number[]}
 
-export type Draft = {province?: number, seats: number, count: number}
+export type Draft = {province?: number, game?: ClashGame, seats: number, count: number}
 
 export type MatchEnd = {Stakes: ComponentType, Watched: ComponentType<{clashId: string}>, close: () => boolean, title?: string}
 
@@ -89,15 +91,15 @@ export const useClashDoor = create<ClashDoor>()((set, get) => ({
     pins: [],
     setPins: (pins) => set({pins}),
     modeCard: undefined,
-    first: (door, then) => {
-        if (modeUnseen()) set({modeCard: {door, then}})
+    first: (door, game, then) => {
+        if (modeUnseen(game)) set({modeCard: {door, game, then}})
         else then()
     },
-    explain: () => set({modeCard: {door: "place"}}),
+    explain: (games) => set({modeCard: {door: "place", game: games[0] ?? "plane", games}}),
     closeModeCard: (carryOn) => {
         const card = get().modeCard
         set({modeCard: undefined})
-        if (modeUnseen()) useGuides.getState().mark("clash", MODE_CARD)
+        if (card && modeUnseen(card.game)) useGuides.getState().mark(MODE_GUIDE[card.game], MODE_CARD)
         if (carryOn) card?.then?.()
     },
     show: (shown) => {
@@ -112,9 +114,11 @@ export const useClashDoor = create<ClashDoor>()((set, get) => ({
     },
 }))
 
-function modeUnseen(): boolean {
+const MODE_GUIDE: Record<ClashGame, Guide> = {plane: "clash", loop: "loopClash"}
+
+function modeUnseen(game: ClashGame): boolean {
     const guides = useGuides.getState()
-    return guides.known && !marked(guides.marks, "clash", MODE_CARD)
+    return guides.known && !marked(guides.marks, MODE_GUIDE[game], MODE_CARD)
 }
 
 function stepAside() {

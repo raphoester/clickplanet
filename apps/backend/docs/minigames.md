@@ -171,6 +171,10 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   [clashes](clashes.md)) and reads its end with `GetMatch`. A booking runs as the practice's matches do, in memory, so
   a restart loses it and `GetMatch` answers `NotFound`: the caller cancels. The ranking is read from the records once
   the match ended.
+- **The booking names its game** (`PlayMatchRequest.game`, the `Game` enum of the practice), and `booked` runs it
+  with that game's matches and records it under that game's kind. One `booked` for both games, not one per game: a
+  player may sit in only one match that counts, whatever its game, and one place answers it. A booking with no game
+  is refused (`InvalidArgument`): playing the plane by default would fight another game than the one bet on.
 - **Booking is idempotent by the match id**: a match running or recorded answers as booked. A player already in a
   booked match is refused (`FailedPrecondition`).
 - **`StopMatch` stops a booked match** (a clash cancelled while it plays): its players are free at once, its pilots

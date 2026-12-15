@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
+	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/rules/usecases/save_rules_usecase"
 )
@@ -24,6 +25,7 @@ func TestRulesThatPlayAreKept(t *testing.T) {
 	in := &clashesv1.Rules{
 		OrganiserLevel: 12, RegionSharePercent: 50, LeastRegionTiles: 200, MostBet: 1000, MostTeamSize: 5,
 		MostCountries: 4, FreeOrganised: 3, FreeJoined: 10, StartDelayMs: 5000,
+		Games: []minigamesv1.Game{minigamesv1.Game_GAME_PLANE, minigamesv1.Game_GAME_LOOP},
 	}
 
 	require.NoError(t, save_rules_usecase.New(kept).Execute(t.Context(), in))

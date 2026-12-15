@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3 } from "@bufbuild/protobuf";
+import { Game } from "../../minigames/v1/minigames_pb.js";
 
 /**
  * The numbers a clash plays by: one document, kept in postgres as protojson, edited by the operator.
@@ -75,6 +76,13 @@ export class Rules extends Message<Rules> {
    */
   startDelayMs = 0;
 
+  /**
+   * The minigames an organiser may pick, at least one, each once.
+   *
+   * @generated from field: repeated minigames.v1.Game games = 10;
+   */
+  games: Game[] = [];
+
   constructor(data?: PartialMessage<Rules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -92,6 +100,7 @@ export class Rules extends Message<Rules> {
     { no: 7, name: "free_organised", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "free_joined", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 9, name: "start_delay_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "games", kind: "enum", T: proto3.getEnumType(Game), repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Rules {

@@ -26,6 +26,7 @@ func rules(t *testing.T) clash.Rules {
 	kept, err := clash.RulesOf(clash.RulesSnapshot{
 		OrganiserLevel: 12, RegionSharePercent: 50, LeastRegionTiles: 200, MostBet: 1000, MostTeamSize: 5,
 		MostCountries: 3, FreeOrganised: 3, FreeJoined: 10, StartDelay: 5 * time.Second,
+		Games: []clash.Game{clash.GamePlane, clash.GameLoop},
 	})
 	require.NoError(t, err)
 	return kept
@@ -33,7 +34,7 @@ func rules(t *testing.T) clash.Rules {
 
 func opened(t *testing.T, teamSize uint32) *clash.Clash {
 	t.Helper()
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, teamSize, 100, near(77, 100), rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, teamSize, 100, near(77, 100), rules(t), now)
 	require.NoError(t, err)
 	return clash.ClashOf(l.Snapshot())
 }
@@ -67,7 +68,7 @@ func full(t *testing.T) *clash.Clash {
 }
 
 func TestTheOrganiserBetsAroundTheRegionsCentre(t *testing.T) {
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 2, 100, near(77, 100), rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 2, 100, near(77, 100), rules(t), now)
 	require.NoError(t, err)
 
 	snapshot := l.Snapshot()
@@ -79,7 +80,7 @@ func TestTheOrganiserBetsAroundTheRegionsCentre(t *testing.T) {
 }
 
 func TestThePotIsTheTilesAtStakeNotTheBetsCounts(t *testing.T) {
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 2, 9, near(77, 8), rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 2, 9, near(77, 8), rules(t), now)
 	require.NoError(t, err)
 	assert.Equal(t, uint32(8), l.Pot(), "the organiser asked 9 and holds 8: its bet is short")
 
@@ -93,19 +94,19 @@ func TestAnOrganiserNeedsMoreThanTheRegionShare(t *testing.T) {
 		"half":      {Board: "earth-2", Province: 1, Tiles: 400, Held: 200, Centre: 1},
 		"too small": {Board: "earth-2", Province: 1, Tiles: 199, Held: 199, Centre: 1},
 	} {
-		_, err := clash.Open(clash.NewID(), ada, "fr", 12, region, 2, 0, []clash.TileID{}, rules(t), now)
+		_, err := clash.Open(clash.NewID(), ada, "fr", 12, region, clash.GamePlane, 2, 0, []clash.TileID{}, rules(t), now)
 		require.ErrorIs(t, err, clash.ErrRegion, name)
 	}
 }
 
 func TestAnOpeningOutsideTheRulesIsRefused(t *testing.T) {
-	_, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 6, 0, []clash.TileID{}, rules(t), now)
+	_, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 6, 0, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrTeamSize)
-	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, 0, 0, []clash.TileID{}, rules(t), now)
+	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 0, 0, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrTeamSize)
-	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, 2, 1001, []clash.TileID{}, rules(t), now)
+	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 2, 1001, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrInvalidBet)
-	_, err = clash.Open(clash.NewID(), ada, "", 12, ohio, 2, 0, []clash.TileID{}, rules(t), now)
+	_, err = clash.Open(clash.NewID(), ada, "", 12, ohio, clash.GamePlane, 2, 0, []clash.TileID{}, rules(t), now)
 	require.ErrorIs(t, err, clash.ErrNoFlag)
 }
 
@@ -567,4 +568,20 @@ func TestAnOpenClashCancelsAtOnce(t *testing.T) {
 	require.NoError(t, l.Cancel(clash.OperatorCalled, now))
 	assert.Equal(t, clash.PhaseCancelled, l.Snapshot().Phase)
 	assert.True(t, l.Snapshot().Phase.Over())
+}
+
+func TestAClashPlaysTheGameItsOrganiserPicked(t *testing.T) {
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GameLoop, 2, 0, []clash.TileID{}, rules(t), now)
+	require.NoError(t, err)
+	assert.Equal(t, clash.GameLoop, l.Snapshot().Game)
+	opened, ok := l.Facts()[0].(clash.Opened)
+	require.True(t, ok)
+	assert.Equal(t, clash.GameLoop, opened.Clash.Game, "joiners see the game before they bet")
+
+	planeOnly := rules(t).Snapshot()
+	planeOnly.Games = []clash.Game{clash.GamePlane}
+	kept, err := clash.RulesOf(planeOnly)
+	require.NoError(t, err)
+	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GameLoop, 2, 0, []clash.TileID{}, kept, now)
+	require.ErrorIs(t, err, clash.ErrGameRefused)
 }

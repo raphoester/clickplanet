@@ -25,6 +25,7 @@ var (
 	ErrUnknown    = errors.New("no such match runs here, nor was recorded")
 	ErrPanicked   = errors.New("a booked match panicked")
 	ErrNotWritten = errors.New("a booked match ended, but its result was never written")
+	ErrNoGame     = errors.New("no such game is booked here")
 )
 
 type Records interface {
@@ -40,17 +41,17 @@ type Practice interface {
 	Withdraw(accounts ...minigame.AccountID)
 }
 
-type Pilots struct {
+type Game struct {
+	Kind     records.Kind
+	Minigame minigame.Minigame
 	Matches  Matches
-	Practice Practice
 }
 
 type Booked struct {
-	game    minigame.Minigame
-	kind    records.Kind
-	records Records
-	pilots  Pilots
-	clock   cptime.Clock
+	games    []Game
+	records  Records
+	practice Practice
+	clock    cptime.Clock
 
 	mu      sync.Mutex
 	pending []*run
@@ -59,6 +60,7 @@ type Booked struct {
 }
 
 type run struct {
+	game    Game
 	setup   minigame.Setup
 	stop    context.CancelFunc
 	stopped bool
@@ -69,16 +71,20 @@ type flight struct {
 	run *run
 }
 
-func New(game minigame.Minigame, kind records.Kind, records Records, pilots Pilots, clock cptime.Clock) *Booked {
+func New(games []Game, records Records, practice Practice, clock cptime.Clock) *Booked {
 	return &Booked{
-		game: game, kind: kind, records: records, pilots: pilots, clock: clock,
+		games: games, records: records, practice: practice, clock: clock,
 		running: map[minigame.MatchID]*run{}, ended: map[minigame.MatchID]minigame.Ranking{},
 	}
 }
 
-func (b *Booked) Book(ctx context.Context, setup minigame.Setup) error {
+func (b *Booked) Book(ctx context.Context, kind records.Kind, setup minigame.Setup) error {
 	if err := setup.Validate(); err != nil {
 		return err //nolint:wrapcheck // the contract's own refusal.
+	}
+	k := slices.IndexFunc(b.games, func(game Game) bool { return game.Kind == kind })
+	if k < 0 {
+		return fmt.Errorf("%w: %q", ErrNoGame, kind)
 	}
 	if _, known := b.known(setup.Match); known {
 		return nil
@@ -100,9 +106,9 @@ func (b *Booked) Book(ctx context.Context, setup minigame.Setup) error {
 	if slices.ContainsFunc(playersOf(setup), b.booked) {
 		return fmt.Errorf("%w: match %s", ErrBusy, setup.Match)
 	}
-	b.pilots.Practice.Withdraw(playersOf(setup)...)
+	b.practice.Withdraw(playersOf(setup)...)
 	setup.Seed = rand.Uint64() //nolint:gosec // a match's dice, not a secret.
-	booked := &run{setup: setup}
+	booked := &run{game: b.games[k], setup: setup}
 	b.running[setup.Match] = booked
 	b.pending = append(b.pending, booked)
 	return nil
@@ -203,7 +209,7 @@ func (b *Booked) written(match minigame.MatchID) {
 
 func (b *Booked) free(ctx context.Context, setup minigame.Setup) error {
 	for range freeChecks {
-		if !slices.ContainsFunc(playersOf(setup), b.pilots.Matches.Playing) {
+		if !slices.ContainsFunc(playersOf(setup), b.playing) {
 			return nil
 		}
 		select {
@@ -213,6 +219,10 @@ func (b *Booked) free(ctx context.Context, setup minigame.Setup) error {
 		}
 	}
 	return fmt.Errorf("%w: match %s", ErrBusy, setup.Match)
+}
+
+func (b *Booked) playing(account minigame.AccountID) bool {
+	return slices.ContainsFunc(b.games, func(game Game) bool { return game.Matches.Playing(account) })
 }
 
 func playersOf(setup minigame.Setup) []minigame.AccountID {
@@ -238,7 +248,7 @@ func (b *Booked) play(ctx context.Context, f flight, failed func(err error)) (er
 		return err
 	}
 	startedAt := b.clock.Now()
-	ranking, err := b.game.Play(f.ctx, setup)
+	ranking, err := f.run.game.Minigame.Play(f.ctx, setup)
 	if err != nil && b.wasStopped(f.run) {
 		return nil
 	}
@@ -247,7 +257,7 @@ func (b *Booked) play(ctx context.Context, f flight, failed func(err error)) (er
 	}
 	b.end(f.run, ranking)
 	return b.write(ctx, records.Record{
-		Match: setup.Match, Kind: b.kind, Province: setup.Province, Seed: setup.Seed,
+		Match: setup.Match, Kind: f.run.game.Kind, Province: setup.Province, Seed: setup.Seed,
 		StartedAt: startedAt, EndedAt: b.clock.Now(), Ranking: ranking,
 	}, failed)
 }

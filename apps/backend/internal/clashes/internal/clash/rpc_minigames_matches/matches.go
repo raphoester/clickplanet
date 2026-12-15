@@ -30,7 +30,7 @@ type Matches struct {
 	minigames Minigames
 }
 
-func (m Matches) Play(ctx context.Context, id clash.ID, board string, province uint32, teams []clash.Team) error {
+func (m Matches) Play(ctx context.Context, id clash.ID, game clash.Game, board string, province uint32, teams []clash.Team) error {
 	sides := make([]*minigamesv1.MatchTeam, 0, len(teams))
 	for _, team := range teams {
 		players := make([]string, 0, len(team.Players))
@@ -40,7 +40,7 @@ func (m Matches) Play(ctx context.Context, id clash.ID, board string, province u
 		sides = append(sides, &minigamesv1.MatchTeam{CountryId: string(team.Country), AccountIds: players})
 	}
 	_, err := m.minigames.PlayMatch(ctx, connect.NewRequest(&minigamesv1.PlayMatchRequest{
-		MatchId: id.String(), Board: board, ProvinceId: province, Teams: sides,
+		MatchId: id.String(), Game: gameOf(game), Board: board, ProvinceId: province, Teams: sides,
 	}))
 	if code := connect.CodeOf(err); err != nil && (code == connect.CodeFailedPrecondition || code == connect.CodeInvalidArgument) {
 		return fmt.Errorf("%w: match %s: %w", clash.ErrMatchRefused, id, err)
@@ -74,4 +74,14 @@ func (m Matches) Stop(ctx context.Context, id clash.ID) error {
 		return fmt.Errorf("failed to stop match %s: %w", id, err)
 	}
 	return nil
+}
+
+func gameOf(game clash.Game) minigamesv1.Game {
+	switch game {
+	case clash.GamePlane:
+		return minigamesv1.Game_GAME_PLANE
+	case clash.GameLoop:
+		return minigamesv1.Game_GAME_LOOP
+	}
+	return minigamesv1.Game_GAME_UNSPECIFIED
 }

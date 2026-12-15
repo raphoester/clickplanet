@@ -7,6 +7,7 @@
 package clashesv1
 
 import (
+	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -41,7 +42,9 @@ type Rules struct {
 	// The clashes an account joins free in a game day.
 	FreeJoined uint32 `protobuf:"varint,8,opt,name=free_joined,json=freeJoined,proto3" json:"free_joined,omitempty"`
 	// How long after the lock the clash starts, in milliseconds: 1 or more.
-	StartDelayMs  uint32 `protobuf:"varint,9,opt,name=start_delay_ms,json=startDelayMs,proto3" json:"start_delay_ms,omitempty"`
+	StartDelayMs uint32 `protobuf:"varint,9,opt,name=start_delay_ms,json=startDelayMs,proto3" json:"start_delay_ms,omitempty"`
+	// The minigames an organiser may pick, at least one, each once.
+	Games         []v1.Game `protobuf:"varint,10,rep,packed,name=games,proto3,enum=minigames.v1.Game" json:"games,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -139,12 +142,19 @@ func (x *Rules) GetStartDelayMs() uint32 {
 	return 0
 }
 
+func (x *Rules) GetGames() []v1.Game {
+	if x != nil {
+		return x.Games
+	}
+	return nil
+}
+
 var File_clashes_v1_rules_proto protoreflect.FileDescriptor
 
 const file_clashes_v1_rules_proto_rawDesc = "" +
 	"\n" +
 	"\x16clashes/v1/rules.proto\x12\n" +
-	"clashes.v1\"\xe6\x02\n" +
+	"clashes.v1\x1a\x1cminigames/v1/minigames.proto\"\x90\x03\n" +
 	"\x05Rules\x12'\n" +
 	"\x0forganiser_level\x18\x01 \x01(\rR\x0eorganiserLevel\x120\n" +
 	"\x14region_share_percent\x18\x02 \x01(\rR\x12regionSharePercent\x12,\n" +
@@ -155,7 +165,9 @@ const file_clashes_v1_rules_proto_rawDesc = "" +
 	"\x0efree_organised\x18\a \x01(\rR\rfreeOrganised\x12\x1f\n" +
 	"\vfree_joined\x18\b \x01(\rR\n" +
 	"freeJoined\x12$\n" +
-	"\x0estart_delay_ms\x18\t \x01(\rR\fstartDelayMsB\xb9\x01\n" +
+	"\x0estart_delay_ms\x18\t \x01(\rR\fstartDelayMs\x12(\n" +
+	"\x05games\x18\n" +
+	" \x03(\x0e2\x12.minigames.v1.GameR\x05gamesB\xb9\x01\n" +
 	"\x0ecom.clashes.v1B\n" +
 	"RulesProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1;clashesv1\xa2\x02\x03CXX\xaa\x02\n" +
 	"Clashes.V1\xca\x02\n" +
@@ -176,13 +188,15 @@ func file_clashes_v1_rules_proto_rawDescGZIP() []byte {
 var file_clashes_v1_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_clashes_v1_rules_proto_goTypes = []any{
 	(*Rules)(nil), // 0: clashes.v1.Rules
+	(v1.Game)(0),  // 1: minigames.v1.Game
 }
 var file_clashes_v1_rules_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: clashes.v1.Rules.games:type_name -> minigames.v1.Game
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_clashes_v1_rules_proto_init() }

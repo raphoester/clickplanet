@@ -121,7 +121,7 @@ func (g *game) ctx() context.Context { return g.t.Context() }
 func (g *game) open(organiser clash.AccountID, teamSize, count uint32) clash.ID {
 	g.t.Helper()
 	id, err := g.create.Execute(g.ctx(), create_clash_usecase.Request{
-		Organiser: organiser, Province: 173, TeamSize: teamSize, Count: count,
+		Organiser: organiser, Province: 173, Game: clash.GamePlane, TeamSize: teamSize, Count: count,
 	})
 	require.NoError(g.t, err)
 	return id
@@ -322,7 +322,7 @@ func TestAFourCountryClashWhoseCallsHangLocksAndSettles(t *testing.T) {
 
 func TestOnlyALevel12PlayerWithAFlagWhoHoldsMostOfTheRegionOrganises(t *testing.T) {
 	g := newGame(t)
-	request := create_clash_usecase.Request{Organiser: cleo, Province: 173, TeamSize: 1, Count: 1}
+	request := create_clash_usecase.Request{Game: clash.GamePlane, Organiser: cleo, Province: 173, TeamSize: 1, Count: 1}
 	_, err := g.create.Execute(g.ctx(), request)
 	require.ErrorIs(t, err, clash.ErrLevel)
 
@@ -343,7 +343,7 @@ func TestOnlyALevel12PlayerWithAFlagWhoHoldsMostOfTheRegionOrganises(t *testing.
 func TestAnOrganiserWhoHoldsHalfItsRegionOrLessIsRefused(t *testing.T) {
 	g := newGame(t)
 	g.levels[cleo] = 12
-	request := create_clash_usecase.Request{Organiser: cleo, Province: 173, TeamSize: 1, Count: 1}
+	request := create_clash_usecase.Request{Game: clash.GamePlane, Organiser: cleo, Province: 173, TeamSize: 1, Count: 1}
 	for _, held := range []uint32{8, 77, 200} {
 		g.held[cleo] = held
 		_, err := g.create.Execute(g.ctx(), request)
@@ -425,7 +425,7 @@ func TestAPlayerInALockedClashStaysThere(t *testing.T) {
 	other := g.open(cleo2(g), 1, 0)
 
 	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, other), clash.ErrBusy)
-	_, err := g.create.Execute(g.ctx(), create_clash_usecase.Request{Organiser: ada, Province: 173, TeamSize: 1})
+	_, err := g.create.Execute(g.ctx(), create_clash_usecase.Request{Game: clash.GamePlane, Organiser: ada, Province: 173, TeamSize: 1})
 	require.ErrorIs(t, err, clash.ErrBusy)
 	require.ErrorIs(t, g.leave.Execute(g.ctx(), bob, id), clash.ErrNotOpen)
 }
@@ -1135,6 +1135,42 @@ func TestARestartWhileCancellingGivesTheLocksBack(t *testing.T) {
 	g.assertNothingMoved(id, clash.OperatorCalled)
 }
 
+func TestALoopClashBooksTheLoopMatch(t *testing.T) {
+	g := newGame(t)
+	id, err := g.create.Execute(g.ctx(), create_clash_usecase.Request{
+		Organiser: ada, Province: 173, Game: clash.GameLoop, TeamSize: 1,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, clash.GameLoop, g.clash(id).Game)
+	g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 0})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	require.NoError(t, g.tick())
+	g.clock.Advance(5 * time.Second)
+	require.NoError(t, g.tick())
+
+	_, booked := g.matches.teams(id)
+	require.True(t, booked)
+	assert.Equal(t, clash.GameLoop, g.matches.game(id))
+}
+
+func TestAGameTheRulesDoNotOfferIsRefused(t *testing.T) {
+	g := newGame(t)
+	kept, err := g.rules.Rules(g.ctx())
+	require.NoError(t, err)
+	snapshot := kept.Snapshot()
+	snapshot.Games = []clash.Game{clash.GamePlane}
+	planeOnly, err := clash.RulesOf(snapshot)
+	require.NoError(t, err)
+	require.NoError(t, g.rules.Save(g.ctx(), planeOnly))
+
+	for _, game := range []clash.Game{clash.GameLoop, ""} {
+		_, err = g.create.Execute(g.ctx(), create_clash_usecase.Request{Organiser: ada, Province: 173, Game: game, TeamSize: 1})
+		require.ErrorIs(t, err, clash.ErrGameRefused)
+	}
+	assert.Equal(t, 0, g.outbox(), "a refused open tells the chat nothing")
+}
+
 func TestTheDaysFreeClashesAreCountedAndACancelGivesThemBack(t *testing.T) {
 	g := newGame(t)
 	kept, err := g.rules.Rules(g.ctx())
@@ -1150,7 +1186,7 @@ func TestTheDaysFreeClashesAreCountedAndACancelGivesThemBack(t *testing.T) {
 	require.NoError(t, g.tick())
 	require.Equal(t, clash.PhaseFinished, g.phase(first))
 
-	_, err = g.create.Execute(g.ctx(), create_clash_usecase.Request{Organiser: ada, Province: 173, TeamSize: 1})
+	_, err = g.create.Execute(g.ctx(), create_clash_usecase.Request{Game: clash.GamePlane, Organiser: ada, Province: 173, TeamSize: 1})
 	require.ErrorIs(t, err, clash.ErrDailyLimit)
 	other := g.open(cleo2(g), 1, 0)
 	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, other), clash.ErrDailyLimit)

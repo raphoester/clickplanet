@@ -233,7 +233,7 @@
 }
 
 .loop-clock--late {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .loop-share-bar {
@@ -326,7 +326,7 @@
 }
 
 .loop-end-title--lost {
-    color: var(--action-light);
+    color: var(--loss);
 }
 
 .loop-end-list {
@@ -605,7 +605,8 @@
     }
 }
 
-.loop-end-cuts {
+.loop-end-cuts,
+.loop-end-tie {
     grid-column: 1 / -1;
     font-size: var(--text-s);
     color: var(--text-muted);

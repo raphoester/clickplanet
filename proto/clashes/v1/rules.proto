@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package clashes.v1;
 
+import "minigames/v1/minigames.proto";
+
 // The numbers a clash plays by: one document, kept in postgres as protojson, edited by the operator.
 message Rules {
   // The level an account needs to organise a clash: 1 or more.
@@ -22,4 +24,6 @@ message Rules {
   uint32 free_joined = 8;
   // How long after the lock the clash starts, in milliseconds: 1 or more.
   uint32 start_delay_ms = 9;
+  // The minigames an organiser may pick, at least one, each once.
+  repeated minigames.v1.Game games = 10;
 }

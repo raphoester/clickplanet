@@ -3,6 +3,7 @@ package clash
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -10,6 +11,7 @@ var (
 	ErrInvalidRules = errors.New("these rules cannot play")
 	ErrLevel        = errors.New("the player's level is below the organisers' level")
 	ErrDailyLimit   = errors.New("the day's free clashes are used")
+	ErrGameRefused  = errors.New("the rules offer no such game")
 )
 
 const (
@@ -27,6 +29,7 @@ type Rules struct {
 	freeOrganised      uint32
 	freeJoined         uint32
 	startDelay         time.Duration
+	games              []Game
 }
 
 type RulesSnapshot struct {
@@ -39,6 +42,7 @@ type RulesSnapshot struct {
 	FreeOrganised      uint32
 	FreeJoined         uint32
 	StartDelay         time.Duration
+	Games              []Game
 }
 
 func RulesOf(s RulesSnapshot) (Rules, error) {
@@ -56,10 +60,13 @@ func RulesOf(s RulesSnapshot) (Rules, error) {
 	case s.StartDelay < 0 || s.StartDelay > time.Minute:
 		return Rules{}, fmt.Errorf("%w: the start delay is 0 to 60 seconds", ErrInvalidRules)
 	}
+	if err := checkGames(s.Games); err != nil {
+		return Rules{}, err
+	}
 	return Rules{
 		organiserLevel: s.OrganiserLevel, regionSharePercent: s.RegionSharePercent, leastRegionTiles: s.LeastRegionTiles,
 		mostBet: s.MostBet, mostTeamSize: s.MostTeamSize, mostCountries: s.MostCountries,
-		freeOrganised: s.FreeOrganised, freeJoined: s.FreeJoined, startDelay: s.StartDelay,
+		freeOrganised: s.FreeOrganised, freeJoined: s.FreeJoined, startDelay: s.StartDelay, games: slices.Clone(s.Games),
 	}, nil
 }
 
@@ -67,13 +74,43 @@ func (r Rules) Snapshot() RulesSnapshot {
 	return RulesSnapshot{
 		OrganiserLevel: r.organiserLevel, RegionSharePercent: r.regionSharePercent, LeastRegionTiles: r.leastRegionTiles,
 		MostBet: r.mostBet, MostTeamSize: r.mostTeamSize, MostCountries: r.mostCountries,
-		FreeOrganised: r.freeOrganised, FreeJoined: r.freeJoined, StartDelay: r.startDelay,
+		FreeOrganised: r.freeOrganised, FreeJoined: r.freeJoined, StartDelay: r.startDelay, Games: slices.Clone(r.games),
 	}
 }
 
 func (r Rules) CheckOrganiser(level uint32) error {
 	if level < r.organiserLevel {
 		return fmt.Errorf("%w: level %d, %d needed", ErrLevel, level, r.organiserLevel)
+	}
+	return nil
+}
+
+func checkGames(games []Game) error {
+	if len(games) == 0 {
+		return fmt.Errorf("%w: an organiser picks one game at least", ErrInvalidRules)
+	}
+	for k, game := range games {
+		if !known(game) {
+			return fmt.Errorf("%w: no such game %q", ErrInvalidRules, game)
+		}
+		if slices.Contains(games[:k], game) {
+			return fmt.Errorf("%w: game %s is listed twice", ErrInvalidRules, game)
+		}
+	}
+	return nil
+}
+
+func known(game Game) bool {
+	switch game {
+	case GamePlane, GameLoop:
+		return true
+	}
+	return false
+}
+
+func (r Rules) CheckGame(game Game) error {
+	if !slices.Contains(r.games, game) {
+		return fmt.Errorf("%w: %q", ErrGameRefused, game)
 	}
 	return nil
 }

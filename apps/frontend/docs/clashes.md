@@ -275,11 +275,24 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The room steps aside while it shows**: the sheet or the menu slides out (`:root:has(.clash-splash)`), so its text
   never meets the count, and comes back under the match.
 
+## The game is picked on its pictures
+
+- **The open form shows each game the rules offer as a big card playing its own clip** (`ClashGameCards`, the
+  region cards' radio group with the shared `panel-box-picked` look). A player picks a game by what it looks like:
+  two words ("Dogfight", "Loop battle") tell a new player nothing. With one game offered there is nothing to pick and
+  no cards.
+- **Every place that names a clash names its game** (`ClashGameTag`: the list's poster, the pin card, the room, the
+  splash), so a joiner sees the fight before betting. A game this page does not know shows as the plane's, the game
+  of every clash opened before the pick.
+
 ## The mode card
 
-- **The card stands in front of the player's first "Open a clash" or "Join"**, the place's or a pin card's, and its
-  "Got it" carries on with that tap: the player asked for the form or the clash, and a card that dropped the tap made
-  them ask again. Closed any other way (its close button, a tap outside, Escape), it carries on with nothing.
+- **There is one card per game, each shown once** (the `clash` guide for the plane, `loopClash` for the loop): a
+  player who knows the dogfight still has never seen the loop. The game is the clash's, so the card stands in front
+  of the player's first "Join" of a clash of that game (the place's or a pin card's) and the organiser's first "Open
+  the clash" of that game, not "Open a clash": the game is picked inside the form, so before it the card would
+  not know which game to explain. Its "Got it" carries on with that tap: a card that dropped the tap made them ask
+  again. Closed any other way (its close button, a tap outside, Escape), it carries on with nothing.
 - **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
   shut when a pin asks.
@@ -289,6 +302,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"
   opens it. It is marked once per account (the `clash` guide, see [Guides](guides.md)), so a second browser does not
   show it again.
+- **The loop's card has its own clip, second step and controls** (loops take land; back home closes one; a plane
+  that flies into a trail loses its land): the plane's guns and bomb do not exist there. The place's "?" explains the
+  rules' first game.
 - **The clip is the real plane match, recorded wide**: a watched match at 960 × 540 and pixel ratio 2, without its HUD,
   so any crop cuts no button. The frame takes the card's width and crops the clip (`object-fit: cover`), so it is never
   an upright strip. H.264 so an iPhone plays it, muted, looping, under 600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card

@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect"
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
+	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 )
 
@@ -19,7 +20,7 @@ func Clash(s clash.Snapshot) *clashesv1.Clash {
 	}
 	message := &clashesv1.Clash{
 		ClashId: s.ID.String(), Version: s.Version, OrganiserAccountId: s.Organiser.String(), Board: s.Board,
-		ProvinceId: s.Province, CentreTileId: uint32(s.Centre), TeamSize: s.TeamSize, Phase: Phase(s.Phase),
+		ProvinceId: s.Province, CentreTileId: uint32(s.Centre), TeamSize: s.TeamSize, Game: Game(s.Game), Phase: Phase(s.Phase),
 		Players: players, OpenedAtUnixMs: s.OpenedAt.UnixMilli(), KickedAccountIds: accountIDs(s.Kicked),
 	}
 	if s.StartsAt != nil {
@@ -71,6 +72,43 @@ func Phase(phase clash.Phase) clashesv1.Phase {
 		return clashesv1.Phase_PHASE_CANCELLED
 	}
 	return clashesv1.Phase_PHASE_UNSPECIFIED
+}
+
+func Game(game clash.Game) minigamesv1.Game {
+	switch game {
+	case clash.GamePlane:
+		return minigamesv1.Game_GAME_PLANE
+	case clash.GameLoop:
+		return minigamesv1.Game_GAME_LOOP
+	}
+	return minigamesv1.Game_GAME_UNSPECIFIED
+}
+
+func GameOf(game minigamesv1.Game) clash.Game {
+	switch game {
+	case minigamesv1.Game_GAME_PLANE:
+		return clash.GamePlane
+	case minigamesv1.Game_GAME_LOOP:
+		return clash.GameLoop
+	case minigamesv1.Game_GAME_UNSPECIFIED:
+	}
+	return ""
+}
+
+func Games(games []clash.Game) []minigamesv1.Game {
+	out := make([]minigamesv1.Game, 0, len(games))
+	for _, game := range games {
+		out = append(out, Game(game))
+	}
+	return out
+}
+
+func GamesOf(games []minigamesv1.Game) []clash.Game {
+	out := make([]clash.Game, 0, len(games))
+	for _, game := range games {
+		out = append(out, GameOf(game))
+	}
+	return out
 }
 
 func CancelReason(reason clash.CancelReason) clashesv1.CancelReason {
@@ -214,7 +252,8 @@ func ToConnect(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, clash.ErrInvalidID), errors.Is(err, clash.ErrInvalidBet), errors.Is(err, clash.ErrTeamSize):
+	case errors.Is(err, clash.ErrInvalidID), errors.Is(err, clash.ErrInvalidBet), errors.Is(err, clash.ErrTeamSize),
+		errors.Is(err, clash.ErrGameRefused):
 		return Refused(connect.CodeInvalidArgument, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotFound):
 		return Refused(connect.CodeNotFound, err, reasonOf(err))
@@ -267,6 +306,8 @@ func reasonOf(err error) clashesv1.ClashRefusalReason {
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_READY
 	case errors.Is(err, clash.ErrUnevenTeams), errors.Is(err, clash.ErrTooFewCountries):
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL
+	case errors.Is(err, clash.ErrGameRefused):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_GAME_NOT_OFFERED
 	}
 	return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED
 }

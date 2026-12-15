@@ -21,6 +21,9 @@ func TestRulesThatCannotPlayAreRefused(t *testing.T) {
 		"one country":     func(s *clash.RulesSnapshot) { s.MostCountries = 1 },
 		"five countries":  func(s *clash.RulesSnapshot) { s.MostCountries = 5 },
 		"a long wait":     func(s *clash.RulesSnapshot) { s.StartDelay = 2 * time.Minute },
+		"no game":         func(s *clash.RulesSnapshot) { s.Games = nil },
+		"a game twice":    func(s *clash.RulesSnapshot) { s.Games = []clash.Game{clash.GameLoop, clash.GameLoop} },
+		"an unknown game": func(s *clash.RulesSnapshot) { s.Games = []clash.Game{clash.GamePlane, ""} },
 	} {
 		bad := good
 		change(&bad)

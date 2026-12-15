@@ -31,6 +31,8 @@ type PlaneLook = {
     prop: THREE.Mesh
     shadow: THREE.Mesh
     ring: THREE.Mesh
+    colour: string
+    human: boolean
     paint: THREE.Color
     spraying: number
     lastHeading: number
@@ -75,7 +77,7 @@ export class Stage {
 
         const shadowTexture = softDisc()
         const ringTexture = inkedRing()
-        codes.forEach((code, i) => this.planes.push(this.planeLook(code, colours[i], atlas, shadowTexture, ringTexture, i === 0)))
+        codes.forEach((code, i) => this.planes.push(this.planeLook(code, colours[i], atlas, shadowTexture, ringTexture)))
 
         const hex = cylinder(0.56, 0.56, 1, 6)
         hex.translate(0, 0.5, 0)
@@ -170,7 +172,7 @@ export class Stage {
         this.light.position.set(cx + LIGHT.x * 40, cy + LIGHT.y * 40, LIGHT.z * 40)
     }
 
-    private planeLook(code: string, colour: string, atlas: THREE.Texture, shadowTexture: THREE.Texture, ringTexture: THREE.Texture, human: boolean): PlaneLook {
+    private planeLook(code: string, colour: string, atlas: THREE.Texture, shadowTexture: THREE.Texture, ringTexture: THREE.Texture): PlaneLook {
         const group = new THREE.Group()
         group.matrixAutoUpdate = false
         const geometry = planeGeometry(colour)
@@ -191,13 +193,13 @@ export class Stage {
         shadow.renderOrder = 1
         this.root.add(shadow)
         const ring = new THREE.Mesh(new THREE.PlaneGeometry(RING_RADIUS * 2, RING_RADIUS * 2), new THREE.MeshBasicMaterial({
-            map: ringTexture, transparent: true, depthWrite: false, color: human ? "#FFFFFF" : colour,
+            map: ringTexture, transparent: true, depthWrite: false, color: colour,
         }))
         ring.matrixAutoUpdate = false
         ring.renderOrder = 1
         this.root.add(ring)
         const paint = new THREE.Color(colour).lerp(this.white, 0.25)
-        return {group, prop, shadow, ring, paint, spraying: 0, lastHeading: 0, bank: 0, dropAt: -10}
+        return {group, prop, shadow, ring, colour, human: false, paint, spraying: 0, lastHeading: 0, bank: 0, dropAt: -10}
     }
 
     private updatePlane(p: Player, look: PlaneLook, now: number, elapsed: number) {
@@ -206,6 +208,10 @@ export class Stage {
         look.shadow.visible = shown
         look.ring.visible = shown
         if (!shown) return
+        if (look.human !== p.human) {
+            look.human = p.human
+            ;(look.ring.material as THREE.MeshBasicMaterial).color.set(p.human ? "#FFFFFF" : look.colour)
+        }
         const turn = elapsed > 0 ? wrapAngle(p.heading - look.lastHeading) / elapsed : 0
         look.lastHeading = p.heading
         look.bank += (Math.max(-0.75, Math.min(0.75, turn * 0.16)) - look.bank) * Math.min(1, elapsed * 10)

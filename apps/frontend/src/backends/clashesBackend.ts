@@ -17,6 +17,7 @@ import {
     StopReason as StopReasonPb,
 } from "../gen/grpc/clashes/v1/clashes_pb.ts"
 import type {Rules as RulesPb} from "../gen/grpc/clashes/v1/rules_pb.ts"
+import {Game as GamePb} from "../gen/grpc/minigames/v1/minigames_pb.ts"
 import {
     type Allowance,
     type Bet,
@@ -31,6 +32,7 @@ import {
     ClashRefused,
     type ClashRefusal,
     type ClashRules,
+    type ClashGame,
     type StopReason,
 } from "./clashes.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
@@ -108,9 +110,9 @@ export class ConnectClashesBackend implements ClashesBackend {
         }, signal)
     }
 
-    public async create(province: number, teamSize: number, count: number): Promise<string> {
+    public async create(province: number, game: ClashGame, teamSize: number, count: number): Promise<string> {
         return this.refusing(async (headers) => {
-            const {clashId} = await this.clients.clashes.createClash({provinceId: province, teamSize, count}, {headers})
+            const {clashId} = await this.clients.clashes.createClash({provinceId: province, game: GAME_PB[game], teamSize, count}, {headers})
             return clashId
         })
     }
@@ -188,6 +190,7 @@ const REFUSALS: Partial<Record<ClashRefusalReasonPb, ClashRefusal>> = {
     [ClashRefusalReasonPb.SHORT_BET]: "shortBet",
     [ClashRefusalReasonPb.NOT_READY]: "notReady",
     [ClashRefusalReasonPb.TEAMS_NOT_FULL]: "teamsNotFull",
+    [ClashRefusalReasonPb.GAME_NOT_OFFERED]: "gameNotOffered",
 }
 
 export function refusalOf(e: unknown): unknown {
@@ -274,6 +277,7 @@ export function clashOf(l: ClashPb): Clash {
         province: l.provinceId,
         centre: l.centreTileId,
         teamSize: l.teamSize,
+        game: gameOf(l.game),
         phase: phaseOf(l.phase),
         players: l.players.map((p) => ({
             accountId: p.accountId, country: p.countryId, bet: betOf(p.bet), ready: p.ready, short: p.short, stake: p.stakeTileIds,
@@ -351,5 +355,15 @@ function rulesOf(r: RulesPb | undefined): ClashRules {
         freeOrganised: r?.freeOrganised ?? 0,
         freeJoined: r?.freeJoined ?? 0,
         startDelayMs: r?.startDelayMs ?? 0,
+        games: (r?.games ?? []).flatMap((game) => GAMES[game] ?? []),
     }
+}
+
+const GAME_PB: Record<ClashGame, GamePb> = {plane: GamePb.PLANE, loop: GamePb.LOOP}
+
+const GAMES: Partial<Record<GamePb, ClashGame>> = {[GamePb.PLANE]: "plane", [GamePb.LOOP]: "loop"}
+
+// A clash of a game this page does not know plays as the plane's, the game every clash played before the pick.
+function gameOf(game: GamePb): ClashGame {
+    return GAMES[game] ?? "plane"
 }

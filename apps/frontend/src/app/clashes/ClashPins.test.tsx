@@ -11,11 +11,11 @@ import type {BoardGround} from "../viewer/globe.ts"
 
 const rules: ClashRules = {
     organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 2,
-    freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+    freeOrganised: 1, freeJoined: 3, startDelayMs: 5000, games: ["plane", "loop"],
 }
 
 const open: Clash = {
-    id: "l-4", version: 4, organiser: "a-4", board: "earth-2", province: 173, centre: 5, teamSize: 2, phase: "open",
+    id: "l-4", version: 4, organiser: "a-4", board: "earth-2", province: 173, centre: 5, teamSize: 2, game: "plane", phase: "open",
     players: [{accountId: "a-4", country: "de", bet: {epicentre: 5, count: 10}, ready: true, short: false, stake: []}],
     openedAt: 1, kicked: [],
 }

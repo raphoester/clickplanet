@@ -51,7 +51,7 @@ type Planet interface {
 }
 
 type Matches interface {
-	Play(ctx context.Context, id clash.ID, board string, province uint32, teams []clash.Team) error
+	Play(ctx context.Context, id clash.ID, game clash.Game, board string, province uint32, teams []clash.Team) error
 	Ranking(ctx context.Context, id clash.ID) ([]clash.Country, bool, error)
 	Stop(ctx context.Context, id clash.ID) error
 }
@@ -363,7 +363,7 @@ func (u *UseCase) start(ctx context.Context, l *clash.Clash) error {
 		return nil
 	}
 	snapshot := l.Snapshot()
-	err := u.ports.Matches.Play(ctx, snapshot.ID, snapshot.Board, snapshot.Province, l.Teams())
+	err := u.ports.Matches.Play(ctx, snapshot.ID, snapshot.Game, snapshot.Board, snapshot.Province, l.Teams())
 	if errors.Is(err, clash.ErrMatchRefused) {
 		return u.cancel(ctx, snapshot.ID, clash.MatchLost)
 	}

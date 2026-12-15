@@ -91,6 +91,7 @@ type Snapshot struct {
 	Province  uint32
 	Centre    TileID
 	TeamSize  uint32
+	Game      Game
 	Phase     Phase
 	Round     uint32
 	Players   []Player
@@ -121,10 +122,13 @@ func (l *Clash) Snapshot() Snapshot { return clone(l.state) }
 func (l *Clash) Facts() []Fact { return slices.Clone(l.facts) }
 
 func Open(
-	id ID, organiser AccountID, country Country, level uint32, region Region, teamSize, count uint32, held []TileID,
-	rules Rules, now time.Time,
+	id ID, organiser AccountID, country Country, level uint32, region Region, game Game, teamSize, count uint32,
+	held []TileID, rules Rules, now time.Time,
 ) (*Clash, error) {
 	if err := rules.checkRegion(region); err != nil {
+		return nil, err
+	}
+	if err := rules.CheckGame(game); err != nil {
 		return nil, err
 	}
 	if teamSize == 0 || teamSize > rules.mostTeamSize {
@@ -139,7 +143,7 @@ func Open(
 	tiles, short := stake(held, count)
 	l := &Clash{state: Snapshot{
 		ID: id, Version: 1, Organiser: organiser, Board: region.Board, Province: region.Province, Centre: region.Centre,
-		TeamSize: teamSize, Phase: PhaseOpen, OpenedAt: now,
+		TeamSize: teamSize, Game: game, Phase: PhaseOpen, OpenedAt: now,
 		Players: []Player{{
 			Account: organiser, Country: country, Level: level, Bet: Bet{Epicentre: region.Centre, Count: count},
 			Stake: tiles, Short: short,

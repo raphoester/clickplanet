@@ -10,6 +10,10 @@ export type ClashPhase =
     | "cancelled"
     | "unknown"
 
+export type ClashGame = "plane" | "loop"
+
+export const CLASH_GAMES: readonly ClashGame[] = ["plane", "loop"]
+
 export type Bet = {epicentre: number, count: number}
 
 export type ClashPlayer = {
@@ -30,6 +34,7 @@ export type Clash = {
     province: number
     centre: number
     teamSize: number
+    game: ClashGame
     phase: ClashPhase
     players: ClashPlayer[]
     openedAt: number
@@ -47,6 +52,7 @@ export type ClashRules = {
     freeOrganised: number
     freeJoined: number
     startDelayMs: number
+    games: ClashGame[]
 }
 
 export type Outcome = {accountId: string, won: number, lost: number}
@@ -106,7 +112,7 @@ export interface ClashesBackend {
 
     allowance(signal?: AbortSignal): Promise<Allowance>
 
-    create(province: number, teamSize: number, count: number): Promise<string>
+    create(province: number, game: ClashGame, teamSize: number, count: number): Promise<string>
 
     join(clashId: string): Promise<void>
 
@@ -137,6 +143,7 @@ export type ClashRefusal =
     | "shortBet"
     | "notReady"
     | "teamsNotFull"
+    | "gameNotOffered"
 
 export class ClashRefused extends Error {
     constructor(readonly reason: ClashRefusal) {

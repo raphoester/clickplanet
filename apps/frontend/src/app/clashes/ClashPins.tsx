@@ -8,6 +8,7 @@ import type {BoardGround} from "../viewer/globe.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
 import {useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
+import ClashGameTag from "./ClashGameTag.tsx"
 import {BURST_MS, burstPlays, type ClashPin, joinable, type PinLook, pinsOf} from "./clashPins.ts"
 import {teamsOf} from "./clashTeams.ts"
 import {type Box, type PinBoxes, placeCard, type Side, type When, whenOf} from "./pinCard.ts"
@@ -126,7 +127,7 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
                                                     canJoin={joinable(pin.clash, {me: accountId, country, mostCountries, freeJoined, allowance, seated})}
                                                     onJoin={() => {
                                                         setOpen(undefined)
-                                                        useClashDoor.getState().first("pin", () => join(pin.clash))
+                                                        useClashDoor.getState().first("pin", pin.clash.game, () => join(pin.clash))
                                                     }}
                                                     onWatch={onWatch && pin.look.kind === "fighting" ? () => {
                                                         setOpen(undefined)
@@ -273,6 +274,7 @@ function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
                 className={`clash-pin-card clash-pin-card--${spot?.side ?? "above"} panel`}
                 style={{left: `${spot?.left ?? 0}px`, top: `${spot?.top ?? 0}px`, visibility: spot ? undefined : "hidden"}}>
         <span className="clash-pin-card-region display">{region}</span>
+        <ClashGameTag game={clash.game}/>
         <span className={`clash-pin-card-state clash-pin-card-state--${look.kind}`}>
             {look.kind === "ending" && <WinnerIcon className="clash-pin-card-trophy"/>}
             {stateLine(look)}

@@ -50,6 +50,7 @@ func TestARefusalThePageNamesCarriesItsReasonAndKeepsItsCode(t *testing.T) {
 		{clash.ErrNotReady, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_READY},
 		{clash.ErrUnevenTeams, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL},
 		{clash.ErrTooFewCountries, connect.CodeFailedPrecondition, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL},
+		{clash.ErrGameRefused, connect.CodeInvalidArgument, clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_GAME_NOT_OFFERED},
 	} {
 		t.Run(tc.err.Error(), func(t *testing.T) {
 			refused, refusal := refusalOf(t, clashmessage.ToConnect(fmt.Errorf("wrapped: %w", tc.err)))

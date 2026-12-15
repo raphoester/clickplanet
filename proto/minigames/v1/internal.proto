@@ -23,6 +23,8 @@ message PlayMatchRequest {
   string board = 2;
   uint32 province_id = 3;
   repeated MatchTeam teams = 4;
+  // GAME_UNSPECIFIED is refused: a booked match names its game.
+  Game game = 5;
 }
 
 message MatchTeam {

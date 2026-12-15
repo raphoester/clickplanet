@@ -9,7 +9,7 @@ const ME = "acc-me"
 
 function over(id: string, phase: Clash["phase"]): Clash {
     return {
-        id, version: 9, organiser: ME, board: "earth-2", province: 173, centre: 40, teamSize: 1, phase, openedAt: 1_000, kicked: [],
+        id, version: 9, organiser: ME, board: "earth-2", province: 173, centre: 40, teamSize: 1, game: "plane", phase, openedAt: 1_000, kicked: [],
         players: [{accountId: ME, country: "fr", bet: {epicentre: 0, count: 3}, ready: true, short: false, stake: [1, 2, 3]}],
     }
 }

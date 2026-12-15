@@ -11,7 +11,7 @@ function seat(accountId: string, country: string, ready = false): ClashPlayer {
 function clash(id: string, version: number, players: ClashPlayer[], extra: Partial<Clash> = {}): Clash {
     return {
         id, version, organiser: players[0]?.accountId ?? "acc-org", board: "earth-2", province: 173, centre: 40,
-        teamSize: 2, phase: "open", players, openedAt: 1_000, kicked: [], ...extra,
+        teamSize: 2, game: "plane", phase: "open", players, openedAt: 1_000, kicked: [], ...extra,
     }
 }
 

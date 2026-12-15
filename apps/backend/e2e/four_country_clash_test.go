@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
+	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 )
 
 func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
@@ -46,7 +47,7 @@ func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
 			hears[i] = player.planeMatch()
 		}
 	}
-	clash := players[0].createClash(province, 2, seats[0].bet)
+	clash := players[0].createClash(minigamesv1.Game_GAME_PLANE, province, 2, seats[0].bet)
 	for i, player := range players[1:] {
 		player.joinClash(clash)
 		if seats[i+1].bet > 0 {

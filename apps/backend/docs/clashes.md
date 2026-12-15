@@ -11,6 +11,11 @@ minigame only plays a match. The page's side comes with the next PR.
   of the board with at least 200 tiles, of which it holds more than half (exactly half is refused). Its bet's
   epicentre is the region's centre. These numbers are the rules document's: the migration seeds it, and
   `GetClashRules` answers it.
+- **The organiser picks the game at the open, and it never changes** (a `clash_game` enum column). A joiner bets on
+  a fight it has seen named: a game switched after the bets would be another fight than the one they bet on. The
+  rules' `games` lists what an organiser may pick (both today); a pick outside it is refused (`GAME_NOT_OFFERED`), so
+  the owner can take a game out of new clashes without touching the ones already open. Clashes opened before the
+  pick are the plane's: it was the only game.
 - **Each country seats the same number of players**, set by the organiser; two to four countries, since the page
   draws four at most (`SaveRules` refuses more). A player plays for its own allegiance.
 - **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre, from every tile it holds,

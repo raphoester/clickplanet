@@ -223,6 +223,9 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
 - **Tests play recorded Go runs** (`live.test.ts`, `goRun.json`, 600 ticks with captures, cuts and comebacks; and
   `corners.test.ts`, `goCorners.json`, a head aimed into each corner): the same captured tiles, the same wall side,
   positions within 0.01 tile. A change of the Go sim's rules needs new recordings.
+- **The end card follows the server's ranking, never the lands shown**: its 1st reads "Victory" (the clash pays only
+  the 1st), every other "Defeat", and its sound follows. The ranking is strict (land, then cuts made, then fewer cuts
+  taken, then the seed), so on equal land a line under the upper row says what decided it, as the plane's card does.
 - **Under `?loopTest=1` the running match is on `window.__loopLive`** (its stats: corrections, turns drawn on the next
   frame), for the live checks on a phone.
 

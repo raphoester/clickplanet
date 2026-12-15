@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3 } from "@bufbuild/protobuf";
-import { Standing } from "./minigames_pb.js";
+import { Game, Standing } from "./minigames_pb.js";
 
 /**
  * @generated from message minigames.v1.PlayMatchRequest
@@ -31,6 +31,13 @@ export class PlayMatchRequest extends Message<PlayMatchRequest> {
    */
   teams: MatchTeam[] = [];
 
+  /**
+   * GAME_UNSPECIFIED is refused: a booked match names its game.
+   *
+   * @generated from field: minigames.v1.Game game = 5;
+   */
+  game = Game.UNSPECIFIED;
+
   constructor(data?: PartialMessage<PlayMatchRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -43,6 +50,7 @@ export class PlayMatchRequest extends Message<PlayMatchRequest> {
     { no: 2, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "province_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "teams", kind: "message", T: MatchTeam, repeated: true },
+    { no: 5, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlayMatchRequest {
