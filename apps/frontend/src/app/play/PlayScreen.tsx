@@ -443,6 +443,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         sleep,
         setClashStage,
         peekStake,
+        setClashPins,
         playPayoff,
         ground,
         cover,
@@ -651,6 +652,11 @@ export default function PlayScreen(props: PlayScreenProps) {
             release(PAYOFF_HOLD)
         }
     }, [payoff, playPayoff, closeSheet])
+    // Every clash's pin stands on its region's centre.
+    const clashPins = useClashDoor((door) => door.pins)
+    useEffect(() => {
+        setClashPins(clashPins)
+    }, [clashPins, setClashPins])
     // A tap on a seat shows that player's stake.
     const stakePeek = useClashDoor((door) => door.peek)
     useEffect(() => {

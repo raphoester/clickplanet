@@ -2,6 +2,7 @@ import type {ComponentType} from "react"
 import {create} from "zustand"
 import type {BoardGround, ClashStage} from "../viewer/globe.ts"
 import type {Payoff} from "../viewer/clashPayoff.ts"
+import type {ClashPinSpot} from "../viewer/clashPins.ts"
 import {translator} from "../../i18n/page.ts"
 import {COMPACT} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
@@ -38,6 +39,9 @@ type ClashDoor = {
     // A player's stake the globe is asked to show, as a tap on its seat asks: `asked` tells two taps apart.
     peek: {accountId: string, asked: number} | undefined
     peekAt: (accountId: string) => void
+    // Every clash's pin on the map, each drawn by the clashes in its own element: the globe stands it on its tile.
+    pins: readonly ClashPinSpot[]
+    setPins: (pins: readonly ClashPinSpot[]) => void
 }
 
 export type BetPreview = {epicentre: number, tiles: readonly number[]}
@@ -75,6 +79,8 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     },
     peek: undefined,
     peekAt: (accountId) => set(({peek}) => ({peek: {accountId, asked: (peek?.asked ?? 0) + 1}})),
+    pins: [],
+    setPins: (pins) => set({pins}),
     show: (shown) => {
         set({shown})
         const screen = useScreen.getState()

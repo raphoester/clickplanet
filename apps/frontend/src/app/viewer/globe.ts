@@ -97,6 +97,7 @@ import {captureEffect} from "../cosmetics/effects/captureEffect.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
 import {createStakeArrows, type ScreenBox} from "./stakeArrows.ts";
+import {type ClashPinSpot, createClashPins} from "./clashPins.ts";
 import {screenRoomOf} from "./screenRoom.ts";
 import {createPayoffWave, type Payoff, payoffLegs} from "./clashPayoff.ts";
 import {FORTIFY_WAVE_SECONDS} from "@clickplanet/globe/domain/fortifyWave.ts";
@@ -381,6 +382,8 @@ export type Globe = {
     setClashStage(stage: ClashStage | undefined, raise: number): void
     // The globe flies to a player's tiles at stake, and back to the stage's region a while after.
     peekStake(account: string): void
+    // Every clash's pin, each standing on its centre tile: the page draws them, the globe places them.
+    setClashPins(spots: readonly ClashPinSpot[]): void
     // A clash's end: the globe flies to its region, and a wave turns the tiles the winners took. Answers how many seconds
     // until the last stop's tiles have turned: 0 when nothing turns.
     playPayoff(payoff: Payoff): number
@@ -928,6 +931,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
     const tags = playerTags && createPlayerTags(eventTarget, playerTags)
     const stakeArrows = createStakeArrows(eventTarget, (key) => peekStake(key))
+    const clashPins = createClashPins(eventTarget)
     let tagsFading = false
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
@@ -1883,6 +1887,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             tagsFading = tags.update(seconds, camera, width, height, pointer)
         }
         if (clash) stakeArrows.update(camera, canvasSize(), clash.raise)
+        clashPins.update(camera, orbiting())
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -2750,6 +2755,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             invalidate()
         },
         peekStake,
+        setClashPins: (spots: readonly ClashPinSpot[]) => {
+            clashPins.show(spots.flatMap(({tile, element}) => {
+                const centre = tile >= 1 && tile <= field.size ? middleOf([tile]) : undefined
+                return centre ? [{element, centre}] : []
+            }))
+            frames.wake()
+        },
         playPayoff: (payoff: Payoff) => {
             for (const timer of payoffFlights) clearTimeout(timer)
             payoffFlights = []
@@ -2850,6 +2862,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             juice.dispose()
             tags?.dispose()
             stakeArrows.dispose()
+            clashPins.dispose()
             payoffWave.dispose()
             clearTimeout(stakeReturn)
             for (const timer of payoffFlights) clearTimeout(timer)
