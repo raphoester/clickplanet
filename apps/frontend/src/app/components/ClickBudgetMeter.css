@@ -42,7 +42,7 @@
 .click-budget-footer .level-line > .level-chip {
     grid-row: 1 / span 2;
     height: 34px;
-    padding: 5px 10px 0;
+    padding: calc(5px - var(--display-sink)) 10px var(--display-sink);
     border-radius: var(--radius-s);
     font-size: var(--display-m);
 }

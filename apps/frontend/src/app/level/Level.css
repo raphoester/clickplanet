@@ -1,5 +1,6 @@
 /* The level: cyan capitals on an ink plate ringed in the XP's shade. */
 .level-chip {
+    --display-sink: var(--display-sink-digits);
     display: inline-flex;
     align-items: center;
     justify-content: center;

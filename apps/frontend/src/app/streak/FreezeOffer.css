@@ -80,6 +80,7 @@
 .freeze-offer-prices > .button-mini {
     height: auto;
     min-height: 44px;
+    padding-top: calc(var(--edge) + 6px - var(--display-sink));
     font-size: var(--display-l);
 }
 

@@ -110,16 +110,22 @@ their words sat low, numbers below their chips and prices out of their buttons.
 | Face (languages) | Ascent, descent (em) | Optical centre above baseline | Sink | Digits' sink | Leading |
 |---|---|---|---|---|---|
 | Luckiest Guy (Latin) | 0.70, 0.30 | 0.356 | 0 | 0 | 1 |
-| Nunito 900 (ru, bg) | 1.01, 0.35 | 0.352 | 0.13em | 0.1em | 1 |
-| Baloo 2 800 (vi) | 1.08, 0.52 | 0.30 | 0.14em | 0.12em | 1.25 |
-| Baloo 2 800 (hi) | 1.08, 0.52 | 0.31 | 0.13em | 0.12em | 1.25 |
-| Baloo Bhaijaan 2 800 (ar) | 1.08, 0.63 | 0.239 | 0.14em | 0.055em | 1.21 |
-| M PLUS Rounded 1c 800 (ja) | 1.07, 0.32 | 0.375 | 0.16em | 0.16em | 1 |
-| Noto Sans SC 900 (zh) | 1.16, 0.29 | 0.374 | 0.22em | 0.2em | 1 |
+| Nunito 900 (ru, bg) | 1.01, 0.35 | 0.352 | 0.13em | 0.14em | 1 |
+| Baloo 2 800 (vi) | 1.08, 0.52 | 0.30 | 0.14em | 0.14em | 1.25 |
+| Baloo 2 800 (hi) | 1.08, 0.52 | 0.31 | 0.13em | 0.14em | 1.25 |
+| Baloo Bhaijaan 2 800 (ar) | 1.08, 0.63 | 0.239 | 0.14em | 0.09em | 1.21 |
+| M PLUS Rounded 1c 800 (ja) | 1.07, 0.32 | 0.375 | 0.16em | 0.155em | 1 |
+| Noto Sans SC 900 (zh) | 1.16, 0.29 | 0.374 | 0.22em | 0.21em | 1 |
 
-The sink is `(ascent − descent) / 2 − centre`, less Luckiest Guy's −0.156em. The digits' sink is measured in the page
-itself, in the wallet's price buttons, bursts and balance pill (ink centre against the face of the box, at 390 and
-320px), because the digits come from the face's Latin file, whose metrics are not its script's. **One known limit**: a hamza that carries
+The sink is `(ascent − descent) / 2 − centre`, less Luckiest Guy's −0.156em. The digits' sink is the same sum over
+the digits (`measureText` in the page, where the face's Latin file draws them), checked in the page's own digit boxes:
+the ink centre against the face of the box (inside its border, above its lip), at 390 and 320px. An ink measure
+subtracts a screenshot of the box with its text hidden from one with it, so a stroke and a web font cannot lie.
+
+**A plate lifts its text with padding, never with `translate`**: a translate moves the plate with its text, so the
+text stays where it was in it (the shop card's "×2" tag). An element of its own inside a plate (a timer under a
+label, a number in a pill) may take the translate. And one lift only: a span that translates by the sink inside a
+button whose padding already takes it lifts twice. **One known limit**: a hamza that carries
 a damma (أُ) stacks 0.3em higher than any other mark; in a fixed-height button at 16px it rises up to 5px over the
 top outline.
 

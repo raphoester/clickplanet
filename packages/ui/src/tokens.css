@@ -6,7 +6,7 @@
 :root:lang(ru), :root:lang(bg) {
     --font-display: "Nunito", "Rubik", system-ui, sans-serif;
     --display-sink: 0.13em;
-    --display-sink-digits: 0.1em;
+    --display-sink-digits: 0.14em;
     --display-leading: 1;
 }
 
@@ -17,34 +17,34 @@
 :root:lang(vi) {
     --font-text: system-ui, sans-serif;
     --display-sink: 0.14em;
-    --display-sink-digits: 0.12em;
+    --display-sink-digits: 0.14em;
     --display-leading: 1.25;
 }
 
 :root:lang(hi) {
     --display-sink: 0.13em;
-    --display-sink-digits: 0.12em;
+    --display-sink-digits: 0.14em;
     --display-leading: 1.25;
 }
 
 :root:lang(ar) {
     --font-display: "Baloo Bhaijaan 2", "Rubik", system-ui, sans-serif;
     --display-sink: 0.14em;
-    --display-sink-digits: 0.055em;
+    --display-sink-digits: 0.09em;
     --display-leading: 1.21;
 }
 
 :root:lang(ja) {
     --font-display: "M PLUS Rounded 1c", system-ui, sans-serif;
     --display-sink: 0.16em;
-    --display-sink-digits: 0.16em;
+    --display-sink-digits: 0.155em;
     --display-leading: 1;
 }
 
 :root:lang(zh) {
     --font-display: "Noto Sans SC", system-ui, sans-serif;
     --display-sink: 0.22em;
-    --display-sink-digits: 0.2em;
+    --display-sink-digits: 0.21em;
     --display-leading: 1;
 }
 
