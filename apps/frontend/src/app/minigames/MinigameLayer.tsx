@@ -186,6 +186,12 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
                     <button className="button button-action display" type="button" onClick={leave}>{t("battleTest.back")}</button>
                 </div>
             </div>}
+            {watching && unwelcome && !over && !cut && <div className="minigame-cut">
+                <div className="panel minigame-card" role="alert">
+                    <p>{t(WATCH_REFUSALS[unwelcome])}</p>
+                    <button className="button button-action display" type="button" onClick={leave}>{t("battleTest.back")}</button>
+                </div>
+            </div>}
         </div>, document.body)}
     </>
 }
