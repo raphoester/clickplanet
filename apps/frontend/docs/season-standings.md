@@ -12,10 +12,17 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   won the day). While a battle runs, the column is Taken, the tiles its players took, and shows no gain, since a battle
   places its fighters on the tiles held and taken. When it showed the gain, the chat asked why a flag 3,000 tiles down
   scored 45 points (2026-11-28).
+- **Every number column has one centre line** (the owner, 2026-12-14, after end-aligned columns looked off centre
+  "for the hundredth time"): its head with its sort chevron, each value, and the share under the tiles are centred on
+  one x, within 1px, and the leader's points sit centred over their unit. The columns keep one width (a flat block in
+  each cell, 2em in the compact table, 4rem beside it), so their centres keep one rhythm. Two values of neighbouring
+  columns keep 8px between them with the largest numbers ("+12,345", "100 %"). The head band is sticky as one `thead`
+  with transparent cells, and the row's end border is matched by a transparent one on the heads: a sticky background
+  per head cut the head before it, and the end border alone moved the last column's values 1.5px off their head.
 - **Today is its own column**, so the points line up: as a badge beside the points, it pushed only the rows that had
   one.
-- **The share of the map sits beside the tiles, in whole percents** (the owner asked for it back on 2026-11-09), and
-  under the count on a phone. Two decimals beside the count would cut a country's name to a few letters on a phone.
+- **The share of the map sits under the tiles, in whole percents** (the owner asked for it back on 2026-11-09). Two
+  decimals beside the count would cut a country's name to a few letters on a phone.
   `<1%` is written left to right in Arabic too: right to left mirrors its sign.
 - **A phone writes `earth-2`'s big counts short** ("129K"), so the number columns stay narrow and the names keep their
   room.

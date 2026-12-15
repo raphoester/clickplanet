@@ -95,8 +95,7 @@
     flex-shrink: 0;
 }
 
-.standings-table .leaderboard-table-rank,
-.standings-table .leaderboard-entry .leaderboard-entry-index {
+.standings-table :is(.leaderboard-table-rank, .leaderboard-entry-index) {
     padding-inline: var(--space-1) 6px;
 }
 
