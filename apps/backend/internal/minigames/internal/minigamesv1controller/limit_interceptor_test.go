@@ -17,6 +17,20 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
+type procedureConn struct {
+	connect.StreamingHandlerConn
+	spec connect.Spec
+}
+
+func (c procedureConn) Spec() connect.Spec {
+	return c.spec
+}
+
+func open(ctx context.Context, interceptor connect.Interceptor, procedure string) error {
+	next := connect.StreamingHandlerFunc(func(context.Context, connect.StreamingHandlerConn) error { return nil })
+	return interceptor.WrapStreamingHandler(next)(ctx, procedureConn{spec: connect.Spec{Procedure: procedure}})
+}
+
 type procedureRequest struct {
 	connect.AnyRequest
 	spec connect.Spec
@@ -41,7 +55,7 @@ func limiterOf(burst int) *cpratelimit.Limiter {
 }
 
 func TestEachAccountHasItsOwnAllowanceOfInputs(t *testing.T) {
-	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(2), limiterOf(1))
+	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(2), limiterOf(1), limiterOf(1))
 	ada := cpctx.AddAccountToContext(t.Context(), "ada")
 	bob := cpctx.AddAccountToContext(t.Context(), "bob")
 
@@ -55,7 +69,7 @@ func TestEachAccountHasItsOwnAllowanceOfInputs(t *testing.T) {
 }
 
 func TestJoinAndLeaveShareTheSeatsAllowanceAndSpendNoInputs(t *testing.T) {
-	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1))
+	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(1))
 	ada := cpctx.AddAccountToContext(t.Context(), "ada")
 
 	require.NoError(t, call(ada, interceptor, minigamesv1connect.MinigameServiceJoinPracticeProcedure))
@@ -66,10 +80,46 @@ func TestJoinAndLeaveShareTheSeatsAllowanceAndSpendNoInputs(t *testing.T) {
 }
 
 func TestTheStreamIsNotLimited(t *testing.T) {
-	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1))
+	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(1))
 	ada := cpctx.AddAccountToContext(t.Context(), "ada")
 
 	for range 3 {
 		require.NoError(t, call(ada, interceptor, minigamesv1connect.MinigameServiceListenForEventsProcedure))
 	}
+}
+
+func TestTheListenStreamIsNotLimited(t *testing.T) {
+	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(1))
+	ada := cpctx.AddAccountToContext(t.Context(), "ada")
+
+	for range 3 {
+		require.NoError(t, open(ada, interceptor, minigamesv1connect.MinigameServiceListenForEventsProcedure))
+	}
+}
+
+func TestEachAccountHasItsOwnAllowanceOfWatches(t *testing.T) {
+	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(2))
+	ada := cpctx.AddAccountToContext(cpctx.AddIPToContext(t.Context(), "203.0.113.1"), "ada")
+	bob := cpctx.AddAccountToContext(cpctx.AddIPToContext(t.Context(), "203.0.113.2"), "bob")
+
+	require.NoError(t, open(ada, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure))
+	require.NoError(t, open(ada, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure))
+	err := open(ada, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure)
+
+	assert.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(err))
+	assert.ErrorIs(t, err, minigamesv1controller.ErrTooManyWatches)
+	assert.NoError(t, open(bob, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure))
+}
+
+func TestOneAddressSharesItsAllowanceOfWatchesAcrossAccounts(t *testing.T) {
+	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(2))
+	at := cpctx.AddIPToContext(t.Context(), "2001:db8::1")
+	ada := cpctx.AddAccountToContext(at, "ada")
+	bob := cpctx.AddAccountToContext(cpctx.AddIPToContext(t.Context(), "2001:db8::2"), "bob")
+
+	require.NoError(t, open(ada, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure))
+	require.NoError(t, open(at, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure))
+	err := open(bob, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure)
+
+	assert.ErrorIs(t, err, minigamesv1controller.ErrTooManyWatches, "the same /64")
 }

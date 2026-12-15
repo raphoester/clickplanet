@@ -6,6 +6,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/leave_practice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_inputs_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/watch_match_handler"
 )
 
 type MinigameService struct {
@@ -13,6 +14,7 @@ type MinigameService struct {
 	leave_practice_handler.LeavePracticeHandler
 	send_inputs_handler.SendInputsHandler
 	listen_for_events_handler.ListenForEventsHandler
+	watch_match_handler.WatchMatchHandler
 }
 
 var _ minigamesv1connect.MinigameServiceHandler = MinigameService{}

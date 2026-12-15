@@ -31,6 +31,8 @@ var (
 	ErrNotInMatch   = errors.New("the caller plays no such match")
 	ErrBadCommand   = errors.New("a command steers to a number, drops at most a few bombs, and names a match time")
 	ErrTooManyInOne = errors.New("a call carries at most a second of commands")
+	ErrNoSuchMatch  = errors.New("no such match plays here")
+	ErrOwnMatch     = errors.New("a pilot flies its match; it does not watch it")
 )
 
 type Grounds interface {
@@ -39,6 +41,9 @@ type Grounds interface {
 
 type Teller interface {
 	Tell(account minigame.AccountID, event live.Event)
+	Show(match minigame.MatchID, event live.Event)
+	EndWatch(match minigame.MatchID)
+	Watchers(match minigame.MatchID) int
 }
 
 type Matches struct {
@@ -49,12 +54,16 @@ type Matches struct {
 
 	mu        sync.Mutex
 	byAccount map[minigame.AccountID]*match
+	byID      map[minigame.MatchID]*match
 }
 
 var _ minigame.Minigame = (*Matches)(nil)
 
 func New(grounds Grounds, hub Teller, rules planes.Rules, clock cptime.Clock) *Matches {
-	return &Matches{grounds: grounds, hub: hub, rules: rules, clock: clock, byAccount: map[minigame.AccountID]*match{}}
+	return &Matches{
+		grounds: grounds, hub: hub, rules: rules, clock: clock,
+		byAccount: map[minigame.AccountID]*match{}, byID: map[minigame.MatchID]*match{},
+	}
 }
 
 func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranking, error) {
@@ -113,6 +122,7 @@ func (m *Matches) seat(found *match) error {
 	for _, s := range found.seats {
 		m.byAccount[s.account] = found
 	}
+	m.byID[found.setup.Match] = found
 	return nil
 }
 
@@ -123,6 +133,9 @@ func (m *Matches) unseat(found *match) {
 		if m.byAccount[s.account] == found {
 			delete(m.byAccount, s.account)
 		}
+	}
+	if m.byID[found.setup.Match] == found {
+		delete(m.byID, found.setup.Match)
 	}
 }
 
@@ -146,6 +159,29 @@ func (m *Matches) Current(account minigame.AccountID) (live.MatchStarted, bool) 
 	found.mu.Lock()
 	defer found.mu.Unlock()
 	return found.started(account), true
+}
+
+// Watch is the match as a watcher sees it now: every pilot, and no plane of its own.
+func (m *Matches) Watch(id minigame.MatchID, account minigame.AccountID) (live.MatchStarted, error) {
+	m.mu.Lock()
+	found, ok := m.byID[id]
+	m.mu.Unlock()
+	if !ok {
+		return live.MatchStarted{}, ErrNoSuchMatch
+	}
+	found.mu.Lock()
+	defer found.mu.Unlock()
+	if found.over {
+		return live.MatchStarted{}, ErrNoSuchMatch
+	}
+	for _, s := range found.seats {
+		if s.account == account {
+			return live.MatchStarted{}, ErrOwnMatch
+		}
+	}
+	started := found.started(minigame.AccountID{})
+	started.Watching = true
+	return started, nil
 }
 
 func (m *Matches) Send(id minigame.MatchID, account minigame.AccountID, commands []planes.Command) error {

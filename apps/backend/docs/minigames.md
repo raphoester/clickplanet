@@ -54,6 +54,33 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   keeps its stream to the end (`TestAPhoneOnASlowLinkKeepsItsStreamThroughA5v5`), so a normal 4G link (5 Mbit/s and
   more) is far from the limit. Measure again with `MINIGAMES_MEASURE=1` before a match grows.
 
+## Watching a match (`WatchMatch`)
+
+- **Anyone with a session watches a running match by its id, a guest too, except its own pilots** (they fly it:
+  `FailedPrecondition`). A clash's match id is the clash's id, so the clashes give the page nothing new. The stream
+  sends a heartbeat, the match as it is now (`PlaneMatch` with `watching`, every pilot and no plane of the watcher's,
+  so a watcher who opens mid-match sees the land as it is), each tick, then `MatchOver` or `MatchCalledOff`, and
+  closes. A match not running here is `NotFound`. A watcher has no seat: `SendInputs` refuses it as any stranger.
+- **A frame is encoded once for every watcher** (`live.Frame`, `minigamemessage.Shared`): the first stream that sends
+  it marshals the tick, and every stream then sends the same bytes, held as the message's unknown fields. A watcher's
+  stream builds and encodes nothing of its own; a pilot's stream encodes its own tick, which carries its own `ack`.
+  This holds because the page reads binary protobuf (`useBinaryFormat`) and does not ask Connect for compression:
+  JSON would drop unknown fields, and compression would run once per stream.
+- **The watchers live in the hub by match** (`Hub.Watch`, `Show`, `EndWatch`): the match shows each frame once, and
+  a match's end, or its call-off, closes every watch of it. A watcher a whole backlog (3 s) behind is dropped, as a
+  pilot's listener is; its page opens the watch again and gets the match as it is.
+- **The pilots hear how many watch** (`PlaneTick.watchers`), read from the hub once a tick.
+- **Caps and a rate limit, in the module's config** (`minigames.watch`): 50 watchers a match (`perMatch`), 200 on the
+  server (`total`), both `ResourceExhausted` with the reason in the message; and the watches an account or an address
+  (its /64) opens, about 1 a second with a burst of 5 (`opens`), in `NewLimitInterceptor` as the other limits. A
+  reconnect is a new watch, so the burst covers a few drops.
+- **The measure** (`MINIGAMES_MEASURE=1`, `TestMeasureWatchersOfAFourCountryFiveAFiveMatch`): a 4-country 5v5 on a
+  real Connect server over HTTP, its streams read by another process so the CPU counted is the server's alone, on the
+  owner's 12-core Mac. The match alone takes about 1.7% of a core and its 20 pilots' streams 0.13% each. A watcher
+  reads the same bytes a second as a pilot at the same moment, 75 to 90 KB/s as the match fills with shots, and
+  costs 0.06 to 0.09% of a core: 50 watchers add about 3% of a core. The server's limit is its bandwidth, not its
+  CPU: 200 watchers send about 18 MB/s (144 Mbit/s) for the 2 minutes of a match. Measure again before raising a cap.
+
 ## The plane match (`planes`, `planematches`)
 
 - **`planes` is the lab's simulation (`apps/battle-lab-plane` on its branch, round 5.1) ported to Go**, step for step,

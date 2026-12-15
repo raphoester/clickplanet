@@ -14,13 +14,27 @@ type Config struct {
 	Practice PracticeConfig
 	Inputs   cpratelimit.Config
 	Seats    cpratelimit.Config
+	Watch    WatchConfig
+}
+
+// WatchConfig caps the watchers, from the measure in docs/minigames.md: a watcher costs the server about what a pilot
+// costs it, in bytes and CPU.
+type WatchConfig struct {
+	PerMatch int
+	Total    int
+	// The watches one account or one address opens.
+	Opens cpratelimit.Config
 }
 
 const (
-	defaultInputsPerSecond = 20
-	defaultInputsBurst     = 10
-	defaultSeatsPerSecond  = 1
-	defaultSeatsBurst      = 3
+	defaultInputsPerSecond  = 20
+	defaultInputsBurst      = 10
+	defaultSeatsPerSecond   = 1
+	defaultSeatsBurst       = 3
+	defaultWatchersPerMatch = 50
+	defaultWatchersTotal    = 200
+	defaultOpensPerSecond   = 1
+	defaultOpensBurst       = 5
 )
 
 func (c Config) withDefaults() Config {
@@ -35,6 +49,18 @@ func (c Config) withDefaults() Config {
 	}
 	if c.Seats.Burst <= 0 {
 		c.Seats.Burst = defaultSeatsBurst
+	}
+	if c.Watch.PerMatch <= 0 {
+		c.Watch.PerMatch = defaultWatchersPerMatch
+	}
+	if c.Watch.Total <= 0 {
+		c.Watch.Total = defaultWatchersTotal
+	}
+	if c.Watch.Opens.PerSecond <= 0 {
+		c.Watch.Opens.PerSecond = defaultOpensPerSecond
+	}
+	if c.Watch.Opens.Burst <= 0 {
+		c.Watch.Opens.Burst = defaultOpensBurst
 	}
 	return c
 }

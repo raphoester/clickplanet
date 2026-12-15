@@ -45,6 +45,9 @@ const (
 	// MinigameServiceListenForEventsProcedure is the fully-qualified name of the MinigameService's
 	// ListenForEvents RPC.
 	MinigameServiceListenForEventsProcedure = "/minigames.v1.MinigameService/ListenForEvents"
+	// MinigameServiceWatchMatchProcedure is the fully-qualified name of the MinigameService's
+	// WatchMatch RPC.
+	MinigameServiceWatchMatchProcedure = "/minigames.v1.MinigameService/WatchMatch"
 )
 
 // MinigameServiceClient is a client for the minigames.v1.MinigameService service.
@@ -58,6 +61,11 @@ type MinigameServiceClient interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
+	// A match the caller watches and does not fly: a heartbeat at once, the match as it is now, each of its ticks, then
+	// its end, and the stream closes. A guest may watch. NotFound for a match not running here, FailedPrecondition for one
+	// of the match's own pilots, ResourceExhausted when the match or the server has as many watchers as it takes, or the
+	// caller opened too many watches in a second.
+	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
 }
 
 // NewMinigameServiceClient constructs a client for the minigames.v1.MinigameService service. By
@@ -95,6 +103,12 @@ func NewMinigameServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(minigameServiceMethods.ByName("ListenForEvents")),
 			connect.WithClientOptions(opts...),
 		),
+		watchMatch: connect.NewClient[v1.WatchMatchRequest, v1.MinigameEvent](
+			httpClient,
+			baseURL+MinigameServiceWatchMatchProcedure,
+			connect.WithSchema(minigameServiceMethods.ByName("WatchMatch")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -104,6 +118,7 @@ type minigameServiceClient struct {
 	leavePractice   *connect.Client[v1.LeavePracticeRequest, v1.LeavePracticeResponse]
 	sendInputs      *connect.Client[v1.SendInputsRequest, v1.SendInputsResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MinigameEvent]
+	watchMatch      *connect.Client[v1.WatchMatchRequest, v1.MinigameEvent]
 }
 
 // JoinPractice calls minigames.v1.MinigameService.JoinPractice.
@@ -126,6 +141,11 @@ func (c *minigameServiceClient) ListenForEvents(ctx context.Context, req *connec
 	return c.listenForEvents.CallServerStream(ctx, req)
 }
 
+// WatchMatch calls minigames.v1.MinigameService.WatchMatch.
+func (c *minigameServiceClient) WatchMatch(ctx context.Context, req *connect.Request[v1.WatchMatchRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error) {
+	return c.watchMatch.CallServerStream(ctx, req)
+}
+
 // MinigameServiceHandler is an implementation of the minigames.v1.MinigameService service.
 type MinigameServiceHandler interface {
 	// Seats the signed-in caller in the testers' room, for the flag it plays. FailedPrecondition while the practice is
@@ -137,6 +157,11 @@ type MinigameServiceHandler interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MinigameEvent]) error
+	// A match the caller watches and does not fly: a heartbeat at once, the match as it is now, each of its ticks, then
+	// its end, and the stream closes. A guest may watch. NotFound for a match not running here, FailedPrecondition for one
+	// of the match's own pilots, ResourceExhausted when the match or the server has as many watchers as it takes, or the
+	// caller opened too many watches in a second.
+	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest], *connect.ServerStream[v1.MinigameEvent]) error
 }
 
 // NewMinigameServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -170,6 +195,12 @@ func NewMinigameServiceHandler(svc MinigameServiceHandler, opts ...connect.Handl
 		connect.WithSchema(minigameServiceMethods.ByName("ListenForEvents")),
 		connect.WithHandlerOptions(opts...),
 	)
+	minigameServiceWatchMatchHandler := connect.NewServerStreamHandler(
+		MinigameServiceWatchMatchProcedure,
+		svc.WatchMatch,
+		connect.WithSchema(minigameServiceMethods.ByName("WatchMatch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/minigames.v1.MinigameService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MinigameServiceJoinPracticeProcedure:
@@ -180,6 +211,8 @@ func NewMinigameServiceHandler(svc MinigameServiceHandler, opts ...connect.Handl
 			minigameServiceSendInputsHandler.ServeHTTP(w, r)
 		case MinigameServiceListenForEventsProcedure:
 			minigameServiceListenForEventsHandler.ServeHTTP(w, r)
+		case MinigameServiceWatchMatchProcedure:
+			minigameServiceWatchMatchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -203,4 +236,8 @@ func (UnimplementedMinigameServiceHandler) SendInputs(context.Context, *connect.
 
 func (UnimplementedMinigameServiceHandler) ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MinigameEvent]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.MinigameService.ListenForEvents is not implemented"))
+}
+
+func (UnimplementedMinigameServiceHandler) WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest], *connect.ServerStream[v1.MinigameEvent]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.MinigameService.WatchMatch is not implemented"))
 }

@@ -33,5 +33,6 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 
 func NewStreamSessionReader(verifier cpconnect.SessionVerifier, clock cptime.Clock) connect.Interceptor {
 	return cpconnect.NewSessionReaderInterceptor(verifier, clock,
-		cpconnect.Identified(minigamesv1connect.MinigameServiceListenForEventsProcedure))
+		cpconnect.Identified(minigamesv1connect.MinigameServiceListenForEventsProcedure),
+		cpconnect.Identified(minigamesv1connect.MinigameServiceWatchMatchProcedure))
 }

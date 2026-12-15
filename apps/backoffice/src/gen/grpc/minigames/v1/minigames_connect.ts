@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendInputsRequest, SendInputsResponse } from "./minigames_pb.js";
+import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendInputsRequest, SendInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -53,6 +53,20 @@ export const MinigameService = {
     listenForEvents: {
       name: "ListenForEvents",
       I: ListenForEventsRequest,
+      O: MinigameEvent,
+      kind: MethodKind.ServerStreaming,
+    },
+    /**
+     * A match the caller watches and does not fly: a heartbeat at once, the match as it is now, each of its ticks, then
+     * its end, and the stream closes. A guest may watch. NotFound for a match not running here, FailedPrecondition for one
+     * of the match's own pilots, ResourceExhausted when the match or the server has as many watchers as it takes, or the
+     * caller opened too many watches in a second.
+     *
+     * @generated from rpc minigames.v1.MinigameService.WatchMatch
+     */
+    watchMatch: {
+      name: "WatchMatch",
+      I: WatchMatchRequest,
       O: MinigameEvent,
       kind: MethodKind.ServerStreaming,
     },
