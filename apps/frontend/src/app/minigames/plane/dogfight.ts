@@ -99,8 +99,7 @@ export class Dogfight {
     readonly pads: Pad[]
     time = 0
 
-    // As the server's NewDogfight: a flag per team, faction k + 1 for the team k, 0 for no one's land; and a faction
-    // per plane, so that a team has as many planes as pilots. The player's plane is the first.
+    // Factions match the server's NewDogfight: k + 1 for team k, 0 for no one's land.
     constructor(
         readonly province: Province,
         readonly flags: string[],

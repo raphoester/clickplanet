@@ -73,14 +73,12 @@ export type YouPlaceProps = {
 export type MenuProps = BoardPlaceProps & YouPlaceProps & SettingsPlaceProps & Omit<SharePlaceProps, "stats"> & {
     missions?: MissionsPlaceProps,
     missionsNews?: number,
-    // The clashes' place, where they play.
     clashes?: ReactNode,
 }
 
 // Where the menu ends: what is centred at the top centres in the room right of it.
 export const MENU_RIGHT = "--menu-right"
 
-// A place under another has no tab of its own: the share screen opens from the settings, and wears their tab.
 type Place = {id: MenuTab, label: string, title: string, icon: ReactNode, news?: number, newsName?: string, dot?: boolean, under?: MenuTab}
 
 export default function Menu(props: MenuProps) {
@@ -96,7 +94,6 @@ export default function Menu(props: MenuProps) {
     const open = chosen ?? !small
     usePanelSound(open)
     const [profileOpen, setProfileOpen] = useState(false)
-    // The body's rows fade into its pinned foot while more is below, as a sheet's do (ScrollArea).
     const [body, setBody] = useState<HTMLDivElement | null>(null)
     const more = useMoreBelow(body)
     const {selling, promo} = useShopDoor()
@@ -306,7 +303,6 @@ function ChangeButton({allegiance, changeRef, onChange}: Pick<PlayingForProps, "
     useNow()
     const now = Date.now()
     const standing = useStanding((store) => store.standing)
-    // A player seated in a clash would leave it with a new flag: the flag waits for the clash.
     const seated = useClashDoor((door) => door.seated)
     const lock: Lock | undefined = seated ? {kind: "rules"} : lockOf(allegiance, now, standing)
 

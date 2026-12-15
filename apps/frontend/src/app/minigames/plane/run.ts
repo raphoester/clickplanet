@@ -219,7 +219,6 @@ export class Game {
         this.paintMinimap(tiles, faction)
     }
 
-    // A match cut short stops where it is: its clock, its commands and its frames; the last frame stays under the card.
     halt() {
         if (this.net) this.net.playing = false
         cancelAnimationFrame(this.raf)

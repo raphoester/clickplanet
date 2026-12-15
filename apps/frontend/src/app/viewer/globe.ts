@@ -188,14 +188,10 @@ type Uniforms = BlastUniforms & FortifyUniforms & {
 }
 
 const HOLD_TO_DROP_SECONDS = 0.7
-// A peek at a player's stake looks this long before it flies back to the clash's region.
 const STAKE_LOOK_MS = 1_500
-// After a payoff's stop has turned, the camera rests this long before it flies to the next.
 const PAYOFF_REST_SECONDS = 0.8
-// The first stop waits this long: the sheet that closed for the payoff has left the screen room by then (a desktop
-// menu's edge is published once its panel has collapsed), so the stop is framed in the room the player sees.
 const PAYOFF_LEAD_SECONDS = 0.15
-// The share of the screen's half a payoff's stop may fill: its tiles and the pop over them stay in sight.
+// A share of the screen's half.
 const MARKS_FRAME = 0.8
 
 const HOLD_TOLERANCE_PX = 6
@@ -324,26 +320,21 @@ export type GlobeOptions = {
     signal: AbortSignal
 }
 
-// The board's own facts, as the globe read them: no copy. A tile's index in each array is its id minus 1.
+// A tile's index in each array is its id minus 1.
 export type BoardGround = {
     board: string
-    // Three floats a tile: its point on the unit sphere.
     positions: Float32Array
-    // Each tile's province, and each province's tiles and landmass; a landmass's ground code, "" for none.
     province: Uint16Array
     provinceTiles: Uint32Array
     provinceLandmass: Uint16Array
     landmassCodes: readonly string[]
-    // The lattice's cells, to find the tile under a point; the tiles' chunks, to skip those out of sight.
     cells: TileCells
     chunks: TileChunks
     scale: BoardScale
 }
 
-// A bet in a clash: its player and flag, its epicentre, its count and the tiles at stake, which the server picks.
 export type StakedBet = {account: string, country: string, epicentre: number, count: number, tiles: readonly number[]}
 
-// A clash on the globe: its region outlined, every bet's tiles at stake, each epicentre marked.
 export type ClashStage = {province: number, bets: readonly StakedBet[]}
 
 export type Globe = {
@@ -376,13 +367,8 @@ export type Globe = {
     // A sheet hides all of it: it draws only a frame that something waits for, as a capture's.
     cover(covered: boolean): void
     setMissions(targets: readonly MissionTarget[]): void
-    // The globe flies to a new stage's region. raise: the share of the screen's height a sheet covers at the bottom,
-    // so the region shows above it. A stake off the screen gets an arrow at its edge.
     setClashStage(stage: ClashStage | undefined, raise: number): void
-    // The globe flies to a player's tiles at stake, and back to the stage's region a while after.
     peekStake(account: string): void
-    // A clash's end: the globe flies to its region, and a wave turns the tiles the winners took. Answers how many seconds
-    // until the last stop's tiles have turned: 0 when nothing turns.
     playPayoff(payoff: Payoff): number
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
@@ -724,7 +710,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         invalidate()
     }
 
-    // The clash on the stage: its tiles at stake and its epicentres, as marked.
     let clash: {province: number, raise: number, staked: number[], epicentres: number[], bets: readonly StakedBet[]} | undefined
 
     const pulsing = (camera: THREE.Camera) => {
@@ -934,7 +919,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const at = (tile - 1) * 3
         return new THREE.Vector3(geometryData.positions[at], geometryData.positions[at + 1], geometryData.positions[at + 2])
     }
-    // The middle of some tiles on the unit sphere, none for no tile.
     const middleOf = (tiles: readonly number[]) => {
         if (tiles.length === 0) return undefined
         const sum = new THREE.Vector3()
@@ -1073,7 +1057,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const flyDown = (tile: number) => fly(downTo(tile))
 
-    // Never out to the painted flags: the tiles at stake wear their marks. The least zoom from `zoom` that shows them.
     const marksZoomFrom = (zoom: number): number => {
         const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
         const top = Math.min(most, maxZoom)
@@ -1082,20 +1065,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return zoom
     }
 
-    // The widest angle from a shot's middle to a tile that one camera at the marks' zoom still shows, with a margin:
-    // territoryShotOf's zoom z shows 1/z of the globe's radius up and aspect/z across.
     const marksSpread = (): number => {
         const {width, height} = renderer.domElement
         const {least} = flownZoomsOf(height / renderer.getPixelRatio(), scale)
         return Math.asin(Math.min(1, MARKS_FRAME * Math.min(1, width / height) / marksZoomFrom(least)))
     }
 
-    // The territory card's flight to a province, its zoom fit to the part of the screen a sheet leaves, the province
-    // lifted into it: north stays up, so the screen's up is the meridian's.
     const stageShot = (province: number, raise: number): Shot | undefined => tilesShot(tilesOfProvince(province), raise)
 
-    // The same framing for any tiles: a payoff's stop. room: the part of the canvas the tiles must fit in, in CSS pixels;
-    // without it, all but the share a sheet covers at the bottom (raise).
     const tilesShot = (tiles: ArrayLike<number>, raise: number, room?: ScreenBox): Shot | undefined => {
         const shot = territoryShot(tiles)
         if (!shot) return undefined
@@ -1105,8 +1082,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const to = new THREE.Vector3(shot.direction.x, shot.direction.y, shot.direction.z).normalize()
         const up = new THREE.Vector3(0, 1, 0).addScaledVector(to, -to.y).normalize()
         const right = new THREE.Vector3().crossVectors(up, to).normalize()
-        // The box's middle off the screen's, in the globe's radius: the camera's half height and half width at zoom 1
-        // are the screen's centre to its top and to its side.
         const rise = (height - box.top - box.bottom) / height * (camera.top - camera.bottom) / 2 / zoom
         const aside = (box.left + box.right - width) / width * (camera.right - camera.left) / 2 / zoom
         const lift = Math.asin(THREE.MathUtils.clamp(rise, -0.8, 0.8))
@@ -1120,14 +1095,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (shot) fly(shot)
     }
 
-    // A peek at a stake: the flight there, the look, and the flight back to the stage, as a first visit's flight that a
-    // player's own drag takes over (taken).
     let stakeReturn: ReturnType<typeof setTimeout> | undefined
-    // The board's ground last given out.
     let givenGround: BoardGround | undefined
-    // A payoff's flights to its later stops.
     let payoffFlights: ReturnType<typeof setTimeout>[] = []
-    // Until then (seconds, performance.now's clock) a payoff plays: the globe does not spin away from its stops.
+    // Seconds, on performance.now's clock.
     let payoffUntil = 0
     const peekStake = (account: string) => {
         const bet = clash?.bets.find((each) => each.account === account)
@@ -1381,7 +1352,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     // The territory under the pointer, else the one whose card is open, lit in orbit: its tiles and its outline.
-    // With nothing lit, a clash's region keeps its outline, its tiles unlit.
     let lit = ""
     const highlight = (orbit: boolean) => {
         const place = !orbit ? undefined : hoveredTerritory !== undefined ? placeOf(hoveredTerritory) : shownTerritory
@@ -2332,7 +2302,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         void catchUp(tiles.stale(tiles.ranges), !holdingsCurrent(), true)
     })
 
-    // Each tile the winners took turns as a ghost's take does: its paint, and the click's glint.
     const payoffWave = createPayoffWave(eventTarget, geometryData.positions, (turned) => {
         repaint(turned)
         for (const tile of turned) plainClicks.playClick(tile, camera)
@@ -2684,7 +2653,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         showTerritory: (place: Place | undefined) => {
             shownTerritory = place
         },
-        // The same object while its parts are the same: a reader keyed on it reads once (ClashesPlace's useRegions).
+        // The same object while its parts are the same: ClashesPlace's useRegions is keyed on it.
         ground: () => {
             const now: BoardGround = {
                 board: board.name,
@@ -2754,14 +2723,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             for (const timer of payoffFlights) clearTimeout(timer)
             payoffFlights = []
             payoffWave.finish()
-            // Only a tile the winners still hold turns: one taken since keeps its new paint.
             const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner && ghosts.flagOf(tile) === undefined)
             const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
             if (legs.length === 0) return 0
             pilot.cancel()
             taken = false
             field.setOwners(turning.map(({tile, from}) => ({tile, country: from})))
-            // Each stop in turn: the flight, its wave, a rest. A player's own drag keeps the camera, and the waves still turn.
             const flightSeconds = prefersReducedMotion() ? 0 : FLIGHT_SECONDS
             const now = performance.now() / 1000
             let after = PAYOFF_LEAD_SECONDS
@@ -2769,7 +2736,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             let popped = 0
             for (const leg of legs) {
                 const go = () => {
-                    // Clear of the menu, the bars and the dock: a stop under one turned unseen.
                     const shot = tilesShot(leg.tiles, 0, screenRoomOf(canvasSize(), 0))
                     if (shot) fly(shot)
                     invalidate()
@@ -2782,11 +2748,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 ends = after + flightSeconds + FORTIFY_WAVE_SECONDS
                 after = ends + PAYOFF_REST_SECONDS
             }
-            // The last stop rests as the others do, and its pop is gone before the payoff ends: ended as its wave did,
-            // the hold let a nudge come over the tiles just turned and the number still rising over them.
             ends = Math.max(ends + PAYOFF_REST_SECONDS, popped)
-            // A stop framed wide is at the resting zoom, where the globe spins on its own: the tiles would turn out of
-            // sight and the gain rise over empty land.
             payoffUntil = now + ends
             invalidate()
             return ends
@@ -2922,7 +2884,6 @@ function startAnimation(
     clocked: () => boolean,
     // A frame something waits for: drawn under a cover too.
     awaited: () => boolean,
-    // A payoff plays: the globe holds still on its stops, never spinning on its own.
     holdsStill: () => boolean,
 ): {stop: () => void, sleep: (asleep: boolean) => void, cover: (covered: boolean) => void} {
     const starfield = createStarfield();

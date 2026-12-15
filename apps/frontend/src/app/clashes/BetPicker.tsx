@@ -10,22 +10,17 @@ export type BetPickerProps = {
     backend: Pick<ClashesBackend, "heldTiles">
     ground: BoardGround
     mostBet: number
-    // The tile the player's tiles are first read around: the region's centre.
     start: number
-    // The organiser's epicentre is the region's centre: the planet only shows it.
     fixed?: boolean
     bet: Bet
     action: string
     busy?: boolean
     onBet: (bet: Bet) => void
     onChange?: (bet: Bet) => void
-    // In the foot beside the action: a button after the sticky foot left the planet under it.
     onBack?: () => void
-    // Choices above the picker stay in view: the panel is never scrolled to show the whole planet.
     under?: boolean
 }
 
-// A server read this long after the last tap: a player tapping around asks once.
 const READ_AFTER_MS = 400
 
 export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange, onBack, under}: BetPickerProps) {
@@ -39,7 +34,6 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const asked = useRef(0)
 
     const first = useRef(fixed ? start : bet.epicentre || start)
-    // One read at a time: a newer one, or the picker's end, drops the read under way and its waits.
     const reading = useRef<AbortController>()
     const read = useRef((near: number) => {
         const ask = ++asked.current
@@ -69,9 +63,7 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const shown = Math.min(count, most)
     const chosen = useMemo(() => betTiles(nearest, shown), [nearest, shown])
 
-    // The planet is built again when the board's ground changes: it takes the marks known by then, and frames the bet
-    // once its tiles are known. It is keyed on the ground's arrays, not on the object: a planet built again undoes the
-    // player's drag.
+    // Keyed on the ground's arrays, not the object: a planet built again undoes the player's drag.
     const {positions, cells, chunks, scale} = ground
     const marks = useRef<PlanetMarks>({own: [], chosen: [], epicentre: undefined})
     marks.current = {own: held ?? [], chosen, epicentre}
@@ -95,12 +87,8 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         if (framed.current || !planet.current || held === undefined || epicentre === undefined) return
         framed.current = true
         planet.current.fit(epicentre, chosen)
-        // A panel too short for the planet scrolls, and its stuck foot would cover the planet's bottom: once the panel
-        // is laid out, it is scrolled so the whole planet shows above the foot (ReactionBar's "nearest", with the foot
-        // as a margin).
         const lens = canvas.current
         if (lens && foot.current && !under) {
-            // Held sideways the foot is beside the planet, and covers none of it.
             const below = foot.current.getBoundingClientRect().top >= lens.getBoundingClientRect().bottom
             lens.style.scrollMarginBottom = below ? `${foot.current.offsetHeight}px` : "0px"
             lens.scrollIntoView?.({block: "nearest"})
@@ -117,7 +105,6 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         return () => window.clearTimeout(timer)
     }, [epicentre, fixed])
 
-    // The globe paints the bet as it is chosen.
     useEffect(() => {
         useClashDoor.getState().previewBet(epicentre === undefined ? undefined : {epicentre, tiles: chosen})
     }, [epicentre, chosen])

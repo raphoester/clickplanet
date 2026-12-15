@@ -29,14 +29,10 @@ export type RoomProps = {
     onLock: () => void
 }
 
-// How long a changed bet flashes its slot.
 export const FLASH_MS = 1_600
-// The pot counts up to a new total in this long.
 const COUNT_MS = 700
-// At most this many tiles fly from a slot to the pot for one bet.
 const MOST_FLYING = 6
 
-// The room as a stake screen: the pot on top, the countries facing each other across a VS, each player a slot.
 export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, onKick, onLock}: RoomProps) {
     const me = clash.players.find((player) => player.accountId === accountId)
     const organising = clash.organiser === accountId
@@ -56,7 +52,6 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     useRoomSounds(clash, set, play)
     useTileFlights(clash, room, potRef)
 
-    // The strip names the countries and the places still open, once: under it each country is a column of seats.
     const spots = open ? Math.max(0, mostCountries - teams.length) : 0
     const crowded = teams.length > 2
 
@@ -75,7 +70,6 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
         </header>
         {stop === "mapBusy" && (open || clash.phase === "reopening") &&
             <p className="clash-short panel-box" role="status">{t("clashes.mapBusy")}</p>}
-        {/* The short player is told in the same place as the others, with the count when the refused start gave one. */}
         {me?.short && (open || clash.phase === "reopening" || short) && <p className="clash-short panel-box" role="status">
             {short
                 ? t("clashes.shortHeld", {held: translator().number(short.held), count: short.count})
@@ -111,7 +105,6 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
             <button type="button" className="button button-secondary display clash-leave"
                     onClick={organising ? () => setLeaving(true) : onLeave}>{t("clashes.leave")}</button>
         </div>}
-        {/* The organiser's leave calls the clash off for everyone: it asks first, as a kick does (Slot below). */}
         {open && organising && leaving && <Modal title={t("clashes.leaveTitle")}
                                                  footer={<div className="clash-confirm">
                                                      <button type="button" className="button" onClick={() => setLeaving(false)}>{t("common.cancel")}</button>
@@ -126,8 +119,6 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     </div>
 }
 
-// Another player's stake fell short of its bet, so the clash did not start: the room says whose, as the player's own
-// line says it to that player. Otherwise the organiser sees Start bounce and every Ready mark clear with no reason.
 function ShortNote({accountId}: {accountId: string}) {
     const name = nameOf(useNameplate(accountId))
     return <p className="clash-short panel-box" role="status">{t("clashes.shortOther", {player: name})}</p>
@@ -142,7 +133,6 @@ type SideProps = {
     onKick?: (accountId: string) => void
 }
 
-// One country's cell: its flag and name, its players, its empty seats.
 function Side({clash, country, players, at, accountId, onKick}: SideProps) {
     return <section className={`clash-side clash-side--${at}`}>
         <h4 className="clash-side-head">
@@ -182,7 +172,6 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
         </span>
         <span className="clash-slot-meta">
             {player.level !== undefined && <LevelChip level={player.level}/>}
-            {/* A stake short of its bet shows both: the pot counts the stake. */}
             <span className="chip clash-slot-bet"><span className="clash-tile" aria-hidden="true"/>{player.stake.length < player.bet.count
                 ? t("clashes.stakeOfBet", {stake: translator().number(player.stake.length), bet: translator().number(player.bet.count)})
                 : translator().number(player.bet.count)}</span>
@@ -192,7 +181,6 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
                                          onClick={() => useClashDoor.getState().peekAt(player.accountId)}/>}
         {onKick && <button type="button" className="icon-button clash-kick" aria-label={t("clashes.kick", {player: name})}
                            onClick={() => setKicking(true)}><CloseIcon/></button>}
-        {/* A kick is for good: it asks first, as deleting the account does (account/DeleteAccountModal.tsx). */}
         {onKick && kicking && <Modal title={t("clashes.kickTitle", {player: name})}
                                      footer={<div className="clash-confirm">
                                          <button type="button" className="button" onClick={() => setKicking(false)}>{t("common.cancel")}</button>
@@ -207,7 +195,6 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
     </li>
 }
 
-// The pot's number counts to a new total and shakes, as the quiz's countdown is drawn: text and a transform.
 function Pot({count, potRef}: {count: number, potRef: React.RefObject<HTMLParagraphElement>}) {
     const [shown, setShown] = useState(count)
     const [shakes, setShakes] = useState(0)
@@ -238,7 +225,6 @@ function Pot({count, potRef}: {count: number, potRef: React.RefObject<HTMLParagr
     </p>
 }
 
-// A bet that grew sends its tiles flying from its slot to the pot: DOM squares that move by transform alone.
 function useTileFlights(clash: Clash, room: React.RefObject<HTMLDivElement>, pot: React.RefObject<HTMLParagraphElement>) {
     const bets = useRef<Map<string, number>>()
     useLayoutEffect(() => {
@@ -272,7 +258,6 @@ function useTileFlights(clash: Clash, room: React.RefObject<HTMLDivElement>, pot
     }, [clash, room, pot])
 }
 
-// Short sounds for the room's moments: a player sat down, a bet changed, a player is ready, everyone is.
 function useRoomSounds(clash: Clash, set: boolean, play: PlaySound | undefined) {
     const was = useRef<{players: number, ready: number, bets: string, set: boolean}>()
     useEffect(() => {

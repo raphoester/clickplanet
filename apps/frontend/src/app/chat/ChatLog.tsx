@@ -251,7 +251,6 @@ const AnnouncementLine = memo(function AnnouncementLine({announcement}: {announc
     }
 })
 
-// Where the clashes play, a tap on the line opens its clash.
 function ClashOpenedLine({announcement}: {announcement: ClashOpenedAnnouncement}) {
     const on = useClashDoor((door) => door.on)
     const ground = useClashDoor((door) => door.ground)

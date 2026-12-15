@@ -1,14 +1,7 @@
-/* The lock's tease, after the title reveal (titles/TitleUnlocked.css): the same slam, shake, rays and flash, timed on
-   the clash's start. The globe stays seen behind it, and shows whole at "Clash!" while it dives. */
-
-/* It dims the whole screen and its column is centred on the whole screen: the eye judges the screen it covers. */
 .clash-splash {
     --flag: min(24vw, 22vh, 150px);
     --name-size: clamp(var(--display-m), 6vw, var(--display-xl));
-    /* The flag's box: as wide as --flag and as tall as the display face's capitals (CountryFlag), whatever the flag's
-       shape, so that both sides' flags share their middle and their names one baseline. */
     --flag-box: calc(var(--flag) * 0.716);
-    /* Its faces ask its width, as the shop's tabs do (ShopPanel.css): a phone held sideways is short, not narrow. */
     container-type: inline-size;
     position: fixed;
     inset: 0;
@@ -18,7 +11,6 @@
     pointer-events: none;
 }
 
-/* The screen inside its safe areas: the same space above and under the column. */
 .clash-splash-play {
     position: absolute;
     top: env(safe-area-inset-top, 0px);
@@ -40,8 +32,6 @@
     animation: clash-splash-out 700ms ease-in 200ms forwards;
 }
 
-/* The room steps aside at the lock, as the click meter's dock hides under a sheet (ClickBudgetMeter.css): only the VS,
-   the pot and the count stand over the dimmed globe. It comes back under the match once the splash is gone. */
 :root:has(.clash-splash) .sheet {
     transform: translateY(calc(100% + var(--space-6)));
     opacity: 0;
@@ -69,8 +59,6 @@
     animation: title-reveal-shake 440ms linear 380ms;
 }
 
-/* The VS on the screen's centre line, each country's flag in a box of one size. Two: side, VS, side, the flags on one
-   line, each country centred in its own cell. */
 .clash-splash-face {
     width: 100%;
 }
@@ -82,9 +70,6 @@
     gap: var(--space-3);
 }
 
-/* Three or four: all against all, so no two flags stand apart from the others as a team. One row, flag VS flag VS
-   flag, where the screen is wide, a phone held sideways too; on a narrow screen, where a row cuts the longest names,
-   one column with a VS between each pair. */
 .clash-splash-stage--many {
     max-width: 960px;
 }
@@ -196,9 +181,6 @@
     text-shadow: var(--display-drop-m);
 }
 
-/* As tall as the flags' box, its word in the middle: on the flags' middle line. Its letters are at most a little taller
-   than the box: on a phone held sideways the flags shrink with the height, and a VS of the width's size stood out of
-   the screen's top. */
 .clash-splash-vs {
     display: flex;
     align-items: center;
@@ -269,7 +251,6 @@
     height: var(--display-hero);
 }
 
-/* "Clash!" and its rays in the middle of the screen, whatever the column above it held: the column fades under it. */
 .clash-splash-start {
     position: absolute;
     inset: 0;
@@ -288,8 +269,6 @@
     animation: clash-splash-number 900ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-/* One line, never cut: the word's size also fits its letters across the screen (--letters, from the page), with a
-   display face's letter at most 0.6 of its size wide. Spanish's "¡Enfrentamiento!" is 16 of them. */
 .clash-splash-go {
     --letters: 6;
     position: relative;

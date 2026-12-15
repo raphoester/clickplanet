@@ -1,6 +1,3 @@
-// The bet picker's small grey planet: the board's tiles drawn on a 2D canvas as a planet seen from the front. No second
-// WebGL context and no copy of the board: the camera, the controls, the tile under a finger and the tiles out of sight
-// are the main globe's own (OrbitControls, TilePicker, ChunkSight, ClickOrDrag); only the drawing is this file's.
 import * as THREE from "three"
 import {OrbitControls} from "three/addons/controls/OrbitControls.js"
 import {TilePicker} from "@clickplanet/globe/tilePicker.ts"
@@ -20,31 +17,21 @@ export type PlanetMarks = {
 
 export type PlanetGround = Pick<BoardGround, "positions" | "cells" | "chunks" | "scale">
 
-// Like the globe, the picture keeps its own colours (DESIGN.md), read from tokens: grey land on a dark sea, the
-// player's tiles light, the bet in the "at stake" gold the globe and the room use.
 type Paint = {sea: string, rim: string, land: number[], own: string, chosen: string, ring: string, ink: string}
 
-// The whole planet with a margin: zoom 1 is a planet as wide as the canvas.
+// Zoom 1 is a planet as wide as the canvas.
 const LEAST_ZOOM = 0.92
-// The main globe's: a tap moves less than this.
 const CLICK_TOLERANCE = {mousePx: 6, touchPx: 12}
-// The ranges joined as the globe joins its draws.
 const MOST_RANGES = 16
 const LEAST_GAP = 8192
-// At most this many tiles are looked at for a frame: past it, one tile of each run of `stride` is drawn, as wide as
-// the run, so the land stays solid and shows no bands.
 const LAND_BUDGET = 160_000
-// A land dot this many tile spacings wide: the warped lattice leaves specks of sea between narrower dots.
+// In tile spacings.
 const LAND_DOT = 1.4
-// Tiles narrower than this many canvas pixels: the land is drawn at half the canvas's size, then scaled up. A tile is
-// then under a pixel either way, and the frame writes a quarter of the pixels.
+// In canvas pixels per tile.
 const HALF_SIZE_BELOW = 1
-// The light falls from the front: the land darkens toward the rim and never brightens (docs/terrain.md's rule).
 const SHADES = 16
 const RIM_LIGHT = 0.55
-// The bet and the epicentre fill about this share of the view when the picker opens.
 const FRAMED_SHARE = 1 / 3
-// A bet of no tile is framed as this many tiles would be.
 const FRAMED_LEAST = 40
 
 export class SmallPlanet {
@@ -61,7 +48,6 @@ export class SmallPlanet {
     private paint: Paint | undefined
     private frame: number | undefined
     private image: ImageData | undefined
-    // The last frame's cost, for the phone's measure.
     lastDrawMs = 0
 
     constructor(private readonly canvas: HTMLCanvasElement, private readonly ground: PlanetGround, onTap: (tile: number) => void) {
@@ -83,7 +69,6 @@ export class SmallPlanet {
         })
         endStrayFingers(canvas, this.lifetime.signal)
 
-        // The panel gives the planet the height it has left: a turned phone or a moved foot resizes it.
         if (typeof ResizeObserver !== "undefined") {
             const resized = new ResizeObserver(() => this.draw())
             resized.observe(canvas)
@@ -106,7 +91,6 @@ export class SmallPlanet {
         }, listening)
     }
 
-    // Turns the planet to the tile and zooms so the tiles, around it, fill a third of the view.
     fit(centre: number, tiles: readonly number[]) {
         const p = this.ground.positions
         const at = (centre - 1) * 3
@@ -118,7 +102,6 @@ export class SmallPlanet {
         }
         const spread = Math.sqrt(Math.max(0, 1 - nearest * nearest)) + this.spacing
         const zoom = Math.min(this.controls.maxZoom, Math.max(LEAST_ZOOM, FRAMED_SHARE / spread))
-        // The main globe's aim: the camera on the tile's direction, looking at the centre.
         const distance = this.camera.position.length()
         this.camera.position.copy(direction).setLength(distance)
         this.camera.lookAt(0, 0, 0)
@@ -129,9 +112,7 @@ export class SmallPlanet {
         this.draw()
     }
 
-    // The planet turns as fast as the finger moves over its middle: OrbitControls turns 2π per canvas height times
-    // rotateSpeed, and the planet's radius spans half the canvas times the zoom. The main globe's 1 / zoom / 1.5 is for
-    // its own camera, and turned this one twice as far as the finger.
+    // OrbitControls turns 2π per canvas height × rotateSpeed; the main globe's 1 / zoom / 1.5 turned this planet twice as far.
     private followFinger() {
         this.controls.rotateSpeed = 1 / (Math.PI * this.camera.zoom)
     }
@@ -173,7 +154,7 @@ export class SmallPlanet {
         }
         const paint = this.paint ??= paintOf(canvas)
         const half = size / 2
-        // Pixels per unit of the planet's radius: the camera's frustum spans -1 to 1.
+        // The camera's frustum spans -1 to 1.
         const k = half * camera.zoom
 
         camera.updateMatrixWorld()
@@ -190,7 +171,6 @@ export class SmallPlanet {
         context.fill()
 
         const tileWide = Math.max(1, this.spacing * k * 1.15)
-        // The land's own picture: at half size when the tiles are under a pixel.
         const shrink = this.spacing * k < HALF_SIZE_BELOW ? 2 : 1
         const landSize = Math.ceil(size / shrink)
         const landHalf = half / shrink
@@ -207,7 +187,6 @@ export class SmallPlanet {
         let looked = 0
         for (const {count} of ranges) looked += count
         const stride = Math.max(1, Math.ceil(looked / LAND_BUDGET))
-        // Each drawn tile stands for its run: as wide as the run along the row, so no pixel of the land is left out.
         const dot = Math.max(1, Math.ceil(this.spacing * landK * stride * LAND_DOT))
         const mask = discOf(dot)
         const lift = Math.floor(dot / 2)
@@ -232,7 +211,6 @@ export class SmallPlanet {
                 }
             }
         }
-        // The land goes over the sea's gradient, not in place of it.
         const layer = this.layer(landSize)
         layer.putImageData(image, 0, 0)
         context.drawImage(layer.canvas, 0, 0, landSize, landSize, 0, 0, landSize * shrink, landSize * shrink)
@@ -270,7 +248,6 @@ export class SmallPlanet {
             const radius = Math.max(6 * scale, tileWide * 1.4)
             context.beginPath()
             context.arc(epicentre[0], epicentre[1], radius, 0, Math.PI * 2)
-            // Thin, so that a small bet's tiles show through it.
             context.lineWidth = 1.5 * scale
             context.strokeStyle = paint.ink
             context.stroke()
@@ -295,7 +272,6 @@ export class SmallPlanet {
     }
 }
 
-// The pixels of a round dot as wide as `wide`, as column and row offsets: a square under 3 pixels.
 const discs = new Map<number, Int16Array>()
 
 function discOf(wide: number): Int16Array {
@@ -328,7 +304,6 @@ function paintOf(canvas: HTMLCanvasElement): Paint {
     }
 }
 
-// A CSS colour, its light scaled, as one pixel of the canvas's image data.
 function packed(colour: string, light: number): number {
     const probe = document.createElement("canvas").getContext("2d")
     if (!probe) return 0

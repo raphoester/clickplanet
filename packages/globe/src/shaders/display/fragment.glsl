@@ -93,13 +93,10 @@ const float OUTLINE_INK_PX = 1.0;
 const float OUTLINE_LEAST = 0.06;
 const float OUTLINE_MOST = 0.2;
 
-// A tile at stake in a clash (marked(256.0), tileField.ts's setStakeMarks): its flag kept, a --gold ring on its rim
-// over an ink line, beating, and a band of light that sweeps across the screen over every tile at stake. Not a battle's
-// --war: a clash is not a world battle. A bet's epicentre (marked(512.0)) wears a target at its centre.
 const vec3 STAKE_GOLD = vec3(1.0, 0.788, 0.235);
 const vec3 STAKE_INK = vec3(0.02);
 const float STAKE_RING_PX = 2.5;
-// The ring's width in the tile's size: a small tile keeps its flag.
+// In the tile's size.
 const float STAKE_LEAST = 0.05;
 const float STAKE_MOST = 0.13;
 const float STAKE_BEAT_SECONDS = 0.9;
@@ -184,7 +181,6 @@ vec4 staked(vec4 colour, vec2 coordinates, float shown) {
     float ring = smoothstep(gold - pixel, gold + pixel, r) * (1.0 - smoothstep(0.5 - pixel, 0.5, r));
     float line = smoothstep(ink - pixel, ink + pixel, r) * (1.0 - smoothstep(gold - pixel, gold + pixel, r));
 
-    // The band runs from the bottom left of the screen to the top right, then waits off screen.
     float front = mod(pulseTime / STAKE_SWEEP_SECONDS, 1.0) * 6.0 - 2.5;
     float sweep = 1.0 - smoothstep(0.0, STAKE_SWEEP_WIDTH, abs(vAcross + (coordinates.x - coordinates.y) * pixel * 8.0 - front));
 
