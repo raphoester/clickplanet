@@ -9,7 +9,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
+	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/inprocess_clash_feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/postgres_clash_store"
@@ -208,6 +210,18 @@ func (g *game) outbox() int {
 	var count int
 	require.NoError(g.t, g.db.On(g.ctx()).QueryRowContext(g.ctx(), `SELECT count(*) FROM outbox`).Scan(&count))
 	return count
+}
+
+func TestTheChatHearsTheTilesAtStakeWhenAShortOrganiserOpens(t *testing.T) {
+	g := newGame(t)
+	g.open(ada, 2, 9)
+
+	var payload []byte
+	require.NoError(t, g.db.On(g.ctx()).QueryRowContext(g.ctx(),
+		`SELECT payload FROM outbox WHERE event = 'clashes.v1.ClashOpened'`).Scan(&payload))
+	var told clashesv1.ClashOpened
+	require.NoError(t, proto.Unmarshal(payload, &told))
+	assert.Equal(t, uint32(6), told.GetCount(), "ada asked 9 and holds 6: the pot is 6")
 }
 
 func TestAFullClashGivesTheLosersBetsToTheWinners(t *testing.T) {

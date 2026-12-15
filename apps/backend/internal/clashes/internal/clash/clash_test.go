@@ -78,6 +78,16 @@ func TestTheOrganiserBetsAroundTheRegionsCentre(t *testing.T) {
 	assert.Equal(t, []clash.Fact{clash.Opened{Clash: snapshot}}, l.Facts())
 }
 
+func TestThePotIsTheTilesAtStakeNotTheBetsCounts(t *testing.T) {
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 2, 9, near(77, 8), rules(t), now)
+	require.NoError(t, err)
+	assert.Equal(t, uint32(8), l.Pot(), "the organiser asked 9 and holds 8: its bet is short")
+
+	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 3}, "earth-2", near(9, 5), rules(t)))
+	assert.Equal(t, uint32(11), l.Pot())
+}
+
 func TestAnOrganiserNeedsMoreThanTheRegionShare(t *testing.T) {
 	for name, region := range map[string]clash.Region{
 		"half":      {Board: "earth-2", Province: 1, Tiles: 400, Held: 200, Centre: 1},
