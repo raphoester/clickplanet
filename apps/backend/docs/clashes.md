@@ -51,6 +51,15 @@ minigame only plays a match. The page's side comes with the next PR.
   of its lock, and a step cut by a crash is taken again from the rows.
 - **Each step is idempotent on the other side**: a lock's id is kept before planet is asked, a transfer's id is the
   clash's, a match's id is the clash's. Asked again after a crash, each answers as the first time.
+- **Each clash's step has 30 s** (`stepTimeout`). The loopback client has no timeout, and the reconciler steps the
+  clashes one after another, so one call that hangs on a stalled postgres or Redis would stop every clash in every
+  phase, in silence. Cut, the step fails, and the next try asks again with the same ids.
+- **A step that keeps failing is tried less often.** Three failures in a row are tried again at once; then the clash
+  waits 2 s, 4 s, 8 s and up to 1 min between tries. A success clears the count, and the count lives in memory: a
+  restart tries every clash at once.
+- **An operator sees a stuck clash in the logs**: each failure is an error line "a clash's step failed; it is tried
+  again later", with the clash, its phase, its failures in a row, the next try and the reason. Planet logs its side
+  ("failed to transfer tiles"). `ListCurrentClashes` still lists the clash in its phase.
 - **The phases**: open → locking → locked → playing → settling → finished; a stopped locking goes locking →
   reopening → open; a cancel goes through cancelling while its match is stopped and its locks are freed, then
   cancelled.

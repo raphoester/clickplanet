@@ -69,7 +69,11 @@ import (
 const moduleName = "clashes"
 
 // The reconciler's tick: a step of every clash between its lock and its end.
-const advanceEvery = time.Second
+const (
+	advanceEvery = time.Second
+	// stepTimeout cuts a clash's step whose call hangs: planet's transfer gives up after 4 s, a lock sooner.
+	stepTimeout = 30 * time.Second
+)
 
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
@@ -116,7 +120,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	var advance advance_clashes_usecase.Executor = advance_clashes_usecase.New(clashes,
 		advance_clashes_usecase.Stores{Clashes: store, Rules: rulesStore, Outbox: outbox},
 		advance_clashes_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
-		clock)
+		clock, stepTimeout)
 	if !config.Enabled {
 		advance = drain_clashes_usecase.New(clashes, store, advance, clock)
 	}

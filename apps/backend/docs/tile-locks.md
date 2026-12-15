@@ -59,8 +59,12 @@ risk to every click. Code: `internal/planet/internal/locks/` and the lock field 
   transfer row (`AppendWith` and `Storage.Transfer`). It plans under the read lock, stages the rows, then takes the
   world lock (`tryLockWorld`: 500 ms, a 2 s watchdog that exits) and plans again. A change, an arena or a new epoch in
   between refuses it as busy (`Unavailable`, the caller retries). Memory changes only after the commit.
-- **A transfer of thousands of tiles can fail every time**: each statement has 500 ms. The
-  [seasonal move](move-offer.md#the-answer-then-the-repaint) failed so with 10,000 tiles, and now repaints in a runner.
+- **A transfer writes its lock and transfer rows before it takes the world lock**, and only the tile rows and the
+  ledger under it. On a loaded machine the 20 lock rows of a 20,000-tile clash alone spent the 500 ms, and the
+  transfer failed on every try. The transaction still holds them all: a refusal rolls them back.
+- **A transfer of thousands of tiles can still fail every time** under heavy load: what runs under the world lock has
+  500 ms. The [seasonal move](move-offer.md#the-answer-then-the-repaint) failed so with 10,000 tiles, and now repaints
+  in a runner.
 - **A lost COMMIT reply is resolved by the transaction's id** (`postgres_lock_store.InTx`): committed is kept, aborted
   is refused, unknown stops the process. The boot waits on `tile_locks` (`AwaitTransfers`), so it never loads the map
   under a commit still in flight.
