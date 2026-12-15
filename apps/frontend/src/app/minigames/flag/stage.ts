@@ -1,5 +1,6 @@
 import * as THREE from "three"
-import {regionOf} from "@clickplanet/globe/atlas.ts"
+import {BLANK_REGION, regions, SPRITE_WIDTH} from "@clickplanet/globe/atlas.ts"
+import {flagCatalog} from "../../flags/flagsStore.ts"
 import {terrainColours} from "@clickplanet/globe/terrain.ts"
 import type {Province} from "../loop/province.ts"
 import {INK, loadAtlas} from "../plane/draw.ts"
@@ -19,20 +20,48 @@ const HAZE = 0x9ab5cc
 const TILT = 38 * Math.PI / 180
 const FOV = 46
 
-export async function createFlagStage(host: HTMLElement, province: Province, setup: FlagSetup, colours: string[]): Promise<FlagStage> {
-    const image = await loadAtlas()
-    const atlas = new THREE.Texture(image)
+// The globe can grow its texture when a new flag opens. Its new coordinates
+// do not exist on the original sheet. Pack only these teams for this match.
+async function teamAtlas(teams: string[]) {
+    const sheet = await loadAtlas()
+    const canvas = document.createElement("canvas")
+    const catalog = flagCatalog()
+    const sizes = teams.map((code) => {
+        const picture = catalog.pictureOf(code)
+        const sprite = regions.get(code) ?? BLANK_REGION
+        const {height, width} = picture ?? sprite
+        return {picture, sprite, h: Math.max(2, Math.min(2 * SPRITE_WIDTH, Math.round(height * SPRITE_WIDTH / width)))}
+    })
+    canvas.width = SPRITE_WIDTH * teams.length
+    canvas.height = Math.max(...sizes.map(s => s.h))
+    const ctx = canvas.getContext("2d")!
+    const atlas = new THREE.CanvasTexture(canvas)
     atlas.colorSpace = THREE.SRGBColorSpace
-    // Neighbouring flags touch in the atlas. Stay half a texel inside and never sample across a mip.
     atlas.generateMipmaps = false
     atlas.minFilter = THREE.LinearFilter
-    atlas.needsUpdate = true
-    const frames = setup.teams.map((code) => {
-        const {x, y, width, height} = regionOf(code)
-        return new THREE.Vector4((x + 0.5) / image.width, 1 - (y + height - 0.5) / image.height,
-            (width - 1) / image.width, (height - 1) / image.height)
+    const frames = sizes.map(({picture, sprite, h}, i) => {
+        const u = SPRITE_WIDTH * i
+        ctx.fillStyle = "white"
+        ctx.fillRect(u, 0, SPRITE_WIDTH, h)
+        ctx.drawImage(sheet, sprite.x, sprite.y, sprite.width, sprite.height, u, 0, SPRITE_WIDTH, h)
+        if (picture) {
+            // Fly immediately. An unavailable custom picture leaves a blank.
+            const image = new Image()
+            image.crossOrigin = "anonymous"
+            image.onload = () => {
+                ctx.drawImage(image, u, 0, SPRITE_WIDTH, h)
+                atlas.needsUpdate = true
+            }
+            image.src = picture.url
+        }
+        return new THREE.Vector4((u + 0.5) / canvas.width, 1 - (h - 0.5) / canvas.height,
+            (SPRITE_WIDTH - 1) / canvas.width, (h - 1) / canvas.height)
     })
+    return {frames, atlas}
+}
 
+export async function createFlagStage(host: HTMLElement, province: Province, setup: FlagSetup, colours: string[]): Promise<FlagStage> {
+    const {frames, atlas} = await teamAtlas(setup.teams)
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(HAZE)
     const fog = new THREE.Fog(HAZE)

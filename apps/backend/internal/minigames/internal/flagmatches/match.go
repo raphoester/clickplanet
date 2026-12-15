@@ -22,7 +22,8 @@ type match struct {
 	id       minigame.MatchID
 	province minigame.Province
 	seed     uint64
-	ground   *planes.Ground
+	grid     planes.Grid
+	cells    []int32
 	teams    []minigame.Country
 	pilots   []live.Pilot
 	hub      Teller
@@ -49,9 +50,10 @@ func newMatch(setup minigame.Setup, world []planes.WorldTile, spacing float64, r
 	if err != nil {
 		return nil, fmt.Errorf("failed to lay the match over province %d on %s: %w", setup.Province.ID, setup.Province.Board, err)
 	}
+	battle := flags.NewBattle(ground, sides, rules, setup.Seed)
 	return &match{
-		id: setup.Match, province: setup.Province, seed: setup.Seed, ground: ground,
-		teams: teams, pilots: pilots, hub: hub, battle: flags.NewBattle(ground, sides, rules, setup.Seed),
+		id: setup.Match, province: setup.Province, seed: setup.Seed, grid: ground.Grid, cells: battle.Cells(),
+		teams: teams, pilots: pilots, hub: hub, battle: battle,
 		inputs: make([]input, len(pilots)), ticks: -IntroSeconds * tickRate,
 	}, nil
 }
@@ -74,7 +76,7 @@ func (mt *match) started(pilot int) live.FlagStarted {
 		heard = mt.inputs[pilot].last
 	}
 	return live.FlagStarted{
-		Match: mt.id, Province: mt.province, Grid: mt.ground.Grid, Cells: mt.ground.Cells,
+		Match: mt.id, Province: mt.province, Grid: mt.grid, Cells: mt.cells,
 		Teams: mt.teams, Pilots: mt.pilots, Pilot: pilot, Rules: mt.battle.Rules(),
 		State: mt.battle.State(), Trail: mt.battle.Trail(), Time: mt.matchTime(), Heard: heard, Watching: pilot < 0,
 	}
@@ -131,7 +133,11 @@ func (mt *match) tick() minigame.Ranking {
 		return nil
 	}
 	ranking := mt.ranking(tick.State.Scores)
-	mt.end(live.MatchOver{Match: mt.id, Ranking: ranking})
+	trails := make(map[minigame.Country][]flags.Point, len(mt.teams))
+	for team, country := range mt.teams {
+		trails[country] = mt.battle.BestTrail(team)
+	}
+	mt.end(live.MatchOver{Match: mt.id, Ranking: ranking, FlagTrails: trails})
 	return ranking
 }
 

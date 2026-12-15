@@ -190,6 +190,12 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   For a `flags` record, `tiles` holds possession ticks, `kills` holds best-run ticks and `deaths` holds the
   interception count. All three sort descending. The recorded place preserves the seed's tie-break.
 
+- **The live result includes each best ribbon** in `Standing.flag_trail`. Capture the last scored tick
+  before a steal, or the final tick of an unbroken run. A spectator who joined late gets the same paths.
+  The historical record keeps only the ranking and scores.
+- **The playable ground is the largest connected piece.** The server sends only those cells and includes
+  the wall-following direction in `FlagPilot.side` for prediction at narrow turns.
+
 ## Booked matches (`booked`)
 
 - **Another module books a match by its id** (`minigames.v1.InternalService/PlayMatch`, today the

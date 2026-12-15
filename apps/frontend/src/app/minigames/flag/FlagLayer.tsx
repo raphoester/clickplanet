@@ -4,6 +4,7 @@ import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import {CloseIcon, PlayIcon} from "@clickplanet/ui/icons.tsx"
 import {t, translator} from "../../../i18n/page.ts"
 import {provinceNamesOf} from "../../../i18n/load.ts"
+import {flagCatalog} from "../../flags/flagsStore.ts"
 import {boardOf} from "../../viewer/boards.ts"
 import {CHOICES, provinceFor} from "../loop/province.ts"
 import {loadWorld} from "../loop/world.ts"
@@ -69,7 +70,7 @@ function Practice({country, onClose}: {country: string, onClose: () => void}) {
 
     function practice() {
         const choice = CHOICES[region]
-        const teams = [...new Set([/^[a-z]{2}$/.test(country) ? country : "fr", "de", "jp", "br", "gb"])].slice(0, countries)
+        const teams = [...new Set([flagCatalog().knows(country) ? country : "fr", "de", "jp", "br", "gb"])].slice(0, countries)
         const teamOf = teams.flatMap((_, i) => Array<number>(size).fill(i))
         return {
             name: names[String(choice.id)] ?? choice.name,

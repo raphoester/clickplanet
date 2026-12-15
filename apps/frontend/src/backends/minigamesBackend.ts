@@ -380,6 +380,9 @@ function loopEventOf(e: LoopEventPb): LoopEvent | undefined {
 function overOf(o: MatchOverPb): MatchOver {
     return {
         matchId: o.matchId,
-        standings: o.standings.map((s) => ({country: s.countryId, tiles: s.tiles, kills: s.kills, deaths: s.deaths})),
+        standings: o.standings.map((s) => ({
+            country: s.countryId, tiles: s.tiles, kills: s.kills, deaths: s.deaths,
+            ...(s.flagTrail.length ? {flagTrail: s.flagTrail.map((p) => pick(p, "x", "y"))} : {}),
+        })),
     }
 }

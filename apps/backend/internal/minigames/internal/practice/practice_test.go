@@ -303,6 +303,23 @@ func TestOnePilotCanMoveBetweenAllThreeRoomsButNeverHoldTwoSeats(t *testing.T) {
 	assert.Equal(t, 1, seats)
 }
 
+func TestARefusedSwitchPreservesTheCurrentRoomAndItsCountdown(t *testing.T) {
+	config := practice.Config{Enabled: true, Province: ohio, StartDelay: 5 * time.Second}
+	clock := cptime.NewFixedClock(time.Now())
+	rooms := practice.Rooms{
+		practice.New(config, game{}, records.Loops, &book{}, flags{}, idle{}, hub{}, clock),
+		practice.New(config, game{}, records.Flags, &book{}, flags{}, idle{}, hub{}, clock),
+	}
+	require.NoError(t, rooms.Join(t.Context(), records.Loops, ada, "fr"))
+	require.NoError(t, rooms.Join(t.Context(), records.Loops, bob, "de"))
+	require.NoError(t, rooms.Join(t.Context(), records.Flags, minigame.AccountID{15: 99}, "fr"))
+	before := rooms[0].State(ada)
+	require.NotNil(t, before.StartsAt)
+	require.ErrorIs(t, rooms.Join(t.Context(), records.Flags, ada, "fr"), practice.ErrCountryTaken)
+	assert.Equal(t, before, rooms[0].State(ada))
+	assert.False(t, rooms[1].State(ada).Seated)
+}
+
 func TestAFlagPilotIsBusyInOtherRoomsFromLaunchUntilTheMatchStops(t *testing.T) {
 	f := newFixtureOf(true, true)
 	room := practice.New(practice.Config{Enabled: true, Province: ohio, StartDelay: time.Second},

@@ -6,7 +6,6 @@ import {claimMatch} from "../plane/oneTab.ts"
 import {aim, chart} from "./chart.ts"
 import {steerOn} from "./controls.ts"
 import {between, Flight} from "./flight.ts"
-import type {FlagRecord} from "./record.ts"
 import {FlagBattle} from "./sim.ts"
 import {flagSounds} from "./sounds.ts"
 import type {FlagStage} from "./stage.ts"
@@ -50,11 +49,16 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     const map = chart(minimap, province, teamOf, colours)
     const audio = flagSounds()
     const watching = match?.watching ?? false
+    let inControl = !watching
+    function elsewhere(place: Elsewhere) {
+        inControl = false
+        tell.elsewhere(place)
+    }
     const sender = match && backend && !watching ? new InputSender<LoopCommand>(backend, match.matchId,
-        () => tell.elsewhere("device"), (id, commands) => backend.sendFlagInputs(id, commands)) : undefined
+        () => elsewhere("device"), (id, commands) => backend.sendFlagInputs(id, commands)) : undefined
     const claim = match && sender && claimMatch(match.matchId, () => {
         sender.standDown()
-        tell.elsewhere("tab")
+        elsewhere("tab")
     })
     const net = match && new Flight(province, match, (command) => sender?.send(command))
     const local = !net ? new FlagBattle(province, setup, 0, Math.floor(Math.random() * 0x7fffffff)) : undefined
@@ -66,16 +70,15 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     let want: number | undefined
     let frameId = 0
     let halted = false
-    const records: (FlagRecord | undefined)[] = []
+    const records: Standing["flagTrail"][] = []
     const unbind = !watching && steerOn(surface, stick, (angle) => { want = angle })
 
     // Retain a path only at the end of a run. Replacing it on every tick
     // would copy the longest ribbon at the highest rate in the game.
     function keep(frame: FlagFrame) {
-        if (frame.carrier < 0 || !frame.trail.length) return
+        if (!local || frame.carrier < 0 || !frame.trail.length) return
         const team = teamOf[frame.carrier]
-        if (frame.streak <= (records[team]?.ticks ?? 0)) return
-        records[team] = {team, trail: frame.trail.slice(), ticks: frame.streak, interceptions: frame.scores[team].interceptions}
+        if (frame.streak === frame.scores[team].best) records[team] = frame.trail
     }
 
     function accept(next: FlagFrame) {
@@ -102,7 +105,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     function tick() {
         previous = draw
         if (net) {
-            net.step(want)
+            if (inControl) net.step(want)
             draw = net.frame()
         } else if (local) {
             if (intro > 0) {
@@ -138,7 +141,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
             halt()
             tell.finished(local.rank().map((team) => {
                 const {ticks, best, interceptions} = current.scores[team]
-                return {country: teams[team], tiles: ticks, kills: best, deaths: interceptions}
+                return {country: teams[team], tiles: ticks, kills: best, deaths: interceptions, flagTrail: records[team]}
             }))
             return
         }
@@ -159,21 +162,22 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
 
     frameId = requestAnimationFrame(animate)
     return {
-        records,
         halt,
         dispose() {
             halt()
             stage.dispose()
         },
         playHere() {
+            inControl = true
+            want = undefined
             claim?.claim()
             sender?.claim()
         },
         resync(join: FlagMatch) {
             if (!net || halted) return
-            keep(current)
             net.resync(join)
             current = draw = previous = net.current
+            if (autoFollow) follow = Math.max(0, current.carrier)
         },
         follow(team: number) {
             if (!watching) return

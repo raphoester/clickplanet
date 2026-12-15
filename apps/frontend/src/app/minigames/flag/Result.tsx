@@ -5,7 +5,7 @@ import type {Standing} from "../../../backends/minigames.ts"
 import {t, translator} from "../../../i18n/page.ts"
 import {deliveriesOffered, deliverShare} from "../../share/deliverShare.ts"
 import {BACK_ARM_MS} from "../plane/PlaneScreen.tsx"
-import {recordImage, type FlagRecord} from "./record.ts"
+import {recordImage} from "./record.ts"
 import type {Arena} from "./round.ts"
 import {metres, seconds} from "./score.ts"
 
@@ -19,7 +19,6 @@ function tieLine([a, b]: Standing[]) {
 type ResultProps = {
     arena: Arena
     standings: Standing[]
-    records: (FlagRecord | undefined)[]
     own?: number
     title?: string
     stakes?: ReactNode
@@ -28,16 +27,19 @@ type ResultProps = {
     onAgain?: () => void
 }
 
-export default function Result({arena, standings, records, own, title, stakes, onDone, onAgain, onClose}: ResultProps) {
+export default function Result({arena, standings, own, title, stakes, onDone, onAgain, onClose}: ResultProps) {
     const [armed, setArmed] = useState(false)
     const {setup: {teams, rules}} = arena
     const winner = standings[0].country
     const me = own === undefined ? undefined : teams[own]
     const won = winner === me
     const tie = tieLine(standings)
-    const [choice, setChoice] = useState(own ?? teams.indexOf(winner))
-    const record = records[choice]
+    const [choice, setChoice] = useState(() => {
+        if (own !== undefined && standings.find((s) => s.country === me)?.flagTrail?.length) return own
+        return teams.indexOf(winner)
+    })
     const result = standings.find((s) => s.country === teams[choice])!
+    const trail = result.flagTrail
     const [file, setFile] = useState<File>()
     const [failed, setFailed] = useState(false)
     const [saved, setSaved] = useState(false)
@@ -79,21 +81,21 @@ export default function Result({arena, standings, records, own, title, stakes, o
         setFile(undefined)
         setSaved(false)
         setFailed(false)
-        if (!record || title || record.ticks !== result.kills) return
+        if (!trail?.length || title) return
         const labels = {
             country: tr.country(result.country),
             province: arena.name,
-            duration: seconds(record.ticks, 2),
-            length: metres(record.trail.length, rules.speed),
+            duration: seconds(result.kills, 2),
+            length: metres(trail.length, rules.speed),
             interceptions: t("flagChase.blocks", {count: result.deaths}),
         }
-        void recordImage(arena.province, arena.setup, {...record, interceptions: result.deaths}, labels).then((blob) => {
+        void recordImage(arena.province, arena.setup, {team: choice, trail}, labels).then((blob) => {
             if (!stopped) setFile(new File([blob], "clickplanet-flag-chase.png", {type: "image/png"}))
         }, () => {
             if (!stopped) setFailed(true)
         })
         return () => { stopped = true }
-    }, [record, arena, rules.speed, title, result.country, result.deaths, result.kills, tr])
+    }, [trail, choice, arena, rules.speed, title, result.country, result.deaths, result.kills, tr])
 
     const share = () => {
         if (!file) return
@@ -126,7 +128,7 @@ export default function Result({arena, standings, records, own, title, stakes, o
                 <CountryFlag code={result.country}/>
                 <div>
                     <span>{t("flagChase.best")}</span>
-                    <strong>{seconds(result.kills, 2)} {record && record.ticks === result.kills && <> · {metres(record.trail.length, rules.speed)}</>}</strong>
+                    <strong>{seconds(result.kills, 2)} {!!trail?.length && <> · {metres(trail.length, rules.speed)}</>}</strong>
                     <span>{t("flagChase.blocks", {count: result.deaths})}</span>
                 </div>
                 {file && <button className="button button-secondary button-mini" type="button" onClick={share}>

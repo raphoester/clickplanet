@@ -435,6 +435,9 @@ message Standing {
   uint32 tiles = 2;
   uint32 kills = 3;
   uint32 deaths = 4;
+  // Only for a live Flag Chase result. The ribbon on the last tick of
+  // this country's best possession, independent of when the viewer joined.
+  repeated FlagPoint flag_trail = 5;
 }
 
 // The complete state on join or reconnect, including the cloth from tail to hook.

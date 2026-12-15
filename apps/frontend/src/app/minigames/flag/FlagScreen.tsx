@@ -147,7 +147,7 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
                 <button className="button button-action" type="button" onClick={onDone}>{t("battleTest.back")}</button>
             </div>
         </div>}
-        {standings && !cut && arena && <Result arena={arena} standings={standings} records={running.current!.records}
+        {standings && !cut && arena && <Result arena={arena} standings={standings}
             own={watching ? undefined : arena.setup.teamOf[match?.pilot ?? 0]} title={title} stakes={stakes}
             onAgain={onAgain} onDone={onDone} onClose={onClose}/>}
     </div>
@@ -166,7 +166,7 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
         : pilots[pilot].spinUntil > time && time >= 0 ? "flagChase.intercept"
         : hud.hint ? "loopTest.hint"
         : carrier === pilot ? "flagChase.carry"
-        : time >= 0 && carrier >= 0 && streak < FLAG_HZ ? "flagChase.stolen"
+        : carrier >= 0 && pilots[carrier].steals > 0 && streak < FLAG_HZ ? "flagChase.stolen"
         : undefined
     return <>
         <div className="fc-hud">

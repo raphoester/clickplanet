@@ -180,7 +180,7 @@ export class Ribbon {
         atlas: THREE.Texture,
     ) {
         this.scraps = new Scraps(scene, colours)
-        const {width, height} = atlas.image as HTMLImageElement
+        const {width, height} = atlas.image as HTMLCanvasElement
         this.aspects = frames.map((r) => (r.z * width + 1) / (r.w * height + 1))
         this.cloth = new THREE.ShaderMaterial({
             uniforms: {

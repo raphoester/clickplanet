@@ -37,6 +37,7 @@ export class Flight {
         if (tick.time <= this.current.time) return false
         this.current = nextFrame(this.current, tick)
         if (!this.match.watching) {
+            this.seq = Math.max(this.seq, tick.ack)
             this.pending = this.pending.filter((cmd) => cmd.seq > tick.ack)
             this.predicted = {...tick.state.pilots[this.match.pilot]}
             for (const cmd of this.pending) this.predict(cmd)
@@ -55,7 +56,7 @@ export class Flight {
     }
 
     private predict({want}: LoopCommand) {
-        if (!this.predicted || this.predicted.spinUntil > this.current.time) return
+        if (!this.predicted || this.predicted.spinUntil > this.current.time + 1e-9) return
         commandPilot(this.predicted, want, this.match.rules)
         movePilot(this.province, this.predicted, this.match.rules, 1 / FLAG_HZ)
     }

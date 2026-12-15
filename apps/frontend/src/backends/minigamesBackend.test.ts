@@ -78,3 +78,36 @@ describe("watching a match", () => {
         }
     })
 })
+
+describe("Flag Chase stream", () => {
+    it("keeps the active hook, wall side and winning trail for a late spectator", async () => {
+        const state = {carrier: 0, hook: {x: 5, y: 4}, pilots: [{side: -1}], trailCount: 1}
+        const trail = [{x: 2, y: 1}, {x: 2, y: 3}]
+        const watchMatch = async function* (_request: unknown, options: {signal: AbortSignal}) {
+            yield new MinigameEventPb({event: {case: "flagMatch", value: {
+                matchId: "flag-1", watching: true, pilots: [{team: 0}], teams: [{countryId: "fr"}],
+                state, trail: [state.hook], rules: {speed: 10.5, roundSeconds: 120},
+            }}})
+            yield new MinigameEventPb({event: {case: "flagTick", value: {state, watchers: 4, time: 90}}})
+            yield new MinigameEventPb({event: {case: "matchOver", value: {
+                matchId: "flag-1", standings: [{countryId: "fr", kills: 2, tiles: 4, flagTrail: trail}],
+            }}})
+            await new Promise((resolve) => options.signal.addEventListener("abort", resolve))
+        }
+        const backend = new ConnectMinigamesBackend({watchMatch} as unknown as PromiseClient<typeof MinigameService>, session())
+        const receive = vi.fn()
+        const stop = backend.watch("flag-1", receive, vi.fn())
+        try {
+            await vi.waitFor(() => expect(receive).toHaveBeenCalledTimes(3))
+            expect(receive.mock.calls[0][0]).toMatchObject({kind: "match", match: {
+                game: "flag", watching: true, trail: [state.hook], state: {pilots: [{side: -1}]},
+            }})
+            expect(receive.mock.calls[1][0]).toMatchObject({kind: "tick", tick: {game: "flag", watchers: 4, state}})
+            expect(receive.mock.calls[2][0]).toMatchObject({kind: "over", over: {
+                standings: [{country: "fr", flagTrail: trail, tiles: 4, kills: 2}],
+            }})
+        } finally {
+            stop()
+        }
+    })
+})

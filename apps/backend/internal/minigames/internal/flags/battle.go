@@ -15,6 +15,7 @@ type Battle struct {
 	rules    Rules
 	state    State
 	trail    []Point
+	best     [][]Point
 	flights  []flight
 	ticks    int
 	pending  float64
@@ -33,10 +34,23 @@ func NewBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64) *Ba
 			Carrier: -1, HalfWidth: ribbonWidth(0),
 			Pilots: make([]Pilot, n), Scores: make([]Score, countries),
 		},
-		flights: make([]flight, n), random: random, order: random.Perm(n), collided: make([]bool, n*n),
+		best: make([][]Point, countries), flights: make([]flight, n),
+		random: random, order: random.Perm(n), collided: make([]bool, n*n),
 	}
 	b.spawn()
 	return b
+}
+
+// Cells omits disconnected islands. Pilots, camera and the client-side
+// predictor must see the same coast as land().
+func (b *Battle) Cells() []int32 {
+	cells := make([]int32, 0, len(b.field.Piece))
+	for k, inside := range b.field.Piece {
+		if inside {
+			cells = append(cells, b.field.Ground.Cells[k])
+		}
+	}
+	return cells
 }
 
 func (b *Battle) Time() float64 { return float64(b.ticks) * Tick }
@@ -51,6 +65,16 @@ func (b *Battle) State() State {
 }
 
 func (b *Battle) Trail() []Point { return slices.Clone(b.trail) }
+
+// BestTrail is needed only for the final share card. The winning run
+// may still be flying on the last tick.
+func (b *Battle) BestTrail(team int) []Point {
+	s := &b.state
+	if s.Carrier >= 0 && b.teams[s.Carrier] == team && s.Streak == s.Scores[team].Best {
+		return b.Trail()
+	}
+	return slices.Clone(b.best[team])
+}
 
 func (b *Battle) Command(pilot int, command Command) {
 	p := &b.state.Pilots[pilot]
@@ -84,6 +108,9 @@ func (b *Battle) step() {
 	// independently of where the countries sat.
 	b.random.Shuffle(len(b.order), func(i, j int) { b.order[i], b.order[j] = b.order[j], b.order[i] })
 	s := &b.state
+	// extend appends one point. If the hook changes hands, only the previous
+	// tick belongs to the old carrier. Copy its cloth before reusing the slice.
+	previous := b.trail
 	if s.Carrier >= 0 {
 		b.extend()
 		b.collide()
@@ -91,6 +118,10 @@ func (b *Battle) step() {
 	if !b.before(s.SafeUntil) {
 		if winner := b.closest(); winner >= 0 {
 			if s.Carrier >= 0 {
+				team := b.teams[s.Carrier]
+				if s.Streak-1 == s.Scores[team].Best {
+					b.best[team] = slices.Clone(previous)
+				}
 				s.Pilots[winner].Steals++
 			}
 			s.Carrier, s.Streak = winner, 0

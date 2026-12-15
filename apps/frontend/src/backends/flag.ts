@@ -33,3 +33,7 @@ export type FlagState = {
     halfWidth: number
     trailCount: number
 }
+
+export const FLAG_RULES: FlagRules = {
+    speed: 10.5, turnRate: 5.2, roundSeconds: 120, boost: 1.5, grace: 1.5, spin: 1, reach: 1.45,
+}

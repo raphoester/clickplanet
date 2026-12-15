@@ -90,8 +90,11 @@ func TestAnEnemyStealsAtGraceExpiryAndOnlyTheNewCarrierScoresThatTick(t *testing
 	assert.InDelta(t, 0.7, s.Pilots[1].X-s.Hook.X, 1e-12)
 	assert.Equal(t, 45, s.Streak)
 	require.Greater(t, len(b.Trail()), 1)
+	first := b.Trail()
 
 	b.Step(Tick)
+	assert.Equal(t, first, b.BestTrail(0))
+	assert.Equal(t, b.Trail(), b.BestTrail(1))
 	assert.InDelta(t, s.SafeUntil, b.Time(), 1e-12)
 	s = b.State()
 	assert.Equal(t, 1, s.Carrier)
@@ -168,6 +171,7 @@ func TestOneHookPerTickRebuildsTheWholeRoundEvenWhenTheCarrierCrossesItsRibbon(t
 	assert.Equal(t, Score{Ticks: 3595, Best: 3595}, b.State().Scores[0])
 	assert.Len(t, client, 1300)
 	assert.Equal(t, client, b.Trail())
+	assert.Equal(t, client, b.BestTrail(0))
 }
 
 func TestTheSeedBreaksSimultaneousClaimsAndScoreTies(t *testing.T) {

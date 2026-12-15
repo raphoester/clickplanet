@@ -128,27 +128,17 @@ func (r Rooms) Join(ctx context.Context, kind records.Kind, account minigame.Acc
 	if p.busy.Playing(account) || slices.ContainsFunc(r, func(room *Practice) bool { return room.away.Contains(account) }) {
 		return ErrInMatch
 	}
-	for _, room := range r {
-		if room != p {
-			room.leave(account)
-		}
-	}
-	return p.join(account, country)
-}
-
-func (r Rooms) unlock() {
-	for _, room := range r {
-		room.mu.Unlock()
-	}
-}
-
-func (p *Practice) join(account minigame.AccountID, country minigame.Country) error {
 	at := slices.IndexFunc(p.seats, func(s live.Seat) bool { return s.Account == account })
 	if slices.ContainsFunc(p.seats, func(s live.Seat) bool { return s.Account != account && s.Country == country }) {
 		return ErrCountryTaken
 	}
 	if at < 0 && len(p.seats) >= seatsAtMost {
 		return ErrFull
+	}
+	for _, room := range r {
+		if room != p {
+			room.leave(account)
+		}
 	}
 	if at < 0 {
 		p.seats = append(p.seats, live.Seat{Account: account, Country: country})
@@ -157,6 +147,12 @@ func (p *Practice) join(account minigame.AccountID, country minigame.Country) er
 	}
 	p.changed()
 	return nil
+}
+
+func (r Rooms) unlock() {
+	for _, room := range r {
+		room.mu.Unlock()
+	}
 }
 
 func (p *Practice) Leave(account minigame.AccountID) {

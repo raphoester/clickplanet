@@ -175,7 +175,13 @@ func planeEvent(event planes.Event) *minigamesv1.PlaneEvent {
 }
 
 func over(e live.MatchOver) *minigamesv1.MatchOver {
-	return &minigamesv1.MatchOver{MatchId: e.Match.String(), Standings: Standings(e.Ranking)}
+	out := &minigamesv1.MatchOver{MatchId: e.Match.String(), Standings: Standings(e.Ranking)}
+	for i, standing := range e.Ranking {
+		for _, point := range e.FlagTrails[standing.Country] {
+			out.Standings[i].FlagTrail = append(out.Standings[i].FlagTrail, flagPoint(point))
+		}
+	}
+	return out
 }
 
 func Standings(ranking minigame.Ranking) []*minigamesv1.Standing {

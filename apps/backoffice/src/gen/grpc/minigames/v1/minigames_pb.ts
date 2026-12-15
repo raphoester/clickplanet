@@ -2916,6 +2916,14 @@ export class Standing extends Message<Standing> {
    */
   deaths = 0;
 
+  /**
+   * Only for a live Flag Chase result. The ribbon on the last tick of
+   * this country's best possession, independent of when the viewer joined.
+   *
+   * @generated from field: repeated minigames.v1.FlagPoint flag_trail = 5;
+   */
+  flagTrail: FlagPoint[] = [];
+
   constructor(data?: PartialMessage<Standing>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2928,6 +2936,7 @@ export class Standing extends Message<Standing> {
     { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "kills", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "deaths", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "flag_trail", kind: "message", T: FlagPoint, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Standing {

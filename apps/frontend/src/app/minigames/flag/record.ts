@@ -7,7 +7,7 @@ import type {Province} from "../loop/province.ts"
 import {drawFlight} from "./recordFlight.ts"
 import type {FlagSetup, Point} from "./types.ts"
 
-export type FlagRecord = {team: number, ticks: number, trail: Point[], interceptions: number}
+type FlagRecord = {team: number, trail: Point[]}
 type Labels = {country: string, province: string, duration: string, interceptions: string, length: string}
 
 const WIDTH = 1080

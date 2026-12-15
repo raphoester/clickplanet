@@ -74,6 +74,10 @@ func (s *testSuite) TestAFlagChasePaysTheTeamThatHeldTheFlagLongest() {
 	first, second := result.GetStandings()[0], result.GetStandings()[1]
 	require.Positive(t, first.GetTiles(), "a country recorded possession")
 	assert.GreaterOrEqual(t, first.GetTiles(), second.GetTiles())
+	for _, standing := range result.GetStandings() {
+		best := int(standing.GetKills())
+		assert.Len(t, standing.GetFlagTrail(), min(best, 6+best*36/100))
+	}
 	won, lost := ada, bob
 	if first.GetCountryId() == "de" {
 		won, lost = bob, ada

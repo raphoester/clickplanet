@@ -111,8 +111,9 @@ type FlagTick struct {
 }
 
 type MatchOver struct {
-	Match   minigame.MatchID
-	Ranking minigame.Ranking
+	Match      minigame.MatchID
+	Ranking    minigame.Ranking
+	FlagTrails map[minigame.Country][]flags.Point
 }
 
 type MatchCalledOff struct {

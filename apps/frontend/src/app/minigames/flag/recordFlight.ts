@@ -4,14 +4,22 @@ import type {Point} from "./types.ts"
 type Context = CanvasRenderingContext2D
 type Token = (name: string) => string
 
-// North is up. Keep the province and every recorded hook in one projection,
-// leaving room for the plane even when the last hook was on a wall.
+// A short flight over a large province can disappear behind the plane.
+// Zoom into the record while keeping the north-up coastline in the same frame.
 export function drawFlight(ctx: Context, token: Token, province: Province, trail: Point[], flag?: HTMLImageElement) {
+    if (!trail.length) return
     const {minX, maxX, minY, maxY, ground, latticeAngle} = province
-    const scale = Math.min(912 / (maxX - minX + 1.2), 558 / (maxY - minY + 1.2))
+    const full = Math.min(912 / (maxX - minX + 1.2), 558 / (maxY - minY + 1.2))
+    const xs = trail.map(p => p.x), ys = trail.map(p => p.y)
+    const left = Math.min(...xs), right = Math.max(...xs), low = Math.min(...ys), high = Math.max(...ys)
+    const close = Math.min(72, 746 / (right - left || 1), 406 / (high - low || 1))
+    const zoom = close > full * 1.35
+    const scale = zoom ? close : full
+    const centreX = zoom ? (left + right) / 2 : (minX + maxX) / 2
+    const centreY = zoom ? (low + high) / 2 : (minY + maxY) / 2
     const project = (x: number, y: number) => ({
-        x: 540 + (x - (minX + maxX) / 2) * scale,
-        y: 658 - (y - (minY + maxY) / 2) * scale,
+        x: 540 + (x - centreX) * scale,
+        y: 658 - (y - centreY) * scale,
     })
 
     // Each bit marks the side normal, half a hex step from the centre.
@@ -26,6 +34,7 @@ export function drawFlight(ctx: Context, token: Token, province: Province, trail
         const cell = ground.tile[i]
         if (cell < 0) continue
         const {x, y} = project(province.xs[cell], province.ys[cell])
+        if (x < -scale || x > 1080 + scale || y < 300 - scale || y > 1020 + scale) continue
         tiles.moveTo(x + corners[0].x, y + corners[0].y)
         for (let side = 0; side < 6; side++) {
             const a = corners[side], b = corners[(side + 1) % 6]
@@ -39,6 +48,14 @@ export function drawFlight(ctx: Context, token: Token, province: Province, trail
     }
 
     ctx.save()
+    if (zoom) {
+        ctx.beginPath()
+        ctx.roundRect(52, 344, 976, 636, 48)
+        ctx.lineWidth = 18
+        ctx.strokeStyle = token("ink")
+        ctx.stroke()
+        ctx.clip()
+    }
     ctx.translate(0, 13)
     ctx.lineWidth = 19
     ctx.strokeStyle = ctx.fillStyle = token("ink")
@@ -66,15 +83,15 @@ export function drawFlight(ctx: Context, token: Token, province: Province, trail
     ctx.stroke(tiles)
     ctx.restore()
 
-    if (trail.length === 0) return
     const points = trail.map(p => project(p.x, p.y))
-    const radius = Math.round(Math.max(12, Math.min(18, 1.4 * scale)))
+    const radius = Math.round(Math.max(12, Math.min(41, 1.42 * scale)))
     const angle = ribbon(ctx, token, points, radius, flag)
     const hook = points[points.length - 1]
     ctx.save()
     ctx.translate(hook.x, hook.y)
     ctx.rotate(angle)
-    ctx.scale(0.88, 0.88)
+    const size = zoom ? 1.4 : 0.88
+    ctx.scale(size, size)
     plane(ctx, token)
     ctx.restore()
 }
