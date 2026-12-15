@@ -18,7 +18,7 @@ const FONT_NAME = /Luckiest|Rubik|Oswald|Segoe|Tahoma|Helvetica|Verdana|Inter\b/
 
 const BRANDS = new Set(["app/account/ProviderButton.tsx"])
 const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts"])
-const DRAWN_PLANE_FILES = /^app\/minigames\/(plane|loop)\/\w+\.ts$/
+const DRAWN_PLANE_FILES = /^app\/minigames\/(plane|loop|flag)\/\w+\.ts$/
 const DOM_IN_GLOBE = ["questionMark.ts", "blastMark.ts", "clickJuice.ts"]
 
 type Declaration = {property: string, value: string}

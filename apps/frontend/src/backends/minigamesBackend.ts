@@ -3,6 +3,8 @@ import {type Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts
 import {absent, clientTransport} from "./clientTransport.ts"
 import {MinigameService} from "../gen/grpc/minigames/v1/minigames_connect.ts"
 import {
+    FlagMatch as FlagMatchPb,
+    FlagState as FlagStatePb,
     Game as GamePb,
     LoopEvent as LoopEventPb,
     LoopMatch as LoopMatchPb,
@@ -17,6 +19,7 @@ import {
     Practice as PracticePb,
 } from "../gen/grpc/minigames/v1/minigames_pb.ts"
 import {
+    FlagMatch,
     Game,
     InputsRefused,
     LoopCommand,
@@ -86,6 +89,14 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
     public async sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void> {
         try {
             await this.client.sendLoopInputs({matchId, commands}, {headers: await this.headers()})
+        } catch (e) {
+            throw e instanceof ConnectError && e.code === Code.ResourceExhausted ? new InputsRefused() : e
+        }
+    }
+
+    public async sendFlagInputs(matchId: string, commands: LoopCommand[]): Promise<void> {
+        try {
+            await this.client.sendFlagInputs({matchId, commands}, {headers: await this.headers()})
         } catch (e) {
             throw e instanceof ConnectError && e.code === Code.ResourceExhausted ? new InputsRefused() : e
         }
@@ -188,6 +199,12 @@ function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
             return {kind: "match", match: loopMatchOf(event.value)}
         case "loopTick":
             return {kind: "tick", tick: loopTickOf(event.value)}
+        case "flagMatch":
+            return {kind: "match", match: flagMatchOf(event.value)}
+        case "flagTick": {
+            const {time, ack, watchers, state} = event.value
+            return {kind: "tick", tick: {game: "flag", time, ack, watchers, state: flagStateOf(state)}}
+        }
         case "matchOver":
             return {kind: "over", over: overOf(event.value)}
         case "matchCalledOff":
@@ -199,12 +216,12 @@ function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
 }
 
 function gameOf(game: Game): GamePb {
-    return game === "loop" ? GamePb.LOOP : GamePb.PLANE
+    return {plane: GamePb.PLANE, loop: GamePb.LOOP, flag: GamePb.FLAG}[game]
 }
 
 function practiceOf(p: PracticePb): Practice {
     return {
-        game: p.game === GamePb.LOOP ? "loop" : "plane",
+        game: p.game === GamePb.FLAG ? "flag" : p.game === GamePb.LOOP ? "loop" : "plane",
         open: p.open,
         seated: p.seated,
         seats: p.seats.map((s) => ({accountId: s.accountId, country: s.countryId})),
@@ -279,11 +296,35 @@ function pick<T, K extends keyof T>(value: T, ...keys: K[]): Pick<T, K> {
     return out
 }
 
-function gridOf(m: LoopMatchPb | PlaneMatchPb): PlaneMatch["grid"] {
+function gridOf(m: LoopMatchPb | PlaneMatchPb | FlagMatchPb): PlaneMatch["grid"] {
     const g = m.ground
     return {
         centre: {x: g?.centreX ?? 0, y: g?.centreY ?? 0, z: g?.centreZ ?? 1},
         unit: g?.unit ?? 0, cols: g?.cols ?? 0, rows: g?.rows ?? 0, x0: g?.x0 ?? 0, y0: g?.y0 ?? 0, cells: g?.cells ?? [],
+    }
+}
+
+function flagMatchOf(m: FlagMatchPb): FlagMatch {
+    if (!m.rules) throw new Error("Flag Chase started without rules")
+    return {
+        game: "flag",
+        ...pick(m, "matchId", "board", "provinceId", "pilot", "time", "heard", "watching"),
+        grid: gridOf(m),
+        teams: m.teams.map((t) => t.countryId),
+        pilots: m.pilots.map((p) => pick(p, "accountId", "team")),
+        rules: pick(m.rules, "speed", "turnRate", "roundSeconds", "boost", "grace", "spin", "reach"),
+        state: flagStateOf(m.state),
+        trail: m.trail.map((p) => pick(p, "x", "y")),
+    }
+}
+
+function flagStateOf(s: FlagStatePb | undefined): FlagMatch["state"] {
+    if (!s?.hook) throw new Error("Flag Chase needs a hook")
+    return {
+        ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
+        hook: pick(s.hook, "x", "y"),
+        pilots: s.pilots.map((p) => pick(p, "x", "y", "heading", "want", "boosted", "spinUntil", "interceptions", "steals")),
+        scores: s.scores.map((score) => pick(score, "ticks", "best", "interceptions")),
     }
 }
 

@@ -1,16 +1,16 @@
 import {create} from "zustand"
-import type {Game, LoopMatch, LoopTick, MatchOver, MinigameEvent, PlaneMatch, PlaneTick, Practice, PracticeRefused} from "../../backends/minigames.ts"
+import type {Game, Match, MatchOver, MinigameEvent, Practice, PracticeRefused, Tick} from "../../backends/minigames.ts"
 
 const PLAYING_KEY = "clickplanet-minigame-playing"
 const CUT_WAIT_MS = 1_500
 const BACKLOG = 600
 
-type Ticks = (tick: PlaneTick | LoopTick) => void
+type Ticks = (tick: Tick) => void
 
 export type MinigamesState = {
     practice: Practice | undefined
     rooms: Partial<Record<Game, Practice>>
-    match: PlaneMatch | LoopMatch | undefined
+    match: Match | undefined
     over: MatchOver | undefined
     cut: boolean
     refused: PracticeRefused["reason"] | undefined
@@ -21,7 +21,7 @@ export type MinigamesState = {
 }
 
 const ticks = new Set<Ticks>()
-let backlog: (PlaneTick | LoopTick)[] = []
+let backlog: Tick[] = []
 let cutTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useMinigames = create<MinigamesState>()((set, get) => ({

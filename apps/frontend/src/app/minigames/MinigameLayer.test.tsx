@@ -33,6 +33,7 @@ const backend: MinigamesBackend = {
     leavePractice: () => Promise.resolve(),
     sendInputs: () => Promise.resolve(),
     sendLoopInputs: () => Promise.resolve(),
+    sendFlagInputs: () => Promise.resolve(),
 }
 
 function layer(props: {practice?: boolean, loopRoom?: boolean} = {}) {

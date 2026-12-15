@@ -3,7 +3,7 @@ import {type ComponentType, lazy, Suspense, useEffect, useRef, useState} from "r
 import {createPortal} from "react-dom"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {type Game, type LoopMatch, type MinigamesBackend, type PlaneMatch, type Practice, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
+import {type Game, type Match, type MinigamesBackend, type Practice, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
 import PlaneScreen from "./plane/PlaneScreen.tsx"
@@ -17,6 +17,7 @@ export type MinigameLayerProps = {
     flyToPoint: (direction: GlobePoint) => number
     sleep: (asleep: boolean) => void
     practice?: boolean
+    flagRoom?: boolean
     loopRoom?: boolean
     stakes?: React.ReactNode
     title?: string
@@ -29,10 +30,11 @@ type Stage = "idle" | "flying" | "playing" | "leaving"
 const FADE_MS = 400
 const FLIGHT_AT_LEAST_MS = 300
 
-export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, loopRoom = false, stakes, title, watch, onClosed}: MinigameLayerProps) {
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, loopRoom = false, flagRoom = false, stakes, title, watch, onClosed}: MinigameLayerProps) {
     const [backend, setBackend] = useState<MinigamesBackend>()
     const practice = useMinigames((store) => store.rooms.plane)
     const loopPractice = useMinigames((store) => store.rooms.loop)
+    const flagPractice = useMinigames((store) => store.rooms.flag)
     const match = useMinigames((store) => store.match)
     const over = useMinigames((store) => store.over)
     const cut = useMinigames((store) => store.cut)
@@ -95,7 +97,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         hideGame(false)
     }, [])
 
-    const startsAt = practice?.startsAt ?? loopPractice?.startsAt
+    const startsAt = practice?.startsAt ?? loopPractice?.startsAt ?? flagPractice?.startsAt
     useEffect(() => {
         if (!startsAt) return
         setNow(Date.now())
@@ -142,6 +144,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const showing = backend && (stage === "playing" || stage === "leaving") ? match : undefined
     const dogfight = showing?.game === "plane" ? showing : undefined
     const loop = showing?.game === "loop" ? showing : undefined
+    const flag = showing?.game === "flag" ? showing : undefined
     const secondsOf = (room: Practice | undefined) => room?.startsAt ? Math.max(0, Math.ceil((room.startsAt - now) / 1000)) : undefined
     const calledOff = watching
         ? <p>{t("battleTest.watchCalledOff")}</p>
@@ -162,6 +165,11 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
                   refused={refusedIn === "loop" ? refused : undefined} closed="loopTest.closed" onJoin={() => join("loop")} onLeave={() => leaveSeat("loop")}/>
         </div>}
 
+        {flagRoom && stage === "idle" && !match && !cut && <div className={loopRoom || room ? "minigame-entry minigame-entry-flag" : "minigame-entry"}>
+            <Room room={flagPractice} seconds={secondsOf(flagPractice)} label={t("flagChase.online")} disabled={!backend}
+                  refused={refusedIn === "flag" ? refused : undefined} closed="flagChase.closed" onJoin={() => join("flag")} onLeave={() => leaveSeat("flag")}/>
+        </div>}
+
         {watch && (unwelcome || !watch.live) && stage === "idle" && !match && !cut && <div className="minigame-entry">
             <div className="panel minigame-card" role={unwelcome ? "alert" : "status"}>
                 <p>{t(unwelcome ? WATCH_REFUSALS[unwelcome] : "battleTest.watchSoon")}</p>
@@ -178,6 +186,9 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
         {showing && backend && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
             {dogfight && <PlaneScreen key={dogfight.matchId} match={dogfight} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>}
+            {flag && <Suspense fallback={null}>
+                <FlagScreen key={flag.matchId} match={flag} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
+            </Suspense>}
             {loop && <Suspense fallback={null}>
                 <LoopLive key={loop.matchId} match={loop} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
             </Suspense>}
@@ -196,6 +207,8 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         </div>, document.body)}
     </>
 }
+
+const FlagScreen = lazy(() => import("./flag/FlagScreen.tsx"))
 
 const LoopLive = lazy<ComponentType<LoopLiveProps>>(() => import("./loop/LoopLive.tsx").catch((e: unknown) => {
     console.error("could not load the loop match", e)
@@ -217,7 +230,7 @@ type RoomProps = {
     label: string
     disabled: boolean
     refused: PracticeRefused["reason"] | undefined
-    closed?: "loopTest.closed"
+    closed?: "loopTest.closed" | "flagChase.closed"
     onJoin: () => void
     onLeave: () => void
 }
@@ -245,7 +258,7 @@ const REFUSALS = {
     signedOut: "battleTest.signIn",
 } as const
 
-function centreOf(match: PlaneMatch | LoopMatch): GlobePoint {
+function centreOf(match: Match): GlobePoint {
     const {x, y, z} = match.grid.centre
     const length = Math.hypot(x, y, z) || 1
     return {x: x / length, y: y / length, z: z / length}

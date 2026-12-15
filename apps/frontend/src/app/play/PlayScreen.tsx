@@ -1,6 +1,7 @@
 import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
+import type {FlagLayerProps} from "../minigames/flag/FlagLayer.tsx";
 import type {LoopLayerProps} from "../minigames/loop/LoopLayer.tsx";
 import type {ClashesBackend} from "../../backends/clashes.ts";
 import type {ClashesPlaceProps} from "../clashes/ClashesPlace.tsx";
@@ -279,6 +280,7 @@ export type Backends = {
     toCheckout: (url: string) => void
     minigames?: Promise<MinigamesBackend>
     clashes?: Promise<ClashesBackend>
+    flagTest?: boolean
     loopTest?: boolean
     planeTest?: boolean
 }
@@ -863,12 +865,17 @@ export default function PlayScreen(props: PlayScreenProps) {
                            flyToPoint={flyToPoint}
                            sleep={sleep}
                            practice={!backends.clashes && backends.planeTest === true}
+                           flagRoom={!backends.clashes && backends.flagTest === true}
                            loopRoom={!backends.clashes && backends.loopTest === true}
                            stakes={matchEnd && <matchEnd.Stakes/>}
                            title={matchEnd?.title}
                            onClosed={matchEnd && (() => {
                                if (matchEnd.close()) closeSheet()
                            })}/>
+        </Suspense>}
+
+        {ready && backends.flagTest && !clashSeated && !watched && <Suspense fallback={null}>
+            <FlagLayer country={countryState.code} sleep={sleep}/>
         </Suspense>}
 
         {ready && backends.loopTest && <Suspense fallback={null}>
@@ -906,6 +913,8 @@ const ClashesRuntime = lazy<ComponentType<ClashesRuntimeProps>>(() => import("..
     console.error("could not load the clashes", e)
     return {default: () => null}
 }))
+
+const FlagLayer = lazy<ComponentType<FlagLayerProps>>(() => import("../minigames/flag/FlagLayer.tsx"))
 
 const LoopLayer = lazy<ComponentType<LoopLayerProps>>(() => import("../minigames/loop/LoopLayer.tsx").catch((e: unknown) => {
     console.error("could not load the loop battle", e)

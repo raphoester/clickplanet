@@ -1,0 +1,55 @@
+import type {Province} from "../loop/province.ts"
+import {CREAM, GOLD, INK} from "../plane/draw.ts"
+import type {FlagFrame, Point} from "./types.ts"
+
+const SIZE = 256
+const PAD = 18
+
+export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: number[], colours: string[]) {
+    const {minX, minY, maxX, maxY, xs, ys} = province
+    const scale = (SIZE - PAD * 2) / Math.max(maxX - minX, maxY - minY, 1)
+    const x = (n: number) => SIZE / 2 + (n - (maxX + minX) / 2) * scale
+    const y = (n: number) => SIZE / 2 - (n - (maxY + minY) / 2) * scale
+    const coast = document.createElement("canvas")
+    coast.width = coast.height = canvas.width = canvas.height = SIZE
+    const terrain = coast.getContext("2d")!
+    terrain.fillStyle = "#637185"
+    for (let i = 0; i < xs.length; i++) {
+        const d = scale * 1.15
+        terrain.fillRect(x(xs[i]) - d / 2, y(ys[i]) - d / 2, d, d)
+    }
+    const ctx = canvas.getContext("2d")!
+    const dot = (p: Point, colour: string, radius: number, stroke: string) => {
+        ctx.beginPath()
+        ctx.arc(x(p.x), y(p.y), radius, 0, Math.PI * 2)
+        ctx.fillStyle = colour
+        ctx.fill()
+        ctx.lineWidth = 3
+        ctx.strokeStyle = stroke
+        ctx.stroke()
+    }
+    return (frame: FlagFrame, follow: number) => {
+        ctx.clearRect(0, 0, SIZE, SIZE)
+        ctx.drawImage(coast, 0, 0)
+        if (frame.trail.length) {
+            ctx.beginPath()
+            for (const p of frame.trail) ctx.lineTo(x(p.x), y(p.y))
+            ctx.lineWidth = Math.max(5, frame.halfWidth * 2 * scale)
+            ctx.lineJoin = "round"
+            ctx.strokeStyle = colours[teamOf[frame.carrier]]
+            ctx.stroke()
+        }
+        frame.pilots.forEach((p, i) => {
+            if (i !== follow) dot(p, colours[teamOf[i]], 6, INK)
+        })
+        dot(frame.hook, GOLD, 12, INK)
+        dot(frame.pilots[follow], colours[teamOf[follow]], 8, CREAM)
+    }
+}
+
+export function aim(arrow: HTMLElement, target: Point, width: number, height: number) {
+    const dx = target.x - width / 2, dy = target.y - height / 2
+    const t = Math.min((width / 2 - 30) / Math.abs(dx), (height / 2 - 84) / Math.abs(dy))
+    arrow.hidden = t >= 1
+    if (t < 1) arrow.style.transform = `translate(${width / 2 + dx * t}px,${height / 2 + dy * t}px) rotate(${Math.atan2(dy, dx)}rad)`
+}

@@ -1,4 +1,6 @@
-export type Game = "plane" | "loop"
+import type {FlagRules, FlagState, Point} from "./flag.ts"
+
+export type Game = "plane" | "loop" | "flag"
 
 export type Practice = {
     game: Game
@@ -142,10 +144,22 @@ export type LoopTick = {game: "loop", time: number, ack: number, pilots: LoopPil
 
 export type LoopCommand = {seq: number, want: number}
 
+export type FlagMatch = Pick<LoopMatch, "matchId" | "board" | "provinceId" | "grid" | "teams" | "pilots" | "pilot" | "time" | "heard" | "watching"> & {
+    game: "flag"
+    rules: FlagRules
+    state: FlagState
+    trail: Point[]
+}
+
+export type FlagTick = {game: "flag", time: number, ack: number, state: FlagState, watchers: number}
+
+export type Match = PlaneMatch | LoopMatch | FlagMatch
+export type Tick = PlaneTick | LoopTick | FlagTick
+
 export type MinigameEvent =
     | {kind: "practice", practice: Practice}
-    | {kind: "match", match: PlaneMatch | LoopMatch}
-    | {kind: "tick", tick: PlaneTick | LoopTick}
+    | {kind: "match", match: Match}
+    | {kind: "tick", tick: Tick}
     | {kind: "over", over: MatchOver}
     | {kind: "calledOff", matchId: string}
 
@@ -161,6 +175,8 @@ export interface MinigamesBackend {
     sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void>
 
     sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void>
+
+    sendFlagInputs(matchId: string, commands: LoopCommand[]): Promise<void>
 
     watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void
 }
