@@ -31,6 +31,11 @@ type Move struct {
 // A move asked in the last seconds before the close still lands: the runner takes it within a second.
 const lateRepaint = time.Minute
 
+const (
+	AnswerTime = 4 * time.Second
+	lateCommit = time.Second
+)
+
 func (s Status) Spent(account AccountID, flag, scope string) (Move, error) {
 	if s.State != Available || s.ClosesAt.IsZero() {
 		return Move{}, ErrUnavailable
@@ -44,6 +49,11 @@ func (s Status) Spent(account AccountID, flag, scope string) (Move, error) {
 // The last hour before scoring takes no move, and a later repaint could land on the next season's map.
 func (m Move) Overdue(now time.Time) bool {
 	return !now.Before(m.until)
+}
+
+// A play begun before this may have read the old flag: the answer commits within AnswerTime, or just after it.
+func (m Move) StalePlaysBefore() time.Time {
+	return m.at.Add(AnswerTime + lateCommit)
 }
 
 func (m Move) Pledged(a allegiances.Allegiance) allegiances.Allegiance {
@@ -84,7 +94,7 @@ func (s Snapshot) Restore() (Move, error) {
 	case s.Account == (AccountID{}), s.Season == "", s.Flag == "", s.At.IsZero():
 		return Move{}, fmt.Errorf("%w: account %s, season %q, flag %q at %s", ErrInvalidMove, s.Account, s.Season, s.Flag, s.At)
 	case s.Progress == Pending && s.Until.IsZero():
-		return Move{}, fmt.Errorf("%w: the move of %s waits with no day end", ErrInvalidMove, s.Account)
+		return Move{}, fmt.Errorf("%w: the move of %s waits with no deadline", ErrInvalidMove, s.Account)
 	}
 	switch s.Progress {
 	case Pending, Applied, Dropped:

@@ -3,6 +3,7 @@ package inmemory_tile_storage_test
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"testing"
@@ -86,7 +87,7 @@ func (s *testSuite) TestAMoveRepaintsEveryTileTheAccountHoldsToTheFlagWithItsShi
 	s.Require().NoError(err)
 	before := storage.Version()
 
-	moved, err := storage.MoveHeld(ana, "xb")
+	moved, err := storage.MoveHeld(ana, "xb", time.Now())
 
 	s.Require().NoError(err)
 	s.Len(moved, 4)
@@ -110,7 +111,7 @@ func (s *testSuite) TestAMoveRepaintsEveryTileTheAccountHoldsToTheFlagWithItsShi
 	s.Equal(before.Seq+4, change.Version.Seq)
 	s.False(change.Updates[0].Clicked)
 	s.Equal("xb", change.Updates[0].Value)
-	again, err := storage.MoveHeld(ana, "xb")
+	again, err := storage.MoveHeld(ana, "xb", time.Now())
 	s.Require().NoError(err)
 	s.Empty(again, "a second run moves nothing")
 	movable, _ = storage.Movable(ana, "xb")
@@ -123,21 +124,29 @@ func (s *testSuite) TestAMoveRepaintsEveryTileTheAccountHoldsToTheFlagWithItsShi
 	s.Equal(map[clicks.ProvinceID]string{1: "xb"}, restarted.Fortresses())
 }
 
-func (s *testSuite) TestAMoveWaitsForThePlaysOfItsAccountInFlight() {
+func (s *testSuite) TestAMoveWaitsOnlyForThePlaysOfItsAccountBegunBeforeItsAnswer() {
 	ana := cpsession.AccountID(uuid.New())
 	persistence := inmemory_tile_storage.NewMemoryPersistence(map[uint32]string{12: "de"})
 	persistence.Hold(12, ana)
-	storage := s.loadedOn(inmemory_tile_storage.Config{}, persistence)
-	done := storage.BeginPlay(ana.String())
+	clock := cptime.NewFixedClock(time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC))
+	storage := inmemory_tile_storage.New(clicks.OneGround{Ground: clicks.GroundOf(borders)}, clicks.NewPlayed(), clicks.NoCapitals(),
+		inmemory_tile_storage.Config{}, persistence, cpatomic.FakeTransactioner{}, &inmemory_tile_storage.RecordedPlacements{},
+		clock, slog.New(slog.DiscardHandler))
+	s.Require().NoError(storage.Load(context.Background(), clicks.WorldStage))
+	stale := storage.BeginPlay(ana.String())
+	clock.Advance(time.Second)
+	answered := clock.Now()
+	fresh := storage.BeginPlay(ana.String())
+	defer fresh()
 
-	moved, err := storage.MoveHeld(ana, "xb")
+	moved, err := storage.MoveHeld(ana, "xb", answered)
 
 	s.Require().ErrorIs(err, clicks.ErrWorldBusy)
 	s.Empty(moved)
 	owner, _ := storage.Owner(12)
 	s.Equal("de", owner)
-	done()
-	moved, err = storage.MoveHeld(ana, "xb")
-	s.Require().NoError(err)
+	stale()
+	moved, err = storage.MoveHeld(ana, "xb", answered)
+	s.Require().NoError(err, "a play begun after the answer reads the new flag")
 	s.Len(moved, 1)
 }

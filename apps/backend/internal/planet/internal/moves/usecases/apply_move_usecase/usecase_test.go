@@ -15,7 +15,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/apply_move_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -47,15 +46,15 @@ func (s *store) Save(ctx context.Context, move moves.Move) error {
 type world struct {
 	on      clicks.Stage
 	held    map[moves.AccountID][]clicks.Recolored
-	playing *cpcolls.Set[moves.AccountID]
+	playing map[moves.AccountID]time.Time
 	moving  func()
 	flushed *[]string
 }
 
 func (w *world) During(write func(on clicks.Stage)) { write(w.on) }
 
-func (w *world) MoveHeld(account moves.AccountID, _ string) ([]clicks.Recolored, error) {
-	if w.playing.Contains(account) {
+func (w *world) MoveHeld(account moves.AccountID, _ string, stale time.Time) ([]clicks.Recolored, error) {
+	if began, ok := w.playing[account]; ok && began.Before(stale) {
 		return nil, clicks.ErrWorldBusy
 	}
 	w.moving()
@@ -109,7 +108,7 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{store: &store{pending: []moves.Move{move}}, clock: cptime.NewFixedClock(at.Add(time.Second))}
 	f.world = &world{
 		on: clicks.WorldStage, held: map[moves.AccountID][]clicks.Recolored{ada: {{Tile: 1, Previous: "de", Shields: 3}}},
-		playing: cpcolls.NewSet[moves.AccountID](), moving: func() {}, flushed: &f.flushed,
+		playing: map[moves.AccountID]time.Time{}, moving: func() {}, flushed: &f.flushed,
 	}
 	f.book = &book{flushed: &f.flushed}
 	f.apply = apply_move_usecase.New(f.store, f.world, f.book, func() bool { return false }, f.clock)
@@ -166,7 +165,7 @@ func TestAMoveWhoseAccountPlaysLetsTheMovesAfterItGoFirst(t *testing.T) {
 	require.NoError(t, err)
 	f.store.pending = append(f.store.pending, later)
 	f.world.held[bob] = []clicks.Recolored{{Tile: 2, Previous: "fr"}}
-	f.world.playing.Add(ada)
+	f.world.playing[ada] = at
 
 	out, err := f.apply.Execute(t.Context())
 
@@ -176,11 +175,45 @@ func TestAMoveWhoseAccountPlaysLetsTheMovesAfterItGoFirst(t *testing.T) {
 	out, err = f.apply.Execute(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, apply_move_usecase.Waiting, out.Outcome)
-	f.world.playing.Delete(ada)
+	delete(f.world.playing, ada)
 	out, err = f.apply.Execute(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, apply_move_usecase.Applied, out.Outcome)
 	assert.Equal(t, ada, out.Move.TakeSnapshot().Account)
+}
+
+func TestOnlyAPlayBegunBeforeTheAnswerCommittedHoldsTheMoveBack(t *testing.T) {
+	f := newFixture(t)
+	stale := f.store.pending[0].StalePlaysBefore()
+	f.world.playing[ada] = stale.Add(-time.Nanosecond)
+
+	out, err := f.apply.Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Waiting, out.Outcome, "that play may have read the old flag")
+	f.world.playing[ada] = stale
+	out, err = f.apply.Execute(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Applied, out.Outcome, "that play reads the new flag")
+}
+
+func TestAMoveOverdueBehindABusyOneIsDroppedNotApplied(t *testing.T) {
+	f := newFixture(t)
+	bob := moves.AccountID{15: 2}
+	late, err := moves.Snapshot{
+		Account: bob, Season: "s1", Flag: "pl", At: at, Until: at.Add(time.Second), Progress: moves.Pending,
+	}.Restore()
+	require.NoError(t, err)
+	f.store.pending = append(f.store.pending, late)
+	f.world.held[bob] = []clicks.Recolored{{Tile: 2, Previous: "fr"}}
+	f.world.playing[ada] = at
+
+	out, err := f.apply.Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Dropped, out.Outcome)
+	assert.Equal(t, bob, out.Move.TakeSnapshot().Account)
+	assert.Contains(t, f.world.held, bob, "its land stays where it was")
 }
 
 func TestAMoveNeverRepaintsAnotherMapThanTheWorld(t *testing.T) {

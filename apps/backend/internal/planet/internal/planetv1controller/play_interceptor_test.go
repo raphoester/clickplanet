@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/prometheus/client_golang/prometheus"
@@ -47,7 +48,8 @@ func TestAnOldFlagClickCannotRetakeThePlayersJustMovedTile(t *testing.T) {
 	writer := ledger.NewRecording(tiles, clicks.NewClaiming(tiles, func() int { return 1 }, nil), events, clock)
 	move := func(account cpsession.AccountID, want error) {
 		t.Helper()
-		_, err := tiles.MoveHeld(account, "de")
+		answered := clock.Now().Add(time.Nanosecond)
+		_, err := tiles.MoveHeld(account, "de", answered)
 		require.ErrorIs(t, err, want)
 	}
 	flag := "fr"

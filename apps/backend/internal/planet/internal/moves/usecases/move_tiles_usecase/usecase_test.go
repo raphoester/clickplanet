@@ -331,7 +331,7 @@ func TestAFailedFlushLeavesTheMovePendingAndARetryEndsItWithoutMovingTwice(t *te
 	require.Equal(t, "applied", progress)
 }
 
-func TestTheRunnerWaitsForALockedMapAndForThePlaysOfTheAccountInFlight(t *testing.T) {
+func TestTheRunnerWaitsForALockedMapAndForThePlaysBegunBeforeTheAnswer(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
 	finish := f.tiles.BeginPlay(ada.String())
@@ -354,9 +354,13 @@ func TestTheRunnerWaitsForALockedMapAndForThePlaysOfTheAccountInFlight(t *testin
 		return tiles.Set(ctx, clicks.TileSnapshot{ID: 4, Owner: "de", Holder: ada}.Restore())
 	}))
 	require.Equal(t, "de", f.owner(1))
+	f.clock.Advance(moves.AnswerTime)
+	fresh := f.tiles.BeginPlay(ada.String())
+	defer fresh()
+	require.Equal(t, apply_move_usecase.Waiting, f.applied(t).Outcome)
 	finish()
 	out = f.applied(t)
-	require.Equal(t, apply_move_usecase.Applied, out.Outcome)
+	require.Equal(t, apply_move_usecase.Applied, out.Outcome, "a play begun after the answer reads the new flag")
 	require.Equal(t, ada, out.Move.TakeSnapshot().Account)
 	require.Equal(t, 3, out.Tiles)
 	require.Equal(t, "it", f.owner(4))

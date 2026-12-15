@@ -19,7 +19,7 @@ type Store interface {
 
 type Map interface {
 	During(write func(on clicks.Stage))
-	MoveHeld(account moves.AccountID, flag string) ([]clicks.Recolored, error)
+	MoveHeld(account moves.AccountID, flag string, stale time.Time) ([]clicks.Recolored, error)
 	Flush(ctx context.Context) error
 }
 
@@ -115,7 +115,7 @@ func (u *UseCase) end(ctx context.Context, out Out) (Out, error) {
 	return out, nil
 }
 
-// A move whose account plays waits, and the moves after it go first.
+// A move waits for the plays of its account begun before its answer, and the moves after it go first.
 func (u *UseCase) repaint(pending []moves.Move) (Out, error) {
 	out := Out{Move: pending[0], Outcome: Waiting}
 	var err error
@@ -132,7 +132,7 @@ func (u *UseCase) repaint(pending []moves.Move) (Out, error) {
 		}
 		for _, move := range pending {
 			kept := move.TakeSnapshot()
-			moved, moveErr := u.tiles.MoveHeld(kept.Account, kept.Flag)
+			moved, moveErr := u.tiles.MoveHeld(kept.Account, kept.Flag, move.StalePlaysBefore())
 			if errors.Is(moveErr, clicks.ErrWorldBusy) {
 				continue
 			}

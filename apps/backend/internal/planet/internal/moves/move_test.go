@@ -28,6 +28,7 @@ func TestAnAvailableDecisionSpendsAMoveThatLandsByAMinuteAfterTheClose(t *testin
 	}, move.TakeSnapshot())
 	assert.False(t, move.Overdue(until.Add(-time.Nanosecond)))
 	assert.True(t, move.Overdue(until))
+	assert.Equal(t, decided.Add(moves.AnswerTime+time.Second), move.StalePlaysBefore(), "the answer commits within its time, or just after")
 	assert.Equal(t, allegiances.Snapshot{Flag: "pl", ChangedAt: decided},
 		move.Pledged(allegiances.Snapshot{Flag: "se"}.Restore()).TakeSnapshot())
 	for _, ended := range []moves.Move{move.Applied(), move.Dropped()} {

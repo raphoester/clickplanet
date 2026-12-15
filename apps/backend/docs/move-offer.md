@@ -48,9 +48,10 @@ failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms
   repaints every tile the account holds then and the move would change: one change on the streams and one `move`
   event, dated at the repaint. It writes the ledger, then the tiles, then marks the move `applied`. A destination
   closed in between keeps the land, as every closed flag does.
-- **It waits while the world's map does not play, and while the rules lock or freeze it.** A move also waits while a
-  play of its account is in flight, and the moves after it go first: one busy account holds back no other move. That
-  play read the old flag: its tile moves too, once it lands.
+- **It waits while the world's map does not play, and while the rules lock or freeze it.** A move also waits for the
+  plays of its account begun before its answer committed, and the moves after it go first. Such a play may have read
+  the old flag: its tile moves too, once it lands. The answer commits within its four seconds, or just after: a play
+  begun later reads the new flag, so an account that never stops playing holds back no move, its own included.
 - **The event enters the ledger just after the repaint, as a click's does.** Encoding thousands of tiles takes
   milliseconds: a click on a moved tile in that time comes before the move in the ledger, and a replay shows that tile
   wrong.
@@ -62,6 +63,9 @@ failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms
 - **A move not applied by a minute after the moves close is dropped, and stays spent.** The last hour before scoring
   takes no move, and a later repaint could land on the next season's map. The minute lets a move asked just before the
   close land. Only an outage or a lock until the close keeps a move waiting that long.
+- **A move that waits keeps what its answer decided.** An edit that ends the day sooner does not move its deadline,
+  and after the hour's wait, the move repaints land its account took for a newer pledge. Only an outage or a lock
+  makes a move wait that long.
 - **The caller's address stays only while the move waits**, for its `move` event. The ledger keeps it 72 hours.
 - **The down migration refuses while a move waits.**
 

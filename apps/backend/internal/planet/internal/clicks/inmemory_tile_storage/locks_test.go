@@ -3,6 +3,7 @@ package inmemory_tile_storage_test
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -261,7 +262,7 @@ func (s *testSuite) TestASeasonalMoveLeavesALockedTile() {
 	storage := s.onTheEquator(heldBy(holder, "fr", 1, 2))
 	s.locked(storage, held, holder, 1)
 
-	moved, err := storage.MoveHeld(holder, "de")
+	moved, err := storage.MoveHeld(holder, "de", time.Now())
 
 	s.Require().NoError(err)
 	s.Equal([]clicks.Recolored{{Tile: 2, Previous: "fr"}}, moved)

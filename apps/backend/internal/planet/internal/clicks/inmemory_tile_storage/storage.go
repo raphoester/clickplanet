@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
@@ -42,7 +43,7 @@ func New(
 		capitals:      capitals,
 		transactioner: transactioner,
 		placements:    placements,
-		playing:       make(map[string]int),
+		playing:       make(map[string][]time.Time),
 		stage:         clicks.Stage{Map: clicks.World},
 		fuse:          make(chan struct{}, 1),
 		knocked:       make(chan struct{}, 1),
@@ -89,7 +90,7 @@ type Storage struct {
 	// Guards the stage in play, the board, the landmasses, the provinces and the version, which change together, and the
 	// feed's order. The stage changes under staging too.
 	mu         sync.RWMutex
-	playing    map[string]int
+	playing    map[string][]time.Time
 	stage      clicks.Stage
 	board      *board
 	landmasses *landmasses

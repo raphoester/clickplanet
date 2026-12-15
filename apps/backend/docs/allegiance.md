@@ -21,10 +21,10 @@
 - **A [seasonal move](move-offer.md) requires the full wait to have elapsed and starts a fresh hour.** Dismissing an
   acquisition prompt leaves the wait unchanged.
 - **A move cannot split a play from its flag read.** After session verification, Planet counts active plays by
-  account through the last ledger write, including a spread or enclosure. A move's repaint waits until its account
-  has no play in flight, checked under the map lock: a play that read the old flag lands first, and its tile moves
-  too. Holding the stage read lock
-  across a play would deadlock when recording takes it again behind a waiting map swap.
+  account through the last ledger write, including a spread or enclosure. A move's repaint waits for the plays of its
+  account begun before its answer committed, checked under the map lock: a play that read the old flag lands first,
+  and its tile moves too. Holding the stage read lock across a play would deadlock when recording takes it again
+  behind a waiting map swap.
 - **A pledge is one transaction under an advisory lock on the account**, so two tabs pledging two flags at once cannot
   both change it.
 - **A flag that cannot be read refuses nothing.** Postgres down lets an account play the flag its page names, rather
