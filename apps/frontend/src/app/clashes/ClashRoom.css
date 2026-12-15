@@ -144,6 +144,21 @@
     }
 }
 
+@media (max-width: 768px) and (max-height: 640px) {
+    .clash-room {
+        gap: var(--space-1);
+    }
+
+    .clash-pot-count {
+        font-size: var(--display-l);
+        line-height: 1;
+    }
+
+    .clash-pot > .clash-strip {
+        display: none;
+    }
+}
+
 .clash-note {
     margin: var(--space-1) 0 0;
     font-size: var(--text-s);
