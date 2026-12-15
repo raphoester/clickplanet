@@ -26,12 +26,18 @@ export enum Game {
    * @generated from enum value: GAME_LOOP = 2;
    */
   LOOP = 2,
+
+  /**
+   * @generated from enum value: GAME_FLAG = 3;
+   */
+  FLAG = 3,
 }
 // Retrieve enum metadata with: proto3.getEnumType(Game)
 proto3.util.setEnumType(Game, "minigames.v1.Game", [
   { no: 0, name: "GAME_UNSPECIFIED" },
   { no: 1, name: "GAME_PLANE" },
   { no: 2, name: "GAME_LOOP" },
+  { no: 3, name: "GAME_FLAG" },
 ]);
 
 /**
@@ -362,6 +368,80 @@ export class SendLoopInputsResponse extends Message<SendLoopInputsResponse> {
 }
 
 /**
+ * @generated from message minigames.v1.SendFlagInputsRequest
+ */
+export class SendFlagInputsRequest extends Message<SendFlagInputsRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * @generated from field: repeated minigames.v1.LoopCommand commands = 2;
+   */
+  commands: LoopCommand[] = [];
+
+  constructor(data?: PartialMessage<SendFlagInputsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.SendFlagInputsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "commands", kind: "message", T: LoopCommand, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendFlagInputsRequest {
+    return new SendFlagInputsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendFlagInputsRequest {
+    return new SendFlagInputsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendFlagInputsRequest {
+    return new SendFlagInputsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendFlagInputsRequest | PlainMessage<SendFlagInputsRequest> | undefined, b: SendFlagInputsRequest | PlainMessage<SendFlagInputsRequest> | undefined): boolean {
+    return proto3.util.equals(SendFlagInputsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.SendFlagInputsResponse
+ */
+export class SendFlagInputsResponse extends Message<SendFlagInputsResponse> {
+  constructor(data?: PartialMessage<SendFlagInputsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.SendFlagInputsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendFlagInputsResponse {
+    return new SendFlagInputsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendFlagInputsResponse {
+    return new SendFlagInputsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendFlagInputsResponse {
+    return new SendFlagInputsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendFlagInputsResponse | PlainMessage<SendFlagInputsResponse> | undefined, b: SendFlagInputsResponse | PlainMessage<SendFlagInputsResponse> | undefined): boolean {
+    return proto3.util.equals(SendFlagInputsResponse, a, b);
+  }
+}
+
+/**
  * One tick of a thumb in a loop match.
  *
  * @generated from message minigames.v1.LoopCommand
@@ -561,6 +641,18 @@ export class MinigameEvent extends Message<MinigameEvent> {
      */
     value: LoopTick;
     case: "loopTick";
+  } | {
+    /**
+     * @generated from field: minigames.v1.FlagMatch flag_match = 9;
+     */
+    value: FlagMatch;
+    case: "flagMatch";
+  } | {
+    /**
+     * @generated from field: minigames.v1.FlagTick flag_tick = 10;
+     */
+    value: FlagTick;
+    case: "flagTick";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MinigameEvent>) {
@@ -579,6 +671,8 @@ export class MinigameEvent extends Message<MinigameEvent> {
     { no: 6, name: "match_called_off", kind: "message", T: MatchCalledOff, oneof: "event" },
     { no: 7, name: "loop_match", kind: "message", T: LoopMatch, oneof: "event" },
     { no: 8, name: "loop_tick", kind: "message", T: LoopTick, oneof: "event" },
+    { no: 9, name: "flag_match", kind: "message", T: FlagMatch, oneof: "event" },
+    { no: 10, name: "flag_tick", kind: "message", T: FlagTick, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MinigameEvent {
@@ -2850,6 +2944,501 @@ export class Standing extends Message<Standing> {
 
   static equals(a: Standing | PlainMessage<Standing> | undefined, b: Standing | PlainMessage<Standing> | undefined): boolean {
     return proto3.util.equals(Standing, a, b);
+  }
+}
+
+/**
+ * The complete state on join or reconnect, including the cloth from tail to hook.
+ *
+ * @generated from message minigames.v1.FlagMatch
+ */
+export class FlagMatch extends Message<FlagMatch> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * @generated from field: string board = 2;
+   */
+  board = "";
+
+  /**
+   * @generated from field: uint32 province_id = 3;
+   */
+  provinceId = 0;
+
+  /**
+   * @generated from field: minigames.v1.PlaneGround ground = 4;
+   */
+  ground?: PlaneGround;
+
+  /**
+   * @generated from field: repeated minigames.v1.PlaneTeam teams = 5;
+   */
+  teams: PlaneTeam[] = [];
+
+  /**
+   * @generated from field: repeated minigames.v1.PlanePilot pilots = 6;
+   */
+  pilots: PlanePilot[] = [];
+
+  /**
+   * @generated from field: uint32 pilot = 7;
+   */
+  pilot = 0;
+
+  /**
+   * @generated from field: minigames.v1.FlagRules rules = 8;
+   */
+  rules?: FlagRules;
+
+  /**
+   * @generated from field: minigames.v1.FlagState state = 9;
+   */
+  state?: FlagState;
+
+  /**
+   * @generated from field: repeated minigames.v1.FlagPoint trail = 10;
+   */
+  trail: FlagPoint[] = [];
+
+  /**
+   * @generated from field: double time = 11;
+   */
+  time = 0;
+
+  /**
+   * @generated from field: uint32 heard = 12;
+   */
+  heard = 0;
+
+  /**
+   * @generated from field: bool watching = 13;
+   */
+  watching = false;
+
+  constructor(data?: PartialMessage<FlagMatch>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagMatch";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "province_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "ground", kind: "message", T: PlaneGround },
+    { no: 5, name: "teams", kind: "message", T: PlaneTeam, repeated: true },
+    { no: 6, name: "pilots", kind: "message", T: PlanePilot, repeated: true },
+    { no: 7, name: "pilot", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "rules", kind: "message", T: FlagRules },
+    { no: 9, name: "state", kind: "message", T: FlagState },
+    { no: 10, name: "trail", kind: "message", T: FlagPoint, repeated: true },
+    { no: 11, name: "time", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 12, name: "heard", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "watching", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagMatch {
+    return new FlagMatch().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagMatch {
+    return new FlagMatch().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagMatch {
+    return new FlagMatch().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagMatch | PlainMessage<FlagMatch> | undefined, b: FlagMatch | PlainMessage<FlagMatch> | undefined): boolean {
+    return proto3.util.equals(FlagMatch, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.FlagRules
+ */
+export class FlagRules extends Message<FlagRules> {
+  /**
+   * @generated from field: double speed = 1;
+   */
+  speed = 0;
+
+  /**
+   * @generated from field: double turn_rate = 2;
+   */
+  turnRate = 0;
+
+  /**
+   * @generated from field: double round_seconds = 3;
+   */
+  roundSeconds = 0;
+
+  /**
+   * @generated from field: double boost = 4;
+   */
+  boost = 0;
+
+  /**
+   * @generated from field: double grace = 5;
+   */
+  grace = 0;
+
+  /**
+   * @generated from field: double spin = 6;
+   */
+  spin = 0;
+
+  /**
+   * @generated from field: double reach = 7;
+   */
+  reach = 0;
+
+  constructor(data?: PartialMessage<FlagRules>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagRules";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "speed", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "turn_rate", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "round_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "boost", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "grace", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "spin", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 7, name: "reach", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagRules {
+    return new FlagRules().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagRules {
+    return new FlagRules().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagRules {
+    return new FlagRules().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagRules | PlainMessage<FlagRules> | undefined, b: FlagRules | PlainMessage<FlagRules> | undefined): boolean {
+    return proto3.util.equals(FlagRules, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.FlagPoint
+ */
+export class FlagPoint extends Message<FlagPoint> {
+  /**
+   * @generated from field: double x = 1;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 2;
+   */
+  y = 0;
+
+  constructor(data?: PartialMessage<FlagPoint>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagPoint";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagPoint {
+    return new FlagPoint().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagPoint {
+    return new FlagPoint().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagPoint {
+    return new FlagPoint().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagPoint | PlainMessage<FlagPoint> | undefined, b: FlagPoint | PlainMessage<FlagPoint> | undefined): boolean {
+    return proto3.util.equals(FlagPoint, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.FlagPilot
+ */
+export class FlagPilot extends Message<FlagPilot> {
+  /**
+   * @generated from field: double x = 1;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 2;
+   */
+  y = 0;
+
+  /**
+   * @generated from field: double heading = 3;
+   */
+  heading = 0;
+
+  /**
+   * @generated from field: double want = 4;
+   */
+  want = 0;
+
+  /**
+   * @generated from field: bool boosted = 5;
+   */
+  boosted = false;
+
+  /**
+   * @generated from field: double spin_until = 6;
+   */
+  spinUntil = 0;
+
+  /**
+   * @generated from field: uint32 interceptions = 7;
+   */
+  interceptions = 0;
+
+  /**
+   * @generated from field: uint32 steals = 8;
+   */
+  steals = 0;
+
+  constructor(data?: PartialMessage<FlagPilot>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagPilot";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "heading", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "want", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "boosted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "spin_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 7, name: "interceptions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "steals", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagPilot {
+    return new FlagPilot().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagPilot {
+    return new FlagPilot().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagPilot {
+    return new FlagPilot().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagPilot | PlainMessage<FlagPilot> | undefined, b: FlagPilot | PlainMessage<FlagPilot> | undefined): boolean {
+    return proto3.util.equals(FlagPilot, a, b);
+  }
+}
+
+/**
+ * Possession and the longest uninterrupted run, in 30 Hz ticks.
+ *
+ * @generated from message minigames.v1.FlagScore
+ */
+export class FlagScore extends Message<FlagScore> {
+  /**
+   * @generated from field: uint32 ticks = 1;
+   */
+  ticks = 0;
+
+  /**
+   * @generated from field: uint32 best = 2;
+   */
+  best = 0;
+
+  /**
+   * @generated from field: uint32 interceptions = 3;
+   */
+  interceptions = 0;
+
+  constructor(data?: PartialMessage<FlagScore>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagScore";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "ticks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "best", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "interceptions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagScore {
+    return new FlagScore().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagScore {
+    return new FlagScore().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagScore {
+    return new FlagScore().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagScore | PlainMessage<FlagScore> | undefined, b: FlagScore | PlainMessage<FlagScore> | undefined): boolean {
+    return proto3.util.equals(FlagScore, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.FlagState
+ */
+export class FlagState extends Message<FlagState> {
+  /**
+   * @generated from field: repeated minigames.v1.FlagPilot pilots = 1;
+   */
+  pilots: FlagPilot[] = [];
+
+  /**
+   * Index into pilots, or -1 before pickup.
+   *
+   * @generated from field: sint32 carrier = 2;
+   */
+  carrier = 0;
+
+  /**
+   * @generated from field: minigames.v1.FlagPoint hook = 3;
+   */
+  hook?: FlagPoint;
+
+  /**
+   * @generated from field: double safe_until = 4;
+   */
+  safeUntil = 0;
+
+  /**
+   * @generated from field: uint32 streak = 5;
+   */
+  streak = 0;
+
+  /**
+   * @generated from field: repeated minigames.v1.FlagScore scores = 6;
+   */
+  scores: FlagScore[] = [];
+
+  /**
+   * @generated from field: double half_width = 7;
+   */
+  halfWidth = 0;
+
+  /**
+   * Append the hook each tick of possession, then keep the newest trail_count points.
+   *
+   * @generated from field: uint32 trail_count = 8;
+   */
+  trailCount = 0;
+
+  constructor(data?: PartialMessage<FlagState>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagState";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "pilots", kind: "message", T: FlagPilot, repeated: true },
+    { no: 2, name: "carrier", kind: "scalar", T: 17 /* ScalarType.SINT32 */ },
+    { no: 3, name: "hook", kind: "message", T: FlagPoint },
+    { no: 4, name: "safe_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "streak", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "scores", kind: "message", T: FlagScore, repeated: true },
+    { no: 7, name: "half_width", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 8, name: "trail_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagState {
+    return new FlagState().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagState {
+    return new FlagState().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagState {
+    return new FlagState().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagState | PlainMessage<FlagState> | undefined, b: FlagState | PlainMessage<FlagState> | undefined): boolean {
+    return proto3.util.equals(FlagState, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.FlagTick
+ */
+export class FlagTick extends Message<FlagTick> {
+  /**
+   * @generated from field: double time = 1;
+   */
+  time = 0;
+
+  /**
+   * @generated from field: uint32 ack = 2;
+   */
+  ack = 0;
+
+  /**
+   * @generated from field: minigames.v1.FlagState state = 3;
+   */
+  state?: FlagState;
+
+  /**
+   * @generated from field: uint32 watchers = 4;
+   */
+  watchers = 0;
+
+  constructor(data?: PartialMessage<FlagTick>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagTick";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "time", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "ack", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "state", kind: "message", T: FlagState },
+    { no: 4, name: "watchers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagTick {
+    return new FlagTick().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagTick {
+    return new FlagTick().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagTick {
+    return new FlagTick().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagTick | PlainMessage<FlagTick> | undefined, b: FlagTick | PlainMessage<FlagTick> | undefined): boolean {
+    return proto3.util.equals(FlagTick, a, b);
   }
 }
 

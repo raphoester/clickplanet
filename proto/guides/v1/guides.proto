@@ -38,6 +38,7 @@ enum Guide {
   GUIDE_CLASH = 18;
   // The loop clash's mode card; GUIDE_CLASH is the plane clash's.
   GUIDE_LOOP_CLASH = 19;
+  GUIDE_FLAG_CLASH = 20;
 }
 
 // What a guide showed (its key) and when it was marked last.
