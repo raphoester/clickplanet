@@ -2747,12 +2747,13 @@ function startAnimation(
             shownAttended = attended;
             document.documentElement.toggleAttribute(UNWATCHED_ATTRIBUTE, !attended);
         }
-        // Nothing of the globe shows: no spin and no frame. Its clock runs on, so a bomb lands and clangs on time and a
-        // ghost goes back one by one; the tiles changed meanwhile are drawn as it shows again.
+        // Nothing of the globe shows: no spin and no frame. Its clock runs on at the idle tick's pace, even while a blast
+        // moves, so a bomb lands and clangs and a ghost goes back one by one, each at most an idle tick late; the tiles
+        // changed meanwhile are drawn as it shows again.
         if (covered && director === undefined && !awaited()) {
-            const moving = beforeRender(time / 1000);
-            if (!moving) rest();
-            return moving;
+            beforeRender(time / 1000);
+            rest();
+            return false;
         }
 
         controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time});

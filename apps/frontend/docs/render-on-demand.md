@@ -75,9 +75,12 @@ each touch and key counted as input, so the globe went on spinning and drawing 3
 the chat's own work on the same main thread (see [Live chat](chat.md#drawing-the-log)).
 
 - **A covered tick runs the globe's clock and draws nothing**: no spin and no frame. The step before a frame still runs,
-  since game time lives in it: a bomb lands and clangs on time, a ghost goes back one by one (all at once as the sheet
-  closed, a newcomer saw them for what they are). The loop keeps going only while that step says something moves. What
-  changed meanwhile is drawn on the first tick after the sheet closes.
+  since game time lives in it: a bomb lands and clangs, a ghost goes back one by one (all at once as the sheet closed, a
+  newcomer saw them for what they are). What changed meanwhile is drawn on the first tick after the sheet closes.
+- **Under the sheet the clock runs at the idle tick's pace, even while a blast moves.** Each display frame asked for
+  wakes the main thread, drawn or not, and the chat shares that thread. A clang is then up to 200 ms late, and two of one
+  wave can sound as one. Measured with the chat open on an emulated phone: 180 ms of main thread a second, against 211
+  at the display's pace and 149 with no clock.
 - **A frame something waits for is still drawn**: a capture, a flag's preview, the first frame of the whole map.
 - **Not sideways**: there the sheet is a drawer and the globe stays in view beside it. **Not the other sheets**, for
   now: the chat is the one a player keeps open.
