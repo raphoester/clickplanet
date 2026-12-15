@@ -12,12 +12,11 @@ export type ClashModeCardProps = {game: ClashGame, onClose: () => void, onGotIt:
 
 export default function ClashModeCard({game, onClose, onGotIt}: ClashModeCardProps) {
     const rules = useClashes((state) => state.rules)
-    return <Modal title={<span className="clash-mode-title">{t("clashes.name")}</span>}
+    return <Modal title={<span className="clash-mode-head"><span className="clash-mode-title">{t("clashes.name")}</span><ClashGameTag game={game}/></span>}
                   className="clash-mode"
                   closeLabel={t("common.close")}
                   onClose={onClose}
                   footer={<button type="button" className="button button-action display" onClick={onGotIt}>{t("clashes.modeGotIt")}</button>}>
-        <ClashGameTag game={game}/>
         <video key={game} className="clash-mode-clip" src={GAME_LOOKS[game].clip} autoPlay muted loop playsInline preload="auto" aria-hidden="true"/>
         <ol className="clash-mode-steps">
             <li><span className="clash-mode-icon"><span className="clash-tile clash-tile--big"/></span>{t("clashes.modeStepBet")}</li>

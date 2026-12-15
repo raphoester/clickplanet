@@ -747,6 +747,6 @@
     text-overflow: ellipsis;
 }
 
-.clash-game-tag {
+.clash-pin-card .clash-game-tag {
     align-self: flex-start;
 }

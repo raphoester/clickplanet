@@ -1,4 +1,11 @@
 /* A word too long for a phone ("Enfrentamiento") breaks rather than run under the close button. */
+.clash-mode-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
 .clash-mode-title {
     font-size: clamp(var(--display-l), 7vw, var(--display-xxl));
     overflow-wrap: anywhere;
