@@ -20,13 +20,13 @@ export default function FreezeOffer({stock, retry, children}: Props) {
     const canBuy = available ?? !linked
     const label = t("freeze.item")
 
-    return <div className="panel-box freeze-offer">
+    return <div className="panel-box halftone freeze-offer">
         <div className="freeze-offer-item">
-            <FreezeIcon size={44}/>
+            <span className="freeze-offer-art" aria-hidden="true"><FreezeIcon size={66}/></span>
             <div className="freeze-offer-copy">
-                <strong>{label}</strong>
+                <strong className="display">{label}</strong>
                 <span>{t("freeze.protection")}</span>
-                {stock && <span>{t("streak.freezes.left", {count: stock.freezesHeld})}</span>}
+                {stock && <span className="freeze-offer-left">{t("streak.freezes.left", {count: stock.freezesHeld})}</span>}
             </div>
         </div>
         <div className="freeze-offer-actions">

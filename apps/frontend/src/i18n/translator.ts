@@ -127,9 +127,10 @@ export class Translator {
         return a.localeCompare(b, this.locale)
     }
 
-    // An opened flag the list does not name yet reads as its code, and is not kept: the list names it later.
+    // An opened flag the list does not name yet reads as its region's name, else as its code, and is not kept: the list
+    // names it later. A ground the build ships no flag for (New Caledonia, nc) is such a code, and a region.
     country(code: string): string {
-        if (isOpenedCode(code)) return openedNameOf(code) ?? code
+        if (isOpenedCode(code)) return openedNameOf(code) ?? this.regionNameOf(code) ?? code
         const known = this.countries.get(code)
         if (known !== undefined) return known
         const name = this.countryNameOf(code)
@@ -139,6 +140,11 @@ export class Translator {
 
     private countryNameOf(code: string): string {
         if (OWN_COUNTRY_NAMES.has(code)) return this.t(`country.${code}` as Key)
+        return this.regionNameOf(code) ?? code.toUpperCase()
+    }
+
+    private regionNameOf(code: string): string | undefined {
+        if (!/^[a-z]{2}$/.test(code)) return undefined
         const region = code.toUpperCase()
         const named = (names: Intl.DisplayNames) => {
             try {
@@ -151,7 +157,7 @@ export class Translator {
         const short = named(this.regionNames("short"))
         if (short !== undefined && !ABBREVIATED.test(short) && !TWO_PLACES.test(short)) return short
         const long = named(this.regionNames("long"))
-        if (long === undefined) return region
+        if (long === undefined) return undefined
         return TWO_PLACES.test(long) ? long.replace(/\s*\([^)]*\)/g, "") : long
     }
 
@@ -228,13 +234,14 @@ export class Translator {
         return said.charAt(0).toLocaleUpperCase(this.locale) + said.slice(1)
     }
 
-    // "2d 05h 03m 09s" from its largest unit that is not 0; `units` keeps that many.
+    // "2d 05h 03m 09s", "3m 09s", "28s": from its largest unit that is not 0, never a zero part in front; the units
+    // after the first are padded. `units` keeps that many.
     countdown(countdown: Countdown, units: number = COUNTDOWN_UNITS.length): string {
         const amounts = [countdown.days, countdown.hours, countdown.minutes, countdown.seconds]
-        const first = Math.min(amounts.findIndex((amount) => amount > 0), 2)
-        const from = first < 0 ? 2 : first
+        const first = amounts.findIndex((amount) => amount > 0)
+        const from = first < 0 ? COUNTDOWN_UNITS.length - 1 : first
         return COUNTDOWN_UNITS.slice(from, from + units).map((unit, i) => this.numberFormat({
-            style: "unit", unit, unitDisplay: "narrow", minimumIntegerDigits: i === 0 && unit !== "minute" ? 1 : 2,
+            style: "unit", unit, unitDisplay: "narrow", minimumIntegerDigits: i === 0 ? 1 : 2,
         }).format(amounts[from + i])).join(" ")
     }
 

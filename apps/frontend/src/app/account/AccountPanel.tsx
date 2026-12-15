@@ -90,13 +90,18 @@ export function AccountSettings({state, store, onDelete, linkedMultiplier, clips
     const [marketing, setMarketing] = useState(true)
     const signingIn = linked.length === 0
 
-    return <div className="account-panel" aria-busy={busy}>
-        {linked.length === 0
-            ? <p className="account-text">
-                {linkedMultiplier
-                    ? t("account.signInFaster", {times: factor(linkedMultiplier)})
-                    : t("account.signInStats")}
-            </p>
+    return <div className={signingIn ? "account-panel account-panel-guest" : "account-panel"} aria-busy={busy}>
+        {signingIn
+            ? <div className="account-pitch">
+                {linkedMultiplier ? <span className="burst account-pitch-burst" dir="ltr" aria-hidden="true">
+                    {t("clicks.factor", {factor: factor(linkedMultiplier)})}
+                </span> : undefined}
+                <p className="account-text account-pitch-text">
+                    {linkedMultiplier
+                        ? t("account.signInFaster", {times: factor(linkedMultiplier)})
+                        : t("account.signInStats")}
+                </p>
+            </div>
             : <p className="account-text">{t("account.signedInWith", {providers: providerList(linked)})}</p>}
 
         {linked.length > 0 && <UsernameForm key={state.username ?? ""} state={state} store={store}/>}
@@ -119,13 +124,13 @@ export function AccountSettings({state, store, onDelete, linkedMultiplier, clips
 
         {linked.length > 0 && <>
             <button type="button"
-                    className="button account-button"
+                    className="button button-secondary account-button"
                     disabled={busy}
                     onClick={() => void store.signOut()}>
                 {t("account.signOut")}
             </button>
             <button type="button"
-                    className="button account-button"
+                    className="button button-secondary account-button"
                     disabled={busy}
                     onClick={() => void store.signOutEverywhere()}>
                 {t("account.signOutEverywhere")}
@@ -133,7 +138,7 @@ export function AccountSettings({state, store, onDelete, linkedMultiplier, clips
         </>}
         {linked.length > 0 && <>
             <button type="button"
-                    className="button account-button account-delete"
+                    className="button button-secondary account-button account-delete"
                     disabled={busy}
                     onClick={onDelete}>
                 {t("account.delete")}
@@ -170,7 +175,7 @@ export function UsernameForm({state, store}: {state: Ready, store: AccountStore}
         if (canSave) void store.setUsername(name)
     }
 
-    return <form className="account-name" onSubmit={submit} aria-busy={state.naming === true}>
+    return <form className="panel-box account-name" onSubmit={submit} aria-busy={state.naming === true}>
         <div className="account-name-head">
             <label className="menu-label" htmlFor={inputId}>{t("username.label")}</label>
             <span className="menu-label account-name-current">{current || t("username.noneYet")}</span>
@@ -188,7 +193,7 @@ export function UsernameForm({state, store}: {state: Ready, store: AccountStore}
                    disabled={waiting !== undefined}
                    onChange={(e) => setDraft(e.target.value)}/>
             <button type="submit"
-                    className="button button-mini button-secondary account-name-save"
+                    className="button button-mini button-action account-name-save"
                     disabled={!canSave}>
                 {t("common.save")}
             </button>
@@ -238,7 +243,7 @@ export function ColorPicker({name, state, store}: {name: string, state: Ready, s
                        }}/>
     }
 
-    return <div className="account-color" aria-busy={state.coloring === true}>
+    return <div className="panel-box account-color" aria-busy={state.coloring === true}>
         <div className="account-name-head">
             <span className="menu-label" id={labelId}>{t("account.nameColor")}</span>
             <span className="menu-label account-color-preview" style={authorStyle({color: chosen, guest: false})}>

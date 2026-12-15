@@ -60,19 +60,86 @@ for days. Measured: a held bomb cost 21–23% of a core and 122 repaints a secon
 to 30% longer than English. **A side is `start` or `end`, never `left` or `right`**, since Arabic mirrors the page
 ([Right to left](i18n.md#right-to-left)).
 
-- **A row of tabs** sizes each to its word and shares the room left. The phone's tab bar shows icons alone, of one
-  width: sized to "Classement" and "Chat" they were uneven.
+- **A row of tabs** sizes each to its word and shares the room left. The phone's tab bar is the exception: it has no
+  words (`DESIGN.md`, Layout), so its tabs are all of one width.
 - **The dock's bonus slots keep their width**; only a longer name widens its own slot. Making every slot as wide as the
   widest pushed them over the clicks left.
 - **A chip that must stay one line** is never narrower than its words (`min-width: min-content`).
 - **A line that may get long wraps only when it does not fit** (`text-wrap: balance`); a label goes above its value when
   both do not fit beside a button.
+- **The names of a group never break inside a word** (`shop/nameFit.ts` with the `name-fit` class): the Collection's
+  pieces, the plans, the bonus cards, the wallet's title. The group's names take one size, the one at which its longest
+  word fits a box; only below `--text-xs` does a word break, at a hyphenation point. CSS knows the box but not the word,
+  so the word's length goes in as `--name-chars`, and `--name-glyph` is a letter's width in each face (measured: Luckiest
+  Guy 0.57em on average, Nunito 0.65, Baloo 0.55, the ideographs 1). "SONNENFLUE / GEL" and "semain / e" came from cards
+  that wrapped anywhere.
+- **A row of choices too wide for one line becomes two even rows** (`cosmetics/collection/rowFit.ts`): never three
+  and one, never a word cut at the edge, never a sideways scroll. A row that scrolled sideways cut "Мои пр" at the
+  sheet's edge.
 - **A hero word that cannot wrap** is sized to its box: its box is a container and the font size has a `cqi` bound.
   One word wider than its box spilled to one side and looked off centre.
-- **A fixed column** (the board's numbers) keeps its width, and its head's note in `notes.json` tells the translator to
-  keep the word short.
+- **A number column** (the board's) is as wide as its numbers, never as its head, and its head's note in `notes.json`
+  tells the translator to keep the word short. Its head and values share one centre line, never the column's end
+  ([Season standings](season-standings.md)).
 - **Measure every panel in every language** at 360px, 390px and 1280px wide, with the bank not full too: a full bank
   hides the countdown, and that measure once missed an overflow.
+
+## Display text in every face
+
+**The boxes are tuned on Luckiest Guy, and each other display face carries its own metrics as tokens**, set per
+language in the `:lang()` blocks of `tokens.css`. Luckiest Guy's capitals ride 0.156em above the centre of their line
+box, so the pieces give it more room on top. The faces of the other scripts sit 0.13em to 0.22em lower: in those boxes
+their words sat low, numbers below their chips and prices out of their buttons.
+
+- **`--display-sink`** is how far a face's optical centre sits below Luckiest Guy's in the same line box (`0em` for
+  Luckiest Guy). A box that holds the words itself takes it off its top padding and adds it to its bottom padding
+  (`padding: calc(P - var(--display-sink)) … calc(Q + var(--display-sink))`): that lifts the text by the sink whether
+  the box has a fixed height or follows its text, and keeps its size. An element of its own (a span, a heading) is
+  lifted with `translate: var(--display-lift)`, which moves nothing around it: `none` in Luckiest Guy, so a Latin page
+  gets no new stacking context.
+- **`--display-sink-digits`** (and `--display-lift-digits`) is the sink of a face's digits alone. Digits and words
+  sit apart in every face, and in Arabic by 0.08em: a price or a count lifted by the words' sink rode high in its
+  button. A box whose text is digits and signs only (a price, an amount, a percent, a count, a timer) sets
+  `--display-sink: var(--display-sink-digits)` on itself, so its padding rule stays the same, or lifts an element of
+  its own with `translate: var(--display-lift-digits)`. Luckiest Guy's own digits ride about 0.1em higher than the
+  capitals a button is set for: a digits box takes that back in its Luckiest Guy padding (the wallet's price, its
+  burst, its balance pill). The target is the ink centre within 1px of the face of its box in every language.
+- **`--display-leading`** is the line height at which a face's marks stay inside the pieces (`1` for Luckiest Guy). A
+  piece whose height follows its text sets `line-height: var(--display-leading)`, so its plate grows for Vietnamese,
+  Hindi and Arabic.
+- Both are neutral for Luckiest Guy, so a box that uses them does not move in English, French or German.
+- **A box that clips display text clips sideways only** (`overflow-x: clip` with `text-overflow: ellipsis`). Marks
+  above capitals (Ä, Ő, Ấ) and Arabic marks rise above the line box in every face; `overflow: hidden` cut them off
+  ("Länder" read "LANDER").
+- **The numbers are measured, not tuned by eye**, in a headless Chrome with `measureText` at 100px: the face's ascent
+  and descent, and the ink of its digits, its common capitals or words, and the test strings with marks (Ä Ő İ Ž, Й,
+  Ấ Ệ Ỗ, Arabic hamza and tanween, Devanagari vowel signs, 国 語). The optical centre is the mean ink centre of the
+  digits and the words: the capitals in Latin and Cyrillic, the words between headline and baseline in Devanagari, the
+  words in Arabic, the ideographs in Chinese and Japanese. Measure again when a face changes.
+
+| Face (languages) | Ascent, descent (em) | Optical centre above baseline | Sink | Digits' sink | Leading |
+|---|---|---|---|---|---|
+| Luckiest Guy (Latin) | 0.70, 0.30 | 0.356 | 0 | 0 | 1 |
+| Nunito 900 (ru, bg) | 1.01, 0.35 | 0.352 | 0.13em | 0.14em | 1 |
+| Baloo 2 800 (vi) | 1.08, 0.52 | 0.30 | 0.14em | 0.14em | 1.25 |
+| Baloo 2 800 (hi) | 1.08, 0.52 | 0.31 | 0.13em | 0.14em | 1.25 |
+| Baloo Bhaijaan 2 800 (ar) | 1.08, 0.63 | 0.239 | 0.14em | 0.09em | 1.21 |
+| M PLUS Rounded 1c 800 (ja) | 1.07, 0.32 | 0.375 | 0.16em | 0.155em | 1 |
+| Noto Sans SC 900 (zh) | 1.16, 0.29 | 0.374 | 0.22em | 0.21em | 1 |
+
+The sink is `(ascent − descent) / 2 − centre`, less Luckiest Guy's −0.156em. The digits' sink is the same sum over
+the digits (`measureText` in the page, where the face's Latin file draws them), checked in the page's own digit boxes:
+the ink centre against the face of the box (inside its border, above its lip), at 390 and 320px. An ink measure
+subtracts a screenshot of the box with its text hidden from one with it, so a stroke and a web font cannot lie.
+
+**A plate lifts its text with padding, never with `translate`**: a translate moves the plate with its text, so the
+text stays where it was in it (the shop card's "×2" tag). An element of its own inside a plate (a timer under a
+label, a number in a pill) may take the translate. And one lift only: a span that translates by the sink inside a
+button whose padding already takes it lifts twice. **`--display-stack`** is how far a
+hamza that carries a damma (أُ) rises over the other marks: 0.36em in Arabic, `0em` in every other face. A plate that
+shows such a word ("أُنجزت" in the missions chip) grows by it on both sides, so its centre stays; at 16px the mark
+otherwise rose 4.5px over the plate's top outline. The other words with it in the catalogue sit in no plate: the plane's
+banner, the collection's and the wallet's lines.
 
 ## Debugging a phone layout
 

@@ -1,7 +1,7 @@
 .account-who {
     margin: 0 0 var(--space-2);
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
     overflow-wrap: anywhere;
@@ -15,6 +15,45 @@
 
 .account-text {
     margin: 0 0 var(--space-1) 0;
+    font-weight: var(--weight-text);
+}
+
+/* The guest's pitch: the fact of the sentence ("2×") on a burst, the sentence beside it big and heavy. It is the screen
+   that turns a guest into a player, so it is sold like an offer. */
+.account-pitch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-top: var(--space-1);
+}
+
+.account-pitch-burst {
+    --burst-size: 76px;
+    --burst-turn: -8deg;
+    flex-shrink: 0;
+    --display-sink: var(--display-sink-digits);
+    padding-top: calc(0.33em - var(--display-sink));
+    padding-bottom: var(--display-sink);
+    font-size: var(--display-l);
+    text-shadow: var(--display-drop-s);
+}
+
+.account-pitch-text {
+    margin: 0;
+    font-size: var(--text-l);
+    line-height: 1.35;
+    color: var(--text);
+    text-align: start;
+    text-wrap: pretty;
+}
+
+/* A guest's sign-in has a few lines: its sheet is as tall as they are, not the full height of the other places. */
+.sheet:has(.account-panel-guest) {
+    top: auto;
+}
+
+.account-panel-guest {
+    gap: var(--space-3);
 }
 
 .sign-in-pitch {
@@ -47,24 +86,26 @@
 }
 
 .account-delete {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .account-delete:hover {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .account-failure {
     margin: var(--space-1) 0 0 0;
     font-size: var(--text-s);
-    color: var(--action-light);
+    color: var(--danger);
 }
 
-.account-name {
+.account-name,
+.account-color {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin-bottom: var(--space-2);
+    padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--lip-s));
 }
 
 .account-name-head {
@@ -103,19 +144,12 @@
     color: var(--text-muted);
 }
 
-.account-color {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: var(--space-2);
-}
-
 .account-color-preview {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 700;
+    font-weight: var(--weight-text);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
@@ -132,15 +166,15 @@
     max-width: 32px;
     aspect-ratio: 1;
     padding: 0;
-    border: var(--outline-thin) solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: 50%;
     background: hsl(var(--author-hue, 0) var(--author-saturation) var(--author-name-lightness));
-    box-shadow: var(--drop-xs);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 45%, transparent), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 25%, transparent), var(--drop-s);
     cursor: pointer;
 }
 
 .account-color-swatch[aria-pressed="true"] {
-    box-shadow: 0 0 0 3px var(--gold), 0 0 0 5px var(--ink);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 45%, transparent), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 25%, transparent), 0 0 0 3px var(--gold), 0 0 0 6px var(--ink);
 }
 
 .account-color-swatch:focus-visible {
@@ -162,7 +196,7 @@
 
 .account-legal {
     margin: var(--space-2) 0 0 0;
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
 }
 
@@ -260,35 +294,49 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: var(--space-3);
     width: 100%;
-    height: 44px;
-    padding: 0 var(--space-4);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-pill);
     background: var(--provider-background);
     color: var(--provider-text);
-    box-shadow: var(--drop-m), inset 0 0 0 1px var(--provider-border);
-    font-family: var(--font-display);
-    font-size: var(--display-m);
-    text-shadow: var(--text-drop);
+    box-shadow: var(--drop-m), inset 0 0 0 2px var(--provider-border);
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
     white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.15s, transform 0.12s ease, box-shadow 0.12s ease;
 }
 
+/* The providers' own rules: their colours, a plain sentence-case label, no candy gloss or stroke. */
 .provider-button-label {
-    padding-top: 3px;
+    min-width: 0;
+    white-space: normal;
+    text-wrap: balance;
+}
+
+/* A long label first steps down one size, then wraps; min-height keeps two lines in the same height as one. */
+.provider-button {
+    container-type: inline-size;
+}
+
+@container (max-width: 250px) {
+    .provider-button-label {
+        font-size: var(--text-m);
+    }
 }
 
 .provider-button-logo {
     flex-shrink: 0;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
 }
 
 .provider-button-discord .provider-button-logo {
-    width: 22px;
+    width: 26px;
 }
 
 .provider-button:hover:not(:disabled) {
@@ -296,8 +344,8 @@
 }
 
 .provider-button:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: inset 0 0 0 1px var(--provider-border);
+    transform: translateY(5px);
+    box-shadow: inset 0 0 0 2px var(--provider-border);
 }
 
 .provider-button:focus-visible {
@@ -345,7 +393,7 @@
     background: none;
     color: var(--text-soft);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     text-decoration: underline;
     cursor: pointer;
@@ -381,6 +429,7 @@
 .account-wear-options {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-auto-rows: 1fr;
     gap: var(--space-2);
 }
 
@@ -389,13 +438,10 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    padding: 10px var(--space-1) var(--space-2);
+    min-width: 0;
+    padding: 10px var(--space-2) calc(var(--space-2) + var(--lip-s));
     color: var(--text);
     cursor: pointer;
-}
-
-.account-wear-option[aria-checked="true"] {
-    box-shadow: inset 0 0 0 var(--outline) var(--gold);
 }
 
 .account-wear-option:disabled {
@@ -403,30 +449,26 @@
 }
 
 .account-wear-name {
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-s);
-    line-height: 1;
-    text-shadow: var(--text-drop);
+    line-height: var(--display-leading);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     text-align: center;
-    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 
 .account-consent {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    margin: var(--space-2) 0 0 0;
-    font-size: var(--text-s);
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-1) 0 0 0;
+    font-weight: var(--weight-text);
+    font-size: var(--text-m);
+    line-height: 1.35;
     color: var(--text-soft);
-    cursor: pointer;
-}
-
-.account-consent input {
-    flex-shrink: 0;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--gold);
     cursor: pointer;
 }

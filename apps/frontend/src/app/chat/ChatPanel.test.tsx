@@ -420,7 +420,7 @@ describe("ChatPanel", () => {
 
         const line = (await screen.findByText("Germany wins Season 0")).closest("li")!
         expect(line.className).toContain("chat-announcement-champion")
-        expect(within(line).getByText("🏆")).toBeDefined()
+        expect(line.querySelector(".chat-announcement-icon svg")).not.toBeNull()
         expect(line.querySelectorAll(".country-flag")).toHaveLength(1)
     })
 

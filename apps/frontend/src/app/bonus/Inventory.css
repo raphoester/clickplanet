@@ -18,9 +18,8 @@
     justify-content: center;
     width: 56px;
     height: 56px;
-    padding: 0;
+    padding: 0 0 var(--lip-s);
     color: var(--text-soft);
-    box-shadow: var(--drop-s);
     cursor: pointer;
     pointer-events: auto;
     transition: background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.12s ease;
@@ -32,8 +31,8 @@
 }
 
 .inventory-slot:active:not(:disabled, [aria-disabled="true"]) {
-    transform: translateY(3px);
-    box-shadow: none;
+    transform: translateY(4px);
+    box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--panel-shade);
 }
 
 .inventory-slot:disabled,
@@ -41,16 +40,21 @@
     cursor: default;
 }
 
+/* An empty kind is off: a sunk slot, its box the off navy and its icon faded. No filter: it repaints on cheap phones. */
 .inventory-slot--empty {
-    opacity: 0.35;
-    filter: grayscale(0.8);
+    background: var(--panel-sunk);
     box-shadow: none;
+}
+
+.inventory-slot--empty .inventory-box {
+    background: var(--panel-off);
+    opacity: 0.45;
 }
 
 .inventory-slot--on {
     color: var(--text);
     background: color-mix(in srgb, var(--bonus-box) 35%, var(--panel-raised));
-    box-shadow: var(--drop-s), inset 0 0 0 2px var(--bonus-accent), 0 0 14px color-mix(in srgb, var(--bonus-box) 60%, transparent);
+    box-shadow: var(--depth-box), inset 0 0 0 2px var(--bonus-accent), 0 0 14px color-mix(in srgb, var(--bonus-box) 60%, transparent);
 }
 
 .inventory-loop {
@@ -113,38 +117,35 @@
     animation: inventory-new 1.4s ease-in-out infinite var(--endless, running);
 }
 
-/* No word over a slot: two side by side ran over each other ("Nouveau", "Zapnuto"). New is a dot on the corner; On keeps the ring and the glow. */
-.inventory-slot .inventory-state {
-    display: none;
-}
-
-.inventory-slot--new .inventory-state {
+/* No word over a slot: two side by side ran over each other ("Nouveau", "Zapnuto"). New is a pink dot on the corner,
+   its word in the slot's label; On keeps the ring and the glow. */
+.inventory-new-dot {
     position: absolute;
     top: -6px;
-    right: -6px;
-    display: block;
-    box-sizing: border-box;
-    width: 14px;
-    height: 14px;
-    padding: 0;
-    overflow: hidden;
+    inset-inline-end: -6px;
+    width: 16px;
+    height: 16px;
+    border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
-    background: var(--bonus-accent);
-    color: transparent;
+    background: var(--alert);
+    box-shadow: var(--drop-xs);
 }
 
+/* How many are held: white capitals on an ink tag over the slot's corner. */
 .inventory-count {
     position: absolute;
     right: -7px;
-    bottom: -7px;
-    padding: 2px 4px;
+    bottom: -8px;
+    padding: calc(4px - var(--display-sink)) 5px calc(1px + var(--display-sink));
     border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    background: var(--cream);
-    color: var(--ink);
-    font-weight: 700;
-    font-size: var(--text-xs);
+    border-radius: var(--radius-xs);
+    background: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--panel-light);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: var(--text-m);
     line-height: 1;
+    white-space: nowrap;
 }
 
 .inventory-slot--locked {
@@ -154,7 +155,8 @@
 }
 
 .inventory-slot--locked .inventory-box {
-    filter: saturate(0.5) brightness(0.6);
+    background: var(--panel-off);
+    opacity: 0.55;
 }
 
 /* A locked kind's level sits in front of its icon, in the chip the player's own level wears on the dock: what to chase. In the corner's pill it went unread. */
@@ -180,25 +182,41 @@
     color: var(--text-soft);
 }
 
+/* All the kinds: a cyan plate, the dock's loudest button. */
 .inventory-bag {
-    --bonus-box: var(--gold);
-    --bonus-accent: var(--gold-light);
+    --bonus-box: var(--xp);
+    --bonus-accent: var(--xp-light);
+    background: var(--xp);
+    box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-1 * var(--lip)) 0 var(--xp-shade), 0 4px 0 var(--ink);
 }
 
 .inventory-bag .inventory-box {
-    background: var(--panel-sunk);
+    border: none;
+    background: none;
+}
+
+.inventory-bag:not(:disabled, [aria-disabled="true"]):hover,
+.inventory-bag:focus-visible {
+    background: var(--xp-light);
+}
+
+.inventory-bag .inventory-count {
+    top: -10px;
+    bottom: auto;
+    background: var(--alert);
+    box-shadow: var(--drop-xs);
+    transform: rotate(5deg);
 }
 
 .inventory-bag[aria-expanded="true"] {
     color: var(--text);
-    background: color-mix(in srgb, var(--bonus-box) 25%, var(--panel-raised));
-    box-shadow: inset 0 0 0 2px var(--bonus-accent);
-    transform: translateY(3px);
+    box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-0.5 * var(--lip)) 0 var(--xp-shade);
+    transform: translateY(4px);
 }
 
 .inventory-all {
     stroke: var(--ink);
-    stroke-width: 2.5;
+    stroke-width: 3;
 }
 
 .inventory-all--refill {
@@ -267,9 +285,11 @@
 }
 
 @media (max-width: 768px), (max-height: 600px) {
+    /* A short last row sits on the rows' centre line, not under the first slots. */
     .inventory-tray-slots {
-        grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-        justify-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
     }
 
     /* A count pinned to a slot's corner grows to the left, so the gap is what keeps "26/60" off the next slot's count. */
@@ -278,8 +298,13 @@
     }
 
     .inventory-slots .inventory-slot {
-        width: 44px;
-        height: 44px;
+        width: 52px;
+        height: 54px;
+    }
+
+    .inventory-slots .inventory-box {
+        width: 36px;
+        height: 36px;
     }
 }
 
@@ -304,4 +329,10 @@
     .inventory-slot:active:not(:disabled, [aria-disabled="true"]) {
         transform: none;
     }
+}
+
+/* "+3" keeps its sign before the number in every language: right to left moves it after (docs/i18n.md). */
+.inventory-count:dir(rtl) {
+    direction: ltr;
+    unicode-bidi: isolate;
 }

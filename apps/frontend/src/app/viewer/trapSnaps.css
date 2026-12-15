@@ -60,7 +60,9 @@
     font-family: var(--font-display);
     font-size: 40px;
     line-height: 1;
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     white-space: nowrap;
     transform: translate(-50%, -100%);
     opacity: 0;

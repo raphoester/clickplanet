@@ -1,8 +1,13 @@
 import {useEffect, useRef, useState} from "react"
 import {BATTLE_OVER_MS} from "../../domain/battle.ts"
 import {t} from "../../i18n/page.ts"
-import {SwordsIcon} from "@clickplanet/ui/icons.tsx"
+import {useEdge} from "../components/useEdge.ts"
+import SwordsArt from "../components/SwordsArt.tsx"
 import "./Battle.css"
+import "./War.css"
+
+// Where the battle's line ends: the news lines stack under it.
+export const BATTLE_OVER_BOTTOM = "--battle-over-bottom"
 
 export type BattleOverProps = {
     awaiting: boolean
@@ -23,12 +28,15 @@ export default function BattleOver({awaiting, onDone}: BattleOverProps) {
         return () => clearTimeout(timer)
     }, [awaiting, waited])
 
+    const [line, setLine] = useState<HTMLDivElement | null>(null)
+    useEdge(line, BATTLE_OVER_BOTTOM, "bottom")
+
     const className = ["battle-over", awaiting && "battle-over--awaiting"].filter(Boolean).join(" ")
-    return <div className={className} role="status" aria-live="polite">
-        <div className="battle-over-line panel">
-            <SwordsIcon/>
+    return <div ref={setLine} className={className} role="status" aria-live="polite">
+        <div className="battle-over-line panel war-tape">
+            <span className="war-disc" aria-hidden="true"><SwordsArt/></span>
             <span className="battle-over-text">
-                <strong>{t("battle.overNotice")}</strong>
+                <strong className="display">{t("battle.overNotice")}</strong>
                 {awaiting && <span className="battle-over-coming">{t("battle.resultsComing")}</span>}
             </span>
         </div>

@@ -1,6 +1,35 @@
 .share-place {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-4);
     min-width: 0;
+    padding-top: var(--space-1);
 }
+
+/* Under the hero, the other ways to share: navy candy buttons side by side while both labels fit whole, each on its
+   own full-width line when they do not. A label is never cut: in German or Russian at 360px the pair does not fit. */
+.share-place-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-2);
+}
+
+.share-place-button {
+    flex: 1 1 max-content;
+    min-width: 0;
+    height: auto;
+    min-height: 48px;
+}
+
+.share-place-button svg {
+    flex-shrink: 0;
+    margin-top: -3px;
+}
+
+/* Alone on its line and still too long, a label wraps rather than ends in "…". */
+.share-place-button span {
+    min-width: 0;
+    white-space: normal;
+    text-wrap: balance;
+}
+

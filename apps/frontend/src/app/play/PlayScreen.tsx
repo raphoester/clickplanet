@@ -112,6 +112,7 @@ import {LeaderboardEntry, rankOf} from "../../domain/leaderboard.ts";
 import {HallOfFameSeasons} from "../season/HallOfFame.tsx";
 import {useCompact, useLandscape} from "../compact.ts";
 import Sheet from "../hud/Sheet.tsx";
+import {useMomentsEdge} from "../hud/useMomentsEdge.ts";
 import StatusBar from "../hud/StatusBar.tsx";
 import TabBar from "../hud/TabBar.tsx";
 import {useScreen} from "../hud/screenStore.ts";
@@ -392,6 +393,8 @@ export default function PlayScreen(props: PlayScreenProps) {
     const countryOrder = useCountryOrder((stored) => stored.order)
     const setCountryOrder = useCountryOrder((stored) => stored.setOrder)
     const [pitchOpen, setPitchOpen] = useState(false)
+    const [moments, setMoments] = useState<HTMLDivElement | null>(null)
+    useMomentsEdge(moments)
     const guest = account.kind === 'ready' && account.offered.length > 0 && account.me.linked.length === 0
 
     const compact = useCompact()
@@ -785,7 +788,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <PlayerCardPlace backend={backends.playerInfo}
                          accountId={ownAccountId}
-                         reporter={backends.support}/>
+                         reporter={backends.support}
+                         onSignIn={openPitch}/>
 
         <Moments shown={ready}
                  guided={front?.guided}
@@ -807,18 +811,20 @@ export default function PlayScreen(props: PlayScreenProps) {
             <ConnectionLost>{rich("connection.lost", {strong: (words) => <strong>{words}</strong>})}</ConnectionLost>
         )}
 
-        <News connect={discord.connect}
-              goThere={flyToLastLoss}
-              strikeBack={flyToTile}
-              answerPush={answerPush}
-              turnOnPush={turnOnPush}
-              progress={missionsPaid ? undefined : progress}/>
+        <div ref={setMoments} className="moments">
+            <News connect={discord.connect}
+                  goThere={flyToLastLoss}
+                  strikeBack={flyToTile}
+                  answerPush={answerPush}
+                  turnOnPush={turnOnPush}
+                  progress={missionsPaid ? undefined : progress}/>
 
-        {battleOver.over && <BattleOver key={battleKeyOf(battleOver.over)}
-                                        awaiting={battleOver.awaiting}
-                                        onDone={battleOver.dismiss}/>}
+            {battleOver.over && <BattleOver key={battleKeyOf(battleOver.over)}
+                                            awaiting={battleOver.awaiting}
+                                            onDone={battleOver.dismiss}/>}
 
-        <Quiz/>
+            <Quiz/>
+        </div>
 
         <VPNBlockedModal/>
         <BannedModal/>

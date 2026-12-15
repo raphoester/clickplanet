@@ -36,6 +36,20 @@ alone (so a turn keeps the open sheet):
   name remains fresh in the public cache.
 - **One sheet at a time on a phone.** A sheet covers the dock: a sheet is for reading, the dock for playing. A tab
   pressed again closes it.
+- **The lines under the status bar are one stack, built from published edges.** Each placed thing writes its bottom on
+  `:root`: the bar with its hanging rank chip (`--status-bottom`), the quiz's banner (`--quiz-bottom`), the battle's
+  line (`--battle-over-bottom`). Each line below starts under the lowest edge above it, and News shows one line at a
+  time, last. Two lines fixed at one `top` covered each other, and the rank chip, which hangs under the bar's edge,
+  was cut by any line. A line added under the bar takes its `top` from these edges or publishes its own.
+  `PlayScreen.css` sums them in `--under-lines`: the pin aim and the shared connection-lost line
+  (`--connection-lost-top`, a variable `packages/ui` reads with its own fallback) sit there, under every news line.
+- **An open sheet starts under the moment lines** (the quiz's banner, a news line, the push ask). Drawn over them, it
+  hid a quiz that came while a place was open, and the player lost it; drawn under them, the moment hid the sheet's
+  head and tabs. So the moments sit in one box in `PlayScreen`, `useMomentsEdge` publishes where the lowest line ends
+  (`--moments-bottom`, from the layout, so a line sliding in does not shake the sheet), and the sheet's top follows it
+  with a short transition. Its bottom stays at the tab bar, so the play bar stays covered. The tab bar stands over the
+  sheet, since the open tab's plate rises into the sheet's edge. Pointer cards, awards and modals (the Shop is one)
+  stay over everything.
 - **The phone's tabs share the space between the bars**, including the bottom safe area in the tab bar. Each place
   mounts its own sheet, so the screen store distinguishes opening the first tab from switching places. Only the first
   slides in. Season, Battle and Clicks still fit their contents when held upright.

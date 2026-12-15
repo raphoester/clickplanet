@@ -89,15 +89,15 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
         </ul>
         {sound && <SoundSettingsPanel {...sound}/>}
 
-        <div className="menu-tiles settings-foot">
+        <div className="settings-foot">
             <button type="button"
-                    className="panel-box menu-tile"
+                    className="button button-secondary settings-foot-button"
                     onClick={() => setOpen("feedback")}>
                 <MailIcon size={22}/>
                 <span>{t("settings.feedback")}</span>
             </button>
             <button type="button"
-                    className="panel-box menu-tile"
+                    className="button button-secondary settings-foot-button"
                     onClick={() => setOpen("about")}>
                 <InfoIcon size={22}/>
                 <span>{t("settings.about")}</span>

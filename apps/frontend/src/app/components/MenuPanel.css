@@ -16,12 +16,14 @@
 .menu-panel-title {
     margin: 0;
     min-width: 0;
-    padding-top: 3px;
-    font-size: var(--display-l);
+    padding-top: 0.14em;
+    font-size: var(--display-xl);
+    line-height: 1.1;
     color: var(--gold);
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
+    translate: var(--display-lift);
 }
 
 .menu-panel-title:focus {
@@ -42,6 +44,6 @@
     }
 
     .menu-panel-title {
-        font-size: var(--display-m);
+        font-size: var(--display-l);
     }
 }

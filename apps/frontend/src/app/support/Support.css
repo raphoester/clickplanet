@@ -26,18 +26,20 @@
 }
 
 .support-counter-over {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .support-notice {
     margin: 0;
     font-size: var(--text-s);
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .support-sent {
     margin: var(--space-2) 0;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
+    color: var(--text);
     text-align: start;
 }
 
@@ -82,6 +84,7 @@
     height: 32px;
     color: var(--text-soft);
     background: var(--panel-sunk);
+    border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-s);
     overflow: hidden;
 }
@@ -102,23 +105,8 @@
 }
 
 .support-file-remove {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    color: var(--text-soft);
-    background: none;
-    border: none;
-    border-radius: var(--radius-s);
-    cursor: pointer;
-}
-
-.support-file-remove:hover:not(:disabled) {
-    color: var(--text);
-    background: var(--panel-sunk);
+    width: 36px;
+    height: 36px;
 }
 
 .support-file-remove:disabled {
@@ -138,17 +126,17 @@
 
 .support-file-track {
     position: absolute;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     bottom: 0;
-    height: 4px;
+    height: 6px;
     background: var(--panel-sunk);
+    border-top: var(--outline-thin) solid var(--ink);
 }
 
 .support-file-track span {
     display: block;
     height: 100%;
-    background: var(--gold);
+    background: repeating-linear-gradient(-55deg, var(--gold) 0 8px, var(--gold-shade) 8px 13px);
     transition: width 0.2s linear;
 }
 
@@ -163,17 +151,18 @@
     flex-direction: column;
     gap: var(--space-1);
     margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border: var(--outline-thin) solid var(--ink);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + var(--lip-s));
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     background: var(--panel-raised);
+    box-shadow: var(--depth-box);
     font-family: var(--font-text);
     line-height: 1.35;
 }
 
 .support-quoted-author {
     font-size: var(--text-s);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     color: var(--text-soft);
 }
 

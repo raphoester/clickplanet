@@ -92,7 +92,7 @@ export default function FlagEmblem() {
                 <circle cx="90" cy="30" r="10" fill="var(--gold-light)" stroke="none"/>
                 <circle cx="87.5" cy="28" r="4" fill="var(--cream)" stroke="none"/>
                 <path d="M129 274 126 255 137 262 145 249 153 261 163 252 161 273 151 279 138 279Z" fill={`url(#${prefix}-metal)`} strokeWidth="3.5"/>
-                <path fill="var(--action)" strokeWidth="1.5" d="M142 262 145 258 148 262 145 266Z"/>
+                <path fill="var(--coins)" strokeWidth="1.5" d="M142 262 145 258 148 262 145 266Z"/>
                 <path d="m134 270 21-1" stroke="var(--gold-light)" strokeWidth="3"/>
             </g>
             <g color="var(--gold)">

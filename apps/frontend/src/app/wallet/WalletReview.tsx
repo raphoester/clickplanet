@@ -1,4 +1,4 @@
-import {type ReactNode, useId, useState} from "react"
+import {type CSSProperties, type ReactNode, useId, useState} from "react"
 import {methodsForQuote, samePack, shortfall, type Pack, type WalletCatalog, type WalletPaymentMethod} from "../../domain/wallet.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
@@ -8,6 +8,7 @@ import {ShekelAmount} from "./ShekelAmount.tsx"
 import {ShekelPile} from "./ShekelArt.tsx"
 import {useWallet, type WalletStore} from "./walletStore.ts"
 import {euros} from "./walletLabels.ts"
+import EuroPrice from "../components/EuroPrice.tsx"
 import "./WalletReview.css"
 
 type CatalogProps = {catalog: WalletCatalog}
@@ -24,32 +25,49 @@ function packRates({quantity, cents}: Pack, {packs, referenceUnitCents}: WalletC
     return {unitPrice: t("wallet.unitPrice", {price}), comparison, saving}
 }
 
+// The packs are fat cards, two across on a phone. The biggest pack is the one hero card of the store: the prism round
+// it and the rays behind its pile. Its burst is yellow; every other discount burst is pink.
 export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boolean}) {
     const {choose, busy, loading} = useWallet()
     const id = useId()
+    const last = catalog.packs.length - 1
     return <div className="wallet-packs">
         {catalog.packs.map((pack, tier) => {
             const {quantity, cents} = pack
+            const count = translator().number(quantity)
             const {unitPrice, comparison, saving} = packRates(pack, catalog)
             const rateId = id + tier
             const comparisonId = rateId + "-comparison"
-            return <button type="button" className="wallet-pack" key={quantity} disabled={disabled || busy || loading}
-                           aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
-                           aria-describedby={comparison ? `${rateId} ${comparisonId}` : rateId}
-                           onClick={() => choose(pack)}>
+            const hero = last > 0 && tier === last
+            const card = <button type="button" key={quantity}
+                                 className={hero ? "prism-in wallet-pack wallet-pack--hero" : "panel-box halftone wallet-pack"}
+                                 disabled={disabled || busy || loading}
+                                 aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
+                                 aria-describedby={comparison ? `${rateId} ${comparisonId}` : rateId}
+                                 onClick={() => choose(pack)}>
+                {hero && <span className="wallet-pack-rays" aria-hidden="true"/>}
                 <ShekelPile tier={tier}/>
                 <span className="wallet-pack-info">
-                    <bdi className="wallet-pack-count">{translator().number(quantity)}</bdi>
+                    <span className="wallet-pack-fit">
+                        <bdi className="display display-m wallet-pack-count"
+                             style={{"--count-chars": count.length} as CSSProperties}>{count}</bdi>
+                    </span>
                     <span className="wallet-pack-rate">
                         <span id={rateId}>{unitPrice}</span>
                         {comparison && <>
-                            <bdi aria-hidden="true">{translator().number(-saving, {style: "percent"})}</bdi>
+                            <bdi className="burst wallet-pack-saving" aria-hidden="true">
+                                {translator().number(-saving, {style: "percent"})}
+                            </bdi>
                             <span id={comparisonId} className="sr-only">{comparison}</span>
                         </>}
                     </span>
+                    <bdi className="button button-euros wallet-pack-price"
+                         style={{"--price-chars": euros(cents).length} as CSSProperties}>
+                        <span><EuroPrice text={euros(cents)}/></span>
+                    </bdi>
                 </span>
-                <bdi className="wallet-pack-price">{euros(cents)}</bdi>
             </button>
+            return hero ? <div className="prism wallet-pack-prism" key={quantity}>{card}</div> : card
         })}
     </div>
 }
@@ -57,7 +75,7 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
 export function WalletReview() {
     const review = useWallet()
     const {catalog, dialog, quote, exact, selection, balance, linked, back, choose, busy, loading} = review
-    const {target, sku, label} = selection ?? {}
+    const {target, sku, label, art} = selection ?? {}
     const waiting = useFlagSubmissions(state => target?.kind === "submission"
         && state.submissions.some(item => item.id === target.id && item.state === "waiting"))
     if (!catalog || balance === undefined || !linked) return <p role="status">{t("common.loading")}</p>
@@ -108,6 +126,7 @@ export function WalletReview() {
     const pack = shortfall(catalog, cost, balance)
     return <>
         <div className="wallet-order">
+            {art && <span className="wallet-product-art halftone" aria-hidden="true">{art}</span>}
             <strong className="wallet-product"><bdi>{label}</bdi></strong>
             <strong className="wallet-order-price"><ShekelAmount amount={cost}/></strong>
         </div>
@@ -115,9 +134,11 @@ export function WalletReview() {
         {missing > 0 ? <>
             <p className="wallet-short">{rich("wallet.short", {amount: <ShekelAmount amount={missing}/>})}</p>
             {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p> : <>
-                {pack && <button type="button" className="button button-action" disabled={disabled}
+                {pack && <button type="button" className="button button-euros wallet-top-up" disabled={disabled}
                                  onClick={() => choose(pack, true)}>
-                    {t("wallet.topUp")} <ShekelAmount amount={pack.quantity}/>
+                    <span>{t("wallet.topUp")}</span>{" "}
+                    <ShekelAmount amount={pack.quantity}/>{" "}
+                    <bdi className="wallet-top-up-price"><EuroPrice text={euros(pack.cents)}/></bdi>
                 </button>}
                 <button type="button" className="wallet-history-button" disabled={disabled} onClick={back}>
                     {t("wallet.packs")}
@@ -169,19 +190,19 @@ function Confirm({pack, cost, review, disabled}: Terms & {review: WalletStore, d
             <a href="/refunds#shekels" target="_blank" rel="noopener noreferrer">{t("shop.refunds")}</a>
         </p>}
         <label className="shop-consent">
-            <input type="checkbox" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
+            <input type="checkbox" className="check" checked={agreed} disabled={disabled} onChange={event => setAgreed(event.target.checked)}/>
             <span>{livePayment ? rich("wallet.payNow", {
                 price: <bdi>{euros(pack.cents)}</bdi>,
                 amount: <bdi>{t("wallet.count", {count: pack.quantity})}</bdi>,
             }) : t(pack ? "wallet.addNow" : "wallet.spendNow")}</span>
         </label>
-        <button type="button" className="button button-action" disabled={disabled || !agreed}
+        <button type="button" className={pack ? "button button-euros" : "button button-shekels"} disabled={disabled || !agreed}
                 onClick={() => {
                     if (disabled || !agreed) return
                     setAgreed(false)
                     review.confirm(review)
                 }}>
-            {pack ? rich("shop.payPrice", {price: <bdi className="shop-currency">{euros(pack.cents)}</bdi>})
+            {pack ? rich("shop.payPrice", {price: <bdi><EuroPrice text={euros(pack.cents)}/></bdi>})
                 : rich("wallet.spend", {amount: <ShekelAmount amount={cost}/>})}
         </button>
     </>

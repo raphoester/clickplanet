@@ -13,6 +13,12 @@
     min-height: 0;
 }
 
+/* The zones keep their corners in Arabic too (docs/i18n.md): the shell stays on the left, so its row does not mirror,
+   or the rail would stand between the open place and the globe. What is inside each still reads right to left. */
+.menu-shell:dir(rtl) {
+    flex-direction: row-reverse;
+}
+
 .menu-rail {
     display: flex;
     flex-direction: column;
@@ -62,13 +68,14 @@
 
 .menu-rail-item--on,
 .menu-rail-item--on:hover {
-    background: var(--secondary);
-    color: var(--text);
-    box-shadow: inset 0 0 0 var(--outline-thin) var(--ink);
+    background: var(--gold);
+    color: var(--gold-ink);
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink), inset 0 var(--edge-s) 0 var(--gold-light),
+    inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), 0 calc(var(--outline-thin) + 3px) 0 var(--ink);
 }
 
 .menu-rail-label {
-    font-weight: 600;
+    font-weight: 700;
     font-size: var(--text-xs);
     line-height: 1.1;
 }
@@ -83,30 +90,27 @@
     border-top: var(--outline-thin) solid var(--panel-raised);
 }
 
-.menu-rail-shop,
-.menu-rail-shop:hover {
-    color: var(--gold-ink);
-    background: var(--gold);
-    border: var(--outline-thin) solid var(--ink);
-    box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+/* The shop's door keeps its yellow as the gold icon button the status bar shows, not the open place's plate: the plate
+   says which place is open, and the door is not a place. */
+.menu-rail-shop {
+    gap: var(--space-1);
 }
 
 .menu-rail-shop:hover {
-    filter: brightness(1.1);
+    background: none;
 }
 
-.menu-rail-shop:active {
+.menu-rail-shop:hover .menu-rail-shop-door {
+    --button-fill: var(--gold-light);
+}
+
+.menu-rail-shop:active .menu-rail-shop-door {
     transform: translateY(3px);
-    box-shadow: inset 0 -3px 0 var(--gold-shade);
+    box-shadow: inset 0 var(--edge) 0 var(--button-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--button-shade);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .menu-rail-shop {
-        transition: none;
-    }
-
-    .menu-rail-shop:active {
+    .menu-rail-shop:active .menu-rail-shop-door {
         transform: none;
     }
 }
@@ -157,7 +161,7 @@
 .menu-playing-what {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: calc(var(--space-1) + var(--display-stack-room));
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -173,17 +177,24 @@
     line-height: 1;
     color: var(--text);
     text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .menu-playing-name .country-flag {
-    margin-right: 0;
+    margin-inline-start: var(--outline-thin);
+    margin-inline-end: 0;
 }
 
+/* A long country steps one size down before it is cut. */
 .menu-playing-country {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.menu-playing-country.menu-playing-country--down {
+    font-size: var(--playing-down, var(--display-m));
 }
 
 .menu-rank-value {
@@ -198,6 +209,7 @@
 }
 
 .menu-playing--pill .menu-playing-name {
+    --playing-down: var(--display-s);
     font-size: var(--display-m);
 }
 
@@ -221,7 +233,7 @@
     justify-content: center;
     min-width: 20px;
     border-radius: var(--radius-pill);
-    background: var(--action);
+    background: var(--alert);
     box-shadow: var(--drop-xs);
     animation: tab-bar-badge-pop 0.36s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
@@ -242,6 +254,7 @@
 }
 
 .sheet .menu-playing-name {
+    --playing-down: var(--display-s);
     font-size: var(--display-m);
 }
 
@@ -250,16 +263,9 @@
     padding: 0;
 }
 
-/* "Tu joues pour" goes above the name when both do not fit beside the button. */
+/* The label stays above the name whatever the rank beside it: the block keeps one height between Countries and Players. */
 .menu-playing--slim .menu-playing-what {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--space-2);
-}
-
-.menu-playing--slim .menu-label {
-    flex-shrink: 0;
+    gap: 0;
 }
 
 .board-sheet .sheet-body {
@@ -271,13 +277,6 @@
 .board-sheet .leaderboard-table-container {
     flex: none;
     overflow: visible;
-}
-
-.board-sheet .leaderboard-table-head {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background-color: var(--panel);
 }
 
 .menu-rail .menu-tab-badge {

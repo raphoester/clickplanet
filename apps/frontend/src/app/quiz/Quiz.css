@@ -25,11 +25,16 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: 10px var(--space-3);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen), 0 0 22px color-mix(in srgb, var(--gold) 35%, transparent);
-    color: var(--text);
+    width: 100%;
+    padding: 8px var(--space-3) 12px;
+    border-radius: var(--radius-l);
+    background:
+        radial-gradient(circle, color-mix(in srgb, var(--alert) 35%, transparent) 1.6px, transparent 2px) 0 0 / 8px 8px,
+        var(--gold);
+    box-shadow: inset 0 var(--edge) 0 var(--gold-light), inset 0 calc(-1 * var(--lip)) 0 var(--gold-shade), var(--drop-l);
+    color: var(--gold-ink);
     font: inherit;
+    rotate: -1.5deg;
     text-align: start;
     cursor: pointer;
     transition: background-color 150ms ease;
@@ -38,12 +43,14 @@
 
 .quiz-banner:hover:not(:disabled),
 .quiz-banner:focus-visible {
-    background: var(--panel-raised);
+    background:
+        radial-gradient(circle, color-mix(in srgb, var(--alert) 35%, transparent) 1.6px, transparent 2px) 0 0 / 8px 8px,
+        var(--gold-light);
 }
 
 .quiz-banner:active:not(:disabled) {
-    translate: 0 4px;
-    box-shadow: inset 0 2px 0 var(--sheen), 0 0 22px color-mix(in srgb, var(--gold) 35%, transparent);
+    translate: 0 5px;
+    box-shadow: inset 0 var(--edge) 0 var(--gold-light), inset 0 calc(-0.5 * var(--lip)) 0 var(--gold-shade);
 }
 
 .quiz-banner:disabled {
@@ -52,48 +59,33 @@
     animation: none;
 }
 
-.quiz-banner-shine {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.quiz-banner-shine::after {
-    content: "";
-    position: absolute;
-    top: -20%;
-    bottom: -20%;
-    left: -60px;
-    width: 40px;
-    background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--cream) 22%, transparent), transparent);
-    transform: skewX(-20deg);
-    animation: quiz-sheen 2.8s ease-in-out 600ms infinite var(--endless, running);
-}
-
 .quiz-banner-words {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 3px;
     min-width: 0;
 }
 
 .quiz-banner-title {
-    padding-top: 3px;
+    padding-top: 0.2em;
     font-family: var(--font-display);
     font-weight: normal;
-    font-size: var(--display-l);
-    line-height: 1;
-    color: var(--gold);
-    text-shadow: var(--text-outline);
+    font-size: var(--display-xl);
+    line-height: 0.95;
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
+    translate: var(--display-lift);
 }
 
 .quiz-banner-detail {
     font-family: var(--font-text);
-    font-weight: 500;
-    font-size: var(--text-s);
-    color: var(--text-soft);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
+    line-height: 1.15;
+    color: var(--gold-ink);
     text-wrap: balance;
 }
 
@@ -102,68 +94,67 @@
     place-items: center;
     flex: 0 0 auto;
     box-sizing: border-box;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     padding-left: 2px;
-    border: var(--outline-thin) solid var(--ink);
+    border: none;
     border-radius: 50%;
-    background: var(--gold);
-    box-shadow: var(--drop-xs), inset 0 -3px 0 var(--gold-shade);
-    color: var(--gold-ink);
+    background: var(--ink);
+    color: var(--gold);
     animation: quiz-nudge 1.1s ease-in-out infinite var(--endless, running);
 }
 
-.quiz-sparkle {
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    overflow: visible;
-    fill: var(--gold-light);
-    stroke: var(--ink);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-    pointer-events: none;
-    transform: scale(0);
-    animation: quiz-twinkle 1.8s ease-in-out infinite var(--endless, running);
-}
-
-.quiz-sparkle--1 { left: -8px; top: -6px; }
-.quiz-sparkle--2 { right: 30px; bottom: -8px; animation-delay: 700ms; }
-.quiz-sparkle--3 { left: 52px; top: -10px; animation-delay: 1.2s; }
-
 .quiz-prize {
-    --prize: 46px;
+    --prize: 54px;
     position: relative;
     flex: 0 0 auto;
     width: var(--prize);
     height: var(--prize);
 }
 
+.quiz-banner .quiz-prize {
+    margin-top: -14px;
+    animation: quiz-bob 1.4s ease-in-out infinite var(--endless, running);
+}
+
 .quiz-card .quiz-prize {
-    --prize: 40px;
+    --prize: 42px;
+    rotate: -6deg;
 }
 
 .quiz-card .quiz-prize--won {
-    --prize: 52px;
+    --prize: 56px;
+    rotate: none;
 }
 
+/* A tilted pink box: the attention mark of the moments strip. */
 .quiz-prize-window {
     position: absolute;
     inset: 0;
     overflow: hidden;
+    background: var(--alert);
     border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    background: var(--panel-sunk);
-    box-shadow: var(--drop-s);
+    border-radius: var(--radius-s);
+    box-shadow: inset 0 var(--edge) 0 var(--alert-light), inset 0 calc(-1 * var(--lip)) 0 var(--alert-shade), var(--drop-m);
 }
 
 .quiz-prize-face {
     position: absolute;
-    inset: 0;
+    inset: 0 0 var(--lip-s);
     display: grid;
     place-items: center;
-    background: radial-gradient(var(--bonus-box), var(--panel-sunk));
-    animation: quiz-reel 3.75s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--face) * 750ms) infinite backwards var(--endless, running);
+    background: radial-gradient(var(--bonus-box), transparent 72%);
+    animation: quiz-reel 4.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--face) * 750ms) infinite backwards var(--endless, running);
+}
+
+/* A reel paused where it stands may show an empty window: a page nobody watches rests it on the "?" instead. */
+:root[data-unwatched] .quiz-prize:not(.quiz-prize--won) .quiz-prize-face {
+    animation: none;
+    opacity: 0;
+}
+
+:root[data-unwatched] .quiz-prize:not(.quiz-prize--won) .quiz-prize-ask {
+    opacity: 1;
 }
 
 .quiz-prize-face .bonus-icon {
@@ -171,25 +162,17 @@
     height: 100%;
 }
 
-.quiz-prize-tag {
-    position: absolute;
-    top: -9px;
-    right: -9px;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 22px;
-    height: 22px;
-    padding-top: 2px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: 50%;
-    background: var(--gold);
-    box-shadow: inset -2px -2px 0 var(--gold-shade);
-    color: var(--gold-ink);
+.quiz-prize-ask {
+    padding-top: 0.2em;
+    background: none;
     font-family: var(--font-display);
-    font-size: var(--text-m);
+    font-size: calc(var(--prize) * 0.72);
     line-height: 1;
-    animation: quiz-bob 1.6s ease-in-out infinite var(--endless, running);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .quiz-prize--won {
@@ -244,24 +227,26 @@
 .quiz-confetti > span:nth-child(4n) { background: var(--bonus-accent); }
 
 .quiz-card {
+    --halftone-ink: color-mix(in srgb, var(--gold) 16%, transparent);
     position: relative;
     pointer-events: auto;
     width: 100%;
-    padding: var(--space-3) var(--space-4) var(--space-4);
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + var(--lip));
     animation: quiz-arrive 280ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 
-.quiz-card::before {
+/* The last seconds: a pink ring that beats round the card. */
+.quiz-card::after {
     content: "";
     position: absolute;
-    inset: calc(-1 * var(--outline));
-    border-radius: inherit;
-    box-shadow: 0 0 26px color-mix(in srgb, var(--loss) 70%, transparent);
+    inset: calc(-2 * var(--outline));
+    border: var(--outline) solid var(--alert);
+    border-radius: calc(var(--radius-l) + var(--outline));
     opacity: 0;
     pointer-events: none;
 }
 
-.quiz-card--hurry::before {
+.quiz-card--hurry::after {
     animation: quiz-hurry 500ms ease-in-out infinite alternate var(--endless, running);
 }
 
@@ -281,37 +266,45 @@
     min-height: 56px;
 }
 
+/* Close sits in the card's corner at one inset: the card's side padding is wider than its top, so it gives back the
+   difference. */
 .quiz-close {
     align-self: flex-start;
     margin-inline-start: auto;
+    margin-inline-end: calc(var(--space-3) - var(--space-4));
 }
 
+/* The clock: a fat well, its yellow stripes shrinking on the compositor. */
 .quiz-clock {
     position: relative;
     flex: 1;
-    height: 16px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    background: var(--panel-sunk);
+    height: 22px;
     overflow: hidden;
+    background: var(--panel-sunk);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-s);
+    box-shadow: inset 0 3px 0 var(--well-shadow);
 }
 
 .quiz-clock-bar {
     position: absolute;
     inset: 0;
-    background: var(--gold);
-    box-shadow: inset 0 -4px 0 var(--gold-shade), inset 0 3px 0 color-mix(in srgb, var(--cream) 45%, transparent);
+    background: repeating-linear-gradient(-55deg, var(--gold) 0 8px, var(--gold-shade) 8px 13px);
+    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--text) 55%, transparent);
     transform-origin: left center;
     will-change: transform;
     animation: quiz-clock var(--quiz-window) linear var(--quiz-spent) both;
+}
+
+:dir(rtl) .quiz-clock-bar {
+    transform-origin: right center;
 }
 
 .quiz-clock-bar::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--loss);
-    box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--loss) 70%, var(--ink));
+    background: repeating-linear-gradient(-55deg, var(--alert) 0 8px, var(--alert-shade) 8px 13px);
     opacity: 0;
     animation: quiz-clock-late var(--quiz-window) linear var(--quiz-spent) both;
 }
@@ -325,35 +318,36 @@
     display: grid;
     place-items: center;
     flex: 0 0 auto;
-    box-sizing: border-box;
-    width: 38px;
-    height: 38px;
-    padding-top: 3px;
-    border: var(--outline-thin) solid var(--ink);
+    width: 44px;
+    height: 44px;
+    padding-top: calc(0.2em - var(--display-sink));
+    padding-bottom: var(--display-sink);
+    border: var(--outline) solid var(--ink);
     border-radius: 50%;
     background: var(--gold);
-    box-shadow: var(--drop-xs), inset -2px -3px 0 var(--gold-shade);
+    box-shadow: inset 0 var(--edge-s) 0 var(--gold-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), var(--drop-s);
     color: var(--gold-ink);
     font-family: var(--font-display);
-    font-size: var(--display-m);
+    font-size: var(--display-l);
     line-height: 1;
     animation: quiz-tick 300ms ease-out;
 }
 
 .quiz-card--hurry .quiz-seconds {
-    background: var(--loss);
-    box-shadow: var(--drop-xs), inset -2px -3px 0 color-mix(in srgb, var(--loss) 70%, var(--ink));
-    color: var(--loss-ink);
+    background: var(--alert);
+    box-shadow: inset 0 calc(-1 * var(--lip-s)) 0 var(--alert-shade), var(--drop-s);
+    color: var(--text);
     animation: quiz-tick-hurry 400ms ease-out;
 }
 
 .quiz-question {
     margin: 0 0 var(--space-3);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     line-height: 1.3;
     color: var(--text);
+    text-shadow: var(--text-drop);
     animation: quiz-rise 300ms ease-out 50ms both;
 }
 
@@ -365,16 +359,23 @@
 .quiz-choices {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.quiz-choice {
+/* An answer: a fat navy candy, its letter on a yellow coin. It wraps when long. */
+.button.quiz-choice {
     justify-content: flex-start;
     gap: var(--space-3);
+    height: auto;
+    min-height: 50px;
+    padding-block: 8px calc(var(--lip) + 4px);
+    padding-inline: 10px var(--space-3);
+    white-space: normal;
     text-align: start;
+    font-size: var(--display-m);
     animation: quiz-choice-in 320ms cubic-bezier(0.3, 1.5, 0.5, 1) calc(80ms + var(--choice) * 70ms) backwards;
 }
 
@@ -382,34 +383,56 @@
     display: grid;
     place-items: center;
     flex: 0 0 auto;
-    box-sizing: border-box;
-    width: 28px;
-    height: 28px;
-    padding-top: 2px;
+    width: 30px;
+    height: 30px;
+    padding-top: calc(0.2em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
-    background: var(--cream);
-    color: var(--ink);
+    background: var(--gold);
+    box-shadow: inset 0 calc(-1 * var(--edge)) 0 var(--gold-shade), var(--drop-xs);
+    color: var(--gold-ink);
     font-size: var(--display-s);
+    -webkit-text-stroke-width: 0;
     text-shadow: none;
 }
 
+/* The bank's words are read, and a spelling question needs their case: Rubik, not the display face. */
 .quiz-choice-text {
     min-width: 0;
-    line-height: 1.05;
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
+    line-height: 1.2;
     overflow-wrap: anywhere;
+    -webkit-text-stroke-width: 0;
+    text-shadow: var(--text-drop);
 }
 
-.quiz-choice.quiz-choice--picked {
-    opacity: 1;
-    outline: var(--outline) solid var(--gold);
-    outline-offset: 2px;
-    animation: quiz-picked 500ms ease-in-out infinite alternate;
+.quiz-choice--picked .quiz-choice-text,
+.quiz--result .quiz-choice--right .quiz-choice-text,
+.quiz--result .quiz-choice--wrong .quiz-choice-text {
+    text-shadow: none;
+}
+
+/* The answer given: a yellow plate, held while the server answers. */
+.button.quiz-choice.quiz-choice--picked {
+    --button-fill: var(--gold);
+    --button-light: var(--gold-light);
+    --button-shade: var(--gold-shade);
+    color: var(--gold-ink);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+    animation: quiz-right 300ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.button.quiz-choice.quiz-choice--picked .quiz-choice-key {
+    background: var(--text);
+    box-shadow: inset 0 calc(-1 * var(--edge)) 0 var(--text-soft), var(--drop-xs);
 }
 
 .quiz-choice.quiz-choice--dim {
-    opacity: 0.4;
-    filter: saturate(0.4);
+    opacity: 0.45;
 }
 
 .quiz--result .quiz-choice {
@@ -417,27 +440,38 @@
     animation: none;
 }
 
-.quiz--result .quiz-choice--right {
+.quiz--result .button.quiz-choice--right {
+    --button-fill: var(--action);
+    --button-light: var(--action-light);
+    --button-shade: var(--action-shade);
     color: var(--gain-ink);
-    background: var(--gain);
+    -webkit-text-stroke-width: 0;
     text-shadow: none;
     animation: quiz-right 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
-.quiz--wrong .quiz-choice--right {
+.quiz--wrong .button.quiz-choice--right {
     animation-delay: 350ms;
 }
 
-.quiz--result .quiz-choice--wrong {
+.quiz--result .button.quiz-choice--wrong {
+    --button-fill: var(--loss);
+    --button-light: color-mix(in srgb, var(--loss) 55%, var(--text));
+    --button-shade: color-mix(in srgb, var(--loss) 70%, var(--ink));
     color: var(--loss-ink);
-    background: var(--loss);
+    -webkit-text-stroke-width: 0;
     text-shadow: none;
     animation: quiz-wrong 450ms ease-in-out both;
 }
 
+.quiz--result .quiz-choice--right .quiz-choice-key,
+.quiz--result .quiz-choice--wrong .quiz-choice-key {
+    background: var(--text);
+    box-shadow: var(--drop-xs);
+}
+
 .quiz--result .quiz-choice--other {
-    opacity: 0.4;
-    filter: saturate(0.4);
+    opacity: 0.45;
 }
 
 .quiz-mark {
@@ -462,12 +496,12 @@
 
 .quiz-verdict {
     margin: 0;
-    padding: 6px var(--space-3) 2px;
-    border: var(--outline-thin) solid var(--ink);
+    padding: 8px var(--space-3) 2px;
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
-    box-shadow: var(--drop-xs);
+    box-shadow: var(--drop-s);
     font-family: var(--font-display);
-    font-size: var(--display-l);
+    font-size: var(--display-xl);
     line-height: 1;
     rotate: -3deg;
     animation: quiz-slam 450ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
@@ -490,12 +524,16 @@
     font-size: var(--display-m);
     line-height: 1;
     color: var(--bonus-accent);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     animation: quiz-rise 300ms ease-out 450ms both;
+    translate: var(--display-lift);
 }
 
 .quiz-reward-detail {
     margin: 2px 0 0;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     line-height: 1.35;
     color: var(--text-muted);
@@ -515,34 +553,24 @@
     94% { transform: rotate(1deg); }
 }
 
-@keyframes quiz-sheen {
-    0% { transform: translateX(0) skewX(-20deg); }
-    45%, 100% { transform: translateX(560px) skewX(-20deg); }
-}
-
 @keyframes quiz-nudge {
     50% { transform: translateX(3px); }
 }
 
-@keyframes quiz-twinkle {
-    0%, 100% { transform: scale(0) rotate(0); }
-    40% { transform: scale(1) rotate(45deg); }
-    70% { transform: scale(0) rotate(90deg); }
-}
-
 @keyframes quiz-reel {
     0% { transform: translateY(110%); }
-    4%, 20% { transform: translateY(0); }
-    24%, 100% { transform: translateY(-110%); }
+    3%, 16.7% { transform: translateY(0); }
+    20%, 100% { transform: translateY(-110%); }
 }
 
 @keyframes quiz-reel-still {
-    0%, 19.9% { opacity: 1; }
-    20%, 100% { opacity: 0; }
+    0%, 16.6% { opacity: 1; }
+    16.7%, 100% { opacity: 0; }
 }
 
 @keyframes quiz-bob {
-    50% { transform: translateY(-3px) rotate(10deg); }
+    0%, 100% { transform: rotate(-9deg) translateY(0); }
+    50% { transform: rotate(4deg) translateY(-5px); }
 }
 
 @keyframes quiz-spin-in {
@@ -601,10 +629,6 @@
     from { opacity: 0; transform: translateX(-24px); }
 }
 
-@keyframes quiz-picked {
-    to { outline-color: transparent; }
-}
-
 @keyframes quiz-right {
     0% { transform: scale(0.94); }
     60% { transform: scale(1.04); }
@@ -627,9 +651,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .quiz-banner,
-    .quiz-banner-shine::after,
     .quiz-banner-go,
-    .quiz-prize-tag,
     .quiz-prize-rays,
     .quiz-card,
     .quiz-seconds,
@@ -640,13 +662,13 @@
     .quiz-reward-detail,
     .quiz-prize--won,
     .quiz-card--hurry .quiz-seconds,
-    .quiz-choice.quiz-choice--picked,
-    .quiz--result .quiz-choice--right,
-    .quiz--result .quiz-choice--wrong {
+    .button.quiz-choice,
+    .button.quiz-choice.quiz-choice--picked,
+    .quiz--result .button.quiz-choice--right,
+    .quiz--result .button.quiz-choice--wrong {
         animation: none;
     }
 
-    .quiz-sparkle,
     .quiz-confetti {
         display: none;
     }
@@ -662,7 +684,7 @@
         opacity: 1;
     }
 
-    .quiz-card--hurry::before {
+    .quiz-card--hurry::after {
         animation: none;
         opacity: 1;
     }

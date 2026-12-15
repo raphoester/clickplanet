@@ -1,6 +1,7 @@
 .connection-lost {
     position: fixed;
-    top: calc(max(var(--status-bottom, 8px), var(--quiz-bottom, 0px)) + 8px);
+    /* The game says where the lines under its top bar end; the line goes under them all. */
+    top: var(--connection-lost-top, var(--space-2));
     left: var(--top-centre, 50%);
     z-index: 150;
     transform: translateX(-50%);
@@ -13,17 +14,33 @@
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
     color: var(--text-soft);
+    font-weight: var(--weight-text);
     font-size: var(--text-m);
     white-space: nowrap;
     animation: connection-lost 200ms ease-out;
 }
 
+.connection-lost-icon {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--alert);
+}
+
+.connection-lost-icon > svg {
+    width: 1.4em;
+    height: 1.4em;
+}
+
 .connection-lost-line strong {
     font-family: var(--font-display);
     font-weight: normal;
+    padding-top: 0.15em;
+    translate: var(--display-lift);
     font-size: var(--display-s);
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 @keyframes connection-lost {

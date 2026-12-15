@@ -3,6 +3,7 @@ import {PlayIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
 import {type Emote, emotePacks} from "../../chat/emotes.ts"
 import {useShopPanel} from "../../shop/shopPanelStore.ts"
+import {nameFit} from "../../shop/nameFit.ts"
 import {useShopDisplay} from "../../shop/useShopDisplay.ts"
 import {EmoteArt} from "../art/index.ts"
 import {journeyProduct} from "../offers.ts"
@@ -24,8 +25,8 @@ type View = "showcase" | "tag"
 
 export function DisplayCase(props: DisplayCaseProps) {
     const [view, setView] = useState<View>("showcase")
-    return <div className="collection-case">
-        <div className="collection-lining">
+    return <div className="collection-case prism">
+        <div className="collection-lining prism-in">
             <Stage key={props.productId ?? ""} {...props} view={view} onView={setView}/>
             {props.children}
         </div>
@@ -60,11 +61,11 @@ function Stage({player, renderArt, mapBackdrop, itemId, productId, label, celebr
                 <EmoteArt design={emote.design} reaction={emote.reaction}/>
             </button>)}
         </div>}
-        {frame && <div className="collection-size" role="group" aria-label={t("collection.frameUse")}>
-            <button type="button" aria-pressed={view === "showcase"} onClick={() => onView("showcase")}>
+        {frame && <div className="collection-size segments segments-quiet" role="group" aria-label={t("collection.frameUse")}>
+            <button type="button" className="segment" aria-pressed={view === "showcase"} onClick={() => onView("showcase")}>
                 {t("collection.profilePreview")}
             </button>
-            <button type="button" aria-pressed={view === "tag"} onClick={() => onView("tag")}>
+            <button type="button" className="segment" aria-pressed={view === "tag"} onClick={() => onView("tag")}>
                 {t("collection.mapPreview")}
             </button>
         </div>}
@@ -113,14 +114,16 @@ type TrayProps = Artwork & {
 
 export function Tray({label, choices, selected, onChoose, player, renderArt}: TrayProps) {
     if (choices.length < 2) return null
-    return <div className="collection-tray" role="group" aria-label={label}>
+    return <div className="collection-tray" role="group" aria-label={label}
+                style={nameFit(choices.map(({name}) => name))}>
         {choices.map(({id, itemId, name, detail}) =>
-            <button type="button" key={id} className="collection-choice" aria-pressed={id === selected}
+            <button type="button" key={id} className={id === selected ? "collection-choice panel-box panel-box-picked halftone" : "collection-choice panel-box halftone"}
+                    aria-pressed={id === selected}
                     onClick={() => onChoose(id)}>
                 <span className="collection-sample" aria-hidden="true">
                     {renderArt({player, itemId, size: "thumbnail"})}
                 </span>
-                <span>{name}</span>{" "}
+                <span className="panel-box-name name-fit"><span>{name}</span></span>{" "}
                 {detail && <span className="collection-choice-detail">{detail}</span>}
             </button>)}
     </div>

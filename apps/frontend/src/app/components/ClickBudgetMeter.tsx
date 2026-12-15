@@ -20,6 +20,7 @@ import {heldLine} from "../heldLine.ts"
 import {useRefusedClicks} from "../clicks/refusedClicksStore.ts"
 import {useClickBudget} from "../clicks/clickBudgetStore.ts"
 import {t, translator} from "../../i18n/page.ts"
+import {directionOf} from "../../i18n/languages.ts"
 import {rich} from "../../i18n/rich.tsx"
 import {useNarrowDock} from "../compact.ts"
 import {useEdge} from "./useEdge.ts"
@@ -90,7 +91,7 @@ export default function ClickBudgetMeter({
                                className="button button-mini button-secondary click-budget-invite"
                                icon={<CountryFlag code={frozen.country.code}/>}
                                label={t("play.invite")}/>
-                <DiscordButton offer={discord} className="button button-mini click-budget-discord">
+                <DiscordButton offer={discord} className="button button-mini button-discord click-budget-discord">
                     <DiscordIcon size={20}/>
                     {!compact && <span aria-hidden="true">Discord</span>}
                 </DiscordButton>
@@ -197,8 +198,13 @@ function slow(budget: ClickBudget): boolean {
 function waitText(budget: ClickBudget, at: number): string {
     const left = secondsToOneMore(budget, at)
     if (left === undefined) return ""
-    return t("clicks.nextIn", {time: translator().number(Math.ceil(left), {style: "unit", unit: "second", unitDisplay: "narrow"})})
+    const text = t("clicks.nextIn", {time: translator().number(Math.ceil(left), {style: "unit", unit: "second", unitDisplay: "narrow"})})
+    // The line is written by the clock as plain text, so the "+1" inside it is set left to right with isolates: right to
+    // left reads it "1+" (docs/i18n.md, Right to left).
+    return directionOf(translator().language) === "rtl" ? text.replace(SIGNED, "\u2066$&\u2069") : text
 }
+
+const SIGNED = /[+−-]\p{Nd}+/u
 
 export function BoltIcon() {
     return <svg className="click-budget-sign-in-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"

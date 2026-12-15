@@ -233,6 +233,34 @@ describe("PlayerCard", () => {
         expect(backend.playerInfo).not.toHaveBeenCalled()
     })
 
+    it("shows a guest the title plate locked, and no stats it does not have", () => {
+        render(<PlayerCard player={bo} backend={backendAnswering(async () => undefined)} onClose={() => {}}/>)
+
+        const dialog = screen.getByRole("dialog", {name: "guest_Bo"})
+        expect(within(dialog).getByText("Guest")).toBeDefined()
+        expect(dialog.querySelectorAll(".title-emblem-locked").length).toBeGreaterThan(0)
+        expect(within(dialog).queryByText("Tiles taken")).toBeNull()
+    })
+
+    it("ends a guest's own card on the sign-in door, in place of a report", async () => {
+        const onSignIn = vi.fn()
+        render(<PlayerCard player={bo} backend={backendAnswering(async () => undefined)} onSignIn={onSignIn} onClose={() => {}}/>)
+
+        await userEvent.click(screen.getByRole("button", {name: "Sign in"}))
+        expect(onSignIn).toHaveBeenCalledOnce()
+        expect(screen.queryByRole("button", {name: "Report"})).toBeNull()
+    })
+
+    it("offers no sign-in on a signed player's card", async () => {
+        render(<PlayerCard player={ana}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           onSignIn={() => {}}
+                           onClose={() => {}}/>)
+
+        await screen.findByText("Tiles taken")
+        expect(screen.queryByRole("button", {name: "Sign in"})).toBeNull()
+    })
+
     it("says so when the account has no card any more", async () => {
         render(<PlayerCard player={ana} backend={backendAnswering(async () => undefined)} onClose={() => {}}/>)
 

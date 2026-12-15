@@ -67,7 +67,7 @@ export default function AnthemPicker({value, disabled, onChange}: AnthemPickerPr
                 </option>)}
             </select>
             <button type="button"
-                    className="button button-mini button-secondary"
+                    className="button button-secondary"
                     disabled={!url}
                     aria-pressed={playing}
                     onClick={listen}>

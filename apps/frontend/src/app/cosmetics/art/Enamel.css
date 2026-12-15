@@ -3,10 +3,10 @@
     --art-lit: var(--gold-light);
     --art-rim: var(--gold);
     --art-edge: color-mix(in srgb, var(--gold-shade) 55%, var(--gold-ink));
-    --art-flash: color-mix(in srgb, var(--action-light) 60%, var(--cream));
-    --art-stone: color-mix(in srgb, var(--action) 90%, var(--secondary));
+    --art-flash: color-mix(in srgb, var(--danger) 60%, var(--cream));
+    --art-stone: color-mix(in srgb, var(--coins) 90%, var(--euros));
     --art-deep: color-mix(in srgb, var(--art-stone) 40%, var(--ink));
-    --art-sky: color-mix(in srgb, var(--ground-glow) 70%, var(--secondary-light));
+    --art-sky: color-mix(in srgb, var(--ground-glow) 70%, color-mix(in srgb, var(--euros) 55%, var(--euros-light)));
     pointer-events: none;
     user-select: none;
 }
@@ -14,7 +14,7 @@
 .cosmetic-enamel:is(.cosmetic-aurora, .cosmetic-tidal, .cosmetic-orbit, .cosmetic-rivals) {
     --art-flash: color-mix(in srgb, var(--freeze-light) 72%, var(--online));
     --art-stone: color-mix(in srgb, var(--freeze-shade) 72%, var(--online));
-    --art-deep: color-mix(in srgb, var(--secondary) 52%, var(--ground));
+    --art-deep: color-mix(in srgb, var(--euros) 52%, var(--ground));
     --art-sky: color-mix(in srgb, var(--art-stone) 45%, var(--ground));
 }
 
@@ -22,26 +22,26 @@
     --art-lit: var(--freeze-light);
     --art-rim: var(--art-flash);
     --art-edge: color-mix(in srgb, var(--art-stone) 66%, var(--ground-glow));
-    --art-deep: color-mix(in srgb, var(--secondary) 65%, var(--ground));
+    --art-deep: color-mix(in srgb, var(--euros) 65%, var(--ground));
 }
 
 .cosmetic-enamel.cosmetic-pl {
     --art-lit: var(--cream);
     --art-rim: color-mix(in srgb, var(--gold-light) 65%, var(--text));
     --art-edge: color-mix(in srgb, var(--gold-shade) 65%, var(--ink));
-    --art-stone: color-mix(in srgb, var(--action) 84%, var(--secondary));
+    --art-stone: color-mix(in srgb, var(--coins) 84%, var(--euros));
     --art-sky: color-mix(in srgb, var(--art-stone) 34%, var(--ground-glow));
 }
 
 .cosmetic-enamel.cosmetic-pw {
     --art-flash: color-mix(in srgb, var(--freeze-light) 75%, var(--online));
     --art-stone: color-mix(in srgb, var(--xp) 48%, var(--online));
-    --art-deep: color-mix(in srgb, var(--xp-ink) 56%, var(--secondary));
+    --art-deep: color-mix(in srgb, var(--xp-ink) 56%, var(--euros));
     --art-sky: color-mix(in srgb, var(--xp-shade) 55%, var(--ground-glow));
 }
 
 .cosmetic-enamel.cosmetic-dusk {
-    --art-stone: color-mix(in srgb, var(--secondary) 55%, var(--action-light));
+    --art-stone: color-mix(in srgb, var(--euros) 55%, var(--danger));
     --art-flash: color-mix(in srgb, var(--art-stone) 35%, var(--text));
     --art-sky: color-mix(in srgb, var(--art-stone) 55%, var(--ground));
 }

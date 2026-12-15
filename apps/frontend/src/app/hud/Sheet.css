@@ -1,20 +1,19 @@
+/* An open sheet starts under the moment lines (useMomentsEdge): a quiz that arrives while a place is open is seen, and
+   the sheet's head stays whole. */
 .sheet {
-    --sheet-top: calc(var(--status-bar-height) + var(--space-3));
-    --sheet-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) - var(--outline));
+    --sheet-top: max(calc(var(--status-bar-top) + var(--status-bar-height) + 26px), calc(var(--moments-bottom, 0px) + 30px));
+    --sheet-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + var(--space-1));
     position: fixed;
-    left: 0;
-    right: 0;
+    left: 6px;
+    right: 6px;
     bottom: var(--sheet-bottom);
-    z-index: 140;
+    z-index: 170;
     display: flex;
     flex-direction: column;
     max-height: calc(100% - var(--sheet-top) - var(--sheet-bottom));
-    border-bottom: none;
-    border-left: none;
-    border-right: none;
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
-    box-shadow: inset 0 2px 0 var(--sheen);
+    border-radius: calc(var(--radius-l) + 4px);
     animation: sheet-in 0.2s ease-out;
+    transition: top 0.2s ease-out, max-height 0.2s ease-out;
 }
 
 .sheet:where([data-tab]) {
@@ -25,28 +24,20 @@
     animation: none;
 }
 
+/* The head sits inside the frame at one inset: Close is in the top end corner, as far from the top as from the end
+   side, and the title starts as far from the start side. */
 .sheet-head {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
     flex-shrink: 0;
-    padding: var(--space-2) var(--space-4) var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-2);
 }
 
-.sheet-handle {
-    align-self: center;
-    width: 44px;
-    height: 5px;
-    border-radius: var(--radius-pill);
-    background: var(--text-faint);
-}
-
+/* Close keeps the row's top end corner whatever the row holds (Chat's tabs, the board's heading). */
 .sheet-title-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
-    /* Leave room for Chat's tabs so the close button never moves between places. */
-    min-height: 42px;
 }
 
 .sheet-title-row > :not(.icon-button):not(.sr-only) {
@@ -69,14 +60,29 @@
     translate: -50% -50%;
 }
 
+/* A place's title: big yellow capitals, upright, inside the frame and centred on Close. A long one steps down a size,
+   then wraps; it is never cut (the taller faces of some languages need the room above and under the capitals). */
 .sheet-title {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     margin: 0;
-    padding-top: 3px;
-    font-size: var(--display-l);
+    padding: calc(0.12em - var(--display-sink)) 0 var(--display-sink);
+    font-size: var(--display-xl);
+    line-height: var(--display-leading);
     color: var(--gold);
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.sheet-title.sheet-title--l {
+    font-size: var(--display-l);
+}
+
+.sheet-title.sheet-title--wrap {
+    font-size: var(--display-l);
+    line-height: calc(1.1 * var(--display-leading));
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .sheet-title:focus {
@@ -87,7 +93,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: 0 var(--space-4) var(--space-4);
+    padding: 0 var(--space-3) var(--space-4);
     -webkit-overflow-scrolling: touch;
 }
 
@@ -100,18 +106,8 @@
         right: auto;
         width: min(400px, calc(100vw - var(--rail-room) - 120px));
         max-height: none;
-        border-top: none;
-        border-right: var(--outline) solid var(--ink);
         border-radius: 0 var(--radius-l) var(--radius-l) 0;
         animation-name: sheet-in-side;
-    }
-
-    .sheet-head {
-        padding-top: var(--space-3);
-    }
-
-    .sheet-handle {
-        display: none;
     }
 }
 
@@ -132,5 +128,6 @@
 @media (prefers-reduced-motion: reduce) {
     .sheet {
         animation: none;
+        transition: none;
     }
 }

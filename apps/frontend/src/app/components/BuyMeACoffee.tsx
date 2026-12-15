@@ -10,7 +10,7 @@ export default function BuyMeACoffee({onOpen}: BuyMeACoffeeProps) {
         href="https://buymeacoffee.com/raphoester"
         target="_blank"
         rel="noopener noreferrer"
-        className="button button-gold button-coffee"
+        className="button button-secondary button-coffee"
         onClick={onOpen}
     >
         {t("menu.buyMeACoffee")}

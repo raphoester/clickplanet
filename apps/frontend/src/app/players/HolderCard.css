@@ -2,23 +2,31 @@
     display: flex;
     flex-direction: column;
     max-height: calc(100dvh - 24px);
+    /* The Close's height (PointerCard.css): the name's line is as tall, so both share one row. */
+    --holder-row: 44px;
 }
 
-/* Leave the capture time and the offset close button accessible on short screens. */
+/* The frame of the player card, in the metal of the title worn. */
+.pointer-card.holder-card[class*="title-frame-"] {
+    box-shadow: inset 0 0 0 var(--outline-thin) var(--title-frame), var(--depth-panel);
+}
+
+/* Leave the capture time and the close button accessible on short screens. */
 .holder-card-body {
     overflow-y: auto;
     overscroll-behavior: contain;
 }
 
-.holder-card .pointer-card-close {
-    z-index: 1;
-}
-
+/* The card's padding is the Close's inset, so the name's first line starts on the Close's row. */
 .holder-card-main {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    align-items: flex-start;
+    gap: var(--space-3);
     padding: var(--space-3);
+}
+
+.holder-card-main .title-emblem {
+    flex-shrink: 0;
 }
 
 .holder-card-who {
@@ -29,14 +37,20 @@
     min-width: 0;
 }
 
+/* The player card's name, a size down: the author's colour, heavy, with the ink stroke. */
 .holder-card-name {
     display: flex;
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
+    min-height: var(--holder-row);
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
+    line-height: 1.2;
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
@@ -47,25 +61,41 @@
     white-space: nowrap;
 }
 
+/* A guest's word, muted as the locked plate of its player card. */
+.holder-card-guest {
+    font-weight: var(--weight-text);
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
 .holder-card-error {
     margin: 0;
-    padding-right: var(--space-5);
+    padding-block-start: calc(var(--space-3) + (var(--holder-row) - 1.2em) / 2);
+    line-height: 1.2;
+    font-weight: var(--weight-text);
     color: var(--text-soft);
 }
 
 .holder-card-flags {
     display: flex;
     gap: 6px;
-    font-size: 20px;
+    font-size: var(--display-m);
 }
 
 .holder-card-flags .country-flag,
 .holder-card-take .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .holder-card-take {
     display: flex;
     align-items: center;
     gap: 6px;
+    font-weight: var(--weight-text);
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    .pointer-card.holder-card {
+        --holder-row: 40px;
+    }
 }

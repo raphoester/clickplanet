@@ -117,7 +117,7 @@ export function PickAnotherWindow({title, line, standing, allegiance, onPick, on
                       </button>
                   </div>}>
         <div className="out-confirm" aria-busy={sending || undefined}>
-            <p className="out-confirm-flag"><CountryFlag code={choice.country.code}/><span>{chosen}</span></p>
+            <p className="panel-box out-confirm-flag"><CountryFlag code={choice.country.code}/><span>{chosen}</span></p>
             {allegiance?.locked && <p className="country-picker-rule">{t("knockout.keepLocked")}</p>}
             {failed && <p className="country-picker-failed" role="alert">{t("knockout.pickFailed")}</p>}
         </div>

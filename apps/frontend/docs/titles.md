@@ -19,5 +19,13 @@ the client never filters, and one take that jumps two ranks is one unlock.
   (see [Badges](badges.md)).
 - **"Fought for" and "Fought against" open closed**: open, a player of 30 countries had two lists longer than the
   screen.
+- **A track shows three whole medals, a third of the card each, and scrolls by whole columns**: a title's name is
+  the reward, so the card's edge never cuts one. A name wraps to two lines; when one still does not fit, every
+  track's names step down one size, so the cards keep one size. The fit is measured once the fonts have loaded.
 - **UI copy is not documentation**: the card and the tab say nothing of the rules ("one per track"). What is drawn is
   the rule.
+
+## The moment's frame
+
+**The unlock is a [moment](moments.md) on the shared frame.** "Wear it" is gold (wearing a title), and Close is the
+navy second choice beside it, as wide and in the same size of type.

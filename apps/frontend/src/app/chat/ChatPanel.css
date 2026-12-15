@@ -45,6 +45,7 @@
     cursor: nwse-resize;
 }
 
+/* The grip shows only under the pointer: at rest, a short light arc in the corner read as a panel edge cut short. */
 .chat-resize-corner::after {
     content: "";
     position: absolute;
@@ -53,8 +54,6 @@
     width: 20px;
     height: 20px;
     border: var(--outline-thin) solid transparent;
-    border-top-color: var(--text-muted);
-    border-left-color: var(--text-muted);
     border-top-left-radius: var(--radius-m);
     transition: border-color 0.125s ease;
 }
@@ -98,7 +97,9 @@
     font-size: var(--display-l);
     line-height: 1.2;
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     transition: color 0.25s ease;
 }
 
@@ -132,8 +133,8 @@
     justify-content: center;
     min-width: 24px;
     border-radius: var(--radius-pill);
-    background: var(--action);
-    box-shadow: var(--drop-xs);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
     animation: chat-badge-pop 0.36s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
@@ -164,12 +165,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 700;
+    font-weight: var(--weight-text);
     color: var(--author);
 }
 
 .chat-peek-text {
     min-width: 0;
+    font-weight: var(--weight-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -208,59 +210,41 @@
 }
 
 .chat-tabs {
-    display: flex;
     flex: 1 1 auto;
-    gap: 3px;
     min-width: 0;
-    padding: 3px;
-    background: var(--panel-sunk);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
 }
 
 .chat-tab {
     flex: 1 0 auto;
-    min-width: 0;
-    height: 32px;
-    padding: 0 var(--space-2);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--text-muted);
-    font-family: var(--font-text);
-    font-weight: 600;
-    font-size: var(--text-m);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.chat-tab:hover {
-    color: var(--text);
-}
-
-.chat-tab--on {
-    background: var(--secondary);
-    color: var(--text);
-    box-shadow: inset 0 0 0 var(--outline-thin) var(--ink);
-}
-
-.chat-tab .chat-badge {
-    margin-left: var(--space-1);
-    vertical-align: 1px;
-}
-
-.chat-tab--flag {
-    flex-shrink: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
 }
 
+.chat-tab:not([aria-selected="true"]):hover {
+    color: var(--text);
+}
+
+/* The count sits on the capitals' line: the segment's text is set low for Luckiest Guy, the chip is centred. */
+.chat-tab .chat-badge {
+    min-height: 22px;
+    margin-top: -4px;
+    font-size: var(--text-s);
+}
+
+.chat-tab--flag {
+    flex-shrink: 1;
+}
+
 .chat-tab--flag .country-flag,
 .chat-tab--flag .chat-badge {
     flex-shrink: 0;
-    margin-left: 0;
+}
+
+.chat-tab--flag .country-flag {
+    margin-top: -4px;
+    margin-inline-end: 0;
 }
 
 .chat-tab-name {
@@ -273,9 +257,20 @@
     container-type: inline-size;
 }
 
-@container (max-width: 279px) {
+/* Three tabs in a narrow row: the flag's name goes and the tabs come closer, so a long "Online · 6" still fits. */
+@container (max-width: 329px) {
     .chat-tab-name {
         display: none;
+    }
+
+    .chat-tab {
+        padding-inline: var(--space-1);
+    }
+}
+
+@container (max-width: 239px) {
+    .chat-tab {
+        font-size: var(--display-xs);
     }
 }
 
@@ -335,9 +330,15 @@
 
 .chat-locked-ghost {
     flex-shrink: 0;
-    height: 36px;
+    height: 40px;
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m) var(--radius-m) var(--radius-m) var(--radius-xs);
-    background: var(--text-faint);
+    background: var(--panel-raised);
+    box-shadow: var(--depth-box);
+}
+
+.chat-locked-ghost:nth-child(even) {
+    align-self: flex-end;
 }
 
 .chat-locked-card {
@@ -346,33 +347,58 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    max-width: 300px;
-    padding: var(--space-4) var(--space-5);
+    width: 100%;
+    max-width: 340px;
+    padding: var(--space-5) var(--space-4) var(--space-4);
     text-align: center;
-    box-shadow: var(--drop-m);
 }
 
+/* The lock on a raised navy coin, hung over the card's top edge. */
 .chat-locked-lock {
     display: flex;
-    color: var(--text-muted);
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-top: -48px;
+    color: var(--gold);
+    background: var(--secondary);
+    border: var(--outline) solid var(--ink);
+    border-radius: 50%;
+    box-shadow: inset 0 var(--edge) 0 var(--secondary-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--secondary-shade), var(--drop-s);
 }
 
 .chat-locked-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--display-m);
+    font-size: var(--display-l);
+    line-height: 1.1;
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 .chat-locked-count {
     margin: 0;
-    font-weight: 600;
+    font-weight: var(--weight-text);
     color: var(--text);
 }
 
 .chat-locked .button {
+    align-self: stretch;
     margin-top: var(--space-2);
+}
+
+/* On the narrowest phones the card gives its padding to the sign-in label, so a long one does not spill. */
+@media (max-width: 340px) {
+    .chat-locked {
+        padding-inline: var(--space-1);
+    }
+
+    .chat-locked-card {
+        padding-inline: var(--space-2);
+    }
 }
 
 .chat-sheet .sheet-body {
@@ -383,11 +409,17 @@
 }
 
 .chat-sheet-title {
-    padding: 3px 0 0 var(--space-1);
+    margin-top: -22px;
+    padding: calc(0.25em - var(--display-sink)) 6px calc(0.1em + var(--display-sink));
     font-family: var(--font-display);
-    font-size: var(--display-l);
+    font-size: var(--display-xl);
+    line-height: var(--display-leading);
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
+    transform: rotate(-3deg);
+    transform-origin: left bottom;
 }
 
 /* While the player types, the Discord bar steps aside so the keyboard leaves the log some lines. */
@@ -449,7 +481,7 @@
     grid-column: 1;
     margin: 0;
     font-size: var(--text-m);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     line-height: 1.3;
     color: var(--text);
 }
@@ -458,7 +490,6 @@
     grid-row: 1;
     grid-column: 1;
     min-width: 0;
-    background: var(--discord);
 }
 
 .chat-discord--connect .chat-discord-join {
@@ -510,11 +541,16 @@
 .chat-announcement-champion {
     margin: var(--space-2);
     padding: var(--space-2) var(--space-3);
-    border: var(--outline-thin) solid var(--gold);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
-    background: color-mix(in srgb, var(--gold) 14%, var(--panel));
+    background: var(--panel-raised);
+    box-shadow: var(--depth-box);
     font-size: var(--text-s);
     color: var(--text);
+}
+
+.chat-announcement-champion {
+    background: color-mix(in srgb, var(--gold) 18%, var(--panel-raised));
 }
 
 .chat-announcement-round {
@@ -523,11 +559,15 @@
     gap: var(--space-1);
 }
 
-.chat-announcement-champion .chat-announcement-text {
+.chat-announcement-champion .chat-announcement-text,
+.chat-round-head strong {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: normal;
+    font-size: var(--display-s);
     color: var(--gold);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .chat-round-head {
@@ -537,21 +577,17 @@
     gap: 6px;
 }
 
-.chat-round-head strong {
-    font-family: var(--font-display);
-    font-weight: 400;
-    color: var(--gold);
-    text-shadow: var(--text-outline);
-}
-
 .chat-round-times {
-    padding: 0 6px;
+    padding: calc(4px - var(--display-sink)) 6px var(--display-sink);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
     background: var(--war);
+    box-shadow: var(--drop-xs);
     font-family: var(--font-display);
-    color: var(--cream);
-    text-shadow: var(--text-drop);
+    line-height: var(--display-leading);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
 }
 
 .chat-round-podium {
@@ -572,12 +608,16 @@
 }
 
 .chat-round-country {
-    font-weight: 600;
+    font-weight: var(--weight-text);
 }
 
 .chat-round-points {
-    font-weight: 700;
+    font-family: var(--font-display);
+    padding-top: calc(0.15em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     color: var(--gain);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
 }
 
 /* In a short panel the GIFs give way, never the log. */
@@ -622,13 +662,18 @@
 }
 
 .chat-reaction:not(:disabled):hover {
-    filter: brightness(1.15);
+    background: var(--secondary-light);
     transform: translateY(-1px);
     transition: 0.1s ease;
 }
 
+.chat-reaction-mine:not(:disabled):hover {
+    background: var(--alert-light);
+}
+
 .chat-reaction-mine {
-    background: var(--action);
+    color: var(--text);
+    background: var(--alert);
 }
 
 .chat-reaction img {
@@ -664,7 +709,7 @@
 .chat-reaction-who-label {
     display: block;
     margin-bottom: 2px;
-    font-weight: 700;
+    font-weight: var(--weight-text);
     color: var(--gold);
 }
 
@@ -717,6 +762,7 @@
 
 .chat-reaction-choice:hover {
     background: var(--panel-raised);
+    border-color: var(--ink);
 }
 
 .chat-reaction-choice img {
@@ -733,7 +779,7 @@
 
 .chat-reaction-choice[aria-pressed="true"] {
     border-color: var(--ink);
-    background: var(--action);
+    background: var(--alert);
 }
 
 @keyframes chat-picker-in {
@@ -775,4 +821,30 @@
     text-decoration-color: var(--war);
     text-underline-offset: 3px;
     cursor: pointer;
+}
+
+/* The composer's row is one height on one line: the field, Emotes, GIF and Send are all as tall as a one-line field, so
+   their centres meet. A longer draft grows the field upwards and the buttons stay on its last line. */
+.chat-composer-row .chat-emotes {
+    flex-shrink: 0;
+    height: 44px;
+    margin-bottom: 0;
+}
+
+.chat-composer-row .chat-emotes {
+    width: 44px;
+}
+
+.chat-log :is(.chat-message-time, .chat-quote-text) {
+    font-weight: var(--weight-text);
+}
+
+.chat-toast .chat-toast-author {
+    margin: 0;
+    margin-block-end: -6px;
+    margin-inline-start: 10px;
+}
+
+:dir(rtl) .chat-toast .chat-toast-author {
+    transform: rotate(3deg);
 }

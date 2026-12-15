@@ -35,7 +35,7 @@ export default function FlagSubmissionEntry({search = "", unmatched = false}: Fl
 
     if (free) {
         return <button ref={door} type="button"
-                       className="panel-box menu-tile flag-entry flag-entry--typed shop-shine"
+                       className="button button-gold flag-entry flag-entry--claim shop-shine"
                        aria-haspopup="dialog"
                        onClick={() => claimPickerFlag(free.code)}>
             <FlagIcon size={20}/>
@@ -44,7 +44,7 @@ export default function FlagSubmissionEntry({search = "", unmatched = false}: Fl
     }
 
     return <button ref={door} type="button"
-                   className={typed === undefined ? "panel-box menu-tile flag-entry shop-shine" : "panel-box menu-tile flag-entry flag-entry--typed shop-shine"}
+                   className={typed === undefined ? "button button-gold flag-entry shop-shine" : "button button-gold flag-entry flag-entry--typed shop-shine"}
                    aria-haspopup="dialog"
                    onClick={() => makeFlag(typed ?? "", undefined, "country")}>
         <FlagIcon size={20}/>

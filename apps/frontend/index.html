@@ -102,7 +102,7 @@
     <link rel="icon" href="/static/favicon.png" type="image/x-icon">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Rubik:wght@400;500;600;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Rubik:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
     <link rel="stylesheet" href="/src/tokens.css">
     <style>
@@ -211,6 +211,9 @@
 
         .button-action {
             background: var(--action);
+            box-shadow: inset 0 var(--edge) 0 var(--action-light), inset 0 calc(-1 * var(--lip)) 0 var(--action-shade), var(--drop-m);
+            -webkit-text-stroke: var(--stroke-s) var(--ink);
+            paint-order: stroke fill;
         }
 
         .button-secondary {

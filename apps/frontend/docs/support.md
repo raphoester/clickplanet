@@ -49,5 +49,7 @@ player's card or a chat message. The server's side is the backend's [Support](..
 - **Every chat message has its own Report, with no reason asked**: the message is what is reported. A pill that armed on
   the first press and sent on the second was tried: it covered the reply and reaction buttons, and left no room for
   details.
+- **A report's Send is lime, as Feedback's is.** In a dialog the confirm is the one thing to press. A navy Send for
+  reports was tried, so as not to invite reports: the two dialogs then disagreed, and the report's Send read as off.
 - **No Report on a signed-in player's own card or messages.** A guest's own card still has the button; the server refuses
   the report.

@@ -1,16 +1,9 @@
-.streak-moment {
+.moment-frame.streak-moment {
     --medal: min(200px, 26vh, 48vw);
 }
 
-.streak-moment .title-reveal-stage {
-    animation: title-reveal-thud 240ms ease-out calc(var(--impact) - 100ms);
-}
-
-.streak-moment-head {
-    max-width: 100%;
-    font-size: clamp(var(--display-l), min(11vw, 9vh), var(--display-hero));
-    white-space: normal;
-    text-wrap: balance;
+.streak-moment .moment-frame-stage {
+    animation: moment-thud 240ms ease-out calc(var(--impact) - 100ms);
 }
 
 .streak-moment-art {
@@ -18,13 +11,13 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin: var(--space-5) 0 var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
 .streak-moment-rays {
+    --medal-rays: var(--streak);
     inset: -50% -40% 10%;
     z-index: 0;
-    background: repeating-conic-gradient(var(--streak) 0deg 7deg, transparent 7deg 18deg);
 }
 
 .streak-moment-fire {
@@ -33,10 +26,37 @@
     display: block;
     width: var(--medal);
     height: var(--medal);
-    filter: drop-shadow(0 6px 0 var(--ink));
     user-select: none;
-    animation: title-reveal-slam 480ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--impact) - 450ms) both,
+    animation: moment-slam 480ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--impact) - 450ms) both,
         streak-moment-flare 420ms ease-out var(--impact);
+}
+
+.streak-moment-fire img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The flame's own shape, in ink, a step below it: the hard drop every piece casts. Its ::after is a tint over it. */
+.streak-moment-fire::before,
+.streak-moment-fire::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    -webkit-mask: var(--fire) center / contain no-repeat;
+    mask: var(--fire) center / contain no-repeat;
+}
+
+.streak-moment-fire::before {
+    background: var(--ink);
+    translate: 0 6px;
+}
+
+.streak-moment-fire::after {
+    z-index: 1;
+    background: var(--freeze-light);
+    opacity: 0;
 }
 
 .streak-moment-count {
@@ -49,7 +69,9 @@
     font-size: calc(var(--medal) * 0.5);
     line-height: 1.1;
     color: var(--streak);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     font-variant-numeric: tabular-nums;
 }
 
@@ -58,10 +80,11 @@
     grid-area: 1 / 1;
     padding: 0.08em 0.12em 0;
     text-align: center;
+    translate: var(--display-lift);
 }
 
 .streak-moment-from {
-    animation: title-reveal-appear 200ms ease-out calc(var(--impact) - 300ms) both,
+    animation: moment-appear 200ms ease-out calc(var(--impact) - 300ms) both,
         streak-moment-out 260ms cubic-bezier(0.5, 0, 0.8, 0.4) var(--impact) forwards;
 }
 
@@ -69,42 +92,29 @@
     animation: streak-moment-in 420ms cubic-bezier(0.3, 1.6, 0.5, 1) var(--impact) both;
 }
 
-.streak-moment-days {
-    position: relative;
-    z-index: 1;
-    max-width: 100%;
-    margin: 0;
-    padding-top: 0.1em;
-    font-family: var(--font-display);
-    font-size: clamp(var(--display-l), min(8vw, 6vh), var(--display-xxl));
-    line-height: 1;
+.streak-moment .streak-moment-days {
     color: var(--cream);
-    text-shadow: var(--text-outline-l);
-    overflow-wrap: anywhere;
-    animation: title-reveal-rise 300ms ease-out calc(var(--impact) + 250ms) both;
+    animation: moment-rise 300ms ease-out calc(var(--impact) + 250ms) both;
 }
 
-.streak-moment-actions {
-    justify-content: center;
-}
-
-.streak-moment-actions .button {
-    flex: 0 1 220px;
-}
 
 /* A freeze kept a missed day: the ice drops on a cold flame, then breaks as the count turns. */
-.streak-moment--frozen .title-reveal-stage {
-    animation: title-reveal-thud 240ms ease-out calc(var(--impact) - 520ms);
+.streak-moment--frozen .moment-frame-stage {
+    animation: moment-thud 240ms ease-out calc(var(--impact) - 520ms);
 }
 
 .streak-moment--frozen .streak-moment-rays {
-    background: repeating-conic-gradient(var(--freeze) 0deg 7deg, transparent 7deg 18deg);
+    --medal-rays: var(--freeze);
 }
 
 .streak-moment--frozen .streak-moment-fire {
-    animation: title-reveal-appear 300ms ease-out 150ms both,
-        streak-moment-thaw 360ms ease-out var(--impact) both,
+    animation: moment-appear 300ms ease-out 150ms both,
         streak-moment-flare 420ms ease-out var(--impact);
+}
+
+/* A cold flame under the ice, that warms as the ice breaks. */
+.streak-moment--frozen .streak-moment-fire::after {
+    animation: streak-moment-thaw 360ms ease-out var(--impact) both;
 }
 
 .streak-moment-ice {
@@ -124,7 +134,6 @@
     display: block;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 6px 0 var(--ink));
 }
 
 .streak-moment-ice-count {
@@ -136,7 +145,10 @@
     font-size: calc(var(--medal) * 0.2);
     line-height: 1;
     color: var(--text);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
+    translate: var(--display-lift);
 }
 
 .streak-moment-freezes {
@@ -151,28 +163,28 @@
     font-size: var(--display-l);
     line-height: 1;
     color: var(--freeze);
-    text-shadow: var(--text-outline-l);
-    animation: title-reveal-rise 300ms ease-out calc(var(--impact) + 450ms) both;
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
+    animation: moment-rise 300ms ease-out calc(var(--impact) + 450ms) both;
 }
 
 .streak-moment-freezes > span {
     padding: 0.12em 0 0 var(--space-1);
+    translate: var(--display-lift);
 }
 
-/* The streak broke: no rays, no thud and no sound, the flame grey and the count it had. */
-.streak-moment--broken .title-reveal-stage {
-    animation: none;
-}
+/* The streak broke: the quiet frame (no rays, no thud), no sound, the flame grey and the count it had. */
 
-.streak-moment--broken .streak-moment-head {
-    color: var(--text-soft);
-    animation: title-reveal-appear 300ms ease-out 100ms both;
+/* The grey flame: its shape in a flat grey over the picture. */
+.streak-moment--broken .streak-moment-fire::after {
+    background: var(--text-muted);
+    opacity: 1;
 }
 
 .streak-moment--broken .streak-moment-fire {
-    filter: grayscale(1) drop-shadow(0 6px 0 var(--ink));
     opacity: 0.5;
-    animation: title-reveal-appear 400ms ease-out both;
+    animation: moment-appear 400ms ease-out both;
 }
 
 .streak-moment--broken .streak-moment-count {
@@ -180,16 +192,16 @@
 }
 
 .streak-moment--broken .streak-moment-from {
-    animation: title-reveal-appear 300ms ease-out 200ms both;
+    animation: moment-appear 300ms ease-out 200ms both;
 }
 
 .streak-moment--broken .streak-moment-days,
 .streak-moment--broken .streak-moment-freezes {
-    animation: title-reveal-rise 300ms ease-out 400ms both;
+    animation: moment-rise 300ms ease-out 400ms both;
 }
 
 @keyframes streak-moment-thaw {
-    from { filter: saturate(0.25) brightness(0.8) drop-shadow(0 6px 0 var(--ink)); }
+    from { opacity: 0.7; }
 }
 
 @keyframes streak-moment-ice-drop {
@@ -213,12 +225,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .streak-moment .title-reveal-stage {
+    .streak-moment .moment-frame-stage {
         animation: none;
     }
 
     .streak-moment .streak-moment-fire {
-        animation: title-reveal-appear 300ms ease-out both;
+        animation: moment-appear 300ms ease-out both;
     }
 
     .streak-moment-from {
@@ -229,7 +241,7 @@
     .streak-moment-to,
     .streak-moment .streak-moment-days,
     .streak-moment .streak-moment-freezes {
-        animation: title-reveal-appear 300ms ease-out both;
+        animation: moment-appear 300ms ease-out both;
     }
 
     .streak-moment-ice {
@@ -238,7 +250,7 @@
     }
 
     .streak-moment--broken .streak-moment-from {
-        animation: title-reveal-appear 300ms ease-out both;
+        animation: moment-appear 300ms ease-out both;
         opacity: 1;
     }
 }

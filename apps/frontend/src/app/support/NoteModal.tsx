@@ -143,7 +143,7 @@ export default function NoteModal(props: NoteModalProps) {
 
     if (state.kind === "sent") {
         return <Modal title={props.title}
-                      footer={<button type="button" className="button support-wide" onClick={props.onClose}>{t("common.close")}</button>}
+                      footer={<button type="button" className="button button-secondary support-wide" onClick={props.onClose}>{t("common.close")}</button>}
                       onClose={props.onClose}>
             <p className="support-sent" role="status">{t("support.sent")}</p>
         </Modal>

@@ -1,6 +1,6 @@
 /* The home page's actual board behind a fabric flag. Keep the land visible beside the gold name marker. */
 .world-stage {
-    --world-fabric: color-mix(in srgb, var(--action), var(--action-light) 25%);
+    --world-fabric: color-mix(in srgb, var(--coins), var(--danger) 25%);
     --world-fold: color-mix(in srgb, var(--season), var(--ground) 15%);
     --world-ridge: color-mix(in srgb, var(--chatter), var(--ground-glow) 45%);
     position: relative;
@@ -36,12 +36,13 @@
     object-position: 90% center;
     inset-inline-end: -7%;
     bottom: -6%;
-    filter: saturate(1.13) brightness(.76);
 }
 
+/* The board is dimmed by the ground laid over it, not by a filter. */
 .world-photo::after {
     content: "";
-    background: linear-gradient(90deg, var(--ground) 10%, color-mix(in srgb, var(--ground) 94%, transparent) 25%,
+    background: linear-gradient(color-mix(in srgb, var(--ground) 24%, transparent), color-mix(in srgb, var(--ground) 24%, transparent)),
+        linear-gradient(90deg, var(--ground) 10%, color-mix(in srgb, var(--ground) 94%, transparent) 25%,
         color-mix(in srgb, var(--ground) 60%, transparent) 47%, transparent 67%),
         linear-gradient(0deg, color-mix(in srgb, var(--ground) 60%, transparent), transparent 34%, transparent 77%,
             color-mix(in srgb, var(--ground) 38%, transparent));
@@ -118,12 +119,12 @@
     inset-inline-start: 42%;
     transform: translateX(-50%);
     width: min(80%, 232px);
-    min-height: 44px;
+    min-height: 48px;
     padding: var(--space-1) var(--space-3);
     color: var(--gold);
     background: var(--panel-sunk);
-    box-shadow: 0 0 0 var(--outline-thin) var(--ink), 0 5px 0 var(--ink), inset 0 2px var(--sheen);
-    border: var(--outline-thin) solid var(--gold);
+    box-shadow: var(--depth-well), var(--drop-m);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     cursor: text;
 }
@@ -132,13 +133,18 @@
     flex-shrink: 0;
 }
 
+.world-mark:focus-within {
+    box-shadow: var(--depth-well), var(--drop-m), 0 0 0 3px var(--gold);
+}
+
 .world-mark input {
     width: 100%;
     min-width: 0;
     margin: 0;
     padding: 0;
-    color: var(--cream);
-    font: 600 var(--text-l)/1.4 var(--font-text);
+    color: var(--text);
+    font: var(--weight-text) var(--text-l)/1.4 var(--font-text);
+    outline: none;
     background: transparent;
     border: 0;
     text-overflow: ellipsis;
@@ -160,7 +166,8 @@
     font: 400 clamp(30px, 6.8cqi, 64px)/1 var(--font-display);
     text-align: start;
     color: var(--text);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke-width: var(--stroke-l);
+    text-shadow: var(--display-drop-l);
     text-wrap: balance;
 }
 
@@ -173,9 +180,9 @@
 .world-story {
     max-width: 17em;
     font-size: clamp(var(--text-m), 2.3cqi, 19px);
-    font-weight: 500;
+    font-weight: var(--weight-text);
     line-height: 1.4;
-    color: var(--cream);
+    color: var(--text-soft);
     margin: 0 0 var(--space-5);
     text-shadow: var(--text-drop);
 }
@@ -186,7 +193,6 @@
     height: auto;
     padding-block: var(--space-3) var(--space-2);
     font-size: clamp(var(--display-m), 3cqi, var(--display-l));
-    box-shadow: var(--drop-m), inset 0 3px var(--action-light), inset 0 -5px color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 .world-make svg {
@@ -207,7 +213,7 @@
     margin: 0;
     font-size: var(--text-m);
     color: var(--text-soft);
-    font-weight: 500;
+    font-weight: var(--weight-text);
     text-shadow: var(--text-drop);
 }
 
@@ -221,29 +227,17 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
-    border-top: var(--outline) solid var(--ink);
-    background: var(--panel);
+    padding: var(--space-3) var(--space-4);
 }
 
-.world-toggle {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
+.world-toggle.button-mini {
     gap: var(--space-1);
-    color: var(--gold);
-    background: var(--panel);
-    border: var(--outline-thin) solid var(--panel-raised);
-    border-radius: var(--radius-pill);
-    cursor: pointer;
-    padding: var(--space-1) var(--space-2);
-    font: 700 var(--text-m)/1.2 var(--font-text);
+    padding-inline: var(--space-4);
     scroll-margin-top: var(--space-4);
 }
 
-.world-toggle:hover {
-    color: var(--cream);
-    border-color: var(--gold);
+.world-toggle svg {
+    margin-top: -3px;
 }
 
 .world-toggle[aria-expanded="true"] svg {
@@ -341,8 +335,7 @@
         justify-content: center;
     }
 
-    .world-price,
-    .world-toggle {
+    .world-price {
         font-size: var(--text-s);
     }
 }
@@ -369,8 +362,7 @@
         margin-top: var(--space-2);
     }
 
-    .world-price,
-    .world-toggle {
+    .world-price {
         font-size: var(--text-s);
     }
 

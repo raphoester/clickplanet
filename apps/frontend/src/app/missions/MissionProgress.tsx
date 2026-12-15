@@ -1,4 +1,4 @@
-import {ReactNode} from "react"
+import {CSSProperties, ReactNode} from "react"
 import {FlagMissionOrder, MissionOrder} from "../../backends/missions.ts"
 import {Moved} from "../../domain/missionProgress.ts"
 import {reachedOf} from "../../domain/missions.ts"
@@ -17,13 +17,14 @@ export default function MissionProgress({moved}: {moved: Moved}) {
         <div className="bomb-news-line mission-progress-line panel">
             {moved.flag && <span className="mission-progress-kicker">{t("mission.flagMission")}</span>}
             <span className="mission-progress-order">{lineOf(moved.order)}</span>
-            <div className="mission-bar mission-progress-bar"
+            <div className="bar mission-bar mission-progress-bar"
                  role="progressbar"
                  aria-valuemin={0}
                  aria-valuemax={moved.order.goal}
                  aria-valuenow={reached}
-                 aria-label={orderText(moved.order)}>
-                <div className="mission-bar-filled" style={{width: `${reached / moved.order.goal * 100}%`}}/>
+                 aria-label={orderText(moved.order)}
+                 style={{"--bar-value": reached / moved.order.goal} as CSSProperties}>
+                <div className="bar-fill"/>
             </div>
             <span className="mission-progress-count">{t("mission.reachedOfGoal", {reached, goal: moved.order.goal})}</span>
         </div>

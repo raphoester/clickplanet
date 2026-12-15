@@ -5,44 +5,36 @@
 .recap-news-card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    color: var(--text-soft);
+    gap: 10px;
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + var(--lip));
+    color: var(--text);
     pointer-events: auto;
     animation: recap-news-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The head sits inside the frame as a sheet's does: Close in the corner at one inset (the card's side padding is wider
+   than its top, so Close gives back the difference), the title upright on its row, centred on it. */
 .recap-news-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-2);
 }
 
 .recap-news-title {
-    font-family: var(--font-display);
-    font-size: var(--display-s);
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-top: 0.12em;
+    font-size: var(--display-l);
+    line-height: calc(1.05 * var(--display-leading));
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .recap-news-close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-s);
-    background: none;
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-.recap-news-close:hover {
-    color: var(--text);
-    background: color-mix(in srgb, var(--ink) 25%, transparent);
+    flex: none;
+    margin-inline-end: calc(var(--space-3) - var(--space-4));
 }
 
 .recap-news-lost {
@@ -50,6 +42,7 @@
     align-items: baseline;
     gap: var(--space-2);
     margin: 0;
+    font-weight: var(--weight-text);
     font-size: var(--text-m);
 }
 
@@ -57,6 +50,8 @@
     font-family: var(--font-display);
     font-weight: normal;
     color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
 }
 
 .recap-news-takers {
@@ -70,13 +65,11 @@
 
 .recap-news-taker {
     display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
     width: 100%;
-    padding: var(--space-2);
-    border: none;
-    border-radius: var(--radius-s);
-    background: var(--panel-raised);
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--lip-s)) var(--space-3);
     color: var(--text);
     font-family: var(--font-display);
     font-size: var(--display-s);
@@ -84,23 +77,34 @@
     cursor: pointer;
 }
 
-.recap-news-taker:hover {
-    filter: brightness(1.12);
+.recap-news-taker:active {
+    transform: translateY(3px);
+    box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--panel-shade);
+}
+
+/* A country's name shows whole: it takes the free width, and the loss chip goes under it when both do not fit. */
+.recap-news-who {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    max-width: 100%;
+}
+
+.recap-news-who .country-flag {
+    margin: 0;
+    margin-inline-end: var(--space-2);
 }
 
 .recap-news-name {
-    flex: 1;
+    padding-top: 0.15em;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    translate: var(--display-lift);
 }
 
 .recap-news-tiles {
-    color: var(--loss);
-    font-family: var(--font-text);
-    font-size: var(--text-s);
-    white-space: nowrap;
+    flex-shrink: 0;
+    margin-inline-start: auto;
 }
 
 .recap-news-strike {

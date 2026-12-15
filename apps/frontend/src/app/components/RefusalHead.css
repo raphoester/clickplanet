@@ -1,0 +1,21 @@
+.refusal-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+}
+
+.refusal-head-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
+    background: var(--panel-raised);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-s);
+    box-shadow: var(--depth-box);
+    -webkit-text-stroke: 0;
+}

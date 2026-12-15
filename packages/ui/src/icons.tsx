@@ -27,9 +27,17 @@ export function TrendIcon({size = 8, down}: IconProps & {down: boolean}) {
     </svg>
 }
 
+// Points to the inline start: mirrored in a right-to-left page (base.css).
 export function BackIcon({size = 22}: IconProps) {
-    return <svg {...base(size)}>
+    return <svg {...base(size)} className="icon-back">
         <path d="M14.5 5.5 8 12l6.5 6.5"/>
+    </svg>
+}
+
+// Points to the inline end: next, go on. Mirrored in a right-to-left page (base.css).
+export function NextIcon({size = 22}: IconProps) {
+    return <svg {...base(size)} className="icon-next">
+        <path d="M9.5 5.5 16 12l-6.5 6.5"/>
     </svg>
 }
 
@@ -315,5 +323,54 @@ export function BotIcon({size = 14}: IconProps) {
         <path d="M12 8V4.5M2 13v3M22 13v3"/>
         <circle cx="12" cy="3.5" r="1" fill="currentColor"/>
         <path d="M9 13.5v1M15 13.5v1"/>
+    </svg>
+}
+
+export function ShieldIcon({size = 14}: IconProps) {
+    return <svg {...base(size)} strokeWidth={2.2}>
+        <path d="M12 2.8 4.5 5.6v6c0 4.6 3.1 8 7.5 9.6 4.4-1.6 7.5-5 7.5-9.6v-6z"/>
+        <path d="m8.8 12 2.3 2.3 4.3-4.6"/>
+    </svg>
+}
+
+export function TruckIcon({size = 18}: IconProps) {
+    return <svg {...base(size)} strokeWidth={2.2}>
+        <path d="M14 16.5V6H3v10.5h2"/>
+        <path d="M14 9.5h3.8l3.2 3.8v3.2h-1.5"/>
+        <path d="M9 16.5h6.5"/>
+        <circle cx="7" cy="17" r="2"/>
+        <circle cx="17.5" cy="17" r="2"/>
+    </svg>
+}
+
+export function FinishFlagIcon({size = 18}: IconProps) {
+    return <svg {...base(size)}>
+        <path d="M5 21V4"/>
+        <path d="M5 4h14v9H5"/>
+        <path d="M5 4h4.7v4.5H5zM14.3 4H19v4.5h-4.7zM9.7 8.5h4.6V13H9.7z" fill="currentColor" strokeWidth={1}/>
+    </svg>
+}
+
+export function MutedIcon({size = 18}: IconProps) {
+    return <svg {...base(size)}>
+        <path d="M3.5 9.5h3.5l4.5-4v13l-4.5-4H3.5z"/>
+        <path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>
+    </svg>
+}
+
+export function WaveIcon({size = 22}: IconProps) {
+    return <svg {...base(size)} className="wave-icon">
+        <path d="M2 9c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3"/>
+        <path d="M2 17c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3"/>
+    </svg>
+}
+
+export function SignalLostIcon({size = 18}: IconProps) {
+    return <svg {...base(size)} strokeWidth={2.2}>
+        <path d="M12 19.5h.01"/>
+        <path d="M8.6 15.6a4.8 4.8 0 0 1 6.8 0"/>
+        <path d="M5.2 12.2a9.6 9.6 0 0 1 13.6 0"/>
+        <path d="M1.8 8.8a14.4 14.4 0 0 1 20.4 0"/>
+        <path d="M3.5 3.5l17 17"/>
     </svg>
 }

@@ -1,5 +1,4 @@
 import {CSSProperties, useEffect, useId, useRef, useState} from "react"
-import {createPortal} from "react-dom"
 import {Reaction} from "../../gen/grpc/chat/v1/chat_pb.ts"
 import {BROKEN_REVEAL, FREEZE_REVEAL, STREAK_REVEAL, StreakMoment as Moment} from "../../domain/streakMoment.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -7,8 +6,8 @@ import {Key} from "../../i18n/translator.ts"
 import {REACTION_IMAGES} from "../chat/reactionsAsset.ts"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
+import MomentFrame from "../moment/Moment.tsx"
 import FreezeIcon from "./FreezeIcon.tsx"
-import "../titles/TitleUnlocked.css"
 import "./StreakMoment.css"
 
 const FIRE = REACTION_IMAGES.get(Reaction.FIRE)?.url
@@ -58,41 +57,35 @@ export default function StreakMoment({moment, play, onClose}: StreakMomentProps)
     const timing = {"--impact": `${reveal.impact * 1000}ms`} as CSSProperties
     const held = moment.kind === "extended" ? undefined : moment.freezesHeld
 
-    return createPortal(
-        <div ref={dialog}
-             className={`title-reveal streak-moment streak-moment--${moment.kind}`}
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby={`${headId} ${daysId}`}
-             tabIndex={-1}
-             style={timing}>
-            <div className="title-reveal-stage">
-                <h2 id={headId} className="title-reveal-head streak-moment-head">{t(HEAD[moment.kind])}</h2>
-                <div className="streak-moment-art" aria-hidden="true">
-                    {!broken && <div className="title-reveal-rays streak-moment-rays"/>}
-                    {FIRE && <img className="streak-moment-fire" src={FIRE} alt="" draggable={false}/>}
-                    {moment.kind === "frozen" && <span className="streak-moment-ice">
-                        <FreezeIcon/>
-                        {moment.freezesUsed > 1 && <span className="streak-moment-ice-count">
-                            ×{translator().number(moment.freezesUsed)}
-                        </span>}
-                    </span>}
-                    <span className="streak-moment-count">
-                        <span className="streak-moment-from">{translator().number(moment.from)}</span>
-                        {!broken && <span className="streak-moment-to">{translator().number(moment.to)}</span>}
-                    </span>
-                </div>
-                <p id={daysId} className="streak-moment-days">
-                    {broken ? t("streak.moment.best", {days: moment.best}) : t("streak.moment.days", {days: moment.to})}
-                </p>
-                {held !== undefined && held > 0 && <FreezesLeft held={held}/>}
-                <div className="title-reveal-actions streak-moment-actions">
-                    {ready && <button type="button" className="button button-gold" onClick={onClose}>{t("common.ok")}</button>}
-                </div>
-            </div>
-        </div>,
-        document.body,
-    )
+    return <MomentFrame dialog={dialog}
+                   headId={headId}
+                   head={t(HEAD[moment.kind])}
+                   labelledBy={`${headId} ${daysId}`}
+                   mood={broken ? "quiet" : "default"}
+                   className={`streak-moment streak-moment--${moment.kind}`}
+                   style={timing}
+                   actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("common.ok")}</button>}>
+        <div className="streak-moment-art" aria-hidden="true">
+            {!broken && <div className="moment-rays streak-moment-rays"/>}
+            {FIRE && <span className="streak-moment-fire" style={{"--fire": `url("${FIRE}")`} as CSSProperties}>
+                <img src={FIRE} alt="" draggable={false}/>
+            </span>}
+            {moment.kind === "frozen" && <span className="streak-moment-ice">
+                <FreezeIcon/>
+                {moment.freezesUsed > 1 && <span className="streak-moment-ice-count">
+                    ×{translator().number(moment.freezesUsed)}
+                </span>}
+            </span>}
+            <span className="streak-moment-count">
+                <span className="streak-moment-from">{translator().number(moment.from)}</span>
+                {!broken && <span className="streak-moment-to">{translator().number(moment.to)}</span>}
+            </span>
+        </div>
+        <p id={daysId} className="moment-name streak-moment-days">
+            {broken ? t("streak.moment.best", {days: moment.best}) : t("streak.moment.days", {days: moment.to})}
+        </p>
+        {held !== undefined && held > 0 && <FreezesLeft held={held}/>}
+    </MomentFrame>
 }
 
 // The freezes the account still holds, as ice cubes beside their number.
