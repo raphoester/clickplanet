@@ -52,7 +52,7 @@
 
 .shop-panel-balance > span {
     --display-sink: var(--display-sink-digits);
-    padding-top: 0.18em;
+    padding-top: 0.31em;
     translate: 0 calc(-1 * var(--display-sink));
 }
 
@@ -75,7 +75,7 @@
 
 .shop-wallet .shekel-amount bdi {
     --display-sink: var(--display-sink-digits);
-    padding-top: 0.18em;
+    padding-top: 0.31em;
     translate: 0 calc(-1 * var(--display-sink));
 }
 
@@ -404,7 +404,7 @@
 }
 
 .shop-card-buy {
-    --display-sink: calc(var(--display-sink-digits) / 2);
+    --display-sink: var(--display-sink-digits);
     width: 100%;
     margin-top: auto;
     font-size: var(--display-l);
@@ -418,7 +418,6 @@
 
 .shop-card-buy .coin-amount > span {
     padding-top: 0.15em;
-    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .shop-card-buy .coin-icon {
