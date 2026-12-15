@@ -2462,8 +2462,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
 
         const virusAtWork = virusAimed || tiles.infections.count() > 0
-        if (virusAtWork) releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
-        if (!army || inBattle || virusAtWork || crowd === undefined || crowd >= GHOSTS_BELOW || orbiting()) return
+        const clashOn = clash !== undefined || performance.now() / 1000 < payoffUntil
+        if ((virusAtWork || clashOn) && ghosts.size > 0) releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
+        if (!army || inBattle || virusAtWork || clashOn || crowd === undefined || crowd >= GHOSTS_BELOW || orbiting()) return
         const sight = ghostSight()
         const take = sight && army.march(now, sight)
         if (take && !armedTile(take.tile)) ghostTook(take)
@@ -2734,7 +2735,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             for (const timer of payoffFlights) clearTimeout(timer)
             payoffFlights = []
             payoffWave.finish()
-            const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner && ghosts.flagOf(tile) === undefined)
+            releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
+            const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner)
             const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
             if (legs.length === 0) return 0
             pilot.cancel()
