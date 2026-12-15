@@ -206,7 +206,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                     {codes.map((code, k) => <button key={k} type="button" className={k === followed ? "loop-follow loop-follow--on" : "loop-follow"}
                                                     aria-label={t("battleTest.follow", {country: translator().country(code)})} aria-pressed={k === followed} onClick={() => follow(k)}>
                         <CountryFlag code={code}/>
-                        <span>{percentOf(shares[k] ?? 0)}</span>
+                        <span>{percentOf(shares[codes.indexOf(code)] ?? 0)}</span>
                     </button>)}
                 </>}
             </div>}
