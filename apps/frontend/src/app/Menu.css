@@ -161,7 +161,7 @@
 .menu-playing-what {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: calc(var(--space-1) + var(--display-stack-room));
     flex: 1 1 auto;
     min-width: 0;
 }

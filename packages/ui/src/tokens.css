@@ -73,6 +73,7 @@
     --display-sink-digits: 0em;
     --display-lift-digits: none;
     --display-stack: 0em;
+    --display-stack-room: calc(1.5 * var(--display-sink));
 
     --text-xs: 12px;
     --text-s: 13px;
