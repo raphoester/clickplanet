@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Už nedržíš všechna pole, na která jsi vsadil. Sniž sázku.",
   "clashes.refused.notReady": "Nejdřív musí být připraveni všichni hráči.",
   "clashes.refused.teamsNotFull": "Každá země potřebuje plný tým a střet potřebuje dvě země.",
+  "clashes.refused.failed": "Něco se pokazilo. Zkus to znovu.",
   "clashes.joinsUsed": "Připojil ses už ke všem dnešním střetům.",
   "clashes.opensUsed": "Otevřel jsi už všechny dnešní střety.",
   "clashes.stakeOfBet": "{stake}/{bet}",

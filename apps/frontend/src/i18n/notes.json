@@ -479,6 +479,7 @@
   "clashes.refused.shortBet": "The player pressed Ready, but now holds fewer tiles than the bet it set. It must lower its bet.",
   "clashes.refused.notReady": "The organiser pressed Start before every player pressed Ready.",
   "clashes.refused.teamsNotFull": "The organiser pressed Start while a country still had an empty seat, or with only one country in the clash.",
+  "clashes.refused.failed": "A clash action (open, join, bet, ready, start, leave) got no answer: the network or the server failed.",
   "clashes.joinsUsed": "Over the list of clashes: the player already joined as many clashes as a day allows, so it sees no Join button.",
   "clashes.opensUsed": "Over the list of clashes: the player already opened as many clashes as a day allows, so it sees no button to open one.",
   "clashes.stakeOfBet": "In a player's seat, on a chip with a tile icon: the tiles the player really puts at stake, then the bet it asked for, when it holds fewer. Keep it as short as two numbers.",

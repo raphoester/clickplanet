@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "賭けたマスが、もう全部はない。賭けを下げて。",
   "clashes.refused.notReady": "まず全員が準備完了にして。",
   "clashes.refused.teamsNotFull": "どの国も席を全部埋めて。対決には国が2つ必要。",
+  "clashes.refused.failed": "問題が起きました。もう一度試してください。",
   "clashes.joinsUsed": "今日の対決には全部参加済み。",
   "clashes.opensUsed": "今日の対決は全部開いた。",
   "clashes.stakeOfBet": "{stake}/{bet}",

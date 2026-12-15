@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Bahis ettiğin karelerin hepsine artık sahip değilsin. Bahisini düşür.",
   "clashes.refused.notReady": "Önce her oyuncu hazır olmalı.",
   "clashes.refused.teamsNotFull": "Her ülkenin takımı dolu olmalı; çatışma için de iki ülke gerekir.",
+  "clashes.refused.failed": "Bir şeyler ters gitti. Tekrar dene.",
   "clashes.joinsUsed": "Bugünkü çatışmaların hepsine katıldın.",
   "clashes.opensUsed": "Bugünkü çatışmaların hepsini açtın.",
   "clashes.stakeOfBet": "{stake}/{bet}",
