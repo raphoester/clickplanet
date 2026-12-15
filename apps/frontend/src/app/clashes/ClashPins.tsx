@@ -281,7 +281,7 @@ function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
             {teams.map((team) => <li key={team.country} className="clash-pin-card-team">
                 <CountryFlag code={team.country}/>
                 <span className="clash-pin-card-names">
-                    {team.players.map((player) => <PlayerName key={player.accountId} accountId={player.accountId} className="clash-pin-card-name"/>)}
+                    {team.players.map((player) => <PlayerName key={player.accountId} accountId={player.accountId} className="clash-pin-card-name" ownDirection/>)}
                 </span>
             </li>)}
         </ul>

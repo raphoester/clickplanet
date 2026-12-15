@@ -168,7 +168,7 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
               aria-hidden={player.ready ? undefined : true}/>
         <span className="clash-slot-who">
             {player.accountId === clash.organiser && <CrownIcon/>}
-            <PlayerName accountId={player.accountId} className="clash-slot-name"/>
+            <PlayerName accountId={player.accountId} className="clash-slot-name" ownDirection/>
         </span>
         <span className="clash-slot-meta">
             {player.level !== undefined && <LevelChip level={player.level}/>}
