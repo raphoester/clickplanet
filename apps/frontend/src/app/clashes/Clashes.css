@@ -713,11 +713,11 @@
 }
 
 .clash-game:active {
-    transform: translateY(3px);
+    transform: translateY(var(--rise-s));
 }
 
 .clash-game[aria-checked="true"] {
-    transform: translateY(-3px);
+    transform: translateY(calc(-1 * var(--rise-s)));
 }
 
 .clash-game-clip {
