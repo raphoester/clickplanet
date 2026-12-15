@@ -280,6 +280,8 @@
     container-type: size;
     display: flex;
     justify-content: center;
+    /* Stretched to the frame's height, the lens would lose its aspect ratio and draw the planet as an oval. */
+    align-items: center;
 }
 
 /* A round lens on the grey planet, ringed in ink as the quiz's round marks are (Quiz.css): an outline, so the canvas
