@@ -7,8 +7,6 @@ export type CardSpot = {side: Side, x: number, y: number}
 
 const GAP_PX = 8
 
-// The card opens above its pin, else below, else beside it, always whole inside the map's free area. When no side has
-// room for all of it, it takes the side with the most room and is pushed in from the edges.
 export function placeCard(pin: Box, card: {width: number, height: number}, free: Box): CardSpot {
     const centreX = (pin.left + pin.right) / 2
     const centreY = (pin.top + pin.bottom) / 2
@@ -35,7 +33,7 @@ export type When =
     | {kind: "started", at: number}
     | {kind: "startUnknown"}
 
-// A fight is counted from its lock: the lock tells when the match starts, startDelayMs after it.
+// startsAt is startDelayMs after the lock.
 export function whenOf(clash: Pick<Clash, "openedAt" | "startsAt">, look: PinLook, startDelayMs: number | undefined, now: number): When {
     if (look.kind === "waiting") return {kind: "opened", at: clash.openedAt}
     if (clash.startsAt === undefined || startDelayMs === undefined) return look.kind === "fighting" ? {kind: "startUnknown"} : {kind: "opened", at: clash.openedAt}

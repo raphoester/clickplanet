@@ -1,4 +1,3 @@
-/* A clash's spot on the globe: a point the globe places (left, top), at the region's centre. The pin's tip touches it. */
 .clash-pin-spot {
     position: absolute;
     z-index: 89;
@@ -9,7 +8,6 @@
     --clash-pin-height: var(--clash-pin-size);
 }
 
-/* A finger needs a bigger pin than a mouse. */
 @media (pointer: coarse), (max-width: 600px) {
     .clash-pin-spot {
         --clash-pin-size: 44px;
@@ -20,7 +18,6 @@
     display: none;
 }
 
-/* The open card stands over every other pin. */
 .clash-pin-spot:has(.clash-pin--open) {
     z-index: 91;
 }
@@ -33,8 +30,7 @@
     height: 0;
 }
 
-/* The marker over its tip, the tip on the spot. Left is the screen's left in either direction, so a half width back
-   centres the pin, the card and the burst in Arabic too. */
+/* left is physical in either direction, so the half-width shift centres it in RTL too. */
 .clash-pin-body {
     position: absolute;
     bottom: 0;
@@ -54,7 +50,6 @@
     filter: drop-shadow(0 2px 0 var(--ink));
 }
 
-/* A finger's room round the head. */
 .clash-pin-head::after {
     content: "";
     position: absolute;
@@ -66,7 +61,6 @@
     outline-offset: var(--focus-offset);
 }
 
-/* The marker's colours: gold while it waits, the threat's red while it is fought, the panel round the winner's flag. */
 .clash-pin--waiting {
     --pin-light: var(--gold-light);
     --pin-mid: var(--gold);
@@ -144,7 +138,6 @@
     stroke-width: 2.9;
 }
 
-/* The winner's flag fills the head's core, round and outlined. */
 .clash-pin-flag {
     position: absolute;
     left: 22.22%;
@@ -165,7 +158,6 @@
     margin: 0;
 }
 
-/* Waiting: the seats taken in a badge beside the head, never over its swords. */
 .clash-pin-seats {
     position: absolute;
     top: -6px;
@@ -181,7 +173,6 @@
     pointer-events: none;
 }
 
-/* The pin's shadow on the ground under its tip, and while the clash is fought, a pulse ring round it. */
 .clash-pin-ground {
     position: absolute;
     left: 0;
@@ -229,7 +220,6 @@
     font-size: var(--display-m);
 }
 
-/* The end: the winner and the tiles that moved, over the pin for a few seconds, then gone with the pin. */
 .clash-pin-burst {
     position: absolute;
     bottom: calc(var(--clash-pin-height) + var(--space-1));
@@ -279,8 +269,6 @@
     }
 }
 
-/* The card over the pin: what the clash is, who plays, what is at stake, since when. */
-/* Where it opens is placeCard's: above the pin, else below or beside it, whole inside the map's free area. */
 .clash-pin-card {
     position: absolute;
     display: flex;
@@ -306,7 +294,6 @@
     }
 }
 
-/* The gap to the head takes the pointer too, so a mouse goes from the pin to its card without closing it. */
 .clash-pin-card::after {
     content: "";
     position: absolute;

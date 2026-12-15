@@ -20,19 +20,13 @@ import "./ClashPins.css"
 export type ClashPinsProps = {
     backend: ClashesBackend
     accountId?: string
-    // The page's flag: a Join seats the player under it.
     country: string
     ground: () => BoardGround | undefined
-    // Opens the watch of a clash being fought: given, a fighting clash's card shows Watch.
     onWatch?: (clashId: string) => void
 }
 
-// Open: the clash whose card shows, and whether a click or a tap keeps it open; a hover alone does not.
 type Open = {id: string, kept: boolean}
 
-// Every clash on the map as a pin standing on its region's centre, for every player whose page has the clashes on. The
-// page draws each pin in an element of its own, which the globe places (viewer/clashPins.ts). Nothing shows while the
-// player plays a match.
 export default function ClashPins({backend, accountId, country, ground, onWatch}: ClashPinsProps) {
     const clashes = useClashes((state) => state.clashes)
     const endings = useClashes((state) => state.endings)
@@ -47,7 +41,6 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
     const pins = useMemo(() => inMatch || mostCountries === 0 ? [] : pinsOf({clashes, endings, mine}, board, mostCountries, now),
         [inMatch, clashes, endings, mine, board, mostCountries, now])
 
-    // An ended clash's pin goes when its burst is over; the clock moves on then, and every 30 s for the cards' times.
     useEffect(() => {
         const ends = Object.entries(endings).flatMap(([id, ending]) => ending.endedAt === undefined ? [] : [{id, at: ending.endedAt + BURST_MS}])
         const next = Math.min(...ends.map((end) => end.at), Date.now() + 30_000)
@@ -69,7 +62,6 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
         return anchor
     }
 
-    // The globe stands each pin on its clash's centre tile.
     const spots = pins.map((pin) => `${pin.clash.id}:${pin.clash.centre}`).join(" ")
     useEffect(() => {
         const listed = new Set(pins.map((pin) => pin.clash.id))
@@ -79,7 +71,6 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
     }, [spots])
     useEffect(() => () => useClashDoor.getState().setPins([]), [])
 
-    // A tap outside the open card closes it, on a phone as with a mouse.
     useEffect(() => {
         if (!open) return
         const away = (event: PointerEvent) => {
@@ -96,7 +87,6 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
     const freeJoined = useClashes((state) => state.rules?.freeJoined ?? 0)
     const opened = open && pins.find((pin) => pin.clash.id === open.id)
 
-    // The day's joins are read when a card opens on a clash that waits for players, as the list reads them when it shows.
     useEffect(() => {
         if (!opened || opened.look.kind !== "waiting" || allowance !== undefined || accountId === undefined) return
         const stop = new AbortController()
@@ -150,16 +140,13 @@ type PinProps = {
     onWatch?: () => void
 }
 
-// The pin: a marker whose tip stands on the region's centre, over its shadow on the ground. Its head says the state: the
-// crossed swords in gold with the seats taken while it waits, in red with a pulse ring on the ground while it is fought,
-// the winner's flag once it ends; the card shows over it.
 function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}: PinProps) {
     const {clash, look} = pin
     const region = regionName(ground, clash.board, clash.province) ?? t("clashes.name")
     const bursting = look.kind === "ending" && look.tiles !== undefined && look.endedAt !== undefined && burstPlays(look, now)
     const mouse = useRef(false)
 
-    // The globe under the pin hears none of its pointer: a drag that starts on it does not turn the globe.
+    // The swallow stops a drag that starts on a pin from turning the globe.
     const swallow = (event: {stopPropagation: () => void}) => event.stopPropagation()
 
     return <div className={`clash-pin clash-pin--${look.kind}${open ? " clash-pin--open" : ""}`}
@@ -192,7 +179,6 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
     </div>
 }
 
-// The marker, and while the clash waits, its seats taken in a badge beside the head.
 function Head({look}: {look: PinLook}) {
     return <>
         <ClashPinMarker winner={look.kind === "ending" ? look.winner : undefined}/>
@@ -202,7 +188,6 @@ function Head({look}: {look: PinLook}) {
     </>
 }
 
-// The state in a few words: waiting with the seats taken, fighting, or who won.
 function stateLine(look: PinLook): string {
     switch (look.kind) {
         case "waiting":
@@ -216,8 +201,6 @@ function stateLine(look: PinLook): string {
 
 type CardProps = {clash: Clash, look: PinLook, region: string, now: number, canJoin: boolean, onJoin: () => void, onWatch?: () => void}
 
-// The card over a pin: the region, the state, each country with its flag and its players, the tiles at stake, and when
-// the clash opened or started. Join when the server would take it, Watch while it is fought and a watch is given.
 function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
     const card = useRef<HTMLDivElement>(null)
     const [spot, setSpot] = useState<{side: Side, left: number, top: number}>()
@@ -284,7 +267,6 @@ function whenLine(when: When, now: number): string {
     }
 }
 
-// The pins' clock ticks every 30 s; an open card says "2 min ago" to the second.
 function useClock(now: number): number {
     const [tick, setTick] = useState(Date.now)
     useEffect(() => {

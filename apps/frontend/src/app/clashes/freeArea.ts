@@ -2,12 +2,9 @@ import type {Box} from "./pinCard.ts"
 
 const EDGE_PX = 8
 const SAMPLES = [0.2, 0.35, 0.5, 0.65, 0.8]
-// The bars float a little off the edge: an edge is read this far in, and what starts within NEAR_PX of it covers it.
 const PROBE_PX = 28
 const NEAR_PX = 40
 
-// The part of the screen the map shows, read from the page as it stands: whatever covers a screen edge (the top bar,
-// a side panel, the dock, the chat) pushes that edge in. What the pin itself stands in is the map.
 export function freeArea(card: HTMLElement): Box {
     const width = window.innerWidth
     const height = window.innerHeight
