@@ -187,6 +187,7 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   to four countries of five pilots, and the page draws them.
 - **A room for each game, behind the one switch**: the plane's and the loop's (`JoinPractice`'s `game`; unset is the
   plane's, as old pages send it). Each room is the same duel on the same province. Joining one room leaves the other,
-  so no pilot holds a seat in both. The stream tells both rooms' state, each with its `game`.
+  so no pilot holds a seat in both, and a pilot in a match of either game is refused a seat (`Aborted`). The stream
+  tells both rooms' state, each with its `game`.
 - **A seat's country is a flag planet lets players play now** (`InvalidArgument` if not). The pilot still chooses it.
   Planet owns that rule, so the room asks it at each join (`GetFlagPlayable`) and keeps no flag list of its own.

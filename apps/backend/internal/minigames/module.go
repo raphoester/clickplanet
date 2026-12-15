@@ -78,10 +78,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		Province:   minigame.Province{Board: config.Practice.Board, ID: config.Practice.Province},
 		StartDelay: config.Practice.StartDelay,
 	}
+	playing := practice.AnyOf{matches, loopMatches}
 	room := practice.New(roomConfig, log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
-		records.NewPostgresStore(db), rpc_planet_flags.New(planet), hub, clock)
+		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
 	loopRoom := practice.New(roomConfig, log_minigame.New(loopMatches, string(records.Loops), props.Logger), records.Loops,
-		records.NewPostgresStore(db), rpc_planet_flags.New(planet), hub, clock)
+		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
 	props.Runners.Add(loopRoom.Runner(func(err error) {
 		props.Logger.Error("a practice loop match failed", slog.Any("error", err))
 	}))
@@ -90,7 +91,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	})))
 
 	bookings := booked.New(log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
-		records.NewPostgresStore(db), booked.Pilots{Matches: matches, Practice: practice.Rooms{room, loopRoom}}, clock)
+		records.NewPostgresStore(db), booked.Pilots{Matches: playing, Practice: practice.Rooms{room, loopRoom}}, clock)
 	props.Runners.Add(bookings.Runner(func(err error) {
 		props.Logger.Error("a booked match failed", slog.Any("error", err))
 	}))

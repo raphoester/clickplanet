@@ -64,6 +64,14 @@ func (b *book) records() []records.Record {
 	return append([]records.Record(nil), b.kept...)
 }
 
+type idle struct{}
+
+func (idle) Playing(minigame.AccountID) bool { return false }
+
+type playing struct{ account minigame.AccountID }
+
+func (p playing) Playing(account minigame.AccountID) bool { return account == p.account }
+
 type flags struct{}
 
 func (flags) Playable(_ context.Context, country minigame.Country) (bool, error) {
@@ -96,7 +104,7 @@ func newFixtureWith(enabled bool, played game) fixture {
 	shelf := &book{}
 	config := practice.Config{Enabled: enabled, Province: ohio, StartDelay: 5 * time.Second}
 	return fixture{
-		practice: practice.New(config, played, records.Planes, shelf, flags{}, hub{}, clock),
+		practice: practice.New(config, played, records.Planes, shelf, flags{}, idle{}, hub{}, clock),
 		played:   played.played, book: shelf, clock: clock, failed: make(chan error, 4),
 	}
 }
@@ -236,4 +244,22 @@ func TestAPanicInAPracticeMatchFailsItAndFreesItsPilots(t *testing.T) {
 
 	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"), "ada may sit again")
 	assert.Empty(t, f.book.records())
+}
+
+func TestAPilotInAMatchOfAnyGameIsNotSeated(t *testing.T) {
+	config := practice.Config{Enabled: true, Province: ohio, StartDelay: 5 * time.Second}
+	room := practice.New(config, game{played: make(chan minigame.Setup, 1)}, records.Loops, &book{}, flags{},
+		practice.AnyOf{idle{}, playing{account: ada}}, hub{}, cptime.NewFixedClock(time.Now()))
+
+	err := room.Join(t.Context(), ada, "fr")
+
+	require.ErrorIs(t, err, practice.ErrInMatch)
+	assert.Empty(t, room.State(ada).Seats)
+	require.NoError(t, room.Join(t.Context(), bob, "de"))
+}
+
+func TestARoomTellsItsGame(t *testing.T) {
+	f := newFixture(true)
+
+	assert.Equal(t, records.Planes, f.practice.State(ada).Kind)
 }
