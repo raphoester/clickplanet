@@ -56,4 +56,5 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
     rotate: -8deg;
+    translate: 0 calc(0.156em - var(--display-sink));
 }
