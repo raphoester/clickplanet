@@ -22,8 +22,11 @@
     text-shadow: var(--display-drop-m);
 }
 
+/* Luckiest Guy's capitals ride 0.16em above the middle of their line (measured): the flag rises to their centre. A
+   face with a sink (Cyrillic, Arabic) centres its ink already, and the sum is about zero there. */
 .recruit-title .country-flag {
     margin-inline-end: 0;
+    translate: 0 calc(var(--display-sink) - 0.16em);
 }
 
 .recruit-country {

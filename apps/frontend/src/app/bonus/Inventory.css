@@ -285,9 +285,11 @@
 }
 
 @media (max-width: 768px), (max-height: 600px) {
+    /* A short last row sits on the rows' centre line, not under the first slots. */
     .inventory-tray-slots {
-        grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-        justify-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
     }
 
     /* A count pinned to a slot's corner grows to the left, so the gap is what keeps "26/60" off the next slot's count. */
