@@ -26,12 +26,16 @@
     padding-top: 0.12em;
     font-size: var(--display-xl);
     color: var(--gold);
-    rotate: -3deg;
     translate: var(--display-lift);
 }
 
 .season-map-switch {
     flex: 0 1 auto;
+}
+
+/* Shared out by equal parts, "Final battle" ran past its segment's edge. */
+.season-map-switch > .segment {
+    flex: 1 0 auto;
 }
 
 .season-map-stage {

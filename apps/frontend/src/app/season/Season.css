@@ -25,6 +25,11 @@
     }
 }
 
+/* Open, it reaches down beside the chat, which stands on the same level and came later: the chat cut its lines. */
+.season-chip:has(.season-chip-head[aria-expanded="true"]) {
+    z-index: 129;
+}
+
 .season-chip--compact {
     position: static;
     transform: none;
@@ -177,6 +182,10 @@
     margin: 2px var(--space-2) var(--space-2);
     padding: var(--space-3) var(--space-1) var(--space-1);
     border-top: var(--outline-thin) solid var(--ink);
+}
+
+.season-chip-body > .item-link {
+    margin-top: var(--space-3);
 }
 
 .season-details-countdowns {
