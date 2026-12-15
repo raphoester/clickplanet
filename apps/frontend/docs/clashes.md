@@ -121,9 +121,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   (`sheet--stage`), so a room of two countries of two seats fits whole at 390x844, and the camera is lifted
   (`STAGE_COVER`) so the region sits between the status bar and the sheet. It zooms in until the
   tiles show rather than the painted flags: a stake on a painted flag cannot be seen.
-- **The room is no stage while a bet picker shows, nor on a phone held sideways** (`clashDoor.picking`,
-  `useLandscape`). The picker needs its planet, its hint and its foot, more than half a phone's screen; sideways the
-  sheet is a drawer beside the globe, and half its height left 127 px for the room.
+- **The room is no stage while a bet picker shows, nor on a phone held sideways, nor on a phone under 820 px high**
+  (`clashDoor.picking`, `useLandscape`, `STAGE_TALL`). The picker needs its planet, its hint and its foot, more than
+  half a phone's screen; sideways the sheet is a drawer beside the globe, and half its height left 127 px for the
+  room. A 2v2 room needs about 470 px: 58% of 664 px hid its seat cards under the buttons. Under 640 px high the
+  room drops its flag strip, as the side heads name the countries, so its four seat cards still show whole at 360x612.
 - **The globe paints the server's stake tiles, never a guess of its own** (`stake_tile_ids` on each player, on
   `BetChanged` and `BetShort`; `ClashLocked.stakes` once locked). Only the player's own bet, while its picker shows,
   is the page's: the tiles the picker counted. A short bet's stake holds only the tiles the player still has.
@@ -156,14 +158,19 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   mostCountries` in a badge on the head's shoulder; red (`--threat`, its only use) with a pulse ring on
   the ground from the lock to the result; the winner's flag filling the head, round, once the result is known. A
   called-off clash's pin just goes.
-- **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. The
+- **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. It
+  drops under its pin when another pin's head or seats stand where it would show, so it never hides another clash. The
   count is the gifts' sum, as the chat line counts it. No toast, no sound. The store keeps each clash whose winner is
   known (`endings`), since a finished clash that is not the player's leaves `clashes` at once.
 - **A pin is DOM, drawn by the page and placed by the globe on each tick it runs** (`viewer/clashPins.ts`, the rally
   pin's way): it asks for no frame, and its pulse ring and burst are CSS animations the loop never sees. The page makes
   each pin's element and draws into it with a portal; the globe only moves it. A pin behind the globe hides. It stays
   in the globe's layer, so every panel covers it, and the pins hide while the player plays a match.
-- **The card over a pin**: a mouse's hover opens it and a click keeps it; a tap opens it on a phone, and a tap outside
+- **The globe ignores every pointer event on a pin or its card** (`clashPins.holds`): the pins sit inside the globe's
+  event target, so its native listeners hear them before React's `stopPropagation`. A mouse over a pin ends the
+  globe's hover, so no territory card opens under a pin card.
+- **The card over a pin**: a mouse's hover opens it and a click keeps it; it closes `HOVER_GRACE_MS` after the mouse
+  leaves, so the mouse crosses the gap to the card's Join without the card closing; a tap opens it on a phone, and a tap outside
   closes it. Its Join shows only when the server would take it (`joinable`): the day's joins must be read, which a card
   asks when it opens, where the list shows Join until its read. A Join opens the place on the room, or on the refusal.
   `onWatch`, when given, adds Watch to a clash being fought.
@@ -304,7 +311,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   through `clashDoor.matchEnd`): one group per country under its flag, the 1st first with the trophy and
   each of its players' share (+N), then the others in the server's ranking with each player's loss (−N); or "Moving
   the tiles…" until the server tells them. The player's own row is bold. No rank is shown past the 1st: there is no
-  prize for it. Its button closes the match and the clash's end.
+  prize for it. Its button closes the match and the clash's end; Escape does too, and only it: the page
+  under the match hears no Escape, so no card hidden there closes unseen.
 - **A clash called off after its match ends as called off, never as a victory**: the end card's title is the closed
   card's stamp (`clashDoor.matchEnd.title`) and its takings say why, with "You keep your bet.".
 - **A match cut short is a clash called off at once** (`endedAs`): the server calls the match off before the clash's

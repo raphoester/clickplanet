@@ -28,6 +28,8 @@ export type ClashPinsProps = {
 
 type Open = {id: string, kept: boolean}
 
+export const HOVER_GRACE_MS = 400
+
 export default function ClashPins({backend, accountId, country, ground, onWatch}: ClashPinsProps) {
     const clashes = useClashes((state) => state.clashes)
     const endings = useClashes((state) => state.endings)
@@ -150,6 +152,8 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
     const bursting = look.kind === "ending" && look.tiles !== undefined && look.endedAt !== undefined && burstPlays(look, now)
     const mouse = useRef(false)
     const burst = useRef<HTMLSpanElement>(null)
+    const leaving = useRef<ReturnType<typeof setTimeout>>()
+    useEffect(() => () => clearTimeout(leaving.current), [])
 
     useLayoutEffect(() => {
         if (!bursting) return
@@ -164,6 +168,10 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
             const free = freeArea(element)
             const shift = Math.round(Math.min(Math.max(left, free.left), Math.max(free.left, free.right - width)) - left)
             element.style.setProperty("--clash-pin-burst-shift", `${shift}px`)
+            const body = pin.querySelector(".clash-pin-body")?.getBoundingClientRect()
+            if (!body) return
+            const above = {left: left + shift, right: left + shift + width, top: body.top - element.offsetHeight, bottom: body.top}
+            element.classList.toggle("clash-pin-burst--below", othersIn(pin, above))
         }
         fit()
         return () => cancelAnimationFrame(frame)
@@ -176,10 +184,13 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
                 onPointerDown={swallow} onPointerUp={swallow} onPointerMove={swallow} onWheel={swallow}
                 onPointerEnter={(event) => {
                     mouse.current = event.pointerType === "mouse"
+                    clearTimeout(leaving.current)
                     if (mouse.current) onHover(true)
                 }}
                 onPointerLeave={(event) => {
-                    if (event.pointerType === "mouse") onHover(false)
+                    if (event.pointerType !== "mouse") return
+                    clearTimeout(leaving.current)
+                    leaving.current = setTimeout(() => onHover(false), HOVER_GRACE_MS)
                 }}>
         <span className="clash-pin-ground" aria-hidden="true"/>
         <span className="clash-pin-body">
@@ -200,6 +211,13 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
         </span>}
         {open && <Card clash={clash} look={look} region={region} now={now} canJoin={canJoin} onJoin={onJoin} onWatch={onWatch}/>}
     </div>
+}
+
+function othersIn(own: Element, box: Box): boolean {
+    return [...document.querySelectorAll(".clash-pin-spot:not([hidden]) .clash-pin-head > *")]
+        .filter((part) => !own.contains(part))
+        .map((part) => part.getBoundingClientRect())
+        .some((part) => part.left < box.right && part.right > box.left && part.top < box.bottom && part.bottom > box.top)
 }
 
 function Head({look}: {look: PinLook}) {
