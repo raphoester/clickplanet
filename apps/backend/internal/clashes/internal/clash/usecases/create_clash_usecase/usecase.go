@@ -110,7 +110,7 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 		}
 		if err := u.stores.Outbox.Record(ctx, &clashesv1.ClashOpened{
 			ClashId: id.String(), OrganiserAccountId: in.Organiser.String(), CountryId: string(country),
-			Board: region.Board, ProvinceId: region.Province, Count: in.Count, CreatedAt: timestamppb.New(now),
+			Board: region.Board, ProvinceId: region.Province, Count: opened.Pot(), CreatedAt: timestamppb.New(now),
 		}); err != nil {
 			return fmt.Errorf("failed to tell clash %s opened: %w", id, err)
 		}

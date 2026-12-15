@@ -143,7 +143,10 @@ func (s gameStack) provinceOf(t check, least int) (string, uint32, []uint32) {
 	for province := uint32(1); ; province++ {
 		holders, err := s.planetInside().GetProvinceHolders(t.Context(),
 			connect.NewRequest(&planetv1.GetProvinceHoldersRequest{ProvinceId: province}))
-		require.NoError(t, err, "no province of the board holds %d tiles", least)
+		require.NoError(t, err, "no province of the board holds %d tiles that no one holds", least)
+		if len(holders.Msg.GetHolders()) > 0 {
+			continue
+		}
 		board := holders.Msg.GetBoard()
 		ground, err := s.planetInside().GetProvinceGround(t.Context(),
 			connect.NewRequest(&planetv1.GetProvinceGroundRequest{Board: board, ProvinceId: province}))
