@@ -311,7 +311,7 @@ export class LiveBattle implements Round {
     private offset = -Infinity
     private clock = 0
     private readonly err = {x: 0, y: 0}
-    private predictedCaptures = 0
+    private predictedCaptures: {time: number, tiles: number[]}[] = []
     private asked = false
     private askedHeading = 0
     private lastWant = NaN
@@ -477,12 +477,14 @@ export class LiveBattle implements Round {
         this.server.time = match.time
         this.seq = Math.max(this.seq, match.heard)
         this.heard = false
-        this.predictedCaptures = 0
+        this.predictedCaptures = this.predictedCaptures.filter((capture) => capture.time > match.time)
         const kept = this.predicted
         this.predicted = cloneWorld(this.server)
         if (!this.watching) {
             const me = this.match.pilot
             const mine = kept.pilots[me]
+            for (const c of this.predicted.pilots[me].trail) this.predicted.trailOf[c] = 0
+            for (const capture of this.predictedCaptures) for (const c of capture.tiles) this.predicted.owner[c] = this.match.pilots[me].team + 1
             this.predicted.pilots[me] = {...mine, trail: mine.trail.slice()}
             for (const c of mine.trail) this.predicted.trailOf[c] = me + 1
             this.predicted.time = kept.time
@@ -536,7 +538,7 @@ export class LiveBattle implements Round {
         if (happened.left && trailBefore === 0) this.events.push({kind: "leave", player: 1})
         if (happened.captured) {
             const p = this.predicted.pilots[me]
-            this.predictedCaptures++
+            this.predictedCaptures.push({time: this.predicted.time, tiles: happened.captured})
             this.stats.captures++
             this.events.push({
                 kind: "capture", player: this.teamView[this.match.pilots[me].team + 1], tiles: happened.captured,
@@ -561,8 +563,8 @@ export class LiveBattle implements Round {
             if (view === undefined) continue
             switch (event.kind) {
                 case "capture": {
-                    if (!this.watching && event.pilot === this.match.pilot && this.predictedCaptures > 0) {
-                        this.predictedCaptures--
+                    if (!this.watching && event.pilot === this.match.pilot && this.predictedCaptures.length > 0) {
+                        this.predictedCaptures.shift()
                         continue
                     }
                     this.events.push({

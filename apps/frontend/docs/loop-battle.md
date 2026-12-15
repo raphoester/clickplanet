@@ -225,7 +225,9 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
 - **A stream that comes back keeps the own pilot's prediction** (`resync`). The `LoopMatch` it sends carries no
   pilot's position, and the server still holds the commands sent during the gap: dropping them, or rebuilding from
   the last tick before the gap, put the pilot back where it was then (10 tiles after a 1 s gap) and forward again at
-  the next tick. The next tick corrects the prediction as any tick does.
+  the next tick. The next tick corrects the prediction as any tick does. The own captures predicted after the
+  snapshot's time stay painted and still match the server's capture to come; those before it were in the gap, their
+  events lost, and are forgotten, or they would hide a later capture the page did not predict.
 - **Captures, cuts and comebacks are drawn from the server's events**, the own captures from the prediction at once
   (the server's then matched, never drawn twice). The server sends no trail line and no wave timings: the trail is
   rebuilt from the trail tiles' centres, and the waves take the lab's numbers (fill 0.45 s at 14 tiles a second or
