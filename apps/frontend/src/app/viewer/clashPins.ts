@@ -10,7 +10,7 @@ export type ClashPins = {
     dispose(): void
 }
 
-type Placed = {centre: THREE.Vector3, left?: string, top?: string, far?: boolean}
+type Placed = {centre: THREE.Vector3, left?: string, top?: string, far?: boolean, y?: number}
 
 export function createClashPins(container: HTMLElement): ClashPins {
     const placed = new Map<HTMLElement, Placed>()
@@ -49,6 +49,7 @@ export function createClashPins(container: HTMLElement): ClashPins {
                     each.far = far
                     element.toggleAttribute("data-far", far)
                 }
+                each.y = ndc.y
                 const left = `${((ndc.x * 0.5 + 0.5) * 100).toFixed(3)}%`
                 const top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
                 if (left === each.left && top === each.top) continue
@@ -57,11 +58,22 @@ export function createClashPins(container: HTMLElement): ClashPins {
                 element.style.left = left
                 element.style.top = top
             }
+            frontLowest(placed, container)
         },
 
         dispose() {
             for (const element of placed.keys()) element.remove()
             placed.clear()
         },
+    }
+}
+
+function frontLowest(placed: Map<HTMLElement, Placed>, container: HTMLElement) {
+    const shown = [...placed].filter(([element]) => !element.hidden).sort(([, a], [, b]) => (b.y ?? 0) - (a.y ?? 0))
+    for (let i = 1; i < shown.length; i++) {
+        if (shown[i - 1][0].compareDocumentPosition(shown[i][0]) & Node.DOCUMENT_POSITION_PRECEDING) {
+            for (const [element] of shown) container.append(element)
+            return
+        }
     }
 }
