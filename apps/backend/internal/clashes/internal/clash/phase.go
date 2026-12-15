@@ -28,6 +28,12 @@ func (p Phase) Driven() bool {
 	return false
 }
 
+// Moving is a clash the reconciler drives, in the phase it is in.
+type Moving struct {
+	Clash ID
+	Phase Phase
+}
+
 type CancelReason string
 
 const (

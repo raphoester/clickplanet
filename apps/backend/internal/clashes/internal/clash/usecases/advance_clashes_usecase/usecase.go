@@ -18,6 +18,7 @@ import (
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -27,7 +28,7 @@ type Executor interface {
 
 type Clashes interface {
 	Clash(ctx context.Context, id clash.ID) (*clash.Clash, error)
-	Driven(ctx context.Context) ([]clash.ID, error)
+	Driven(ctx context.Context) ([]clash.Moving, error)
 }
 
 type Rules interface {
@@ -71,10 +72,18 @@ type Ports struct {
 	Allegiances Allegiances
 }
 
-// New's stepTimeout bounds each clash's step: no call it makes has a deadline of its own, and one that hangs would
-// stop every clash with it.
-func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock, stepTimeout time.Duration) *UseCase {
-	return &UseCase{clashes: clashes, stores: stores, ports: ports, clock: clock, stepTimeout: stepTimeout}
+// Limits: Step bounds each clash's step, as no call it makes has a deadline of its own; Patience is how long a tick
+// waits for its steps before the next, so a clash whose step hangs holds no other back.
+type Limits struct {
+	Step     time.Duration
+	Patience time.Duration
+}
+
+func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock, limits Limits) *UseCase {
+	return &UseCase{
+		clashes: clashes, stores: stores, ports: ports, clock: clock, limits: limits,
+		retries: map[clash.ID]retry{}, running: cpcolls.NewSet[clash.ID](),
+	}
 }
 
 type UseCase struct {
@@ -82,19 +91,25 @@ type UseCase struct {
 	stores  Stores
 	ports   Ports
 	clock   cptime.Clock
+	limits  Limits
+
 	mu      sync.Mutex
 	retries map[clash.ID]retry
-
-	stepTimeout time.Duration
+	running *cpcolls.Set[clash.ID]
+	failed  []error
+	steps   sync.WaitGroup
 }
 
-// A clash's step fails this many times in a row before the reconciler waits between tries, at most longestWait.
+// A clash's step fails this many times in a row before the reconciler waits between tries, at most longestWait: a
+// cancel's tiles and a finished clash's bets stay locked while it waits.
 const (
 	freeRetries = 3
-	longestWait = time.Minute
+	longestWait = 15 * time.Second
 )
 
+// retry counts a clash's failures in one phase; a new phase starts again from none.
 type retry struct {
+	phase    clash.Phase
 	failures int
 	next     time.Time
 }
@@ -116,41 +131,85 @@ func (e StepFailed) Unwrap() error { return e.Err }
 
 var _ Executor = (*UseCase)(nil)
 
-// Execute moves each clash one step on. A clash that fails does not hold the others back: every failure is returned,
-// as a StepFailed. A clash that keeps failing is tried again after a wait that doubles, not every tick.
+// Execute starts each clash's step in its own goroutine, one at a time per clash, and waits for them at most
+// Patience. It returns every step that failed since the last call, as a StepFailed. Called with a context done, it
+// waits for the steps still running, so the process stops with none.
 func (u *UseCase) Execute(ctx context.Context) error {
-	read, cancel := context.WithTimeout(ctx, u.stepTimeout)
-	ids, err := u.stores.Clashes.Driven(read)
+	if ctx.Err() != nil {
+		u.steps.Wait()
+		return errors.Join(append(u.reported(), ctx.Err())...)
+	}
+	read, cancel := context.WithTimeout(ctx, u.limits.Step)
+	moving, err := u.stores.Clashes.Driven(read)
 	cancel()
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
 	}
+	started := u.launch(ctx, moving)
+	select {
+	case <-started:
+	case <-time.After(u.limits.Patience):
+	}
+	return errors.Join(u.reported()...)
+}
+
+func (u *UseCase) launch(ctx context.Context, moving []clash.Moving) <-chan struct{} {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if u.retries == nil {
-		u.retries = map[clash.ID]retry{}
-	}
-	maps.DeleteFunc(u.retries, func(id clash.ID, _ retry) bool { return !slices.Contains(ids, id) })
-	var failed []error
-	for _, id := range ids {
-		now := u.clock.Now()
-		if now.Before(u.retries[id].next) {
+	maps.DeleteFunc(u.retries, func(id clash.ID, r retry) bool {
+		return !slices.Contains(moving, clash.Moving{Clash: id, Phase: r.phase})
+	})
+	var started sync.WaitGroup
+	now := u.clock.Now()
+	for _, one := range moving {
+		if u.running.Contains(one.Clash) || now.Before(u.retries[one.Clash].next) {
 			continue
 		}
-		step, cancel := context.WithTimeout(ctx, u.stepTimeout)
-		phase, err := u.advance(step, id)
-		cancel()
-		if err == nil {
-			delete(u.retries, id)
-			continue
-		}
-		next := u.retries[id]
-		next.failures++
-		next.next = now.Add(waitAfter(next.failures))
-		u.retries[id] = next
-		failed = append(failed, StepFailed{Clash: id, Phase: phase, Failures: next.failures, Next: next.next, Err: err})
+		u.running.Add(one.Clash)
+		started.Add(1)
+		u.steps.Add(1)
+		go func() {
+			defer u.steps.Done()
+			defer started.Done()
+			u.step(ctx, one.Clash)
+		}()
 	}
-	return errors.Join(failed...)
+	done := make(chan struct{})
+	go func() {
+		started.Wait()
+		close(done)
+	}()
+	return done
+}
+
+// step moves one clash on; a failure's wait counts from its end, so a step cut after Step waits its whole wait.
+func (u *UseCase) step(ctx context.Context, id clash.ID) {
+	step, cancel := context.WithTimeout(ctx, u.limits.Step)
+	phase, err := u.advance(step, id)
+	cancel()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.running.Delete(id)
+	if err == nil {
+		delete(u.retries, id)
+		return
+	}
+	r := u.retries[id]
+	if r.phase != phase {
+		r = retry{phase: phase}
+	}
+	r.failures++
+	r.next = u.clock.Now().Add(waitAfter(r.failures))
+	u.retries[id] = r
+	u.failed = append(u.failed, StepFailed{Clash: id, Phase: phase, Failures: r.failures, Next: r.next, Err: err})
+}
+
+func (u *UseCase) reported() []error {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	failed := u.failed
+	u.failed = nil
+	return failed
 }
 
 func waitAfter(failures int) time.Duration {

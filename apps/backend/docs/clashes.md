@@ -46,17 +46,22 @@ minigame only plays a match. The page's side comes with the next PR.
   (`postgres_clash_store`), read `FOR UPDATE` and written whole in one transaction. A restart loses nothing.
 - **A player is in one waiting clash by a unique index** (`players_one_clash`, on the account while the clash is not
   over), and a seat change serializes the account with an advisory lock, as Country Clicker's rooms move a player.
-- **Every call to planet or the minigame is made by one goroutine, the reconciler** (`advance_clashes_usecase`, a
-  copy of the gamemaster's runner, every second). The player's calls only change rows. So an unlock never races ahead
-  of its lock, and a step cut by a crash is taken again from the rows.
+- **Every call to planet or the minigame is made by the reconciler** (`advance_clashes_usecase`, a copy of the
+  gamemaster's runner, every second), **one step at a time per clash**. The player's calls only change rows. So an
+  unlock never races ahead of its lock, and a step cut by a crash is taken again from the rows.
 - **Each step is idempotent on the other side**: a lock's id is kept before planet is asked, a transfer's id is the
-  clash's, a match's id is the clash's. Asked again after a crash, each answers as the first time.
-- **Each clash's step has 30 s** (`stepTimeout`). The loopback client has no timeout, and the reconciler steps the
-  clashes one after another, so one call that hangs on a stalled postgres or Redis would stop every clash in every
-  phase, in silence. Cut, the step fails, and the next try asks again with the same ids.
+  clash's, a match's id is the clash's. Asked again after a crash or a cut, each answers as the first time.
+- **Each clash's step has 30 s** (`stepTimeout`), and so has each call of the drain. The loopback client has no
+  timeout: a call that hangs on a stalled postgres or Redis would wait forever, in silence. Cut, the step fails, and
+  the next try asks again with the same ids.
+- **Each clash steps in its own goroutine**, and a tick waits for them at most 1 s (`patience`). A clash whose step
+  hangs goes on alone, is not started again while it runs, and holds no other clash back. We chose this over a
+  shorter deadline per call: planet's transfer may take 4 s on a loaded machine, and a step makes several calls.
+  Steps of two clashes may now run at once; each touches only its own clash's row and its own ids. The runner's
+  last call, once the process stops, waits for the steps still running.
 - **A step that keeps failing is tried less often.** Three failures in a row are tried again at once; then the clash
-  waits 2 s, 4 s, 8 s and up to 1 min between tries. A success clears the count, and the count lives in memory: a
-  restart tries every clash at once.
+  waits 2 s, 4 s, 8 s and up to 15 s, counted from the end of the failed step. A success or a new phase (a cancel, a
+  start) clears the count. The count lives in memory: a restart tries every clash at once.
 - **An operator sees a stuck clash in the logs**: each failure is an error line "a clash's step failed; it is tried
   again later", with the clash, its phase, its failures in a row, the next try and the reason. Planet logs its side
   ("failed to transfer tiles"). `ListCurrentClashes` still lists the clash in its phase.
