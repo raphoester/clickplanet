@@ -11,7 +11,6 @@ func New(clashes clashtx.Runner) *UseCase {
 	return &UseCase{clashes: clashes}
 }
 
-// UseCase: the organiser locks a full clash whose players are all ready. The reconciler then locks each bet.
 type UseCase struct {
 	clashes clashtx.Runner
 }

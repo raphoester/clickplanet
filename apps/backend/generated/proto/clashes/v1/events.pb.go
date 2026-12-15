@@ -22,7 +22,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// A player opened a clash over a region, with its own bet.
 type ClashOpened struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	ClashId            string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -115,13 +114,11 @@ func (x *ClashOpened) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// A clash ended and its tiles moved: the first country of the ranking took every bet.
 type ClashEnded struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	ClashId    string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	Board      string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
-	ProvinceId uint32                 `protobuf:"varint,3,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
-	// The countries from first to last.
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Board         string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
+	ProvinceId    uint32                 `protobuf:"varint,3,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
 	Ranking       []string               `protobuf:"bytes,4,rep,name=ranking,proto3" json:"ranking,omitempty"`
 	Gifts         []*Gift                `protobuf:"bytes,5,rep,name=gifts,proto3" json:"gifts,omitempty"`
 	EndedAt       *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`

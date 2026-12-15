@@ -68,13 +68,11 @@ import (
 
 const moduleName = "clashes"
 
-// The reconciler's tick: a step of every clash between its lock and its end.
 const (
 	advanceEvery = time.Second
-	// stepTimeout cuts a clash's step whose call hangs: planet's transfer gives up after 4 s, a lock sooner.
+	// Longer than planet's transfer timeout of 4 s.
 	stepTimeout = 30 * time.Second
-	// patience is how long a tick waits for its clashes' steps: one that hangs goes on alone, and holds no other back.
-	patience = time.Second
+	patience    = time.Second
 )
 
 func NewModule(config Config) cpbootstrap.Module {
@@ -185,15 +183,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 }
 
 type Config struct {
-	// Off by default: no clash call is served, and nothing locks a tile. Off with a database, the reconciler still runs
-	// and cancels every clash, so a switch turned off never leaves a bet's tiles locked.
-	Enabled bool
-	// The clashes, their bets' locks, the rules document, and the outbox of what is told of them.
+	Enabled  bool
 	Database cppg.Config
-	// Where it tells a clash opened and a clash ended, for the chat.
-	Redis cpredis.Config
-	// The calls that change a clash an account and an address may make; cpratelimit's defaults when empty.
-	Calls cpratelimit.Config
+	Redis    cpredis.Config
+	Calls    cpratelimit.Config
 }
 
 func (c Config) Validate() error {
@@ -209,5 +202,4 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// drains: the switch is off, and the database of clashes it may have left is known.
 func (c Config) drains() bool { return !c.Enabled && c.Database.Host != "" }

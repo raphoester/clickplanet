@@ -19,7 +19,6 @@ func New(clashes clashtx.Runner, store Clashes, tiles Tiles) *UseCase {
 	return &UseCase{clashes: clashes, store: store, tiles: tiles}
 }
 
-// UseCase: the player is ready; its stake is picked again from the tiles it holds now, and kept even when refused.
 type UseCase struct {
 	clashes clashtx.Runner
 	store   Clashes
@@ -37,7 +36,6 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 	return u.clashes.Change(ctx, id, func(l *clash.Clash) error { return l.MarkReady(account) }) //nolint:wrapcheck // the clash says why.
 }
 
-// held is copied from set_bet_usecase's: a bet changed in between clears the ready mark this restake gives.
 func (u *UseCase) held(ctx context.Context, account clash.AccountID, id clash.ID) ([]clash.TileID, error) {
 	current, err := u.store.Clash(ctx, id)
 	if err != nil {

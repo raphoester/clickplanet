@@ -1808,8 +1808,6 @@ export class MatchOver extends Message<MatchOver> {
 }
 
 /**
- * The match stopped before its end and counts for nothing: its clash was cancelled, or the server stopped it.
- *
  * @generated from message minigames.v1.MatchCalledOff
  */
 export class MatchCalledOff extends Message<MatchCalledOff> {

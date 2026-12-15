@@ -42,8 +42,6 @@ export const InternalService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The level kept for an account: 0 for a guest or an account with none. InvalidArgument for a bad id.
-     *
      * @generated from rpc progression.v1.InternalService.GetLevel
      */
     getLevel: {

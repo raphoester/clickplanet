@@ -23,8 +23,6 @@ const (
 	bet      = 5
 )
 
-// Two pilots bet their own tiles on a clash over a region they both hold. One goes silent for 15 s and comes back;
-// the round ends at 2:00, and the winner takes the loser's bet in one transfer.
 func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets() {
 	t := s.T()
 	s.game.openClashesToAnyone(t)
@@ -116,7 +114,6 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	}, 10*time.Second, 100*time.Millisecond)
 }
 
-// Any player organises, over any region it holds a tile of, and the clash starts a second after the lock.
 func (s gameStack) openClashesToAnyone(t *testing.T) {
 	t.Helper()
 
@@ -140,7 +137,6 @@ func (s gameStack) planetInside() planetv1connect.InternalServiceClient {
 	return planetv1connect.NewInternalServiceClient(http.DefaultClient, s.internalURL)
 }
 
-// The board the world plays, its first province with at least that many tiles, and their ids in order.
 func (s gameStack) provinceOf(t check, least int) (string, uint32, []uint32) {
 	t.Helper()
 

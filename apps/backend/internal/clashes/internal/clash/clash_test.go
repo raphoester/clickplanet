@@ -38,7 +38,6 @@ func opened(t *testing.T, teamSize uint32) *clash.Clash {
 	return clash.ClashOf(l.Snapshot())
 }
 
-// near is the tiles a player holds nearest the epicentre: the epicentre, then the ones after it.
 func near(epicentre clash.TileID, count int) []clash.TileID {
 	tiles := make([]clash.TileID, count)
 	for i := range tiles {
@@ -54,7 +53,6 @@ func ready(t *testing.T, l *clash.Clash, players ...clash.AccountID) {
 	}
 }
 
-// A clash of fr (ada, bob) against de (cleo, dan), every bet set, every player ready.
 func full(t *testing.T) *clash.Clash {
 	t.Helper()
 	l := opened(t, 2)

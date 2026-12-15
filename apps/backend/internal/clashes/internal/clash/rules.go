@@ -13,12 +13,10 @@ var (
 )
 
 const (
-	maxBet = 1_000
-	// The page draws a clash of four countries at most.
+	maxBet       = 1_000
 	maxCountries = 4
 )
 
-// The knobs of the clashes, one document the operator edits.
 type Rules struct {
 	organiserLevel     uint32
 	regionSharePercent uint32
@@ -80,7 +78,6 @@ func (r Rules) CheckOrganiser(level uint32) error {
 	return nil
 }
 
-// The clashes a player played in a game day, a cancelled one not counted.
 type Allowance struct {
 	Organised uint32
 	Joined    uint32
@@ -100,7 +97,6 @@ func (r Rules) CheckJoin(day Allowance) error {
 	return nil
 }
 
-// The game day ends at 21:00 UTC.
 func GameDay(now time.Time) (time.Time, time.Time) {
 	now = now.UTC()
 	end := time.Date(now.Year(), now.Month(), now.Day(), 21, 0, 0, 0, time.UTC)

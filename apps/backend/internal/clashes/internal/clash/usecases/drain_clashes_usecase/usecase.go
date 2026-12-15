@@ -1,5 +1,3 @@
-// Package drain_clashes_usecase ends every clash while the switch is off: no call is served, each clash not over is
-// cancelled, and the reconciler gives its locks back. A clash whose tiles are moving ends as it would.
 package drain_clashes_usecase
 
 import (
@@ -36,8 +34,6 @@ type UseCase struct {
 
 var _ advance_clashes_usecase.Executor = (*UseCase)(nil)
 
-// Execute cancels each clash, each call cut after stepTimeout, then lets the reconciler step them. Called with a
-// context done, it only lets the reconciler wait for its steps.
 func (u *UseCase) Execute(ctx context.Context) error {
 	if ctx.Err() != nil {
 		return u.advance.Execute(ctx) //nolint:wrapcheck // the reconciler's own errors.

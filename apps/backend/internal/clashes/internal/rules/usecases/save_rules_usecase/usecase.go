@@ -16,7 +16,6 @@ func New(store Store) *UseCase {
 	return &UseCase{store: store}
 }
 
-// UseCase replaces the numbers the clashes play by. The next call reads them.
 type UseCase struct {
 	store Store
 }

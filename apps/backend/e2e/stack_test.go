@@ -254,7 +254,6 @@ func clickAtWill(t *testing.T, database cppg.Config) {
 		WHERE name = 'default'
 	`)
 	require.NoError(t, err)
-	// The world plays earth-2, as production does: its provinces are the clashes' regions.
 	_, err = db.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO eras (map, board, started_at) SELECT 'world', id, now() FROM boards WHERE name = 'earth-2'
 	`)

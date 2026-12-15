@@ -27,19 +27,14 @@ type Phase int32
 const (
 	Phase_PHASE_UNSPECIFIED Phase = 0
 	Phase_PHASE_OPEN        Phase = 1
-	// The bets' tiles are being locked.
-	Phase_PHASE_LOCKING Phase = 2
-	// A bet fell short: the locks are given back, then the clash opens again.
-	Phase_PHASE_REOPENING Phase = 3
-	// Every bet is locked; the clash starts at starts_at.
-	Phase_PHASE_LOCKED  Phase = 4
-	Phase_PHASE_PLAYING Phase = 5
-	// The clash ended; the tiles are moving.
-	Phase_PHASE_SETTLING Phase = 6
-	Phase_PHASE_FINISHED Phase = 7
-	// The clash is cancelled; the locks are being given back.
-	Phase_PHASE_CANCELLING Phase = 8
-	Phase_PHASE_CANCELLED  Phase = 9
+	Phase_PHASE_LOCKING     Phase = 2
+	Phase_PHASE_REOPENING   Phase = 3
+	Phase_PHASE_LOCKED      Phase = 4
+	Phase_PHASE_PLAYING     Phase = 5
+	Phase_PHASE_SETTLING    Phase = 6
+	Phase_PHASE_FINISHED    Phase = 7
+	Phase_PHASE_CANCELLING  Phase = 8
+	Phase_PHASE_CANCELLED   Phase = 9
 )
 
 // Enum value maps for Phase.
@@ -100,9 +95,8 @@ func (Phase) EnumDescriptor() ([]byte, []int) {
 type LeaveReason int32
 
 const (
-	LeaveReason_LEAVE_REASON_UNSPECIFIED LeaveReason = 0
-	LeaveReason_LEAVE_REASON_CHOSE       LeaveReason = 1
-	// The player pledged another flag before the bets were locked: a player plays for its flag.
+	LeaveReason_LEAVE_REASON_UNSPECIFIED        LeaveReason = 0
+	LeaveReason_LEAVE_REASON_CHOSE              LeaveReason = 1
 	LeaveReason_LEAVE_REASON_ALLEGIANCE_CHANGED LeaveReason = 2
 )
 
@@ -152,8 +146,7 @@ type StopReason int32
 const (
 	StopReason_STOP_REASON_UNSPECIFIED        StopReason = 0
 	StopReason_STOP_REASON_ALLEGIANCE_CHANGED StopReason = 1
-	// The map takes no lock for now: an arena plays, or a reset runs. No bet is short.
-	StopReason_STOP_REASON_MAP_BUSY StopReason = 2
+	StopReason_STOP_REASON_MAP_BUSY           StopReason = 2
 )
 
 // Enum value maps for StopReason.
@@ -202,14 +195,10 @@ type CancelReason int32
 const (
 	CancelReason_CANCEL_REASON_UNSPECIFIED    CancelReason = 0
 	CancelReason_CANCEL_REASON_ORGANISER_LEFT CancelReason = 1
-	// The minigame refused the match or ended without a result: a failure or a server restart.
-	CancelReason_CANCEL_REASON_MATCH_LOST CancelReason = 2
-	// Planet refused a lock or the transfer for good: a season reset or a new board freed the locks, or the winner's flag
-	// closed during the match.
+	CancelReason_CANCEL_REASON_MATCH_LOST     CancelReason = 2
 	CancelReason_CANCEL_REASON_PLANET_REFUSED CancelReason = 3
 	CancelReason_CANCEL_REASON_OPERATOR       CancelReason = 4
-	// The switch was turned off.
-	CancelReason_CANCEL_REASON_SWITCHED_OFF CancelReason = 5
+	CancelReason_CANCEL_REASON_SWITCHED_OFF   CancelReason = 5
 )
 
 // Enum value maps for CancelReason.
@@ -259,38 +248,23 @@ func (CancelReason) EnumDescriptor() ([]byte, []int) {
 	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{3}
 }
 
-// Why a call was refused, for the page to say it in its own words: a detail of the Connect error, whose code does not
-// change. A refusal its code says alone (Unauthenticated, NotFound) or that the page never meets carries none.
 type ClashRefusalReason int32
 
 const (
-	ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED ClashRefusalReason = 0
-	// The free clashes of the game day are used (ResourceExhausted).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_DAILY_LIMIT ClashRefusalReason = 1
-	// The country's seats, or the clash's countries, are all taken (ResourceExhausted).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_FULL ClashRefusalReason = 2
-	// Too many calls; wait a moment (ResourceExhausted).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_TOO_FAST ClashRefusalReason = 3
-	// The organiser sent the player out of this clash for good (PermissionDenied).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_KICKED ClashRefusalReason = 4
-	// A guest: a clash is for a signed-in player (PermissionDenied).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_SIGNED_OUT ClashRefusalReason = 5
-	// The clash is locked, playing or over (FailedPrecondition).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_OPEN ClashRefusalReason = 6
-	// The caller's level or its share of the region is too low to organise (FailedPrecondition).
+	ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED      ClashRefusalReason = 0
+	ClashRefusalReason_CLASH_REFUSAL_REASON_DAILY_LIMIT      ClashRefusalReason = 1
+	ClashRefusalReason_CLASH_REFUSAL_REASON_FULL             ClashRefusalReason = 2
+	ClashRefusalReason_CLASH_REFUSAL_REASON_TOO_FAST         ClashRefusalReason = 3
+	ClashRefusalReason_CLASH_REFUSAL_REASON_KICKED           ClashRefusalReason = 4
+	ClashRefusalReason_CLASH_REFUSAL_REASON_SIGNED_OUT       ClashRefusalReason = 5
+	ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_OPEN         ClashRefusalReason = 6
 	ClashRefusalReason_CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE ClashRefusalReason = 7
-	// The caller plays for no flag (FailedPrecondition).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_NO_FLAG ClashRefusalReason = 8
-	// The caller is in a clash that is locked or plays (FailedPrecondition).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_BUSY ClashRefusalReason = 9
-	// The bet's tile is not on the clash's board: the world switched board (InvalidArgument).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_MAP_CHANGED ClashRefusalReason = 10
-	// The caller holds fewer tiles than its bet: it bets less or takes tiles first (FailedPrecondition).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_SHORT_BET ClashRefusalReason = 11
-	// A player is not ready (FailedPrecondition).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_READY ClashRefusalReason = 12
-	// A country has fewer players than the team size, or only one country sits (FailedPrecondition).
-	ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL ClashRefusalReason = 13
+	ClashRefusalReason_CLASH_REFUSAL_REASON_NO_FLAG          ClashRefusalReason = 8
+	ClashRefusalReason_CLASH_REFUSAL_REASON_BUSY             ClashRefusalReason = 9
+	ClashRefusalReason_CLASH_REFUSAL_REASON_MAP_CHANGED      ClashRefusalReason = 10
+	ClashRefusalReason_CLASH_REFUSAL_REASON_SHORT_BET        ClashRefusalReason = 11
+	ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_READY        ClashRefusalReason = 12
+	ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL   ClashRefusalReason = 13
 )
 
 // Enum value maps for ClashRefusalReason.
@@ -357,23 +331,21 @@ func (ClashRefusalReason) EnumDescriptor() ([]byte, []int) {
 }
 
 type Clash struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	ClashId string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	// Counts every change of the clash: a fact carries the version it made.
-	Version            uint64    `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	OrganiserAccountId string    `protobuf:"bytes,3,opt,name=organiser_account_id,json=organiserAccountId,proto3" json:"organiser_account_id,omitempty"`
-	Board              string    `protobuf:"bytes,4,opt,name=board,proto3" json:"board,omitempty"`
-	ProvinceId         uint32    `protobuf:"varint,5,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
-	CentreTileId       uint32    `protobuf:"varint,6,opt,name=centre_tile_id,json=centreTileId,proto3" json:"centre_tile_id,omitempty"`
-	TeamSize           uint32    `protobuf:"varint,7,opt,name=team_size,json=teamSize,proto3" json:"team_size,omitempty"`
-	Phase              Phase     `protobuf:"varint,8,opt,name=phase,proto3,enum=clashes.v1.Phase" json:"phase,omitempty"`
-	Players            []*Player `protobuf:"bytes,9,rep,name=players,proto3" json:"players,omitempty"`
-	OpenedAtUnixMs     int64     `protobuf:"varint,10,opt,name=opened_at_unix_ms,json=openedAtUnixMs,proto3" json:"opened_at_unix_ms,omitempty"`
-	StartsAtUnixMs     *int64    `protobuf:"varint,11,opt,name=starts_at_unix_ms,json=startsAtUnixMs,proto3,oneof" json:"starts_at_unix_ms,omitempty"`
-	// The players the organiser sent out: none of them comes back into this clash.
-	KickedAccountIds []string `protobuf:"bytes,12,rep,name=kicked_account_ids,json=kickedAccountIds,proto3" json:"kicked_account_ids,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	ClashId            string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version            uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	OrganiserAccountId string                 `protobuf:"bytes,3,opt,name=organiser_account_id,json=organiserAccountId,proto3" json:"organiser_account_id,omitempty"`
+	Board              string                 `protobuf:"bytes,4,opt,name=board,proto3" json:"board,omitempty"`
+	ProvinceId         uint32                 `protobuf:"varint,5,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
+	CentreTileId       uint32                 `protobuf:"varint,6,opt,name=centre_tile_id,json=centreTileId,proto3" json:"centre_tile_id,omitempty"`
+	TeamSize           uint32                 `protobuf:"varint,7,opt,name=team_size,json=teamSize,proto3" json:"team_size,omitempty"`
+	Phase              Phase                  `protobuf:"varint,8,opt,name=phase,proto3,enum=clashes.v1.Phase" json:"phase,omitempty"`
+	Players            []*Player              `protobuf:"bytes,9,rep,name=players,proto3" json:"players,omitempty"`
+	OpenedAtUnixMs     int64                  `protobuf:"varint,10,opt,name=opened_at_unix_ms,json=openedAtUnixMs,proto3" json:"opened_at_unix_ms,omitempty"`
+	StartsAtUnixMs     *int64                 `protobuf:"varint,11,opt,name=starts_at_unix_ms,json=startsAtUnixMs,proto3,oneof" json:"starts_at_unix_ms,omitempty"`
+	KickedAccountIds   []string               `protobuf:"bytes,12,rep,name=kicked_account_ids,json=kickedAccountIds,proto3" json:"kicked_account_ids,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Clash) Reset() {
@@ -491,19 +463,14 @@ func (x *Clash) GetKickedAccountIds() []string {
 }
 
 type Player struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	AccountId string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	CountryId string                 `protobuf:"bytes,2,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
-	Bet       *Bet                   `protobuf:"bytes,3,opt,name=bet,proto3" json:"bet,omitempty"`
-	Ready     bool                   `protobuf:"varint,4,opt,name=ready,proto3" json:"ready,omitempty"`
-	// It held fewer tiles than its bet's count, when the bet was set, at its last ready mark or at the last lock.
-	Short bool `protobuf:"varint,5,opt,name=short,proto3" json:"short,omitempty"`
-	// The tiles its bet would lock, for the page to paint and count: picked when the bet was set and at each ready mark,
-	// the locked ones once locked. Fewer than the count for a short bet. The lock picks them again, so they can differ
-	// from the ones locked.
-	StakeTileIds []uint32 `protobuf:"varint,6,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
-	// Its level when it sat, from progression.
-	Level         uint32 `protobuf:"varint,7,opt,name=level,proto3" json:"level,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	CountryId     string                 `protobuf:"bytes,2,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	Bet           *Bet                   `protobuf:"bytes,3,opt,name=bet,proto3" json:"bet,omitempty"`
+	Ready         bool                   `protobuf:"varint,4,opt,name=ready,proto3" json:"ready,omitempty"`
+	Short         bool                   `protobuf:"varint,5,opt,name=short,proto3" json:"short,omitempty"`
+	StakeTileIds  []uint32               `protobuf:"varint,6,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
+	Level         uint32                 `protobuf:"varint,7,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -588,10 +555,9 @@ func (x *Player) GetLevel() uint32 {
 }
 
 type Bet struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 0 for none: a bet of 0 needs none.
-	EpicentreTileId uint32 `protobuf:"varint,1,opt,name=epicentre_tile_id,json=epicentreTileId,proto3" json:"epicentre_tile_id,omitempty"`
-	Count           uint32 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	EpicentreTileId uint32                 `protobuf:"varint,1,opt,name=epicentre_tile_id,json=epicentreTileId,proto3" json:"epicentre_tile_id,omitempty"`
+	Count           uint32                 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -961,19 +927,14 @@ func (x *ListMyEndedClashesResponse) GetClashes() []*EndedClash {
 }
 
 type EndedClash struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Its players and their stakes as they were at the end.
-	Clash *Clash `protobuf:"bytes,1,opt,name=clash,proto3" json:"clash,omitempty"`
-	// The countries from first to last: none for a cancelled clash.
-	Ranking []string `protobuf:"bytes,2,rep,name=ranking,proto3" json:"ranking,omitempty"`
-	Gifts   []*Gift  `protobuf:"bytes,3,rep,name=gifts,proto3" json:"gifts,omitempty"`
-	// Unset for a finished clash.
-	CancelReason CancelReason           `protobuf:"varint,4,opt,name=cancel_reason,json=cancelReason,proto3,enum=clashes.v1.CancelReason" json:"cancel_reason,omitempty"`
-	EndedAt      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
-	// Each player's tiles won and lost: none for a cancelled clash.
-	Outcomes []*Outcome `protobuf:"bytes,6,rep,name=outcomes,proto3" json:"outcomes,omitempty"`
-	// The tiles each winner took: none for a cancelled clash.
-	Awards        []*Award `protobuf:"bytes,7,rep,name=awards,proto3" json:"awards,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Clash         *Clash                 `protobuf:"bytes,1,opt,name=clash,proto3" json:"clash,omitempty"`
+	Ranking       []string               `protobuf:"bytes,2,rep,name=ranking,proto3" json:"ranking,omitempty"`
+	Gifts         []*Gift                `protobuf:"bytes,3,rep,name=gifts,proto3" json:"gifts,omitempty"`
+	CancelReason  CancelReason           `protobuf:"varint,4,opt,name=cancel_reason,json=cancelReason,proto3,enum=clashes.v1.CancelReason" json:"cancel_reason,omitempty"`
+	EndedAt       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	Outcomes      []*Outcome             `protobuf:"bytes,6,rep,name=outcomes,proto3" json:"outcomes,omitempty"`
+	Awards        []*Award               `protobuf:"bytes,7,rep,name=awards,proto3" json:"awards,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1226,12 +1187,10 @@ func (*GetMyAllowanceRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetMyAllowanceResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Clashes locked in this game day and not cancelled: the rules' free_organised and free_joined less these are left.
-	Organised uint32 `protobuf:"varint,1,opt,name=organised,proto3" json:"organised,omitempty"`
-	Joined    uint32 `protobuf:"varint,2,opt,name=joined,proto3" json:"joined,omitempty"`
-	// When the game day ends and both counts go back to 0.
-	DayEndsAtUnixMs int64 `protobuf:"varint,3,opt,name=day_ends_at_unix_ms,json=dayEndsAtUnixMs,proto3" json:"day_ends_at_unix_ms,omitempty"`
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Organised       uint32                 `protobuf:"varint,1,opt,name=organised,proto3" json:"organised,omitempty"`
+	Joined          uint32                 `protobuf:"varint,2,opt,name=joined,proto3" json:"joined,omitempty"`
+	DayEndsAtUnixMs int64                  `protobuf:"varint,3,opt,name=day_ends_at_unix_ms,json=dayEndsAtUnixMs,proto3" json:"day_ends_at_unix_ms,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1923,8 +1882,6 @@ func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
 	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{31}
 }
 
-// A clash's events come in the order of its versions, and each version tells at least one: a page that misses a
-// version reads the clash again.
 type ClashEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Event:
@@ -2344,13 +2301,12 @@ func (x *NewClash) GetClash() *Clash {
 }
 
 type PlayerJoined struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	ClashId   string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	Version   uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	AccountId string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	CountryId string                 `protobuf:"bytes,4,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
-	// As the player's.
-	Level         uint32 `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	CountryId     string                 `protobuf:"bytes,4,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	Level         uint32                 `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2549,14 +2505,13 @@ func (x *PlayerKicked) GetAccountId() string {
 }
 
 type BetChanged struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	ClashId   string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	Version   uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	AccountId string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Bet       *Bet                   `protobuf:"bytes,4,opt,name=bet,proto3" json:"bet,omitempty"`
-	// As the player's.
-	StakeTileIds  []uint32 `protobuf:"varint,5,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
-	Short         bool     `protobuf:"varint,6,opt,name=short,proto3" json:"short,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Bet           *Bet                   `protobuf:"bytes,4,opt,name=bet,proto3" json:"bet,omitempty"`
+	StakeTileIds  []uint32               `protobuf:"varint,5,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
+	Short         bool                   `protobuf:"varint,6,opt,name=short,proto3" json:"short,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2693,7 +2648,6 @@ func (x *ReadyMarked) GetAccountId() string {
 	return ""
 }
 
-// Every ready mark of the clash is gone.
 type ReadyCleared struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -2803,10 +2757,9 @@ type ClashLocked struct {
 	ClashId        string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
 	Version        uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	StartsAtUnixMs int64                  `protobuf:"varint,3,opt,name=starts_at_unix_ms,json=startsAtUnixMs,proto3" json:"starts_at_unix_ms,omitempty"`
-	// Each player's locked tiles: the ones that move. No bet is short.
-	Stakes        []*Stake `protobuf:"bytes,4,rep,name=stakes,proto3" json:"stakes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Stakes         []*Stake               `protobuf:"bytes,4,rep,name=stakes,proto3" json:"stakes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ClashLocked) Reset() {
@@ -2919,16 +2872,14 @@ func (x *Stake) GetTileIds() []uint32 {
 	return nil
 }
 
-// A bet whose tiles could not be locked: its player held held of them. The clash opens again.
 type BetShort struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	ClashId   string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	Version   uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	AccountId string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Count     uint32                 `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
-	Held      uint32                 `protobuf:"varint,5,opt,name=held,proto3" json:"held,omitempty"`
-	// The tiles it held, as the player's.
-	StakeTileIds  []uint32 `protobuf:"varint,6,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Count         uint32                 `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
+	Held          uint32                 `protobuf:"varint,5,opt,name=held,proto3" json:"held,omitempty"`
+	StakeTileIds  []uint32               `protobuf:"varint,6,rep,packed,name=stake_tile_ids,json=stakeTileIds,proto3" json:"stake_tile_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3005,7 +2956,6 @@ func (x *BetShort) GetStakeTileIds() []uint32 {
 	return nil
 }
 
-// The locking stopped: its locks are given back, then the clash opens again.
 type LockingStopped struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -3066,7 +3016,6 @@ func (x *LockingStopped) GetReason() StopReason {
 	return StopReason_STOP_REASON_UNSPECIFIED
 }
 
-// Every lock is given back: the clash is open, and every ready mark is gone.
 type ClashReopened struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -3119,7 +3068,6 @@ func (x *ClashReopened) GetVersion() uint64 {
 	return 0
 }
 
-// The minigame plays: its stream tells the match, whose id is the clash's.
 type MatchStarted struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -3181,13 +3129,12 @@ func (x *MatchStarted) GetMatchId() string {
 }
 
 type ClashFinished struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	ClashId string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	Version uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	// The countries from first to last.
-	Ranking       []string   `protobuf:"bytes,3,rep,name=ranking,proto3" json:"ranking,omitempty"`
-	Outcomes      []*Outcome `protobuf:"bytes,4,rep,name=outcomes,proto3" json:"outcomes,omitempty"`
-	Gifts         []*Gift    `protobuf:"bytes,5,rep,name=gifts,proto3" json:"gifts,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Ranking       []string               `protobuf:"bytes,3,rep,name=ranking,proto3" json:"ranking,omitempty"`
+	Outcomes      []*Outcome             `protobuf:"bytes,4,rep,name=outcomes,proto3" json:"outcomes,omitempty"`
+	Gifts         []*Gift                `protobuf:"bytes,5,rep,name=gifts,proto3" json:"gifts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3257,7 +3204,6 @@ func (x *ClashFinished) GetGifts() []*Gift {
 	return nil
 }
 
-// The clash ended with this ranking, the countries from first to last; the tiles are moving.
 type ClashSettling struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -3438,7 +3384,6 @@ func (x *Gift) GetTiles() uint32 {
 	return 0
 }
 
-// The clash is cancelled: its locks are being given back, and nothing moves.
 type ClashCancelling struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`

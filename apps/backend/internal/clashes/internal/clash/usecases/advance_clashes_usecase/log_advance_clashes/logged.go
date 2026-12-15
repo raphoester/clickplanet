@@ -19,7 +19,6 @@ type Logged struct {
 
 var _ advance_clashes_usecase.Executor = (*Logged)(nil)
 
-// Execute logs each clash whose step failed, with its phase, its failures in a row and when it is tried again.
 func (l *Logged) Execute(ctx context.Context) error {
 	err := l.inner.Execute(ctx)
 	if err == nil || ctx.Err() != nil {

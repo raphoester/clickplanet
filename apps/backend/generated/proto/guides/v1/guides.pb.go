@@ -43,8 +43,7 @@ const (
 	Guide_GUIDE_VIDEO_LOSS      Guide = 15
 	Guide_GUIDE_FLAG_SUBMISSION Guide = 16
 	Guide_GUIDE_FLAG_ROW        Guide = 17
-	// The clash's mode card, shown on the first visit to the Clash tab.
-	Guide_GUIDE_CLASH Guide = 18
+	Guide_GUIDE_CLASH           Guide = 18
 )
 
 // Enum value maps for Guide.

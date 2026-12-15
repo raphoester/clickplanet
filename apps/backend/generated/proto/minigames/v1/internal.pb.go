@@ -222,10 +222,9 @@ func (x *GetMatchRequest) GetMatchId() string {
 }
 
 type GetMatchResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Ended bool                   `protobuf:"varint,1,opt,name=ended,proto3" json:"ended,omitempty"`
-	// The teams from first to last, once ended.
-	Standings     []*Standing `protobuf:"bytes,2,rep,name=standings,proto3" json:"standings,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ended         bool                   `protobuf:"varint,1,opt,name=ended,proto3" json:"ended,omitempty"`
+	Standings     []*Standing            `protobuf:"bytes,2,rep,name=standings,proto3" json:"standings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

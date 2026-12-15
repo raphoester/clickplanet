@@ -16,8 +16,6 @@ const (
 	aimEvery   = 15
 )
 
-// raider flies a plane to win: it chases an enemy plane in reach, else bombs the nearest enemy land, else flies home
-// to reload.
 type raider struct {
 	b      *Dogfight
 	seq    uint32
