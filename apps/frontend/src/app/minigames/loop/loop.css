@@ -341,7 +341,7 @@
 
 .loop-end-row {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(40px, 1fr) 3.2em;
+    grid-template-columns: minmax(0, 2fr) minmax(32px, 1fr) 3.2em;
     align-items: center;
     gap: var(--space-2);
     padding: 6px var(--space-2);
@@ -389,6 +389,12 @@
     font-size: var(--text-m);
 }
 
+.loop-end-again {
+    max-width: 100%;
+    padding-inline: var(--space-4);
+    font-size: min(var(--display-xl), 8vw);
+}
+
 .loop-end-more {
     display: flex;
     flex-wrap: wrap;
@@ -402,7 +408,8 @@
 
 .loop-end-flag > span:last-child {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    hyphens: auto;
 }
 
 
