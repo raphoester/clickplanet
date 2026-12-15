@@ -288,11 +288,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"
   opens it. It is marked once per account (the `clash` guide, see [Guides](guides.md)), so a second browser does not
   show it again.
-- **The clip is the real plane match, recorded at a phone's size**: H.264 so an iPhone plays it, muted, looping, under
-  600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
+- **The clip is the real plane match, recorded wide**: a watched match at 960 × 540 and pixel ratio 2, without its HUD,
+  so any crop cuts no button. The frame takes the card's width and crops the clip (`object-fit: cover`), so it is never
+  an upright strip. H.264 so an iPhone plays it, muted, looping, under 600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
   shows.
-- **It fits every screen with no scroll**: on any short screen held sideways, a phone's too, the clip, the steps and
-  the controls are three columns, not the upright column.
+- **It fits every screen with no scroll**: on any short screen held sideways, a phone's too, the clip and the steps are
+  two columns and the controls one row under them; the steps set the clip's height.
 
 ## Refusals are plain
 
