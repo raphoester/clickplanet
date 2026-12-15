@@ -41,7 +41,11 @@ export class FlagBots {
         this.brains.forEach((brain, i) => {
             const p = f.pilots[i]
             if (i === human || tick < brain.next || p.spinUntil > f.time) return
-            brain.next = tick + 7 + Math.floor(this.random() * 9)
+            // Chasers in a pack commit to a line for five more ticks. That
+            // leaves an escort time to intercept before every rival re-aims.
+            const chasing = f.carrier >= 0 && teamOf[i] !== teamOf[f.carrier]
+            const pack = teamOf.length > this.setup.teams.length
+            brain.next = tick + (chasing && pack ? 12 : 7) + Math.floor(this.random() * 9)
             if (f.carrier < 0) {
                 commandPilot(p, toward(p, f.hook) + Math.atan2(brain.opening, distance(p, f.hook)), this.setup.rules)
             } else if (i === f.carrier) {
@@ -97,7 +101,9 @@ export class FlagBots {
                 target = intercept
             }
         }
-        return target
+        // Meet the approaching pilot on the cloth. Following their exact
+        // position can draw a defender beyond the edge where contact is inert.
+        return {x: 0.65 * guard.x + 0.35 * target.x, y: 0.65 * guard.y + 0.35 * target.y}
     }
 
     private escape(f: FlagFrame, p: FlagPilot, brain: Brain) {
