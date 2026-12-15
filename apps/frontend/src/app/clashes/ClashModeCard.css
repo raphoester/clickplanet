@@ -17,6 +17,7 @@
 
 /* The title's stroke would ink over the picked plate's dark words. */
 .clash-mode-switch {
+    flex-wrap: wrap;
     max-width: 100%;
     padding: 2px;
     -webkit-text-stroke-width: 0;
@@ -28,6 +29,7 @@
     flex: 0 1 auto;
     align-items: center;
     gap: var(--space-1);
+    min-width: min-content;
     min-height: 34px;
     padding-inline: 2px var(--space-2);
 }
@@ -179,6 +181,10 @@
     .clash-mode-clip {
         max-height: max(140px, 100svh - 580px);
     }
+
+    .clash-mode:has(.clash-mode-switch) .clash-mode-clip {
+        max-height: max(140px, 100svh - 640px);
+    }
 }
 
 @media (max-width: 768px), (max-height: 600px) {
@@ -196,6 +202,14 @@
 
     .clash-mode {
         --clash-mode-badge: 40px;
+    }
+
+    .clash-mode-choice .clash-game-tag-still {
+        display: none;
+    }
+
+    .clash-mode-choice {
+        padding-inline: var(--space-2);
     }
 
     .clash-mode-svg {
