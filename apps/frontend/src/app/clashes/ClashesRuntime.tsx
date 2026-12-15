@@ -1,17 +1,16 @@
 import {useEffect} from "react"
 import type {ClashesBackend} from "../../backends/clashes.ts"
-import {useCompact} from "../compact.ts"
-import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {closeBattle, closedHead, endedAs, myClash, useClashes} from "./clashesStore.ts"
 import {markEndsSeen} from "./endsSeen.ts"
-import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
+import {useClashDoor} from "./clashDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
-import ClashStakes from "./ClashStakes.tsx"
+import ClashStakes, {WatchedStakes} from "./ClashStakes.tsx"
 import {t} from "../../i18n/page.ts"
 import {payoffOf, sameStage, stageOf} from "./clashStage.ts"
 import ClashSplash from "./ClashSplash.tsx"
+import ClashPins from "./ClashPins.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 
 export type ClashesRuntimeProps = {
@@ -20,18 +19,18 @@ export type ClashesRuntimeProps = {
     country: string
     ground: () => BoardGround | undefined
     play?: PlaySound
+    onWatch?: (clashId: string) => void
 }
 
-export default function ClashesRuntime({backend: loading, accountId, country, ground, play}: ClashesRuntimeProps) {
+export default function ClashesRuntime({backend: loading, accountId, country, ground, play, onWatch}: ClashesRuntimeProps) {
     const backend = useLoaded(loading)
     const on = useClashDoor((door) => door.on)
-    const compact = useCompact()
-    const looking = useScreen(lookingAtClashes(compact))
     const seated = useClashes((state) => state.mine !== undefined)
     const rereads = useClashes((state) => state.rereads)
     const lives = useClashes((state) => state.lives)
     const mine = useClashes(myClash)
-    const following = on && (looking || seated)
+    // The pins need the stream open while the clashes play, not only while the place shows.
+    const following = on
 
     useEffect(() => {
         if (!backend) return
@@ -98,7 +97,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
     }, [backend, following, rereads, accountId])
 
     useEffect(() => {
-        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: () => {
+        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, Watched: WatchedStakes, close: () => {
             const state = useClashes.getState()
             const clash = myClash(state)
             const result = clash && state.results[clash.id]
@@ -138,6 +137,18 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         }
     }, [country])
 
+    useEffect(() => {
+        const started = () => {
+            const door = useClashDoor.getState()
+            const watched = door.watching
+            if (!watched || watched.live) return
+            if (useClashes.getState().clashes[watched.clashId]?.phase !== "locked") door.watch({...watched, live: true})
+        }
+        started()
+        const unlisten = [useClashes.subscribe(started), useClashDoor.subscribe(started)]
+        return () => unlisten.forEach((stop) => stop())
+    }, [])
+
     useEffect(() => useClashes.subscribe((state, was) => {
         const clash = myClash(state)
         if (!clash) return
@@ -147,6 +158,10 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         if (ended || (clash.phase === "locked" && before?.phase !== "locked")) useClashDoor.getState().show()
     }), [])
 
-    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return null
-    return <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
+    const pins = on && backend && <ClashPins backend={backend} accountId={accountId} country={country} ground={ground} onWatch={onWatch}/>
+    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return pins
+    return <>
+        {pins}
+        <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
+    </>
 }

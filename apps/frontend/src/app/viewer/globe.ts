@@ -97,6 +97,7 @@ import {captureEffect} from "../cosmetics/effects/captureEffect.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
 import {createStakeArrows, type ScreenBox} from "./stakeArrows.ts";
+import {type ClashPinSpot, createClashPins} from "./clashPins.ts";
 import {screenRoomOf} from "./screenRoom.ts";
 import {createPayoffWave, type Payoff, payoffLegs, POP_MS} from "./clashPayoff.ts";
 import {FORTIFY_WAVE_SECONDS} from "@clickplanet/globe/domain/fortifyWave.ts";
@@ -141,9 +142,9 @@ import {Standing, standingOf} from "../../domain/standing.ts";
 import {acrossBridges, type Bridges} from "@clickplanet/globe/domain/bridges.ts";
 import {MissionGround, MissionMarks, MissionTarget, groundsOf, nearestPlayable} from "../../domain/missionTargets.ts";
 import {Neighbours} from "../../domain/neighbours.ts";
-import {GhostTake, Ghosts} from "../../domain/ghosts.ts";
+import {GhostTake, Ghosts, QuietProvinces} from "../../domain/ghosts.ts";
 import {GhostArmy, Ground, Sight} from "../../domain/ghostArmy.ts";
-import {saveGhostTakes, savedGhostTakes} from "./ghostStore.ts";
+import {saveGhostTakes, savedGhostTakes, saveQuietProvinces, savedQuietProvinces} from "./ghostStore.ts";
 import {OwnClicks} from "../../domain/ownClicks.ts";
 import {outcomeOf, placementOf} from "../../domain/shields.ts";
 import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts";
@@ -369,6 +370,7 @@ export type Globe = {
     setMissions(targets: readonly MissionTarget[]): void
     setClashStage(stage: ClashStage | undefined, raise: number): void
     peekStake(account: string): void
+    setClashPins(spots: readonly ClashPinSpot[]): void
     playPayoff(payoff: Payoff): number
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
@@ -600,7 +602,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const holdings = new Holdings()
 
     // Kept painted over the reads and the server's counts: a reload shows them until they run out.
-    const ghosts = new Ghosts(savedGhostTakes(field.size), Date.now())
+    const quietProvinces = new QuietProvinces(savedQuietProvinces(), Date.now())
+    const provinceOfTile = (tile: number) => provinces.province[tile - 1] ?? 0
+    const savedTakes = savedGhostTakes(field.size)
+    const ghosts = new Ghosts(savedTakes.filter(({tile}) => !quietProvinces.has(provinceOfTile(tile), Date.now())), Date.now())
+    if (ghosts.size < savedTakes.length) saveGhostTakes(ghosts.snapshot())
     field.setOwners(ghosts.snapshot().map(({tile, flag}) => ({tile, country: flag})))
     const shownOwnerOf = (tile: number) => ghosts.flagOf(tile) ?? ownership.ownerOf(tile)
 
@@ -754,6 +760,15 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         saveGhostTakes(ghosts.snapshot())
         repaint(freed)
         publishBoard(true)
+    }
+
+    const quietTile = (tile: number) => {
+        const province = provinceOfTile(tile)
+        return province > 0 && (province === clash?.province || quietProvinces.has(province, Date.now()))
+    }
+    const quietGhosts = () => {
+        saveQuietProvinces(quietProvinces.snapshot(Date.now()))
+        if (ghosts.size > 0) releaseGhosts(ghosts.snapshot().filter(({tile}) => quietTile(tile)).map(({tile}) => tile))
     }
 
     // A read paints under a ghost; anything else that changes a tile is the server's, and wins over it.
@@ -913,6 +928,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
     const tags = playerTags && createPlayerTags(eventTarget, playerTags)
     const stakeArrows = createStakeArrows(eventTarget, (key) => peekStake(key))
+    const clashPins = createClashPins(eventTarget)
     let tagsFading = false
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
@@ -1100,6 +1116,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let payoffFlights: ReturnType<typeof setTimeout>[] = []
     // Seconds, on performance.now's clock.
     let payoffUntil = 0
+    const clashTiles = new Set<number>()
     const peekStake = (account: string) => {
         const bet = clash?.bets.find((each) => each.account === account)
         const shot = bet && territoryShot(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
@@ -1853,6 +1870,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             tagsFading = tags.update(seconds, camera, width, height, pointer)
         }
         if (clash) stakeArrows.update(camera, canvasSize(), clash.raise)
+        clashPins.update(camera, orbiting())
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -1895,12 +1913,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let mouseOnCanvas: {x: number, y: number} | undefined
     let wasInOrbit = orbiting()
 
-    eventTarget.addEventListener('mousemove', (event: MouseEvent) => {
-        pendingPointer = mouseOnCanvas = canvasPosition(event)
-        pointerAt = {x: event.clientX, y: event.clientY}
-    }, listenerOptions);
-
-    eventTarget.addEventListener('mouseleave', () => {
+    const leave = () => {
         pendingPointer = mouseOnCanvas = undefined
         field.setHover(undefined)
         peek.hover(undefined, 0, pointerAt)
@@ -1909,9 +1922,21 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         endPeek()
         endTerritoryPeek()
         if (armed && !hold.holding) aimAt(undefined)
+    }
+
+    eventTarget.addEventListener('mousemove', (event: MouseEvent) => {
+        if (clashPins.holds(event.target)) {
+            if (mouseOnCanvas) leave()
+            return
+        }
+        pendingPointer = mouseOnCanvas = canvasPosition(event)
+        pointerAt = {x: event.clientX, y: event.clientY}
     }, listenerOptions);
 
+    eventTarget.addEventListener('mouseleave', leave, listenerOptions);
+
     eventTarget.addEventListener('pointerdown', (event: PointerEvent) => {
+        if (clashPins.holds(event.target)) return
         // A touch press that ends in a drag or a long press sends no click to swallow.
         if (event.isPrimary) swallowClick = false
         press.begin(event)
@@ -1944,6 +1969,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }, listenerOptions);
 
     eventTarget.addEventListener('pointermove', (event: PointerEvent) => {
+        if (clashPins.holds(event.target)) return
         press.move(event)
         hold.move(event.pointerId, event.clientX, event.clientY)
         peek.move(event)
@@ -1959,10 +1985,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }, listenerOptions);
     }
 
-    eventTarget.addEventListener('pointerup', (event: PointerEvent) => press.end(event), listenerOptions);
+    eventTarget.addEventListener('pointerup', (event: PointerEvent) => {
+        if (!clashPins.holds(event.target)) press.end(event)
+    }, listenerOptions);
 
     eventTarget.addEventListener('click', (event: MouseEvent) => {
-        if (!event.isTrusted) return;
+        if (!event.isTrusted || clashPins.holds(event.target)) return;
 
         if (swallowClick) {
             swallowClick = false
@@ -2458,11 +2486,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
 
         const virusAtWork = virusAimed || tiles.infections.count() > 0
-        if (virusAtWork) releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
-        if (!army || inBattle || virusAtWork || crowd === undefined || crowd >= GHOSTS_BELOW || orbiting()) return
+        const clashOn = clash !== undefined || performance.now() / 1000 < payoffUntil
+        if ((virusAtWork || clashOn) && ghosts.size > 0) releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
+        if (!army || inBattle || virusAtWork || clashOn || crowd === undefined || crowd >= GHOSTS_BELOW || orbiting()) return
         const sight = ghostSight()
         const take = sight && army.march(now, sight)
-        if (take && !armedTile(take.tile)) ghostTook(take)
+        if (take && !armedTile(take.tile) && !clashTiles.has(take.tile) && !quietTile(take.tile)) ghostTook(take)
     }
 
     // The zoom crossed the provinces' line: the flags fade to the other frames, and the pointer finds its territory by
@@ -2574,7 +2603,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         for (const request of takeCaptureRequests()) request.resolve(frame)
     }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading,
     () => drawingWhole || captureRequests.length > 0 || preview !== undefined,
-    () => performance.now() / 1000 < payoffUntil);
+    () => performance.now() / 1000 < payoffUntil || clashPins.opened());
 
     const globe: Globe = {
         tilesCount: field.size,
@@ -2698,6 +2727,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         },
         setClashStage: (stage: ClashStage | undefined, raise: number) => {
             const staked = stage ? stage.bets.flatMap((bet) => bet.tiles) : []
+            for (const tile of staked) clashTiles.add(tile)
             const epicentres = stage ? stage.bets.filter((bet) => bet.count > 0 && bet.epicentre > 0).map((bet) => bet.epicentre) : []
             const left = screenRoomOf(canvasSize(), raise).left
             const flies = stage !== undefined && (stage.province !== clash?.province || raise !== clash.raise || left !== clash.left)
@@ -2717,14 +2747,28 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 pilot.cancel()
                 flyToStage(stage.province, raise)
             }
+            quietGhosts()
             invalidate()
         },
         peekStake,
+        setClashPins: (spots: readonly ClashPinSpot[]) => {
+            clashPins.show(spots.flatMap(({tile, element}) => {
+                const centre = tile >= 1 && tile <= field.size ? middleOf([tile]) : undefined
+                return centre ? [{element, centre}] : []
+            }))
+            quietProvinces.pin(spots.map(({tile}) => tile >= 1 && tile <= field.size ? provinceOfTile(tile) : 0), Date.now())
+            quietGhosts()
+            frames.wake()
+        },
         playPayoff: (payoff: Payoff) => {
             for (const timer of payoffFlights) clearTimeout(timer)
             payoffFlights = []
             payoffWave.finish()
-            const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner && ghosts.flagOf(tile) === undefined)
+            releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
+            for (const {tile} of payoff.tiles) clashTiles.add(tile)
+            quietProvinces.end([...payoff.tiles.map(({tile}) => provinceOfTile(tile)), clash?.province ?? 0], Date.now())
+            quietGhosts()
+            const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner)
             const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
             if (legs.length === 0) return 0
             pilot.cancel()
@@ -2818,6 +2862,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             juice.dispose()
             tags?.dispose()
             stakeArrows.dispose()
+            clashPins.dispose()
             payoffWave.dispose()
             clearTimeout(stakeReturn)
             for (const timer of payoffFlights) clearTimeout(timer)

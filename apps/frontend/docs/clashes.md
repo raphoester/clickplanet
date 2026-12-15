@@ -22,8 +22,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## Two streams, open only when they serve
 
-- **The clashes' stream is open while the player looks at the place or sits in a clash**
-  (`ClashesRuntime`). The minigames' stream is open only while the player sits in one: `MinigameLayer` mounts then.
+- **The clashes' stream is open while the clashes play** (`ClashesRuntime`): every clash has its pin on the map, so
+  the page follows every clash, not only while the place shows. The minigames' stream is open only while the player
+  sits in one or watches one: `MinigameLayer` mounts then.
 - **A reload comes back in**: the runtime reads `GetMyClash` once the account is known. A match that plays comes back
   through the minigames' stream, which tells its match on connect.
 
@@ -141,6 +142,48 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **A tap on a slot flies to that player's stake, then back to the region** (`globe.peekStake`, asked through
   `clashDoor.peek`). A drag on the globe meanwhile keeps the camera where the player put it.
 
+## Every clash is a pin on the map
+
+- **Every player whose page has the clashes on sees a pin for each clash of the board it draws** (`ClashPins.tsx`,
+  `clashPins.ts`), from the list and the stream the page already has: no read of its own. The pin stands on the clash's
+  `centre`, the region's centre tile the server names. The player's own clash has none: its room and the stage show it.
+- **The pin is a map marker, not a badge** (`ClashPinMarker.tsx`): a round head on a pointed tip whose point is the
+  region's centre, over a shadow on the ground, drawn in the bonus icons' recipe (thick dark outline, gradient, white
+  gloss). The head holds the Clash tab's own picture, `art/swords.svg`, as large as its inner area: one hand for the
+  tab, the pin and the bonus icons, and thin white swords in a ring read as a close sign. A teardrop won over a shield
+  (it reads as defence, the shields bonus) and a medallion (its thin tail reads less as a pin): everyone reads a
+  teardrop as "a place on the map". It is 40 px tall, 44 px for a finger, and keeps that size from orbit, so it reads
+  from far out.
+- **One colour per state** (`lookOf`): gold while it waits for players, with its seats taken of `teamSize ×
+  mostCountries` in a badge on the head's shoulder; red (`--threat`, its only use) with a pulse ring on
+  the ground from the lock to the result; the winner's flag filling the head, round, once the result is known. A
+  called-off clash's pin just goes.
+- **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. It
+  drops under its pin when another pin's head or seats stand where it would show, so it never hides another clash. The
+  count is the gifts' sum, as the chat line counts it. No toast, no sound. The store keeps each clash whose winner is
+  known (`endings`), since a finished clash that is not the player's leaves `clashes` at once.
+- **A pin is DOM, drawn by the page and placed by the globe on each tick it runs** (`viewer/clashPins.ts`, the rally
+  pin's way): it asks for no frame, and its pulse ring and burst are CSS animations the loop never sees. The page makes
+  each pin's element and draws into it with a portal; the globe only moves it. A pin behind the globe hides. It stays
+  in the globe's layer, so every panel covers it, and the pins hide while the player plays a match.
+- **The globe ignores every pointer event on a pin or its card** (`clashPins.holds`): the pins sit inside the globe's
+  event target, so its native listeners hear them before React's `stopPropagation`. A mouse over a pin ends the
+  globe's hover, so no territory card opens under a pin card.
+- **The card over a pin**: a mouse's hover opens it and a click keeps it; it closes `HOVER_GRACE_MS` after the mouse
+  leaves, so the mouse crosses the gap to the card's Join without the card closing; a tap opens it on a phone, and a tap outside
+  closes it. Its Join shows only when the server would take it (`joinable`): the day's joins must be read, which a card
+  asks when it opens, where the list shows Join until its read. A Join opens the place on the room, or on the refusal.
+  `onWatch`, when given, adds Watch to a clash being fought.
+- **The globe does not spin while a pin's card is open** (`clashPins.opened`): zoomed out, the idle spin carried the
+  pin and its card away at about 45 px a second, and a finger aimed at Join missed it.
+- **The card opens in the map's free area** (`placeCard`, `freeArea`): above the pin, else below, right or left, always
+  whole on screen and never over its own pin: its head, its seats badge and the card's drop shadow all keep clear.
+  The free area is read from the page each frame: the nearest `.panel` over each screen edge pushes it in, so a bar
+  or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less
+  `startDelayMs`), on a clock of the card's own: the pins' clock ticks only every 30 s.
+- **The card says when a fight started, not the time left**: the clashes do not know the match's length, a rule of the
+  plane match (`planes/rules.go`'s round).
+
 ## Icons in the bonus bar's recipe
 
 - **The clash's own icons (`clashes/icons/`, `minigames/plane/bomb.svg`, `loop.svg`) copy the bonus icons of
@@ -164,6 +207,17 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   reach the rules' free counts, with one line over the list. The page reads them when the place opens, after each of
   the player's own clash actions, and when the game day ends. A read refused for its pace waits and asks again, as the
   held tiles' read does: the clash calls are one a second, ten at once.
+- **A fighting clash stays on the list, after the open ones, with Watch at its foot** (`listedClashes`): locked or
+  playing, for anyone who does not play in it: a guest too, whose account id the page does not know (the server refuses
+  a pilot). The page watches the match by the clash's id: a clash's
+  match bears its id, so watching needs no call to the clashes. A watcher who taps Watch on a locked clash waits on a
+  card until its match starts (`ClashDoor.watching.live`, set when the clash leaves `locked`); it sees no splash. A
+  watch of a match already playing shows no card: the match shows with its first frame. A
+  watch steps the clashes' place aside, the phone's sheet as the desktop's panel, as the payoff does: the card sits at
+  the top of the map, under the status bar and centred in the room the menu or the rail leaves, where the sheet or
+  the panel hid it.
+- **A watcher's end card shows each player's tiles won or lost, and none as its own** (`WatchedStakes`). A clash the
+  player does not sit in leaves the store once over, so the card keeps the last one it read.
 - **The pot is the tiles at stake, not the bets** (`potOf`): a player who holds fewer tiles than its bet puts only those
   at stake, and its seat shows both ("5/8"). Ready reads the stake again from the tiles held then, and refuses while it
   is short of the bet (`shortBet`).
@@ -222,9 +276,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## The mode card
 
-- **The card stands in front of the player's first "Open a clash" or "Join"**, and its "Got it" carries on with that
-  tap: the player asked for the form or the clash, and a card that dropped the tap made them ask again. Closed any
-  other way (its close button, a tap outside, Escape), it carries on with nothing.
+- **The card stands in front of the player's first "Open a clash" or "Join"**, the place's or a pin card's, and its
+  "Got it" carries on with that tap: the player asked for the form or the clash, and a card that dropped the tap made
+  them ask again. Closed any other way (its close button, a tap outside, Escape), it carries on with nothing.
+- **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
+  gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
+  shut when a pin asks.
 - **The card shows the mode**: its name, the plane match playing, three steps, the
   controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
   (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"
@@ -256,7 +313,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   through `clashDoor.matchEnd`): one group per country under its flag, the 1st first with the trophy and
   each of its players' share (+N), then the others in the server's ranking with each player's loss (−N); or "Moving
   the tiles…" until the server tells them. The player's own row is bold. No rank is shown past the 1st: there is no
-  prize for it. Its button closes the match and the clash's end.
+  prize for it. Its button closes the match and the clash's end; Escape does too, and only it: the page
+  under the match hears no Escape, so no card hidden there closes unseen.
 - **A clash called off after its match ends as called off, never as a victory**: the end card's title is the closed
   card's stamp (`clashDoor.matchEnd.title`) and its takings say why, with "You keep your bet.".
 - **A match cut short is a clash called off at once** (`endedAs`): the server calls the match off before the clash's

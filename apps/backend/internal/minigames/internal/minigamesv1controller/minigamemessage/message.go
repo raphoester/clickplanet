@@ -1,6 +1,8 @@
 package minigamemessage
 
 import (
+	"google.golang.org/protobuf/proto"
+
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
@@ -23,6 +25,21 @@ func Event(event live.Event) *minigamesv1.MinigameEvent {
 		}}
 	}
 	return nil
+}
+
+// The event rides in the message's unknown fields: its own fields read empty, and the JSON codec drops it.
+func Shared(frame *live.Frame) *minigamesv1.MinigameEvent {
+	out, _ := frame.Encoded(func(event live.Event) any {
+		full := Event(event)
+		wire, err := proto.Marshal(full)
+		if err != nil {
+			return full
+		}
+		raw := &minigamesv1.MinigameEvent{}
+		raw.ProtoReflect().SetUnknown(wire)
+		return raw
+	}).(*minigamesv1.MinigameEvent)
+	return out
 }
 
 func Heartbeat() *minigamesv1.MinigameEvent {
@@ -55,9 +72,10 @@ func started(e live.MatchStarted) *minigamesv1.PlaneMatch {
 			Reload: e.Rules.Reload, RoundSeconds: e.Rules.RoundSeconds, LoopAngle: e.Rules.LoopAngle,
 			LoopRecharge: e.Rules.LoopRecharge, Knockout: e.Rules.Knockout, Shield: e.Rules.Shield,
 		},
-		Owners: make([]uint32, len(e.Owners)),
-		Time:   e.Time,
-		Heard:  e.Heard,
+		Owners:   make([]uint32, len(e.Owners)),
+		Time:     e.Time,
+		Heard:    e.Heard,
+		Watching: e.Watching,
 	}
 	for k, cell := range e.Cells {
 		out.Ground.Cells[k] = uint32(cell) //nolint:gosec // a cell index is never below 0.
@@ -81,7 +99,10 @@ func started(e live.MatchStarted) *minigamesv1.PlaneMatch {
 }
 
 func tick(e live.MatchTick) *minigamesv1.PlaneTick {
-	out := &minigamesv1.PlaneTick{Time: e.Time, Ack: e.Ack, Planes: make([]*minigamesv1.PlaneState, len(e.Planes))}
+	out := &minigamesv1.PlaneTick{
+		Time: e.Time, Ack: e.Ack, Planes: make([]*minigamesv1.PlaneState, len(e.Planes)),
+		Watchers: uint32(max(0, e.Watchers)), //nolint:gosec // a count capped by the module's config.
+	}
 	for k, p := range e.Planes {
 		out.Planes[k] = plane(p)
 	}

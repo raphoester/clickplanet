@@ -8,6 +8,7 @@ function backendOf(answer: () => Promise<void>) {
     const calls: {matchId: string, seqs: number[]}[] = []
     const backend: MinigamesBackend = {
         follow: () => () => {},
+        watch: () => () => {},
         joinPractice: () => Promise.resolve(),
         leavePractice: () => Promise.resolve(),
         sendInputs: (matchId, commands) => {
@@ -108,6 +109,7 @@ class Device {
     constructor(account: (answerMs: number) => Promise<void>, after: number, answerMs = 40) {
         const backend: MinigamesBackend = {
             follow: () => () => {},
+            watch: () => () => {},
             joinPractice: () => Promise.resolve(),
             leavePractice: () => Promise.resolve(),
             sendInputs: () => account(answerMs).catch((e: unknown) => {

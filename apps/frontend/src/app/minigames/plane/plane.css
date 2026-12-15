@@ -405,14 +405,15 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) minmax(48px, auto) minmax(64px, auto);
     gap: var(--space-2);
 }
 
 .plane-standing {
+    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) minmax(48px, auto) minmax(64px, auto);
+    grid-template-columns: subgrid;
     align-items: center;
     gap: var(--space-2);
     min-height: 48px;
@@ -579,4 +580,88 @@
     100% {
         opacity: 0;
     }
+}
+
+.plane-hud[data-watching] .plane-bomb,
+.plane-hud[data-watching] .plane-loop,
+.plane-hud[data-watching] .plane-hint,
+.plane-hud[data-watching] .plane-kills {
+    display: none;
+}
+
+.plane-hud[data-watching] .plane-share {
+    pointer-events: auto;
+    cursor: pointer;
+    border-block: 0;
+    border-inline-start: 0;
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text);
+}
+
+.plane-hud[data-watching] .plane-share:last-child {
+    border-inline-end: 0;
+}
+
+/* A thumb's 44px to follow a country: each 22px share takes 11px more above and below, so neither it nor the bar clips. */
+.plane-hud[data-watching] .plane-shares {
+    overflow: visible;
+}
+
+.plane-hud[data-watching] .plane-share {
+    position: relative;
+    overflow: visible;
+}
+
+.plane-hud[data-watching] .plane-share-pct {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.plane-hud[data-watching] .plane-share::before {
+    content: "";
+    position: absolute;
+    inset: -11px 0;
+}
+
+.plane-hud[data-watching] .plane-share:first-child {
+    border-start-start-radius: var(--radius-s);
+    border-end-start-radius: var(--radius-s);
+}
+
+.plane-hud[data-watching] .plane-share:last-child {
+    border-start-end-radius: var(--radius-s);
+    border-end-end-radius: var(--radius-s);
+}
+
+.plane-hud[data-watching] .plane-timer {
+    position: relative;
+    top: calc(0.156em - var(--display-sink-digits) - var(--lip-s) / 2);
+}
+
+.plane-watch {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    pointer-events: auto;
+}
+
+.plane-watch-close {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.plane-watch-label {
+    align-self: stretch;
+    margin-bottom: var(--lip-s);
+    text-shadow: none;
+}
+
+/* Lifted to the timer's digits, which ride (0.156em - sink) above their box's centre; 26 / 12 is --display-l / --text-xs. */
+.plane-watchers {
+    position: relative;
+    top: calc((var(--display-sink-digits) - 0.156em) * 26 / 12);
+    font-size: var(--text-xs);
 }

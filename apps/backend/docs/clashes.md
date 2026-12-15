@@ -116,7 +116,8 @@ its schema created on a database that never had a clash.
   for the page's badge (`Player.level`). It is not read again: a level gained in the room shows at the next clash.
 - **The minigame**: `PlayMatch` books a match with its teams; `GetMatch` reads whether it ended and its ranking;
   `StopMatch` stops it when the clash is cancelled (`minigames.v1.InternalService`). The booked matches run as the
-  practice's do, in memory.
+  practice's do, in memory. The match's id is the clash's: a page that watches a clash's match asks the minigames
+  for it by the clash's id (`WatchMatch`, see [Minigames](minigames.md)), so watching added nothing to this module.
 - **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the
   [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line. `ClashOpened`'s count is
   the pot at the opening, as the page shows it, not the organiser's bet: a short organiser stakes fewer tiles.

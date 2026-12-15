@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {Clash, ClashPlayer, EndedClash} from "../../backends/clashes.ts"
-import {closeBattle, endShown, flashKey, myClash, openClashes, useClashes} from "./clashesStore.ts"
+import {closeBattle, endShown, flashKey, listedClashes, myClash, openClashes, useClashes} from "./clashesStore.ts"
 
 const ME = "acc-me"
 
@@ -235,6 +235,18 @@ describe("the clashes store", () => {
 
         expect(openClashes(useClashes.getState()).map((l) => l.id)).toEqual(["new", "old"])
         expect(useClashes.getState().mine).toBe("new")
+    })
+
+    it("lists the fighting clashes to watch after the open ones, and none that is settling or over", () => {
+        useClashes.getState().list([
+            clash("old", 1, [seat("acc-a", "fr")], {openedAt: 1}),
+            clash("locked", 1, [seat("acc-b", "fr")], {phase: "locked", openedAt: 2}),
+            clash("playing", 1, [seat("acc-c", "fr")], {phase: "playing", openedAt: 3}),
+            clash("settling", 1, [seat("acc-d", "fr")], {phase: "settling", openedAt: 4}),
+            clash("new", 1, [seat("acc-e", "fr")], {openedAt: 5}),
+        ])
+
+        expect(listedClashes(useClashes.getState()).map((l) => l.id)).toEqual(["new", "old", "playing", "locked"])
     })
 
     it("closes the room of a caller that was kicked, and keeps the clash for the others", () => {

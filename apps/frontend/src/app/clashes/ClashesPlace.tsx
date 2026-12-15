@@ -1,4 +1,4 @@
-import {type ComponentType, lazy, Suspense, useEffect, useId, useMemo, useRef, useState} from "react"
+import {useEffect, useId, useMemo, useRef, useState} from "react"
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
@@ -14,16 +14,14 @@ import {Takings} from "./ClashStakes.tsx"
 import {Room} from "./ClashRoom.tsx"
 import ClashStrip from "./ClashStrip.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
-import {type BattleResult, closedHead, myClash, openClashes, useClashes} from "./clashesStore.ts"
+import {type BattleResult, closedHead, isFighting, listedClashes, myClash, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {teamsOf} from "./clashTeams.ts"
 import {payoffOf} from "./clashStage.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useNow} from "../season/useNow.ts"
 import {timeLeftTo} from "../../domain/seasonClock.ts"
-import {marked} from "../../domain/guides.ts"
-import {useGuides} from "../guides/guidesStore.ts"
-import type {ClashModeCardProps} from "./ClashModeCard.tsx"
+import ClashModeGate from "./ClashModeGate.tsx"
 import "./Clashes.css"
 
 export type ClashesPlaceProps = {
@@ -41,24 +39,12 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const mine = useClashes(myClash)
     const refused = useClashes((state) => state.refused)
     const creating = useClashDoor((door) => door.draft !== undefined)
-    const [mode, setMode] = useState<{then?: () => void}>()
     const [limit, setLimit] = useState<Key>()
-    const unseen = useGuides((guides) => guides.known && !marked(guides.marks, "clash", MODE_CARD))
     const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
     const [asks, setAsks] = useState(0)
     useAllowance(backend, props.accountId, asks)
 
     if (!backend || !rules) return null
-    const closeMode = (carryOn: boolean) => {
-        setMode(undefined)
-        if (unseen) useGuides.getState().mark("clash", MODE_CARD)
-        if (carryOn) mode?.then?.()
-    }
-    const first = (then: () => void) => {
-        if (unseen) setMode({then})
-        else then()
-    }
-
     const act = (call: () => Promise<unknown>, limited?: Key) => {
         useClashes.getState().refuse(undefined)
         return call().then(() => true, (e: unknown) => {
@@ -74,7 +60,7 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const reread = () => backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the clash", e))
 
     return <div className="clashes">
-        {mode && <Suspense fallback={null}><ClashModeCard onClose={() => closeMode(false)} onGotIt={() => closeMode(true)}/></Suspense>}
+        <ClashModeGate door="place"/>
         {refused && <p className="clashes-refused panel-box" role="alert">
             <span>{t(refused === "dailyLimit" && limit ? limit : `clashes.refused.${refused}`)}</span>
             <button type="button" className="icon-button" aria-label={t("common.close")}
@@ -84,26 +70,21 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
             ? <Seated {...props} clash={mine} backend={backend} ground={ground} mostBet={rules.mostBet} act={act} reread={reread}/>
             : creating && ground
                 ? <Create {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread} onBack={() => useClashDoor.getState().draw(undefined)}/>
-                : <List {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread} first={first}
-                        onCreate={() => useClashDoor.getState().draw({seats: 1, count: 0})} onMode={() => setMode({})}/>}
+                : <List {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread}
+                        onCreate={() => useClashDoor.getState().draw({seats: 1, count: 0})}/>}
     </div>
 }
-
-const MODE_CARD = "mode"
-
-const ClashModeCard = lazy<ComponentType<ClashModeCardProps>>(() => import("./ClashModeCard.tsx").catch((e: unknown) => {
-    console.error("could not load the clash's mode card", e)
-    return {default: () => null}
-}))
 
 type Act = (call: () => Promise<unknown>, limited?: Key) => Promise<boolean>
 
 type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act: Act, reread: () => void}
 
-function List({backend, ground, regions, accountId, country, act, reread, first, onCreate, onMode}: Shared & {
-    ground?: BoardGround, regions?: readonly Region[], first: (then: () => void) => void, onCreate: () => void, onMode: () => void
+function List({backend, ground, regions, accountId, country, act, reread, onCreate}: Shared & {
+    ground?: BoardGround, regions?: readonly Region[], onCreate: () => void
 }) {
-    const clashes = useClashes(useShallow(openClashes))
+    const first = (then: () => void) => useClashDoor.getState().first("place", then)
+    const onMode = useClashDoor.getState().explain
+    const clashes = useClashes(useShallow(listedClashes))
     const rules = useClashes((state) => state.rules)!
     const allowance = useClashes((state) => state.allowance)
     const opensLeft = allowance === undefined || allowance.organised < rules.freeOrganised
@@ -147,7 +128,10 @@ function List({backend, ground, regions, accountId, country, act, reread, first,
                                                      void act(() => backend.join(clash.id), "clashes.joinsUsed").then((joined) => {
                                                          if (joined) reread()
                                                      })
-                                                 })}/>)}
+                                                 })}
+                                                 onWatch={!isFighting(clash) || clash.players.some((player) => player.accountId === accountId)
+                                                     ? undefined
+                                                     : () => useClashDoor.getState().watch({clashId: clash.id, live: clash.phase !== "locked"})}/>)}
             </ul>}
     </>
 }
@@ -160,8 +144,9 @@ function DayEnd({at}: {at: number}) {
     return at > now ? <>{t("clashes.moreIn", {time: translator().countdown(timeLeftTo(at, now))})}</> : null
 }
 
-function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin}: {
-    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void
+function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, onWatch}: {
+    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void,
+    onWatch?: () => void
 }) {
     const teams = teamsOf(clash, country)
     const bet = potOf(clash)
@@ -182,7 +167,9 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin}:
                 <CrownIcon/>
                 <PlayerName accountId={clash.organiser} className="clashes-name" ownDirection/>
             </span>
-            {kicked
+            {!isOpen(clash)
+                ? onWatch && <button type="button" className="button button-secondary display clash-poster-join" onClick={onWatch}>{t("clashes.watch")}</button>
+                : kicked
                 ? <span className="chip clashes-full">{t("clashes.kickedOut")}</span>
                 : ownFull
                 ? <span className="chip clashes-full"><CountryFlag code={country}/><span className="clashes-full-count">{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span></span>

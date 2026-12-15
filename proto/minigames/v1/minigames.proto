@@ -15,6 +15,12 @@ service MinigameService {
 
   // The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
   rpc ListenForEvents(ListenForEventsRequest) returns (stream MinigameEvent);
+
+  rpc WatchMatch(WatchMatchRequest) returns (stream MinigameEvent);
+}
+
+message WatchMatchRequest {
+  string match_id = 1;
 }
 
 message JoinPracticeRequest {
@@ -92,6 +98,7 @@ message PlaneMatch {
   double time = 12;
   // The last command the server heard from the caller: a page numbers its next command after it.
   uint32 heard = 13;
+  bool watching = 14;
 }
 
 // The match's own hex grid over the province, on its tangent plane: x east and y north, in match tiles.
@@ -151,6 +158,7 @@ message PlaneTick {
   uint32 ack = 2;
   repeated PlaneState planes = 3;
   repeated PlaneEvent events = 4;
+  uint32 watchers = 5;
 }
 
 message PlaneState {

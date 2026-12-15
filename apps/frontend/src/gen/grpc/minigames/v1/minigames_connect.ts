@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendInputsRequest, SendInputsResponse } from "./minigames_pb.js";
+import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendInputsRequest, SendInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -53,6 +53,15 @@ export const MinigameService = {
     listenForEvents: {
       name: "ListenForEvents",
       I: ListenForEventsRequest,
+      O: MinigameEvent,
+      kind: MethodKind.ServerStreaming,
+    },
+    /**
+     * @generated from rpc minigames.v1.MinigameService.WatchMatch
+     */
+    watchMatch: {
+      name: "WatchMatch",
+      I: WatchMatchRequest,
       O: MinigameEvent,
       kind: MethodKind.ServerStreaming,
     },

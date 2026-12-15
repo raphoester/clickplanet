@@ -15,6 +15,14 @@ var (
 	ErrGuest     = errors.New("a match is for a signed-in player; sign in first")
 )
 
+func WatcherOf(ctx context.Context) (minigame.AccountID, error) {
+	account, err := minigame.AccountIDOf(cpctx.GetAccount(ctx))
+	if err != nil {
+		return minigame.AccountID{}, connect.NewError(connect.CodeUnauthenticated, ErrNoAccount)
+	}
+	return account, nil
+}
+
 func PilotOf(ctx context.Context) (minigame.AccountID, error) {
 	account, err := minigame.AccountIDOf(cpctx.GetAccount(ctx))
 	if err != nil {

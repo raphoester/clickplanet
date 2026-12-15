@@ -45,6 +45,12 @@ type wire struct {
 	cells   int
 }
 
+func (w *wire) Show(minigame.MatchID, live.Event) {}
+
+func (w *wire) EndWatch(minigame.MatchID) {}
+
+func (w *wire) Watchers(minigame.MatchID) int { return 0 }
+
 func (w *wire) Tell(account minigame.AccountID, event live.Event) {
 	size := proto.Size(Event(event))
 	w.mu.Lock()

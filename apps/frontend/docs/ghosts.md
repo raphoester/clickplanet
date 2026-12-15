@@ -11,6 +11,13 @@ newcomer must not notice it: every reading on the page agrees with it.
 - **Never during a battle**: a battle's rules are the game, and a raid would break them (Swiss ghosts taking French tiles
   next to Paris on a Capital Siege map, where Switzerland reaches nothing). When a battle starts, every ghost tile goes
   back to the server's flag at once, the ones a reload paints from storage too.
+- **Never on a clash's province**: the end card's numbers must match the map. A ghost on the land a player just lost
+  showed more loss than its −N, a ghost on the land just won put strangers on the prize, and a ghost on a staked tile
+  read as a take the server forbids. So no raid lands in a clash's province while the page shows its pin, stages it
+  (a room, a bet, a seat) or plays its payoff, nor for 1 hour after its pin leaves the map or its payoff plays
+  (`QuietProvinces`, kept in `clickplanet-ghosts-quiet` across a reload). When a clash starts or ends, every ghost tile
+  in its province goes back at once, the stored ones too. While the page stages a clash or plays its payoff, no raid
+  starts anywhere, and no ghost takes a tile the page saw staked or paid off.
 - **Never while a virus works**: a ghost on the land a virus spreads into hid its takes, and a ghost on an infected tile
   drew a fake flag over its beat. While a virus is aimed or any tile is infected, no raid starts and every ghost tile
   goes back at once.

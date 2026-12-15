@@ -443,6 +443,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         sleep,
         setClashStage,
         peekStake,
+        setClashPins,
         playPayoff,
         ground,
         cover,
@@ -626,6 +627,8 @@ export default function PlayScreen(props: PlayScreenProps) {
     const clashesOn = useClashDoor((door) => door.on)
     const clashSeated = useClashDoor((door) => door.seated)
     const matchEnd = useClashDoor((door) => door.matchEnd)
+    const watching = useClashDoor((door) => door.watching)
+    const watched = clashSeated ? undefined : watching
     const clashStage = useClashDoor((door) => door.stage)
     const landscape = useLandscape()
     const picking = useClashDoor((door) => door.picking)
@@ -649,6 +652,10 @@ export default function PlayScreen(props: PlayScreenProps) {
             release(PAYOFF_HOLD)
         }
     }, [payoff, playPayoff, closeSheet])
+    const clashPins = useClashDoor((door) => door.pins)
+    useEffect(() => {
+        setClashPins(clashPins)
+    }, [clashPins, setClashPins])
     const stakePeek = useClashDoor((door) => door.peek)
     useEffect(() => {
         if (stakePeek) peekStake(stakePeek.accountId)
@@ -842,7 +849,8 @@ export default function PlayScreen(props: PlayScreenProps) {
         <SessionUnavailableModal/>
 
         {ready && backends.clashes && <Suspense fallback={null}>
-            <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} country={countryState.code} ground={ground} play={sound.play}/>
+            <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} country={countryState.code} ground={ground} play={sound.play}
+                            onWatch={clashSeated ? undefined : watchClash}/>
         </Suspense>}
 
         {ready && backends.minigames && (!backends.clashes || clashSeated) && <Suspense fallback={null}>
@@ -858,7 +866,24 @@ export default function PlayScreen(props: PlayScreenProps) {
                                if (matchEnd.close()) closeSheet()
                            })}/>
         </Suspense>}
+
+        {ready && backends.minigames && watched && <Suspense fallback={null}>
+            <MinigameLayer key={watched.clashId}
+                           backend={backends.minigames}
+                           board={backends.board}
+                           country={countryState.code}
+                           flyToPoint={flyToPoint}
+                           sleep={sleep}
+                           practice={false}
+                           watch={{matchId: watched.clashId, live: watched.live}}
+                           stakes={matchEnd && <matchEnd.Watched clashId={watched.clashId}/>}
+                           onClosed={() => useClashDoor.getState().watch(undefined)}/>
+        </Suspense>}
     </>
+}
+
+function watchClash(clashId: string) {
+    useClashDoor.getState().watch({clashId, live: false})
 }
 
 const STAGE_COVER = 0.67

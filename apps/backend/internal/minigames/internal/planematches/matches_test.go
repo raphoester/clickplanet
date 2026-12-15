@@ -45,6 +45,12 @@ func (h *heard) Tell(account minigame.AccountID, event live.Event) {
 	h.events[account] = append(h.events[account], event)
 }
 
+func (h *heard) Show(minigame.MatchID, live.Event) {}
+
+func (h *heard) EndWatch(minigame.MatchID) {}
+
+func (h *heard) Watchers(minigame.MatchID) int { return 0 }
+
 func (h *heard) of(account minigame.AccountID) []live.Event {
 	h.mu.Lock()
 	defer h.mu.Unlock()

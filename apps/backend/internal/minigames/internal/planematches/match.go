@@ -164,9 +164,13 @@ func (mt *match) snapshot() {
 	all := mt.dogfight.Planes()
 	events := mt.dogfight.Events()
 	time := mt.matchTime()
+	watchers := mt.hub.Watchers(mt.setup.Match)
 	for _, s := range mt.seats {
-		mt.hub.Tell(s.account, live.MatchTick{Match: mt.setup.Match, Time: time, Ack: s.ack, Planes: all, Events: events})
+		mt.hub.Tell(s.account, live.MatchTick{
+			Match: mt.setup.Match, Time: time, Ack: s.ack, Planes: all, Events: events, Watchers: watchers,
+		})
 	}
+	mt.hub.Show(mt.setup.Match, live.MatchTick{Match: mt.setup.Match, Time: time, Planes: all, Events: events, Watchers: watchers})
 }
 
 func (mt *match) finish() {
@@ -182,6 +186,8 @@ func (mt *match) finish() {
 	for _, s := range mt.seats {
 		mt.hub.Tell(s.account, live.MatchOver{Match: mt.setup.Match, Ranking: ranking})
 	}
+	mt.hub.Show(mt.setup.Match, live.MatchOver{Match: mt.setup.Match, Ranking: ranking})
+	mt.hub.EndWatch(mt.setup.Match)
 	mt.done <- ranking
 }
 
@@ -195,4 +201,6 @@ func (mt *match) callOff() {
 	for _, s := range mt.seats {
 		mt.hub.Tell(s.account, live.MatchCalledOff{Match: mt.setup.Match})
 	}
+	mt.hub.Show(mt.setup.Match, live.MatchCalledOff{Match: mt.setup.Match})
+	mt.hub.EndWatch(mt.setup.Match)
 }

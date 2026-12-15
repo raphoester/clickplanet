@@ -695,8 +695,8 @@ vandalSquad:
     address: redis:6379
     password: env://REDIS_PASSWORD
 
-# Short matches played in memory over a province, and their results. The practice (the testers' plane match) is off:
-# see apps/backend/docs/minigames.md before turning it on.
+# Short matches played in memory over a province, and their results. The practice (the testers' plane match) is on:
+# see apps/backend/docs/minigames.md.
 minigames:
   database:
     host: postgres
@@ -709,7 +709,7 @@ minigames:
     pool:
       maxOpenConns: 2
   practice:
-    enabled: false
+    enabled: true
     board: earth-2
     province: 173
     startDelay: 5s

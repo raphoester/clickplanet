@@ -23,6 +23,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/play_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_inputs_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/stop_match_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/watch_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches/rpc_planet_ground"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
@@ -93,19 +94,26 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	inputs := cpratelimit.New("minigames-input-limiter", config.Inputs, clock)
 	seats := cpratelimit.New("minigames-seat-limiter", config.Seats, clock)
+	watches := cpratelimit.New("minigames-watch-limiter", config.Watch.Opens, clock)
 	props.Runners.Add(inputs)
 	props.Runners.Add(seats)
+	props.Runners.Add(watches)
 
 	service := minigamesv1controller.MinigameService{
 		JoinPracticeHandler:    join_practice_handler.New(room),
 		LeavePracticeHandler:   leave_practice_handler.New(room),
 		SendInputsHandler:      send_inputs_handler.New(matches),
 		ListenForEventsHandler: listen_for_events_handler.New(hub, room, matches, props.Server.StreamHeartbeat),
+		WatchMatchHandler: watch_match_handler.New(hub, matches,
+			live.Caps{
+				PerMatch: config.Watch.PerMatch, Total: config.Watch.Total,
+				PerAccount: config.Watch.PerAccount, PerScope: config.Watch.PerAddress,
+			}, props.Server.StreamHeartbeat),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return minigamesv1connect.NewMinigameServiceHandler(service, options...)
 	}, minigamesv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
-		minigamesv1controller.NewLimitInterceptor(inputs, seats),
+		minigamesv1controller.NewLimitInterceptor(inputs, seats, watches),
 		minigamesv1controller.NewStreamSessionReader(props.Sessions, clock)); err != nil {
 		return fmt.Errorf("failed to mount minigames.v1.MinigameService: %w", err)
 	}

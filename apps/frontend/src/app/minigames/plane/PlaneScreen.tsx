@@ -13,6 +13,9 @@ import {Province} from "./province.ts"
 import {InputSender} from "./inputs.ts"
 import {claimMatch, type MatchClaim} from "./oneTab.ts"
 import {BombIcon, LoopIcon} from "./PlaneIcons.tsx"
+import type {Link} from "./play.ts"
+import {leaderOf} from "./standings.ts"
+import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import "./plane.css"
 
 export type PlaneScreenProps = {
@@ -26,7 +29,13 @@ export type PlaneScreenProps = {
     onDone: () => void
 }
 
-type Running = {game: Game, province: Province, sender: InputSender, claim: MatchClaim}
+type Running = {game: Game, province: Province, link: Link, sender?: InputSender, claim?: MatchClaim}
+
+const SILENT: Link = {
+    send: () => {
+    },
+    rtt: () => 0,
+}
 
 type Elsewhere = "tab" | "device"
 
@@ -35,6 +44,12 @@ export const BACK_ARM_MS = 1000
 const TIE_LINES = {kills: "battleTest.tieKills", deaths: "battleTest.tieDeaths", lot: "battleTest.tieLot"} as const
 
 export default function PlaneScreen({match, over, board, backend, stakes, title, cut, onDone}: PlaneScreenProps) {
+    const watching = match.watching
+    const [seat, setSeat] = useState(() => watching ? leaderOf(match) : match.plane)
+    const seatNow = useRef(seat)
+    const colourSeat = useRef(seat)
+    seatNow.current = seat
+    const [watchers, setWatchers] = useState(0)
     const fieldRef = useRef<HTMLDivElement>(null)
     const overlayRef = useRef<HTMLCanvasElement>(null)
     const hudRef = useRef<HTMLDivElement>(null)
@@ -45,7 +60,8 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const [bannerFlag, setBannerFlag] = useState("")
     const [armed, setArmed] = useState(false)
     const [elsewhere, setElsewhere] = useState<Elsewhere>()
-    const flags = flagsOf(match)
+    const flags = flagsOf({...match, plane: watching ? colourSeat.current : seat})
+    const followed = match.teams[match.pilots[seat]?.team ?? 0]
     const first = useRef(match)
     const loaded = phase !== "loading"
 
@@ -84,15 +100,28 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 setPhase(next)
                 if (outcome) setResult(outcome)
             })
-            const sender = new InputSender(backend, match.matchId, () => setElsewhere("device"))
-            const claim = claimMatch(match.matchId, () => {
-                sender.standDown()
-                setElsewhere("tab")
-            })
-            game.startNet(match, province, sender)
-            started = {game, province, sender, claim}
+            if (match.watching) {
+                game.picked = setSeat
+                game.startNet({...match, plane: seatNow.current}, province, SILENT)
+                started = {game, province, link: SILENT}
+            } else {
+                const sender = new InputSender(backend, match.matchId, () => setElsewhere("device"))
+                const claim = claimMatch(match.matchId, () => {
+                    sender.standDown()
+                    setElsewhere("tab")
+                })
+                game.startNet(match, province, sender)
+                started = {game, province, link: sender, sender, claim}
+            }
             running.current = started
-            stopTicks = useMinigames.getState().listenForTicks((tick) => game.receive(tick))
+            let told = 0
+            stopTicks = useMinigames.getState().listenForTicks((tick) => {
+                game.receive(tick)
+                if (tick.watchers !== told) {
+                    told = tick.watchers
+                    setWatchers(told)
+                }
+            })
             if (import.meta.env.DEV) (window as unknown as {__planeScreen: Running}).__planeScreen = started
         }
         load().catch((e: unknown) => {
@@ -103,8 +132,8 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         return () => {
             controller.abort()
             stopTicks()
-            started?.sender.stop()
-            started?.claim.close()
+            started?.sender?.stop()
+            started?.claim?.close()
             started?.game.dispose()
             if (import.meta.env.DEV) delete (window as unknown as {__planeScreen?: Running}).__planeScreen
             running.current = undefined
@@ -113,14 +142,25 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
 
     useEffect(() => {
         const now = running.current
-        if (now) now.game.startNet(match, now.province, now.sender)
+        if (now) now.game.startNet(match.watching ? {...match, plane: seatNow.current} : match, now.province, now.link)
     }, [match])
+
+    useEffect(() => {
+        running.current?.game.follow(seat)
+    }, [seat])
 
     const playHere = () => {
         const now = running.current
-        now?.claim.claim()
-        now?.sender.claim()
+        now?.claim?.claim()
+        now?.sender?.claim()
         setElsewhere(undefined)
+    }
+
+    const followTeam = (country: string) => {
+        const team = match.teams.indexOf(country)
+        const pilots = match.pilots.flatMap((pilot, k) => pilot.team === team ? [k] : [])
+        if (pilots.length === 0) return
+        setSeat(pilots[(pilots.indexOf(seat) + 1) % pilots.length])
     }
 
     const ended = phase === "over" && result !== undefined
@@ -146,35 +186,66 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         }
     }, [ended])
 
+    const armedNow = useRef(armed)
+    armedNow.current = armed
+    const done = useRef(onDone)
+    done.current = onDone
+    useEffect(() => {
+        if (!ended) return
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return
+            event.preventDefault()
+            // The hidden page's own Escape handlers must not close what lies under the match.
+            event.stopImmediatePropagation()
+            if (armedNow.current) done.current()
+        }
+        window.addEventListener("keydown", onKey, {capture: true})
+        return () => window.removeEventListener("keydown", onKey, {capture: true})
+    }, [ended])
+
     useEffect(() => {
         const now = running.current
         if (!now || !over) return
-        now.sender.stop()
+        now.sender?.stop()
         now.game.finishNet(over)
     }, [over, loaded])
 
     useEffect(() => {
         const now = running.current
         if (!now || !cut) return
-        now.sender.stop()
+        now.sender?.stop()
         now.game.halt()
     }, [cut, loaded])
 
     return <div className="plane-screen">
         <div className="plane-field" ref={fieldRef}/>
         <canvas className="plane-overlay" ref={overlayRef}/>
-        <div className="plane-hud" ref={hudRef} data-phase="loading">
+        <div className="plane-hud" ref={hudRef} data-phase="loading" data-watching={watching || undefined}>
             <div className="plane-top">
                 <div className="plane-shares">
-                    {flags.map((flag, k) => <div key={flag} className={k === 0 ? "plane-share plane-share-you" : "plane-share"}
-                                                 style={{"--identity": IDENTITY[k]} as React.CSSProperties}>
-                        <CountryFlag code={flag}/>
-                        <span className="plane-share-pct"/>
-                    </div>)}
+                    {flags.map((flag, k) => watching
+                        ? <button key={flag} type="button" className={flag === followed ? "plane-share plane-share-you" : "plane-share"}
+                                  style={{"--identity": IDENTITY[k]} as React.CSSProperties}
+                                  aria-label={t("battleTest.follow", {country: translator().country(flag)})}
+                                  onClick={() => followTeam(flag)}>
+                            <CountryFlag code={flag}/>
+                            <span className="plane-share-pct"/>
+                        </button>
+                        : <div key={flag} className={k === 0 ? "plane-share plane-share-you" : "plane-share"}
+                               style={{"--identity": IDENTITY[k]} as React.CSSProperties}>
+                            <CountryFlag code={flag}/>
+                            <span className="plane-share-pct"/>
+                        </div>)}
                 </div>
                 <div className="plane-row">
                     <span className="plane-timer display"/>
+                    {!watching && watchers > 0 && <span className="plane-watchers">{t("battleTest.watchers", {count: watchers})}</span>}
                     <span className="plane-kills">{t("battleTest.killsLabel")} <span className="plane-kills-count">0</span></span>
+                    {watching && <span className="plane-watch">
+                        <span className="chip plane-watch-label">{t("battleTest.watchingLabel")}</span>
+                        <button type="button" className="button button-secondary button-mini plane-watch-close"
+                                aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
+                    </span>}
                 </div>
             </div>
             <div className="plane-health"><div className="plane-health-fill"/></div>
@@ -208,8 +279,8 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
 
         {phase === "over" && result && <div className="plane-screen plane-screen-bottom">
             <div className="panel plane-card">
-                <h1 className={result.won && title === undefined ? "plane-result display plane-won" : "plane-result display plane-lost"}>
-                    {title ?? (result.won ? t("battleTest.victory") : t("battleTest.defeat"))}
+                <h1 className={watching ? "plane-result display" : result.won && title === undefined ? "plane-result display plane-won" : "plane-result display plane-lost"}>
+                    {title ?? (watching ? t("battleTest.matchOver") : result.won ? t("battleTest.victory") : t("battleTest.defeat"))}
                 </h1>
                 <ul className="plane-rows">
                     {result.rows.map((row) => <li key={row.flag} className={row.player ? "plane-standing plane-standing-you" : "plane-standing"}>
