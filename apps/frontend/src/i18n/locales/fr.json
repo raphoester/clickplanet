@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Comment marche un affrontement",
   "clashes.short": "Manque",
   "clashes.shortHeld": "Tient {held} sur {count, plural, one {# case} many {# de cases} other {# cases}}",
+  "clashes.shortOther": "{player} ne tient plus toutes les cases misées.",
   "clashes.locking": "Verrouillage des mises…",
   "clashes.givingBack": "Remise des mises…",
   "clashes.mapBusy": "La carte est occupée. Réessaie dans un instant.",

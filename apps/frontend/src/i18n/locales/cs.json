@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Jak střet funguje",
   "clashes.short": "Málo",
   "clashes.shortHeld": "Drží {held} z {count, plural, one {# pole} few {# pole} many {# polí} other {# pole}}",
+  "clashes.shortOther": "{player} už nedrží všechna pole ze své sázky.",
   "clashes.locking": "Zamykám sázky…",
   "clashes.givingBack": "Vracím sázky…",
   "clashes.mapBusy": "Mapa je zaneprázdněná. Zkus to za chvilku.",

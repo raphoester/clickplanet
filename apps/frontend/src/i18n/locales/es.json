@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Cómo funciona un enfrentamiento",
   "clashes.short": "Faltan",
   "clashes.shortHeld": "Tiene {held} de {count, plural, one {# casilla} many {# de casillas} other {# casillas}}",
+  "clashes.shortOther": "{player} ya no tiene todas las casillas que apostó.",
   "clashes.locking": "Bloqueando las apuestas…",
   "clashes.givingBack": "Devolviendo las apuestas…",
   "clashes.mapBusy": "El mapa está ocupado. Inténtalo de nuevo en un momento.",

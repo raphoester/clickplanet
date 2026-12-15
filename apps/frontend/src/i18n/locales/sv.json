@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Så funkar en drabbning",
   "clashes.short": "För lite",
   "clashes.shortHeld": "Har {held} av {count, plural, one {# ruta} other {# rutor}}",
+  "clashes.shortOther": "{player} har inte längre alla rutor från sin insats.",
   "clashes.locking": "Låser insatserna…",
   "clashes.givingBack": "Ger tillbaka insatserna…",
   "clashes.mapBusy": "Kartan är upptagen. Försök igen om en stund.",

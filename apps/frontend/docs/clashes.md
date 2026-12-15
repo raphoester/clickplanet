@@ -46,7 +46,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   the end waits behind it. A mark refused for the pace waits and asks again; one that fails lets the end show again at
   the next open. A player sent out of a clash that goes on saw no end, and marks none.
 - **A locking that stopped keeps its reason until the next locking** (`stops`). A map that takes no lock (an arena, a
-  reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
+  reset) is not a short bet: the room says the map is busy and marks no one. A short bet stops it too: the short
+  player's line gives its count, and every other player's room names the player (`ShortNote`). The server reads a stake
+  again only at a bet, a Ready and the lock, so a tile lost before shows only when Start bounces; without the name,
+  the organiser saw every Ready mark clear with no reason. A player who pledged another flag leaves
   with a reason; its seat shows empty.
 - **A room closed on the player shows a card saying why** (`closed`): each cancel reason the server sends, and the
   player kicked or gone for its flag, whose clash goes on for the others. The card is the room's strip in colour, a

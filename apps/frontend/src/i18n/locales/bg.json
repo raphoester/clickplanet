@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Как работи сблъсъкът",
   "clashes.short": "Недостиг",
   "clashes.shortHeld": "Държи {held} от {count, plural, one {# клетка} other {# клетки}}",
+  "clashes.shortOther": "{player} вече не държи всички клетки от залога си.",
   "clashes.locking": "Заключваме залозите…",
   "clashes.givingBack": "Връщаме залозите…",
   "clashes.mapBusy": "Картата е заета. Опитай пак след малко.",

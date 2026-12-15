@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Çatışma nasıl işler",
   "clashes.short": "Eksik",
   "clashes.shortHeld": "{held} tutuyor, {count, plural, one {# kare} other {# kare}} lazım",
+  "clashes.shortOther": "{player} bahis ettiği karelerin hepsine artık sahip değil.",
   "clashes.locking": "Bahisler kilitleniyor…",
   "clashes.givingBack": "Bahisler iade ediliyor…",
   "clashes.mapBusy": "Harita meşgul. Birazdan tekrar dene.",

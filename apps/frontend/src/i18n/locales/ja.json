@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "対決のしくみ",
   "clashes.short": "足りない",
   "clashes.shortHeld": "{held}マス持ち（{count, plural, other {#マス}}）",
+  "clashes.shortOther": "{player}は賭けたマスを、もう全部は持っていない。",
   "clashes.locking": "賭けをロック中…",
   "clashes.givingBack": "賭けを返却中…",
   "clashes.mapBusy": "マップが混雑中。少ししてからもう一度。",

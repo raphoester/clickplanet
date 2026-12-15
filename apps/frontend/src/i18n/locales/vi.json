@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Cách đụng độ hoạt động",
   "clashes.short": "Thiếu",
   "clashes.shortHeld": "Đang giữ {held} trên {count, plural, other {# ô}}",
+  "clashes.shortOther": "{player} không còn giữ đủ số ô đã cược.",
   "clashes.locking": "Đang khóa cược…",
   "clashes.givingBack": "Đang trả lại cược…",
   "clashes.mapBusy": "Bản đồ đang bận. Thử lại sau chút nhé.",

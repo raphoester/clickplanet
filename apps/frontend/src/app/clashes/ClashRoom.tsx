@@ -74,6 +74,9 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
         {me?.short && short && <p className="clash-short panel-box" role="status">
             {t("clashes.shortHeld", {held: translator().number(short.held), count: short.count})}
         </p>}
+        {(open || clash.phase === "reopening") && clash.players
+            .filter((player) => player.short && player.accountId !== accountId)
+            .map((player) => <ShortNote key={player.accountId} accountId={player.accountId}/>)}
         <div className={crowded ? "clash-sides clash-sides--four" : "clash-sides"}>
             {teams.map((team, i) => <Side key={team.country}
                                           clash={clash}
@@ -101,6 +104,13 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
             <button type="button" className="button button-secondary display clash-leave" onClick={onLeave}>{t("clashes.leave")}</button>
         </div>}
     </div>
+}
+
+// Another player's stake fell short of its bet, so the clash did not start: the room says whose, as the player's own
+// line says it to that player. Otherwise the organiser sees Start bounce and every Ready mark clear with no reason.
+function ShortNote({accountId}: {accountId: string}) {
+    const name = nameOf(useNameplate(accountId))
+    return <p className="clash-short panel-box" role="status">{t("clashes.shortOther", {player: name})}</p>
 }
 
 type SideProps = {

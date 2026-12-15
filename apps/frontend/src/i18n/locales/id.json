@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Cara kerja bentrokan",
   "clashes.short": "Kurang",
   "clashes.shortHeld": "Punya {held} dari {count, plural, other {# petak}}",
+  "clashes.shortOther": "{player} tidak lagi punya semua petak yang dipasang.",
   "clashes.locking": "Mengunci taruhan…",
   "clashes.givingBack": "Mengembalikan taruhan…",
   "clashes.mapBusy": "Peta sedang sibuk. Coba lagi sebentar lagi.",

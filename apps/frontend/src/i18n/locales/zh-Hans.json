@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "交锋怎么玩",
   "clashes.short": "不足",
   "clashes.shortHeld": "持有 {held}/{count} 个格子",
+  "clashes.shortOther": "{player} 已不再持有全部押注的格子。",
   "clashes.locking": "正在锁定赌注…",
   "clashes.givingBack": "正在退还赌注…",
   "clashes.mapBusy": "地图正忙，请稍后再试。",
