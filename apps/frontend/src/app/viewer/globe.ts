@@ -1899,12 +1899,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let mouseOnCanvas: {x: number, y: number} | undefined
     let wasInOrbit = orbiting()
 
-    eventTarget.addEventListener('mousemove', (event: MouseEvent) => {
-        pendingPointer = mouseOnCanvas = canvasPosition(event)
-        pointerAt = {x: event.clientX, y: event.clientY}
-    }, listenerOptions);
-
-    eventTarget.addEventListener('mouseleave', () => {
+    const leave = () => {
         pendingPointer = mouseOnCanvas = undefined
         field.setHover(undefined)
         peek.hover(undefined, 0, pointerAt)
@@ -1913,9 +1908,21 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         endPeek()
         endTerritoryPeek()
         if (armed && !hold.holding) aimAt(undefined)
+    }
+
+    eventTarget.addEventListener('mousemove', (event: MouseEvent) => {
+        if (clashPins.holds(event.target)) {
+            if (mouseOnCanvas) leave()
+            return
+        }
+        pendingPointer = mouseOnCanvas = canvasPosition(event)
+        pointerAt = {x: event.clientX, y: event.clientY}
     }, listenerOptions);
 
+    eventTarget.addEventListener('mouseleave', leave, listenerOptions);
+
     eventTarget.addEventListener('pointerdown', (event: PointerEvent) => {
+        if (clashPins.holds(event.target)) return
         // A touch press that ends in a drag or a long press sends no click to swallow.
         if (event.isPrimary) swallowClick = false
         press.begin(event)
@@ -1948,6 +1955,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }, listenerOptions);
 
     eventTarget.addEventListener('pointermove', (event: PointerEvent) => {
+        if (clashPins.holds(event.target)) return
         press.move(event)
         hold.move(event.pointerId, event.clientX, event.clientY)
         peek.move(event)
@@ -1963,10 +1971,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }, listenerOptions);
     }
 
-    eventTarget.addEventListener('pointerup', (event: PointerEvent) => press.end(event), listenerOptions);
+    eventTarget.addEventListener('pointerup', (event: PointerEvent) => {
+        if (!clashPins.holds(event.target)) press.end(event)
+    }, listenerOptions);
 
     eventTarget.addEventListener('click', (event: MouseEvent) => {
-        if (!event.isTrusted) return;
+        if (!event.isTrusted || clashPins.holds(event.target)) return;
 
         if (swallowClick) {
             swallowClick = false

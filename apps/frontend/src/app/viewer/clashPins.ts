@@ -7,6 +7,7 @@ export type ClashPinSpot = {key: string, tile: number, element: HTMLElement}
 export type ClashPins = {
     show(spots: readonly {element: HTMLElement, centre: THREE.Vector3}[]): void
     update(camera: THREE.OrthographicCamera, far: boolean): void
+    holds(target: EventTarget | null): boolean
     dispose(): void
 }
 
@@ -59,6 +60,12 @@ export function createClashPins(container: HTMLElement): ClashPins {
                 element.style.top = top
             }
             frontLowest(placed, container)
+        },
+
+        holds(target) {
+            if (!(target instanceof Node)) return false
+            for (const element of placed.keys()) if (element.contains(target)) return true
+            return false
         },
 
         dispose() {

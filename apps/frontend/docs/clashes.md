@@ -162,6 +162,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   pin's way): it asks for no frame, and its pulse ring and burst are CSS animations the loop never sees. The page makes
   each pin's element and draws into it with a portal; the globe only moves it. A pin behind the globe hides. It stays
   in the globe's layer, so every panel covers it, and the pins hide while the player plays a match.
+- **The globe ignores every pointer event on a pin or its card** (`clashPins.holds`): the pins sit inside the globe's
+  event target, so its native listeners hear them before React's `stopPropagation`. A mouse over a pin ends the
+  globe's hover, so no territory card opens under a pin card.
 - **The card over a pin**: a mouse's hover opens it and a click keeps it; a tap opens it on a phone, and a tap outside
   closes it. Its Join shows only when the server would take it (`joinable`): the day's joins must be read, which a card
   asks when it opens, where the list shows Join until its read. A Join opens the place on the room, or on the refusal.
