@@ -31,6 +31,12 @@
     visibility: hidden;
 }
 
+/* The end card alone over the ended match: on a phone held sideways, the timer, the kills and the bomb and loop buttons
+   stood around its edges. */
+.plane-screen:has(> .plane-screen-bottom) > .plane-hud {
+    visibility: hidden;
+}
+
 .plane-top {
     position: absolute;
     top: max(var(--space-2), env(safe-area-inset-top));

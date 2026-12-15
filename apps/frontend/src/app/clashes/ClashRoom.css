@@ -361,9 +361,38 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    padding: var(--space-2) 0 var(--space-1);
+    /* The panel reaches the room's edges: the own seat's gold border, wider than the buttons' row, showed beside them
+       as a stray line while it scrolled under. */
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--space-2) var(--space-2) var(--space-1);
     background: var(--panel);
     box-shadow: 0 var(--space-4) 0 var(--panel);
+}
+
+/* A seat that scrolls under the actions fades into them, as the settings' rows do (SettingsPlace.css .settings-foot),
+   and only while more is below: in a sheet (ScrollArea) or the desktop menu (Menu's useMoreBelow). */
+.clash-actions::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 36px;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--panel) 95%, transparent));
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
+}
+
+.scroll-area--more .clash-actions::before,
+.menu-body--more .clash-actions::before {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clash-actions::before {
+        transition: none;
+    }
 }
 
 .clash-actions .button {
