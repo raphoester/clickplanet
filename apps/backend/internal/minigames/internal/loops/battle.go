@@ -21,6 +21,7 @@ type Pilot struct {
 	Deaths    int
 	Cmd       uint32
 	laid      int
+	side      float64
 }
 
 type Home struct {
@@ -144,10 +145,18 @@ func (b *Battle) Step(dt float64) {
 			}
 			continue
 		}
-		turn := b.rules.TurnPerSpeed * b.rules.Speed * dt
-		p.Heading = wrap(p.Heading + clamp(wrap(p.Want-p.Heading), -turn, turn))
-		b.move(p, b.rules.Speed*dt)
+		b.fly(p, dt)
 	}
+}
+
+func (b *Battle) fly(p *Pilot, dt float64) {
+	turn := b.rules.TurnPerSpeed * b.rules.Speed * dt
+	pull := wrap(p.Want - p.Heading)
+	if math.Abs(pull) <= turn || pull*p.side > 0 {
+		p.side = 0
+	}
+	p.Heading = wrap(p.Heading + clamp(pull, -turn, turn))
+	b.move(p, b.rules.Speed*dt)
 }
 
 func (b *Battle) move(p *Pilot, distance float64) {
@@ -174,27 +183,37 @@ func (b *Battle) move(p *Pilot, distance float64) {
 }
 
 func (b *Battle) slide(p *Pilot, step float64) float64 {
-	best, bestCost := math.NaN(), math.Inf(1)
+	best, bestCost, bestSign := math.NaN(), math.Inf(1), 0.0
+	signs := []float64{1, -1}
+	if p.side != 0 {
+		signs = []float64{p.side}
+	}
 	for k := 1; k <= 24; k++ {
-		for _, sign := range [2]float64{1, -1} {
+		for _, sign := range signs {
 			heading := p.Heading + sign*float64(k)*0.13
 			cos, sin := math.Cos(heading), math.Sin(heading)
 			if b.field.TileAt(p.X+cos*step, p.Y+sin*step) < 0 {
 				continue
+			}
+			if p.side != 0 {
+				p.side = sign
+				return heading
 			}
 			cost := math.Abs(wrap(heading - p.Want))
 			if b.field.TileAt(p.X+cos*1.2, p.Y+sin*1.2) < 0 {
 				cost += 2
 			}
 			if cost < bestCost {
-				best, bestCost = heading, cost
+				best, bestCost, bestSign = heading, cost, sign
 			}
 		}
 	}
 	if math.IsNaN(best) {
+		p.side = 0
 		p.X, p.Y = b.field.Xs[p.Tile], b.field.Ys[p.Tile]
 		return p.Heading + math.Pi
 	}
+	p.side = bestSign
 	return best
 }
 

@@ -61,9 +61,7 @@ func flyAlone(b *Battle, pilot int, want, seconds float64) {
 	for range int(math.Round(seconds / Tick)) {
 		b.time += Tick
 		b.Command(pilot, Command{Want: want})
-		turn := b.rules.TurnPerSpeed * b.rules.Speed * Tick
-		p.Heading = wrap(p.Heading + clamp(wrap(p.Want-p.Heading), -turn, turn))
-		b.move(p, b.rules.Speed*Tick)
+		b.fly(p, Tick)
 	}
 }
 
@@ -131,7 +129,7 @@ func TestAHeadThatEntersARivalsTrailCutsItAndTheCutCostsItsLandOutsideHome(t *te
 	loop(b, 0, 1.2)
 	home := b.Held(0) - len(capturesOf(b.Events())[0].Tiles)
 	p := b.pilots[0]
-	fly(b, 0, math.Atan2(b.cy-p.Y, b.cx-p.X), 1.2)
+	fly(b, 0, math.Atan2(b.cy-p.Y, b.cx-p.X), 0.7)
 	require.NotEmpty(t, p.Trail)
 	rival := b.pilots[1]
 	rival.Alive = true
