@@ -112,6 +112,9 @@ the page sends what the player pressed and draws what it hears. The backend's si
   bomb, loop or sender. The camera follows one pilot, at first one of the country with the most land (`leaderOf`); a
   tap on a plane or on a country in the bar follows another (`Game.follow`). Following rebuilds the netcode on the same
   match and keeps its clock, samples and snapshots (`NetPlay.adopt`), so the view does not jump.
+- **A watcher's colours and bar order are set when the watch opens** (`Game.colourSeat`): following another pilot moves
+  only the camera. A pilot's own country is first and blue; for a watcher that place stays the first followed pilot's
+  country, so no country changes colour, place or minimap colour mid-watch. The bar marks the followed country.
 - **A watcher's stream is its own** (`MinigamesBackend.watch`, `WatchMatch`): the layer does not open the pilots'
   stream, and the store keeps no word of a watched match in `sessionStorage`, so a reload never says a match was lost.
   The stream reopens as the others do; a refusal stops it and the layer shows one line: over, full, too many on the

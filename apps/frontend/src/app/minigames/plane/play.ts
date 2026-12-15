@@ -97,6 +97,7 @@ export class NetPlay {
         private readonly link: Link,
         private readonly handlers: Events,
         private readonly paint: (tiles: number[], faction: number) => void,
+        colourSeat = match.plane,
     ) {
         this.seat = match.plane
         this.watching = match.watching
@@ -106,7 +107,7 @@ export class NetPlay {
         this.seats.forEach((seat, k) => this.localOf[seat] = k)
         this.others = this.seats.map(() => ({err: {x: 0, y: 0}, raw: undefined, killedAt: -Infinity, down: {downAt: -10, respawnAt: 0, comebackX: 0, comebackY: 0}, loopHeard: NaN}))
         this.matchId = match.matchId
-        const own = match.pilots[this.seat].team
+        const own = match.pilots[colourSeat].team
         const teams = [own, ...match.teams.map((_, k) => k).filter((k) => k !== own)]
         this.factions = [0]
         teams.forEach((team, k) => this.factions[team + 1] = k + 1)

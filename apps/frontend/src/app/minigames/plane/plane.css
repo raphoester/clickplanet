@@ -602,11 +602,49 @@
     border-inline-end: 0;
 }
 
+/* A thumb's 44px to follow a country: each 22px share takes 11px more above and below, so neither it nor the bar clips. */
+.plane-hud[data-watching] .plane-shares {
+    overflow: visible;
+}
+
+.plane-hud[data-watching] .plane-share {
+    position: relative;
+    overflow: visible;
+}
+
+.plane-hud[data-watching] .plane-share-pct {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.plane-hud[data-watching] .plane-share::before {
+    content: "";
+    position: absolute;
+    inset: -11px 0;
+}
+
+.plane-hud[data-watching] .plane-share:first-child {
+    border-start-start-radius: var(--radius-s);
+    border-end-start-radius: var(--radius-s);
+}
+
+.plane-hud[data-watching] .plane-share:last-child {
+    border-start-end-radius: var(--radius-s);
+    border-end-end-radius: var(--radius-s);
+}
+
 .plane-watch {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: var(--space-1);
     pointer-events: auto;
+}
+
+.plane-watch-close {
+    min-width: 44px;
+    min-height: 44px;
 }
 
 .plane-watch-label {

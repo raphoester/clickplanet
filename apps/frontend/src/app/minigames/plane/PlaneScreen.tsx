@@ -47,6 +47,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const watching = match.watching
     const [seat, setSeat] = useState(() => watching ? leaderOf(match) : match.plane)
     const seatNow = useRef(seat)
+    const colourSeat = useRef(seat)
     seatNow.current = seat
     const [watchers, setWatchers] = useState(0)
     const fieldRef = useRef<HTMLDivElement>(null)
@@ -59,7 +60,8 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const [bannerFlag, setBannerFlag] = useState("")
     const [armed, setArmed] = useState(false)
     const [elsewhere, setElsewhere] = useState<Elsewhere>()
-    const flags = flagsOf({...match, plane: seat})
+    const flags = flagsOf({...match, plane: watching ? colourSeat.current : seat})
+    const followed = match.teams[match.pilots[seat]?.team ?? 0]
     const first = useRef(match)
     const loaded = phase !== "loading"
 
@@ -205,7 +207,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
             <div className="plane-top">
                 <div className="plane-shares">
                     {flags.map((flag, k) => watching
-                        ? <button key={flag} type="button" className={k === 0 ? "plane-share plane-share-you" : "plane-share"}
+                        ? <button key={flag} type="button" className={flag === followed ? "plane-share plane-share-you" : "plane-share"}
                                   style={{"--identity": IDENTITY[k]} as React.CSSProperties}
                                   aria-label={t("battleTest.follow", {country: translator().country(flag)})}
                                   onClick={() => followTeam(flag)}>

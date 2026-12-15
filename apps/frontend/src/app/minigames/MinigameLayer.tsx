@@ -157,7 +157,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             {refused && <p className="panel minigame-refused" role="alert">{t(REFUSALS[refused])}</p>}
         </div>}
 
-        {watch && stage === "idle" && !match && !cut && <div className="minigame-entry">
+        {watch && (unwelcome || !watch.live) && stage === "idle" && !match && !cut && <div className="minigame-entry">
             <div className="panel minigame-card" role={unwelcome ? "alert" : "status"}>
                 <p>{t(unwelcome ? WATCH_REFUSALS[unwelcome] : "battleTest.watchSoon")}</p>
                 <button className="button button-secondary button-mini" type="button" onClick={leave}>{t("common.close")}</button>

@@ -107,6 +107,7 @@ export class Game {
     private readonly handlers: ReturnType<Game["events"]>
     private readonly watching: boolean
     private netArgs: {match: PlaneMatch, province: Province, link: Link} | undefined
+    private colourSeat: number | undefined
     picked: (seat: number) => void = () => {
     }
 
@@ -173,7 +174,8 @@ export class Game {
             return
         }
         const previous = this.net
-        const net = new NetPlay(province, match, link, this.handlers, (tiles, faction) => this.paintTiles(tiles, faction))
+        if (this.colourSeat === undefined || !this.watching) this.colourSeat = match.plane
+        const net = new NetPlay(province, match, link, this.handlers, (tiles, faction) => this.paintTiles(tiles, faction), this.colourSeat)
         if (previous && previous.matchId === match.matchId) net.adopt(previous)
         this.net = net
         this.netArgs = {match, province, link}
@@ -373,7 +375,7 @@ export class Game {
                 }
                 if (!by?.player && plane.player) {
                     buzz([80, 40, 160])
-                    this.banner(dogfight.flags[0], "crash")
+                    this.banner(dogfight.flags[plane.faction - 1], "crash")
                 }
             },
             looped: (plane: Plane) => {
