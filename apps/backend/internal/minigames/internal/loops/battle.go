@@ -21,7 +21,7 @@ type Pilot struct {
 	Deaths    int
 	Cmd       uint32
 	laid      int
-	side      float64
+	Side      float64
 }
 
 type Home struct {
@@ -152,8 +152,8 @@ func (b *Battle) Step(dt float64) {
 func (b *Battle) fly(p *Pilot, dt float64) {
 	turn := b.rules.TurnPerSpeed * b.rules.Speed * dt
 	pull := wrap(p.Want - p.Heading)
-	if math.Abs(pull) <= turn || pull*p.side > 0 {
-		p.side = 0
+	if math.Abs(pull) <= turn || pull*p.Side > 0 {
+		p.Side = 0
 	}
 	p.Heading = wrap(p.Heading + clamp(pull, -turn, turn))
 	b.move(p, b.rules.Speed*dt)
@@ -185,8 +185,8 @@ func (b *Battle) move(p *Pilot, distance float64) {
 func (b *Battle) slide(p *Pilot, step float64) float64 {
 	best, bestCost, bestSign := math.NaN(), math.Inf(1), 0.0
 	signs := []float64{1, -1}
-	if p.side != 0 {
-		signs = []float64{p.side}
+	if p.Side != 0 {
+		signs = []float64{p.Side}
 	}
 	for k := 1; k <= 24; k++ {
 		for _, sign := range signs {
@@ -195,8 +195,8 @@ func (b *Battle) slide(p *Pilot, step float64) float64 {
 			if b.field.TileAt(p.X+cos*step, p.Y+sin*step) < 0 {
 				continue
 			}
-			if p.side != 0 {
-				p.side = sign
+			if p.Side != 0 {
+				p.Side = sign
 				return heading
 			}
 			cost := math.Abs(wrap(heading - p.Want))
@@ -209,11 +209,11 @@ func (b *Battle) slide(p *Pilot, step float64) float64 {
 		}
 	}
 	if math.IsNaN(best) {
-		p.side = 0
+		p.Side = 0
 		p.X, p.Y = b.field.Xs[p.Tile], b.field.Ys[p.Tile]
 		return p.Heading + math.Pi
 	}
-	p.side = bestSign
+	p.Side = bestSign
 	return best
 }
 

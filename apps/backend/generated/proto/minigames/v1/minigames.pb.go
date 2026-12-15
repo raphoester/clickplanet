@@ -3010,7 +3010,9 @@ type LoopPilotState struct {
 	Deaths    uint32                 `protobuf:"varint,9,opt,name=deaths,proto3" json:"deaths,omitempty"`
 	Cmd       uint32                 `protobuf:"varint,10,opt,name=cmd,proto3" json:"cmd,omitempty"`
 	// The tiles its trail took in this tick, in order.
-	Trail         []uint32 `protobuf:"varint,11,rep,packed,name=trail,proto3" json:"trail,omitempty"`
+	Trail []uint32 `protobuf:"varint,11,rep,packed,name=trail,proto3" json:"trail,omitempty"`
+	// The way the head turns along a wall: -1, 0 or +1.
+	Side          int32 `protobuf:"varint,12,opt,name=side,proto3" json:"side,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3120,6 +3122,13 @@ func (x *LoopPilotState) GetTrail() []uint32 {
 		return x.Trail
 	}
 	return nil
+}
+
+func (x *LoopPilotState) GetSide() int32 {
+	if x != nil {
+		return x.Side
+	}
+	return 0
 }
 
 type LoopEvent struct {
@@ -3912,7 +3921,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x03ack\x18\x02 \x01(\rR\x03ack\x124\n" +
 	"\x06pilots\x18\x03 \x03(\v2\x1c.minigames.v1.LoopPilotStateR\x06pilots\x12/\n" +
 	"\x06events\x18\x04 \x03(\v2\x17.minigames.v1.LoopEventR\x06events\x12\x1a\n" +
-	"\bwatchers\x18\x05 \x01(\rR\bwatchers\"\xf9\x01\n" +
+	"\bwatchers\x18\x05 \x01(\rR\bwatchers\"\x8d\x02\n" +
 	"\x0eLoopPilotState\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
@@ -3926,7 +3935,8 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x06deaths\x18\t \x01(\rR\x06deaths\x12\x10\n" +
 	"\x03cmd\x18\n" +
 	" \x01(\rR\x03cmd\x12\x14\n" +
-	"\x05trail\x18\v \x03(\rR\x05trail\"\xad\x01\n" +
+	"\x05trail\x18\v \x03(\rR\x05trail\x12\x12\n" +
+	"\x04side\x18\f \x01(\x05R\x04side\"\xad\x01\n" +
 	"\tLoopEvent\x125\n" +
 	"\acapture\x18\x01 \x01(\v2\x19.minigames.v1.LoopCaptureH\x00R\acapture\x12)\n" +
 	"\x03cut\x18\x02 \x01(\v2\x15.minigames.v1.LoopCutH\x00R\x03cut\x125\n" +

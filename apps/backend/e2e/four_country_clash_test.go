@@ -68,7 +68,7 @@ func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
 		go player.fly(t.Context(), clash, 0)
 	}
 
-	over := nextOf(t, hears[0].overs, 3*time.Minute, "the round ends")
+	over := nextOf(t, hears[0].overs, matchRound+10*time.Second, "the round ends at its time")
 	require.Len(t, over.GetStandings(), 4)
 	winner := over.GetStandings()[0].GetCountryId()
 	t.Logf("ranking: %v", over.GetStandings())

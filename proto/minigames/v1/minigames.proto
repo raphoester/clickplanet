@@ -363,6 +363,8 @@ message LoopPilotState {
   uint32 cmd = 10;
   // The tiles its trail took in this tick, in order.
   repeated uint32 trail = 11;
+  // The way the head turns along a wall: -1, 0 or +1.
+  int32 side = 12;
 }
 
 message LoopEvent {

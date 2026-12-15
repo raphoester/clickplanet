@@ -69,7 +69,7 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	require.Eventually(t, func() bool { return bobBack.acked.Load() > again.GetHeard()+30 }, 10*time.Second,
 		50*time.Millisecond, "the server flies bob's plane again")
 
-	over := nextOf(t, adaHears.overs, 2*time.Minute, "the round ends at 2:00, with no forfeit")
+	over := nextOf(t, adaHears.overs, matchRound, "the round ends at its time, with no forfeit")
 	require.Len(t, over.GetStandings(), 2)
 	winner := over.GetStandings()[0].GetCountryId()
 	won, lost := ada, bob

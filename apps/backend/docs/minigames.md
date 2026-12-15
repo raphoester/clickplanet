@@ -139,7 +139,8 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   with ground 1.2 tiles ahead, and remembers that way. While it remembers, each meeting takes the first free heading
   turning that way. It forgets when its heading comes within a tick's turn of its aim, or when its aim pulls it that
   same way. Choosing the nearest heading at each meeting froze a head aimed into a concave corner, which turned left
-  and right in turn; now it follows the wall out. The page's predictor mirrors this rule.
+  and right in turn; now it follows the wall out. The page's predictor mirrors this rule, and each tick sends the way
+  each head remembers (`LoopPilotState.side`), so a replay of unacked commands turns the same way.
 - **A capture floods from the province's outer edge**: every tile the edge cannot reach without crossing the team's
   land or a teammate's trail is taken. A lake's shore is no edge, so a loop round a lake takes its shore. Ground the
   match's density cuts off (an island) stays in the match, never reached, never taken; homes are on the largest piece.
