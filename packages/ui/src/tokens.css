@@ -32,6 +32,7 @@
     --display-sink: 0.14em;
     --display-sink-digits: 0.09em;
     --display-leading: 1.21;
+    --display-stack: 0.36em;
 }
 
 :root:lang(ja) {
@@ -71,6 +72,7 @@
     --display-lift: none;
     --display-sink-digits: 0em;
     --display-lift-digits: none;
+    --display-stack: 0em;
 
     --text-xs: 12px;
     --text-s: 13px;

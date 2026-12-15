@@ -125,9 +125,11 @@ subtracts a screenshot of the box with its text hidden from one with it, so a st
 **A plate lifts its text with padding, never with `translate`**: a translate moves the plate with its text, so the
 text stays where it was in it (the shop card's "×2" tag). An element of its own inside a plate (a timer under a
 label, a number in a pill) may take the translate. And one lift only: a span that translates by the sink inside a
-button whose padding already takes it lifts twice. **One known limit**: a hamza that carries
-a damma (أُ) stacks 0.3em higher than any other mark; in a fixed-height button at 16px it rises up to 5px over the
-top outline.
+button whose padding already takes it lifts twice. **`--display-stack`** is how far a
+hamza that carries a damma (أُ) rises over the other marks: 0.36em in Arabic, `0em` in every other face. A plate that
+shows such a word ("أُنجزت" in the missions chip) grows by it on both sides, so its centre stays; at 16px the mark
+otherwise rose 4.5px over the plate's top outline. The other words with it in the catalogue sit in no plate: the plane's
+banner, the collection's and the wallet's lines.
 
 ## Debugging a phone layout
 
