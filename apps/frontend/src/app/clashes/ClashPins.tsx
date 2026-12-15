@@ -145,6 +145,25 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
     const region = regionName(ground, clash.board, clash.province) ?? t("clashes.name")
     const bursting = look.kind === "ending" && look.tiles !== undefined && look.endedAt !== undefined && burstPlays(look, now)
     const mouse = useRef(false)
+    const burst = useRef<HTMLSpanElement>(null)
+
+    useLayoutEffect(() => {
+        if (!bursting) return
+        let frame = 0
+        const fit = () => {
+            frame = requestAnimationFrame(fit)
+            const element = burst.current
+            const pin = element?.parentElement
+            if (!element || !pin) return
+            const width = element.offsetWidth
+            const left = pin.getBoundingClientRect().left - width / 2
+            const free = freeArea(element)
+            const shift = Math.round(Math.min(Math.max(left, free.left), Math.max(free.left, free.right - width)) - left)
+            element.style.setProperty("--clash-pin-burst-shift", `${shift}px`)
+        }
+        fit()
+        return () => cancelAnimationFrame(frame)
+    }, [bursting])
 
     // The swallow stops a drag that starts on a pin from turning the globe.
     const swallow = (event: {stopPropagation: () => void}) => event.stopPropagation()
@@ -169,7 +188,7 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
                 <Head look={look}/>
             </button>
         </span>
-        {bursting && look.kind === "ending" && <span className="clash-pin-burst" role="status" key={look.endedAt}>
+        {bursting && look.kind === "ending" && <span ref={burst} className="clash-pin-burst" role="status" key={look.endedAt}>
             <CountryFlag code={look.winner}/>
             <span className="clash-pin-burst-line display">
                 {t("clashes.pin.wins", {country: translator().country(look.winner), count: look.tiles ?? 0})}
