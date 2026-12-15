@@ -64,6 +64,7 @@
 }
 
 :root {
+    color-scheme: only light;
     --font-display: "Luckiest Guy", "Rubik", system-ui, sans-serif;
     --font-text: "Rubik", system-ui, sans-serif;
     --weight-text: 800;

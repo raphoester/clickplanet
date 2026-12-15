@@ -16,6 +16,14 @@ components; no preprocessor, no CSS-in-JS.
   lands on the count below. Its `animation-duration` is set from `DELTA_HOLD_MS`, so the fade ends as the badge is
   dropped.
 
+## The pages are light only
+
+**`color-scheme: only light` is on `:root` (`tokens.css`) and in a `<meta>` of each game page, so no browser darkens the
+page.** The game draws its own dark look. Opera's "dark mode for web pages" (Chromium's forced dark) lightens a
+near-black colour: the display text's `--ink` stroke turned beige and ate the white fill, and the click count, the
+name and the day's time were blobs (a player's bug report, Dec 15 2026). A page that declares `only light` is left
+alone by it. Reproduce with Chrome's `--enable-features=WebContentsForceDark --force-dark-mode`.
+
 ## Endless animations
 
 **An endless animation moves only `opacity` or `transform`.** The compositor (the part of the browser that moves
