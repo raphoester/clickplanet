@@ -15,6 +15,7 @@ import {claimMatch, type MatchClaim} from "../plane/oneTab.ts"
 import {BACK_ARM_MS} from "../plane/PlaneScreen.tsx"
 import {tieBreakOf} from "../plane/standings.ts"
 import {LiveBattle} from "./live.ts"
+import {apartPercents} from "./percents.ts"
 import {DEFAULT_KNOBS} from "./tuning.ts"
 import {type BattleView, type Hud, startLive} from "./view.ts"
 import "./loop.css"
@@ -270,16 +271,8 @@ function probed(): boolean {
     return import.meta.env.DEV || new URLSearchParams(window.location.search).get("loopTest") === "1"
 }
 
-function percentOf(share: number, least = 0): string {
-    const digits = Math.max(least, share < 0.1 ? 1 : 0)
-    return translator().number(share, {style: "percent", minimumFractionDigits: least, maximumFractionDigits: digits})
-}
-
-function apartPercents(tiles: number[], total: number): string[] {
-    for (let least = 0; ; least++) {
-        const shown = tiles.map((n) => percentOf(n / total, least))
-        if (least >= 3 || tiles.every((a, i) => tiles.every((b, j) => a === b || shown[i] !== shown[j]))) return shown
-    }
+function percentOf(share: number): string {
+    return translator().number(share, {style: "percent", maximumFractionDigits: share < 0.1 ? 1 : 0})
 }
 
 function clockOf(seconds: number): string {
