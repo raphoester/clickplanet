@@ -54,7 +54,7 @@ func (b *Battle) capture(p *Pilot) {
 		seen[c] = true
 	}
 	for _, q := range b.pilots {
-		if q.Team == p.Team || !q.Alive || len(q.Trail) == 0 {
+		if q.Team == p.Team || !q.Alive {
 			continue
 		}
 		if seen[q.Tile] || slices.ContainsFunc(q.Trail, func(c int) bool { return seen[c] }) {
