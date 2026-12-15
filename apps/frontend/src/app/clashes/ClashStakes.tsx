@@ -45,7 +45,7 @@ export function Takings({clash, result, accountId}: {clash: Clash, result: Battl
                     const outcome = outcomes.get(player.accountId)
                     return <li key={player.accountId}
                                className={player.accountId === accountId ? "clash-takings-player clash-takings-player--mine" : "clash-takings-player"}>
-                        <PlayerName accountId={player.accountId} className="clash-takings-name"/>
+                        <PlayerName accountId={player.accountId} className="clash-takings-name" ownDirection/>
                         <Delta won={outcome?.won ?? 0} lost={outcome?.lost ?? 0}/>
                     </li>
                 })}

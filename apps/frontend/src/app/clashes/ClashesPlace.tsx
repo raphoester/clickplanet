@@ -180,7 +180,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin}:
         <div className="clash-poster-foot">
             <span className="clashes-organiser">
                 <CrownIcon/>
-                <PlayerName accountId={clash.organiser} className="clashes-name"/>
+                <PlayerName accountId={clash.organiser} className="clashes-name" ownDirection/>
             </span>
             {kicked
                 ? <span className="chip clashes-full">{t("clashes.kickedOut")}</span>
