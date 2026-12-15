@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js"
 import {describe, expect, it} from "vitest"
-import {cone, cylinder, dome, merge, polygon, ring} from "./shapes.ts"
+import {box, cone, cylinder, dome, merge, octahedron, polygon, ring} from "./shapes.ts"
 
 function same(mine: THREE.BufferGeometry, theirs: THREE.BufferGeometry) {
     expect(Array.from(mine.index?.array ?? [])).toEqual(Array.from(theirs.index?.array ?? []))
@@ -30,6 +30,17 @@ describe("the plane match's shapes are three's, built from what /play already lo
 
     it("draws a ring as three does", () => {
         same(ring(0.76, 0.81, 48), new THREE.RingGeometry(0.76, 0.81, 48))
+    })
+
+    it("draws a box as three does, each face in its group", () => {
+        same(box(0.34, 1.36, 0.05), new THREE.BoxGeometry(0.34, 1.36, 0.05))
+    })
+
+    it("draws an octahedron's corners and flat normals as three does", () => {
+        const mine = octahedron(0.5), theirs = new THREE.OctahedronGeometry(0.5, 0)
+        for (const name of ["position", "normal"]) {
+            expect(Array.from(mine.getAttribute(name).array)).toEqual(Array.from(theirs.getAttribute(name).array))
+        }
     })
 
     it("fills a bolt with triangles that face up and cover it once", () => {

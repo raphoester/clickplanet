@@ -139,3 +139,21 @@ the page sends what the player pressed and draws what it hears. The backend's si
   and the loop on a phone; before, a player still tapping the bomb closed the card the moment a plain 1 s wait ended. The card scrolls from its title
   when it is taller than the screen.
 - **Its sounds follow the page's sound setting**, and the phone buzzes only where `navigator.vibrate` exists.
+
+## The loop battle: testers only, browser only
+
+- **`?loopTest=1` shows a "Loop battle" button under the top bar**, as `?planeTest=1` shows the plane's. Without it,
+  `PlayScreen` renders nothing of it and loads no code of it: `LoopLayer` is a `lazy()` chunk, and a test
+  (`loop/lazy.test.ts`) refuses any other import of `loop/`.
+- **It plays in the browser alone, against bots.** No RPC, no stream, no record, no tile, no chat line: nobody else
+  sees it, and the server knows nothing of it. Its rules and numbers are the lab's: [The loop battle](loop-battle.md).
+- **The globe sleeps under it**, as under the plane match: the main UI fades, `#root` turns inert, the globe's loop
+  stops, and "Back to the map" (or the close button) wakes it where it was. There is no flight to a province: the
+  match's provinces are `earth-2`'s, whatever board the globe plays.
+- **The player flies the page's flag** when it is a country's two-letter code (the atlas the match draws holds only
+  those); otherwise France, the lab's. The tuning panel's flag picker shows only then.
+- **Its sounds and buzz follow the page's sound setting**; the speaker button flips that same setting.
+- **The renderer is freed when the layer closes** (`releaseGlobe`): its WebGL context is lost and the board reloaded
+  on the next visit. Rounds in one visit share one renderer, as in the lab.
+- **The tuning panel stays as in the lab, in English**: the owner's tool, behind the slider icon. Its knobs and the
+  round count are kept in `localStorage` under the lab's keys.

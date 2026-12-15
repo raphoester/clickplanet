@@ -743,6 +743,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         takes: NO_TAKES,
         shop: fakeShop,
         wallet: fakeWallet,
+        loopTest: page.searchParams.get("loopTest") === "1",
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
             const page = new URL(url)
@@ -844,6 +845,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: new ConnectShop(clients.shop, session),
         wallet: new ConnectWallet(clients.wallet, session),
         toCheckout: (url) => window.location.assign(url),
+        loopTest: page.searchParams.get("loopTest") === "1",
         minigames: page.searchParams.get("planeTest") === "1" || clashes
             ? import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))
             : undefined,
