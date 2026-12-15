@@ -826,6 +826,8 @@
 .clash-game-tag-name {
     overflow: hidden;
     text-overflow: ellipsis;
+    padding-block: 0.25em;
+    margin-block: -0.25em;
 }
 
 .clash-pin-card .clash-game-tag {
