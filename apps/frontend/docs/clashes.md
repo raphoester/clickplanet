@@ -38,7 +38,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **A finished or cancelled clash stays while it is the player's and unseen**: `GetMyClash` answers none once a
   clash is over.
 - **The server keeps which ends the player saw, for every device** (`endsSeen.ts`, `backlog`): an end is seen once its
-  card is up, the match's end card or the place's result or called-off card, and `MarkResultSeen` says so. The page
+  card is up, the match's end card or the place's result or called-off card, and `MarkResultSeen` says so. Up means
+  in sight once the tap is over: the OK of one result shows the next end, then its payoff closes the place in the same
+  tap, and a mark then lost a result the player never saw; that end now waits in the place until it opens. The page
   keeps no list of its own: a device-local one showed a new device every end again. `ListMyEndedClashes` answers the
   player's unseen ends, the newest first, with each winner's tiles (`awards`); the page reads it when it opens and each
   time the stream opens again, never per render, and shows each as a live end: the result card then the payoff, or the
