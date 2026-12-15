@@ -480,7 +480,7 @@
   "battleTest.failed": "L'affrontement n'a pas pu se charger.",
   "battleTest.bomb": "Lâcher une bombe",
   "battleTest.loop": "Looping",
-  "battleTest.watchingLabel": "En direct",
+  "battleTest.watchingLabel": "Spectateur",
   "battleTest.watchers": "{count, plural, one {# spectateur} many {# de spectateurs} other {# spectateurs}}",
   "battleTest.watchOver": "Ce match est terminé.",
   "battleTest.watchFull": "Trop de monde regarde ce match.",

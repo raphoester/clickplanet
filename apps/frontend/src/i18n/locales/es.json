@@ -485,7 +485,7 @@
   "battleTest.watchOver": "Esta partida ha terminado.",
   "battleTest.watchFull": "Hay demasiada gente viendo esta partida.",
   "battleTest.watchBusy": "Demasiada gente viendo. Prueba pronto.",
-  "battleTest.watchPilot": "Tú vuelas en esta partida.",
+  "battleTest.watchPilot": "Vuelas en esta partida.",
   "battleTest.watchSoon": "La partida empieza enseguida.",
   "battleTest.watchCalledOff": "La partida fue cancelada.",
   "battleTest.matchOver": "Partida terminada",
