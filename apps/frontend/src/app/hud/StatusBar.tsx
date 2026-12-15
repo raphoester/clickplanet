@@ -1,7 +1,7 @@
 import {ReactNode, useEffect, useRef, useState} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
 import HomeLogo from "../components/HomeLogo.tsx"
-import {ShopIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useCountry} from "../countryStore.ts"
 import SaleTag from "../shop/SaleTag.tsx"
 import {openShopDoor} from "../shop/shopPanelStore.ts"
@@ -55,7 +55,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                         aria-haspopup="dialog"
                         onClick={openShopDoor}>
                     <span className="shop-shine status-bar-shop-shine" aria-hidden="true"/>
-                    <ShopIcon/>
+                    <Art name="shop" size={28}/>
                 </button>
                 <SaleTag/>
             </span>}

@@ -16,7 +16,7 @@ width: the title was hidden there, and the tabs went two and one.
 
 ## Testing Shekels
 
-With the [fake backend](commands.md), open `/play?shekelsDemo=1`. The usual `/play` exercises direct
+With the [fake backend](commands.md), `/play` sells through the wallet; `/play?directShop=1` exercises direct
 purchases. Use the same signed-in account across all tabs. The Shekel balance opens the five packs and
 recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels).
 
@@ -51,7 +51,7 @@ pack: an old tab keeps working when the server adds one.
   them all, and trusts only the buyer's read of the order.
 - **The checkout journey event carries the method**, for the funnel.
 
-To try it, open `/play?shekelsDemo=1&xsollaDemo=1` for Germany's choice (paysafecard up to 1000 Shekels, phone
+To try it, open `/play?xsollaDemo=1` for Germany's choice (paysafecard up to 1000 Shekels, phone
 credit up to 125), or `xsollaDemo=tr` for Turkey's E-PIN. The real flow needs the local API and Xsolla's sandbox: see the
 [backend's runbook](../../backend/docs/wallet.md#card-free-top-ups-through-xsolla).
 

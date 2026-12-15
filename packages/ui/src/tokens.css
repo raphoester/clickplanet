@@ -53,6 +53,7 @@
 :root:lang(ru), :root:lang(bg), :root:lang(vi), :root:lang(hi), :root:lang(ar), :root:lang(ja), :root:lang(zh) {
     --display-lift: 0 calc(-1 * var(--display-sink));
     --display-lift-digits: 0 calc(-1 * var(--display-sink-digits));
+    --icon-rise: 0em;
 }
 
 /* A stroke drawn round a dense script fills its small closed shapes: Japanese, Chinese and Hindi take a thinner one. */
@@ -72,6 +73,8 @@
     --display-lift: none;
     --display-sink-digits: 0em;
     --display-lift-digits: none;
+    --icon-rise: 0.156em;
+    --display-level: 0 calc(0.156em - var(--display-sink));
     --display-stack: 0em;
     --display-stack-room: calc(1.5 * var(--display-sink));
 
@@ -160,36 +163,20 @@
     --prism-4: #FFD36E;
     --holo-1: #B6FFE9;
     --holo-2: #8FB8FF;
-    --holo-3: #C79BFF;
-    --holo-4: #FFE59A;
     --pumpkin: #FF8A1F;
-    --pumpkin-shade: #E2600E;
-    --pumpkin-glow: #FFE066;
 
     --conquest: #E5402B;
-    --conquest-enamel: #18224A;
     --chatter: #20C3A6;
-    --chatter-enamel: #0B2E2B;
     --devotion: #FF813F;
-    --devotion-enamel: #3A1606;
     --defense: #8FA3BF;
-    --defense-enamel: #1C2533;
     --bombs: #F5C518;
-    --bombs-enamel: #1F1D24;
     --loot: #E94B9A;
-    --loot-enamel: #3A0E26;
     --quiz: #4FA3FF;
-    --quiz-enamel: #0E3320;
     --missions: #9BC53D;
-    --missions-enamel: #262B12;
     --fish: #FF9A85;
-    --fish-enamel: #0D3352;
     --og: #9C7BFF;
-    --og-enamel: #2A1458;
     --season: #C81E3A;
-    --season-enamel: #4D0A17;
     --halloween: #5E8F2B;
-    --halloween-enamel: #16260E;
 
     --refill: #2F8CFF;
     --refill-light: #7CC4FF;

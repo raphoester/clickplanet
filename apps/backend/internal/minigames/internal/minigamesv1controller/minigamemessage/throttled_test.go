@@ -15,8 +15,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-// link reads a listener's events as a phone's link does: bytesPerSecond of protobuf, and nothing at all for the stall
-// after stallAt. It answers whether the stream lasted to the match's end, or the hub closed it.
 func link(events <-chan live.Event, bytesPerSecond float64, stallAt, stall time.Duration) <-chan bool {
 	lasted := make(chan bool, 1)
 	go func() {
@@ -64,7 +62,6 @@ func TestAPhoneOnASlowLinkKeepsItsStreamThroughA5v5(t *testing.T) {
 		go steer(ctx, m, setup.Match, account, k)
 	}
 
-	// 1 Mbit/s is a weak 4G link; the stall is a cell handover in the middle of the match.
 	onWeak4G := link(slow, 125e3, 5*time.Second, 1500*time.Millisecond)
 	onHalfTheRate := link(starved, 35e3, time.Hour, 0)
 	_, err := m.Play(t.Context(), setup)

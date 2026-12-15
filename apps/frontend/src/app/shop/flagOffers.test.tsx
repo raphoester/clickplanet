@@ -31,7 +31,7 @@ import {useShop} from "./shopStore.ts"
 const plans = [{plan: "month", currency: "eur", amount: 1000, renews: true}] as const
 const sale = {percentOff: 50, endsAt: Date.now() + 60_000}
 // A changed cost catches a page that accidentally uses a hard-coded price.
-const catalog: WalletCatalog = {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, packs: [], prices: {"flag.week": 105, "flag.month": 350, "flag.year": 3000}}
+const catalog: WalletCatalog = {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, smallestTopUp: 15, packs: [], prices: {"flag.week": 105, "flag.month": 350, "flag.year": 3000}}
 const picture = {url: "/test.png", width: 768, height: 512, stretch: false, focusX: 0.5, focusY: 0.5}
 const target = {kind: "submission", id: "s-1"} as const
 const submission: Submission = {id: target.id, name: "Bavaria", flag: "", state: "waiting", submittedAt: 1, decidedAt: 0, paid: false}

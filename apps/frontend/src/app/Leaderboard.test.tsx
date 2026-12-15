@@ -401,8 +401,8 @@ describe("Leaderboard with the season's race", () => {
         expect(leader()!.getAttribute("aria-label")).toBe("First: Germany")
         expect(leader()!.querySelector(".leader-frame-ranks")!.textContent).toBe("1st on tiles + 1st on gained")
         expect(cells()).toEqual([
-            ["2", "Spain", "100 10%3rd on tiles", "+1001st on gained", "0", "+18 today"],
-            ["3", "France", "300 30%2nd on tiles", "-103rd on gained", "43", "+15 today"],
+            ["2", "Spain", "100 3rd on tiles", "+1001st on gained", "0", "+18 today"],
+            ["3", "France", "300 2nd on tiles", "-103rd on gained", "43", "+15 today"],
         ])
     })
 
@@ -429,8 +429,8 @@ describe("Leaderboard with the season's race", () => {
         expect(leader()!.getAttribute("aria-label")).toBe("First: Germany")
         expect(leader()!.querySelector(".leader-frame-ranks")!.textContent).toBe("1st on tiles + 2nd on taken")
         expect(cells()).toEqual([
-            ["2", "Spain", "100 10%3rd on tiles", "801st on taken", "0", "+54 this battle"],
-            ["3", "France", "300 30%2nd on tiles", "103rd on taken", "43", "+45 this battle"],
+            ["2", "Spain", "100 3rd on tiles", "801st on taken", "0", "+54 this battle"],
+            ["3", "France", "300 2nd on tiles", "103rd on taken", "43", "+45 this battle"],
         ])
     })
 

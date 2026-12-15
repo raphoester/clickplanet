@@ -1,5 +1,6 @@
 import {useId, useRef, useState} from "react"
-import {ChevronIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {MAX_FLAG_NAME_LENGTH} from "../../domain/flagSubmissions.ts"
 import {pickedOf, type Plan, salePriceOf} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
@@ -66,7 +67,7 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
             <div className="world-scene">
                 <FlagEmblem/>
                 <label className="world-mark">
-                    <FlagIcon size={18}/>
+                    <Art name="flag" size={22}/>
                     <input type="text" autoComplete="off" dir="auto" maxLength={MAX_FLAG_NAME_LENGTH}
                            placeholder={t("shop.world.name")} aria-label={t("shop.world.name")}
                            value={name} onChange={(event) => {
@@ -116,7 +117,7 @@ export default function FlagWorld({backend, name, onName, onClose}: FlagWorldPro
                         onClose()
                         useFlagForm.getState().openShop(entry)
                     }}>
-                <FlagIcon size={16}/>
+                <Art name="flag" size={20}/>
                 {t("flagSubmission.founded")}
             </button>
         </div>}

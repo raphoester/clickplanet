@@ -7,7 +7,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 )
 
-// The snapshot is the wire's message: postgres keeps it as protojson, and the operator's calls carry it.
 func RulesOf(snapshot *clashesv1.Rules) (clash.Rules, error) {
 	return clash.RulesOf(clash.RulesSnapshot{ //nolint:wrapcheck // it names every number that cannot play.
 		OrganiserLevel: snapshot.GetOrganiserLevel(), RegionSharePercent: snapshot.GetRegionSharePercent(),

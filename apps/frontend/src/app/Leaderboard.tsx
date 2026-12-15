@@ -9,7 +9,8 @@ import {DELTA_HOLD_MS, NO_TILE_DELTAS, TileDelta, TileDeltas} from "../domain/ti
 import Bubble from "@clickplanet/ui/Bubble.tsx";
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
-import {ChevronIcon, SwordsIcon, TrendIcon} from "@clickplanet/ui/icons.tsx";
+import {ChevronIcon, TrendIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "./art/Art.tsx"
 import RankCoin from "@clickplanet/ui/RankCoin.tsx";
 import {useBoardGuide} from "./boardGuideStore.ts";
 import {useCompact} from "./compact.ts";
@@ -133,7 +134,7 @@ export default function Leaderboard(props: LeaderboardProps) {
                                 ? <Hint {...hint(knockOut ? "battleKnockOut" : "battle", "head")} sort={sortToday} className="leaderboard-battle">
                                     <span className="leaderboard-battle-sign">
                                         {rich("board.headBattle", {
-                                            icon: <SwordsIcon size={12}/>,
+                                            icon: <Art name="swords" size={15}/>,
                                             hidden: (children) => <span className="sr-only">{children}</span>,
                                             times: battle.times,
                                         })}
@@ -160,8 +161,10 @@ export default function Leaderboard(props: LeaderboardProps) {
                             </span>
                         </td>
                         <td className={tilesClass(delta?.net)}>
-                            <TileCount tiles={line.tiles} delta={delta} short={short}/> <MapShare tiles={line.tiles} tilesCount={props.tilesCount}/>
-                            {explained && line.ranks && <RankNote rank={line.ranks.tiles} on="tiles"/>}
+                            <TileCount tiles={line.tiles} delta={delta} short={short}/>{" "}
+                            {explained && line.ranks
+                                ? <RankNote rank={line.ranks.tiles} on="tiles"/>
+                                : <MapShare tiles={line.tiles} tilesCount={props.tilesCount}/>}
                         </td>
                         {line.gain !== undefined && <td className="leaderboard-table-number leaderboard-table-gain">
                             <span className={gainClass(line.gain)}>{gainOf(line.gain, short)}</span>

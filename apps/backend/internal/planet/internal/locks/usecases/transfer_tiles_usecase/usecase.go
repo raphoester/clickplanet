@@ -43,7 +43,6 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	if err := locks.CheckTransfer(in.Locks, in.Items); err != nil {
 		return 0, err //nolint:wrapcheck // the rule names it.
 	}
-	// A transfer asked again answers what it moved, even when a flag it gave tiles to closed since.
 	if moved, found, err := u.kept(ctx, in.Transfer); err != nil || found {
 		return moved, err
 	}
@@ -128,7 +127,7 @@ func (u UseCase) transfer(ctx context.Context, in In, held []locks.Lock) (int, e
 			for _, gift := range given {
 				moved += len(gift.Tiles)
 			}
-			// Before save takes the world lock, whose 500 ms a loaded machine spent on these rows alone.
+			// Before save takes the world lock: these rows must not run under it.
 			if err := u.keep(ctx, in.Transfer, held, moved, at); err != nil {
 				return nil, err
 			}

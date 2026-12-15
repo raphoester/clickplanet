@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {betTiles, mostBetOf, nearestFirst, organisableRegions, regionCentre} from "./clashBets.ts"
 
-// Tile n at longitude n × 10° on the equator, as planet's nearest_test.go places them; tile 9 sits on tile 2.
 function onTheEquator(tiles: number): Float64Array {
     const positions = new Float64Array(tiles * 3)
     for (let tile = 1; tile <= tiles; tile++) {
@@ -36,7 +35,6 @@ describe("a bet's tiles", () => {
 
 describe("the regions a player may organise over", () => {
     const rules = {organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 200}
-    // Tiles 1-300 are province 1 (300 tiles), 301-400 province 2 (100 tiles), 401-1000 province 3 (600 tiles).
     const province = new Uint16Array(1000).map((_, i) => i < 300 ? 1 : i < 400 ? 2 : 3)
     const ground = {province, provinceTiles: new Uint32Array([0, 300, 100, 600])}
     const range = (from: number, to: number) => Array.from({length: to - from + 1}, (_, i) => from + i)

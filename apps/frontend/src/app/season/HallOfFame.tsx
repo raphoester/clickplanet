@@ -4,7 +4,7 @@ import {firstsOf} from "../../domain/seasonStats.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import Modal from "../components/Modal.tsx"
-import {CrownIcon, TrophyIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import SeasonStats, {SeasonStatsProps} from "./SeasonStats.tsx"
 import {ARCHIVE_PATH} from "../archive/archiveLink.ts"
 import {seasonSpan} from "./dates.ts"
@@ -30,10 +30,10 @@ export function HallOfFameButton({icon, ...props}: HallOfFameSeasons & {icon?: b
                       title={t("hallOfFame.title")}
                       aria-haspopup="dialog"
                       onClick={() => setOpen(true)}>
-                <CrownIcon size={20}/>
+                <Art name="crown" size={26}/>
             </button>
             : <button type="button" className="button button-mini button-secondary hall-of-fame-button" onClick={() => setOpen(true)}>
-                <span className="hall-of-fame-icon"><TrophyIcon size={16}/></span>
+                <Art name="trophy" size={18}/>
                 <span>{t("hallOfFame.title")}</span>
             </button>}
         {open && <HallOfFame {...props} onClose={() => setOpen(false)}/>}

@@ -5,7 +5,6 @@ package clashes.v1;
 import "clashes/v1/clashes.proto";
 import "google/protobuf/timestamp.proto";
 
-// A player opened a clash over a region, with its own bet.
 message ClashOpened {
   string clash_id = 1;
   string organiser_account_id = 2;
@@ -16,12 +15,10 @@ message ClashOpened {
   google.protobuf.Timestamp created_at = 7;
 }
 
-// A clash ended and its tiles moved: the first country of the ranking took every bet.
 message ClashEnded {
   string clash_id = 1;
   string board = 2;
   uint32 province_id = 3;
-  // The countries from first to last.
   repeated string ranking = 4;
   repeated Gift gifts = 5;
   google.protobuf.Timestamp ended_at = 6;

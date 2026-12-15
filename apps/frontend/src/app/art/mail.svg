@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -0.5 103 103" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<radialGradient id="gel-white" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".33" stop-color="#ffffff"/>
+<stop offset=".67" stop-color="#dbe8ff"/>
+<stop offset="1" stop-color="#93a8e0"/>
+</radialGradient>
+<radialGradient id="gel-red" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffbea9"/>
+<stop offset=".33" stop-color="#ff5240"/>
+<stop offset=".67" stop-color="#f50944"/>
+<stop offset="1" stop-color="#800552"/>
+</radialGradient>
+</defs>
+<path d="M2 18H98V84H2Z" fill="url(#gel-white)" stroke="#150932" stroke-width="5"/>
+<path d="M5 80 40 50H60L95 80Z" fill="#93a8e055"/>
+<path d="M4 82 40 50M96 82 60 50" fill="none" stroke="#150932" stroke-width="4.5"/>
+<path d="M2 18H98L56 58Q50 63 44 58Z" fill="url(#gel-white)" stroke="#150932" stroke-width="5"/>
+<path d="M50 70C28 55 22 44 27 32C32 21 46 22 50 34C54 22 68 21 73 32C78 44 72 55 50 70Z" fill="url(#gel-red)" stroke="#150932" stroke-width="4.5" transform="translate(50 46) scale(.62) translate(-50 -46)"/>
+</svg>

@@ -17,7 +17,6 @@ var (
 	ErrGuest     = errors.New("a clash is for a signed-in player; sign in first")
 )
 
-// PlayerOf is the signed-in player that calls. Copied from the minigames' caller.
 func PlayerOf(ctx context.Context) (clash.AccountID, error) {
 	account, err := clash.AccountIDOf(cpctx.GetAccount(ctx))
 	if err != nil {
@@ -30,7 +29,6 @@ func PlayerOf(ctx context.Context) (clash.AccountID, error) {
 	return account, nil
 }
 
-// ClashOf is the clash a request names.
 func ClashOf(value string) (clash.ID, error) {
 	id, err := clash.IDOf(value)
 	if err != nil {

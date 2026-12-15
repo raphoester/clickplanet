@@ -60,7 +60,7 @@ function PlayersGroup({title, entries}: PlayersGroupProps) {
                                 name={truncate(entry.name, NAME_MAX_LENGTH)}/>
                 </button>
                 {entry.admin && <AdminCrown/>}
-                <WornTitle accountId={entry.accountId} size={18}/>
+                <WornTitle accountId={entry.accountId} size={22}/>
                 <span className="players-entry-end"><Streak accountId={entry.accountId}/></span>
             </li>)}
         </ul>

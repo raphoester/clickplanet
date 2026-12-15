@@ -2,8 +2,7 @@ import type {PlaneMatch, Standing} from "../../../backends/minigames.ts"
 
 export type TieBreak = "kills" | "deaths" | "lot"
 
-// The server ranks the countries by land, then kills, then fewer planes lost, then a coin (planes/rank.go). When two
-// hold the same land, the card says which of the others put the upper one first.
+// Must match the server's ranking (planes/rank.go): land, kills, fewer planes lost, then a coin.
 export function tieBreakOf(upper: Standing, lower: Standing): TieBreak | undefined {
     if (upper.tiles !== lower.tiles) return undefined
     if (upper.kills !== lower.kills) return "kills"
@@ -11,9 +10,6 @@ export function tieBreakOf(upper: Standing, lower: Standing): TieBreak | undefin
     return "lot"
 }
 
-// Percents at `digits` decimals that add up as the land does: each share rounded alone can show 99 % in all. The units
-// left over go to the largest remainders, which never puts a smaller share above a larger one; countries that hold the
-// same land get one each or none, so equal land never reads apart.
 export function wholePercents(held: number[], total: number, digits = 0): number[] {
     if (total <= 0) return held.map(() => 0)
     const unit = 10 ** digits
@@ -31,9 +27,6 @@ export function wholePercents(held: number[], total: number, digits = 0): number
     return shown.map((units) => units / unit)
 }
 
-// The one rule for a share the page shows, in the match's top bar and on its end card alike, so that both name the
-// same leader: percents that add up (wholePercents) at the fewest decimals that keep two different lands apart
-// (shareDigits). held is in any order.
 export function shownShares(held: number[], total: number): {percents: number[], digits: number} {
     const most = mostDigits(total)
     for (let digits = shareDigits([...held].sort((a, b) => b - a), total); ; digits++) {
@@ -43,14 +36,10 @@ export function shownShares(held: number[], total: number): {percents: number[],
     }
 }
 
-// The decimals at which one tile is a whole unit of the last one: no two lands round alike there, however large the
-// region.
 function mostDigits(total: number): number {
     return Math.max(0, Math.ceil(Math.log10(total)) - 2)
 }
 
-// The fewest decimals of a percent that keep apart two neighbours whose land differs, so two shares never read the same
-// when one country holds more; at most mostDigits. tiles are in order, the most land first.
 export function shareDigits(tiles: number[], total: number): number {
     const most = mostDigits(total)
     for (let digits = 0; digits < most; digits++) {

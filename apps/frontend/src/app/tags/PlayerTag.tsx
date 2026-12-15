@@ -22,7 +22,7 @@ type Contents = TagProps & {player: Painted & {name: string}, design?: string}
 export function TagContents({accountId, countryId, player, design}: Contents) {
     return <NameplateArt design={design ?? ""} size="tag">
         <span className="player-tag-flag"><CountryFlag code={countryId}/></span>
-        <WornTitle accountId={accountId} size={14}/>
+        <WornTitle accountId={accountId} size={18}/>
         <bdi className="player-tag-name" style={authorStyle(player)}>{player.name}</bdi>
     </NameplateArt>
 }

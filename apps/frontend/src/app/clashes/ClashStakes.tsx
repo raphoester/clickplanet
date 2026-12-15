@@ -8,8 +8,6 @@ import {type BattleResult, endedAs, myClash, useClashes} from "./clashesStore.ts
 import {useMinigames} from "../minigames/minigamesStore.ts"
 import "./Clashes.css"
 
-// The clash's land on the plane match's end card: who took the tiles, or the settling line until the server tells.
-// One card ends the match: the room's result card is only for a player who did not see this one.
 export default function ClashStakes() {
     const clash = useClashes(myClash)
     const me = useClashes((state) => state.me)
@@ -42,12 +40,8 @@ export function WatchedStakes({clashId}: {clashId: string}) {
     </div>
 }
 
-// More players than this and the takings go three to a row under smaller heads: four countries of five then fit the end
-// card with no scroll on a phone, a desktop and a phone held sideways (Clashes.css .clash-takings-group--crowd).
 const CROWD = 8
 
-// Each country's players under its flag, in the server's ranking: the 1st country, the only one that wins, with the
-// trophy and its players' shares, then the others and their losses. Rows of one country never mix with another's.
 export function Takings({clash, result, accountId}: {clash: Clash, result: BattleResult, accountId?: string}) {
     const outcomes = new Map(result.outcomes.map((outcome) => [outcome.accountId, outcome]))
     const crowd = clash.players.length > CROWD

@@ -126,7 +126,6 @@ export function useGlobe(options: UseGlobeOptions) {
     const latestMapView = useRef(mapView)
     const latestHalo = useRef(halo)
     const latestMissions = useRef(missions)
-    // A clash's stage set before the globe is built: the globe takes it once it is.
     const latestStage = useRef<{stage: ClashStage | undefined, raise: number}>({stage: undefined, raise: 0})
     const latestPins = useRef<readonly ClashPinSpot[]>([])
     const latestCovered = useRef(false)

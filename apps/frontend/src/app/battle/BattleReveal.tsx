@@ -2,7 +2,7 @@ import {CSSProperties, useEffect, useId, useRef, useState} from "react"
 import {Battle} from "../../domain/battle.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
 import {t} from "../../i18n/page.ts"
-import SwordsArt from "../components/SwordsArt.tsx"
+import Art from "../art/Art.tsx"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import Moment from "../moment/Moment.tsx"
 import MomentMedal from "../moment/MomentMedal.tsx"
@@ -44,7 +44,7 @@ export default function BattleReveal({battle, play, onClose}: BattleRevealProps)
                    actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
                    over={<div className="moment-flash" aria-hidden="true"/>}>
         <MomentMedal>
-            <span className="battle-reveal-disc" aria-hidden="true"><SwordsArt/></span>
+            <Art name="battle" className="battle-reveal-disc"/>
         </MomentMedal>
         {battle.description && <p className="moment-line battle-reveal-text" dir="auto">{battle.description}</p>}
         <p className="moment-line">{battleEndsLine(battle, openedAt)}</p>

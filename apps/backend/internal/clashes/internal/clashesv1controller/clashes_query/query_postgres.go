@@ -1,4 +1,3 @@
-// Package clashes_query reads the clashes as the wire shows them, straight from the tables postgres_clash_store keeps.
 package clashes_query
 
 import (
@@ -17,7 +16,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
-// The most clashes a list holds.
 const most = 200
 
 func NewPostgresQuery(db cppg.Conn) *PostgresQuery {
@@ -38,7 +36,6 @@ type row struct {
 const columns = `clash_id, version, organiser_id, board, province_id, centre_tile_id, team_size, phase, opened_at,
 	starts_at, ranking, cancel_reason, ended_at`
 
-// Open is every clash not over, the newest first.
 func (q *PostgresQuery) Open(ctx context.Context) ([]*clashesv1.Clash, error) {
 	rows, err := q.read(ctx, `SELECT `+columns+` FROM clashes WHERE phase NOT IN ('finished', 'cancelled')
 		ORDER BY opened_at DESC LIMIT $1`, most)
@@ -52,7 +49,6 @@ func (q *PostgresQuery) Open(ctx context.Context) ([]*clashesv1.Clash, error) {
 	return clashes, nil
 }
 
-// Mine is the clash the account waits or plays in.
 func (q *PostgresQuery) Mine(ctx context.Context, account clash.AccountID) (*clashesv1.Clash, error) {
 	rows, err := q.read(ctx, `SELECT `+columns+` FROM clashes
 		WHERE clash_id = (SELECT clash_id FROM players WHERE account_id = $1 AND waiting)`, uuid.UUID(account))
@@ -62,23 +58,19 @@ func (q *PostgresQuery) Mine(ctx context.Context, account clash.AccountID) (*cla
 	return rows[0].clash, nil
 }
 
-// Ended are the clashes that ended in the window, the newest first, with what each player won and lost.
 func (q *PostgresQuery) Ended(ctx context.Context, since, until time.Time) ([]*clashesv1.EndedClash, error) {
 	return q.ended(ctx, `SELECT `+columns+` FROM clashes WHERE ended_at >= $1 AND ended_at < $2
 		ORDER BY ended_at DESC, clash_id`, since, until)
 }
 
-// The most unseen results a page reads at once.
 const mostUnseen = 10
 
-// Unseen are the account's ended clashes whose result it has not seen, the newest first, as Ended reads them.
 func (q *PostgresQuery) Unseen(ctx context.Context, account clash.AccountID) ([]*clashesv1.EndedClash, error) {
 	return q.ended(ctx, `SELECT `+columns+` FROM clashes WHERE ended_at IS NOT NULL
 		AND clash_id IN (SELECT clash_id FROM players WHERE account_id = $1 AND NOT result_seen AND NOT waiting)
 		ORDER BY ended_at DESC, clash_id LIMIT $2`, uuid.UUID(account), mostUnseen)
 }
 
-// Allowance counts the account's clashes locked in the game day of now, as postgres_clash_store's Allowance.
 func (q *PostgresQuery) Allowance(ctx context.Context, account clash.AccountID, now time.Time) (clash.Allowance, error) {
 	start, end := clash.GameDay(now)
 	var organised, joined int64
@@ -161,7 +153,6 @@ func (q *PostgresQuery) awards(ctx context.Context, ids []string, byID map[strin
 	})
 }
 
-// outcomesOf sums each player's gifts, as clash.Clash's Outcomes.
 func outcomesOf(ended *clashesv1.EndedClash) []*clashesv1.Outcome {
 	outcomes := make([]*clashesv1.Outcome, 0, len(ended.GetClash().GetPlayers()))
 	for _, player := range ended.GetClash().GetPlayers() {
@@ -235,7 +226,6 @@ func (q *PostgresQuery) kicks(ctx context.Context, byID map[string]*clashesv1.Cl
 	})
 }
 
-// each reads every row of a query over the clashes' ids. Copied from postgres_clash_store's scanAll.
 func each(ctx context.Context, db cppg.Conn, query string, ids any, what string, scan func(rows *sql.Rows) error) error {
 	rows, err := db.On(ctx).QueryContext(ctx, query, ids)
 	if err != nil {

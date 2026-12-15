@@ -1,6 +1,8 @@
 import {ReactNode, useState} from "react";
 import {ShareAddress, shareUrl} from "../../domain/shareCard.ts";
-import {CopyIcon, ShareIcon} from "@clickplanet/ui/icons.tsx";
+import {CopyIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
+;
 import {deliverLink, LinkDelivery, linkDeliveryOffered, LinkOutcome} from "./deliverShare.ts";
 import {DeliveryState, useDelivery} from "./useDelivery.ts";
 import {t} from "../../i18n/page.ts";
@@ -31,7 +33,7 @@ export default function RecruitButton({address, text, className, icon, label}: R
 function Icon({delivery}: {delivery: LinkDelivery}) {
     switch (delivery) {
         case "sheet":
-            return <ShareIcon/>
+            return <Art name="share" size={24}/>
         case "copy":
             return <CopyIcon/>
     }

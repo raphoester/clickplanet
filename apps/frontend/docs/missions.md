@@ -17,6 +17,8 @@ The Missions place, the missions drawn on the map, the progress line and the car
 - **The progress line shows one mission at a time**, kept while it moves and 3 s after; never the bank for the flag,
   which every take moves, so the line would never go. It gives way to every other Moments line and to the "Mission
   done" card.
+- **The flag's mission wears its name as a sticker over the line's top edge**: beside the order, it took two lines in
+  French and kept the width of one, half of it empty, and the order broke too.
 - **A row's parts wrap, they never shrink under each other**: the chips wrap one by one, and the bar with its count
   is one group that goes under the chips when the line is short. A width threshold broke in English with long counts
   and two chips; wrapping holds for any count, language and width.

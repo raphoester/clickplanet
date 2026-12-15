@@ -103,8 +103,6 @@ export enum Guide {
   FLAG_ROW = 17,
 
   /**
-   * The clash's mode card, shown on the first visit to the Clash tab.
-   *
    * @generated from enum value: GUIDE_CLASH = 18;
    */
   CLASH = 18,

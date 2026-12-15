@@ -74,7 +74,7 @@ export function createCarousel(root: HTMLElement, photos: readonly Photo[]): Car
         } else {
             const mark = element("div", "carousel-mark", card)
             const logo = element("img", "carousel-logo", mark)
-            logo.src = "/static/logo.svg"
+            logo.src = "/static/logo-planet.svg"
             logo.alt = ""
             element("p", "carousel-site", mark).textContent = "clickplanet.lol"
         }

@@ -1,6 +1,6 @@
 import {ReactNode} from "react"
 import {t} from "../../i18n/page.ts"
-import {CrownIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 import type {MapShot} from "./mapShot.ts"
@@ -32,7 +32,7 @@ export default function FlagCard({name, shot, picture, capital, chip}: FlagCardP
             <span className={name ? "flag-card-name" : "flag-card-name flag-card-name--empty"}>
                 {name || t("flagSubmission.namePlaceholder")}
             </span>
-            {capital && <span className="flag-card-capital"><CrownIcon size={14}/>{capital}</span>}
+            {capital && <span className="flag-card-capital"><Art name="crown" size={18}/>{capital}</span>}
             {chip}
         </span>
     </div>

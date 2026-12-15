@@ -26,7 +26,6 @@ func New(minigames Minigames) Matches {
 	return Matches{minigames: minigames}
 }
 
-// Matches books a clash's match with the minigames module, under the clash's id, reads its ranking, and stops it.
 type Matches struct {
 	minigames Minigames
 }
@@ -52,7 +51,6 @@ func (m Matches) Play(ctx context.Context, id clash.ID, board string, province u
 	return nil
 }
 
-// Ranking is the match's countries from first to last once it ended.
 func (m Matches) Ranking(ctx context.Context, id clash.ID) ([]clash.Country, bool, error) {
 	res, err := m.minigames.GetMatch(ctx, connect.NewRequest(&minigamesv1.GetMatchRequest{MatchId: id.String()}))
 	if connect.CodeOf(err) == connect.CodeNotFound {
@@ -71,7 +69,6 @@ func (m Matches) Ranking(ctx context.Context, id clash.ID) ([]clash.Country, boo
 	return ranking, true, nil
 }
 
-// Stop stops the clash's match: its players are free and its pilots told. A match that does not play changes nothing.
 func (m Matches) Stop(ctx context.Context, id clash.ID) error {
 	if _, err := m.minigames.StopMatch(ctx, connect.NewRequest(&minigamesv1.StopMatchRequest{MatchId: id.String()})); err != nil {
 		return fmt.Errorf("failed to stop match %s: %w", id, err)

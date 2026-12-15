@@ -12,7 +12,7 @@ export default function TitleBanner({title, compact = false}: TitleBannerProps) 
     const line = rankLine(title)
 
     return <div className={`panel-box title-banner${compact ? " title-banner-compact" : ""}`}>
-        <TitleEmblem title={title} size={compact ? 52 : 72} ribbon/>
+        <TitleEmblem title={title} size={compact ? 52 : 72}/>
         <div className="title-banner-text">
             {line && <div className="title-banner-rank">{line}</div>}
             <div className="title-banner-name">{title.name}</div>

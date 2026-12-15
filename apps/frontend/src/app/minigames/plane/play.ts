@@ -13,7 +13,6 @@ const MAX_OWED = 8 * TICK
 const STEERS_AT_MOST = 8
 
 type Snapshot = {time: number, recv: number, planes: PlaneState[]}
-// What the page keeps of each plane it does not fly: the error it smooths, where it drew it last, its last death.
 type Other = {
     err: {x: number, y: number}
     raw: {x: number, y: number, heading: number, alive: boolean} | undefined
@@ -58,11 +57,8 @@ export class NetPlay {
     readonly mirror: MirrorDogfight
     private readonly predictor: Dogfight
     readonly seat: number
-    // The server's seat of each plane here: the player's first, then the others as the server seats them.
     private readonly seats: number[]
     private readonly localOf: number[] = []
-    // The faction here of each of the server's: the player's team is faction 1, the other teams follow in the server's
-    // order, as the score bar shows them (PlaneScreen's flagsOf).
     private readonly factions: number[]
     readonly matchId: string
     private readonly serverOwner: Uint8Array

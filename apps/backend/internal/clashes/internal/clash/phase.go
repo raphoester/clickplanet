@@ -14,10 +14,8 @@ const (
 	PhaseCancelled  Phase = "cancelled"
 )
 
-// Over: the clash holds nobody any more, and nothing moves in it.
 func (p Phase) Over() bool { return p == PhaseFinished || p == PhaseCancelled }
 
-// Driven: the reconciler moves the clash on, step by step, until it answers.
 func (p Phase) Driven() bool {
 	switch p {
 	case PhaseLocking, PhaseReopening, PhaseLocked, PhasePlaying, PhaseSettling, PhaseCancelling:
@@ -28,7 +26,6 @@ func (p Phase) Driven() bool {
 	return false
 }
 
-// Moving is a clash the reconciler drives, in the phase it is in.
 type Moving struct {
 	Clash ID
 	Phase Phase

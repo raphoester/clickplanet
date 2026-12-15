@@ -18,7 +18,6 @@ func New(query Query) ListMyEndedClashesHandler {
 	return ListMyEndedClashesHandler{query: query}
 }
 
-// Copied from get_my_clash_handler.
 type ListMyEndedClashesHandler struct {
 	query Query
 }

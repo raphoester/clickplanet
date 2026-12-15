@@ -88,8 +88,6 @@ describe("InputSender", () => {
     })
 })
 
-// The server's limit on the account's command calls, shared by all its tabs and devices: a bucket of 10 that fills at 20
-// a second (the backend's minigames config). A call takes its token when sent and is answered `answerMs` later.
 function accountOf() {
     let tokens = 10
     let filledAt = performance.now()
@@ -103,7 +101,6 @@ function accountOf() {
     }
 }
 
-// A tab or device of the account in the match: its game hands the sender a command every 33 ms, from `after` ms on.
 class Device {
     readonly refused: number[] = []
     readonly stoodDown: number[] = []
@@ -126,8 +123,6 @@ class Device {
     }
 }
 
-// How much later than the first device's the second one's calls fall: at one pace, this decides whose calls the bucket
-// refuses.
 const OFFSETS = [0, 9, 18, 27, 36, 45, 54, 63]
 
 describe("InputSender beside another sender of the account", () => {

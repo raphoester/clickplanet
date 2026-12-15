@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {type Payoff, payoffLegs, popPlace} from "./clashPayoff.ts"
 
-// Tiles 1 to 3 near the point (1, 0, 0), tiles 4 and 5 on the far side of the globe.
 const POSITIONS = new Float32Array([
     1, 0, 0,
     0.99, 0.1, 0,
@@ -10,7 +9,6 @@ const POSITIONS = new Float32Array([
     -0.99, 0.1, 0,
 ])
 
-// One look takes in tiles 1 to 3, never the far side; a narrow look takes one of them only.
 const WIDE = Math.PI / 4
 const NARROW = 0.02
 

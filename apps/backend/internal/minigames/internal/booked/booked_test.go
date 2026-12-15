@@ -57,9 +57,8 @@ func (g game) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranking,
 }
 
 type book struct {
-	mu   sync.Mutex
-	kept map[minigame.MatchID]minigame.Ranking
-	// The next writes that fail.
+	mu       sync.Mutex
+	kept     map[minigame.MatchID]minigame.Ranking
 	failures int
 }
 
