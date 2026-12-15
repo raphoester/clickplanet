@@ -407,6 +407,11 @@
     transition: opacity 0.15s ease-out;
 }
 
+.sheet:has(.clash-room) .scroll-area-body {
+    --inner-radius: calc(var(--radius-l) + 4px - var(--outline));
+    clip-path: inset(0 0 var(--lip) 0 round 0 0 var(--inner-radius) var(--inner-radius));
+}
+
 .scroll-area--more .clash-actions::before,
 .menu-body--more .clash-actions::before {
     opacity: 1;
@@ -519,6 +524,10 @@
 @media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
     .sheet:has(.clash-room) {
         width: calc(100vw - var(--rail-room) - var(--space-2));
+    }
+
+    .sheet:has(.clash-room) .scroll-area-body {
+        clip-path: inset(0 0 var(--lip) 0 round 0 0 calc(var(--radius-l) - var(--outline)) 0);
     }
 
     .clash-room {
