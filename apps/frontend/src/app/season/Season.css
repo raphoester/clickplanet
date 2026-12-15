@@ -14,6 +14,11 @@
     border-radius: var(--radius-l);
 }
 
+/* Open, it reaches down beside the chat, which stands on the same level and came later: the chat cut its lines. */
+.season-chip:has(.season-chip-head[aria-expanded="true"]) {
+    z-index: 129;
+}
+
 .season-chip--compact {
     position: static;
     transform: none;
