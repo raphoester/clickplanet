@@ -346,27 +346,11 @@
     text-overflow: clip;
 }
 
-/* The first three are coins, fatter than the shared one: the places a row is proud of. */
-.leaderboard-entry-index .coin {
-    min-width: 30px;
-    width: auto;
-    height: 30px;
-    padding: 0 6px;
-    border-width: var(--outline);
-    border-radius: var(--radius-pill);
-    font-family: var(--font-display);
-    font-weight: normal;
-    font-size: var(--display-s);
-    padding-top: 0.68em;
-    padding-bottom: 0;
-    line-height: 1;
-    vertical-align: middle;
-    -webkit-text-stroke-width: 0;
-    text-shadow: none;
-}
-
-/* The line is no taller than the coin, so the cell centres the coin itself on the row's centre line. */
+/* The first three are coins, fatter than the shared one: the places a row is proud of. The line is no taller than the
+   coin, so the cell centres the coin itself on the row's centre line. */
 .leaderboard-entry-index {
+    --coin: 30px;
+    --coin-text: var(--display-s);
     line-height: 0;
 }
 
@@ -453,7 +437,7 @@
     top: 50%;
     inset-inline-end: calc(100% + 3px);
     display: flex;
-    translate: 0 -60%;
+    translate: 0 calc(-50% - 0.175em + var(--display-sink-digits));
     pointer-events: none;
     animation: leaderboard-delta 2.5s ease-out forwards;
 }
@@ -487,7 +471,7 @@
     display: inline-flex;
     margin-inline-end: 3px;
     vertical-align: middle;
-    translate: none;
+    translate: 0 -1px;
 }
 
 /* The leader: the one hero card of the board, in the prism frame, its name and its points big. */
@@ -539,16 +523,8 @@
 }
 
 .leader-frame-coin {
-    width: 40px;
-    height: 40px;
-    padding-top: calc(0.18em - var(--display-sink));
-    padding-bottom: var(--display-sink);
-    border-width: var(--outline);
-    font-family: var(--font-display);
-    font-weight: normal;
-    font-size: var(--display-m);
-    -webkit-text-stroke-width: 0;
-    text-shadow: none;
+    --coin: 40px;
+    --coin-text: var(--display-m);
 }
 
 .leader-frame-flag {
@@ -692,11 +668,9 @@
         padding-inline: 4px 6px;
     }
 
-    .leaderboard-entry-index .coin {
-        min-width: 26px;
-        height: 26px;
-        padding-inline: 4px;
-        font-size: var(--text-m);
+    .leaderboard-entry-index {
+        --coin: 26px;
+        --coin-text: var(--text-m);
     }
 
     /* A column is as wide as its numbers, not as its head: "Obsazeno", "Сегодня" are wider than "+94K". So a head may be
@@ -794,9 +768,8 @@
 
     /* A smaller coin and flag leave the name and the stats their room. */
     .leader-frame-coin {
-        width: 32px;
-        height: 32px;
-        font-size: var(--display-s);
+        --coin: 32px;
+        --coin-text: var(--display-s);
     }
 
     .leader-frame-flag {
