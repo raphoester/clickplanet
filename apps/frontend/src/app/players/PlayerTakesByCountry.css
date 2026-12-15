@@ -94,3 +94,12 @@
         grid-auto-flow: row;
     }
 }
+
+/* Side by side, a column is 160 px: "United States" was cut to "United St…". The name wraps instead. */
+@media (min-width: 769px) and (min-height: 601px) {
+    .player-countries-name {
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
