@@ -1,6 +1,6 @@
 .minigame-entry {
     position: fixed;
-    top: calc(max(var(--status-bar-top), env(safe-area-inset-top)) + var(--status-bar-height) + var(--space-2));
+    top: calc(max(var(--status-bar-top), env(safe-area-inset-top)) + var(--status-bar-height) + var(--space-5));
     left: var(--top-centre);
     transform: translateX(-50%);
     z-index: 120;
@@ -34,7 +34,7 @@
 }
 
 /* A thumb's height on a phone, as the clash's own buttons (Clashes.css .clashes .button). */
-.minigame-cut .button {
+.minigame-cut .button, .minigame-entry .minigame-card .button {
     min-height: 44px;
 }
 
