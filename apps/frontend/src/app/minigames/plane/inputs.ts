@@ -9,6 +9,10 @@ const CALLS_APART_MS = 66
 // One tab sends at most 15 calls a second, under the server's 20: refusals this close together mean another sender.
 const REFUSALS_ELSEWHERE = 3
 const REFUSALS_WITHIN_MS = 3_000
+// For this long after "Play here", the tab counts none of its refusals, so the other sender, which still counts them,
+// stands down. The tab's calls go closer together meanwhile (docs/minigames.md, "One sender per account").
+const CLAIM_MS = 3_000
+const CLAIM_CALLS_APART_MS = 45
 
 export class InputSender implements Link {
     calls = 0
@@ -20,8 +24,10 @@ export class InputSender implements Link {
     private lastAt = -Infinity
     private waiting: ReturnType<typeof setTimeout> | undefined
     private held = false
+    private claimedUntil = -Infinity
     private refusedAt: number[] = []
 
+    // elsewhere: another device sends the account's commands too; this tab has stood down.
     constructor(private readonly backend: MinigamesBackend, private readonly matchId: string, private readonly elsewhere: () => void = () => undefined) {
     }
 
@@ -36,11 +42,18 @@ export class InputSender implements Link {
         return this.measured
     }
 
-    // Another tab flies the plane: this one sends nothing until it takes the plane back.
-    hold(held: boolean) {
-        this.held = held
+    // Another tab or device flies the plane: this one sends nothing until it claims the plane back.
+    standDown() {
+        this.held = true
+        this.queue = []
         this.refusedAt = []
-        if (held) this.queue = []
+    }
+
+    // The player flies from this tab: it sends again, and the other sender stands down.
+    claim() {
+        this.held = false
+        this.refusedAt = []
+        this.claimedUntil = performance.now() + CLAIM_MS
     }
 
     stop() {
@@ -52,11 +65,12 @@ export class InputSender implements Link {
     private flush() {
         if (this.stopped || this.queue.length === 0 || this.waiting !== undefined || this.inFlight >= IN_FLIGHT_AT_MOST) return
         const at = performance.now()
-        if (at - this.lastAt < CALLS_APART_MS) {
+        const apart = at < this.claimedUntil ? CLAIM_CALLS_APART_MS : CALLS_APART_MS
+        if (at - this.lastAt < apart) {
             this.waiting = setTimeout(() => {
                 this.waiting = undefined
                 this.flush()
-            }, this.lastAt + CALLS_APART_MS - at)
+            }, this.lastAt + apart - at)
             return
         }
         const batch = this.queue.splice(0, BATCH)
@@ -69,7 +83,7 @@ export class InputSender implements Link {
             this.measured = this.measured === 0 ? took : this.measured + (took - this.measured) * RTT_WEIGHT
         }, (e: unknown) => {
             if (this.stopped) return
-            if (e instanceof InputsRefused) this.refused()
+            if (e instanceof InputsRefused) this.refused(at)
             else console.error("could not send the plane's inputs", e)
         }).finally(() => {
             this.inFlight--
@@ -77,11 +91,13 @@ export class InputSender implements Link {
         })
     }
 
-    private refused() {
+    // A call sent before or during a claim, or answered once this tab stood down, says nothing of the other sender now.
+    private refused(sentAt: number) {
+        if (this.held || sentAt < this.claimedUntil) return
         const now = performance.now()
         this.refusedAt = [...this.refusedAt.filter((at) => now - at < REFUSALS_WITHIN_MS), now]
         if (this.refusedAt.length < REFUSALS_ELSEWHERE) return
-        this.refusedAt = []
+        this.standDown()
         this.elsewhere()
     }
 }

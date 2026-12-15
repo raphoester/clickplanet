@@ -95,8 +95,15 @@ the page sends what the player pressed and draws what it hears. The backend's si
   The other tabs stop sending and say the match is open in another tab, with "Play here" to claim it back. Two tabs
   sent twice the commands, the server refused many, and the plane froze with no word.
 - **Another device is known only by the server's refusals**: the server takes 20 calls of commands a second per
-  account and a tab sends at most 15, so three refused calls within 3 s mean another sender. The page says so, with
-  "Play here".
+  account, with a burst of 10, and a tab sends at most 15, so three refused calls within 3 s mean another sender. That
+  tab stops sending, as a tab that lost the claim does, and says the plane is flown from another device too, with "Play
+  here". A tab that went on sending would keep both devices refused, and "Play here" would never hold. Both devices
+  stop when each hears of its refusals before the other stops; the plane then waits for a tap.
+- **"Play here" claims the plane for 3 s** (`CLAIM_MS`): the tab counts none of its refusals, so the other device,
+  which still counts them, stops and shows its card. The last tap flies. The claiming tab's calls go 45 ms apart
+  meanwhile (`CLAIM_CALLS_APART_MS`): at one pace, the server can refuse only the calls that come just after the other
+  tab's, and if those are the claiming tab's, the other never stops. Alone, 22 calls a second take 4.5 s to drain the
+  burst of 10, so a claim loses no command.
 
 ## Colours and sound
 
