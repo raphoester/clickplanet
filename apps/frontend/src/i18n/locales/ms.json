@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Jualan Tahun Baharu",
   "nudge.shekelSale.head.seasonStart": "Jualan Musim",
   "nudge.shekelSale.line": "Untuk setiap pek Shekel",
-  "wallet.sale": "{sale}: {percent} untuk setiap pek. Tamat dalam {time}",
+  "wallet.sale": "{sale}: {percent} untuk setiap pek",
   "nudge.sale.firstPayment": "Diskaun pada bayaran pertama. Sebulan atau setahun kemudian diperbaharui pada harga penuh.",
   "feedback.title": "Hantar maklum balas",
   "feedback.kind": "Ia ialah",

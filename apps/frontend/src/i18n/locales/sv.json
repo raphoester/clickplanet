@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Nyårsrea",
   "nudge.shekelSale.head.seasonStart": "Säsongsrea",
   "nudge.shekelSale.line": "På varje Shekel-paket",
-  "wallet.sale": "{sale}: {percent} på varje paket. Slutar om {time}",
+  "wallet.sale": "{sale}: {percent} på varje paket",
   "nudge.sale.firstPayment": "Rabatt på första betalningen. En månad eller ett år förnyas sedan till fullt pris.",
   "feedback.title": "Skicka feedback",
   "feedback.kind": "Det är",

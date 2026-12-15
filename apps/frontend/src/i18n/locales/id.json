@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Diskon Tahun Baru",
   "nudge.shekelSale.head.seasonStart": "Diskon Musim Baru",
   "nudge.shekelSale.line": "Untuk setiap paket Shekel",
-  "wallet.sale": "{sale}: {percent} untuk setiap paket. Berakhir dalam {time}",
+  "wallet.sale": "{sale}: {percent} untuk setiap paket",
   "nudge.sale.firstPayment": "Diskon untuk pembayaran pertama. Paket bulanan atau tahunan diperpanjang dengan harga penuh.",
   "feedback.title": "Kirim masukan",
   "feedback.kind": "Jenisnya",

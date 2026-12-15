@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Oferta de Año Nuevo",
   "nudge.shekelSale.head.seasonStart": "Oferta de temporada",
   "nudge.shekelSale.line": "En cada pack de Shekels",
-  "wallet.sale": "{sale}: {percent} en cada pack. Termina en {time}",
+  "wallet.sale": "{sale}: {percent} en cada pack",
   "nudge.sale.firstPayment": "Descuento en el primer pago. Después, el plan mensual o anual se renueva a precio completo.",
   "feedback.title": "Enviar comentarios",
   "feedback.kind": "Es",

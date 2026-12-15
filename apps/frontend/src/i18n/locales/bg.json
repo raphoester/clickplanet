@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Новогодишна разпродажба",
   "nudge.shekelSale.head.seasonStart": "Сезонна разпродажба",
   "nudge.shekelSale.line": "На всеки пакет Шекели",
-  "wallet.sale": "{sale}: {percent} на всеки пакет. Свършва след {time}",
+  "wallet.sale": "{sale}: {percent} на всеки пакет",
   "nudge.sale.firstPayment": "Отстъпката е за първото плащане. Месец или година после се подновява на пълната цена.",
   "feedback.title": "Изпрати обратна връзка",
   "feedback.kind": "Това е",

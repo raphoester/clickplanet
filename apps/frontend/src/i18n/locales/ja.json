@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "ニューイヤーセール",
   "nudge.shekelSale.head.seasonStart": "シーズンセール",
   "nudge.shekelSale.line": "すべてのシェケルパックが対象",
-  "wallet.sale": "{sale}：すべてのパック{percent}。あと{time}で終了",
+  "wallet.sale": "{sale}：すべてのパック{percent}",
   "nudge.sale.firstPayment": "初回支払いが割引。1か月または1年の更新は通常価格。",
   "feedback.title": "フィードバックを送る",
   "feedback.kind": "種類",

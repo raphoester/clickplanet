@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Giảm giá Năm mới",
   "nudge.shekelSale.head.seasonStart": "Giảm giá mùa",
   "nudge.shekelSale.line": "Trên mọi gói Shekel",
-  "wallet.sale": "{sale}: {percent} cho mọi gói. Kết thúc sau {time}",
+  "wallet.sale": "{sale}: {percent} cho mọi gói",
   "nudge.sale.firstPayment": "Giảm lần thanh toán đầu. Sau đó gia hạn một tháng hoặc một năm theo giá đầy đủ.",
   "feedback.title": "Gửi góp ý",
   "feedback.kind": "Đây là",

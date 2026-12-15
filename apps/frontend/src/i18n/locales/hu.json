@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Újévi akció",
   "nudge.shekelSale.head.seasonStart": "Szezonakció",
   "nudge.shekelSale.line": "Minden Shekel-csomagra",
-  "wallet.sale": "{sale}: {percent} minden csomagra. {time} múlva ér véget",
+  "wallet.sale": "{sale}: {percent} minden csomagra",
   "nudge.sale.firstPayment": "Az első fizetésnél. Egy hónap vagy egy év utána teljes áron újul meg.",
   "feedback.title": "Visszajelzés küldése",
   "feedback.kind": "Ez",

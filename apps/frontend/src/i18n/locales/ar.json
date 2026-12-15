@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "تخفيضات رأس السنة",
   "nudge.shekelSale.head.seasonStart": "تخفيضات الموسم",
   "nudge.shekelSale.line": "على كل باقة شيكلات",
-  "wallet.sale": "{sale}: {percent} على كل باقة. تنتهي خلال {time}",
+  "wallet.sale": "{sale}: {percent} على كل باقة",
   "nudge.sale.firstPayment": "خصم على الدفعة الأولى فقط. ثم يتجدد الشهر أو السنة بسعره الكامل.",
   "feedback.title": "أرسل ملاحظات",
   "feedback.kind": "هي",

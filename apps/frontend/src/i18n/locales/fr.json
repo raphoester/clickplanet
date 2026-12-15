@@ -1070,7 +1070,7 @@
   "nudge.shekelSale.head.newYear": "Soldes du Nouvel An",
   "nudge.shekelSale.head.seasonStart": "Soldes de saison",
   "nudge.shekelSale.line": "Sur chaque pack de Shekels",
-  "wallet.sale": "{sale} : {percent} sur chaque pack. Fin dans {time}",
+  "wallet.sale": "{sale} : {percent} sur chaque pack",
   "nudge.sale.firstPayment": "Sur le premier paiement. Une formule au mois ou à l'année se renouvelle ensuite au prix plein.",
   "feedback.title": "Envoyer un avis",
   "feedback.kind": "C’est",
