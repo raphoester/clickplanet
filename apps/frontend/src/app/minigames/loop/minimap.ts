@@ -1,5 +1,5 @@
 import type {Province} from "./province.ts"
-import type {Battle} from "./sim.ts"
+import type {Round} from "./sim.ts"
 
 
 const EMPTY = [24, 32, 46, 150]
@@ -34,7 +34,7 @@ export class Minimap {
         canvas.style.aspectRatio = `${width} / ${height}`
     }
 
-    draw(shown: Uint8Array, battle: Battle, corners: {x: number, y: number}[]) {
+    draw(shown: Uint8Array, battle: Round, corners: {x: number, y: number}[]) {
         const data = this.image.data
         for (let i = 0; i < this.tileOfPixel.length; i++) {
             const tile = this.tileOfPixel[i]

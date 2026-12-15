@@ -280,6 +280,7 @@ export type Backends = {
     minigames?: Promise<MinigamesBackend>
     clashes?: Promise<ClashesBackend>
     loopTest?: boolean
+    planeTest?: boolean
 }
 
 export type PlayScreenProps = {
@@ -861,7 +862,8 @@ export default function PlayScreen(props: PlayScreenProps) {
                            country={countryState.code}
                            flyToPoint={flyToPoint}
                            sleep={sleep}
-                           practice={!backends.clashes}
+                           practice={!backends.clashes && backends.planeTest === true}
+                           loopRoom={!backends.clashes && backends.loopTest === true}
                            stakes={matchEnd && <matchEnd.Stakes/>}
                            title={matchEnd?.title}
                            onClosed={matchEnd && (() => {

@@ -6,7 +6,7 @@ const SRC = fileURLToPath(new URL("../../../", import.meta.url))
 const LOOP = "app/minigames/loop/"
 
 function importsOfLoop(source: string): string[] {
-    return [...source.matchAll(/^\s*import\s+(?!type\b)[^;]*?from\s+["']([^"']*\/loop\/[^"']*)["']/gm)].map((found) => found[1])
+    return [...source.matchAll(/^\s*import\s+(?!type\b)(?:(?!\bimport\b)[^;])*?from\s+["']([^"']*\/loop\/[^"']*)["']/gm)].map((found) => found[1])
 }
 
 describe("the loop battle", () => {
