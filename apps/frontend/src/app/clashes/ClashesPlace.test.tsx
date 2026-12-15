@@ -70,6 +70,31 @@ describe("the room", () => {
             vi.useRealTimers()
         }
     })
+
+    it("tells a short player why, even with no count from a refused start", () => {
+        const short = {...player("a-1", "fr", false, 30), short: true}
+        render(<Room clash={clashOf([short, player("a-3", "de")])} accountId="a-1"
+                     onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
+
+        expect(screen.getByRole("status").textContent).toBe("You no longer hold all the tiles you bet.")
+    })
+
+    it("asks the organiser before its leave calls the clash off, and lets another player leave at once", () => {
+        const onLeave = vi.fn()
+        const {rerender} = render(<Room clash={clashOf([player("a-1", "fr"), player("a-3", "de")])} accountId="a-1"
+                                        onReady={noop} onBet={noop} onLeave={onLeave} onKick={noop} onLock={noop}/>)
+
+        fireEvent.click(screen.getByRole("button", {name: "Leave"}))
+        expect(onLeave).not.toHaveBeenCalled()
+        expect(screen.getByText("The clash is called off for everyone.")).toBeTruthy()
+        fireEvent.click(screen.getAllByRole("button", {name: "Leave"}).at(-1)!)
+        expect(onLeave).toHaveBeenCalledTimes(1)
+
+        rerender(<Room clash={clashOf([player("a-1", "fr"), player("a-3", "de")])} accountId="a-3"
+                       onReady={noop} onBet={noop} onLeave={onLeave} onKick={noop} onLock={noop}/>)
+        fireEvent.click(screen.getByRole("button", {name: "Leave"}))
+        expect(onLeave).toHaveBeenCalledTimes(2)
+    })
 })
 
 describe("the mode card", () => {
