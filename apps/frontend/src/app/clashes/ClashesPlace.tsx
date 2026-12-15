@@ -58,7 +58,10 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
         useClashes.getState().refuse(undefined)
         return call().then(() => true, (e: unknown) => {
             if (e instanceof ClashRefused) useClashes.getState().refuse(e.reason)
-            else console.error("the clashes did not answer", e)
+            else {
+                console.error("the clashes did not answer", e)
+                useClashes.getState().refuse("failed")
+            }
             return false
         }).finally(() => setAsks((was) => was + 1))
     }

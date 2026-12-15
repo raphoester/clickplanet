@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "जो टाइल तुमने दाँव पर लगाई थीं, वे अब सब तुम्हारे पास नहीं हैं। अपना दाँव कम करो।",
   "clashes.refused.notReady": "पहले हर खिलाड़ी को रेडी होना होगा।",
   "clashes.refused.teamsNotFull": "हर देश की टीम पूरी होनी चाहिए, और एक भिड़ंत के लिए दो देश चाहिए।",
+  "clashes.refused.failed": "कुछ गड़बड़ हो गई। फिर से कोशिश करो।",
   "clashes.joinsUsed": "तुम आज की सभी भिड़ंतों में जुड़ चुके हो।",
   "clashes.opensUsed": "तुमने आज की सभी भिड़ंतें खोल दी हैं।",
   "clashes.stakeOfBet": "{stake}/{bet}",

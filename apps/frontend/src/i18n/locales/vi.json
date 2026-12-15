@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Bạn không còn giữ đủ số ô đã cược. Hãy giảm mức cược.",
   "clashes.refused.notReady": "Mọi người chơi phải sẵn sàng trước.",
   "clashes.refused.teamsNotFull": "Mỗi quốc gia cần đủ đội, và một đụng độ cần hai quốc gia.",
+  "clashes.refused.failed": "Có lỗi xảy ra. Thử lại nhé.",
   "clashes.joinsUsed": "Bạn đã tham gia hết các đụng độ hôm nay.",
   "clashes.opensUsed": "Bạn đã mở hết các đụng độ hôm nay.",
   "clashes.stakeOfBet": "{stake}/{bet}",

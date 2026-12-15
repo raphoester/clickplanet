@@ -24,6 +24,9 @@ export type ShortBet = {count: number, held: number}
 // Why the caller's room closed: the server's cancel, or the caller sent out of a clash that goes on.
 export type ClosedReason = CancelReason | "kicked" | "flagChanged"
 
+// What the place says over a clash action that failed: the server's refusal, or no answer at all.
+export type ClashNotice = ClashRefusal | "failed"
+
 const CLOSED_HEAD: Partial<Record<ClosedReason, Key>> = {kicked: "clashes.kickedOut", flagChanged: "clashes.youLeft"}
 
 // The stamp a closed room shows: kicked out, left, or called off.
@@ -62,7 +65,7 @@ export type ClashesState = {
     closed: Readonly<Record<string, ClosedReason>>
     // Why each clash's last locking stopped, until it locks again.
     stops: Readonly<Record<string, StopReason>>
-    refused: ClashRefusal | undefined
+    refused: ClashNotice | undefined
     // Counts the times the page must read the clashes again: a gap in a clash's versions, or a stream that reopened.
     rereads: number
     // Counts the times the stream opened: each time, the ends the page missed are read again.
@@ -80,7 +83,7 @@ export type ClashesState = {
     list: (clashes: Clash[]) => void
     setMine: (clash: Clash | undefined) => void
     take: (fact: ClashFact) => void
-    refuse: (refusal: ClashRefusal | undefined) => void
+    refuse: (refusal: ClashNotice | undefined) => void
     // The caller's ends the server listed, the newest first.
     arrive: (ended: readonly EndedClash[]) => void
     setAllowance: (allowance: Allowance) => void

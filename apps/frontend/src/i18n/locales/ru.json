@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Вы больше не держите все клетки, которые поставили. Уменьшите ставку.",
   "clashes.refused.notReady": "Сначала каждый игрок должен нажать «Готов».",
   "clashes.refused.teamsNotFull": "В каждой стране должна быть полная команда, а для схватки нужны две страны.",
+  "clashes.refused.failed": "Что-то пошло не так. Попробуй снова.",
   "clashes.joinsUsed": "Вы вступили во все сегодняшние схватки.",
   "clashes.opensUsed": "Вы открыли все сегодняшние схватки.",
   "clashes.stakeOfBet": "{stake}/{bet}",
