@@ -19,6 +19,8 @@ import {regionName, useClashDoor} from "./clashDoor.ts"
 import {teamsOf} from "./clashTeams.ts"
 import {payoffOf} from "./clashStage.ts"
 import {useLoaded} from "./useLoaded.ts"
+import {useNow} from "../season/useNow.ts"
+import {timeLeftTo} from "../../domain/seasonClock.ts"
 import {marked} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
 import type {ClashModeCardProps} from "./ClashModeCard.tsx"
@@ -115,6 +117,10 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     const used = !joinsLeft && !opensLeft ? "clashes.refused.dailyLimit"
         : !joinsLeft ? "clashes.joinsUsed"
             : !opensLeft && mayOpen ? "clashes.opensUsed" : undefined
+    // Near the day's limit the list says what is left, so the last free clash is no surprise.
+    const left = allowance === undefined || used ? undefined
+        : rules.freeJoined - allowance.joined <= FEW_LEFT ? t("clashes.joinsLeft", {count: rules.freeJoined - allowance.joined})
+            : mayOpen && rules.freeOrganised - allowance.organised === 1 ? t("clashes.opensLeft", {count: 1}) : undefined
     // A refusal for the day's limit already says it, in the banner over the list.
     const told = useClashes((state) => state.refused === "dailyLimit")
     const shown = useClashDoor((door) => door.shown)
@@ -133,7 +139,8 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                 </>
                 : <button type="button" className="button button-secondary display clashes-how" onClick={onMode}>{t("clashes.modeHelp")}</button>}
         </div>
-        {used && !told && <p className="clashes-used" role="status">{t(used)}</p>}
+        {used && !told && <p className="clashes-used" role="status">{t(used)} {allowance && <DayEnd at={allowance.dayEndsAt}/>}</p>}
+        {left && <p className="clashes-used" role="status">{left}</p>}
         {ordered.length === 0
             ? <p className="clashes-empty">{t("clashes.empty")}</p>
             : <ul className="clashes-list">
@@ -151,6 +158,15 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                  }}/>)}
             </ul>}
     </>
+}
+
+// Joins left in the day before the list says how many.
+const FEW_LEFT = 3
+
+// When the day's clashes come back: the game day ends at 21:00 UTC, not at the player's midnight.
+function DayEnd({at}: {at: number}) {
+    const now = useNow()
+    return at > now ? <>{t("clashes.moreIn", {time: translator().countdown(timeLeftTo(at, now))})}</> : null
 }
 
 // A clash as a poster, as its room's head is drawn (ClashRoom): the region and the pot on top, every country in one strip,
