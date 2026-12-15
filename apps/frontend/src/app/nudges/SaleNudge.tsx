@@ -15,7 +15,7 @@ import {useShekelSale} from "../shop/flagOffers.ts"
 import {ShekelAmount} from "../wallet/ShekelAmount.tsx"
 import {ShekelPile} from "../wallet/ShekelArt.tsx"
 import WasEuros from "../wallet/WasEuros.tsx"
-import {euros, saleTitle} from "../wallet/walletLabels.ts"
+import {euros, eurosAlone, saleTitle} from "../wallet/walletLabels.ts"
 import {useWallet} from "../wallet/walletStore.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useShopDisplay} from "../shop/useShopDisplay.ts"
@@ -28,7 +28,6 @@ export type SaleNudgeProps = {
     onOpen: () => void
     onClose: () => void
 }
-
 
 // The packs the poster shows: the small, the middle and the big one a player fills up with.
 const POSTER_PACKS = [125, 350, 1000]
@@ -70,21 +69,36 @@ export default function SaleNudge({sale, onOpen, onClose}: SaleNudgeProps) {
                    over={<button type="button" className="icon-button sale-nudge-close" aria-label={t("common.close")} onClick={onClose}>
                        <CloseIcon/>
                    </button>}>
-        <div className="sale-nudge-burst" aria-hidden="true">
-            <div className="moment-rays sale-nudge-rays"/>
-            <div className="sale-nudge-tag">
-                <span className="sale-nudge-cut">{savingLine(sale.percentOff)}</span>
-            </div>
-        </div>
-        <p className="sale-nudge-line">{t(shekels ? "nudge.shekelSale.line" : "nudge.sale.line")}</p>
-        {shekels ? <ul className="sale-nudge-plans sale-nudge-packs">
-            {posters.map(({pack, tier}) => <ShekelPoster key={pack.quantity} pack={pack} tier={tier}/>)}
-        </ul> : <FlagPlans sale={sale}/>}
-        <p className="sale-nudge-clock" role="timer">
-            {rich("nudge.sale.endsIn", {time: <span className="shop-sale-left">{saleLeftOf(sale, now)}</span>})}
-        </p>
-        {!shekels && <p className="sale-nudge-fine">{t("nudge.sale.firstPayment")}</p>}
+        {shekels ? <div className="sale-nudge-poster">
+            <CutTag percentOff={sale.percentOff}/>
+            <p className="sale-nudge-line">{t("nudge.shekelSale.line")}</p>
+            <ul className="sale-nudge-plans sale-nudge-packs">
+                {posters.map(({pack, tier}) => <ShekelPoster key={pack.quantity} pack={pack} tier={tier}/>)}
+            </ul>
+            <SaleClock sale={sale} now={now}/>
+        </div> : <>
+            <CutTag percentOff={sale.percentOff}/>
+            <p className="sale-nudge-line">{t("nudge.sale.line")}</p>
+            <FlagPlans sale={sale}/>
+            <SaleClock sale={sale} now={now}/>
+            <p className="sale-nudge-fine">{t("nudge.sale.firstPayment")}</p>
+        </>}
     </Moment>
+}
+
+function CutTag({percentOff}: {percentOff: number}) {
+    return <div className="sale-nudge-burst" aria-hidden="true">
+        <div className="moment-rays sale-nudge-rays"/>
+        <div className="sale-nudge-tag">
+            <span className="sale-nudge-cut">{savingLine(percentOff)}</span>
+        </div>
+    </div>
+}
+
+function SaleClock({sale, now}: {sale: Sale, now: number}) {
+    return <p className="sale-nudge-clock" role="timer">
+        {rich("nudge.sale.endsIn", {time: <span className="shop-sale-left">{saleLeftOf(sale, now)}</span>})}
+    </p>
 }
 
 function FlagPlans({sale}: {sale: Sale}) {
@@ -99,11 +113,14 @@ function FlagPlans({sale}: {sale: Sale}) {
 }
 
 function ShekelPoster({pack, tier}: {pack: WalletPack, tier: number}) {
+    const price = eurosAlone(pack.cents)
     return <li className="sale-nudge-plan sale-nudge-pack halftone"
                aria-label={t("wallet.add", {amount: t("wallet.count", {count: pack.quantity}), price: euros(pack.cents)})}>
-        <ShekelPile tier={tier}/>
+        <ShekelPile tier={tier} tight/>
         <span className="sale-nudge-pack-count" aria-hidden="true"><ShekelAmount amount={pack.quantity}/></span>
         {pack.listCents !== undefined && <WasEuros cents={pack.listCents} className="sale-nudge-was"/>}
-        <bdi className="sale-nudge-now" aria-hidden="true"><EuroPrice text={euros(pack.cents)}/></bdi>
+        <bdi className="sale-nudge-now" aria-hidden="true" dir={price.dir} style={{"--price-chars": price.text.length} as CSSProperties}>
+            <EuroPrice text={price.text}/>
+        </bdi>
     </li>
 }
