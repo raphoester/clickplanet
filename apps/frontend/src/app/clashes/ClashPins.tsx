@@ -10,7 +10,8 @@ import {useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {BURST_MS, burstPlays, type ClashPin, joinable, type PinLook, pinsOf} from "./clashPins.ts"
 import {teamsOf} from "./clashTeams.ts"
-import {GunsIcon, WinnerIcon} from "./ClashIcons.tsx"
+import {WinnerIcon} from "./ClashIcons.tsx"
+import ClashPinMarker from "./ClashPinMarker.tsx"
 import "./ClashRoom.css"
 import "./ClashPins.css"
 
@@ -147,8 +148,9 @@ type PinProps = {
     onWatch?: () => void
 }
 
-// The pin: a head over a short pole whose foot is the region's centre. Its head says the state: the seats taken in gold,
-// two crossed swords beating in red, the winner's flag; the card shows over it.
+// The pin: a marker whose tip stands on the region's centre, over its shadow on the ground. Its head says the state: the
+// crossed swords in gold with the seats taken while it waits, in red with a pulse ring on the ground while it is fought,
+// the winner's flag once it ends; the card shows over it.
 function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}: PinProps) {
     const {clash, look} = pin
     const region = regionName(ground, clash.board, clash.province) ?? t("clashes.name")
@@ -167,6 +169,7 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
                 onPointerLeave={(event) => {
                     if (event.pointerType === "mouse") onHover(false)
                 }}>
+        <span className="clash-pin-ground" aria-hidden="true"/>
         <span className="clash-pin-body">
             <button type="button" className="clash-pin-head" aria-expanded={open}
                     aria-label={`${region}: ${stateLine(look)}`}
@@ -176,7 +179,6 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
                     }}>
                 <Head look={look}/>
             </button>
-            <span className="clash-pin-pole" aria-hidden="true"/>
         </span>
         {bursting && look.kind === "ending" && <span className="clash-pin-burst" role="status" key={look.endedAt}>
             <CountryFlag code={look.winner}/>
@@ -188,17 +190,14 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
     </div>
 }
 
+// The marker, and while the clash waits, its seats taken in a badge beside the head.
 function Head({look}: {look: PinLook}) {
-    switch (look.kind) {
-        case "waiting":
-            return <span className="clash-pin-seats display">
-                <bdi>{t("clashes.seatsTaken", {taken: translator().number(look.taken), seats: translator().number(look.seats)})}</bdi>
-            </span>
-        case "fighting":
-            return <GunsIcon className="clash-pin-guns"/>
-        case "ending":
-            return <span className="clash-pin-winner"><CountryFlag code={look.winner}/></span>
-    }
+    return <>
+        <ClashPinMarker winner={look.kind === "ending" ? look.winner : undefined}/>
+        {look.kind === "waiting" && <span className="clash-pin-seats display">
+            <bdi>{t("clashes.seatsTaken", {taken: translator().number(look.taken), seats: translator().number(look.seats)})}</bdi>
+        </span>}
+    </>
 }
 
 // The state in a few words: waiting with the seats taken, fighting, or who won.
