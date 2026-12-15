@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {afterEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen} from "@testing-library/react"
 import type {ClashesBackend, Clash, ClashPlayer, ClashRules} from "../../backends/clashes.ts"
 import {marked, NO_MARKS} from "../../domain/guides.ts"
@@ -124,6 +124,7 @@ describe("the mode card", () => {
     }
     const at = (backend: ClashesBackend) => <ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr" level={12}/>
 
+    beforeAll(() => import("./ClashModeCard.tsx"))
     afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined, modeCard: undefined}))
 
     it("stands in front of a first Open a clash, which opens the form after Got it", async () => {
