@@ -96,7 +96,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             })
             view.start()
             setLoaded(true)
-            if (import.meta.env.DEV) (window as unknown as {__loopLive: Running}).__loopLive = started
+            if (probed()) (window as unknown as {__loopLive: Running}).__loopLive = started
         }
         load().catch((e: unknown) => {
             if (controller.signal.aborted) return
@@ -109,7 +109,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             started?.sender?.stop()
             started?.claim?.close()
             started?.view.dispose()
-            if (import.meta.env.DEV) delete (window as unknown as {__loopLive?: Running}).__loopLive
+            if (probed()) delete (window as unknown as {__loopLive?: Running}).__loopLive
             running.current = undefined
         }
     }, [board, backend])
@@ -247,6 +247,10 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             </div>}
         </div>
     </div>
+}
+
+function probed(): boolean {
+    return import.meta.env.DEV || new URLSearchParams(window.location.search).get("loopTest") === "1"
 }
 
 function percentOf(share: number): string {
