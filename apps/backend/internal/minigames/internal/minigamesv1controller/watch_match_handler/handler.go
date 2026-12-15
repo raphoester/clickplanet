@@ -20,7 +20,6 @@ import (
 
 const DefaultHeartbeat = 30 * time.Second
 
-// ErrJSON: a watch sends each frame as the bytes every watcher shares, which only the binary codec carries.
 var ErrJSON = errors.New("a watch streams binary frames only; call WatchMatch with application/connect+proto")
 
 type Hub interface {

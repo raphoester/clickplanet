@@ -596,7 +596,6 @@
     }
 }
 
-/* A watcher flies nothing: no bomb, no loop, no hint to steer. The bar's countries are its buttons to follow a pilot. */
 .plane-hud[data-watching] .plane-bomb,
 .plane-hud[data-watching] .plane-loop,
 .plane-hud[data-watching] .plane-hint,

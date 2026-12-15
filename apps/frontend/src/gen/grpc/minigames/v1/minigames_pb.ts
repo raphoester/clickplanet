@@ -634,8 +634,6 @@ export class PlaneMatch extends Message<PlaneMatch> {
   heard = 0;
 
   /**
-   * The caller watches the match and flies no plane: plane names no seat of its own.
-   *
    * @generated from field: bool watching = 14;
    */
   watching = false;
@@ -1068,8 +1066,6 @@ export class PlaneTick extends Message<PlaneTick> {
   events: PlaneEvent[] = [];
 
   /**
-   * How many watch the match now.
-   *
    * @generated from field: uint32 watchers = 5;
    */
   watchers = 0;

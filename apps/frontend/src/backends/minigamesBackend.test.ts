@@ -8,8 +8,6 @@ import {MinigameEvent as MinigameEventPb} from "../gen/grpc/minigames/v1/minigam
 
 const session = (): SessionProvider => ({token: vi.fn(async () => "token-1"), held: vi.fn(() => "token-1"), identity: vi.fn(async () => "token-1"), heldIdentity: vi.fn(() => "token-1"), invalidate: vi.fn()})
 
-// Each ask of the stream plays the next script: "missing" is a match not found, "word" a frame then a stream left open,
-// "word then missing" a frame then a match not found, an error that error at once.
 function backendOf(...asks: ("missing" | "word" | "word then missing" | ConnectError)[]) {
     const watchMatch = vi.fn(async function* (_request: unknown, options: {signal: AbortSignal}) {
         const ask = asks[Math.min(watchMatch.mock.calls.length - 1, asks.length - 1)]

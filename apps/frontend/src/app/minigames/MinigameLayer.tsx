@@ -21,7 +21,6 @@ export type MinigameLayerProps = {
     stakes?: React.ReactNode
     // Said on the end card in place of won or lost.
     title?: string
-    // A clash's match the player watches, opened once it started: the player sits in no seat.
     watch?: {matchId: string, live: boolean}
     onClosed?: () => void
 }
@@ -46,7 +45,6 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const unwatch = useRef<() => void>()
     const watching = watch !== undefined
 
-    // A watcher hears only the match it watches.
     useEffect(() => {
         let stopped = false
         let stop = () => {
@@ -141,7 +139,6 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const dogfight = match && backend && (stage === "playing" || stage === "leaving")
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
     // A match cut short says only that it ended; a clash's says what its end card says: called off, and the bets kept.
-    // A watcher bet nothing.
     const calledOff = watching
         ? <p>{t("battleTest.watchCalledOff")}</p>
         : stakes

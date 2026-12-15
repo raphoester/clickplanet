@@ -61,8 +61,6 @@ func (l limitInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) 
 	return next
 }
 
-// WrapStreamingHandler limits the watches a caller opens, by its account and by its address: a page that loops on
-// WatchMatch, or one address with many accounts, is refused before the stream holds a watcher's place.
 func (l limitInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
 	return func(ctx context.Context, conn connect.StreamingHandlerConn) error {
 		if conn.Spec().Procedure != minigamesv1connect.MinigameServiceWatchMatchProcedure {

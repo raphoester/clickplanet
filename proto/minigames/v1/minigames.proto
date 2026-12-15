@@ -16,10 +16,6 @@ service MinigameService {
   // The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
   rpc ListenForEvents(ListenForEventsRequest) returns (stream MinigameEvent);
 
-  // A match the caller watches and does not fly: a heartbeat at once, the match as it is now, each of its ticks, then
-  // its end, and the stream closes. A guest may watch. NotFound for a match not running here, FailedPrecondition for one
-  // of the match's own pilots, ResourceExhausted when the match or the server has as many watchers as it takes, or the
-  // caller opened too many watches in a second.
   rpc WatchMatch(WatchMatchRequest) returns (stream MinigameEvent);
 }
 
@@ -102,7 +98,6 @@ message PlaneMatch {
   double time = 12;
   // The last command the server heard from the caller: a page numbers its next command after it.
   uint32 heard = 13;
-  // The caller watches the match and flies no plane: plane names no seat of its own.
   bool watching = 14;
 }
 
@@ -163,7 +158,6 @@ message PlaneTick {
   uint32 ack = 2;
   repeated PlaneState planes = 3;
   repeated PlaneEvent events = 4;
-  // How many watch the match now.
   uint32 watchers = 5;
 }
 
