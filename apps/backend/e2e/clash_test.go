@@ -14,6 +14,7 @@ import (
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
+	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 )
@@ -43,7 +44,7 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 
 	away, leave := context.WithCancel(t.Context())
 	adaHears, bobHears := ada.planeMatch(), bob.matchOn(away)
-	clash := ada.createClash(province, 1, bet)
+	clash := ada.createClash(minigamesv1.Game_GAME_PLANE, province, 1, bet)
 	bob.joinClash(clash)
 	bob.setBet(clash, &clashesv1.Bet{EpicentreTileId: bobTiles[0], Count: bet})
 	ada.markReady(clash)
@@ -214,10 +215,10 @@ func (p *gamer) lockClash(clash string) {
 	require.NoError(p.t, err)
 }
 
-func (p *gamer) createClash(province, teamSize, count uint32) string {
+func (p *gamer) createClash(game minigamesv1.Game, province, teamSize, count uint32) string {
 	p.t.Helper()
 
-	req := connect.NewRequest(&clashesv1.CreateClashRequest{ProvinceId: province, TeamSize: teamSize, Count: count})
+	req := connect.NewRequest(&clashesv1.CreateClashRequest{ProvinceId: province, Game: game, TeamSize: teamSize, Count: count})
 	p.send(req.Header())
 	res, err := p.clashes().CreateClash(p.t.Context(), req)
 	require.NoError(p.t, err)

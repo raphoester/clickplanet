@@ -89,8 +89,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		props.Logger.Error("a practice match failed", slog.Any("error", err))
 	})))
 
-	bookings := booked.New(log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
-		records.NewPostgresStore(db), booked.Pilots{Matches: matches, Practice: practice.Rooms{room, loopRoom}}, clock)
+	bookings := booked.New([]booked.Game{
+		{Kind: records.Planes, Minigame: log_minigame.New(matches, string(records.Planes), props.Logger), Matches: matches},
+		{Kind: records.Loops, Minigame: log_minigame.New(loopMatches, string(records.Loops), props.Logger), Matches: loopMatches},
+	}, records.NewPostgresStore(db), practice.Rooms{room, loopRoom}, clock)
 	props.Runners.Add(bookings.Runner(func(err error) {
 		props.Logger.Error("a booked match failed", slog.Any("error", err))
 	}))
