@@ -69,3 +69,7 @@
     padding: var(--space-4);
     background: var(--scrim);
 }
+
+.minigame-entry-loop {
+    top: calc(max(var(--status-bar-top), env(safe-area-inset-top)) + var(--status-bar-height) + var(--space-5) + 104px);
+}

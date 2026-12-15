@@ -5,8 +5,9 @@ import {loadWorld, type World} from "./world.ts"
 import {GroundLayer} from "./ground.ts"
 import {coloursFor, loadAtlas} from "./look.ts"
 import {Minimap} from "./minimap.ts"
-import {CHOICES, type Province, provinceFor} from "./province.ts"
-import {Battle, centroidOf, RESPAWN_SECONDS} from "./sim.ts"
+import {CHOICES, type GridSource, type Province, provinceFor, provinceOfGrid} from "./province.ts"
+import {Battle, centroidOf, RESPAWN_SECONDS, type Round} from "./sim.ts"
+import type {LiveBattle} from "./live.ts"
 import {buzz, sounds} from "./sounds.ts"
 import {PLANE_LENGTH, Stage} from "./stage.ts"
 import type {Knobs} from "./tuning.ts"
@@ -95,11 +96,42 @@ export async function startRound(
 ): Promise<BattleView> {
     const [{world, renderer}, atlas] = await Promise.all([sharedWorld(), loadAtlas()])
     host.prepend(renderer.domElement)
-    return new BattleView(world, renderer, host, top, map, knobs, atlas, onHud, onEnd)
+    const choice = CHOICES[knobs.province] ?? CHOICES[1]
+    const rivals = ["de", "gb", "it", "es", "br", "jp", "pl"].filter((code) => code !== knobs.flag)
+    const codes = [knobs.flag, ...rivals.slice(0, Math.max(1, Math.min(5, Math.round(knobs.rivals))))]
+    const province = provinceFor(world, choice, codes.length, knobs.tilesPerPlayer)
+    return new BattleView({province, battle: new Battle(province, knobs, codes), codes}, renderer, false, host, top, map, knobs, atlas, onHud, onEnd)
 }
 
+export type LiveSetup = {
+    grid: GridSource
+    kindAt: (x: number, y: number, z: number) => number
+    battle: (province: Province) => LiveBattle
+}
+
+export async function startLive(
+    host: HTMLElement,
+    top: HTMLCanvasElement,
+    map: HTMLCanvasElement,
+    knobs: Knobs,
+    setup: LiveSetup,
+    onHud: (hud: Hud) => void,
+    onEnd: (result: RoundResult) => void,
+): Promise<BattleView> {
+    const atlas = await loadAtlas()
+    const province = provinceOfGrid(setup.grid, setup.kindAt)
+    const battle = setup.battle(province)
+    const renderer = new THREE.WebGLRenderer({antialias: true})
+    renderer.domElement.className = "loop-layer"
+    host.prepend(renderer.domElement)
+    return new BattleView({province, battle, codes: battle.codes, live: battle}, renderer, true, host, top, map, knobs, atlas, onHud, onEnd)
+}
+
+type Setup = {province: Province, battle: Round, codes: string[], live?: LiveBattle}
+
 export class BattleView {
-    readonly battle: Battle
+    readonly battle: Round
+    readonly live: LiveBattle | undefined
     readonly colours: string[]
     readonly codes: string[]
     readonly province: Province
@@ -145,6 +177,9 @@ export class BattleView {
     private danger = false
     private lastBeat = 0
     private hudAt = 0
+    private fixedAt = 0
+    private halted = false
+    frames = 0
     private mapAt = 0
     private redFlash = 0
     private whiteFlash = 0
@@ -156,8 +191,9 @@ export class BattleView {
     private readonly screen = {x: 0, y: 0}
 
     constructor(
-        world: World,
+        setup: Setup,
         private readonly renderer: THREE.WebGLRenderer,
+        private readonly ownsRenderer: boolean,
         private readonly host: HTMLElement,
         private readonly top: HTMLCanvasElement,
         private readonly map: HTMLCanvasElement,
@@ -166,11 +202,10 @@ export class BattleView {
         private readonly onHud: (hud: Hud) => void,
         private readonly onEnd: (result: RoundResult) => void,
     ) {
-        const choice = CHOICES[knobs.province] ?? CHOICES[1]
-        const rivals = ["de", "gb", "it", "es", "br", "jp", "pl"].filter((code) => code !== knobs.flag)
-        this.codes = [knobs.flag, ...rivals.slice(0, Math.max(1, Math.min(5, Math.round(knobs.rivals))))]
-        this.province = provinceFor(world, choice, this.codes.length, knobs.tilesPerPlayer)
-        this.battle = new Battle(this.province, knobs, this.codes)
+        this.codes = setup.codes
+        this.province = setup.province
+        this.battle = setup.battle
+        this.live = setup.live
         this.shownTiles = new Array(this.codes.length + 1).fill(0)
         this.shownTiles[0] = this.province.count
         this.colours = knobs.identity ? IDENTITY.slice(0, this.codes.length) : coloursFor(atlas, this.codes)
@@ -232,6 +267,11 @@ export class BattleView {
         this.ground.dispose()
         this.stage.dispose()
         this.atlasTexture.dispose()
+        if (this.ownsRenderer) {
+            this.renderer.dispose()
+            this.renderer.forceContextLoss()
+            this.renderer.domElement.remove()
+        }
     }
 
     setLevel(level: Knobs["level"]) {
@@ -239,6 +279,7 @@ export class BattleView {
     }
 
     steer(heading: number) {
+        if (this.live?.watching) return
         this.battle.human.want = heading
         this.steered = true
     }
@@ -312,19 +353,44 @@ export class BattleView {
         if (x !== 0 || y !== 0) this.steer(Math.atan2(y, x))
     }
 
+    halt() {
+        this.halted = true
+        cancelAnimationFrame(this.frame)
+    }
+
     private readonly tick = (now: number) => {
+        if (this.halted) return
         this.frame = requestAnimationFrame(this.tick)
+        this.frames++
         const elapsed = Math.min(0.1, (now - this.last) / 1000)
         this.last = now
         if (this.paused) return
         this.clock += elapsed
 
         const battle = this.battle
-        if (!this.started && this.clock >= INTRO_HOLD + INTRO_ZOOM) {
+        const live = this.live
+        if (live) {
+            if (!this.started && live.started) {
+                this.started = true
+                sounds.play("go")
+            }
+            const before = battle.t
+            live.step(elapsed)
+            const left = this.knobs.roundSeconds - battle.t
+            if (this.started && left < 5.5 && left > 0 && Math.ceil(left) !== Math.ceil(this.knobs.roundSeconds - before)) sounds.play("tick")
+            if (!this.ended && live.ended) {
+                this.ended = true
+                this.endedAt = this.clock
+            }
+            if (now - this.fixedAt > 250) {
+                this.fixedAt = now
+                this.fixShown()
+            }
+        } else if (!this.started && this.clock >= INTRO_HOLD + INTRO_ZOOM) {
             this.started = true
             sounds.play("go")
         }
-        if (this.started && !this.ended) {
+        if (!live && this.started && !this.ended) {
             this.accumulator += elapsed
             while (this.accumulator >= STEP) {
                 this.accumulator -= STEP
@@ -345,7 +411,8 @@ export class BattleView {
         }
         this.react()
         this.paint()
-        if (this.ended && this.endedAt > 0 && this.clock - this.endedAt > END_PAUSE) {
+        const finishing = this.ended && this.endedAt > 0 && this.clock - this.endedAt > END_PAUSE
+        if (finishing) {
             this.endedAt = -1
             this.finish()
         }
@@ -372,6 +439,19 @@ export class BattleView {
                 alive: battle.human.alive,
                 hint: !this.steered,
             })
+        }
+        if (finishing) this.halt()
+    }
+
+    private fixShown() {
+        const pending = new Set(this.reveals.map((reveal) => reveal.tile))
+        const owner = this.battle.owner
+        for (let tile = 0; tile < owner.length; tile++) {
+            const before = this.ground.shown[tile]
+            if (before === owner[tile] || pending.has(tile)) continue
+            this.shownTiles[before]--
+            this.shownTiles[owner[tile]]++
+            this.ground.setOwner(tile, owner[tile])
         }
     }
 
@@ -558,12 +638,13 @@ export class BattleView {
 
     private react() {
         const battle = this.battle
+        const me = battle.human.index
         for (const event of battle.events) {
             if (event.kind === "capture") {
                 const colour = this.colours[event.player - 1]
                 event.tiles.forEach((tile, k) => this.reveals.push({tile, at: this.clock + event.at[k], player: event.player, colour, height: 0.6}))
                 if (!this.started) continue
-                const mine = event.player === 1
+                const mine = event.player === me
                 const share = event.tiles.length / this.province.count * 100
                 this.stage.ring(event.x, event.y, mine ? "#FFFFFF" : colour, Math.min(16, 3 + Math.sqrt(event.tiles.length) * 0.5), 0.5, this.clock)
                 if (mine) {
@@ -576,7 +657,7 @@ export class BattleView {
                     buzz(big ? [18, 30, 18] : 12)
                 }
             } else if (event.kind === "cut") {
-                if (event.killer === 1) {
+                if (event.killer === me) {
                     this.words.push({x: event.x, y: event.y, start: this.clock, text: t("loopTest.cut"), colour: "#FFFFFF", size: 46})
                     this.stage.ring(event.x, event.y, "#FFFFFF", 6, 0.55, this.clock)
                     this.whiteFlash = 0.5
@@ -588,10 +669,10 @@ export class BattleView {
                 this.stage.burst(event.x, event.y, colour, event.path)
                 event.lost.forEach((tile, k) => this.reveals.push({tile, at: this.clock + event.at[k], player: 0, colour: LOSS_GREY, height: 0.45}))
                 const fall = event.lost.length > 0 ? event.at.reduce((a, b) => Math.max(a, b), 0) : 0
-                const seen = event.victim === 1 || event.killer === 1 || this.onScreen(event.x, event.y)
+                const seen = event.victim === me || event.killer === me || this.onScreen(event.x, event.y)
                 if (event.share >= 0.0005 && seen) {
                     let x = event.x, y = event.y
-                    if (event.victim !== 1) {
+                    if (event.victim !== me) {
                         x = y = 0
                         for (const tile of event.lost) {
                             x += this.province.xs[tile]
@@ -600,17 +681,17 @@ export class BattleView {
                         x /= event.lost.length
                         y /= event.lost.length
                     }
-                    this.words.push({x, y, start: this.clock + (event.killer === 1 ? 1 : 0.35), text: `−${percentText(event.share)}`, colour: event.victim === 1 ? "#FF6B5B" : "#FFFFFF", size: 38})
-                    sounds.play("fall", {volume: event.victim === 1 ? 1 : 0.6, pitch: Math.max(0.6, fall)})
+                    this.words.push({x, y, start: this.clock + (event.killer === me ? 1 : 0.35), text: `−${percentText(event.share)}`, colour: event.victim === me ? "#FF6B5B" : "#FFFFFF", size: 38})
+                    sounds.play("fall", {volume: event.victim === me ? 1 : 0.6, pitch: Math.max(0.6, fall)})
                 }
-                if (event.victim === 1) {
+                if (event.victim === me) {
                     this.redFlash = 1
                     sounds.play("death")
                     buzz(120)
-                } else if (event.killer !== 1 && this.onScreen(event.x, event.y)) {
+                } else if (event.killer !== me && this.onScreen(event.x, event.y)) {
                     sounds.play("far", {volume: 0.5})
                 }
-            } else if (event.kind === "leave" && event.player === 1) {
+            } else if (event.kind === "leave" && event.player === me) {
                 sounds.play("leave")
             } else if (event.kind === "respawn") {
                 const p = battle.players[event.player - 1]

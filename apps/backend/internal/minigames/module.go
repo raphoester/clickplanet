@@ -12,6 +12,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/booked"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loopmatches"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loops"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame/log_minigame"
@@ -22,6 +24,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/play_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_inputs_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_loop_inputs_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/stop_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/watch_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches"
@@ -43,12 +46,14 @@ func NewModule(config Config) cpbootstrap.Module {
 		Name:    moduleName,
 		Enabled: true,
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
-			return build(ctx, config, props)
+			return build(ctx, config, props, planes.DefaultRules(), loops.DefaultRules())
 		},
 	}
 }
 
-func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+func build(
+	ctx context.Context, config Config, props cpbootstrap.Props, planeRules planes.Rules, loopRules loops.Rules,
+) error {
 	config = config.withDefaults()
 	clock := cptime.SystemClock{}
 
@@ -68,21 +73,31 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	hub := live.NewHub()
-	matches := planematches.New(rpc_planet_ground.New(planet), hub, planes.DefaultRules(), clock)
-	room := practice.New(practice.Config{
+	matches := planematches.New(rpc_planet_ground.New(planet), hub, planeRules, clock)
+	loopMatches := loopmatches.New(rpc_planet_ground.New(planet), hub, loopRules, clock)
+	roomConfig := practice.Config{
 		Enabled:    config.Practice.Enabled,
 		Province:   minigame.Province{Board: config.Practice.Board, ID: config.Practice.Province},
 		StartDelay: config.Practice.StartDelay,
-	}, log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes, records.NewPostgresStore(db), rpc_planet_flags.New(planet), hub, clock)
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, room.Runner(func(err error) {
-		props.Logger.Error("a practice match failed", slog.Any("error", err))
-	})))
-
+	}
+	playing := practice.AnyOf{matches, loopMatches}
+	room := practice.New(roomConfig, log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
+		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
+	loopRoom := practice.New(roomConfig, log_minigame.New(loopMatches, string(records.Loops), props.Logger), records.Loops,
+		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
 	bookings := booked.New(log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
-		records.NewPostgresStore(db), booked.Pilots{Matches: matches, Practice: room}, clock)
-	props.Runners.Add(bookings.Runner(func(err error) {
-		props.Logger.Error("a booked match failed", slog.Any("error", err))
-	}))
+		records.NewPostgresStore(db), booked.Pilots{Matches: playing, Practice: practice.Rooms{room, loopRoom}}, clock)
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
+		room.Runner(func(err error) {
+			props.Logger.Error("a practice match failed", slog.Any("error", err))
+		}),
+		loopRoom.Runner(func(err error) {
+			props.Logger.Error("a practice loop match failed", slog.Any("error", err))
+		}),
+		bookings.Runner(func(err error) {
+			props.Logger.Error("a booked match failed", slog.Any("error", err))
+		}),
+	))
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return minigamesv1connect.NewInternalServiceHandler(minigamesv1controller.InternalService{
 			PlayMatchHandler: play_match_handler.New(bookings),
@@ -100,11 +115,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(watches)
 
 	service := minigamesv1controller.MinigameService{
-		JoinPracticeHandler:    join_practice_handler.New(room),
-		LeavePracticeHandler:   leave_practice_handler.New(room),
-		SendInputsHandler:      send_inputs_handler.New(matches),
-		ListenForEventsHandler: listen_for_events_handler.New(hub, room, matches, props.Server.StreamHeartbeat),
-		WatchMatchHandler: watch_match_handler.New(hub, matches,
+		JoinPracticeHandler:   join_practice_handler.New(room, loopRoom),
+		LeavePracticeHandler:  leave_practice_handler.New(room, loopRoom),
+		SendInputsHandler:     send_inputs_handler.New(matches),
+		SendLoopInputsHandler: send_loop_inputs_handler.New(loopMatches),
+		ListenForEventsHandler: listen_for_events_handler.New(hub, listen_for_events_handler.Rooms{Planes: room, Loops: loopRoom},
+			matches, loopMatches, props.Server.StreamHeartbeat),
+		WatchMatchHandler: watch_match_handler.New(hub, matches, loopMatches,
 			live.Caps{
 				PerMatch: config.Watch.PerMatch, Total: config.Watch.Total,
 				PerAccount: config.Watch.PerAccount, PerScope: config.Watch.PerAddress,

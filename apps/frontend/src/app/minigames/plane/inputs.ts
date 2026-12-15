@@ -1,5 +1,4 @@
 import {InputsRefused, type MinigamesBackend, type PlaneCommand} from "../../../backends/minigames.ts"
-import type {Link} from "./play.ts"
 
 const BATCH = 16
 const QUEUED_AT_MOST = 64
@@ -12,10 +11,12 @@ const REFUSALS_WITHIN_MS = 3_000
 const CLAIM_MS = 3_000
 const CLAIM_CALLS_APART_MS = 45
 
-export class InputSender implements Link {
+type Post<C> = (matchId: string, commands: C[]) => Promise<void>
+
+export class InputSender<C extends {seq: number} = PlaneCommand> {
     calls = 0
     commands = 0
-    private queue: PlaneCommand[] = []
+    private queue: C[] = []
     private inFlight = 0
     private stopped = false
     private measured = 0
@@ -25,10 +26,13 @@ export class InputSender implements Link {
     private claimedUntil = -Infinity
     private refusedAt: number[] = []
 
-    constructor(private readonly backend: MinigamesBackend, private readonly matchId: string, private readonly elsewhere: () => void = () => undefined) {
+    private readonly post: Post<C>
+
+    constructor(backend: MinigamesBackend, private readonly matchId: string, private readonly elsewhere: () => void = () => undefined, post?: Post<C>) {
+        this.post = post ?? ((matchId, commands) => backend.sendInputs(matchId, commands as unknown as PlaneCommand[]))
     }
 
-    send(command: PlaneCommand) {
+    send(command: C) {
         if (this.stopped || this.held) return
         this.queue.push(command)
         if (this.queue.length > QUEUED_AT_MOST) this.queue.splice(0, this.queue.length - QUEUED_AT_MOST)
@@ -73,13 +77,13 @@ export class InputSender implements Link {
         this.inFlight++
         this.calls++
         this.commands += batch.length
-        this.backend.sendInputs(this.matchId, batch).then(() => {
+        this.post(this.matchId, batch).then(() => {
             const took = performance.now() - at
             this.measured = this.measured === 0 ? took : this.measured + (took - this.measured) * RTT_WEIGHT
         }, (e: unknown) => {
             if (this.stopped) return
             if (e instanceof InputsRefused) this.refused(at)
-            else console.error("could not send the plane's inputs", e)
+            else console.error("could not send the match's inputs", e)
         }).finally(() => {
             this.inFlight--
             this.flush()

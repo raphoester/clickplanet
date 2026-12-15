@@ -15,6 +15,8 @@ import (
 
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loopmatches"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loops"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/watch_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches"
@@ -76,6 +78,7 @@ func (h *heard) all() []*minigamesv1.MinigameEvent {
 type world struct {
 	hub     *live.Hub
 	matches *planematches.Matches
+	loops   *loopmatches.Matches
 	setup   minigame.Setup
 }
 
@@ -83,9 +86,12 @@ func worldOf(t *testing.T, seconds float64) world {
 	t.Helper()
 	rules := planes.DefaultRules()
 	rules.RoundSeconds = seconds
+	loopRules := loops.DefaultRules()
+	loopRules.RoundSeconds = seconds
 	hub := live.NewHub()
 	return world{
 		hub: hub, matches: planematches.New(square{}, hub, rules, cptime.SystemClock{}),
+		loops: loopmatches.New(square{}, hub, loopRules, cptime.SystemClock{}),
 		setup: minigame.Setup{
 			Match: minigame.NewMatchID(), Province: minigame.Province{Board: "earth-2", ID: 173}, Seed: 7,
 			Teams: []minigame.Team{{Country: "fr", Players: []minigame.AccountID{ada}}, {Country: "de", Players: []minigame.AccountID{bob}}},
@@ -105,7 +111,7 @@ func (w world) play(ctx context.Context, t *testing.T) <-chan error {
 }
 
 func handlerOf(w world, caps live.Caps) watch_match_handler.WatchMatchHandler {
-	return watch_match_handler.New(w.hub, w.matches, caps, time.Minute)
+	return watch_match_handler.New(w.hub, w.matches, w.loops, caps, time.Minute)
 }
 
 var roomy = live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 200}
@@ -140,6 +146,38 @@ func TestAWatcherGetsTheMatchAsItIsEachTickAndTheEndThenTheStreamCloses(t *testi
 	require.NotNil(t, over)
 	assert.Len(t, over.GetStandings(), 2)
 	assert.Zero(t, w.hub.Watchers(w.setup.Match))
+}
+
+func TestAWatcherOfALoopMatchGetsItsStartEachTickAndTheEnd(t *testing.T) {
+	w := worldOf(t, 1)
+	ended := make(chan error, 1)
+	go func() {
+		_, err := w.loops.Play(t.Context(), w.setup)
+		ended <- err
+	}()
+	require.Eventually(t, func() bool { return w.loops.Playing(ada) }, 2*time.Second, time.Millisecond)
+	stream := &heard{}
+
+	err := handlerOf(w, roomy).Watch(t.Context(), eve, w.setup.Match, stream)
+
+	require.NoError(t, err)
+	require.NoError(t, <-ended)
+	events := stream.all()
+	started := events[1].GetLoopMatch()
+	require.NotNil(t, started)
+	assert.True(t, started.GetWatching())
+	assert.Len(t, started.GetHomes(), 2)
+	assert.Len(t, started.GetTrails(), 2)
+	assert.Len(t, started.GetOwners(), len(started.GetGround().GetCells()))
+	ticks := 0
+	for _, event := range events[2 : len(events)-1] {
+		if tick := event.GetLoopTick(); tick != nil {
+			ticks++
+			assert.Len(t, tick.GetPilots(), 2)
+		}
+	}
+	assert.Greater(t, ticks, 30)
+	require.NotNil(t, events[len(events)-1].GetMatchOver())
 }
 
 func TestAWatcherWhoOpensMidMatchGetsTheMatchAsItIsNow(t *testing.T) {

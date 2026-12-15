@@ -11,6 +11,7 @@ function backendOf(answer: () => Promise<void>) {
         watch: () => () => {},
         joinPractice: () => Promise.resolve(),
         leavePractice: () => Promise.resolve(),
+        sendLoopInputs: () => Promise.resolve(),
         sendInputs: (matchId, commands) => {
             calls.push({matchId, seqs: commands.map((c) => c.seq)})
             return answer()
@@ -112,6 +113,7 @@ class Device {
             watch: () => () => {},
             joinPractice: () => Promise.resolve(),
             leavePractice: () => Promise.resolve(),
+            sendLoopInputs: () => Promise.resolve(),
             sendInputs: () => account(answerMs).catch((e: unknown) => {
                 this.refused.push(performance.now())
                 throw e

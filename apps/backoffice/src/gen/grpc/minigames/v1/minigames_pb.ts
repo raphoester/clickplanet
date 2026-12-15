@@ -7,6 +7,34 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
+ * A practice room for each game. GAME_UNSPECIFIED is the plane's room.
+ *
+ * @generated from enum minigames.v1.Game
+ */
+export enum Game {
+  /**
+   * @generated from enum value: GAME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: GAME_PLANE = 1;
+   */
+  PLANE = 1,
+
+  /**
+   * @generated from enum value: GAME_LOOP = 2;
+   */
+  LOOP = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(Game)
+proto3.util.setEnumType(Game, "minigames.v1.Game", [
+  { no: 0, name: "GAME_UNSPECIFIED" },
+  { no: 1, name: "GAME_PLANE" },
+  { no: 2, name: "GAME_LOOP" },
+]);
+
+/**
  * @generated from message minigames.v1.WatchMatchRequest
  */
 export class WatchMatchRequest extends Message<WatchMatchRequest> {
@@ -52,6 +80,11 @@ export class JoinPracticeRequest extends Message<JoinPracticeRequest> {
    */
   countryId = "";
 
+  /**
+   * @generated from field: minigames.v1.Game game = 2;
+   */
+  game = Game.UNSPECIFIED;
+
   constructor(data?: PartialMessage<JoinPracticeRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -61,6 +94,7 @@ export class JoinPracticeRequest extends Message<JoinPracticeRequest> {
   static readonly typeName = "minigames.v1.JoinPracticeRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JoinPracticeRequest {
@@ -115,6 +149,11 @@ export class JoinPracticeResponse extends Message<JoinPracticeResponse> {
  * @generated from message minigames.v1.LeavePracticeRequest
  */
 export class LeavePracticeRequest extends Message<LeavePracticeRequest> {
+  /**
+   * @generated from field: minigames.v1.Game game = 1;
+   */
+  game = Game.UNSPECIFIED;
+
   constructor(data?: PartialMessage<LeavePracticeRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -123,6 +162,7 @@ export class LeavePracticeRequest extends Message<LeavePracticeRequest> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "minigames.v1.LeavePracticeRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LeavePracticeRequest {
@@ -244,6 +284,127 @@ export class SendInputsResponse extends Message<SendInputsResponse> {
 
   static equals(a: SendInputsResponse | PlainMessage<SendInputsResponse> | undefined, b: SendInputsResponse | PlainMessage<SendInputsResponse> | undefined): boolean {
     return proto3.util.equals(SendInputsResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.SendLoopInputsRequest
+ */
+export class SendLoopInputsRequest extends Message<SendLoopInputsRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * @generated from field: repeated minigames.v1.LoopCommand commands = 2;
+   */
+  commands: LoopCommand[] = [];
+
+  constructor(data?: PartialMessage<SendLoopInputsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.SendLoopInputsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "commands", kind: "message", T: LoopCommand, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendLoopInputsRequest {
+    return new SendLoopInputsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendLoopInputsRequest {
+    return new SendLoopInputsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendLoopInputsRequest {
+    return new SendLoopInputsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendLoopInputsRequest | PlainMessage<SendLoopInputsRequest> | undefined, b: SendLoopInputsRequest | PlainMessage<SendLoopInputsRequest> | undefined): boolean {
+    return proto3.util.equals(SendLoopInputsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.SendLoopInputsResponse
+ */
+export class SendLoopInputsResponse extends Message<SendLoopInputsResponse> {
+  constructor(data?: PartialMessage<SendLoopInputsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.SendLoopInputsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendLoopInputsResponse {
+    return new SendLoopInputsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendLoopInputsResponse {
+    return new SendLoopInputsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendLoopInputsResponse {
+    return new SendLoopInputsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendLoopInputsResponse | PlainMessage<SendLoopInputsResponse> | undefined, b: SendLoopInputsResponse | PlainMessage<SendLoopInputsResponse> | undefined): boolean {
+    return proto3.util.equals(SendLoopInputsResponse, a, b);
+  }
+}
+
+/**
+ * One tick of a thumb in a loop match.
+ *
+ * @generated from message minigames.v1.LoopCommand
+ */
+export class LoopCommand extends Message<LoopCommand> {
+  /**
+   * @generated from field: uint32 seq = 1;
+   */
+  seq = 0;
+
+  /**
+   * The heading the head turns to, in radians.
+   *
+   * @generated from field: double want = 2;
+   */
+  want = 0;
+
+  constructor(data?: PartialMessage<LoopCommand>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopCommand";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "seq", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "want", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopCommand {
+    return new LoopCommand().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopCommand {
+    return new LoopCommand().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopCommand {
+    return new LoopCommand().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopCommand | PlainMessage<LoopCommand> | undefined, b: LoopCommand | PlainMessage<LoopCommand> | undefined): boolean {
+    return proto3.util.equals(LoopCommand, a, b);
   }
 }
 
@@ -388,6 +549,18 @@ export class MinigameEvent extends Message<MinigameEvent> {
      */
     value: MatchCalledOff;
     case: "matchCalledOff";
+  } | {
+    /**
+     * @generated from field: minigames.v1.LoopMatch loop_match = 7;
+     */
+    value: LoopMatch;
+    case: "loopMatch";
+  } | {
+    /**
+     * @generated from field: minigames.v1.LoopTick loop_tick = 8;
+     */
+    value: LoopTick;
+    case: "loopTick";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MinigameEvent>) {
@@ -404,6 +577,8 @@ export class MinigameEvent extends Message<MinigameEvent> {
     { no: 4, name: "plane_tick", kind: "message", T: PlaneTick, oneof: "event" },
     { no: 5, name: "match_over", kind: "message", T: MatchOver, oneof: "event" },
     { no: 6, name: "match_called_off", kind: "message", T: MatchCalledOff, oneof: "event" },
+    { no: 7, name: "loop_match", kind: "message", T: LoopMatch, oneof: "event" },
+    { no: 8, name: "loop_tick", kind: "message", T: LoopTick, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MinigameEvent {
@@ -480,6 +655,11 @@ export class Practice extends Message<Practice> {
    */
   startsAtUnixMs?: bigint;
 
+  /**
+   * @generated from field: minigames.v1.Game game = 5;
+   */
+  game = Game.UNSPECIFIED;
+
   constructor(data?: PartialMessage<Practice>) {
     super();
     proto3.util.initPartial(data, this);
@@ -492,6 +672,7 @@ export class Practice extends Message<Practice> {
     { no: 2, name: "seated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 3, name: "seats", kind: "message", T: PracticeSeat, repeated: true },
     { no: 4, name: "starts_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 5, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Practice {
@@ -1802,6 +1983,736 @@ export class PlaneShell extends Message<PlaneShell> {
 
   static equals(a: PlaneShell | PlainMessage<PlaneShell> | undefined, b: PlaneShell | PlainMessage<PlaneShell> | undefined): boolean {
     return proto3.util.equals(PlaneShell, a, b);
+  }
+}
+
+/**
+ * A loop match the caller plays or watches: told as it starts, and again to a stream that opens during it.
+ *
+ * @generated from message minigames.v1.LoopMatch
+ */
+export class LoopMatch extends Message<LoopMatch> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * @generated from field: string board = 2;
+   */
+  board = "";
+
+  /**
+   * @generated from field: uint32 province_id = 3;
+   */
+  provinceId = 0;
+
+  /**
+   * @generated from field: minigames.v1.PlaneGround ground = 4;
+   */
+  ground?: PlaneGround;
+
+  /**
+   * @generated from field: repeated minigames.v1.PlaneTeam teams = 5;
+   */
+  teams: PlaneTeam[] = [];
+
+  /**
+   * @generated from field: repeated minigames.v1.PlanePilot pilots = 6;
+   */
+  pilots: PlanePilot[] = [];
+
+  /**
+   * The caller's pilot, an index into pilots.
+   *
+   * @generated from field: uint32 pilot = 7;
+   */
+  pilot = 0;
+
+  /**
+   * @generated from field: minigames.v1.LoopRules rules = 8;
+   */
+  rules?: LoopRules;
+
+  /**
+   * Each tile's team, in tile order: 0 for nobody, else an index into teams plus one.
+   *
+   * @generated from field: repeated uint32 owners = 9;
+   */
+  owners: number[] = [];
+
+  /**
+   * Each team's home, in teams' order.
+   *
+   * @generated from field: repeated minigames.v1.LoopHome homes = 10;
+   */
+  homes: LoopHome[] = [];
+
+  /**
+   * Each pilot's open trail, in pilots' order.
+   *
+   * @generated from field: repeated minigames.v1.LoopTrail trails = 11;
+   */
+  trails: LoopTrail[] = [];
+
+  /**
+   * @generated from field: double time = 12;
+   */
+  time = 0;
+
+  /**
+   * @generated from field: uint32 heard = 13;
+   */
+  heard = 0;
+
+  /**
+   * @generated from field: bool watching = 14;
+   */
+  watching = false;
+
+  constructor(data?: PartialMessage<LoopMatch>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopMatch";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "province_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "ground", kind: "message", T: PlaneGround },
+    { no: 5, name: "teams", kind: "message", T: PlaneTeam, repeated: true },
+    { no: 6, name: "pilots", kind: "message", T: PlanePilot, repeated: true },
+    { no: 7, name: "pilot", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "rules", kind: "message", T: LoopRules },
+    { no: 9, name: "owners", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 10, name: "homes", kind: "message", T: LoopHome, repeated: true },
+    { no: 11, name: "trails", kind: "message", T: LoopTrail, repeated: true },
+    { no: 12, name: "time", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 13, name: "heard", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "watching", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopMatch {
+    return new LoopMatch().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopMatch {
+    return new LoopMatch().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopMatch {
+    return new LoopMatch().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopMatch | PlainMessage<LoopMatch> | undefined, b: LoopMatch | PlainMessage<LoopMatch> | undefined): boolean {
+    return proto3.util.equals(LoopMatch, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.LoopRules
+ */
+export class LoopRules extends Message<LoopRules> {
+  /**
+   * @generated from field: double speed = 1;
+   */
+  speed = 0;
+
+  /**
+   * Radians a second for each tile a second of speed.
+   *
+   * @generated from field: double turn_per_speed = 2;
+   */
+  turnPerSpeed = 0;
+
+  /**
+   * @generated from field: double round_seconds = 3;
+   */
+  roundSeconds = 0;
+
+  /**
+   * @generated from field: double respawn_seconds = 4;
+   */
+  respawnSeconds = 0;
+
+  /**
+   * The last trail tiles a head enters again without cutting itself.
+   *
+   * @generated from field: uint32 self_grace = 5;
+   */
+  selfGrace = 0;
+
+  constructor(data?: PartialMessage<LoopRules>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopRules";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "speed", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "turn_per_speed", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "round_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "respawn_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "self_grace", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopRules {
+    return new LoopRules().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopRules {
+    return new LoopRules().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopRules {
+    return new LoopRules().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopRules | PlainMessage<LoopRules> | undefined, b: LoopRules | PlainMessage<LoopRules> | undefined): boolean {
+    return proto3.util.equals(LoopRules, a, b);
+  }
+}
+
+/**
+ * The disk a team starts on and comes back to; a cut never costs it.
+ *
+ * @generated from message minigames.v1.LoopHome
+ */
+export class LoopHome extends Message<LoopHome> {
+  /**
+   * @generated from field: double x = 1;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 2;
+   */
+  y = 0;
+
+  /**
+   * @generated from field: double radius = 3;
+   */
+  radius = 0;
+
+  /**
+   * @generated from field: uint32 tile = 4;
+   */
+  tile = 0;
+
+  constructor(data?: PartialMessage<LoopHome>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopHome";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "radius", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopHome {
+    return new LoopHome().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopHome {
+    return new LoopHome().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopHome {
+    return new LoopHome().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopHome | PlainMessage<LoopHome> | undefined, b: LoopHome | PlainMessage<LoopHome> | undefined): boolean {
+    return proto3.util.equals(LoopHome, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.LoopTrail
+ */
+export class LoopTrail extends Message<LoopTrail> {
+  /**
+   * @generated from field: repeated uint32 tiles = 1;
+   */
+  tiles: number[] = [];
+
+  constructor(data?: PartialMessage<LoopTrail>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopTrail";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopTrail {
+    return new LoopTrail().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopTrail {
+    return new LoopTrail().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopTrail {
+    return new LoopTrail().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopTrail | PlainMessage<LoopTrail> | undefined, b: LoopTrail | PlainMessage<LoopTrail> | undefined): boolean {
+    return proto3.util.equals(LoopTrail, a, b);
+  }
+}
+
+/**
+ * One tick of a loop match: every pilot, and what happened in it.
+ *
+ * @generated from message minigames.v1.LoopTick
+ */
+export class LoopTick extends Message<LoopTick> {
+  /**
+   * @generated from field: double time = 1;
+   */
+  time = 0;
+
+  /**
+   * @generated from field: uint32 ack = 2;
+   */
+  ack = 0;
+
+  /**
+   * @generated from field: repeated minigames.v1.LoopPilotState pilots = 3;
+   */
+  pilots: LoopPilotState[] = [];
+
+  /**
+   * @generated from field: repeated minigames.v1.LoopEvent events = 4;
+   */
+  events: LoopEvent[] = [];
+
+  /**
+   * @generated from field: uint32 watchers = 5;
+   */
+  watchers = 0;
+
+  constructor(data?: PartialMessage<LoopTick>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopTick";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "time", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "ack", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "pilots", kind: "message", T: LoopPilotState, repeated: true },
+    { no: 4, name: "events", kind: "message", T: LoopEvent, repeated: true },
+    { no: 5, name: "watchers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopTick {
+    return new LoopTick().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopTick {
+    return new LoopTick().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopTick {
+    return new LoopTick().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopTick | PlainMessage<LoopTick> | undefined, b: LoopTick | PlainMessage<LoopTick> | undefined): boolean {
+    return proto3.util.equals(LoopTick, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.LoopPilotState
+ */
+export class LoopPilotState extends Message<LoopPilotState> {
+  /**
+   * @generated from field: double x = 1;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 2;
+   */
+  y = 0;
+
+  /**
+   * @generated from field: double heading = 3;
+   */
+  heading = 0;
+
+  /**
+   * @generated from field: double want = 4;
+   */
+  want = 0;
+
+  /**
+   * @generated from field: bool alive = 5;
+   */
+  alive = false;
+
+  /**
+   * @generated from field: double respawn_at = 6;
+   */
+  respawnAt = 0;
+
+  /**
+   * @generated from field: uint32 tile = 7;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: uint32 kills = 8;
+   */
+  kills = 0;
+
+  /**
+   * @generated from field: uint32 deaths = 9;
+   */
+  deaths = 0;
+
+  /**
+   * @generated from field: uint32 cmd = 10;
+   */
+  cmd = 0;
+
+  /**
+   * The tiles its trail took in this tick, in order.
+   *
+   * @generated from field: repeated uint32 trail = 11;
+   */
+  trail: number[] = [];
+
+  /**
+   * The way the head turns along a wall: -1, 0 or +1.
+   *
+   * @generated from field: int32 side = 12;
+   */
+  side = 0;
+
+  constructor(data?: PartialMessage<LoopPilotState>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopPilotState";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "heading", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "want", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "alive", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "respawn_at", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 7, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "kills", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "deaths", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "cmd", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "trail", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 12, name: "side", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopPilotState {
+    return new LoopPilotState().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopPilotState {
+    return new LoopPilotState().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopPilotState {
+    return new LoopPilotState().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopPilotState | PlainMessage<LoopPilotState> | undefined, b: LoopPilotState | PlainMessage<LoopPilotState> | undefined): boolean {
+    return proto3.util.equals(LoopPilotState, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.LoopEvent
+ */
+export class LoopEvent extends Message<LoopEvent> {
+  /**
+   * @generated from oneof minigames.v1.LoopEvent.event
+   */
+  event: {
+    /**
+     * @generated from field: minigames.v1.LoopCapture capture = 1;
+     */
+    value: LoopCapture;
+    case: "capture";
+  } | {
+    /**
+     * @generated from field: minigames.v1.LoopCut cut = 2;
+     */
+    value: LoopCut;
+    case: "cut";
+  } | {
+    /**
+     * @generated from field: minigames.v1.LoopRespawn respawn = 3;
+     */
+    value: LoopRespawn;
+    case: "respawn";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  constructor(data?: PartialMessage<LoopEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "capture", kind: "message", T: LoopCapture, oneof: "event" },
+    { no: 2, name: "cut", kind: "message", T: LoopCut, oneof: "event" },
+    { no: 3, name: "respawn", kind: "message", T: LoopRespawn, oneof: "event" },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopEvent {
+    return new LoopEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopEvent {
+    return new LoopEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopEvent {
+    return new LoopEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopEvent | PlainMessage<LoopEvent> | undefined, b: LoopEvent | PlainMessage<LoopEvent> | undefined): boolean {
+    return proto3.util.equals(LoopEvent, a, b);
+  }
+}
+
+/**
+ * A loop closed: every tile it took, in one message.
+ *
+ * @generated from message minigames.v1.LoopCapture
+ */
+export class LoopCapture extends Message<LoopCapture> {
+  /**
+   * @generated from field: uint32 pilot = 1;
+   */
+  pilot = 0;
+
+  /**
+   * @generated from field: uint32 team = 2;
+   */
+  team = 0;
+
+  /**
+   * @generated from field: double x = 3;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 4;
+   */
+  y = 0;
+
+  /**
+   * @generated from field: double at = 5;
+   */
+  at = 0;
+
+  /**
+   * @generated from field: repeated uint32 tiles = 6;
+   */
+  tiles: number[] = [];
+
+  /**
+   * @generated from field: uint32 stolen = 7;
+   */
+  stolen = 0;
+
+  constructor(data?: PartialMessage<LoopCapture>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopCapture";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "pilot", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "team", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "at", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 7, name: "stolen", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopCapture {
+    return new LoopCapture().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopCapture {
+    return new LoopCapture().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopCapture {
+    return new LoopCapture().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopCapture | PlainMessage<LoopCapture> | undefined, b: LoopCapture | PlainMessage<LoopCapture> | undefined): boolean {
+    return proto3.util.equals(LoopCapture, a, b);
+  }
+}
+
+/**
+ * A pilot cut, by a rival or by itself, and the land the cut cost.
+ *
+ * @generated from message minigames.v1.LoopCut
+ */
+export class LoopCut extends Message<LoopCut> {
+  /**
+   * @generated from field: uint32 pilot = 1;
+   */
+  pilot = 0;
+
+  /**
+   * @generated from field: uint32 by = 2;
+   */
+  by = 0;
+
+  /**
+   * @generated from field: double x = 3;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 4;
+   */
+  y = 0;
+
+  /**
+   * @generated from field: double at = 5;
+   */
+  at = 0;
+
+  /**
+   * @generated from field: double respawn_at = 6;
+   */
+  respawnAt = 0;
+
+  /**
+   * @generated from field: repeated uint32 lost = 7;
+   */
+  lost: number[] = [];
+
+  constructor(data?: PartialMessage<LoopCut>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopCut";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "pilot", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "by", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "at", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "respawn_at", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 7, name: "lost", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopCut {
+    return new LoopCut().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopCut {
+    return new LoopCut().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopCut {
+    return new LoopCut().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopCut | PlainMessage<LoopCut> | undefined, b: LoopCut | PlainMessage<LoopCut> | undefined): boolean {
+    return proto3.util.equals(LoopCut, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.LoopRespawn
+ */
+export class LoopRespawn extends Message<LoopRespawn> {
+  /**
+   * @generated from field: uint32 pilot = 1;
+   */
+  pilot = 0;
+
+  /**
+   * @generated from field: double x = 2;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 3;
+   */
+  y = 0;
+
+  /**
+   * @generated from field: double heading = 4;
+   */
+  heading = 0;
+
+  /**
+   * @generated from field: double at = 5;
+   */
+  at = 0;
+
+  /**
+   * The home tiles it took back.
+   *
+   * @generated from field: repeated uint32 tiles = 6;
+   */
+  tiles: number[] = [];
+
+  constructor(data?: PartialMessage<LoopRespawn>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.LoopRespawn";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "pilot", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "heading", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "at", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopRespawn {
+    return new LoopRespawn().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LoopRespawn {
+    return new LoopRespawn().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LoopRespawn {
+    return new LoopRespawn().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LoopRespawn | PlainMessage<LoopRespawn> | undefined, b: LoopRespawn | PlainMessage<LoopRespawn> | undefined): boolean {
+    return proto3.util.equals(LoopRespawn, a, b);
   }
 }
 

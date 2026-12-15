@@ -1,6 +1,6 @@
 # Minigames (`internal/minigames/`)
 
-**A minigame is a short match a few players fight over one province: the plane match is the first.** The server
+**A minigame is a short match a few players fight over one province: the plane match and the loop match.** The server
 decides everything; the page sends only what the player pressed and draws what it hears. The page's side: the
 frontend's [Minigames](../../frontend/docs/minigames.md).
 
@@ -123,6 +123,48 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent
   of a core (see the measure test in `minigamemessage`).
 
+## The loop match (`loops`, `loopmatches`)
+
+- **`loops` is the loop lab's simulation (`apps/battle-lab-loop` on its branch, round 5.1) ported to Go, without its
+  bots**: leave your land and your head lays a trail; come back and the trail and all it closes in are yours; a head
+  that enters a rival's open trail cuts it. The numbers are the lab's: 10.5 tiles a second, 2.33 radians a second of
+  turn for each tile a second, 1,600 tiles a pilot, 2-minute rounds, a 2 s comeback, a home disk of 5.6 tiles, a head
+  may cross its last 3 trail tiles. A change to the feel changes `loops.DefaultRules` and the tests, never the page.
+- **The page mirrors the sim tick for tick to predict its own pilot**, as the plane's `dogfight.ts` does: one step of
+  1/30 s per tick, sub-steps of 0.1 tile, and every rule in plain arrays over the tiles. The lab's TypeScript is the
+  same math. The server's state wins: a float that differs between Go and JavaScript costs a correction, never a
+  different capture.
+- **A head that meets the edge (or a lake's shore) slides along it, and keeps turning the way it first turned**:
+  at the first meeting it takes the free heading nearest its aim, in steps of 0.13 radians either way, preferring one
+  with ground 1.2 tiles ahead, and remembers that way. While it remembers, each meeting takes the first free heading
+  turning that way. It forgets when its heading comes within a tick's turn of its aim, or when its aim pulls it that
+  same way. Choosing the nearest heading at each meeting froze a head aimed into a concave corner, which turned left
+  and right in turn; now it follows the wall out. The page's predictor mirrors this rule, and each tick sends the way
+  each head remembers (`LoopPilotState.side`), so a replay of unacked commands turns the same way.
+- **A capture floods from the province's outer edge**: every tile the edge cannot reach without crossing the team's
+  land or a teammate's trail is taken. A lake's shore is no edge, so a loop round a lake takes its shore. Ground the
+  match's density cuts off (an island) stays in the match, never reached, never taken; homes are on the largest piece.
+- **A capture is one event (`LoopCapture`) with every tile it took**, never a message per tile. So are a cut's lost
+  tiles (`LoopCut`) and a comeback's home (`LoopRespawn`). A tick carries each pilot's new trail tiles only; the match's
+  start carries the owners and every open trail, so a page that opens mid-match draws the match as it is.
+- **A cut costs the cut pilot the land it took outside its team's home**, the lab's paper.io rule. In a team of one
+  that is all its land outside home, as in the lab. In a team, a cut never costs what a teammate took: one careless
+  pilot must not wipe a team of five. The comeback retakes the whole home disk, even tiles a rival took meanwhile (not
+  a trail on it).
+- **A team shares its land and its home**: one disk per country, 5.6 tiles times the square root of its pilots, so a
+  team's home holds about 100 tiles a pilot, as the lab's. Teammates never cut each other: a head passes a teammate's
+  trail without laying its own on it. A rival whose head or trail a loop closes in is cut.
+- **Homes sit as the lab's do** (as far apart as a honeycomb of each team's share of the land, deep enough inside the
+  edge for the disk), and **the seed draws which country takes which home**, never the seats. The lab gave its human
+  the roomiest.
+- **The ranking is the land held at the end, then cuts made, then fewer cuts taken, then the seed**, as the plane's:
+  cuts are the loop's other skill, and a team cut less lost less. Land is a count of tiles: every team plays the same
+  tiles, so it ranks as the share does.
+- **The grid is the plane's** (`planes.NewGround` over planet's `GetProvinceGround`): north up, not turned to the
+  world lattice as the lab's, so the page draws both games' ground with one code.
+- **Inputs are a heading** (`SendLoopInputs`, the same rate limit as `SendInputs`): one command a tick, at most 16 a
+  call; the server plays one a tick and catches up past 3 queued. No lag compensation: no shot to aim.
+
 ## Booked matches (`booked`)
 
 - **Another module books a match by its id** (`minigames.v1.InternalService/PlayMatch`, today the
@@ -150,5 +192,9 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **Two seats only, one per country**: practice is a duel. A third pilot is refused (`ResourceExhausted`), and so is
   a second pilot for a country already seated (`AlreadyExists`). The plane match itself plays teams: a clash books up
   to four countries of five pilots, and the page draws them.
+- **A room for each game, behind the one switch**: the plane's and the loop's (`JoinPractice`'s `game`; unset is the
+  plane's, as old pages send it). Each room is the same duel on the same province. Joining one room leaves the other,
+  so no pilot holds a seat in both, and a pilot in a match of either game is refused a seat (`Aborted`). The stream
+  tells both rooms' state, each with its `game`.
 - **A seat's country is a flag planet lets players play now** (`InvalidArgument` if not). The pilot still chooses it.
   Planet owns that rule, so the room asks it at each join (`GetFlagPlayable`) and keeps no flag list of its own.

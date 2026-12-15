@@ -21,6 +21,56 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// A practice room for each game. GAME_UNSPECIFIED is the plane's room.
+type Game int32
+
+const (
+	Game_GAME_UNSPECIFIED Game = 0
+	Game_GAME_PLANE       Game = 1
+	Game_GAME_LOOP        Game = 2
+)
+
+// Enum value maps for Game.
+var (
+	Game_name = map[int32]string{
+		0: "GAME_UNSPECIFIED",
+		1: "GAME_PLANE",
+		2: "GAME_LOOP",
+	}
+	Game_value = map[string]int32{
+		"GAME_UNSPECIFIED": 0,
+		"GAME_PLANE":       1,
+		"GAME_LOOP":        2,
+	}
+)
+
+func (x Game) Enum() *Game {
+	p := new(Game)
+	*p = x
+	return p
+}
+
+func (x Game) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Game) Descriptor() protoreflect.EnumDescriptor {
+	return file_minigames_v1_minigames_proto_enumTypes[0].Descriptor()
+}
+
+func (Game) Type() protoreflect.EnumType {
+	return &file_minigames_v1_minigames_proto_enumTypes[0]
+}
+
+func (x Game) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Game.Descriptor instead.
+func (Game) EnumDescriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{0}
+}
+
 type WatchMatchRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
@@ -68,6 +118,7 @@ func (x *WatchMatchRequest) GetMatchId() string {
 type JoinPracticeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CountryId     string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	Game          Game                   `protobuf:"varint,2,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -109,6 +160,13 @@ func (x *JoinPracticeRequest) GetCountryId() string {
 	return ""
 }
 
+func (x *JoinPracticeRequest) GetGame() Game {
+	if x != nil {
+		return x.Game
+	}
+	return Game_GAME_UNSPECIFIED
+}
+
 type JoinPracticeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -147,6 +205,7 @@ func (*JoinPracticeResponse) Descriptor() ([]byte, []int) {
 
 type LeavePracticeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Game          Game                   `protobuf:"varint,1,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -179,6 +238,13 @@ func (x *LeavePracticeRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use LeavePracticeRequest.ProtoReflect.Descriptor instead.
 func (*LeavePracticeRequest) Descriptor() ([]byte, []int) {
 	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *LeavePracticeRequest) GetGame() Game {
+	if x != nil {
+		return x.Game
+	}
+	return Game_GAME_UNSPECIFIED
 }
 
 type LeavePracticeResponse struct {
@@ -305,6 +371,148 @@ func (*SendInputsResponse) Descriptor() ([]byte, []int) {
 	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{6}
 }
 
+type SendLoopInputsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	Commands      []*LoopCommand         `protobuf:"bytes,2,rep,name=commands,proto3" json:"commands,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendLoopInputsRequest) Reset() {
+	*x = SendLoopInputsRequest{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendLoopInputsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendLoopInputsRequest) ProtoMessage() {}
+
+func (x *SendLoopInputsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendLoopInputsRequest.ProtoReflect.Descriptor instead.
+func (*SendLoopInputsRequest) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SendLoopInputsRequest) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+func (x *SendLoopInputsRequest) GetCommands() []*LoopCommand {
+	if x != nil {
+		return x.Commands
+	}
+	return nil
+}
+
+type SendLoopInputsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendLoopInputsResponse) Reset() {
+	*x = SendLoopInputsResponse{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendLoopInputsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendLoopInputsResponse) ProtoMessage() {}
+
+func (x *SendLoopInputsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendLoopInputsResponse.ProtoReflect.Descriptor instead.
+func (*SendLoopInputsResponse) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{8}
+}
+
+// One tick of a thumb in a loop match.
+type LoopCommand struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Seq   uint32                 `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
+	// The heading the head turns to, in radians.
+	Want          float64 `protobuf:"fixed64,2,opt,name=want,proto3" json:"want,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopCommand) Reset() {
+	*x = LoopCommand{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopCommand) ProtoMessage() {}
+
+func (x *LoopCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopCommand.ProtoReflect.Descriptor instead.
+func (*LoopCommand) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *LoopCommand) GetSeq() uint32 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *LoopCommand) GetWant() float64 {
+	if x != nil {
+		return x.Want
+	}
+	return 0
+}
+
 // One tick of a thumb.
 type PlaneCommand struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -321,7 +529,7 @@ type PlaneCommand struct {
 
 func (x *PlaneCommand) Reset() {
 	*x = PlaneCommand{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[7]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -333,7 +541,7 @@ func (x *PlaneCommand) String() string {
 func (*PlaneCommand) ProtoMessage() {}
 
 func (x *PlaneCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[7]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -346,7 +554,7 @@ func (x *PlaneCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneCommand.ProtoReflect.Descriptor instead.
 func (*PlaneCommand) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{7}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PlaneCommand) GetSeq() uint32 {
@@ -392,7 +600,7 @@ type ListenForEventsRequest struct {
 
 func (x *ListenForEventsRequest) Reset() {
 	*x = ListenForEventsRequest{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[8]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -404,7 +612,7 @@ func (x *ListenForEventsRequest) String() string {
 func (*ListenForEventsRequest) ProtoMessage() {}
 
 func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[8]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -417,7 +625,7 @@ func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListenForEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{8}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{11}
 }
 
 type MinigameEvent struct {
@@ -430,6 +638,8 @@ type MinigameEvent struct {
 	//	*MinigameEvent_PlaneTick
 	//	*MinigameEvent_MatchOver
 	//	*MinigameEvent_MatchCalledOff
+	//	*MinigameEvent_LoopMatch
+	//	*MinigameEvent_LoopTick
 	Event         isMinigameEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -437,7 +647,7 @@ type MinigameEvent struct {
 
 func (x *MinigameEvent) Reset() {
 	*x = MinigameEvent{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[9]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -449,7 +659,7 @@ func (x *MinigameEvent) String() string {
 func (*MinigameEvent) ProtoMessage() {}
 
 func (x *MinigameEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[9]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -462,7 +672,7 @@ func (x *MinigameEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MinigameEvent.ProtoReflect.Descriptor instead.
 func (*MinigameEvent) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{9}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MinigameEvent) GetEvent() isMinigameEvent_Event {
@@ -526,6 +736,24 @@ func (x *MinigameEvent) GetMatchCalledOff() *MatchCalledOff {
 	return nil
 }
 
+func (x *MinigameEvent) GetLoopMatch() *LoopMatch {
+	if x != nil {
+		if x, ok := x.Event.(*MinigameEvent_LoopMatch); ok {
+			return x.LoopMatch
+		}
+	}
+	return nil
+}
+
+func (x *MinigameEvent) GetLoopTick() *LoopTick {
+	if x != nil {
+		if x, ok := x.Event.(*MinigameEvent_LoopTick); ok {
+			return x.LoopTick
+		}
+	}
+	return nil
+}
+
 type isMinigameEvent_Event interface {
 	isMinigameEvent_Event()
 }
@@ -554,6 +782,14 @@ type MinigameEvent_MatchCalledOff struct {
 	MatchCalledOff *MatchCalledOff `protobuf:"bytes,6,opt,name=match_called_off,json=matchCalledOff,proto3,oneof"`
 }
 
+type MinigameEvent_LoopMatch struct {
+	LoopMatch *LoopMatch `protobuf:"bytes,7,opt,name=loop_match,json=loopMatch,proto3,oneof"`
+}
+
+type MinigameEvent_LoopTick struct {
+	LoopTick *LoopTick `protobuf:"bytes,8,opt,name=loop_tick,json=loopTick,proto3,oneof"`
+}
+
 func (*MinigameEvent_Heartbeat) isMinigameEvent_Event() {}
 
 func (*MinigameEvent_Practice) isMinigameEvent_Event() {}
@@ -566,6 +802,10 @@ func (*MinigameEvent_MatchOver) isMinigameEvent_Event() {}
 
 func (*MinigameEvent_MatchCalledOff) isMinigameEvent_Event() {}
 
+func (*MinigameEvent_LoopMatch) isMinigameEvent_Event() {}
+
+func (*MinigameEvent_LoopTick) isMinigameEvent_Event() {}
+
 type Heartbeat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -574,7 +814,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[10]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +826,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[10]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +839,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{10}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{13}
 }
 
 // The testers' room as the caller sees it.
@@ -609,13 +849,14 @@ type Practice struct {
 	Seated         bool                   `protobuf:"varint,2,opt,name=seated,proto3" json:"seated,omitempty"`
 	Seats          []*PracticeSeat        `protobuf:"bytes,3,rep,name=seats,proto3" json:"seats,omitempty"`
 	StartsAtUnixMs *int64                 `protobuf:"varint,4,opt,name=starts_at_unix_ms,json=startsAtUnixMs,proto3,oneof" json:"starts_at_unix_ms,omitempty"`
+	Game           Game                   `protobuf:"varint,5,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Practice) Reset() {
 	*x = Practice{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[11]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -627,7 +868,7 @@ func (x *Practice) String() string {
 func (*Practice) ProtoMessage() {}
 
 func (x *Practice) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[11]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -640,7 +881,7 @@ func (x *Practice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Practice.ProtoReflect.Descriptor instead.
 func (*Practice) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{11}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Practice) GetOpen() bool {
@@ -671,6 +912,13 @@ func (x *Practice) GetStartsAtUnixMs() int64 {
 	return 0
 }
 
+func (x *Practice) GetGame() Game {
+	if x != nil {
+		return x.Game
+	}
+	return Game_GAME_UNSPECIFIED
+}
+
 type PracticeSeat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
@@ -681,7 +929,7 @@ type PracticeSeat struct {
 
 func (x *PracticeSeat) Reset() {
 	*x = PracticeSeat{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[12]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -693,7 +941,7 @@ func (x *PracticeSeat) String() string {
 func (*PracticeSeat) ProtoMessage() {}
 
 func (x *PracticeSeat) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[12]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -706,7 +954,7 @@ func (x *PracticeSeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PracticeSeat.ProtoReflect.Descriptor instead.
 func (*PracticeSeat) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{12}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PracticeSeat) GetAccountId() string {
@@ -750,7 +998,7 @@ type PlaneMatch struct {
 
 func (x *PlaneMatch) Reset() {
 	*x = PlaneMatch{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[13]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -762,7 +1010,7 @@ func (x *PlaneMatch) String() string {
 func (*PlaneMatch) ProtoMessage() {}
 
 func (x *PlaneMatch) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[13]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -775,7 +1023,7 @@ func (x *PlaneMatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneMatch.ProtoReflect.Descriptor instead.
 func (*PlaneMatch) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{13}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PlaneMatch) GetMatchId() string {
@@ -896,7 +1144,7 @@ type PlaneGround struct {
 
 func (x *PlaneGround) Reset() {
 	*x = PlaneGround{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[14]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1156,7 @@ func (x *PlaneGround) String() string {
 func (*PlaneGround) ProtoMessage() {}
 
 func (x *PlaneGround) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[14]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1169,7 @@ func (x *PlaneGround) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneGround.ProtoReflect.Descriptor instead.
 func (*PlaneGround) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{14}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *PlaneGround) GetCentreX() float64 {
@@ -996,7 +1244,7 @@ type PlaneTeam struct {
 
 func (x *PlaneTeam) Reset() {
 	*x = PlaneTeam{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[15]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1008,7 +1256,7 @@ func (x *PlaneTeam) String() string {
 func (*PlaneTeam) ProtoMessage() {}
 
 func (x *PlaneTeam) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[15]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1021,7 +1269,7 @@ func (x *PlaneTeam) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneTeam.ProtoReflect.Descriptor instead.
 func (*PlaneTeam) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{15}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PlaneTeam) GetCountryId() string {
@@ -1042,7 +1290,7 @@ type PlanePilot struct {
 
 func (x *PlanePilot) Reset() {
 	*x = PlanePilot{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[16]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1054,7 +1302,7 @@ func (x *PlanePilot) String() string {
 func (*PlanePilot) ProtoMessage() {}
 
 func (x *PlanePilot) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[16]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1067,7 +1315,7 @@ func (x *PlanePilot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanePilot.ProtoReflect.Descriptor instead.
 func (*PlanePilot) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{16}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *PlanePilot) GetAccountId() string {
@@ -1101,7 +1349,7 @@ type PlaneRules struct {
 
 func (x *PlaneRules) Reset() {
 	*x = PlaneRules{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[17]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1113,7 +1361,7 @@ func (x *PlaneRules) String() string {
 func (*PlaneRules) ProtoMessage() {}
 
 func (x *PlaneRules) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[17]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1126,7 +1374,7 @@ func (x *PlaneRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneRules.ProtoReflect.Descriptor instead.
 func (*PlaneRules) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{17}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PlaneRules) GetSpeed() float64 {
@@ -1204,7 +1452,7 @@ type PlaneFort struct {
 
 func (x *PlaneFort) Reset() {
 	*x = PlaneFort{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[18]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1216,7 +1464,7 @@ func (x *PlaneFort) String() string {
 func (*PlaneFort) ProtoMessage() {}
 
 func (x *PlaneFort) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[18]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1229,7 +1477,7 @@ func (x *PlaneFort) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneFort.ProtoReflect.Descriptor instead.
 func (*PlaneFort) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{18}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PlaneFort) GetTile() uint32 {
@@ -1263,7 +1511,7 @@ type PlanePad struct {
 
 func (x *PlanePad) Reset() {
 	*x = PlanePad{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[19]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1275,7 +1523,7 @@ func (x *PlanePad) String() string {
 func (*PlanePad) ProtoMessage() {}
 
 func (x *PlanePad) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[19]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1288,7 +1536,7 @@ func (x *PlanePad) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanePad.ProtoReflect.Descriptor instead.
 func (*PlanePad) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{19}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *PlanePad) GetX() float32 {
@@ -1320,7 +1568,7 @@ type PlaneTick struct {
 
 func (x *PlaneTick) Reset() {
 	*x = PlaneTick{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[20]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1580,7 @@ func (x *PlaneTick) String() string {
 func (*PlaneTick) ProtoMessage() {}
 
 func (x *PlaneTick) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[20]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1593,7 @@ func (x *PlaneTick) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneTick.ProtoReflect.Descriptor instead.
 func (*PlaneTick) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{20}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PlaneTick) GetTime() float64 {
@@ -1417,7 +1665,7 @@ type PlaneState struct {
 
 func (x *PlaneState) Reset() {
 	*x = PlaneState{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[21]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1429,7 +1677,7 @@ func (x *PlaneState) String() string {
 func (*PlaneState) ProtoMessage() {}
 
 func (x *PlaneState) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[21]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1442,7 +1690,7 @@ func (x *PlaneState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneState.ProtoReflect.Descriptor instead.
 func (*PlaneState) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{21}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PlaneState) GetX() float32 {
@@ -1644,7 +1892,7 @@ type PlaneEvent struct {
 
 func (x *PlaneEvent) Reset() {
 	*x = PlaneEvent{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[22]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1656,7 +1904,7 @@ func (x *PlaneEvent) String() string {
 func (*PlaneEvent) ProtoMessage() {}
 
 func (x *PlaneEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[22]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1669,7 +1917,7 @@ func (x *PlaneEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneEvent.ProtoReflect.Descriptor instead.
 func (*PlaneEvent) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{22}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PlaneEvent) GetEvent() isPlaneEvent_Event {
@@ -1789,7 +2037,7 @@ type PlaneShot struct {
 
 func (x *PlaneShot) Reset() {
 	*x = PlaneShot{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[23]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1801,7 +2049,7 @@ func (x *PlaneShot) String() string {
 func (*PlaneShot) ProtoMessage() {}
 
 func (x *PlaneShot) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[23]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1814,7 +2062,7 @@ func (x *PlaneShot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneShot.ProtoReflect.Descriptor instead.
 func (*PlaneShot) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{23}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *PlaneShot) GetPlane() uint32 {
@@ -1888,7 +2136,7 @@ type PlaneHit struct {
 
 func (x *PlaneHit) Reset() {
 	*x = PlaneHit{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[24]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1900,7 +2148,7 @@ func (x *PlaneHit) String() string {
 func (*PlaneHit) ProtoMessage() {}
 
 func (x *PlaneHit) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[24]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1913,7 +2161,7 @@ func (x *PlaneHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneHit.ProtoReflect.Descriptor instead.
 func (*PlaneHit) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{24}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PlaneHit) GetPlane() uint32 {
@@ -1965,7 +2213,7 @@ type PlaneKill struct {
 
 func (x *PlaneKill) Reset() {
 	*x = PlaneKill{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[25]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1977,7 +2225,7 @@ func (x *PlaneKill) String() string {
 func (*PlaneKill) ProtoMessage() {}
 
 func (x *PlaneKill) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[25]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1990,7 +2238,7 @@ func (x *PlaneKill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneKill.ProtoReflect.Descriptor instead.
 func (*PlaneKill) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{25}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PlaneKill) GetPlane() uint32 {
@@ -2051,7 +2299,7 @@ type PlaneDrop struct {
 
 func (x *PlaneDrop) Reset() {
 	*x = PlaneDrop{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[26]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2063,7 +2311,7 @@ func (x *PlaneDrop) String() string {
 func (*PlaneDrop) ProtoMessage() {}
 
 func (x *PlaneDrop) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[26]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2076,7 +2324,7 @@ func (x *PlaneDrop) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneDrop.ProtoReflect.Descriptor instead.
 func (*PlaneDrop) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{26}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PlaneDrop) GetPlane() uint32 {
@@ -2151,7 +2399,7 @@ type PlaneLanding struct {
 
 func (x *PlaneLanding) Reset() {
 	*x = PlaneLanding{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[27]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2163,7 +2411,7 @@ func (x *PlaneLanding) String() string {
 func (*PlaneLanding) ProtoMessage() {}
 
 func (x *PlaneLanding) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[27]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2176,7 +2424,7 @@ func (x *PlaneLanding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneLanding.ProtoReflect.Descriptor instead.
 func (*PlaneLanding) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{27}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PlaneLanding) GetPlane() uint32 {
@@ -2244,7 +2492,7 @@ type PlaneShell struct {
 
 func (x *PlaneShell) Reset() {
 	*x = PlaneShell{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[28]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2256,7 +2504,7 @@ func (x *PlaneShell) String() string {
 func (*PlaneShell) ProtoMessage() {}
 
 func (x *PlaneShell) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[28]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2269,7 +2517,7 @@ func (x *PlaneShell) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaneShell.ProtoReflect.Descriptor instead.
 func (*PlaneShell) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{28}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PlaneShell) GetX0() float32 {
@@ -2328,6 +2576,930 @@ func (x *PlaneShell) GetTarget() uint32 {
 	return 0
 }
 
+// A loop match the caller plays or watches: told as it starts, and again to a stream that opens during it.
+type LoopMatch struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	MatchId    string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	Board      string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
+	ProvinceId uint32                 `protobuf:"varint,3,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
+	Ground     *PlaneGround           `protobuf:"bytes,4,opt,name=ground,proto3" json:"ground,omitempty"`
+	Teams      []*PlaneTeam           `protobuf:"bytes,5,rep,name=teams,proto3" json:"teams,omitempty"`
+	Pilots     []*PlanePilot          `protobuf:"bytes,6,rep,name=pilots,proto3" json:"pilots,omitempty"`
+	// The caller's pilot, an index into pilots.
+	Pilot uint32     `protobuf:"varint,7,opt,name=pilot,proto3" json:"pilot,omitempty"`
+	Rules *LoopRules `protobuf:"bytes,8,opt,name=rules,proto3" json:"rules,omitempty"`
+	// Each tile's team, in tile order: 0 for nobody, else an index into teams plus one.
+	Owners []uint32 `protobuf:"varint,9,rep,packed,name=owners,proto3" json:"owners,omitempty"`
+	// Each team's home, in teams' order.
+	Homes []*LoopHome `protobuf:"bytes,10,rep,name=homes,proto3" json:"homes,omitempty"`
+	// Each pilot's open trail, in pilots' order.
+	Trails        []*LoopTrail `protobuf:"bytes,11,rep,name=trails,proto3" json:"trails,omitempty"`
+	Time          float64      `protobuf:"fixed64,12,opt,name=time,proto3" json:"time,omitempty"`
+	Heard         uint32       `protobuf:"varint,13,opt,name=heard,proto3" json:"heard,omitempty"`
+	Watching      bool         `protobuf:"varint,14,opt,name=watching,proto3" json:"watching,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopMatch) Reset() {
+	*x = LoopMatch{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopMatch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopMatch) ProtoMessage() {}
+
+func (x *LoopMatch) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopMatch.ProtoReflect.Descriptor instead.
+func (*LoopMatch) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *LoopMatch) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+func (x *LoopMatch) GetBoard() string {
+	if x != nil {
+		return x.Board
+	}
+	return ""
+}
+
+func (x *LoopMatch) GetProvinceId() uint32 {
+	if x != nil {
+		return x.ProvinceId
+	}
+	return 0
+}
+
+func (x *LoopMatch) GetGround() *PlaneGround {
+	if x != nil {
+		return x.Ground
+	}
+	return nil
+}
+
+func (x *LoopMatch) GetTeams() []*PlaneTeam {
+	if x != nil {
+		return x.Teams
+	}
+	return nil
+}
+
+func (x *LoopMatch) GetPilots() []*PlanePilot {
+	if x != nil {
+		return x.Pilots
+	}
+	return nil
+}
+
+func (x *LoopMatch) GetPilot() uint32 {
+	if x != nil {
+		return x.Pilot
+	}
+	return 0
+}
+
+func (x *LoopMatch) GetRules() *LoopRules {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+func (x *LoopMatch) GetOwners() []uint32 {
+	if x != nil {
+		return x.Owners
+	}
+	return nil
+}
+
+func (x *LoopMatch) GetHomes() []*LoopHome {
+	if x != nil {
+		return x.Homes
+	}
+	return nil
+}
+
+func (x *LoopMatch) GetTrails() []*LoopTrail {
+	if x != nil {
+		return x.Trails
+	}
+	return nil
+}
+
+func (x *LoopMatch) GetTime() float64 {
+	if x != nil {
+		return x.Time
+	}
+	return 0
+}
+
+func (x *LoopMatch) GetHeard() uint32 {
+	if x != nil {
+		return x.Heard
+	}
+	return 0
+}
+
+func (x *LoopMatch) GetWatching() bool {
+	if x != nil {
+		return x.Watching
+	}
+	return false
+}
+
+type LoopRules struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Speed float64                `protobuf:"fixed64,1,opt,name=speed,proto3" json:"speed,omitempty"`
+	// Radians a second for each tile a second of speed.
+	TurnPerSpeed   float64 `protobuf:"fixed64,2,opt,name=turn_per_speed,json=turnPerSpeed,proto3" json:"turn_per_speed,omitempty"`
+	RoundSeconds   float64 `protobuf:"fixed64,3,opt,name=round_seconds,json=roundSeconds,proto3" json:"round_seconds,omitempty"`
+	RespawnSeconds float64 `protobuf:"fixed64,4,opt,name=respawn_seconds,json=respawnSeconds,proto3" json:"respawn_seconds,omitempty"`
+	// The last trail tiles a head enters again without cutting itself.
+	SelfGrace     uint32 `protobuf:"varint,5,opt,name=self_grace,json=selfGrace,proto3" json:"self_grace,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopRules) Reset() {
+	*x = LoopRules{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopRules) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopRules) ProtoMessage() {}
+
+func (x *LoopRules) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopRules.ProtoReflect.Descriptor instead.
+func (*LoopRules) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *LoopRules) GetSpeed() float64 {
+	if x != nil {
+		return x.Speed
+	}
+	return 0
+}
+
+func (x *LoopRules) GetTurnPerSpeed() float64 {
+	if x != nil {
+		return x.TurnPerSpeed
+	}
+	return 0
+}
+
+func (x *LoopRules) GetRoundSeconds() float64 {
+	if x != nil {
+		return x.RoundSeconds
+	}
+	return 0
+}
+
+func (x *LoopRules) GetRespawnSeconds() float64 {
+	if x != nil {
+		return x.RespawnSeconds
+	}
+	return 0
+}
+
+func (x *LoopRules) GetSelfGrace() uint32 {
+	if x != nil {
+		return x.SelfGrace
+	}
+	return 0
+}
+
+// The disk a team starts on and comes back to; a cut never costs it.
+type LoopHome struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	X             float64                `protobuf:"fixed64,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y             float64                `protobuf:"fixed64,2,opt,name=y,proto3" json:"y,omitempty"`
+	Radius        float64                `protobuf:"fixed64,3,opt,name=radius,proto3" json:"radius,omitempty"`
+	Tile          uint32                 `protobuf:"varint,4,opt,name=tile,proto3" json:"tile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopHome) Reset() {
+	*x = LoopHome{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopHome) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopHome) ProtoMessage() {}
+
+func (x *LoopHome) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopHome.ProtoReflect.Descriptor instead.
+func (*LoopHome) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *LoopHome) GetX() float64 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *LoopHome) GetY() float64 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *LoopHome) GetRadius() float64 {
+	if x != nil {
+		return x.Radius
+	}
+	return 0
+}
+
+func (x *LoopHome) GetTile() uint32 {
+	if x != nil {
+		return x.Tile
+	}
+	return 0
+}
+
+type LoopTrail struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tiles         []uint32               `protobuf:"varint,1,rep,packed,name=tiles,proto3" json:"tiles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopTrail) Reset() {
+	*x = LoopTrail{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopTrail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopTrail) ProtoMessage() {}
+
+func (x *LoopTrail) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopTrail.ProtoReflect.Descriptor instead.
+func (*LoopTrail) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *LoopTrail) GetTiles() []uint32 {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
+// One tick of a loop match: every pilot, and what happened in it.
+type LoopTick struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Time          float64                `protobuf:"fixed64,1,opt,name=time,proto3" json:"time,omitempty"`
+	Ack           uint32                 `protobuf:"varint,2,opt,name=ack,proto3" json:"ack,omitempty"`
+	Pilots        []*LoopPilotState      `protobuf:"bytes,3,rep,name=pilots,proto3" json:"pilots,omitempty"`
+	Events        []*LoopEvent           `protobuf:"bytes,4,rep,name=events,proto3" json:"events,omitempty"`
+	Watchers      uint32                 `protobuf:"varint,5,opt,name=watchers,proto3" json:"watchers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopTick) Reset() {
+	*x = LoopTick{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopTick) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopTick) ProtoMessage() {}
+
+func (x *LoopTick) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopTick.ProtoReflect.Descriptor instead.
+func (*LoopTick) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *LoopTick) GetTime() float64 {
+	if x != nil {
+		return x.Time
+	}
+	return 0
+}
+
+func (x *LoopTick) GetAck() uint32 {
+	if x != nil {
+		return x.Ack
+	}
+	return 0
+}
+
+func (x *LoopTick) GetPilots() []*LoopPilotState {
+	if x != nil {
+		return x.Pilots
+	}
+	return nil
+}
+
+func (x *LoopTick) GetEvents() []*LoopEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *LoopTick) GetWatchers() uint32 {
+	if x != nil {
+		return x.Watchers
+	}
+	return 0
+}
+
+type LoopPilotState struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	X         float64                `protobuf:"fixed64,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y         float64                `protobuf:"fixed64,2,opt,name=y,proto3" json:"y,omitempty"`
+	Heading   float64                `protobuf:"fixed64,3,opt,name=heading,proto3" json:"heading,omitempty"`
+	Want      float64                `protobuf:"fixed64,4,opt,name=want,proto3" json:"want,omitempty"`
+	Alive     bool                   `protobuf:"varint,5,opt,name=alive,proto3" json:"alive,omitempty"`
+	RespawnAt float64                `protobuf:"fixed64,6,opt,name=respawn_at,json=respawnAt,proto3" json:"respawn_at,omitempty"`
+	Tile      uint32                 `protobuf:"varint,7,opt,name=tile,proto3" json:"tile,omitempty"`
+	Kills     uint32                 `protobuf:"varint,8,opt,name=kills,proto3" json:"kills,omitempty"`
+	Deaths    uint32                 `protobuf:"varint,9,opt,name=deaths,proto3" json:"deaths,omitempty"`
+	Cmd       uint32                 `protobuf:"varint,10,opt,name=cmd,proto3" json:"cmd,omitempty"`
+	// The tiles its trail took in this tick, in order.
+	Trail []uint32 `protobuf:"varint,11,rep,packed,name=trail,proto3" json:"trail,omitempty"`
+	// The way the head turns along a wall: -1, 0 or +1.
+	Side          int32 `protobuf:"varint,12,opt,name=side,proto3" json:"side,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopPilotState) Reset() {
+	*x = LoopPilotState{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopPilotState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopPilotState) ProtoMessage() {}
+
+func (x *LoopPilotState) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopPilotState.ProtoReflect.Descriptor instead.
+func (*LoopPilotState) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *LoopPilotState) GetX() float64 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetY() float64 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetHeading() float64 {
+	if x != nil {
+		return x.Heading
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetWant() float64 {
+	if x != nil {
+		return x.Want
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetAlive() bool {
+	if x != nil {
+		return x.Alive
+	}
+	return false
+}
+
+func (x *LoopPilotState) GetRespawnAt() float64 {
+	if x != nil {
+		return x.RespawnAt
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetTile() uint32 {
+	if x != nil {
+		return x.Tile
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetKills() uint32 {
+	if x != nil {
+		return x.Kills
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetDeaths() uint32 {
+	if x != nil {
+		return x.Deaths
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetCmd() uint32 {
+	if x != nil {
+		return x.Cmd
+	}
+	return 0
+}
+
+func (x *LoopPilotState) GetTrail() []uint32 {
+	if x != nil {
+		return x.Trail
+	}
+	return nil
+}
+
+func (x *LoopPilotState) GetSide() int32 {
+	if x != nil {
+		return x.Side
+	}
+	return 0
+}
+
+type LoopEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*LoopEvent_Capture
+	//	*LoopEvent_Cut
+	//	*LoopEvent_Respawn
+	Event         isLoopEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopEvent) Reset() {
+	*x = LoopEvent{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopEvent) ProtoMessage() {}
+
+func (x *LoopEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopEvent.ProtoReflect.Descriptor instead.
+func (*LoopEvent) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *LoopEvent) GetEvent() isLoopEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *LoopEvent) GetCapture() *LoopCapture {
+	if x != nil {
+		if x, ok := x.Event.(*LoopEvent_Capture); ok {
+			return x.Capture
+		}
+	}
+	return nil
+}
+
+func (x *LoopEvent) GetCut() *LoopCut {
+	if x != nil {
+		if x, ok := x.Event.(*LoopEvent_Cut); ok {
+			return x.Cut
+		}
+	}
+	return nil
+}
+
+func (x *LoopEvent) GetRespawn() *LoopRespawn {
+	if x != nil {
+		if x, ok := x.Event.(*LoopEvent_Respawn); ok {
+			return x.Respawn
+		}
+	}
+	return nil
+}
+
+type isLoopEvent_Event interface {
+	isLoopEvent_Event()
+}
+
+type LoopEvent_Capture struct {
+	Capture *LoopCapture `protobuf:"bytes,1,opt,name=capture,proto3,oneof"`
+}
+
+type LoopEvent_Cut struct {
+	Cut *LoopCut `protobuf:"bytes,2,opt,name=cut,proto3,oneof"`
+}
+
+type LoopEvent_Respawn struct {
+	Respawn *LoopRespawn `protobuf:"bytes,3,opt,name=respawn,proto3,oneof"`
+}
+
+func (*LoopEvent_Capture) isLoopEvent_Event() {}
+
+func (*LoopEvent_Cut) isLoopEvent_Event() {}
+
+func (*LoopEvent_Respawn) isLoopEvent_Event() {}
+
+// A loop closed: every tile it took, in one message.
+type LoopCapture struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pilot         uint32                 `protobuf:"varint,1,opt,name=pilot,proto3" json:"pilot,omitempty"`
+	Team          uint32                 `protobuf:"varint,2,opt,name=team,proto3" json:"team,omitempty"`
+	X             float64                `protobuf:"fixed64,3,opt,name=x,proto3" json:"x,omitempty"`
+	Y             float64                `protobuf:"fixed64,4,opt,name=y,proto3" json:"y,omitempty"`
+	At            float64                `protobuf:"fixed64,5,opt,name=at,proto3" json:"at,omitempty"`
+	Tiles         []uint32               `protobuf:"varint,6,rep,packed,name=tiles,proto3" json:"tiles,omitempty"`
+	Stolen        uint32                 `protobuf:"varint,7,opt,name=stolen,proto3" json:"stolen,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopCapture) Reset() {
+	*x = LoopCapture{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopCapture) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopCapture) ProtoMessage() {}
+
+func (x *LoopCapture) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopCapture.ProtoReflect.Descriptor instead.
+func (*LoopCapture) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *LoopCapture) GetPilot() uint32 {
+	if x != nil {
+		return x.Pilot
+	}
+	return 0
+}
+
+func (x *LoopCapture) GetTeam() uint32 {
+	if x != nil {
+		return x.Team
+	}
+	return 0
+}
+
+func (x *LoopCapture) GetX() float64 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *LoopCapture) GetY() float64 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *LoopCapture) GetAt() float64 {
+	if x != nil {
+		return x.At
+	}
+	return 0
+}
+
+func (x *LoopCapture) GetTiles() []uint32 {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
+func (x *LoopCapture) GetStolen() uint32 {
+	if x != nil {
+		return x.Stolen
+	}
+	return 0
+}
+
+// A pilot cut, by a rival or by itself, and the land the cut cost.
+type LoopCut struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pilot         uint32                 `protobuf:"varint,1,opt,name=pilot,proto3" json:"pilot,omitempty"`
+	By            uint32                 `protobuf:"varint,2,opt,name=by,proto3" json:"by,omitempty"`
+	X             float64                `protobuf:"fixed64,3,opt,name=x,proto3" json:"x,omitempty"`
+	Y             float64                `protobuf:"fixed64,4,opt,name=y,proto3" json:"y,omitempty"`
+	At            float64                `protobuf:"fixed64,5,opt,name=at,proto3" json:"at,omitempty"`
+	RespawnAt     float64                `protobuf:"fixed64,6,opt,name=respawn_at,json=respawnAt,proto3" json:"respawn_at,omitempty"`
+	Lost          []uint32               `protobuf:"varint,7,rep,packed,name=lost,proto3" json:"lost,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopCut) Reset() {
+	*x = LoopCut{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopCut) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopCut) ProtoMessage() {}
+
+func (x *LoopCut) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopCut.ProtoReflect.Descriptor instead.
+func (*LoopCut) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *LoopCut) GetPilot() uint32 {
+	if x != nil {
+		return x.Pilot
+	}
+	return 0
+}
+
+func (x *LoopCut) GetBy() uint32 {
+	if x != nil {
+		return x.By
+	}
+	return 0
+}
+
+func (x *LoopCut) GetX() float64 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *LoopCut) GetY() float64 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *LoopCut) GetAt() float64 {
+	if x != nil {
+		return x.At
+	}
+	return 0
+}
+
+func (x *LoopCut) GetRespawnAt() float64 {
+	if x != nil {
+		return x.RespawnAt
+	}
+	return 0
+}
+
+func (x *LoopCut) GetLost() []uint32 {
+	if x != nil {
+		return x.Lost
+	}
+	return nil
+}
+
+type LoopRespawn struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Pilot   uint32                 `protobuf:"varint,1,opt,name=pilot,proto3" json:"pilot,omitempty"`
+	X       float64                `protobuf:"fixed64,2,opt,name=x,proto3" json:"x,omitempty"`
+	Y       float64                `protobuf:"fixed64,3,opt,name=y,proto3" json:"y,omitempty"`
+	Heading float64                `protobuf:"fixed64,4,opt,name=heading,proto3" json:"heading,omitempty"`
+	At      float64                `protobuf:"fixed64,5,opt,name=at,proto3" json:"at,omitempty"`
+	// The home tiles it took back.
+	Tiles         []uint32 `protobuf:"varint,6,rep,packed,name=tiles,proto3" json:"tiles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoopRespawn) Reset() {
+	*x = LoopRespawn{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoopRespawn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoopRespawn) ProtoMessage() {}
+
+func (x *LoopRespawn) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoopRespawn.ProtoReflect.Descriptor instead.
+func (*LoopRespawn) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *LoopRespawn) GetPilot() uint32 {
+	if x != nil {
+		return x.Pilot
+	}
+	return 0
+}
+
+func (x *LoopRespawn) GetX() float64 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *LoopRespawn) GetY() float64 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *LoopRespawn) GetHeading() float64 {
+	if x != nil {
+		return x.Heading
+	}
+	return 0
+}
+
+func (x *LoopRespawn) GetAt() float64 {
+	if x != nil {
+		return x.At
+	}
+	return 0
+}
+
+func (x *LoopRespawn) GetTiles() []uint32 {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
 // The match's end: the teams from first to last.
 type MatchOver struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2339,7 +3511,7 @@ type MatchOver struct {
 
 func (x *MatchOver) Reset() {
 	*x = MatchOver{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2351,7 +3523,7 @@ func (x *MatchOver) String() string {
 func (*MatchOver) ProtoMessage() {}
 
 func (x *MatchOver) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[29]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2364,7 +3536,7 @@ func (x *MatchOver) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchOver.ProtoReflect.Descriptor instead.
 func (*MatchOver) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{29}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *MatchOver) GetMatchId() string {
@@ -2390,7 +3562,7 @@ type MatchCalledOff struct {
 
 func (x *MatchCalledOff) Reset() {
 	*x = MatchCalledOff{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[30]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2402,7 +3574,7 @@ func (x *MatchCalledOff) String() string {
 func (*MatchCalledOff) ProtoMessage() {}
 
 func (x *MatchCalledOff) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[30]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2415,7 +3587,7 @@ func (x *MatchCalledOff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchCalledOff.ProtoReflect.Descriptor instead.
 func (*MatchCalledOff) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{30}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *MatchCalledOff) GetMatchId() string {
@@ -2437,7 +3609,7 @@ type Standing struct {
 
 func (x *Standing) Reset() {
 	*x = Standing{}
-	mi := &file_minigames_v1_minigames_proto_msgTypes[31]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2449,7 +3621,7 @@ func (x *Standing) String() string {
 func (*Standing) ProtoMessage() {}
 
 func (x *Standing) ProtoReflect() protoreflect.Message {
-	mi := &file_minigames_v1_minigames_proto_msgTypes[31]
+	mi := &file_minigames_v1_minigames_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2462,7 +3634,7 @@ func (x *Standing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Standing.ProtoReflect.Descriptor instead.
 func (*Standing) Descriptor() ([]byte, []int) {
-	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{31}
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *Standing) GetCountryId() string {
@@ -2499,24 +3671,33 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\n" +
 	"\x1cminigames/v1/minigames.proto\x12\fminigames.v1\".\n" +
 	"\x11WatchMatchRequest\x12\x19\n" +
-	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"4\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"\\\n" +
 	"\x13JoinPracticeRequest\x12\x1d\n" +
 	"\n" +
-	"country_id\x18\x01 \x01(\tR\tcountryId\"\x16\n" +
-	"\x14JoinPracticeResponse\"\x16\n" +
-	"\x14LeavePracticeRequest\"\x17\n" +
+	"country_id\x18\x01 \x01(\tR\tcountryId\x12&\n" +
+	"\x04game\x18\x02 \x01(\x0e2\x12.minigames.v1.GameR\x04game\"\x16\n" +
+	"\x14JoinPracticeResponse\">\n" +
+	"\x14LeavePracticeRequest\x12&\n" +
+	"\x04game\x18\x01 \x01(\x0e2\x12.minigames.v1.GameR\x04game\"\x17\n" +
 	"\x15LeavePracticeResponse\"f\n" +
 	"\x11SendInputsRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x126\n" +
 	"\bcommands\x18\x02 \x03(\v2\x1a.minigames.v1.PlaneCommandR\bcommands\"\x14\n" +
-	"\x12SendInputsResponse\"v\n" +
+	"\x12SendInputsResponse\"i\n" +
+	"\x15SendLoopInputsRequest\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x125\n" +
+	"\bcommands\x18\x02 \x03(\v2\x19.minigames.v1.LoopCommandR\bcommands\"\x18\n" +
+	"\x16SendLoopInputsResponse\"3\n" +
+	"\vLoopCommand\x12\x10\n" +
+	"\x03seq\x18\x01 \x01(\rR\x03seq\x12\x12\n" +
+	"\x04want\x18\x02 \x01(\x01R\x04want\"v\n" +
 	"\fPlaneCommand\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\rR\x03seq\x12\x16\n" +
 	"\x06steers\x18\x02 \x03(\x02R\x06steers\x12\x12\n" +
 	"\x04loop\x18\x03 \x01(\bR\x04loop\x12\x14\n" +
 	"\x05bombs\x18\x04 \x01(\rR\x05bombs\x12\x12\n" +
 	"\x04view\x18\x05 \x01(\x01R\x04view\"\x18\n" +
-	"\x16ListenForEventsRequest\"\x82\x03\n" +
+	"\x16ListenForEventsRequest\"\xf3\x03\n" +
 	"\rMinigameEvent\x127\n" +
 	"\theartbeat\x18\x01 \x01(\v2\x17.minigames.v1.HeartbeatH\x00R\theartbeat\x124\n" +
 	"\bpractice\x18\x02 \x01(\v2\x16.minigames.v1.PracticeH\x00R\bpractice\x12;\n" +
@@ -2526,14 +3707,18 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"plane_tick\x18\x04 \x01(\v2\x17.minigames.v1.PlaneTickH\x00R\tplaneTick\x128\n" +
 	"\n" +
 	"match_over\x18\x05 \x01(\v2\x17.minigames.v1.MatchOverH\x00R\tmatchOver\x12H\n" +
-	"\x10match_called_off\x18\x06 \x01(\v2\x1c.minigames.v1.MatchCalledOffH\x00R\x0ematchCalledOffB\a\n" +
+	"\x10match_called_off\x18\x06 \x01(\v2\x1c.minigames.v1.MatchCalledOffH\x00R\x0ematchCalledOff\x128\n" +
+	"\n" +
+	"loop_match\x18\a \x01(\v2\x17.minigames.v1.LoopMatchH\x00R\tloopMatch\x125\n" +
+	"\tloop_tick\x18\b \x01(\v2\x16.minigames.v1.LoopTickH\x00R\bloopTickB\a\n" +
 	"\x05event\"\v\n" +
-	"\tHeartbeat\"\xae\x01\n" +
+	"\tHeartbeat\"\xd6\x01\n" +
 	"\bPractice\x12\x12\n" +
 	"\x04open\x18\x01 \x01(\bR\x04open\x12\x16\n" +
 	"\x06seated\x18\x02 \x01(\bR\x06seated\x120\n" +
 	"\x05seats\x18\x03 \x03(\v2\x1a.minigames.v1.PracticeSeatR\x05seats\x12.\n" +
-	"\x11starts_at_unix_ms\x18\x04 \x01(\x03H\x00R\x0estartsAtUnixMs\x88\x01\x01B\x14\n" +
+	"\x11starts_at_unix_ms\x18\x04 \x01(\x03H\x00R\x0estartsAtUnixMs\x88\x01\x01\x12&\n" +
+	"\x04game\x18\x05 \x01(\x0e2\x12.minigames.v1.GameR\x04gameB\x14\n" +
 	"\x12_starts_at_unix_ms\"L\n" +
 	"\fPracticeSeat\x12\x1d\n" +
 	"\n" +
@@ -2699,7 +3884,88 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x02at\x18\x05 \x01(\x02R\x02at\x12\x16\n" +
 	"\x06bursts\x18\x06 \x01(\x02R\x06bursts\x12\x12\n" +
 	"\x04team\x18\a \x01(\rR\x04team\x12\x16\n" +
-	"\x06target\x18\b \x01(\rR\x06target\"\\\n" +
+	"\x06target\x18\b \x01(\rR\x06target\"\xf3\x03\n" +
+	"\tLoopMatch\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x14\n" +
+	"\x05board\x18\x02 \x01(\tR\x05board\x12\x1f\n" +
+	"\vprovince_id\x18\x03 \x01(\rR\n" +
+	"provinceId\x121\n" +
+	"\x06ground\x18\x04 \x01(\v2\x19.minigames.v1.PlaneGroundR\x06ground\x12-\n" +
+	"\x05teams\x18\x05 \x03(\v2\x17.minigames.v1.PlaneTeamR\x05teams\x120\n" +
+	"\x06pilots\x18\x06 \x03(\v2\x18.minigames.v1.PlanePilotR\x06pilots\x12\x14\n" +
+	"\x05pilot\x18\a \x01(\rR\x05pilot\x12-\n" +
+	"\x05rules\x18\b \x01(\v2\x17.minigames.v1.LoopRulesR\x05rules\x12\x16\n" +
+	"\x06owners\x18\t \x03(\rR\x06owners\x12,\n" +
+	"\x05homes\x18\n" +
+	" \x03(\v2\x16.minigames.v1.LoopHomeR\x05homes\x12/\n" +
+	"\x06trails\x18\v \x03(\v2\x17.minigames.v1.LoopTrailR\x06trails\x12\x12\n" +
+	"\x04time\x18\f \x01(\x01R\x04time\x12\x14\n" +
+	"\x05heard\x18\r \x01(\rR\x05heard\x12\x1a\n" +
+	"\bwatching\x18\x0e \x01(\bR\bwatching\"\xb4\x01\n" +
+	"\tLoopRules\x12\x14\n" +
+	"\x05speed\x18\x01 \x01(\x01R\x05speed\x12$\n" +
+	"\x0eturn_per_speed\x18\x02 \x01(\x01R\fturnPerSpeed\x12#\n" +
+	"\rround_seconds\x18\x03 \x01(\x01R\froundSeconds\x12'\n" +
+	"\x0frespawn_seconds\x18\x04 \x01(\x01R\x0erespawnSeconds\x12\x1d\n" +
+	"\n" +
+	"self_grace\x18\x05 \x01(\rR\tselfGrace\"R\n" +
+	"\bLoopHome\x12\f\n" +
+	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
+	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x16\n" +
+	"\x06radius\x18\x03 \x01(\x01R\x06radius\x12\x12\n" +
+	"\x04tile\x18\x04 \x01(\rR\x04tile\"!\n" +
+	"\tLoopTrail\x12\x14\n" +
+	"\x05tiles\x18\x01 \x03(\rR\x05tiles\"\xb3\x01\n" +
+	"\bLoopTick\x12\x12\n" +
+	"\x04time\x18\x01 \x01(\x01R\x04time\x12\x10\n" +
+	"\x03ack\x18\x02 \x01(\rR\x03ack\x124\n" +
+	"\x06pilots\x18\x03 \x03(\v2\x1c.minigames.v1.LoopPilotStateR\x06pilots\x12/\n" +
+	"\x06events\x18\x04 \x03(\v2\x17.minigames.v1.LoopEventR\x06events\x12\x1a\n" +
+	"\bwatchers\x18\x05 \x01(\rR\bwatchers\"\x8d\x02\n" +
+	"\x0eLoopPilotState\x12\f\n" +
+	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
+	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
+	"\aheading\x18\x03 \x01(\x01R\aheading\x12\x12\n" +
+	"\x04want\x18\x04 \x01(\x01R\x04want\x12\x14\n" +
+	"\x05alive\x18\x05 \x01(\bR\x05alive\x12\x1d\n" +
+	"\n" +
+	"respawn_at\x18\x06 \x01(\x01R\trespawnAt\x12\x12\n" +
+	"\x04tile\x18\a \x01(\rR\x04tile\x12\x14\n" +
+	"\x05kills\x18\b \x01(\rR\x05kills\x12\x16\n" +
+	"\x06deaths\x18\t \x01(\rR\x06deaths\x12\x10\n" +
+	"\x03cmd\x18\n" +
+	" \x01(\rR\x03cmd\x12\x14\n" +
+	"\x05trail\x18\v \x03(\rR\x05trail\x12\x12\n" +
+	"\x04side\x18\f \x01(\x05R\x04side\"\xad\x01\n" +
+	"\tLoopEvent\x125\n" +
+	"\acapture\x18\x01 \x01(\v2\x19.minigames.v1.LoopCaptureH\x00R\acapture\x12)\n" +
+	"\x03cut\x18\x02 \x01(\v2\x15.minigames.v1.LoopCutH\x00R\x03cut\x125\n" +
+	"\arespawn\x18\x03 \x01(\v2\x19.minigames.v1.LoopRespawnH\x00R\arespawnB\a\n" +
+	"\x05event\"\x91\x01\n" +
+	"\vLoopCapture\x12\x14\n" +
+	"\x05pilot\x18\x01 \x01(\rR\x05pilot\x12\x12\n" +
+	"\x04team\x18\x02 \x01(\rR\x04team\x12\f\n" +
+	"\x01x\x18\x03 \x01(\x01R\x01x\x12\f\n" +
+	"\x01y\x18\x04 \x01(\x01R\x01y\x12\x0e\n" +
+	"\x02at\x18\x05 \x01(\x01R\x02at\x12\x14\n" +
+	"\x05tiles\x18\x06 \x03(\rR\x05tiles\x12\x16\n" +
+	"\x06stolen\x18\a \x01(\rR\x06stolen\"\x8e\x01\n" +
+	"\aLoopCut\x12\x14\n" +
+	"\x05pilot\x18\x01 \x01(\rR\x05pilot\x12\x0e\n" +
+	"\x02by\x18\x02 \x01(\rR\x02by\x12\f\n" +
+	"\x01x\x18\x03 \x01(\x01R\x01x\x12\f\n" +
+	"\x01y\x18\x04 \x01(\x01R\x01y\x12\x0e\n" +
+	"\x02at\x18\x05 \x01(\x01R\x02at\x12\x1d\n" +
+	"\n" +
+	"respawn_at\x18\x06 \x01(\x01R\trespawnAt\x12\x12\n" +
+	"\x04lost\x18\a \x03(\rR\x04lost\"\x7f\n" +
+	"\vLoopRespawn\x12\x14\n" +
+	"\x05pilot\x18\x01 \x01(\rR\x05pilot\x12\f\n" +
+	"\x01x\x18\x02 \x01(\x01R\x01x\x12\f\n" +
+	"\x01y\x18\x03 \x01(\x01R\x01y\x12\x18\n" +
+	"\aheading\x18\x04 \x01(\x01R\aheading\x12\x0e\n" +
+	"\x02at\x18\x05 \x01(\x01R\x02at\x12\x14\n" +
+	"\x05tiles\x18\x06 \x03(\rR\x05tiles\"\\\n" +
 	"\tMatchOver\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x124\n" +
 	"\tstandings\x18\x02 \x03(\v2\x16.minigames.v1.StandingR\tstandings\"+\n" +
@@ -2710,12 +3976,18 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x14\n" +
 	"\x05tiles\x18\x02 \x01(\rR\x05tiles\x12\x14\n" +
 	"\x05kills\x18\x03 \x01(\rR\x05kills\x12\x16\n" +
-	"\x06deaths\x18\x04 \x01(\rR\x06deaths2\xb9\x03\n" +
+	"\x06deaths\x18\x04 \x01(\rR\x06deaths*;\n" +
+	"\x04Game\x12\x14\n" +
+	"\x10GAME_UNSPECIFIED\x10\x00\x12\x0e\n" +
+	"\n" +
+	"GAME_PLANE\x10\x01\x12\r\n" +
+	"\tGAME_LOOP\x10\x022\x96\x04\n" +
 	"\x0fMinigameService\x12U\n" +
 	"\fJoinPractice\x12!.minigames.v1.JoinPracticeRequest\x1a\".minigames.v1.JoinPracticeResponse\x12X\n" +
 	"\rLeavePractice\x12\".minigames.v1.LeavePracticeRequest\x1a#.minigames.v1.LeavePracticeResponse\x12O\n" +
 	"\n" +
-	"SendInputs\x12\x1f.minigames.v1.SendInputsRequest\x1a .minigames.v1.SendInputsResponse\x12V\n" +
+	"SendInputs\x12\x1f.minigames.v1.SendInputsRequest\x1a .minigames.v1.SendInputsResponse\x12[\n" +
+	"\x0eSendLoopInputs\x12#.minigames.v1.SendLoopInputsRequest\x1a$.minigames.v1.SendLoopInputsResponse\x12V\n" +
 	"\x0fListenForEvents\x12$.minigames.v1.ListenForEventsRequest\x1a\x1b.minigames.v1.MinigameEvent0\x01\x12L\n" +
 	"\n" +
 	"WatchMatch\x12\x1f.minigames.v1.WatchMatchRequest\x1a\x1b.minigames.v1.MinigameEvent0\x01B\xcb\x01\n" +
@@ -2733,80 +4005,114 @@ func file_minigames_v1_minigames_proto_rawDescGZIP() []byte {
 	return file_minigames_v1_minigames_proto_rawDescData
 }
 
-var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_minigames_v1_minigames_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_minigames_v1_minigames_proto_goTypes = []any{
-	(*WatchMatchRequest)(nil),      // 0: minigames.v1.WatchMatchRequest
-	(*JoinPracticeRequest)(nil),    // 1: minigames.v1.JoinPracticeRequest
-	(*JoinPracticeResponse)(nil),   // 2: minigames.v1.JoinPracticeResponse
-	(*LeavePracticeRequest)(nil),   // 3: minigames.v1.LeavePracticeRequest
-	(*LeavePracticeResponse)(nil),  // 4: minigames.v1.LeavePracticeResponse
-	(*SendInputsRequest)(nil),      // 5: minigames.v1.SendInputsRequest
-	(*SendInputsResponse)(nil),     // 6: minigames.v1.SendInputsResponse
-	(*PlaneCommand)(nil),           // 7: minigames.v1.PlaneCommand
-	(*ListenForEventsRequest)(nil), // 8: minigames.v1.ListenForEventsRequest
-	(*MinigameEvent)(nil),          // 9: minigames.v1.MinigameEvent
-	(*Heartbeat)(nil),              // 10: minigames.v1.Heartbeat
-	(*Practice)(nil),               // 11: minigames.v1.Practice
-	(*PracticeSeat)(nil),           // 12: minigames.v1.PracticeSeat
-	(*PlaneMatch)(nil),             // 13: minigames.v1.PlaneMatch
-	(*PlaneGround)(nil),            // 14: minigames.v1.PlaneGround
-	(*PlaneTeam)(nil),              // 15: minigames.v1.PlaneTeam
-	(*PlanePilot)(nil),             // 16: minigames.v1.PlanePilot
-	(*PlaneRules)(nil),             // 17: minigames.v1.PlaneRules
-	(*PlaneFort)(nil),              // 18: minigames.v1.PlaneFort
-	(*PlanePad)(nil),               // 19: minigames.v1.PlanePad
-	(*PlaneTick)(nil),              // 20: minigames.v1.PlaneTick
-	(*PlaneState)(nil),             // 21: minigames.v1.PlaneState
-	(*PlaneEvent)(nil),             // 22: minigames.v1.PlaneEvent
-	(*PlaneShot)(nil),              // 23: minigames.v1.PlaneShot
-	(*PlaneHit)(nil),               // 24: minigames.v1.PlaneHit
-	(*PlaneKill)(nil),              // 25: minigames.v1.PlaneKill
-	(*PlaneDrop)(nil),              // 26: minigames.v1.PlaneDrop
-	(*PlaneLanding)(nil),           // 27: minigames.v1.PlaneLanding
-	(*PlaneShell)(nil),             // 28: minigames.v1.PlaneShell
-	(*MatchOver)(nil),              // 29: minigames.v1.MatchOver
-	(*MatchCalledOff)(nil),         // 30: minigames.v1.MatchCalledOff
-	(*Standing)(nil),               // 31: minigames.v1.Standing
+	(Game)(0),                      // 0: minigames.v1.Game
+	(*WatchMatchRequest)(nil),      // 1: minigames.v1.WatchMatchRequest
+	(*JoinPracticeRequest)(nil),    // 2: minigames.v1.JoinPracticeRequest
+	(*JoinPracticeResponse)(nil),   // 3: minigames.v1.JoinPracticeResponse
+	(*LeavePracticeRequest)(nil),   // 4: minigames.v1.LeavePracticeRequest
+	(*LeavePracticeResponse)(nil),  // 5: minigames.v1.LeavePracticeResponse
+	(*SendInputsRequest)(nil),      // 6: minigames.v1.SendInputsRequest
+	(*SendInputsResponse)(nil),     // 7: minigames.v1.SendInputsResponse
+	(*SendLoopInputsRequest)(nil),  // 8: minigames.v1.SendLoopInputsRequest
+	(*SendLoopInputsResponse)(nil), // 9: minigames.v1.SendLoopInputsResponse
+	(*LoopCommand)(nil),            // 10: minigames.v1.LoopCommand
+	(*PlaneCommand)(nil),           // 11: minigames.v1.PlaneCommand
+	(*ListenForEventsRequest)(nil), // 12: minigames.v1.ListenForEventsRequest
+	(*MinigameEvent)(nil),          // 13: minigames.v1.MinigameEvent
+	(*Heartbeat)(nil),              // 14: minigames.v1.Heartbeat
+	(*Practice)(nil),               // 15: minigames.v1.Practice
+	(*PracticeSeat)(nil),           // 16: minigames.v1.PracticeSeat
+	(*PlaneMatch)(nil),             // 17: minigames.v1.PlaneMatch
+	(*PlaneGround)(nil),            // 18: minigames.v1.PlaneGround
+	(*PlaneTeam)(nil),              // 19: minigames.v1.PlaneTeam
+	(*PlanePilot)(nil),             // 20: minigames.v1.PlanePilot
+	(*PlaneRules)(nil),             // 21: minigames.v1.PlaneRules
+	(*PlaneFort)(nil),              // 22: minigames.v1.PlaneFort
+	(*PlanePad)(nil),               // 23: minigames.v1.PlanePad
+	(*PlaneTick)(nil),              // 24: minigames.v1.PlaneTick
+	(*PlaneState)(nil),             // 25: minigames.v1.PlaneState
+	(*PlaneEvent)(nil),             // 26: minigames.v1.PlaneEvent
+	(*PlaneShot)(nil),              // 27: minigames.v1.PlaneShot
+	(*PlaneHit)(nil),               // 28: minigames.v1.PlaneHit
+	(*PlaneKill)(nil),              // 29: minigames.v1.PlaneKill
+	(*PlaneDrop)(nil),              // 30: minigames.v1.PlaneDrop
+	(*PlaneLanding)(nil),           // 31: minigames.v1.PlaneLanding
+	(*PlaneShell)(nil),             // 32: minigames.v1.PlaneShell
+	(*LoopMatch)(nil),              // 33: minigames.v1.LoopMatch
+	(*LoopRules)(nil),              // 34: minigames.v1.LoopRules
+	(*LoopHome)(nil),               // 35: minigames.v1.LoopHome
+	(*LoopTrail)(nil),              // 36: minigames.v1.LoopTrail
+	(*LoopTick)(nil),               // 37: minigames.v1.LoopTick
+	(*LoopPilotState)(nil),         // 38: minigames.v1.LoopPilotState
+	(*LoopEvent)(nil),              // 39: minigames.v1.LoopEvent
+	(*LoopCapture)(nil),            // 40: minigames.v1.LoopCapture
+	(*LoopCut)(nil),                // 41: minigames.v1.LoopCut
+	(*LoopRespawn)(nil),            // 42: minigames.v1.LoopRespawn
+	(*MatchOver)(nil),              // 43: minigames.v1.MatchOver
+	(*MatchCalledOff)(nil),         // 44: minigames.v1.MatchCalledOff
+	(*Standing)(nil),               // 45: minigames.v1.Standing
 }
 var file_minigames_v1_minigames_proto_depIdxs = []int32{
-	7,  // 0: minigames.v1.SendInputsRequest.commands:type_name -> minigames.v1.PlaneCommand
-	10, // 1: minigames.v1.MinigameEvent.heartbeat:type_name -> minigames.v1.Heartbeat
-	11, // 2: minigames.v1.MinigameEvent.practice:type_name -> minigames.v1.Practice
-	13, // 3: minigames.v1.MinigameEvent.plane_match:type_name -> minigames.v1.PlaneMatch
-	20, // 4: minigames.v1.MinigameEvent.plane_tick:type_name -> minigames.v1.PlaneTick
-	29, // 5: minigames.v1.MinigameEvent.match_over:type_name -> minigames.v1.MatchOver
-	30, // 6: minigames.v1.MinigameEvent.match_called_off:type_name -> minigames.v1.MatchCalledOff
-	12, // 7: minigames.v1.Practice.seats:type_name -> minigames.v1.PracticeSeat
-	14, // 8: minigames.v1.PlaneMatch.ground:type_name -> minigames.v1.PlaneGround
-	15, // 9: minigames.v1.PlaneMatch.teams:type_name -> minigames.v1.PlaneTeam
-	16, // 10: minigames.v1.PlaneMatch.pilots:type_name -> minigames.v1.PlanePilot
-	17, // 11: minigames.v1.PlaneMatch.rules:type_name -> minigames.v1.PlaneRules
-	18, // 12: minigames.v1.PlaneMatch.forts:type_name -> minigames.v1.PlaneFort
-	19, // 13: minigames.v1.PlaneMatch.pads:type_name -> minigames.v1.PlanePad
-	21, // 14: minigames.v1.PlaneTick.planes:type_name -> minigames.v1.PlaneState
-	22, // 15: minigames.v1.PlaneTick.events:type_name -> minigames.v1.PlaneEvent
-	23, // 16: minigames.v1.PlaneEvent.shot:type_name -> minigames.v1.PlaneShot
-	24, // 17: minigames.v1.PlaneEvent.hit:type_name -> minigames.v1.PlaneHit
-	25, // 18: minigames.v1.PlaneEvent.kill:type_name -> minigames.v1.PlaneKill
-	26, // 19: minigames.v1.PlaneEvent.drop:type_name -> minigames.v1.PlaneDrop
-	27, // 20: minigames.v1.PlaneEvent.landing:type_name -> minigames.v1.PlaneLanding
-	28, // 21: minigames.v1.PlaneEvent.shell:type_name -> minigames.v1.PlaneShell
-	31, // 22: minigames.v1.MatchOver.standings:type_name -> minigames.v1.Standing
-	1,  // 23: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
-	3,  // 24: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
-	5,  // 25: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
-	8,  // 26: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
-	0,  // 27: minigames.v1.MinigameService.WatchMatch:input_type -> minigames.v1.WatchMatchRequest
-	2,  // 28: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
-	4,  // 29: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
-	6,  // 30: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
-	9,  // 31: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
-	9,  // 32: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
-	28, // [28:33] is the sub-list for method output_type
-	23, // [23:28] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	0,  // 0: minigames.v1.JoinPracticeRequest.game:type_name -> minigames.v1.Game
+	0,  // 1: minigames.v1.LeavePracticeRequest.game:type_name -> minigames.v1.Game
+	11, // 2: minigames.v1.SendInputsRequest.commands:type_name -> minigames.v1.PlaneCommand
+	10, // 3: minigames.v1.SendLoopInputsRequest.commands:type_name -> minigames.v1.LoopCommand
+	14, // 4: minigames.v1.MinigameEvent.heartbeat:type_name -> minigames.v1.Heartbeat
+	15, // 5: minigames.v1.MinigameEvent.practice:type_name -> minigames.v1.Practice
+	17, // 6: minigames.v1.MinigameEvent.plane_match:type_name -> minigames.v1.PlaneMatch
+	24, // 7: minigames.v1.MinigameEvent.plane_tick:type_name -> minigames.v1.PlaneTick
+	43, // 8: minigames.v1.MinigameEvent.match_over:type_name -> minigames.v1.MatchOver
+	44, // 9: minigames.v1.MinigameEvent.match_called_off:type_name -> minigames.v1.MatchCalledOff
+	33, // 10: minigames.v1.MinigameEvent.loop_match:type_name -> minigames.v1.LoopMatch
+	37, // 11: minigames.v1.MinigameEvent.loop_tick:type_name -> minigames.v1.LoopTick
+	16, // 12: minigames.v1.Practice.seats:type_name -> minigames.v1.PracticeSeat
+	0,  // 13: minigames.v1.Practice.game:type_name -> minigames.v1.Game
+	18, // 14: minigames.v1.PlaneMatch.ground:type_name -> minigames.v1.PlaneGround
+	19, // 15: minigames.v1.PlaneMatch.teams:type_name -> minigames.v1.PlaneTeam
+	20, // 16: minigames.v1.PlaneMatch.pilots:type_name -> minigames.v1.PlanePilot
+	21, // 17: minigames.v1.PlaneMatch.rules:type_name -> minigames.v1.PlaneRules
+	22, // 18: minigames.v1.PlaneMatch.forts:type_name -> minigames.v1.PlaneFort
+	23, // 19: minigames.v1.PlaneMatch.pads:type_name -> minigames.v1.PlanePad
+	25, // 20: minigames.v1.PlaneTick.planes:type_name -> minigames.v1.PlaneState
+	26, // 21: minigames.v1.PlaneTick.events:type_name -> minigames.v1.PlaneEvent
+	27, // 22: minigames.v1.PlaneEvent.shot:type_name -> minigames.v1.PlaneShot
+	28, // 23: minigames.v1.PlaneEvent.hit:type_name -> minigames.v1.PlaneHit
+	29, // 24: minigames.v1.PlaneEvent.kill:type_name -> minigames.v1.PlaneKill
+	30, // 25: minigames.v1.PlaneEvent.drop:type_name -> minigames.v1.PlaneDrop
+	31, // 26: minigames.v1.PlaneEvent.landing:type_name -> minigames.v1.PlaneLanding
+	32, // 27: minigames.v1.PlaneEvent.shell:type_name -> minigames.v1.PlaneShell
+	18, // 28: minigames.v1.LoopMatch.ground:type_name -> minigames.v1.PlaneGround
+	19, // 29: minigames.v1.LoopMatch.teams:type_name -> minigames.v1.PlaneTeam
+	20, // 30: minigames.v1.LoopMatch.pilots:type_name -> minigames.v1.PlanePilot
+	34, // 31: minigames.v1.LoopMatch.rules:type_name -> minigames.v1.LoopRules
+	35, // 32: minigames.v1.LoopMatch.homes:type_name -> minigames.v1.LoopHome
+	36, // 33: minigames.v1.LoopMatch.trails:type_name -> minigames.v1.LoopTrail
+	38, // 34: minigames.v1.LoopTick.pilots:type_name -> minigames.v1.LoopPilotState
+	39, // 35: minigames.v1.LoopTick.events:type_name -> minigames.v1.LoopEvent
+	40, // 36: minigames.v1.LoopEvent.capture:type_name -> minigames.v1.LoopCapture
+	41, // 37: minigames.v1.LoopEvent.cut:type_name -> minigames.v1.LoopCut
+	42, // 38: minigames.v1.LoopEvent.respawn:type_name -> minigames.v1.LoopRespawn
+	45, // 39: minigames.v1.MatchOver.standings:type_name -> minigames.v1.Standing
+	2,  // 40: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
+	4,  // 41: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
+	6,  // 42: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
+	8,  // 43: minigames.v1.MinigameService.SendLoopInputs:input_type -> minigames.v1.SendLoopInputsRequest
+	12, // 44: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
+	1,  // 45: minigames.v1.MinigameService.WatchMatch:input_type -> minigames.v1.WatchMatchRequest
+	3,  // 46: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
+	5,  // 47: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
+	7,  // 48: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
+	9,  // 49: minigames.v1.MinigameService.SendLoopInputs:output_type -> minigames.v1.SendLoopInputsResponse
+	13, // 50: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
+	13, // 51: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
+	46, // [46:52] is the sub-list for method output_type
+	40, // [40:46] is the sub-list for method input_type
+	40, // [40:40] is the sub-list for extension type_name
+	40, // [40:40] is the sub-list for extension extendee
+	0,  // [0:40] is the sub-list for field type_name
 }
 
 func init() { file_minigames_v1_minigames_proto_init() }
@@ -2814,16 +4120,18 @@ func file_minigames_v1_minigames_proto_init() {
 	if File_minigames_v1_minigames_proto != nil {
 		return
 	}
-	file_minigames_v1_minigames_proto_msgTypes[9].OneofWrappers = []any{
+	file_minigames_v1_minigames_proto_msgTypes[12].OneofWrappers = []any{
 		(*MinigameEvent_Heartbeat)(nil),
 		(*MinigameEvent_Practice)(nil),
 		(*MinigameEvent_PlaneMatch)(nil),
 		(*MinigameEvent_PlaneTick)(nil),
 		(*MinigameEvent_MatchOver)(nil),
 		(*MinigameEvent_MatchCalledOff)(nil),
+		(*MinigameEvent_LoopMatch)(nil),
+		(*MinigameEvent_LoopTick)(nil),
 	}
-	file_minigames_v1_minigames_proto_msgTypes[11].OneofWrappers = []any{}
-	file_minigames_v1_minigames_proto_msgTypes[22].OneofWrappers = []any{
+	file_minigames_v1_minigames_proto_msgTypes[14].OneofWrappers = []any{}
+	file_minigames_v1_minigames_proto_msgTypes[25].OneofWrappers = []any{
 		(*PlaneEvent_Shot)(nil),
 		(*PlaneEvent_Hit)(nil),
 		(*PlaneEvent_Kill)(nil),
@@ -2831,20 +4139,26 @@ func file_minigames_v1_minigames_proto_init() {
 		(*PlaneEvent_Landing)(nil),
 		(*PlaneEvent_Shell)(nil),
 	}
-	file_minigames_v1_minigames_proto_msgTypes[24].OneofWrappers = []any{}
-	file_minigames_v1_minigames_proto_msgTypes[25].OneofWrappers = []any{}
+	file_minigames_v1_minigames_proto_msgTypes[27].OneofWrappers = []any{}
+	file_minigames_v1_minigames_proto_msgTypes[28].OneofWrappers = []any{}
+	file_minigames_v1_minigames_proto_msgTypes[38].OneofWrappers = []any{
+		(*LoopEvent_Capture)(nil),
+		(*LoopEvent_Cut)(nil),
+		(*LoopEvent_Respawn)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_minigames_v1_minigames_proto_rawDesc), len(file_minigames_v1_minigames_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   32,
+			NumEnums:      1,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_minigames_v1_minigames_proto_goTypes,
 		DependencyIndexes: file_minigames_v1_minigames_proto_depIdxs,
+		EnumInfos:         file_minigames_v1_minigames_proto_enumTypes,
 		MessageInfos:      file_minigames_v1_minigames_proto_msgTypes,
 	}.Build()
 	File_minigames_v1_minigames_proto = out.File
