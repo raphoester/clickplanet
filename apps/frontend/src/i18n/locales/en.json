@@ -485,6 +485,8 @@
   "battleTest.watchOver": "This match is over.",
   "battleTest.watchFull": "Too many people are watching this match.",
   "battleTest.watchBusy": "Too many people are watching. Try again soon.",
+  "battleTest.watchNetwork": "Too many people on your network are watching.",
+  "battleTest.watchElsewhere": "You are watching on another screen.",
   "battleTest.watchPilot": "You fly in this match.",
   "battleTest.watchSoon": "The match starts in a moment.",
   "battleTest.watchCalledOff": "The match was called off.",

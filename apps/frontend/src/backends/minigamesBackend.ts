@@ -130,7 +130,9 @@ function watchRefusalOf(e: unknown): WatchRefused | undefined {
         case Code.FailedPrecondition:
             return new WatchRefused("pilot")
         case Code.ResourceExhausted:
-            return new WatchRefused(e.rawMessage.includes("this match") ? "full" : "busy")
+            return new WatchRefused(e.rawMessage.includes("this match") ? "full" : e.rawMessage.includes("this address") ? "network" : "busy")
+        case Code.Aborted:
+            return new WatchRefused("elsewhere")
         default:
             return undefined
     }

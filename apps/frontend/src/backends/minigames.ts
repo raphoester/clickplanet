@@ -129,7 +129,7 @@ export class PracticeRefused extends Error {
 // over: the match is not running (it ended, or a restart lost it). full: the match has as many watchers as it takes.
 // busy: the server has, or the caller opened too many watches. pilot: the caller flies this match.
 export class WatchRefused extends Error {
-    constructor(readonly reason: "over" | "full" | "busy" | "pilot") {
+    constructor(readonly reason: "over" | "full" | "busy" | "network" | "elsewhere" | "pilot") {
         super(`the server refused the watch: ${reason}`)
         this.name = "WatchRefused"
     }

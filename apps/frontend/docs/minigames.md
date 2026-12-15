@@ -114,7 +114,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
   match and keeps its clock, samples and snapshots (`NetPlay.adopt`), so the view does not jump.
 - **A watcher's stream is its own** (`MinigamesBackend.watch`, `WatchMatch`): the layer does not open the pilots'
   stream, and the store keeps no word of a watched match in `sessionStorage`, so a reload never says a match was lost.
-  The stream reopens as the others do; a refusal stops it and the layer shows one line: over, full, too many, or a
+  The stream reopens as the others do; a refusal stops it and the layer shows one line: over, full, too many on the
+  server or on the player's network, watched on another screen (a newer watch of the account ended this one), or a
   pilot of the match. The stream closes on the match's end, so the refusal its reopen gets after the end is ignored.
   A clash says it plays a moment before its match is seated (the minigames book it, then read its ground), so a match
   not found before any word of it is asked again twice before the page says it is over.

@@ -8,6 +8,7 @@ import {Room} from "./ClashRoom.tsx"
 import ClashesPlace from "./ClashesPlace.tsx"
 import {flashKey, useClashes} from "./clashesStore.ts"
 import {useClashDoor} from "./clashDoor.ts"
+import {useScreen} from "../hud/screenStore.ts"
 
 const player = (accountId: string, country: string, ready = true, count = 10): ClashPlayer =>
     ({accountId, country, bet: {epicentre: count ? 5 : 0, count}, ready, short: false, stake: []})
@@ -169,8 +170,10 @@ describe("the list", () => {
         const watches = await screen.findAllByRole("button", {name: "Watch"})
         expect(watches).toHaveLength(2)
         expect(screen.getAllByRole("button", {name: /^(Join|Watch)$/}).map((button) => button.textContent)).toEqual(["Join", "Watch", "Watch"])
+        useScreen.getState().setMenuOpen(true)
         fireEvent.click(watches[0])
         expect(useClashDoor.getState().watching).toEqual({clashId: "l-6", live: false})
+        expect(useScreen.getState().menuOpen).toBe(false)
         fireEvent.click(watches[1])
         expect(useClashDoor.getState().watching).toEqual({clashId: "l-7", live: true})
         useClashDoor.getState().watch(undefined)

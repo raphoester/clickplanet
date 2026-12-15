@@ -76,17 +76,19 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     picking: false,
     pick: (picking) => set({picking}),
     payoff: undefined,
-    // The end plays on the whole map: the clashes' place steps aside, the phone's sheet as the desktop's panel.
+    // The end plays on the whole map: the clashes' place steps aside.
     payOff: (payoff) => {
         set(({payoff: was}) => ({payoff: {...payoff, asked: (was?.asked ?? 0) + 1}}))
-        const screen = useScreen.getState()
-        if (window.matchMedia?.(COMPACT).matches) screen.closeSheet()
-        else screen.setMenuOpen(false)
+        stepAside()
     },
     peek: undefined,
     peekAt: (accountId) => set(({peek}) => ({peek: {accountId, asked: (peek?.asked ?? 0) + 1}})),
     watching: undefined,
-    watch: (watching) => set({watching}),
+    // A watch plays on the whole screen, its card over the map: the clashes' place steps aside.
+    watch: (watching) => {
+        set({watching})
+        if (watching) stepAside()
+    },
     pins: [],
     setPins: (pins) => set({pins}),
     show: (shown) => {
@@ -100,6 +102,13 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
         screen.setMenuOpen(true)
     },
 }))
+
+// The clashes' place leaves the map: the phone's sheet closes, as the desktop's panel.
+function stepAside() {
+    const screen = useScreen.getState()
+    if (window.matchMedia?.(COMPACT).matches) screen.closeSheet()
+    else screen.setMenuOpen(false)
+}
 
 // Whether the player looks at the clashes' place now.
 export function lookingAtClashes(compact: boolean): (screen: ReturnType<typeof useScreen.getState>) => boolean {

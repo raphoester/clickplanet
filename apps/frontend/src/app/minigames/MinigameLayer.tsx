@@ -194,6 +194,8 @@ const WATCH_REFUSALS = {
     over: "battleTest.watchOver",
     full: "battleTest.watchFull",
     busy: "battleTest.watchBusy",
+    network: "battleTest.watchNetwork",
+    elsewhere: "battleTest.watchElsewhere",
     pilot: "battleTest.watchPilot",
 } as const
 

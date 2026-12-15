@@ -189,7 +189,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   playing, for anyone who does not play in it: a guest too, whose account id the page does not know (the server refuses
   a pilot). The page watches the match by the clash's id: a clash's
   match bears its id, so watching needs no call to the clashes. A watcher who taps Watch on a locked clash waits on a
-  card until its match starts (`ClashDoor.watching.live`, set when the clash leaves `locked`); it sees no splash.
+  card until its match starts (`ClashDoor.watching.live`, set when the clash leaves `locked`); it sees no splash. A
+  watch steps the clashes' place aside, the phone's sheet as the desktop's panel, as the payoff does: the card sits at
+  the top of the map, where the sheet or the panel hid it.
 - **A watcher's end card shows each player's tiles won or lost, and none as its own** (`WatchedStakes`). A clash the
   player does not sit in leaves the store once over, so the card keeps the last one it read.
 - **The pot is the tiles at stake, not the bets** (`potOf`): a player who holds fewer tiles than its bet puts only those
