@@ -6,7 +6,9 @@
     font-size: clamp(var(--display-l), 7vw, var(--display-xxl));
     overflow-wrap: anywhere;
     color: var(--gold);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 .clash-mode .modal-body {
@@ -46,7 +48,9 @@
     font-size: var(--display-m);
     color: var(--text);
     text-align: start;
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .clash-mode-icon {
@@ -79,6 +83,7 @@
     align-items: center;
     gap: var(--space-1);
     font-size: var(--text-s);
+    font-weight: var(--weight-text);
     color: var(--text-soft);
     text-align: center;
 }

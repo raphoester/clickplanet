@@ -161,7 +161,9 @@
     font-size: var(--name-size);
     line-height: 1;
     color: var(--text);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
 }
 
 /* As tall as the flags' box, its word in the middle: on the flags' middle line. */
@@ -173,7 +175,9 @@
     font-size: clamp(var(--display-xl), 16vw, var(--display-hero));
     line-height: 1;
     color: var(--gold);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     rotate: -8deg;
     animation: title-reveal-slam 440ms cubic-bezier(0.2, 0.8, 0.3, 1) 300ms both;
 }
@@ -185,7 +189,9 @@
     font-size: clamp(var(--display-l), 8vw, var(--display-xxl));
     line-height: 1;
     color: var(--text);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     animation: title-reveal-rise 300ms ease-out 650ms both;
 }
 
@@ -199,13 +205,15 @@
     font-family: var(--font-display);
     font-size: var(--display-xl);
     color: var(--gold);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     animation: title-reveal-rise 300ms ease-out 800ms both;
 }
 
 .clash-splash-pot-label {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     color: var(--text-soft);
     text-shadow: var(--text-drop);
@@ -242,7 +250,9 @@
     font-size: var(--display-hero);
     line-height: 1;
     color: var(--text);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     animation: clash-splash-number 900ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
@@ -259,7 +269,9 @@
     line-height: 1;
     white-space: nowrap;
     color: var(--gold);
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     rotate: -6deg;
     animation: title-reveal-slam 440ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }

@@ -45,7 +45,7 @@
     overflow-wrap: anywhere;
     font-size: var(--display-m);
     color: var(--text-soft);
-    text-shadow: var(--text-drop);
+    text-shadow: var(--display-drop-s);
 }
 
 .clash-pot-count {
@@ -57,7 +57,9 @@
     font-size: var(--display-xxl);
     line-height: 1.1;
     color: var(--gold);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     font-variant-numeric: tabular-nums;
 }
 
@@ -95,7 +97,7 @@
     gap: var(--space-1);
     margin: var(--space-1) 0 0;
     font-size: var(--text-s);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     color: var(--gold);
 }
 
@@ -143,7 +145,7 @@
     align-items: center;
     gap: var(--space-1);
     margin: 0;
-    font-weight: 400;
+    font-weight: var(--weight-text);
     text-align: center;
 }
 
@@ -160,7 +162,7 @@
     overflow-wrap: anywhere;
     font-size: var(--display-m);
     color: var(--text);
-    text-shadow: var(--text-drop);
+    text-shadow: var(--display-drop-s);
 }
 
 .clash-slots {
@@ -196,6 +198,7 @@
 
 .clash-slot--empty {
     display: grid;
+    font-weight: var(--weight-text);
     place-items: center;
     grid-template-columns: 1fr;
     background: none;
@@ -236,6 +239,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: var(--weight-text);
 }
 
 .clash-slot-meta {

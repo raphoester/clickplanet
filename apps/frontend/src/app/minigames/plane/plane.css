@@ -471,6 +471,7 @@
 .plane-standing-kills {
     white-space: nowrap;
     font-size: var(--text-s);
+    font-weight: var(--weight-text);
     color: var(--text-muted);
     text-align: end;
 }

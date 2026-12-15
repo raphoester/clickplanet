@@ -52,6 +52,8 @@
     font-size: var(--display-l);
     line-height: 1;
     color: var(--gold);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     rotate: -8deg;
 }
