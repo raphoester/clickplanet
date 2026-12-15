@@ -7,7 +7,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
+	"sync"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -69,8 +71,10 @@ type Ports struct {
 	Allegiances Allegiances
 }
 
-func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock) *UseCase {
-	return &UseCase{clashes: clashes, stores: stores, ports: ports, clock: clock}
+// New's stepTimeout bounds each clash's step: no call it makes has a deadline of its own, and one that hangs would
+// stop every clash with it.
+func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock, stepTimeout time.Duration) *UseCase {
+	return &UseCase{clashes: clashes, stores: stores, ports: ports, clock: clock, stepTimeout: stepTimeout}
 }
 
 type UseCase struct {
@@ -78,44 +82,104 @@ type UseCase struct {
 	stores  Stores
 	ports   Ports
 	clock   cptime.Clock
+	mu      sync.Mutex
+	retries map[clash.ID]retry
+
+	stepTimeout time.Duration
 }
+
+// A clash's step fails this many times in a row before the reconciler waits between tries, at most longestWait.
+const (
+	freeRetries = 3
+	longestWait = time.Minute
+)
+
+type retry struct {
+	failures int
+	next     time.Time
+}
+
+// StepFailed: a clash's step failed, and how many times in a row; the reconciler tries it again at Next.
+type StepFailed struct {
+	Clash    clash.ID
+	Phase    clash.Phase
+	Failures int
+	Next     time.Time
+	Err      error
+}
+
+func (e StepFailed) Error() string {
+	return fmt.Sprintf("clash %s, %s, failed %d times in a row: %v", e.Clash, e.Phase, e.Failures, e.Err)
+}
+
+func (e StepFailed) Unwrap() error { return e.Err }
 
 var _ Executor = (*UseCase)(nil)
 
-// Execute moves each clash one step on. A clash that fails does not hold the others back: every failure is returned.
+// Execute moves each clash one step on. A clash that fails does not hold the others back: every failure is returned,
+// as a StepFailed. A clash that keeps failing is tried again after a wait that doubles, not every tick.
 func (u *UseCase) Execute(ctx context.Context) error {
-	ids, err := u.stores.Clashes.Driven(ctx)
+	read, cancel := context.WithTimeout(ctx, u.stepTimeout)
+	ids, err := u.stores.Clashes.Driven(read)
+	cancel()
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
 	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.retries == nil {
+		u.retries = map[clash.ID]retry{}
+	}
+	maps.DeleteFunc(u.retries, func(id clash.ID, _ retry) bool { return !slices.Contains(ids, id) })
 	var failed []error
 	for _, id := range ids {
-		if err := u.advance(ctx, id); err != nil {
-			failed = append(failed, fmt.Errorf("clash %s: %w", id, err))
+		now := u.clock.Now()
+		if now.Before(u.retries[id].next) {
+			continue
 		}
+		step, cancel := context.WithTimeout(ctx, u.stepTimeout)
+		phase, err := u.advance(step, id)
+		cancel()
+		if err == nil {
+			delete(u.retries, id)
+			continue
+		}
+		next := u.retries[id]
+		next.failures++
+		next.next = now.Add(waitAfter(next.failures))
+		u.retries[id] = next
+		failed = append(failed, StepFailed{Clash: id, Phase: phase, Failures: next.failures, Next: next.next, Err: err})
 	}
 	return errors.Join(failed...)
 }
 
-func (u *UseCase) advance(ctx context.Context, id clash.ID) error {
+func waitAfter(failures int) time.Duration {
+	if failures <= freeRetries {
+		return 0
+	}
+	return min(time.Second<<min(failures-freeRetries, 8), longestWait)
+}
+
+func (u *UseCase) advance(ctx context.Context, id clash.ID) (clash.Phase, error) {
 	l, err := u.stores.Clashes.Clash(ctx, id)
 	if err != nil {
-		return err //nolint:wrapcheck // the store names the clash.
+		return "", err //nolint:wrapcheck // the store names the clash.
 	}
-	switch l.Snapshot().Phase {
+	phase := l.Snapshot().Phase
+	switch phase {
 	case clash.PhaseLocking:
-		return u.lock(ctx, l)
+		return phase, u.lock(ctx, l)
 	case clash.PhaseReopening, clash.PhaseCancelling:
-		return u.release(ctx, l)
+		return phase, u.release(ctx, l)
 	case clash.PhaseLocked:
-		return u.start(ctx, l)
+		return phase, u.start(ctx, l)
 	case clash.PhasePlaying:
-		return u.plan(ctx, l)
+		return phase, u.plan(ctx, l)
 	case clash.PhaseSettling:
-		return u.settle(ctx, l)
+		return phase, u.settle(ctx, l)
 	case clash.PhaseOpen, clash.PhaseFinished, clash.PhaseCancelled:
 	}
-	return nil
+	return phase, nil
 }
 
 // lock locks each bet's tiles: its holder's tiles nearest its epicentre, as many as its count. A bet whose holder holds
