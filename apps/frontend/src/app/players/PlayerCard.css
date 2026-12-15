@@ -141,7 +141,7 @@ button.player-card-held {
     text-shadow: var(--display-drop-s);
 }
 
-/* A guest's plate is the title plate, locked: the medal grey and padlocked, the word muted where a title is gold. */
+/* A guest's plate is the title plate, locked: a padlock on a blank medal and a muted name. */
 .player-card-guest-rank .title-banner-name {
     color: var(--text-muted);
 }

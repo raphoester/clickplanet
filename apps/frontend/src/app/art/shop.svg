@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2.2 -3 104.5 104.5" stroke-linejoin="round" stroke-linecap="round">
 <defs>
-<radialGradient id="gel-pink" cx="32%" cy="20%" r="83%">
-<stop offset="0" stop-color="#ffd3ee"/>
-<stop offset=".33" stop-color="#ff64b8"/>
-<stop offset=".67" stop-color="#e3187f"/>
-<stop offset="1" stop-color="#7a0a6b"/>
+<radialGradient id="enamel" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#d8ecff"/>
+<stop offset=".33" stop-color="#7193bd"/>
+<stop offset=".67" stop-color="#354c73"/>
+<stop offset="1" stop-color="#182542"/>
 </radialGradient>
 <linearGradient id="gold" x1="0" y1="0" x2=".2" y2="1">
 <stop offset="0" stop-color="#ffffed"/>
@@ -14,10 +14,10 @@
 <stop offset="1" stop-color="#ffee45"/>
 </linearGradient>
 </defs>
-<path d="M32 36V24Q32 6 50 6Q68 6 68 24V36" fill="none" stroke="#150932" stroke-width="16"/>
+<path d="M32 36V24Q32 6 50 6Q68 6 68 24V36" fill="none" stroke="#091225" stroke-width="16"/>
 <path d="M32 36V24Q32 6 50 6Q68 6 68 24V36" fill="none" stroke="#ffc010" stroke-width="7"/>
-<path d="M12 32H88L96 98H4Z" fill="url(#gel-pink)" stroke="#150932" stroke-width="5"/>
-<path d="M70 35H85L92 95H74Z" fill="#7a0a6b44"/>
+<path d="M12 32H88L96 98H4Z" fill="url(#enamel)" stroke="#091225" stroke-width="5"/>
+<path d="M70 35H85L92 95H74Z" fill="#18254244"/>
 <path d="M20 42 17 70" fill="none" stroke="#ffffffcc" stroke-width="5"/>
-<path d="M50 46 55.6 58.3 69 59.8 59 68.9 61.8 82.2 50 75.5 38.2 82.2 41 68.9 31 59.8 44.4 58.3Z" fill="url(#gold)" stroke="#150932" stroke-width="4.5"/>
+<path d="M50 46 55.6 58.3 69 59.8 59 68.9 61.8 82.2 50 75.5 38.2 82.2 41 68.9 31 59.8 44.4 58.3Z" fill="url(#gold)" stroke="#091225" stroke-width="4.5"/>
 </svg>

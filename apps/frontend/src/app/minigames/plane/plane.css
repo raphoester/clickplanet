@@ -120,7 +120,7 @@
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
     background: var(--panel-sunk);
-    box-shadow: var(--drop-s), inset 0 3px 0 var(--well-shadow);
+    box-shadow: var(--drop-s), inset 0 var(--edge) 0 var(--well-shadow);
     overflow: hidden;
 }
 
@@ -129,7 +129,7 @@
     width: calc(var(--hp, 1) * 100%);
     background: var(--gain);
     border-inline-end: var(--outline-thin) solid var(--ink);
-    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--text) 55%, transparent);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 55%, transparent);
     transition: width 0.1s linear;
 }
 
@@ -171,7 +171,7 @@
 }
 
 .plane-bomb:active {
-    transform: translateY(4px);
+    transform: translateY(var(--rise-m));
     box-shadow: none;
 }
 
@@ -237,7 +237,7 @@
 
 .plane-loop.ready {
     background: var(--secondary-light);
-    box-shadow: var(--drop-l), inset 0 -6px 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
+    box-shadow: var(--drop-l), inset 0 calc(-1 * var(--lip)) 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
 }
 
 .plane-loop.ready .plane-loop-icon {
@@ -245,7 +245,7 @@
 }
 
 .plane-loop:active {
-    transform: translateY(4px);
+    transform: translateY(var(--rise-m));
     box-shadow: none;
 }
 
@@ -435,10 +435,10 @@
     margin-inline-end: 0;
 }
 
-/* The player's own row: a lime ring inside the ink, as the moment's list draws it. */
+/* Use the same gold highlight as the result screen. */
 .plane-standing-you {
-    background: color-mix(in srgb, var(--action) 14%, var(--panel-raised));
-    box-shadow: inset 0 0 0 3px var(--action), var(--drop-s);
+    background: color-mix(in srgb, var(--gold) 14%, var(--panel-raised));
+    box-shadow: inset 0 0 0 var(--outline) var(--gold);
 }
 
 .plane-bar {

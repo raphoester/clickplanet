@@ -2,7 +2,7 @@ import {CSSProperties, ReactNode} from "react"
 import {PlayerTitle} from "../../backends/progression.ts"
 import {t} from "../../i18n/page.ts"
 import {PICTURES} from "../art/pictures.ts"
-import {pictureOf, seasonOf} from "./titleArt.ts"
+import {metalOf, pictureOf, seasonOf} from "./titleArt.ts"
 import "./Titles.css"
 
 export type TitleEmblemProps = {
@@ -15,8 +15,10 @@ export type TitleEmblemProps = {
 // season's number, and the first letter of a title with no picture.
 export default function TitleEmblem({title, size, locked = false}: TitleEmblemProps) {
     const season = seasonOf(title)
-    const picture = pictureOf(title)
+    const picture = pictureOf(title, size)
     return <span className={locked ? "title-emblem title-emblem-locked" : "title-emblem"}
+                 data-metal={season ? undefined : metalOf(title)}
+                 data-pin={size <= 24 || undefined}
                  style={{"--emblem": `${size}px`} as CSSProperties}
                  aria-hidden="true">
         <img className="title-emblem-picture" src={picture.url} alt="" draggable={false}/>

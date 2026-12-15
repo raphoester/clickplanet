@@ -258,7 +258,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                 <span className="chat-header-row">
                     <span className="chat-header-title">{t("chat.title")}</span>
                     {waiting &&
-                        <span className="chip chip-alert chip-display chat-badge"
+                        <span className="chip chip-unread chip-display chat-badge"
                               key={unread}
                               aria-label={newMessages(unread)}>
                             {badgeCount(unread)}
@@ -314,7 +314,7 @@ function RoomTab({on, name, flag, unread, locked, onClick}: RoomTabProps) {
                    className={flag ? "segment chat-tab chat-tab--flag" : "segment chat-tab"}
                    onClick={onClick}>
         {flag ? <><CountryFlag code={flag}/><span className="chat-tab-name">{name}</span></> : name}
-        {missed && <span className="chip chip-alert chip-display chat-badge" key={unread} aria-hidden="true">{badgeCount(unread)}</span>}
+        {missed && <span className="chip chip-unread chip-display chat-badge" key={unread} aria-hidden="true">{badgeCount(unread)}</span>}
     </button>
 }
 

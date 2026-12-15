@@ -27,7 +27,7 @@ function packRates({quantity, cents}: Pack, {packs, referenceUnitCents}: WalletC
 }
 
 // The packs are fat cards, two across on a phone. The biggest pack is the one hero card of the store: the prism round
-// it and the rays behind its pile. Its burst is yellow; every other discount burst is pink.
+// it and the rays behind its pile.
 export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boolean}) {
     const {choose, busy, loading} = useWallet()
     const id = useId()

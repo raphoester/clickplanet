@@ -4,6 +4,7 @@ import {PlayerInfoBackend} from "../../backends/player.ts"
 import LevelProgress from "../level/LevelProgress.tsx"
 import TitleBanner from "../titles/TitleBanner.tsx"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
+import TitleName from "../titles/TitleName.tsx"
 import TrackPath from "../titles/TrackPath.tsx"
 import {PlayerStats} from "../players/PlayerCard.tsx"
 import {TakesByCountryFolds} from "../players/PlayerTakesByCountry.tsx"
@@ -62,7 +63,7 @@ export default function ProgressTab({store, me, stats, listenForClicks}: Progres
                                        if (!checked) wear(title.id)
                                    }}>
                         <TitleEmblem title={title} size={44}/>
-                        <span className="account-wear-name panel-box-name">{title.name}</span>
+                        <TitleName className="account-wear-name" title={title}/>
                     </button>
                 })}
             </div>

@@ -1,4 +1,4 @@
-/* The level: cyan capitals on an ink plate ringed in the XP's shade. */
+/* The level shares its colour with the XP bar. */
 .level-chip {
     --display-sink: var(--display-sink-digits);
     display: inline-flex;
@@ -32,7 +32,7 @@
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-s);
     background: var(--panel-sunk);
-    box-shadow: inset 0 3px 0 var(--well-shadow);
+    box-shadow: inset 0 var(--edge) 0 var(--well-shadow);
 }
 
 .xp-bar-fill {
@@ -42,7 +42,7 @@
     transform: scaleX(var(--xp-fill));
     transform-origin: left;
     background: repeating-linear-gradient(-55deg, var(--xp) 0 8px, var(--xp-shade) 8px 13px);
-    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--text) 55%, transparent);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 55%, transparent);
     transition: transform 0.6s ease;
 }
 
@@ -208,7 +208,7 @@
 }
 
 .level-line--gain .xp-bar {
-    box-shadow: 0 0 10px color-mix(in srgb, var(--xp) 70%, transparent);
+    box-shadow: 0 0 5px color-mix(in srgb, var(--xp) 70%, transparent);
 }
 
 @keyframes xp-gain-in {
@@ -297,7 +297,7 @@
     height: 12px;
 }
 
-/* The level-up moment: the new level in white on a fat cyan coin (the level's colour), in cyan rays, its name in cyan. */
+/* The coin, rays and name share the level colour. */
 .level-up .moment-medal {
     --medal-rays: var(--xp);
 }
@@ -312,14 +312,11 @@
     height: var(--medal);
     padding-top: calc(0.12em - var(--display-sink));
     padding-bottom: var(--display-sink);
-    border: 6px solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: 50%;
     background: radial-gradient(circle at 50% 50%, var(--xp) 58%, var(--xp-shade) 59% 63%, var(--xp) 64%);
-    box-shadow: inset 0 12px 0 var(--xp-light), inset 0 -18px 0 var(--xp-shade), 0 10px 0 var(--ink);
-    color: var(--text);
-    -webkit-text-stroke: var(--stroke-l) var(--ink);
-    paint-order: stroke fill;
-    text-shadow: var(--display-drop-l);
+    box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-1 * var(--lip)) 0 var(--xp-shade), var(--drop-l);
+    color: var(--xp-ink);
     font-family: var(--font-display);
     font-size: calc(var(--medal) * 0.46);
     line-height: 1;

@@ -3,15 +3,7 @@ import {Key} from "../../i18n/translator.ts"
 import {Values} from "../../i18n/translator.ts"
 import {t, translator} from "../../i18n/page.ts"
 
-export type Metal = "bronze" | "silver" | "gold" | "platinum" | "prism" | "holo" | "pumpkin"
-
-const TRACKS = ["conquest", "chatter", "devotion", "defense", "bombs", "loot", "quiz", "missions", "fish"] as const
-
-type Track = typeof TRACKS[number] | "og" | "halloween" | "season"
-
-const STANDALONE_LOOKS: Partial<Record<string, Track>> = {
-    halloween_2026: "halloween",
-}
+export type Metal = "bronze" | "silver" | "gold" | "platinum" | "max" | "holo" | "pumpkin"
 
 // Each season's ten titles, whatever its number: season_<n>_<kind>, as the server names them.
 const SEASON_KINDS = [
@@ -38,9 +30,9 @@ const SEASON_METALS: Record<SeasonKind, Metal> = {
 export const METALS: Record<Metal, string> = {
     bronze: "var(--bronze)",
     silver: "var(--silver)",
-    gold: "var(--gold)",
+    gold: "var(--title-gold)",
     platinum: "var(--platinum)",
-    prism: "color-mix(in srgb, var(--prism-2) 70%, var(--text))",
+    max: "var(--title-max)",
     holo: "color-mix(in srgb, var(--holo-1) 50%, var(--holo-2))",
     pumpkin: "var(--pumpkin)",
 }
@@ -52,47 +44,57 @@ const TITLE_METALS: Partial<Record<string, Metal>> = {
     raider: "silver",
     warlord: "gold",
     conqueror: "platinum",
-    warmaster: "prism",
+    warmaster: "max",
     loyal: "bronze",
     devoted: "gold",
-    unbroken: "prism",
+    unbroken: "max",
     talker: "bronze",
     chatterbox: "silver",
     socialite: "gold",
-    icon: "prism",
+    icon: "max",
     guard: "bronze",
     defender: "silver",
     protector: "gold",
-    warden: "prism",
+    warden: "max",
     bomber: "bronze",
     blaster: "silver",
     wrecker: "gold",
-    destroyer: "prism",
+    destroyer: "max",
     looter: "bronze",
     hunter: "silver",
     pirate: "gold",
-    captain: "prism",
+    captain: "max",
     student: "bronze",
     expert: "silver",
     professor: "gold",
-    genius: "prism",
+    genius: "max",
     rookie: "bronze",
     agent: "silver",
     operative: "gold",
-    spymaster: "prism",
+    spymaster: "max",
     fisherman: "bronze",
     fish_killer: "silver",
     fish_terminator: "gold",
-    sushi_boss: "prism",
+    sushi_boss: "max",
 }
 
 const PICTURES = import.meta.glob<string>("./art/*.svg", {eager: true, query: "?url", import: "default"})
 
+const PINS = import.meta.glob<string>("./art/small/*.svg", {eager: true, query: "?url", import: "default"})
 const UNKNOWN = "unknown"
 
-export function pictureOf(title: PlayerTitle): {url: string, known: boolean} {
+// Chat and the roster use small plates. The three-step Devotion track reaches gold at rank two.
+function pinOf(title: PlayerTitle): string | undefined {
+    const metal = TITLE_METALS[title.id]
+    if (!metal) return undefined
+    const key = metal === "max" ? title.id : `${metal}-${title.rank?.number}`
+    return PINS[`./art/small/${key}.svg`]
+}
+
+export function pictureOf(title: PlayerTitle, size?: number): {url: string, known: boolean} {
     const kind = seasonKindOf(title)
-    const url = PICTURES[`./art/${kind ? `season_${kind}` : title.id}.svg`]
+    const pin = size !== undefined && size <= 24 ? pinOf(title) : undefined
+    const url = pin ?? PICTURES[`./art/${kind ? `season_${kind}` : title.id}.svg`]
     return title.id !== UNKNOWN && url ? {url, known: true} : {url: PICTURES[`./art/${UNKNOWN}.svg`], known: false}
 }
 
@@ -109,13 +111,8 @@ export function seasonKindOf(title: PlayerTitle): SeasonKind | undefined {
     return SEASON_TITLE.exec(title.id)?.[2] as SeasonKind | undefined
 }
 
-function trackOf(title: PlayerTitle): Track {
-    if (!title.rank) return seasonOf(title) ? "season" : STANDALONE_LOOKS[title.id] ?? "og"
-    return TRACKS.find((track) => track === title.rank?.trackId) ?? "conquest"
-}
-
 export function colorOf(title: PlayerTitle): string {
-    return `var(--${trackOf(title)})`
+    return METALS[metalOf(title)]
 }
 
 export const OG = "og"

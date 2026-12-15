@@ -12,7 +12,7 @@
     z-index: 2;
     inset: 0;
     border-radius: var(--radius-l);
-    box-shadow: inset 0 0 0 var(--outline) var(--gold), inset 0 0 24px 4px color-mix(in srgb, var(--gold) 55%, transparent);
+    box-shadow: inset 0 0 0 var(--outline) var(--gold), inset 0 0 9px color-mix(in srgb, var(--gold) 55%, transparent);
     pointer-events: none;
     animation: clash-glow 1.2s ease-in-out infinite alternate var(--endless, running);
 }

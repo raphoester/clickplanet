@@ -21,6 +21,45 @@
     user-select: none;
 }
 
+.title-emblem-picture {
+    object-fit: contain;
+}
+
+.title-emblem[data-metal="max"]:not([data-pin]) .title-emblem-picture {
+    scale: 1.09;
+}
+
+.title-emblem[data-metal="platinum"]:not([data-pin]) .title-emblem-picture {
+    scale: 1.04;
+}
+
+/* Static glow, also behind the compact shield. No filter on the scrolling chat log. */
+.title-emblem[data-metal="platinum"]::before {
+    content: "";
+    position: absolute;
+    inset: -14%;
+    background: radial-gradient(closest-side, var(--title-aura), color-mix(in srgb, var(--title-aura) 36%, transparent) 44%, transparent);
+    pointer-events: none;
+}
+
+.title-emblem[data-metal="platinum"][data-pin]::before {
+    inset: -20%;
+}
+
+.title-stars {
+    display: flex;
+    gap: 2px;
+}
+
+.title-stars svg {
+    width: 16px;
+    height: 16px;
+}
+
+.title-star-off {
+    color: color-mix(in srgb, var(--text-muted) 32%, transparent);
+}
+
 .title-emblem-word {
     fill: var(--text);
     stroke: var(--ink);
@@ -30,16 +69,12 @@
     font-family: var(--font-display);
 }
 
-.title-emblem-locked :is(.title-emblem-picture, .title-emblem-word) {
-    filter: grayscale(1) brightness(0.62) sepia(1) hue-rotate(190deg) saturate(1.7);
-}
-
 .title-emblem-padlock {
     position: absolute;
     inset-inline-end: 0;
     bottom: 0;
-    width: 46%;
-    height: 46%;
+    width: 34%;
+    height: 34%;
 }
 
 .title-badge {
@@ -52,7 +87,7 @@
     isolation: isolate;
 }
 
-/* A gold disc behind the medal swells past its rim and fades: a box-shadow animated repaints it every frame. */
+/* Use a soft white pulse behind the next rank to keep the metal readable. */
 .title-pulse::before {
     content: "";
     position: absolute;
@@ -60,7 +95,7 @@
     z-index: -1;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--gold) 40%, transparent);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 36%, transparent), transparent);
     opacity: 0;
     animation: title-pulse 1.8s ease-in-out infinite var(--endless, running);
     pointer-events: none;
@@ -96,6 +131,7 @@
 }
 
 .title-banner-text {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -113,16 +149,16 @@
 .title-banner-name {
     padding-top: 3px;
     font-family: var(--font-display);
-    font-size: var(--display-xl);
-    line-height: 1;
-    color: var(--gold);
-    text-shadow: var(--text-outline);
+    font-weight: normal;
+    font-size: clamp(var(--display-m), 16cqi, var(--display-xl));
+    line-height: var(--display-leading);
+    text-shadow: var(--text-drop);
     overflow-wrap: anywhere;
     translate: var(--display-lift);
 }
 
 .title-banner-compact .title-banner-name {
-    font-size: var(--display-l);
+    font-size: clamp(var(--display-m), 16cqi, var(--display-l));
 }
 
 .track-path {
@@ -183,10 +219,10 @@
 
 .track-path-bar {
     position: absolute;
-    top: 32px;
+    top: 35px;
     inset-inline-start: calc(var(--track-column) / 2);
     inline-size: calc((var(--track-steps) - 1) * var(--track-column));
-    height: 12px;
+    height: 6px;
     overflow: hidden;
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
@@ -196,7 +232,7 @@
 .track-path-bar-filled {
     height: 100%;
     background: var(--gold);
-    box-shadow: inset 0 -3px 0 var(--gold-shade);
+    box-shadow: inset 0 -1px 0 var(--gold-shade);
 }
 
 .track-path-list {
@@ -228,11 +264,12 @@
     max-inline-size: 100%;
     padding-top: 2px;
     font-family: var(--font-display);
+    font-weight: normal;
     font-size: var(--display-s);
     line-height: 1.1;
     text-align: center;
     text-wrap: balance;
-    color: var(--text-faint);
+    color: var(--text);
     text-shadow: var(--text-drop);
     translate: var(--display-lift);
 }
@@ -240,14 +277,6 @@
 .track-path-steps-small .track-path-step-name {
     font-size: var(--text-s);
     overflow-wrap: anywhere;
-}
-
-.track-path-step-earned .track-path-step-name {
-    color: var(--text);
-}
-
-.track-path-step-next .track-path-step-name {
-    color: var(--gold);
 }
 
 .track-path-step-threshold {
@@ -262,9 +291,9 @@
 
 .title-frame-bronze { --title-frame: var(--bronze); }
 .title-frame-silver { --title-frame: var(--silver); }
-.title-frame-gold { --title-frame: var(--gold); }
+.title-frame-gold { --title-frame: var(--title-gold); }
 .title-frame-platinum { --title-frame: var(--platinum); }
-.title-frame-prism { --title-frame: color-mix(in srgb, var(--prism-2) 70%, var(--text)); }
+.title-frame-max { --title-frame: var(--title-gold); }
 .title-frame-holo { --title-frame: color-mix(in srgb, var(--holo-1) 50%, var(--holo-2)); }
 .title-frame-pumpkin { --title-frame: var(--pumpkin); }
 

@@ -67,6 +67,17 @@ describe("TabBar", () => {
         expect(screen.getByRole("button", {name: "Missions, 3 new"}).querySelector(".tab-bar-badge")?.textContent).toBe("3")
     })
 
+    it("reserves the unread marker for chat when the rank and mission count are also visible", () => {
+        useCountry.setState({country: Countries.get("fr")!})
+        useChat.setState({unread: 3})
+        const {container} = render(<><StatusBar rank={3}/><TabBar missions={3}/></>)
+
+        const chat = screen.getByRole("button", {name: "Chat, 3 new messages"})
+        expect(container.querySelectorAll(".chip-unread")).toHaveLength(1)
+        expect(chat.querySelector(".chip-unread")?.textContent).toBe("3")
+        expect(container.querySelector(".status-bar-rank")?.classList.contains("chip-alert")).toBe(false)
+    })
+
     it("says which sheet is open, and opens the one pressed", () => {
         useScreen.setState({sheet: "board"})
         render(<TabBar/>)

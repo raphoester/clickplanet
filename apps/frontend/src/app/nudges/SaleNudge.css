@@ -1,4 +1,4 @@
-/* The sale is a moment like the others: the sunburst, the title, the cut on a pink tag (the discount's colour). */
+/* The sale is a moment like the others: the sunburst, the title, the cut on a sale tag. */
 /* The sale makes no sound: the stage lands with no shake. */
 .sale-nudge .moment-frame-stage {
     animation: moment-thud 240ms ease-out 420ms;
@@ -37,7 +37,7 @@
     opacity: 0.4;
 }
 
-/* A pink swing tag on its string, the cut on it. */
+/* A swing tag on its string, the cut on it. */
 .sale-nudge-tag {
     position: relative;
     z-index: 1;
@@ -62,7 +62,7 @@
     margin-top: -7px;
     background: var(--ink);
     border-radius: 50%;
-    box-shadow: inset 0 3px 0 var(--alert-shade), 0 0 0 var(--outline-thin) var(--alert-shade);
+    box-shadow: inset 0 var(--edge) 0 var(--alert-shade), 0 0 0 var(--outline-thin) var(--alert-shade);
 }
 
 .sale-nudge-tag::after {
@@ -85,10 +85,7 @@
     padding-top: 0.1em;
     font-size: clamp(56px, min(19vw, 14vh), var(--display-hero));
     line-height: 1;
-    color: var(--text);
-    -webkit-text-stroke: var(--stroke-l) var(--ink);
-    paint-order: stroke fill;
-    text-shadow: var(--display-drop-l);
+    color: var(--alert-ink);
     white-space: nowrap;
     translate: var(--display-lift);
 }

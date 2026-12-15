@@ -659,7 +659,7 @@
     }
 
     .collection-choice:active {
-        transform: translateY(4px);
+        transform: translateY(var(--rise-s));
         box-shadow: none;
     }
 }

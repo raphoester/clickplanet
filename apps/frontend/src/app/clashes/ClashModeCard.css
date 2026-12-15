@@ -155,12 +155,12 @@
 
 .clash-mode-key--bomb {
     background: var(--gold);
-    box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
+    box-shadow: var(--drop-s), inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade);
 }
 
 .clash-mode-key--loop {
     background: var(--secondary);
-    box-shadow: var(--drop-s), inset 0 -3px 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
+    box-shadow: var(--drop-s), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
 }
 
 

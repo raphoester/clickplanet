@@ -45,7 +45,7 @@ export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) 
             missions === 0 ? undefined : t("menu.missionsNews", {count: missions}))}
         {clashes && tab("clashes", t("clashes.name"), <Art name="swords" size={ICON}/>)}
         {tab("chat", t("menu.chat"), <Art name="chat" size={ICON}/>,
-            unread > 0 && <span className="chip tab-bar-badge" key={unread} aria-hidden="true">
+            unread > 0 && <span className="chip tab-bar-badge chip-unread" key={unread} aria-hidden="true">
                 {unread > UNREAD_CAP ? t("hud.overCap", {count: UNREAD_CAP}) : unread}
             </span>,
             unread === 0 ? undefined : t("menu.chatNews", {count: unread}))}

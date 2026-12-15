@@ -25,7 +25,7 @@
 }
 
 .out-confirm-flag .country-flag-sprite {
-    box-shadow: 0 0 0 var(--outline) var(--ink), 0 4px 0 var(--outline) var(--ink);
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 var(--rise-m) 0 var(--outline) var(--ink);
 }
 
 .out-confirm-actions {

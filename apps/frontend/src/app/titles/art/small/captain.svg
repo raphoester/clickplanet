@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 106 108" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="jade" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#e0ffcf"/>
+<stop offset="0.25" stop-color="#7effbb"/>
+<stop offset="0.5" stop-color="#10e4a9"/>
+<stop offset="0.75" stop-color="#00a880"/>
+<stop offset="1" stop-color="#005758"/>
+</linearGradient>
+<linearGradient id="crimson" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#ffaca3"/>
+<stop offset="0.25" stop-color="#ff5340"/>
+<stop offset="0.5" stop-color="#fa1929"/>
+<stop offset="0.75" stop-color="#d60432"/>
+<stop offset="1" stop-color="#810e23"/>
+</linearGradient>
+<linearGradient id="porcelain" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.25" stop-color="#fffdf4"/>
+<stop offset="0.5" stop-color="#f9e3b4"/>
+<stop offset="0.75" stop-color="#eda457"/>
+<stop offset="1" stop-color="#fff5cc"/>
+</linearGradient>
+</defs>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="#ffd31c" stroke="#090b20" stroke-width="3"/>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="url(#jade)" transform="translate(50 50) scale(0.817) translate(-50 -50)"/>
+<g transform="translate(50 47) scale(0.81)">
+<g transform="translate(-50 -50)">
+<path d="M2 70C10 40 22 10 50 10C78 10 90 40 98 70C84 92 68 84 50 84C32 84 16 92 2 70Z" fill="url(#crimson)" stroke="#161321" stroke-width="5"/>
+<path d="M6 69Q28 60 50 60T94 69" fill="none" stroke="#ffc010" stroke-width="6"/>
+<path d="M22 40Q30 22 44 18" fill="none" stroke="#fff3bf" stroke-width="5"/>
+<path d="M26 28 74 58M74 28 26 58" fill="none" stroke="#161321" stroke-width="12"/>
+<path d="M26 28 74 58M74 28 26 58" fill="none" stroke="#ffffff" stroke-width="5"/>
+<g transform="translate(50 42) scale(0.6)">
+<path d="M0-34C24-34 36-18 36 0C36 12 30 18 24 22V36H-24V22C-30 18-36 12-36 0C-36-18-24-34 0-34Z" fill="url(#porcelain)" stroke="#161321" stroke-width="5"/>
+<path d="M-25-2Q-14-12-5 0Q-6 14-16 13Q-26 12-25-2ZM25-2Q14-12 5 0Q6 14 16 13Q26 12 25-2Z" fill="#161321"/>
+<path d="M0 10 6 20H-6Z" fill="#161321"/>
+<path d="M-9 28V36M9 28V36" fill="none" stroke="#161321" stroke-width="5"/>
+</g>
+</g>
+</g>
+</svg>

@@ -1,43 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8.5 -6.5 117 117" stroke-linejoin="round" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 128 132" stroke-linecap="round" stroke-linejoin="round">
 <defs>
-<linearGradient id="silver" x1="0" y1="0" x2=".2" y2="1">
+<linearGradient id="metal" x1=".28" x2=".64" y2="1">
 <stop offset="0" stop-color="#ffffff"/>
-<stop offset=".25" stop-color="#e6eeff"/>
-<stop offset=".5" stop-color="#a9b9e6"/>
-<stop offset=".75" stop-color="#6674ad"/>
-<stop offset="1" stop-color="#f1f5ff"/>
+<stop offset="0.2" stop-color="#e7e7e7"/>
+<stop offset="0.4" stop-color="#b4b4b4"/>
+<stop offset="0.6" stop-color="#878787"/>
+<stop offset="0.8" stop-color="#b4b4b4"/>
+<stop offset="1" stop-color="#e7e7e7"/>
 </linearGradient>
-<radialGradient id="gel-blue" cx="32%" cy="20%" r="83%">
-<stop offset="0" stop-color="#c3ffff"/>
-<stop offset=".33" stop-color="#42b4ff"/>
-<stop offset=".67" stop-color="#2171ff"/>
-<stop offset="1" stop-color="#3a1fb4"/>
-</radialGradient>
-<linearGradient id="gold" x1="0" y1="0" x2=".2" y2="1">
-<stop offset="0" stop-color="#ffffed"/>
-<stop offset=".25" stop-color="#fff47e"/>
-<stop offset=".5" stop-color="#ffc010"/>
-<stop offset=".75" stop-color="#ff7a00"/>
-<stop offset="1" stop-color="#ffee45"/>
+<linearGradient id="tone" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#e7e7e7"/>
+<stop offset="0.25" stop-color="#878787"/>
+<stop offset="0.5" stop-color="#565656"/>
+<stop offset="0.75" stop-color="#2e2e2e"/>
+<stop offset="1" stop-color="#878787"/>
 </linearGradient>
-<radialGradient id="gel-red" cx="32%" cy="20%" r="83%">
-<stop offset="0" stop-color="#ffbea9"/>
-<stop offset=".33" stop-color="#ff5240"/>
-<stop offset=".67" stop-color="#f50944"/>
-<stop offset="1" stop-color="#800552"/>
-</radialGradient>
+<linearGradient id="rim" x1=".15" y1=".1" x2=".84" y2=".90">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.16666666666666666" stop-color="#e7e7e7"/>
+<stop offset="0.3333333333333333" stop-color="#b4b4b4"/>
+<stop offset="0.5" stop-color="#565656"/>
+<stop offset="0.6666666666666666" stop-color="#878787"/>
+<stop offset="0.8333333333333334" stop-color="#ffffff"/>
+<stop offset="1" stop-color="#878787"/>
+</linearGradient>
+<linearGradient id="inlay" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#878787"/>
+<stop offset="0.3333333333333333" stop-color="#565656"/>
+<stop offset="0.6666666666666666" stop-color="#2e2e2e"/>
+<stop offset="1" stop-color="#2e2e2e"/>
+</linearGradient>
 </defs>
-<path d="M42.2 3.5Q50.0 -1.0 57.8 3.5L86.4 20.0Q94.2 24.5 94.2 33.5L94.2 66.5Q94.2 75.5 86.4 80.0L57.8 96.5Q50.0 101.0 42.2 96.5L13.6 80.0Q5.8 75.5 5.8 66.5L5.8 33.5Q5.8 24.5 13.6 20.0Z" fill="#150932" stroke="#150932" stroke-width="5" transform="translate(0 4)"/>
-<path d="M42.2 3.5Q50.0 -1.0 57.8 3.5L86.4 20.0Q94.2 24.5 94.2 33.5L94.2 66.5Q94.2 75.5 86.4 80.0L57.8 96.5Q50.0 101.0 42.2 96.5L13.6 80.0Q5.8 75.5 5.8 66.5L5.8 33.5Q5.8 24.5 13.6 20.0Z" fill="url(#silver)" stroke="#150932" stroke-width="5"/>
-<path d="M42.2 15.2Q50.0 10.7 57.8 15.2L76.2 25.9Q84.0 30.4 84.0 39.4L84.0 60.6Q84.0 69.6 76.2 74.1L57.8 84.8Q50.0 89.3 42.2 84.8L23.8 74.1Q16.0 69.6 16.0 60.6L16.0 39.4Q16.0 30.4 23.8 25.9Z" fill="url(#gel-blue)" stroke="#150932" stroke-width="4"/>
-<path d="M42.2 15.2Q50.0 10.7 57.8 15.2L76.2 25.9Q84.0 30.4 84.0 39.4L84.0 60.6Q84.0 69.6 76.2 74.1L57.8 84.8Q50.0 89.3 42.2 84.8L23.8 74.1Q16.0 69.6 16.0 60.6L16.0 39.4Q16.0 30.4 23.8 25.9Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" transform="translate(50 50) scale(.93) translate(-50 -50)" stroke-dasharray="60 400" stroke-dashoffset="-170"/>
-<g transform="translate(50 47) scale(0.72) translate(-50 -50)">
-<path d="M50 2 90 15V42Q90 80 50 100Q10 80 10 42V15Z" fill="url(#gold)" stroke="#150932" stroke-width="5"/>
-<path d="M50 15 79 24V43Q79 71 50 87Q21 71 21 43V24Z" fill="url(#gel-red)" stroke="#150932" stroke-width="4"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="url(#tone)" stroke="#1c1c1c" stroke-width="2.5" transform="translate(0 1.4)"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="url(#rim)" stroke="#1c1c1c" stroke-width="2.5"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="none" transform="translate(50 50) scale(0.94) translate(-50 -50)" stroke="#fff" opacity=".58" stroke-width="2.3" stroke-dasharray="43 49 16 32"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="url(#inlay)" stroke="#1c1c1c" stroke-width="3.5" transform="translate(50 50) scale(0.756) translate(-50 -50)"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="none" transform="translate(50 50) scale(0.687) translate(-50 -50)" stroke="url(#metal)" stroke-width="2.5" opacity=".7"/>
+<g transform="translate(50 48) scale(0.65) translate(-50 -50)">
+<path d="M50 2 90 15V42Q90 80 50 100Q10 80 10 42V15Z" fill="url(#metal)" stroke="#1c1c1c" stroke-width="5"/>
+<path d="M50 15 79 24V43Q79 71 50 87Q21 71 21 43V24Z" fill="url(#tone)" stroke="#1c1c1c" stroke-width="4"/>
 <path d="M50 17V85Q77 70 77 43V25.5Z" fill="#ffffff"/>
-<path d="M50 17V85Q77 70 77 43V25.5Z" fill="#8fa2e655"/>
-<path d="M50 16V86" fill="none" stroke="#150932" stroke-width="4"/>
-<path d="M50 28 55.3 40.7 69 41.8 58.6 50.8 61.8 64.2 50 57 38.2 64.2 41.4 50.8 31 41.8 44.7 40.7Z" fill="url(#gold)" stroke="#150932" stroke-width="4"/>
+<path d="M50 17V85Q77 70 77 43V25.5Z" fill="#1c1c1c55"/>
+<path d="M50 16V86" fill="none" stroke="#1c1c1c" stroke-width="4"/>
+<path d="M50 28 55.3 40.7 69 41.8 58.6 50.8 61.8 64.2 50 57 38.2 64.2 41.4 50.8 31 41.8 44.7 40.7Z" fill="url(#metal)" stroke="#1c1c1c" stroke-width="4"/>
 <path d="M17 34V20L38 13" fill="none" stroke="#fff" stroke-width="4.5"/>
+</g>
+<g transform="translate(23 18) scale(0.55)">
+<path d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z" fill="#fff"/>
 </g>
 </svg>

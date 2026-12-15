@@ -1,6 +1,7 @@
 import {CSSProperties, useId, useState} from "react"
 import {TitleTrack} from "../../backends/progression.ts"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
+import TitleName from "../titles/TitleName.tsx"
 import {filledOf, leftLabel, stepLabel} from "../titles/titleArt.ts"
 import {t} from "../../i18n/page.ts"
 
@@ -50,7 +51,9 @@ function TrackTab({track, id, panelId, selected, onSelect}: TrackTabProps) {
         <TitleEmblem title={(current ?? track.steps[0]).title} size={44} locked={!current}/>
         <span className="profile-track-what">
             <span className="menu-label">{t("profile.trackRank", {track: track.name, rank: earned.length, ranks: track.steps.length})}</span>
-            <span className="profile-track-rank">{current?.title.name ?? t("profile.noRank")}</span>
+            {current
+                ? <TitleName className="profile-track-rank" title={current.title}/>
+                : <span className="profile-track-rank">{t("profile.noRank")}</span>}
             <span className="profile-track-bar" aria-hidden="true">
                 <span className="profile-track-bar-filled" style={{width: `${filled * 100}%`}}/>
             </span>
@@ -83,7 +86,7 @@ function TrackRanks({track, id, tabId}: {track: TitleTrack, id: string, tabId: s
                         <span className={i === next ? "profile-rank-medal title-pulse" : "profile-rank-medal"}>
                             <TitleEmblem title={step.title} size={RANK_MEDAL} locked={!step.earned}/>
                         </span>
-                        <span className="profile-rank-name">{step.title.name}</span>
+                        <TitleName className="profile-rank-name" title={step.title}/>
                         <span className="profile-rank-threshold">{stepLabel(track.id, step.threshold)}</span>
                     </li>)}
             </ol>

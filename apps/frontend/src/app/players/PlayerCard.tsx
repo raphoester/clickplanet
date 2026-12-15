@@ -17,6 +17,7 @@ import LevelChip from "../level/LevelChip.tsx"
 import OgStamp from "../titles/OgStamp.tsx"
 import TitleBanner from "../titles/TitleBanner.tsx"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
+import TitleName from "../titles/TitleName.tsx"
 import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
 import {daysSince, sinceSeen} from "../../domain/lastActive.ts"
@@ -171,7 +172,7 @@ function HeldTitle({title, shown, onShow, onHide}: HeldTitleProps) {
     const described = useId()
     const medal = <>
         <TitleEmblem title={title} size={48}/>
-        <span className="player-card-held-name">{title.name}</span>
+        <TitleName className="player-card-held-name" title={title}/>
     </>
     if (!title.feat) return <div className="player-card-held">{medal}</div>
 

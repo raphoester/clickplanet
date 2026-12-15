@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 106 108" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="jade" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#e0ffcf"/>
+<stop offset="0.25" stop-color="#7effbb"/>
+<stop offset="0.5" stop-color="#10e4a9"/>
+<stop offset="0.75" stop-color="#00a880"/>
+<stop offset="1" stop-color="#005758"/>
+</linearGradient>
+</defs>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="#ffd31c" stroke="#090b20" stroke-width="3"/>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="url(#jade)" transform="translate(50 50) scale(0.817) translate(-50 -50)"/>
+<g transform="translate(50 47) scale(0.81)">
+<g transform="translate(-50 -50)">
+<path d="M11 45Q7-6 50-6T89 45Z" fill="#ff2834" stroke="#090b20" stroke-width="6"/>
+<path d="M13 44Q15 14 50 14T87 44L82 81 63 94 58 68H42L37 94 18 81Z" fill="#ffce11" stroke="#090b20" stroke-width="6"/>
+<path d="M19 41 45 52H55L81 41 73 64 58 68 56 94H44L42 68 27 64Z" fill="#221827"/>
+<path d="M24 50 43 57 42 63 26 59ZM76 50 57 57 58 63 74 59Z" fill="#3affc6"/>
+</g>
+</g>
+</svg>

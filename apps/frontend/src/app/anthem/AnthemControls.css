@@ -13,7 +13,7 @@
     --anthem-progress: 0;
 }
 
-/* The leader's anthem: the board's one lime button, a round candy. */
+/* Play the leader's anthem. */
 .anthem-play {
     --button-fill: var(--action);
     --button-light: var(--action-light);
@@ -116,7 +116,7 @@
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
     background: var(--panel);
-    box-shadow: inset 0 3px 0 var(--well-shadow);
+    box-shadow: inset 0 var(--edge) 0 var(--well-shadow);
     cursor: pointer;
 }
 

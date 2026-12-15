@@ -20,8 +20,10 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   area grew by it. In a battle the word is the group "⚔ ×3". The columns keep one width (a flat block in
   each cell, 2em in the compact table, 4rem beside it), so their centres keep one rhythm. Two values of neighbouring
   columns keep 8px between them with the largest numbers ("+12,345", "100 %"). The head band is sticky as one `thead`
-  with transparent cells, and the row's end border is matched by a transparent one on the heads: a sticky background
-  per head cut the head before it, and the end border alone moved the last column's values 1.5px off their head.
+  with transparent cells. A sticky background per head cut the head before it. The heads and the values have the
+  same inline padding and no side borders, keeping the outer columns centred.
+- **The country and player tables use flat rows with a fine divider.** A soft tint marks the caller's row. The
+  column heads carry the sort and hint controls, and an available player name opens the player card.
 - **A number's ink sits on its row's centre line**, within 1px, in every face: Luckiest Guy's digits ride 0.175em above
   the centre of their line box, so a number cell moves its content down by that less the face's `--display-sink-digits`
   (less for the tiles, whose share is in the text face). A country's name moves by 0.156em less `--display-sink`. Before,
@@ -76,8 +78,7 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 - **In the sheet the heading is the place's title**: 34px on the Close row like every sheet's title, with its chevron.
   A long name (the player's country) steps down to 26px, then 20px, then takes two lines: never cut.
 - **The view's list is `position: fixed` under its button**: absolute, it was clipped by the menu's scrolling body.
-- **The whole sheet scrolls, not the table alone**, with the column heads stuck on top. Each row is a raised box of its
-  own, so a phone of about 390 × 844 shows about six rows under the leader.
+- **The whole sheet scrolls**, with the column heads stuck on top.
 - **The heads sit on one line, and a column is as wide as the wider of its head and its numbers** (the owner,
   2026-12-15: two staggered lines of heads looked broken). The price is up to 10px of the names, "Сегодня" the most, so
   the heads have no chevron here: the order picked is the gold head. The name takes the rest of the row, and the tables

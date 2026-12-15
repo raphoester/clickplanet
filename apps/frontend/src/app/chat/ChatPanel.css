@@ -108,7 +108,7 @@
     position: absolute;
     inset: calc(-1 * var(--outline));
     border-radius: inherit;
-    box-shadow: 0 0 20px 2px color-mix(in srgb, var(--gold) 45%, transparent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 45%, transparent);
     opacity: 0;
     pointer-events: none;
     animation: chat-attention 2.6s ease-in-out infinite var(--endless, running);
@@ -133,8 +133,6 @@
     justify-content: center;
     min-width: 24px;
     border-radius: var(--radius-pill);
-    -webkit-text-stroke: var(--stroke-s) var(--ink);
-    paint-order: stroke fill;
     animation: chat-badge-pop 0.36s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
@@ -668,7 +666,7 @@
 }
 
 .chat-reaction-mine {
-    color: var(--text);
+    color: var(--alert-ink);
     background: var(--alert);
 }
 

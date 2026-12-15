@@ -1,4 +1,4 @@
-/* The bar is a slab along the bottom: a fat ink top, the panel's light edge under it. Each tab is its symbol alone, on a
+/* The bar is a slab along the bottom: a fine ink line, the panel's light edge under it. Each tab is its symbol alone, on a
    plate of one size for every tab; the open tab's plate turns yellow and stands out of the bar. */
 .tab-bar {
     /* Each plate is as close to square as its tab allows (a tab is a sixth of the bar, less 7px between plates), never
@@ -16,7 +16,7 @@
     display: flex;
     height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
     padding: 0 3px env(safe-area-inset-bottom, 0px);
-    border-width: 4px 0 0;
+    border-width: var(--outline) 0 0;
     border-radius: 0;
     box-shadow: inset 0 var(--edge) 0 var(--panel-light);
 }
@@ -36,6 +36,11 @@
 }
 
 .tab-bar-plate {
+    --plate-light: var(--secondary-light);
+    --plate-shade: var(--panel-shade);
+    --plate-lip: var(--lip-s);
+    --plate-drop: var(--rise-s);
+    --plate-offset: 0px;
     position: relative;
     display: flex;
     align-items: center;
@@ -46,7 +51,9 @@
     padding-bottom: var(--lip-s);
     border-radius: var(--radius-m);
     background: var(--panel-raised);
-    box-shadow: 0 0 0 var(--outline-thin) var(--ink), var(--depth-box);
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink), inset 0 var(--edge) 0 var(--plate-light),
+    inset 0 calc(-1 * var(--plate-lip)) 0 var(--plate-shade), 0 calc(var(--outline-thin) + var(--plate-drop)) 0 var(--ink);
+    transform: translateY(var(--plate-offset));
 }
 
 .tab-bar-plate > .art {
@@ -54,18 +61,25 @@
     height: var(--tab-bar-symbol);
 }
 
-.tab-bar-tab:active .tab-bar-plate {
-    transform: translateY(3px);
-}
-
-.tab-bar-tab--open .tab-bar-plate,
-.tab-bar-tab--open:active .tab-bar-plate {
+.tab-bar-tab--open .tab-bar-plate {
+    --plate-light: var(--gold-light);
+    --plate-shade: var(--gold-shade);
+    --plate-lip: var(--lip);
+    --plate-offset: var(--tab-bar-rise);
     z-index: 1;
     color: var(--ink);
     background: var(--gold);
-    box-shadow: 0 0 0 var(--outline) var(--ink), inset 0 var(--edge) 0 var(--gold-light),
-    inset 0 calc(-1 * var(--lip)) 0 var(--gold-shade), 0 calc(var(--outline) + 5px) 0 var(--ink);
-    transform: translateY(var(--tab-bar-rise));
+}
+
+.tab-bar-tab:active .tab-bar-plate {
+    --plate-drop: 0px;
+    --plate-lip: var(--edge-s);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tab-bar-tab:active .tab-bar-plate {
+        transform: translateY(calc(var(--plate-offset) + var(--rise-s)));
+    }
 }
 
 /* A mark sits on its plate's top corner, inside its own tab, above every plate, the neighbour's raised one too. It
@@ -81,7 +95,8 @@
     --display-sink: var(--display-sink-digits);
     padding: calc(4px - var(--display-sink)) 4px var(--display-sink);
     border-radius: var(--radius-pill);
-    background: var(--alert);
+    color: var(--ink);
+    background: var(--text-soft);
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--text-m);
@@ -114,7 +129,7 @@
         width: var(--rail-room);
         height: auto;
         padding: var(--space-2) 0 var(--space-2) env(safe-area-inset-left, 0px);
-        border-width: 0 4px 0 0;
+        border-width: 0 var(--outline) 0 0;
         border-radius: 0 var(--radius-l) var(--radius-l) 0;
     }
 
@@ -133,9 +148,8 @@
         margin-top: 0;
     }
 
-    .tab-bar-tab--open .tab-bar-plate,
-    .tab-bar-tab--open:active .tab-bar-plate {
-        transform: none;
+    .tab-bar-tab--open .tab-bar-plate {
+        --plate-offset: 0px;
     }
 }
 
@@ -149,14 +163,5 @@
 @media (prefers-reduced-motion: reduce) {
     .tab-bar-badge {
         animation: none;
-    }
-
-    .tab-bar-tab:active .tab-bar-plate {
-        transform: none;
-    }
-
-    .tab-bar-tab--open .tab-bar-plate,
-    .tab-bar-tab--open:active .tab-bar-plate {
-        transform: translateY(var(--tab-bar-rise));
     }
 }

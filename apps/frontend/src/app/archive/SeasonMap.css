@@ -167,7 +167,7 @@
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
-    box-shadow: inset 0 3px 0 var(--well-shadow);
+    box-shadow: inset 0 var(--edge) 0 var(--well-shadow);
     cursor: pointer;
 }
 
@@ -178,7 +178,7 @@
     background: var(--gold);
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
-    box-shadow: inset 0 -3px 0 var(--gold-shade), inset 0 2px 0 var(--gold-light), var(--drop-xs);
+    box-shadow: inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), inset 0 var(--edge-s) 0 var(--gold-light), var(--drop-xs);
 }
 
 .season-map-cursor::-moz-range-thumb {
@@ -187,7 +187,7 @@
     background: var(--gold);
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
-    box-shadow: inset 0 -3px 0 var(--gold-shade), inset 0 2px 0 var(--gold-light), var(--drop-xs);
+    box-shadow: inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), inset 0 var(--edge-s) 0 var(--gold-light), var(--drop-xs);
 }
 
 .season-map-time {

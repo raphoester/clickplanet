@@ -1,4 +1,4 @@
-/* The title unlocked's own hero: the emblem at the medal's size, its name in yellow. */
+/* The title unlocked's own hero: the emblem at the medal's size, its name and rays in its metal. */
 .title-unlocked .moment-spin .title-emblem {
     width: var(--medal);
     height: var(--medal);
@@ -9,5 +9,9 @@
 }
 
 .title-unlocked .moment-name {
-    color: var(--gold);
+    color: var(--metal);
+}
+
+.title-unlocked .moment-medal {
+    --medal-rays: var(--metal);
 }
