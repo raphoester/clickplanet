@@ -11,6 +11,9 @@ newcomer must not notice it: every reading on the page agrees with it.
 - **Never during a battle**: a battle's rules are the game, and a raid would break them (Swiss ghosts taking French tiles
   next to Paris on a Capital Siege map, where Switzerland reaches nothing). When a battle starts, every ghost tile goes
   back to the server's flag at once, the ones a reload paints from storage too.
+- **Never on the page's clash**: while the globe stages a clash (a room, a bet, a seat) or plays its payoff, no raid
+  starts and every ghost tile goes back at once. A ghost on a stake read as a real take inside Brokopondo, and a ghost
+  on a won tile kept it from turning.
 - **Never while a virus works**: a ghost on the land a virus spreads into hid its takes, and a ghost on an infected tile
   drew a fake flag over its beat. While a virus is aimed or any tile is infected, no raid starts and every ghost tile
   goes back at once.
