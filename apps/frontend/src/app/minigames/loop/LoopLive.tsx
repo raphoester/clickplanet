@@ -11,6 +11,7 @@ import {useMinigames} from "../minigamesStore.ts"
 import {InputSender} from "../plane/inputs.ts"
 import {claimMatch, type MatchClaim} from "../plane/oneTab.ts"
 import {BACK_ARM_MS} from "../plane/PlaneScreen.tsx"
+import {tieBreakOf} from "../plane/standings.ts"
 import {LiveBattle} from "./live.ts"
 import {DEFAULT_KNOBS} from "./tuning.ts"
 import {type BattleView, type Hud, startLive} from "./view.ts"
@@ -30,6 +31,8 @@ export type LoopLiveProps = {
 type Running = {view: BattleView, battle: LiveBattle, sender?: InputSender<LoopCommand>, claim?: MatchClaim}
 
 type Elsewhere = "tab" | "device"
+
+const TIE_LINES = {kills: "loopTest.tieCuts", deaths: "loopTest.tieCutsTaken", lot: "battleTest.tieLot"} as const
 
 export default function LoopLive({match, over, board, backend, stakes, title, cut, onDone}: LoopLiveProps) {
     const watching = match.watching
@@ -122,7 +125,8 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
         const now = running.current
         if (!now || !over) return
         now.sender?.stop()
-        now.battle.finish()
+        const m = first.current
+        now.battle.finish(!m.watching && over.standings[0]?.country === m.teams[m.pilots[m.pilot]?.team ?? 0])
     }, [over, loaded])
 
     useEffect(() => {
@@ -178,7 +182,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     const mine = shares[0] ?? 0
     const leader = shares.length > 0 && mine >= Math.max(...shares)
     const own = watching ? undefined : match.teams[match.pilots[match.pilot]?.team ?? 0]
-    const won = over !== undefined && own !== undefined && over.standings[0]?.country === own && (over.standings[1]?.tiles ?? -1) < over.standings[0].tiles
+    const won = over !== undefined && own !== undefined && over.standings[0]?.country === own
     const total = Math.max(1, match.grid.cells.length)
     const most = Math.max(1, ...(over?.standings.map((s) => s.tiles) ?? [1]))
     const endShares = over ? apartPercents(over.standings.map((s) => s.tiles), total) : []
@@ -232,11 +236,14 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                     <ol className="loop-end-list">
                         {over.standings.map((standing, rank) => {
                             const at = codes.indexOf(standing.country)
+                            const next = over.standings[rank + 1]
+                            const tie = next === undefined ? undefined : tieBreakOf(standing, next)
                             return <li key={standing.country} className={standing.country === own ? "loop-end-row loop-end-row--me" : "loop-end-row"}>
                                 <span className="loop-end-flag"><CountryFlag code={standing.country}/> <span>{translator().country(standing.country)}</span></span>
                                 <span className="loop-end-bar"><span style={{width: `${Math.max(2, standing.tiles / most * 100)}%`, background: colours[at] ?? colours[0]}}/></span>
                                 <span className="loop-end-share">{endShares[rank]}</span>
                                 <span className="loop-end-cuts">{t("loopTest.cutsCount", {count: standing.kills})}</span>
+                                {tie && <span className="loop-end-tie">{t(TIE_LINES[tie])}</span>}
                             </li>
                         })}
                     </ol>

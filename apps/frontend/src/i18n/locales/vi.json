@@ -511,6 +511,8 @@
   "loopTest.online": "Trận Loop trực tuyến",
   "loopTest.closed": "Trận Loop đã đóng.",
   "loopTest.cutsCount": "Cắt: {count}",
+  "loopTest.tieCuts": "Cùng số ô: cắt nhiều hơn",
+  "loopTest.tieCutsTaken": "Cùng số ô: bị cắt ít hơn",
   "finale.name": "Trận Chung Kết",
   "finale.title": "Trận Chung Kết",
   "finale.tag": "Chung kết",

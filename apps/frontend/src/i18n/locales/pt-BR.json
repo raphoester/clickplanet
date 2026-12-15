@@ -511,6 +511,8 @@
   "loopTest.online": "Batalha Loop online",
   "loopTest.closed": "A batalha loop está fechada.",
   "loopTest.cutsCount": "{count, plural, one {# corte} many {# de cortes} other {# cortes}}",
+  "loopTest.tieCuts": "Mesmo território: mais cortes",
+  "loopTest.tieCutsTaken": "Mesmo território: menos cortes sofridos",
   "finale.name": "Batalha Final",
   "finale.title": "A Batalha Final",
   "finale.tag": "Final",

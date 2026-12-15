@@ -511,6 +511,8 @@
   "loopTest.online": "Pertempuran Loop online",
   "loopTest.closed": "Pertempuran loop sudah ditutup.",
   "loopTest.cutsCount": "Potongan: {count}",
+  "loopTest.tieCuts": "Luas sama: lebih banyak potongan",
+  "loopTest.tieCutsTaken": "Luas sama: lebih sedikit terpotong",
   "finale.name": "Pertempuran Final",
   "finale.title": "Pertempuran Final",
   "finale.tag": "Final",

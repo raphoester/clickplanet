@@ -511,6 +511,8 @@
   "loopTest.online": "Loop-Schlacht online",
   "loopTest.closed": "Die Loop-Schlacht ist geschlossen.",
   "loopTest.cutsCount": "{count, plural, one {# Schnitt} other {# Schnitte}}",
+  "loopTest.tieCuts": "Gleich viel Land: mehr Schnitte",
+  "loopTest.tieCutsTaken": "Gleich viel Land: weniger Schnitte kassiert",
   "finale.name": "Finale Schlacht",
   "finale.title": "Die Finale Schlacht",
   "finale.tag": "Finale",

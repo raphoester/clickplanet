@@ -511,6 +511,8 @@
   "loopTest.online": "Лууп битка онлайн",
   "loopTest.closed": "Лууп битката е затворена.",
   "loopTest.cutsCount": "{count, plural, one {# прекъсване} other {# прекъсвания}}",
+  "loopTest.tieCuts": "Същата територия: повече прекъсвания",
+  "loopTest.tieCutsTaken": "Същата територия: по-малко понесени прекъсвания",
   "finale.name": "Финална битка",
   "finale.title": "Финалната битка",
   "finale.tag": "Финал",

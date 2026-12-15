@@ -511,6 +511,8 @@
   "loopTest.online": "लूप युद्ध ऑनलाइन",
   "loopTest.closed": "लूप युद्ध बंद है।",
   "loopTest.cutsCount": "{count} कट",
+  "loopTest.tieCuts": "ज़मीन बराबर: ज़्यादा कट",
+  "loopTest.tieCutsTaken": "ज़मीन बराबर: कम कट खाए",
   "finale.name": "फ़ाइनल बैटल",
   "finale.title": "फ़ाइनल बैटल",
   "finale.tag": "फ़ाइनल",

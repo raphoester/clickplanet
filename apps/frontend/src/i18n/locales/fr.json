@@ -511,6 +511,8 @@
   "loopTest.online": "Bataille en boucle en ligne",
   "loopTest.closed": "La bataille en boucle est fermée.",
   "loopTest.cutsCount": "{count, plural, one {# coupure} many {# de coupures} other {# coupures}}",
+  "loopTest.tieCuts": "Même territoire : plus de coupures",
+  "loopTest.tieCutsTaken": "Même territoire : moins de coupures subies",
   "finale.name": "Bataille finale",
   "finale.title": "La Bataille finale",
   "finale.tag": "Finale",

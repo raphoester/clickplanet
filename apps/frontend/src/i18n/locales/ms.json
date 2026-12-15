@@ -511,6 +511,8 @@
   "loopTest.online": "Pertempuran Loop dalam talian",
   "loopTest.closed": "Pertempuran loop telah ditutup.",
   "loopTest.cutsCount": "Potongan: {count}",
+  "loopTest.tieCuts": "Wilayah sama: lebih banyak potongan",
+  "loopTest.tieCutsTaken": "Wilayah sama: kurang dipotong",
   "finale.name": "Pertempuran Akhir",
   "finale.title": "Pertempuran Akhir",
   "finale.tag": "Akhir",
