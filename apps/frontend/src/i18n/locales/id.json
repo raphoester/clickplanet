@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "Potongan: {count}",
   "loopTest.tieCuts": "Luas sama: lebih banyak potongan",
   "loopTest.tieCutsTaken": "Luas sama: lebih sedikit terpotong",
+  "loopTest.followPilot": "Ikuti {name}",
   "finale.name": "Pertempuran Final",
   "finale.title": "Pertempuran Final",
   "finale.tag": "Final",

@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "{count, plural, one {# corte} many {# de cortes} other {# cortes}}",
   "loopTest.tieCuts": "Mismo terreno: más cortes",
   "loopTest.tieCutsTaken": "Mismo terreno: menos cortes recibidos",
+  "loopTest.followPilot": "Seguir a {name}",
   "finale.name": "Batalla Final",
   "finale.title": "La Batalla Final",
   "finale.tag": "Final",

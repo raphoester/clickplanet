@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "Klipp: {count}",
   "loopTest.tieCuts": "Samma land: fler klipp",
   "loopTest.tieCutsTaken": "Samma land: färre klipp mot dig",
+  "loopTest.followPilot": "Följ {name}",
   "finale.name": "Slutstrid",
   "finale.title": "Slutstriden",
   "finale.tag": "Final",

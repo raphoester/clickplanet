@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "{count, plural, one {# řez} few {# řezy} many {# řezu} other {# řezů}}",
   "loopTest.tieCuts": "Stejná půda: víc řezů",
   "loopTest.tieCutsTaken": "Stejná půda: méně utržených řezů",
+  "loopTest.followPilot": "Sledovat {name}",
   "finale.name": "Finální bitva",
   "finale.title": "Finální bitva",
   "finale.tag": "Finále",

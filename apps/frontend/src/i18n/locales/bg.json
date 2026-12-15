@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "{count, plural, one {# прекъсване} other {# прекъсвания}}",
   "loopTest.tieCuts": "Същата територия: повече прекъсвания",
   "loopTest.tieCutsTaken": "Същата територия: по-малко понесени прекъсвания",
+  "loopTest.followPilot": "Следи {name}",
   "finale.name": "Финална битка",
   "finale.title": "Финалната битка",
   "finale.tag": "Финал",

@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "Potongan: {count}",
   "loopTest.tieCuts": "Wilayah sama: lebih banyak potongan",
   "loopTest.tieCutsTaken": "Wilayah sama: kurang dipotong",
+  "loopTest.followPilot": "Ikut {name}",
   "finale.name": "Pertempuran Akhir",
   "finale.title": "Pertempuran Akhir",
   "finale.tag": "Akhir",

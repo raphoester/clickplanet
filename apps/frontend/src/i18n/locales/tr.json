@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "Kesim: {count}",
   "loopTest.tieCuts": "Aynı toprak: daha çok kesim",
   "loopTest.tieCutsTaken": "Aynı toprak: daha az kesilme",
+  "loopTest.followPilot": "Takip et: {name}",
   "finale.name": "Final Savaşı",
   "finale.title": "Final Savaşı",
   "finale.tag": "Final",

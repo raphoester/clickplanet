@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "切断：{count}",
   "loopTest.tieCuts": "同じ陸地: 切断が多い",
   "loopTest.tieCutsTaken": "同じ陸地: 切断された回数が少ない",
+  "loopTest.followPilot": "{name}を追う",
   "finale.name": "ファイナルバトル",
   "finale.title": "ファイナルバトル",
   "finale.tag": "ファイナル",

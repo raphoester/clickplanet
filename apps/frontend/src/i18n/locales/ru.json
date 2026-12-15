@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "{count, plural, one {# срез} few {# среза} many {# срезов} other {# среза}}",
   "loopTest.tieCuts": "Одна территория: больше срезов",
   "loopTest.tieCutsTaken": "Одна территория: меньше пропущенных срезов",
+  "loopTest.followPilot": "Следить: {name}",
   "finale.name": "Финальная битва",
   "finale.title": "Финальная битва",
   "finale.tag": "Финал",

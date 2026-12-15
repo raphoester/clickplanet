@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "{count, plural, one {# cięcie} few {# cięcia} many {# cięć} other {# cięcia}}",
   "loopTest.tieCuts": "Ten sam teren: więcej cięć",
   "loopTest.tieCutsTaken": "Ten sam teren: mniej przyjętych cięć",
+  "loopTest.followPilot": "Śledź {name}",
   "finale.name": "Bitwa Finałowa",
   "finale.title": "Bitwa Finałowa",
   "finale.tag": "Finał",

@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "Cuts: {count}",
   "loopTest.tieCuts": "Same land: more cuts",
   "loopTest.tieCutsTaken": "Same land: fewer cuts taken",
+  "loopTest.followPilot": "Follow {name}",
   "finale.name": "Final Battle",
   "finale.title": "The Final Battle",
   "finale.tag": "Final",

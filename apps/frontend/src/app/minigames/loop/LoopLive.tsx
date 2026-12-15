@@ -5,6 +5,8 @@ import {loadTerrain} from "@clickplanet/globe/terrain.ts"
 import {cellOf, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import {CloseIcon} from "@clickplanet/ui/icons.tsx"
+import {nameOf} from "../../nameplates/nameplate.ts"
+import {useNameplate} from "../../nameplates/nameplatesStore.ts"
 import {t, translator} from "../../../i18n/page.ts"
 import type {LoopCommand, LoopMatch, MatchOver, MinigamesBackend} from "../../../backends/minigames.ts"
 import {useMinigames} from "../minigamesStore.ts"
@@ -44,6 +46,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     const [hud, setHud] = useState<Hud | null>(null)
     const [colours, setColours] = useState<string[]>([])
     const [codes, setCodes] = useState<string[]>([])
+    const [accounts, setAccounts] = useState<string[]>([])
     const [watchers, setWatchers] = useState(0)
     const [followed, setFollowed] = useState(0)
     const [failed, setFailed] = useState(false)
@@ -88,6 +91,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             running.current = started
             setColours(view.colours)
             setCodes(battle.codes)
+            setAccounts(battle.order.map((pilot) => match.pilots[pilot].accountId))
             let told = 0
             stopTicks = useMinigames.getState().listenForTicks((tick) => {
                 if (tick.game !== "loop") return
@@ -208,11 +212,8 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                 {!watching && watchers > 0 && <span className="chip">{t("battleTest.watchers", {count: watchers})}</span>}
                 {watching && <>
                     <button type="button" className="icon-button" aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
-                    {codes.map((code, k) => <button key={k} type="button" className={k === followed ? "loop-follow loop-follow--on" : "loop-follow"}
-                                                    aria-label={t("battleTest.follow", {country: translator().country(code)})} aria-pressed={k === followed} onClick={() => follow(k)}>
-                        <CountryFlag code={code}/>
-                        <span>{percentOf(shares[codes.indexOf(code)] ?? 0)}</span>
-                    </button>)}
+                    {codes.map((code, k) => <FollowButton key={k} code={code} accountId={accounts[k] ?? ""} on={k === followed}
+                                                          share={shares[codes.indexOf(code)] ?? 0} onClick={() => follow(k)}/>)}
                 </>}
             </div>}
             {hud?.hint && !watching && !shown && <div className="loop-hint">{t("loopTest.hint")}</div>}
@@ -253,6 +254,16 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             </div>}
         </div>
     </div>
+}
+
+function FollowButton({code, accountId, on, share, onClick}: {code: string, accountId: string, on: boolean, share: number, onClick: () => void}) {
+    const plate = useNameplate(accountId)
+    const name = accountId === "" ? "" : nameOf(plate)
+    const label = name === "" ? t("battleTest.follow", {country: translator().country(code)}) : t("loopTest.followPilot", {name})
+    return <button type="button" className={on ? "loop-follow loop-follow--on" : "loop-follow"} aria-label={label} aria-pressed={on} onClick={onClick}>
+        <CountryFlag code={code}/>
+        <span>{percentOf(share)}</span>
+    </button>
 }
 
 function probed(): boolean {

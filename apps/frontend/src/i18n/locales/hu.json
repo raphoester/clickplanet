@@ -513,6 +513,7 @@
   "loopTest.cutsCount": "{count} vágás",
   "loopTest.tieCuts": "Azonos terület: több vágás",
   "loopTest.tieCutsTaken": "Azonos terület: kevesebb elszenvedett vágás",
+  "loopTest.followPilot": "{name} követése",
   "finale.name": "Döntő csata",
   "finale.title": "A döntő csata",
   "finale.tag": "Döntő",
