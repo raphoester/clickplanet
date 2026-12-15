@@ -139,7 +139,7 @@
 .season-chip--compact .season-chip-face {
     flex-direction: column;
     justify-content: center;
-    gap: 0;
+    gap: 2px;
 }
 
 .season-chip-tag {
