@@ -357,14 +357,24 @@
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-s);
-    padding-top: calc(0.18em - var(--display-sink));
-    padding-bottom: var(--display-sink);
+    padding-top: 0.68em;
+    padding-bottom: 0;
+    line-height: 1;
     vertical-align: middle;
     -webkit-text-stroke-width: 0;
     text-shadow: none;
 }
 
+/* The line is no taller than the coin, so the cell centres the coin itself on the row's centre line. */
+.leaderboard-entry-index {
+    line-height: 0;
+}
+
 .leaderboard-entry-index .leaderboard-rank {
+    display: inline-block;
+    line-height: 1;
+    /* On the row's centre line, as the numbers (see the number cells). */
+    translate: 0 calc(0.175em - var(--display-sink-digits));
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-s);

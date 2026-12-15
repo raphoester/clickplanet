@@ -27,9 +27,17 @@ export function TrendIcon({size = 8, down}: IconProps & {down: boolean}) {
     </svg>
 }
 
+// Points to the inline start: mirrored in a right-to-left page (base.css).
 export function BackIcon({size = 22}: IconProps) {
-    return <svg {...base(size)}>
+    return <svg {...base(size)} className="icon-back">
         <path d="M14.5 5.5 8 12l6.5 6.5"/>
+    </svg>
+}
+
+// Points to the inline end: next, go on. Mirrored in a right-to-left page (base.css).
+export function NextIcon({size = 22}: IconProps) {
+    return <svg {...base(size)} className="icon-next">
+        <path d="M9.5 5.5 16 12l-6.5 6.5"/>
     </svg>
 }
 
