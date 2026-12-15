@@ -173,6 +173,10 @@
     border-top: var(--outline-thin) solid var(--ink);
 }
 
+.season-chip-body > .item-link {
+    margin-top: var(--space-3);
+}
+
 .season-details-countdowns {
     display: flex;
     flex-direction: column;
