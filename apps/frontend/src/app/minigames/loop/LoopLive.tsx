@@ -232,7 +232,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             </div>}
             {over && shown && <div className="loop-end">
                 <div className="loop-end-card panel">
-                    <h2 className={!watching && won && title === undefined ? "loop-end-title loop-end-title--won" : "loop-end-title loop-end-title--lost"}>
+                    <h2 className={watching ? "loop-end-title" : won && title === undefined ? "loop-end-title loop-end-title--won" : "loop-end-title loop-end-title--lost"}>
                         {title ?? (watching ? t("battleTest.matchOver") : won ? t("battleTest.victory") : t("battleTest.defeat"))}
                     </h2>
                     <ol className="loop-end-list">
