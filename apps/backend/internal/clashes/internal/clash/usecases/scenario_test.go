@@ -1054,6 +1054,27 @@ func TestANewPhaseClearsTheWaitOfTheOldOne(t *testing.T) {
 	assert.Equal(t, clash.PhaseCancelled, g.phase(id), "a cancel waits for no failure of the locking before it")
 }
 
+type unreadable struct{ *postgres_clash_store.Store }
+
+func (unreadable) Clash(context.Context, clash.ID) (*clash.Clash, error) { return nil, errAway }
+
+func TestAClashThatCannotBeReadIsTriedLessOften(t *testing.T) {
+	g := newGame(t)
+	g.duel()
+	advance := advance_clashes_usecase.New(clashtx.New(g.db, g.store, inprocess_clash_feed.New()),
+		advance_clashes_usecase.Stores{Clashes: unreadable{g.store}, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
+		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
+
+	var step advance_clashes_usecase.StepFailed
+	for range 4 {
+		require.ErrorAs(t, advance.Execute(g.ctx()), &step)
+	}
+
+	assert.Equal(t, 4, step.Failures)
+	assert.Equal(t, clash.PhasePlaying, step.Phase)
+	require.NoError(t, advance.Execute(g.ctx()), "the clash waits its turn")
+}
+
 func TestARestartWhileLockedStartsTheClashAtItsTime(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 3)

@@ -171,7 +171,7 @@ func (u *UseCase) launch(ctx context.Context, moving []clash.Moving) <-chan stru
 		go func() {
 			defer u.steps.Done()
 			defer started.Done()
-			u.step(ctx, one.Clash)
+			u.step(ctx, one)
 		}()
 	}
 	done := make(chan struct{})
@@ -182,11 +182,16 @@ func (u *UseCase) launch(ctx context.Context, moving []clash.Moving) <-chan stru
 	return done
 }
 
-// step moves one clash on; a failure's wait counts from its end, so a step cut after Step waits its whole wait.
-func (u *UseCase) step(ctx context.Context, id clash.ID) {
+// step moves one clash on; a failure's wait counts from its end, so a step cut after Step waits its whole wait. A
+// step that could not read its clash counts its failure in the phase the tick read, or the next tick clears its wait.
+func (u *UseCase) step(ctx context.Context, one clash.Moving) {
+	id := one.Clash
 	step, cancel := context.WithTimeout(ctx, u.limits.Step)
 	phase, err := u.advance(step, id)
 	cancel()
+	if phase == "" {
+		phase = one.Phase
+	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.running.Delete(id)
