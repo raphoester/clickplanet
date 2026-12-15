@@ -1,33 +1,56 @@
 import {describe, expect, it} from "vitest"
-import {placeCard, whenOf} from "./pinCard.ts"
+import {type Box, placeCard, whenOf} from "./pinCard.ts"
+
+type Direction = "ltr" | "rtl"
 
 const free = {left: 8, top: 60, right: 1000, bottom: 700}
 const card = {width: 200, height: 150}
-const pinAt = (x: number, y: number) => ({left: x - 20, top: y - 46, right: x + 20, bottom: y})
+const head = (x: number, y: number) => ({left: x - 18, top: y - 44, right: x + 18, bottom: y})
+const pinAt = (x: number, y: number, direction: Direction = "ltr") => {
+    const badge = direction === "ltr"
+        ? {left: x + 12, top: y - 50, right: x + 46, bottom: y - 30}
+        : {left: x - 46, top: y - 50, right: x - 12, bottom: y - 30}
+    const own = head(x, y)
+    return {
+        head: own,
+        whole: {left: Math.min(own.left, badge.left), top: badge.top, right: Math.max(own.right, badge.right), bottom: own.bottom},
+    }
+}
+const shadowed = (spot: {x: number, y: number}, size: {width: number, height: number}) =>
+    ({left: spot.x, top: spot.y, right: spot.x + size.width + 5, bottom: spot.y + size.height + 8})
+const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
 describe("placeCard", () => {
-    it("opens above the pin, centred on it, when there is room", () => {
-        expect(placeCard(pinAt(500, 400), card, free)).toEqual({side: "above", x: 400, y: 400 - 46 - 8 - 150})
+    it("opens above the pin, centred on its head, clear of its seats and of its own shadow", () => {
+        const pin = pinAt(500, 400)
+        expect(placeCard(pin, card, free)).toEqual({side: "above", x: 400, y: 400 - 50 - 8 - 8 - 150})
+        expect(overlaps(shadowed(placeCard(pin, card, free), card), pin.whole)).toBe(false)
     })
 
     it("opens below a pin near the top bar", () => {
         const spot = placeCard(pinAt(500, 120), card, free)
-        expect(spot.side).toBe("below")
-        expect(spot.y).toBe(128)
+        expect(spot).toEqual({side: "below", x: 400, y: 128})
     })
 
-    it("opens beside a pin when neither above nor below has room", () => {
+    it("opens beside a pin when neither above nor below has room, past the seats on the right", () => {
         const short = {left: 0, top: 0, right: 844, bottom: 390}
         const spot = placeCard(pinAt(300, 220), {width: 200, height: 220}, short)
         expect(spot.side).toBe("right")
-        expect(spot.x).toBe(328)
+        expect(spot.x).toBe(300 + 46 + 8)
         expect(spot.y).toBeGreaterThanOrEqual(0)
         expect(spot.y + 220).toBeLessThanOrEqual(390)
     })
 
-    it("opens on the left of a pin by the right edge", () => {
+    it("opens on the left of a pin by the right edge, its shadow clear of the head", () => {
         const short = {left: 0, top: 0, right: 844, bottom: 390}
-        expect(placeCard(pinAt(800, 220), {width: 200, height: 220}, short).side).toBe("left")
+        const spot = placeCard(pinAt(800, 220), {width: 200, height: 220}, short)
+        expect(spot).toMatchObject({side: "left", x: 800 - 18 - 8 - 5 - 200})
+    })
+
+    it("opens on the left past the seats of a right-to-left pin", () => {
+        const short = {left: 0, top: 0, right: 844, bottom: 390}
+        const spot = placeCard(pinAt(800, 220, "rtl"), {width: 200, height: 220}, short)
+        expect(spot).toMatchObject({side: "left", x: 800 - 46 - 8 - 5 - 200})
     })
 
     it("never runs past the free area's edges", () => {
@@ -51,6 +74,38 @@ describe("placeCard", () => {
         const spot = placeCard(pinAt(50, 80), card, tiny)
         expect(spot.x).toBe(8)
         expect(spot.y).toBe(60)
+    })
+
+    const screens = [
+        {name: "390x844", free: {left: 8, top: 64, right: 382, bottom: 760}, card: {width: 240, height: 200}},
+        {name: "360x780", free: {left: 8, top: 64, right: 352, bottom: 696}, card: {width: 240, height: 200}},
+        {name: "844x390", free: {left: 72, top: 8, right: 836, bottom: 382}, card: {width: 240, height: 200}},
+        {name: "1280x800", free: {left: 340, top: 64, right: 1272, bottom: 792}, card: {width: 260, height: 210}},
+    ]
+    for (const screen of screens) {
+        for (const direction of ["ltr", "rtl"] as const) {
+            it(`never covers its own pin or seats, whole on screen, at ${screen.name} ${direction}`, () => {
+                const {free: area, card: size} = screen
+                for (let x = area.left + 24; x <= area.right - 24; x += 6) {
+                    for (let y = area.top + 52; y <= area.bottom; y += 6) {
+                        const pin = pinAt(x, y, direction)
+                        const spot = placeCard(pin, size, area)
+                        expect(overlaps(shadowed(spot, size), pin.whole), `${spot.side} card at ${spot.x},${spot.y} over the pin at ${x},${y}`).toBe(false)
+                        expect(spot.x).toBeGreaterThanOrEqual(area.left)
+                        expect(spot.x + size.width).toBeLessThanOrEqual(area.right)
+                        expect(spot.y).toBeGreaterThanOrEqual(area.top)
+                        expect(spot.y + size.height).toBeLessThanOrEqual(area.bottom)
+                    }
+                }
+            })
+        }
+    }
+
+    it("stays centred on the head above or below where the screen has room", () => {
+        const pin = pinAt(195, 500)
+        const spot = placeCard(pin, {width: 240, height: 200}, screens[0].free)
+        expect(spot.side).toBe("above")
+        expect(spot.x + 120).toBe(195)
     })
 })
 
