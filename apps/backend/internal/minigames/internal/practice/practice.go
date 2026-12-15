@@ -50,12 +50,28 @@ type Teller interface {
 	Tell(account minigame.AccountID, event live.Event)
 }
 
+type Busy interface {
+	Playing(account minigame.AccountID) bool
+}
+
+type AnyOf []Busy
+
+func (a AnyOf) Playing(account minigame.AccountID) bool {
+	for _, busy := range a {
+		if busy.Playing(account) {
+			return true
+		}
+	}
+	return false
+}
+
 type Practice struct {
 	config   Config
 	game     minigame.Minigame
 	kind     records.Kind
 	recorder Recorder
 	flags    Flags
+	busy     Busy
 	hub      Teller
 	clock    cptime.Clock
 
@@ -73,10 +89,11 @@ type flight struct {
 }
 
 func New(
-	config Config, game minigame.Minigame, kind records.Kind, recorder Recorder, flags Flags, hub Teller, clock cptime.Clock,
+	config Config, game minigame.Minigame, kind records.Kind, recorder Recorder, flags Flags, busy Busy, hub Teller,
+	clock cptime.Clock,
 ) *Practice {
 	return &Practice{
-		config: config, game: game, kind: kind, recorder: recorder, flags: flags, hub: hub, clock: clock,
+		config: config, game: game, kind: kind, recorder: recorder, flags: flags, busy: busy, hub: hub, clock: clock,
 		away: cpcolls.NewSet[minigame.AccountID](), flights: map[minigame.MatchID]*flight{},
 	}
 }
@@ -94,6 +111,9 @@ func (p *Practice) Join(ctx context.Context, account minigame.AccountID, country
 	}
 	if !playable {
 		return ErrNotPlayable
+	}
+	if p.busy.Playing(account) {
+		return ErrInMatch
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
