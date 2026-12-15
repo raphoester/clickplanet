@@ -233,7 +233,7 @@
 }
 
 .loop-clock--late {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .loop-share-bar {
