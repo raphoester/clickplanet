@@ -540,6 +540,26 @@
         background: var(--panel);
         box-shadow: 0 var(--space-4) 0 var(--panel);
     }
+
+    .clash-create:has(> .clash-field .clash-games) > :nth-child(2) {
+        grid-column: 1 / -1;
+    }
+
+    .clash-create:has(> .clash-field .clash-games) > .choices {
+        grid-row: 3;
+    }
+
+    .clash-create:has(> .clash-field .clash-games) .clash-planet-frame {
+        grid-row: 3 / span 2;
+    }
+
+    .clash-create:has(> .clash-field .clash-games) .clash-count {
+        grid-row: 4;
+    }
+
+    .clash-create:has(> .clash-field .clash-games) .clash-picker-actions {
+        grid-row: 5;
+    }
 }
 
 .clash-ready--on,
@@ -703,7 +723,7 @@
 .clash-game-clip {
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 7;
     object-fit: cover;
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
@@ -716,6 +736,25 @@
     font-size: var(--display-m);
     line-height: 1.1;
     text-align: center;
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    .clash-game {
+        position: relative;
+    }
+
+    .clash-game-clip {
+        aspect-ratio: 16 / 5;
+    }
+
+    .clash-game-name {
+        position: absolute;
+        inset: auto 0 calc(var(--space-1) + 2px);
+    }
+
+    .clash-create:has(.clash-games) .clash-planet-frame {
+        min-height: 130px;
+    }
 }
 
 .clash-game-tag {
@@ -749,4 +788,22 @@
 
 .clash-pin-card .clash-game-tag {
     align-self: flex-start;
+}
+
+.clash-poster-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+}
+
+.clash-poster-top .clash-game-tag {
+    grid-column: 1;
+    justify-self: start;
+}
+
+.clash-poster-pot {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
 }
