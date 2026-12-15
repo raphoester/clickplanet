@@ -149,6 +149,14 @@ func Open(
 	return l, nil
 }
 
+func (l *Clash) Pot() uint32 {
+	var pot uint32
+	for _, player := range l.state.Players {
+		pot += uint32(len(player.Stake)) //nolint:gosec // a few thousand tiles at most.
+	}
+	return pot
+}
+
 func (l *Clash) Seats(account AccountID) bool { return l.seat(account) >= 0 }
 
 func (l *Clash) Join(account AccountID, country Country, level uint32, rules Rules) error {

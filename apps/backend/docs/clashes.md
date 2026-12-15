@@ -118,7 +118,8 @@ its schema created on a database that never had a clash.
   `StopMatch` stops it when the clash is cancelled (`minigames.v1.InternalService`). The booked matches run as the
   practice's do, in memory.
 - **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the
-  [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line.
+  [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line. `ClashOpened`'s count is
+  the pot at the opening, as the page shows it, not the organiser's bet: a short organiser stakes fewer tiles.
 
 ## The wire
 
