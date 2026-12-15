@@ -86,7 +86,7 @@
 }
 
 .clash-splash-face--many > .clash-splash-side {
-    flex: 1 1 0;
+    flex: 0 1 auto;
 }
 
 .clash-splash-face--many > .clash-splash-vs {
@@ -219,6 +219,7 @@
     justify-content: center;
     column-gap: var(--space-2);
     margin: 0;
+    padding-inline-end: 6px;
     font-family: var(--font-display);
     font-size: var(--display-xl);
     color: var(--gold);
