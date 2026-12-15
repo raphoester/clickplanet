@@ -149,8 +149,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   `centre`, the region's centre tile the server names. The player's own clash has none: its room and the stage show it.
 - **The pin is a map marker, not a badge** (`ClashPinMarker.tsx`): a round head on a pointed tip whose point is the
   region's centre, over a shadow on the ground, drawn in the bonus icons' recipe (thick dark outline, gradient, white
-  gloss). The head holds the Clash tab's own picture, `art/swords.svg`, as large as its inner area: one hand for the
-  tab, the pin and the bonus icons, and thin white swords in a ring read as a close sign. A teardrop won over a shield
+  gloss). The head holds the Clash tab's own picture, `art/swords.svg`, its ink centred on the head's centre with a
+  margin to the outline, as the winner's flag is: placed by the box, the swords sat high and touched the outline. One
+  hand for the tab, the pin and the bonus icons, and thin white swords in a ring read as a close sign. A teardrop won over a shield
   (it reads as defence, the shields bonus) and a medallion (its thin tail reads less as a pin): everyone reads a
   teardrop as "a place on the map". It is 40 px tall, 44 px for a finger, and keeps that size from orbit, so it reads
   from far out.
@@ -282,16 +283,18 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
   shut when a pin asks.
-- **The card shows the mode**: its name, the plane match playing, three steps, the
-  controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
+- **The card shows the mode**: its name, the plane match playing, three steps, what opening one takes (the
+  organiser's level and share of a region, read from the rules the page has, so the card holds no number of the
+  server's; with no rules yet, the line is not shown), the controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
   (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"
   opens it. It is marked once per account (the `clash` guide, see [Guides](guides.md)), so a second browser does not
   show it again.
-- **The clip is the real plane match, recorded at a phone's size**: H.264 so an iPhone plays it, muted, looping, under
-  600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
+- **The clip is the real plane match, recorded wide**: a watched match at 960 × 540 and pixel ratio 2, without its HUD,
+  so any crop cuts no button. The frame takes the card's width and crops the clip (`object-fit: cover`), so it is never
+  an upright strip. H.264 so an iPhone plays it, muted, looping, under 600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
   shows.
-- **It fits every screen with no scroll**: on any short screen held sideways, a phone's too, the clip, the steps and
-  the controls are three columns, not the upright column.
+- **It fits every screen with no scroll**: on any short screen held sideways, a phone's too, the clip and the steps are
+  two columns and the controls one row under them; the steps set the clip's height.
 
 ## Refusals are plain
 

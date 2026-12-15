@@ -141,7 +141,7 @@
     margin: 0;
 }
 
-/* 90.8 is the swords image's end edge (x + width + 4) in the marker's 108-wide viewBox. */
+/* 90.8 puts the seats on the head's shoulder, 6.2 inside its end edge (97) in the marker's 108-wide viewBox. */
 .clash-pin-seats {
     position: absolute;
     top: -6px;

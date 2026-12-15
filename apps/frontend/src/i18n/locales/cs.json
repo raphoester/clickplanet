@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Vsaď svá pole",
   "clashes.modeStepFight": "Leť, střílej, bombarduj jejich území",
   "clashes.modeStepWin": "První země bere všechny sázky",
+  "clashes.modeOpen": "Založit: Úr. {level}+, přes {percent} % oblasti",
   "clashes.modeSteer": "Táhni pro řízení",
   "clashes.modeGuns": "Zbraně střílejí samy",
   "clashes.modeBomb": "Bomba",

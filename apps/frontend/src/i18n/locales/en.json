@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Bet your tiles",
   "clashes.modeStepFight": "Fly, shoot, bomb their land",
   "clashes.modeStepWin": "1st country takes all the bets",
+  "clashes.modeOpen": "To open: Lv {level}+, over {percent}% of a region",
   "clashes.modeSteer": "Drag to steer",
   "clashes.modeGuns": "Guns fire on their own",
   "clashes.modeBomb": "Bomb",

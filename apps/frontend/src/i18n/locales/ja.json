@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "マスを賭ける",
   "clashes.modeStepFight": "飛んで、撃って、相手の土地を爆撃",
   "clashes.modeStepWin": "1位の国が賭けを全部もらう",
+  "clashes.modeOpen": "開くには: Lv {level}+、地域の{percent}%超",
   "clashes.modeSteer": "ドラッグで操縦",
   "clashes.modeGuns": "銃が自動で撃つ",
   "clashes.modeBomb": "ボム",

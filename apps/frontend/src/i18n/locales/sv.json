@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Satsa dina rutor",
   "clashes.modeStepFight": "Flyg, skjut, bomba deras land",
   "clashes.modeStepWin": "Första landet tar alla insatserna",
+  "clashes.modeOpen": "Öppna: Nv {level}+, över {percent} % av en region",
   "clashes.modeSteer": "Dra för att styra",
   "clashes.modeGuns": "Kanonerna skjuter av sig själva",
   "clashes.modeBomb": "Bomb",

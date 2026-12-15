@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Tedd tétbe a mezőidet",
   "clashes.modeStepFight": "Repülj, lőj, bombázd a földjüket",
   "clashes.modeStepWin": "Az 1. ország viszi az összes tétet",
+  "clashes.modeOpen": "Nyitás: Lv {level}+, egy régió több mint {percent}%-a",
   "clashes.modeSteer": "Húzással irányíts",
   "clashes.modeGuns": "Az ágyúk maguktól lőnek",
   "clashes.modeBomb": "Bomba",

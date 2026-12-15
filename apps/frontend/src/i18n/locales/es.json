@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Apuesta tus casillas",
   "clashes.modeStepFight": "Vuela, dispara, bombardea su tierra",
   "clashes.modeStepWin": "El 1.º país se lleva todas las apuestas",
+  "clashes.modeOpen": "Abrir: Nv. {level}+, más del {percent}% de una región",
   "clashes.modeSteer": "Arrastra para dirigir",
   "clashes.modeGuns": "Los cañones disparan solos",
   "clashes.modeBomb": "Bomba",

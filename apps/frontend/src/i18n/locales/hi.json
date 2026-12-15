@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "अपनी टाइलें दाँव पर लगाओ",
   "clashes.modeStepFight": "उड़ो, गोली मारो, उनकी ज़मीन पर बम गिराओ",
   "clashes.modeStepWin": "पहला देश सारे दांव जीतता है",
+  "clashes.modeOpen": "खोलो: Lv {level}+, किसी क्षेत्र का {percent}% से ज़्यादा",
   "clashes.modeSteer": "दिशा के लिए खींचो",
   "clashes.modeGuns": "बंदूकें अपने आप चलती हैं",
   "clashes.modeBomb": "बम",

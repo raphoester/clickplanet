@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "راهن بمربعاتك",
   "clashes.modeStepFight": "حلّق، أطلق، فجّر أرضهم",
   "clashes.modeStepWin": "الدولة الأولى تأخذ كل الرهانات",
+  "clashes.modeOpen": "للفتح: م {level}+، أكثر من {percent}% من منطقة",
   "clashes.modeSteer": "اسحب للتوجيه",
   "clashes.modeGuns": "المدافع تطلق النار وحدها",
   "clashes.modeBomb": "قنبلة",

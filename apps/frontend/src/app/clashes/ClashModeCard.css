@@ -15,11 +15,12 @@
     gap: var(--space-3);
 }
 
-/* A phone's screen, upright: the clip is the plane match recorded at 390 × 844. */
 .clash-mode-clip {
     display: block;
-    width: min(100%, 170px);
-    aspect-ratio: 390 / 844;
+    flex: none;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
     background: var(--panel-sunk);
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
@@ -64,6 +65,15 @@
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-m);
     box-shadow: var(--drop-s);
+}
+
+.clash-mode-open {
+    width: 100%;
+    margin: 0;
+    font-size: var(--text-s);
+    font-weight: var(--weight-text);
+    color: var(--gold);
+    text-align: start;
 }
 
 .clash-mode-controls {
@@ -127,18 +137,11 @@
     }
 
     .clash-mode .modal-body {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-rows: auto auto;
-        align-items: start;
-        column-gap: var(--space-5);
-        row-gap: var(--space-4);
+        gap: var(--space-4);
     }
 
     .clash-mode-clip {
-        grid-column: 1;
-        grid-row: 1 / span 2;
-        width: 190px;
+        max-height: max(140px, 100svh - 580px);
     }
 }
 
@@ -148,9 +151,7 @@
     }
 
     .clash-mode-clip {
-        flex: none;
-        width: auto;
-        height: min(368px, 30svh);
+        max-height: min(368px, 30svh);
     }
 
     .clash-mode-steps li {
@@ -169,7 +170,7 @@
 
 @media (max-height: 640px) and (orientation: portrait) {
     .clash-mode-clip {
-        height: 22svh;
+        max-height: calc(20svh - 16px);
     }
 }
 
@@ -184,29 +185,49 @@
 
     .clash-mode .modal-body {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) minmax(min-content, 1fr);
-        grid-template-rows: auto;
-        align-items: center;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto auto;
         column-gap: var(--space-4);
+        row-gap: var(--space-1);
     }
 
+    /* Height 0 keeps the clip out of the row's height: the steps set it, the clip fills it. */
     .clash-mode-clip {
         grid-column: 1;
+        grid-row: 1 / span 2;
+        aspect-ratio: auto;
+        height: 0;
+        min-height: 100%;
+    }
+
+    .clash-mode-steps {
+        grid-column: 2;
         grid-row: 1;
-        width: auto;
-        height: min(170px, calc(100svh - 240px));
+        gap: var(--space-1);
+    }
+
+    .clash-mode-open {
+        grid-column: 2;
+        grid-row: 2;
     }
 
     .clash-mode {
-        --clash-mode-badge: 36px;
+        --clash-mode-badge: 32px;
     }
 
     .clash-mode-controls {
+        grid-column: 1 / -1;
+        grid-row: 3;
         grid-template-rows: none;
-        grid-template-columns: minmax(min-content, 1fr);
+        grid-template-columns: repeat(4, auto);
         grid-auto-flow: row;
-        gap: var(--space-1);
+        justify-content: space-between;
+        gap: var(--space-2);
         padding: 0;
         border-top: none;
+    }
+
+    .clash-mode-controls li {
+        gap: var(--space-2);
     }
 }
