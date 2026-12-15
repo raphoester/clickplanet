@@ -127,14 +127,6 @@
     opacity: 0.55;
 }
 
-.clash-pin-swords {
-    fill: var(--text);
-    stroke: var(--ink);
-    stroke-width: 6;
-    stroke-linejoin: round;
-    paint-order: stroke;
-}
-
 /* The winner's flag fills the head's core, round and outlined. */
 .clash-pin-flag {
     position: absolute;
