@@ -1262,6 +1262,8 @@
   "clashes.ready": "Ready",
   "clashes.changeBet": "Change bet",
   "clashes.leave": "Leave",
+  "clashes.leaveTitle": "Leave the clash?",
+  "clashes.leaveFinal": "The clash is called off for everyone.",
   "clashes.kick": "Kick {player}",
   "clashes.kickTitle": "Kick {player}?",
   "clashes.kickFinal": "{player} can't join this clash again.",

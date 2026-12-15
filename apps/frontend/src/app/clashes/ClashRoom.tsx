@@ -50,6 +50,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     const pot = potOf(clash)
     const room = useRef<HTMLDivElement>(null)
     const potRef = useRef<HTMLParagraphElement>(null)
+    const [leaving, setLeaving] = useState(false)
 
     useRoomSounds(clash, set, play)
     useTileFlights(clash, room, potRef)
@@ -101,8 +102,21 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
                                    onClick={onLock}>
                 {t("clashes.start")}
             </button>}
-            <button type="button" className="button button-secondary display clash-leave" onClick={onLeave}>{t("clashes.leave")}</button>
+            <button type="button" className="button button-secondary display clash-leave"
+                    onClick={organising ? () => setLeaving(true) : onLeave}>{t("clashes.leave")}</button>
         </div>}
+        {/* The organiser's leave calls the clash off for everyone: it asks first, as a kick does (Slot below). */}
+        {open && organising && leaving && <Modal title={t("clashes.leaveTitle")}
+                                                 footer={<div className="clash-confirm">
+                                                     <button type="button" className="button" onClick={() => setLeaving(false)}>{t("common.cancel")}</button>
+                                                     <button type="button" className="button button-action display" onClick={() => {
+                                                         setLeaving(false)
+                                                         onLeave()
+                                                     }}>{t("clashes.leave")}</button>
+                                                 </div>}
+                                                 onClose={() => setLeaving(false)}>
+            <p className="clash-confirm-text">{t("clashes.leaveFinal")}</p>
+        </Modal>}
     </div>
 }
 
