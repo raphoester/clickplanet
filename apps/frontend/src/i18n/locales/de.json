@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Du hältst nicht mehr alle Felder, auf die du gesetzt hast. Senke deinen Einsatz.",
   "clashes.refused.notReady": "Jeder Spieler muss zuerst bereit sein.",
   "clashes.refused.teamsNotFull": "Jedes Land braucht ein volles Team, und ein Gefecht braucht zwei Länder.",
+  "clashes.failed": "Etwas ist schiefgelaufen. Versuch es nochmal.",
   "clashes.joinsUsed": "Du bist allen heutigen Gefechten beigetreten.",
   "clashes.opensUsed": "Du hast alle heutigen Gefechte eröffnet.",
   "clashes.stakeOfBet": "{stake}/{bet}",

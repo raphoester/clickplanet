@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Du har inte längre alla rutor du satsade. Sänk din insats.",
   "clashes.refused.notReady": "Alla spelare måste vara klara först.",
   "clashes.refused.teamsNotFull": "Varje land behöver ett fullt lag, och en drabbning kräver två länder.",
+  "clashes.failed": "Något gick fel. Försök igen.",
   "clashes.joinsUsed": "Du har gått med i alla dagens drabbningar.",
   "clashes.opensUsed": "Du har öppnat alla dagens drabbningar.",
   "clashes.stakeOfBet": "{stake}/{bet}",

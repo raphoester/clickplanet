@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Kamu tidak lagi memegang semua petak yang kamu taruhkan. Kurangkan taruhan kamu.",
   "clashes.refused.notReady": "Setiap pemain mesti tekan Sedia dahulu.",
   "clashes.refused.teamsNotFull": "Setiap negara perlu pasukan penuh, dan pertembungan perlu dua negara.",
+  "clashes.failed": "Ada yang tidak kena. Cuba lagi.",
   "clashes.joinsUsed": "Kamu sudah sertai semua pertembungan hari ini.",
   "clashes.opensUsed": "Kamu sudah buka semua pertembungan hari ini.",
   "clashes.stakeOfBet": "{stake}/{bet}",

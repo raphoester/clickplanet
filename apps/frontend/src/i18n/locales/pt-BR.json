@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Você não tem mais todas as casas que apostou. Diminua sua aposta.",
   "clashes.refused.notReady": "Todos os jogadores precisam estar prontos primeiro.",
   "clashes.refused.teamsNotFull": "Cada país precisa de um time completo, e um confronto precisa de dois países.",
+  "clashes.failed": "Algo deu errado. Tente de novo.",
   "clashes.joinsUsed": "Você entrou em todos os confrontos de hoje.",
   "clashes.opensUsed": "Você abriu todos os confrontos de hoje.",
   "clashes.stakeOfBet": "{stake}/{bet}",

@@ -5,6 +5,7 @@ import {useShallow} from "zustand/react/shallow"
 import {type Bet, isOpen, type ClashesBackend, type Clash, ClashRefused, potOf} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
+import type {Key} from "../../i18n/translator.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
 import type {BoardGround} from "../viewer/globe.ts"
@@ -40,6 +41,10 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const refused = useClashes((state) => state.refused)
     const creating = useClashDoor((door) => door.draft !== undefined)
     const [asked, setAsked] = useState(false)
+    // The line a refusal for the day's limit shows: the limit of the action refused, as the list names it.
+    const [limit, setLimit] = useState<Key>()
+    // A call that failed with no refusal: the network, or the server's error. The player is told to try again.
+    const [failed, setFailed] = useState(false)
     const unseen = useGuides((guides) => guides.known && !marked(guides.marks, "clash", MODE_CARD))
     // Read once while the list or the form shows, for both: the server reads a player's tiles once a second.
     const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
@@ -54,11 +59,16 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
         if (unseen) useGuides.getState().mark("clash", MODE_CARD)
     }
 
-    const act = (call: () => Promise<unknown>) => {
+    const act = (call: () => Promise<unknown>, limited?: Key) => {
         useClashes.getState().refuse(undefined)
+        setFailed(false)
         return call().then(() => true, (e: unknown) => {
+            setLimit(limited)
             if (e instanceof ClashRefused) useClashes.getState().refuse(e.reason)
-            else console.error("the clashes did not answer", e)
+            else {
+                console.error("the clashes did not answer", e)
+                setFailed(true)
+            }
             return false
         }).finally(() => setAsks((was) => was + 1))
     }
@@ -67,10 +77,13 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
 
     return <div className="clashes">
         {moding && <Suspense fallback={null}><ClashModeCard onClose={closeMode}/></Suspense>}
-        {refused && <p className="clashes-refused panel-box" role="alert">
-            <span>{t(`clashes.refused.${refused}`)}</span>
+        {(refused || failed) && <p className="clashes-refused panel-box" role="alert">
+            <span>{refused ? t(refused === "dailyLimit" && limit ? limit : `clashes.refused.${refused}`) : t("clashes.failed")}</span>
             <button type="button" className="icon-button" aria-label={t("common.close")}
-                    onClick={() => useClashes.getState().refuse(undefined)}><CloseIcon/></button>
+                    onClick={() => {
+                        useClashes.getState().refuse(undefined)
+                        setFailed(false)
+                    }}><CloseIcon/></button>
         </p>}
         {mine
             ? <Seated {...props} clash={mine} backend={backend} ground={ground} mostBet={rules.mostBet} act={act} reread={reread}/>
@@ -91,7 +104,7 @@ const ClashModeCard = lazy<ComponentType<ClashModeCardProps>>(() => import("./Cl
     return {default: () => null}
 }))
 
-type Act = (call: () => Promise<unknown>) => Promise<boolean>
+type Act = (call: () => Promise<unknown>, limited?: Key) => Promise<boolean>
 
 type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act: Act, reread: () => void}
 
@@ -108,6 +121,8 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     const used = !joinsLeft && !opensLeft ? "clashes.refused.dailyLimit"
         : !joinsLeft ? "clashes.joinsUsed"
             : !opensLeft && mayOpen ? "clashes.opensUsed" : undefined
+    // A refusal for the day's limit already says it, in the banner over the list.
+    const told = useClashes((state) => state.refused === "dailyLimit")
     const shown = useClashDoor((door) => door.shown)
     const ordered = useMemo(() => shown === undefined ? clashes : [
         ...clashes.filter((clash) => clash.id === shown),
@@ -124,7 +139,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                 </>
                 : <button type="button" className="button button-secondary display clashes-how" onClick={onMode}>{t("clashes.modeHelp")}</button>}
         </div>
-        {used && <p className="clashes-used" role="status">{t(used)}</p>}
+        {used && !told && <p className="clashes-used" role="status">{t(used)}</p>}
         {ordered.length === 0
             ? <p className="clashes-empty">{t("clashes.empty")}</p>
             : <ul className="clashes-list">
@@ -136,7 +151,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                  shown={clash.id === shown}
                                                  kicked={accountId !== undefined && clash.kicked.includes(accountId)}
                                                  onJoin={accountId === undefined || !joinsLeft ? undefined : () => {
-                                                     void act(() => backend.join(clash.id)).then((joined) => {
+                                                     void act(() => backend.join(clash.id), "clashes.joinsUsed").then((joined) => {
                                                          if (joined) reread()
                                                      })
                                                  }}/>)}
@@ -223,7 +238,7 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
                    }}
                    onBet={(bet) => {
                        setBusy(true)
-                       void act(() => backend.create(region.province, seats, bet.count)).then((made) => {
+                       void act(() => backend.create(region.province, seats, bet.count), "clashes.opensUsed").then((made) => {
                            setBusy(false)
                            if (!made) return
                            useClashDoor.getState().draw(undefined)

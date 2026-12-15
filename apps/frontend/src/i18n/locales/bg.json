@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "Вече не държиш всички клетки, които си заложил. Намали залога си.",
   "clashes.refused.notReady": "Първо всеки играч трябва да натисне „Готов“.",
   "clashes.refused.teamsNotFull": "Всяка държава трябва да има пълен отбор, а за сблъсък са нужни две държави.",
+  "clashes.failed": "Нещо се обърка. Опитай пак.",
   "clashes.joinsUsed": "Включи се във всички днешни сблъсъци.",
   "clashes.opensUsed": "Отвори всички днешни сблъсъци.",
   "clashes.stakeOfBet": "{stake}/{bet}",

@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "你已不再持有全部押注的格子。请降低押注。",
   "clashes.refused.notReady": "所有玩家必须先准备好。",
   "clashes.refused.teamsNotFull": "每个国家都需要满员的队伍，交锋需要两个国家。",
+  "clashes.failed": "出了点问题。请再试一次。",
   "clashes.joinsUsed": "你今天已参加所有交锋。",
   "clashes.opensUsed": "你今天已发起所有交锋。",
   "clashes.stakeOfBet": "{stake}/{bet}",

@@ -217,10 +217,13 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 - **The server's refusals share codes**: a full country and the day's limit are both `ResourceExhausted`. So each
   refusal the page names carries a `ClashRefusal` detail with its reason, and `refusalOf` reads only that, as support's
-  `NoteRefusal` is read. Only `NotFound` and `Unauthenticated` say it alone. A refusal without a detail is a plain error
-  in the console, whatever its sentence says.
+  `NoteRefusal` is read. Only `NotFound` and `Unauthenticated` say it alone. A refusal without a detail, or a call that
+  did not reach the server, is an error in the console, and the place says only that something went wrong
+  (`clashes.failed`): a player who taps Ready and sees nothing would think it worked.
 - **The page never shows the server's sentence**: it is English. Each refusal shows a line of the
   catalogue.
+- **The day's limit is named by the action refused**: a refused Join says the joins are used, a refused open says the
+  opens are used, as the list's line does. While the refusal shows, the list's line hides, so it is not said twice.
 
 ## The end
 

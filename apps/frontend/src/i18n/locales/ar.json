@@ -1311,6 +1311,7 @@
   "clashes.refused.shortBet": "لم تعد تملك كل المربعات التي راهنت بها. قلّل رهانك.",
   "clashes.refused.notReady": "يجب أن يكون كل لاعب جاهزًا أولًا.",
   "clashes.refused.teamsNotFull": "كل دولة تحتاج إلى فريق كامل، والمواجهة تحتاج إلى دولتين.",
+  "clashes.failed": "حدث خطأ ما. حاول مرة أخرى.",
   "clashes.joinsUsed": "انضممت إلى كل مواجهات اليوم.",
   "clashes.opensUsed": "فتحت كل مواجهات اليوم.",
   "clashes.stakeOfBet": "{stake}/{bet}",
