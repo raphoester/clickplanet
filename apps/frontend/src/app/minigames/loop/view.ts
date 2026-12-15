@@ -729,7 +729,7 @@ export class BattleView {
         const battle = this.battle
         const shares = battle.shares()
         const best = Math.max(...shares)
-        const won = shares[0] === best && shares.filter((s) => s === best).length === 1
+        const won = this.live ? this.live.won : shares[0] === best && shares.filter((s) => s === best).length === 1
         sounds.play(won ? "win" : "lose")
         buzz(won ? [30, 60, 30, 60, 80] : 200)
         this.onEnd({codes: this.codes, colours: this.colours, shares, won, kills: battle.human.kills, deaths: battle.human.deaths})
