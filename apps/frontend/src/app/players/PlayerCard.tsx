@@ -135,28 +135,40 @@ function PastNames({names}: {names: PastName[]}) {
     </p>
 }
 
-function PlayerTitles({titles}: {titles: PlayerTitle[]}) {
-    if (titles.length === 0) return null
-
-    return <ul className="player-card-titles" aria-label={t("player.titles")}>
-        {titles.map((title) => <li key={title.id}><HeldTitle title={title}/></li>)}
-    </ul>
-}
-
 type Shown = "pressed" | "hovered"
 
-function HeldTitle({title}: {title: PlayerTitle}) {
-    const button = useRef<HTMLButtonElement>(null)
-    const described = useId()
-    const [shown, setShown] = useState<Shown | undefined>()
+function PlayerTitles({titles}: {titles: PlayerTitle[]}) {
+    const [shown, setShown] = useState<{id: string, mode: Shown}>()
     const hide = useCallback(() => setShown(undefined), [])
 
     useEffect(() => {
-        if (shown !== "pressed") return
+        if (shown?.mode !== "pressed") return
         const timer = setTimeout(hide, BUBBLE_MS)
         return () => clearTimeout(timer)
     }, [shown, hide])
 
+    if (titles.length === 0) return null
+
+    return <ul className="player-card-titles" aria-label={t("player.titles")}>
+        {titles.map((title) => <li key={title.id}>
+            <HeldTitle title={title}
+                       shown={shown?.id === title.id ? shown.mode : undefined}
+                       onShow={(mode) => setShown({id: title.id, mode})}
+                       onHide={hide}/>
+        </li>)}
+    </ul>
+}
+
+type HeldTitleProps = {
+    title: PlayerTitle
+    shown?: Shown
+    onShow: (mode: Shown) => void
+    onHide: () => void
+}
+
+function HeldTitle({title, shown, onShow, onHide}: HeldTitleProps) {
+    const button = useRef<HTMLButtonElement>(null)
+    const described = useId()
     const medal = <>
         <TitleEmblem title={title} size={48}/>
         <span className="player-card-held-name">{title.name}</span>
@@ -168,13 +180,13 @@ function HeldTitle({title}: {title: PlayerTitle}) {
                 ref={button}
                 className="player-card-held"
                 aria-describedby={described}
-                onClick={() => setShown((now) => now === "pressed" ? undefined : "pressed")}
-                onPointerEnter={(event) => event.pointerType === "mouse" && setShown((now) => now ?? "hovered")}
-                onPointerLeave={(event) => event.pointerType === "mouse" && setShown((now) => now === "hovered" ? undefined : now)}>
+                onClick={() => shown === "pressed" ? onHide() : onShow("pressed")}
+                onPointerEnter={(event) => event.pointerType === "mouse" && !shown && onShow("hovered")}
+                onPointerLeave={(event) => event.pointerType === "mouse" && shown === "hovered" && onHide()}>
             {medal}
             <span id={described} hidden>{title.feat}</span>
         </button>
-        {shown && <Bubble anchor={button} onLost={hide}>{title.feat}</Bubble>}
+        {shown && <Bubble anchor={button} onLost={onHide}>{title.feat}</Bubble>}
     </>
 }
 
