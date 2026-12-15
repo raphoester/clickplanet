@@ -73,7 +73,7 @@ describe("popPlace", () => {
     })
 
     it("keeps the words under the top bar and clear of the menu, for a tile near the screen's top left", () => {
-        expect(popPlace({x: -1, y: 1}, size, room)).toEqual({x: 140, y: 170})
+        expect(popPlace({x: -1, y: 1}, size, room)).toEqual({x: 140, y: 180})
     })
 
     it("still shows a gain whose tile is off the screen, at the room's edge", () => {

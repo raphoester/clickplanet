@@ -1,5 +1,5 @@
 /* A clash's tiles won rise off the region, as a rally's "2×" off its tile (rallyPops.css), bigger and slower: the
-   tiles won in --gain, lost in --loss. */
+   tiles won in --gain, lost in --loss. It rises little, so it stays over its tiles (POP_RISE in clashPayoff.ts). */
 .clash-payoff-pop {
     position: absolute;
     z-index: 95;
@@ -40,7 +40,7 @@
     }
     100% {
         opacity: 0;
-        transform: translate(-50%, -320%) scale(1);
+        transform: translate(-50%, -170%) scale(1);
     }
 }
 
