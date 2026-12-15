@@ -257,10 +257,6 @@
     --gloss-width: 14px;
     --gloss-height: 5px;
     --gloss-turn: -14deg;
-    --gloss-inset-s: 5px;
-    --gloss-top-s: 2px;
-    --gloss-width-s: 9px;
-    --gloss-height-s: 3px;
     --prism: repeating-linear-gradient(-45deg, var(--prism-1) 0 9px, var(--prism-2) 9px 18px, var(--prism-3) 18px 27px, var(--prism-4) 27px 36px);
 
     /* Display text: an ink stroke drawn under the fill (paint-order), and a hard ink drop. */
