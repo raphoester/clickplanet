@@ -176,12 +176,13 @@ describe("the list", () => {
         useClashDoor.getState().watch(undefined)
     })
 
-    it("offers no Watch to a guest with no session", async () => {
+    it("offers Watch to a guest, whose account the page does not know, and none to a player of the clash", async () => {
         const playing = {...clashOf([player("a-5", "it"), player("a-6", "de")]), id: "l-8", organiser: "a-5", phase: "playing" as const}
         useClashes.setState({rules, clashes: {[playing.id]: playing}})
-        render(<ClashesPlace backend={backend} country="fr"/>)
+        const {rerender} = render(<ClashesPlace backend={backend} country="fr"/>)
 
-        expect(await screen.findAllByRole("listitem")).not.toHaveLength(0)
+        expect(await screen.findByRole("button", {name: "Watch"})).toBeTruthy()
+        rerender(<ClashesPlace backend={backend} accountId="a-6" country="de"/>)
         expect(screen.queryByRole("button", {name: "Watch"})).toBeNull()
     })
 

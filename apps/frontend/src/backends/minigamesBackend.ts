@@ -85,7 +85,8 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
         let refusal: WatchRefused | undefined
         return openStream(
             async function* (signal) {
-                const token = await session.token()
+                // Watching only reads: the identity token, which the page resumes at load with no Turnstile check.
+                const token = await session.identity()
                 if (signal.aborted) return
                 const headers = token ? {[SESSION_HEADER]: token} : undefined
                 try {

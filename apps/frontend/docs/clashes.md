@@ -163,7 +163,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   the player's own clash actions, and when the game day ends. A read refused for its pace waits and asks again, as the
   held tiles' read does: the clash calls are one a second, ten at once.
 - **A fighting clash stays on the list, after the open ones, with Watch at its foot** (`listedClashes`): locked or
-  playing, for anyone with an account who does not play in it. The page watches the match by the clash's id: a clash's
+  playing, for anyone who does not play in it: a guest too, whose account id the page does not know (the server refuses
+  a pilot). The page watches the match by the clash's id: a clash's
   match bears its id, so watching needs no call to the clashes. A watcher who taps Watch on a locked clash waits on a
   card until its match starts (`ClashDoor.watching.live`, set when the clash leaves `locked`); it sees no splash.
 - **A watcher's end card shows each player's tiles won or lost, and none as its own** (`WatchedStakes`). A clash the

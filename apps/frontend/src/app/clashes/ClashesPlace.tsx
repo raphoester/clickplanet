@@ -149,7 +149,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                          if (joined) reread()
                                                      })
                                                  }}
-                                                 onWatch={accountId === undefined || !isFighting(clash) || clash.players.some((player) => player.accountId === accountId)
+                                                 onWatch={!isFighting(clash) || clash.players.some((player) => player.accountId === accountId)
                                                      ? undefined
                                                      : () => useClashDoor.getState().watch({clashId: clash.id, live: clash.phase !== "locked"})}/>)}
             </ul>}
