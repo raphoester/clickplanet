@@ -10,8 +10,9 @@ trophy, for the same reason: the leader's card is the board's one loud thing.
   at its end on the page's clock, and the timeline adds it to `ended` within a second.
 - **Each of a season's slides fills when its own read lands**, and a number whose read is not there is left out. A
   season with no finale has no Final Battle slides.
-- **A slide's rows share their columns** (`subgrid`), so the values of a table have one centre line, as on the board
-  ([Season standings](season-standings.md)); a figure and its name in "In numbers" are centred on one line. A value's
+- **A slide's rows and the unit over them share their columns** (`subgrid`), so a table's values and its unit
+  ("Points") have one centre line, as on the board ([Season standings](season-standings.md)); the unit in the slide's
+  title sat 13px off it; a figure and its name in "In numbers" are centred on one line. A value's
   digits sit on the row's centre line within 1px in en, ru, ar and ja.
 - **The slide's arrows and dots stick to the sheet's foot**: a slide longer than the phone scrolled them off, and the
   last rows went under a fade with no way on.
