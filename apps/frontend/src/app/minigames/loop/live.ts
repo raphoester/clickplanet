@@ -397,10 +397,11 @@ export class LiveBattle implements Round {
                 this.ack = tick.ack
                 this.heard = true
             }
+            const predicting = this.pending.length > 0
             this.pending = this.pending.filter((c) => c.seq > this.ack)
             this.rebuild()
             const mine = this.predicted.pilots[this.match.pilot]
-            if (oldMe && oldMe.alive && mine.alive) {
+            if (predicting && oldMe && oldMe.alive && mine.alive) {
                 this.err.x += oldMe.x - mine.x
                 this.err.y += oldMe.y - mine.y
                 if (Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y) > CORRECTION_TILES) {

@@ -100,4 +100,12 @@ describe("the loop predictor against the Go sim's run", () => {
         expect(battle.human.index).toBe(2)
         expect(battle.players.filter((p) => p.human)).toEqual([battle.human])
     })
+
+    it("counts no correction for ticks heard while the page predicts nothing, as after a reload", () => {
+        const match = matchOf()
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)
+        for (let k = 0; k < 60; k++) battle.receive(tickOf(ticks[k], k), k * TICK)
+        expect(battle.stats.corrections).toBe(0)
+        expect(battle.predictedPilot()!.x).toBe(ticks[59].Pilots[0].X)
+    })
 })
