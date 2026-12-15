@@ -27,7 +27,7 @@ export default function ClashModeCard({game, onClose, onGotIt}: ClashModeCardPro
         </ol>
         {rules && <p className="clash-mode-open">{t("clashes.modeOpen", {level: rules.organiserLevel, percent: rules.regionSharePercent})}</p>}
         {game === "loop"
-            ? <ul className="clash-mode-controls">
+            ? <ul className="clash-mode-controls clash-mode-controls--three">
                 <li><span className="clash-mode-key"><DragIcon className="clash-mode-svg"/></span>{t("clashes.modeSteer")}</li>
                 <li><span className="clash-mode-key clash-mode-key--loop"><LoopIcon className="clash-mode-svg"/></span>{t("clashes.modeLoopClose")}</li>
                 <li><span className="clash-mode-key clash-mode-key--bomb"><GunsIcon className="clash-mode-svg"/></span>{t("clashes.modeLoopCut")}</li>
