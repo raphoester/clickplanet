@@ -2,6 +2,7 @@ import {type CSSProperties, useEffect, useLayoutEffect, useRef, useState} from "
 import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {isOpen, type Clash, type ClashPlayer, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
+import CountryFlag from "../components/CountryFlag.tsx"
 import Modal from "../components/Modal.tsx"
 import LevelChip from "../level/LevelChip.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
@@ -139,10 +140,11 @@ type SideProps = {
     onKick?: (accountId: string) => void
 }
 
-// One country's cell: its name (its flag is the strip's), its players, its empty seats.
+// One country's cell: its flag and name, its players, its empty seats.
 function Side({clash, country, players, at, accountId, onKick}: SideProps) {
     return <section className={`clash-side clash-side--${at}`}>
         <h4 className="clash-side-head">
+            <CountryFlag code={country}/>
             <span className="clash-side-name display">{translator().country(country)}</span>
         </h4>
         <ul className="clash-slots">

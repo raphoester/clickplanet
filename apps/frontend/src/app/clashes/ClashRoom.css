@@ -141,10 +141,12 @@
     min-width: 0;
 }
 
+/* The column's head carries its country's flag: the name alone, under the strip, read as a label of the strip's flags
+   set off their centre. */
 .clash-side-head {
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
     margin: 0;
     font-weight: var(--weight-text);
@@ -165,6 +167,12 @@
     font-size: var(--display-m);
     color: var(--text);
     text-shadow: var(--display-drop-s);
+}
+
+.clash-side-head .country-flag {
+    flex-shrink: 0;
+    margin: 0;
+    font-size: 28px;
 }
 
 .clash-slots {
@@ -453,7 +461,11 @@
 }
 
 .clash-sides--four .clash-side-head {
-    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+.clash-sides--four .clash-side-head .country-flag {
+    font-size: 22px;
 }
 
 .clash-sides--four .clash-side--home .clash-side-head,
