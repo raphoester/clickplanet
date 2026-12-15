@@ -19,7 +19,7 @@ import (
 )
 
 type Territory interface {
-	Snapshot(ctx context.Context) (books.Snapshot, error)
+	Snapshot(ctx context.Context, transfersSince time.Time) (books.Snapshot, error)
 }
 
 type Scores interface {
@@ -107,9 +107,9 @@ func (q *PostgresQuery) Live(ctx context.Context, id books.RoundID) (*scoringv1.
 			return err //nolint:wrapcheck // the scores query named it.
 		})
 	} else {
-		group.Go(func() (err error) {
-			shown.Standings, err = q.live(ctx, books.Round{ID: id, Times: shown.GetTimes(), Ranking: ranking}, start, id)
-			return err
+		group.Go(func() error {
+			round := books.Round{ID: id, Times: shown.GetTimes(), Ranking: ranking, StartsAt: startsAt}
+			return q.live(ctx, round, start, shown)
 		})
 	}
 	if err := group.Wait(); err != nil {
@@ -118,24 +118,29 @@ func (q *PostgresQuery) Live(ctx context.Context, id books.RoundID) (*scoringv1.
 	return shown, true, nil
 }
 
-func (q *PostgresQuery) live(ctx context.Context, round books.Round, start books.Start, id books.RoundID) ([]*scoringv1.RoundStanding, error) {
-	now, err := q.territory.Snapshot(ctx)
+func (q *PostgresQuery) live(ctx context.Context, round books.Round, start books.Start, shown *scoringv1.Round) error {
+	now, err := q.territory.Snapshot(ctx, round.TransfersSince())
 	if err != nil {
-		return nil, fmt.Errorf("failed to read what each country holds now: %w", err)
+		return fmt.Errorf("failed to read what each country holds now: %w", err)
 	}
-	if now.Fights, err = q.fights(ctx, id); err != nil {
-		return nil, err
+	if now.Fights, err = q.fights(ctx, round.ID); err != nil {
+		return err
 	}
-	standings := []*scoringv1.RoundStanding{}
+	if len(now.NetTransfers) > 0 {
+		shown.NetTransfers = make(map[string]int64, len(now.NetTransfers))
+		for country, net := range now.NetTransfers {
+			shown.NetTransfers[string(country)] = net
+		}
+	}
 	for _, result := range round.Results(start, now) {
-		standings = append(standings, &scoringv1.RoundStanding{
+		shown.Standings = append(shown.Standings, &scoringv1.RoundStanding{
 			Rank:      result.Rank,
 			CountryId: string(result.Country),
 			Share:     result.Share,
 			Points:    result.Points,
 		})
 	}
-	return standings, nil
+	return nil
 }
 
 func (q *PostgresQuery) start(ctx context.Context, id books.RoundID) (books.Start, error) {

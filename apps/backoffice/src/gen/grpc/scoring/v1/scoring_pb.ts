@@ -389,12 +389,19 @@ export class Round extends Message<Round> {
   after: Score[] = [];
 
   /**
-   * What each country held when the round opened, most first; empty for a round that counts from nothing. A country's
-   * gain is the tiles it holds minus its start.
+   * What each country held when the round opened, most first. Empty for a round that counts from nothing.
    *
    * @generated from field: repeated scoring.v1.RoundStart start = 11;
    */
   start: RoundStart[] = [];
+
+  /**
+   * In a live round ranked on gain, tiles received less tiles given away per country since the start.
+   * Gain is tiles held minus the start minus net transfers.
+   *
+   * @generated from field: map<string, sint64> net_transfers = 12;
+   */
+  netTransfers: { [key: string]: bigint } = {};
 
   constructor(data?: PartialMessage<Round>) {
     super();
@@ -415,6 +422,7 @@ export class Round extends Message<Round> {
     { no: 9, name: "before", kind: "message", T: Score, repeated: true },
     { no: 10, name: "after", kind: "message", T: Score, repeated: true },
     { no: 11, name: "start", kind: "message", T: RoundStart, repeated: true },
+    { no: 12, name: "net_transfers", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 18 /* ScalarType.SINT64 */} },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Round {

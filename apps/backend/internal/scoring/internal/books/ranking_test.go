@@ -12,6 +12,22 @@ import (
 
 var heldAndGainDay = books.Round{ID: "season-1/day-10", Book: "season-1", Times: 1, Ranking: books.HeldAndGainRanking{}, StartsAt: utc(15, 21)}
 
+func TestATransferOfFreshlyWonTilesLeavesTheGainWithTheFlagThatWonThem(t *testing.T) {
+	end := books.Snapshot{
+		Tiles:        100_000,
+		Held:         map[books.Country]uint32{"pl": 10_000, "se": 50_000, "fr": 20_000},
+		NetTransfers: map[books.Country]int64{"pl": -50_000, "se": 50_000},
+	}
+
+	results := heldAndGainDay.Results(books.Start{}, end)
+
+	assert.Equal(t, []books.Result{
+		{Country: "pl", Rank: 1, Points: 25, Share: 0.1},
+		{Country: "fr", Rank: 2, Points: 18, Share: 0.2},
+		{Country: "se", Rank: 3, Points: 15, Share: 0.5},
+	}, results, "all three ranks sum to four, so the ground gained by play breaks the tie")
+}
+
 func TestTheGainsRankBreaksATieOfTheSum(t *testing.T) {
 	results := heldAndGainDay.Results(books.Start{"ie": 50, "lv": 10}, atTheEnd(map[books.Country]uint32{"ie": 50, "lv": 20}))
 

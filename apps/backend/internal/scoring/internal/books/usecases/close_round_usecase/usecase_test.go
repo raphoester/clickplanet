@@ -16,17 +16,20 @@ import (
 )
 
 type stubTerritory struct {
-	held map[books.Country]uint32
-	out  map[books.Country]time.Time
-	err  error
+	held           map[books.Country]uint32
+	out            map[books.Country]time.Time
+	transfersSince time.Time
+	netTransfers   map[books.Country]int64
+	err            error
 }
 
-func (s *stubTerritory) Snapshot(context.Context) (books.Snapshot, error) {
+func (s *stubTerritory) Snapshot(_ context.Context, transfersSince time.Time) (books.Snapshot, error) {
+	s.transfersSince = transfersSince
 	tiles := uint32(0)
 	for _, held := range s.held {
 		tiles += held
 	}
-	return books.Snapshot{Tiles: tiles, Held: s.held, Out: s.out}, s.err
+	return books.Snapshot{Tiles: tiles, Held: s.held, Out: s.out, NetTransfers: s.netTransfers}, s.err
 }
 
 func utc(day, hour int) time.Time {
@@ -124,6 +127,24 @@ func TestADayRankedOnTheGroundHeldAndGainedIsScoredOnBothRanks(t *testing.T) {
 	}, scored[0].Results, "ie held the most and kept it, lv gained the most, fr lost ground and still scores")
 }
 
+func TestADayClosesWithoutCountingTransfersSinceItOpenedAsGainsOrLosses(t *testing.T) {
+	day := books.Round{ID: "season-1/day-2", Book: "season-1", Times: 1, Ranking: books.HeldAndGainRanking{}, StartsAt: utc(8, 21)}
+	stack := newStack(t, map[books.Round]books.Start{day: {"pl": 65, "se": 20}})
+	stack.territory.held = map[books.Country]uint32{"pl": 25, "se": 65}
+	stack.territory.netTransfers = map[books.Country]int64{"pl": -45, "se": 45}
+
+	stack.close(t, day.ID, utc(9, 21))
+
+	assert.Equal(t, day.StartsAt, stack.territory.transfersSince)
+	scored, err := stack.rounds.ScoredIn(t.Context(), day.Book)
+	require.NoError(t, err)
+	require.Len(t, scored, 1)
+	assert.Equal(t, []books.Result{
+		{Country: "pl", Rank: 1, Points: 25, Share: 25.0 / 90},
+		{Country: "se", Rank: 2, Points: 18, Share: 65.0 / 90},
+	}, scored[0].Results)
+}
+
 func TestAKnockOutBattleIsScoredOnTheFlagStillStandingFirst(t *testing.T) {
 	siege := books.Round{ID: battle, Book: "season-1", Times: 2, Ranking: books.KnockOutRanking{}, StartsAt: utc(21, 21)}
 	stack := newStack(t, map[books.Round]books.Start{siege: {}})
@@ -139,6 +160,7 @@ func TestAKnockOutBattleIsScoredOnTheFlagStillStandingFirst(t *testing.T) {
 
 	stack.close(t, battle, utc(21, 23))
 
+	assert.Zero(t, stack.territory.transfersSince)
 	scored, err := stack.rounds.ScoredIn(t.Context(), "season-1")
 	require.NoError(t, err)
 	require.Len(t, scored, 1)

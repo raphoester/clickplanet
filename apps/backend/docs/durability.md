@@ -70,6 +70,10 @@ the type does not hold. So:
 
 - **Postgres keeps every event for good. Memory keeps the last `ledger.retention`** (72 h), the window the operator
   tools read. So a projection (scores, stats, titles) can be computed again from history when a rule changes.
+- **Each chunk keeps the balance by flag of each world move and transfer** for [daily gain](scoring.md). The ledger
+  counts each tile's previous flag when the event is appended or loaded at boot. This includes moves made before a
+  restart without scanning the ledger or decoding large moves on every standings update. Reads skip reverted events.
+  The open day must fit in the retained ledger, including its `maxTakes` limit.
 - **A row is a `ledger.Entry`, and the store reads no kind.** But `kind` is the enum `ledger_event_kind`, and a flush
   is one `COPY`: **one kind the type does not hold stops every flush.** `TestTheTypeHoldsEveryKindTheLedgerWrites`
   saves an event of each kind, so a kind with no migration fails the tests.

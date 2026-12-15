@@ -67,7 +67,7 @@ type stubTerritory struct {
 	held map[books.Country]uint32
 }
 
-func (s *stubTerritory) Snapshot(context.Context) (books.Snapshot, error) {
+func (s *stubTerritory) Snapshot(context.Context, time.Time) (books.Snapshot, error) {
 	tiles := uint32(0)
 	for _, held := range s.held {
 		tiles += held

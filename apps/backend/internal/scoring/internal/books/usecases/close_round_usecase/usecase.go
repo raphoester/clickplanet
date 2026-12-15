@@ -10,7 +10,7 @@ import (
 )
 
 type Territory interface {
-	Snapshot(ctx context.Context) (books.Snapshot, error)
+	Snapshot(ctx context.Context, transfersSince time.Time) (books.Snapshot, error)
 }
 
 type Rounds interface {
@@ -87,7 +87,7 @@ func (u *UseCase) score(ctx context.Context, round books.Round, endsAt time.Time
 	if err != nil {
 		return books.Round{}, err //nolint:wrapcheck // the store says what failed.
 	}
-	snapshot, err := u.territory.Snapshot(ctx)
+	snapshot, err := u.territory.Snapshot(ctx, round.TransfersSince())
 	if err != nil {
 		return books.Round{}, fmt.Errorf("failed to read the map to score round %s: %w", round.ID, err)
 	}

@@ -91,6 +91,7 @@ func TestALostCommitReplyOfATransferSurvivesAFlushAndRestart(t *testing.T) {
 	require.NoError(t, before.tiles.Flush(ctx))
 	require.NoError(t, before.events.Flush(ctx))
 	after := boot(t, db)
+	assert.Equal(t, map[string]int64{"fr": -2, "de": 2}, after.events.NetTransfers(at))
 	assert.Equal(t, []clicks.TileHold{{Tile: 1, Flag: "de", Holder: bob}, {Tile: 2, Flag: "de", Holder: bob}},
 		after.tiles.HoldsOf([]uint32{1, 2}))
 	assert.Equal(t, 4, after.tiles.Shields(2))

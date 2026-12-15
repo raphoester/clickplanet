@@ -9,7 +9,7 @@ export type CountryLine = {
     tiles: number
     points: number
     today: number
-    // The tiles gained since today's round opened, while it scores; none in a battle or while no round runs.
+    // The tiles gained since today's round opened, excluding transfers. Only shown during a day.
     gain: number | undefined
     // The tiles its players took since the running battle began; none while no battle runs.
     taken: number | undefined
@@ -43,7 +43,8 @@ export function countryLines(
     const start = new Map(now?.start.map((held) => [held.countryCode, held.tiles]))
     const takes = new Map(battle?.takes.map((took) => [took.countryCode, took.tiles]))
     const points = new Map(race?.scores.map((score) => [score.countryCode, score.points]))
-    const gainOf = (entry: LeaderboardEntry) => entry.tiles - (start.get(entry.country.code) ?? 0)
+    const gainOf = ({country: {code}, tiles}: LeaderboardEntry) =>
+        tiles - (start.get(code) ?? 0) - (now?.netTransfers?.get(code) ?? 0)
     const ranksOf = battle ? fightersRanks(leaderboard, takes) : holdersRanks(leaderboard, gainOf)
     const line = (entry: LeaderboardEntry): CountryLine => {
         const unranked = {

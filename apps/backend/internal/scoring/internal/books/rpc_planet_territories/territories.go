@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books"
@@ -20,7 +21,7 @@ type Planet interface {
 	) (*connect.Response[planetv1.GetTerritoriesResponse], error)
 }
 
-var ErrNoCountry = errors.New("the planet module answered tiles held, or a knock-out, of no country")
+var ErrNoCountry = errors.New("the planet module answered tiles held, a transfer or a knock-out of no country")
 
 const askTimeout = 2 * time.Second
 
@@ -34,11 +35,15 @@ type Territories struct {
 
 var _ close_round_usecase.Territory = (*Territories)(nil)
 
-func (t *Territories) Snapshot(ctx context.Context) (books.Snapshot, error) {
+func (t *Territories) Snapshot(ctx context.Context, transfersSince time.Time) (books.Snapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, askTimeout)
 	defer cancel()
 
-	res, err := t.planet.GetTerritories(ctx, connect.NewRequest(&planetv1.GetTerritoriesRequest{}))
+	req := &planetv1.GetTerritoriesRequest{}
+	if !transfersSince.IsZero() {
+		req.TransfersSince = timestamppb.New(transfersSince)
+	}
+	res, err := t.planet.GetTerritories(ctx, connect.NewRequest(req))
 	if err != nil {
 		return books.Snapshot{}, fmt.Errorf("failed to ask the planet module what each country holds: %w", err)
 	}
@@ -57,5 +62,15 @@ func (t *Territories) Snapshot(ctx context.Context) (books.Snapshot, error) {
 		}
 		out[books.Country(flag.GetCountryId())] = flag.GetKnockedOutAt().AsTime()
 	}
-	return books.Snapshot{Tiles: res.Msg.GetTiles(), Held: held, Out: out}, nil
+	snapshot := books.Snapshot{Tiles: res.Msg.GetTiles(), Held: held, Out: out}
+	if len(res.Msg.GetNetTransfers()) > 0 {
+		snapshot.NetTransfers = make(map[books.Country]int64, len(res.Msg.GetNetTransfers()))
+		for country, net := range res.Msg.GetNetTransfers() {
+			if country == "" {
+				return books.Snapshot{}, ErrNoCountry
+			}
+			snapshot.NetTransfers[books.Country(country)] = net
+		}
+	}
+	return snapshot, nil
 }

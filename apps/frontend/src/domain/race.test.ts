@@ -100,6 +100,26 @@ describe("countryLines", () => {
         ])
     })
 
+    it("keeps transferred tiles on the map and excludes them from both flags' gains and gain ranks", () => {
+        const map = [held("se", 49_998), held("pl", 1_100), held("fr", 1_000)]
+        const day: Race = {
+            scores: [],
+            today: {
+                ...open("season-0/day-21", [today(1, "pl", 25), today(2, "se", 18), today(3, "fr", 15)]),
+                start: [tiles("pl", 51_000), tiles("fr", 997)],
+                netTransfers: new Map([["se", 50_000], ["pl", -50_000]]),
+            },
+        }
+
+        const lines = countryLines(map, day, "gain")
+        expect(lines.map(({country, tiles, gain, ranks}) => [country.code, tiles, gain, ranks])).toEqual([
+            ["pl", 1_100, 100, {tiles: 2, gain: 1}],
+            ["fr", 1_000, 3, {tiles: 3, gain: 2}],
+            ["se", 49_998, -2, {tiles: 1, gain: 3}],
+        ])
+        expect(shown(countryLines(map, day, "today"))).toEqual(["pl 1100 0+25", "se 49998 0+18", "fr 1000 0+15"])
+    })
+
     it("reads no race as no points", () => {
         expect(shown(countryLines(MAP, undefined, "points"))).toEqual(["de 900 0+0", "fr 700 0+0", "es 300 0+0", "bg 50 0+0"])
     })
