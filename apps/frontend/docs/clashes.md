@@ -116,8 +116,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   its look: a clash must not look like a world battle. The pulse byte's eight bits are taken, so the stake and
   epicentre marks use the compact layout's free fourth mark byte and, in the plain layout, the pulse float's bits 256
   and 512.
-- **The flight frames the region above the sheet.** On a phone the room's sheet takes at most half the screen
-  (`sheet--stage`, `STAGE_COVER`), and the camera is lifted so the region sits in the half left. It zooms in until the
+- **The flight frames the region above the sheet.** On a phone the room's sheet takes at most 58% of the screen
+  (`sheet--stage`), so a room of two countries of two seats fits whole at 390x844, and the camera is lifted
+  (`STAGE_COVER`) so the region sits between the status bar and the sheet. It zooms in until the
   tiles show rather than the painted flags: a stake on a painted flag cannot be seen.
 - **The room is no stage while a bet picker shows, nor on a phone held sideways** (`clashDoor.picking`,
   `useLandscape`). The picker needs its planet, its hint and its foot, more than half a phone's screen; sideways the
