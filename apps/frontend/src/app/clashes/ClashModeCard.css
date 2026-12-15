@@ -1,7 +1,4 @@
-/* The clash's mode card: the name big, the minigame playing, three steps, the controls. */
-
-/* "Clash" is one long word in some languages ("Enfrentamiento"): on a phone the title shrinks toward the modal's own
-   size, and a word still too long breaks rather than run under the close button. */
+/* A word too long for a phone ("Enfrentamiento") breaks rather than run under the close button. */
 .clash-mode-title {
     font-size: clamp(var(--display-l), 7vw, var(--display-xxl));
     overflow-wrap: anywhere;
@@ -93,7 +90,6 @@
     height: 30px;
 }
 
-/* Each control on a disc, the bomb and the loop on the match's own buttons (plane.css .plane-bomb, .plane-loop.ready). */
 .clash-mode-key {
     display: grid;
     flex: none;
@@ -121,7 +117,6 @@
     width: 100%;
 }
 
-/* A wide screen sets the clip beside the steps, so the card needs no scroll at 800 px high. */
 @media (min-width: 769px) {
     .clash-mode.modal-content {
         max-width: 600px;
