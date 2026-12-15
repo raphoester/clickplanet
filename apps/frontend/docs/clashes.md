@@ -292,6 +292,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **Every place that names a clash names its game** (`ClashGameTag`: the list's poster, the pin card, the room, the
   splash), so a joiner sees the fight before betting. A game this page does not know shows as the plane's, the game
   of every clash opened before the pick.
+- **The tag's picture is an icon in the bonus bar's recipe, not a frame of the clip** (`icons/game-plane.svg`,
+  `icons/game-loop.svg`, one file for every size): at 28x20 px a frame of the loop clip read as a plain green pill.
+  The dogfight is a plane firing gold tracers; the loop is a gold trail closing on green land round hatched ground,
+  a plane at its tip, the io games' sign. Both carry the same plane, so the pair reads as one set.
 
 ## The mode card
 

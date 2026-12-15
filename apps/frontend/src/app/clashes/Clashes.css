@@ -816,12 +816,10 @@
     white-space: nowrap;
 }
 
-.clash-game-tag-still {
+.clash-game-tag-icon {
     flex: none;
     width: 28px;
     height: 20px;
-    object-fit: cover;
-    border-radius: var(--radius-pill);
 }
 
 .clash-game-tag-name {

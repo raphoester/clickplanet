@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 100" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffed" />
+      <stop offset="0.25" stop-color="#fff47e" />
+      <stop offset="0.5" stop-color="#ffc010" />
+      <stop offset="0.75" stop-color="#ff7a00" />
+      <stop offset="1" stop-color="#ffee45" />
+    </linearGradient>
+    <linearGradient id="hull" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.4" stop-color="#cfe0ff" />
+      <stop offset="0.75" stop-color="#5f86e8" />
+      <stop offset="1" stop-color="#a9c4ff" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(58 54) rotate(-20)">
+    <path d="M50 -15H78M50 15H78" fill="none" stroke="#090e26" stroke-width="15" />
+    <path d="M50 -15H78M50 15H78" fill="none" stroke="url(#gold)" stroke-width="7" />
+    <path d="M40 0C40 -5 34 -8 26 -8H8L-4 -42H-17L-13 -8H-28L-36 -22H-46L-41 -4V4L-46 22H-36L-28 8H-13L-17 42H-4L8 8H26C34 8 40 5 40 0Z" fill="url(#hull)" stroke="#090e26" stroke-width="6" />
+    <path d="M-6 -34 2 -12M10 -4H26" fill="none" stroke="white" stroke-width="3.5" />
+  </g>
+</svg>
