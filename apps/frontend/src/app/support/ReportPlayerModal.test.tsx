@@ -57,7 +57,7 @@ describe("ReportPlayerModal", () => {
 
     it.each([
         [new SupportRejectedError(), "That was refused."],
-        [new SupportReportedAlreadyError(), "You already reported this player today."],
+        [new SupportReportedAlreadyError(), "You already reported this incident. For a new incident, select its message or try again in five minutes."],
     ])("says why %s refused it, and keeps the form", async (refusal, notice) => {
         const {user} = setup(vi.fn(async () => {
             throw refusal

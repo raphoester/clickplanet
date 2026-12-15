@@ -2,6 +2,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import {create} from "zustand"
 import ChatPanel from "./ChatPanel.tsx"
 import {CHAT_IDENTITY_STORAGE_KEY} from "./chatIdentity.ts"
 import {CHAT_SIZE_STORAGE_KEY} from "./chatSize.ts"
@@ -1856,14 +1857,26 @@ describe("another player's emotes", () => {
 describe("ChatPanel emotes", () => {
     const worn = new Map<string, string>()
     const available = new Set<string>()
+    // As the stores they stand for: a change draws again what reads them, and nothing else of the log.
+    const changes = create(() => ({count: 0}))
+    const changed = () => act(() => changes.setState(({count}) => ({count: count + 1})))
     const button = () => screen.getByRole("button", {name: "Emotes"})
     const picker = () => screen.getByRole("group", {name: "Emotes"})
     const truce = "[Globe offers a truce]"
 
     beforeEach(() => {
-        vi.spyOn(emotePack, "useEmotePack").mockImplementation(id => id ? worn.get(id) : undefined)
-        vi.spyOn(discovery, "useDiscoverable").mockImplementation(id => !!id && available.has(id))
-        vi.spyOn(discovery, "useDiscoverableItems").mockImplementation(ids => ids.filter(id => available.has(id)))
+        vi.spyOn(emotePack, "useEmotePack").mockImplementation(id => {
+            changes((state) => state.count)
+            return id ? worn.get(id) : undefined
+        })
+        vi.spyOn(discovery, "useDiscoverable").mockImplementation(id => {
+            changes((state) => state.count)
+            return !!id && available.has(id)
+        })
+        vi.spyOn(discovery, "useDiscoverableItems").mockImplementation(ids => {
+            changes((state) => state.count)
+            return ids.filter(id => available.has(id))
+        })
         vi.spyOn(discovery, "discover").mockReturnValue(true)
     })
 
@@ -2001,12 +2014,11 @@ describe("ChatPanel emotes", () => {
 
     it("keeps history readable as wear changes, and reports and removes the original message", async () => {
         const {backend, remove} = stubBackend([message("m1", truce)])
-        const {user, rerender} = setup(backend)
+        const {user} = setup(backend)
         expect(await screen.findByText(truce)).toBeDefined()
-        const panel = <ChatPanel backend={backend} reporter={SUPPORT} country={france}/>
         worn.set("account-ana", "emotes.rivals")
         available.add("emotes.rivals")
-        rerender(panel)
+        changed()
         const art = screen.getByRole("button", {name: "Truce? · Preview Rivals in the collection"})
         expect(art.querySelector(".cosmetic-rivals")).not.toBeNull()
         await user.click(art)
@@ -2015,10 +2027,10 @@ describe("ChatPanel emotes", () => {
         expect(within(screen.getByRole("dialog")).getByText(truce)).toBeDefined()
         await user.keyboard("{Escape}")
         worn.delete("account-ana")
-        rerender(<ChatPanel backend={backend} reporter={SUPPORT} country={france}/>)
+        changed()
         expect(screen.getByText(truce)).toBeDefined()
         worn.set("account-ana", "emotes.rivals")
-        rerender(panel)
+        changed()
         expect(screen.getByRole("button", {name: /^Truce/})).toBeDefined()
         act(() => remove("m1"))
         expect(screen.getByText("This message has been deleted")).toBeDefined()

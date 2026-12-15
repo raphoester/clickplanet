@@ -28,6 +28,12 @@ export type Emote = Pack["emotes"][number]
 export const emoteByText = new Map(emotePacks.flatMap(pack => pack.emotes).map(emote => [emote.text, emote]))
 
 export function emoteOf(message: ChatMessage, author: Nameplate | null | undefined): Emote | undefined {
-    if (message.removed || message.gif || !message.authorAccountId || author?.guest !== false) return
+    if (author?.guest !== false) return
+    return emoteIn(message)
+}
+
+// The emote a message's words name, whoever sent it: only an account's is drawn (emoteOf).
+export function emoteIn(message: ChatMessage): Emote | undefined {
+    if (message.removed || message.gif || !message.authorAccountId) return
     return emoteByText.get(message.text)
 }

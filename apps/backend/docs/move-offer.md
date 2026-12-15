@@ -1,7 +1,8 @@
 # The seasonal territory move
 
 Every identified account, including a guest, may move its remaining territory to any playable flag once per season.
-The normal flag picker offers this for free. Only a successful move that changes at least one tile spends it.
+The normal flag picker offers this for free. Only a move that would change at least one tile when it is asked spends
+it.
 
 ## One decision in Planet
 
@@ -30,44 +31,39 @@ a dismissal. Only playable, useful prompts from this season appear. A newer acqu
 `ClickService.KeepTiles` dismisses that prompt alone. It leaves the allowance, allegiance and wait intact.
 An account's streams hear `MoveOfferChanged` to refresh. Map writes never consult the prompt table.
 
-## Commit and recovery
+## The answer, then the repaint
 
-Planet selects the held tiles that would change, then writes those rows in one uncommitted transaction
-while play continues. Only one move can prepare at a time. Planet then tries the stage, flush and map locks
-without queuing. It checks the deadline and map epoch and compares the entire selection again, including
-previous flags and shields. A changed selection aborts. Unrelated play can stand. Pending dirty rows and
-shield placements join the transaction, with their dirty markers restored on rollback.
+**`MoveTiles` spends the move and answers. A runner repaints the land after.** One transaction for the whole repaint
+failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms statement timeout. A
+[revert](revert-erasure.md#a-revert-runs-in-the-background-and-is-kept) runs in the background for the same reason.
 
-**A successful move takes effect at the final policy check inside the transaction.** That clock reading dates
-the event, spend and one-hour wait. [Gamemaster protects the plan](gamemaster.md) through the decision.
-The exclusive stage lock keeps rule changes and resets out while Planet checks standing, freeze and allegiance
-lock together. A custom destination must be open under the same advisory lock as a catalog close. This orders
-moves against closures already reaching Planet. Delivery from Flags can still lag. A busy allegiance lock
-refuses the move immediately so a concurrent pledge checking the board can finish.
-
-The unique account and season in `season_moves`, new allegiance, tile rows, province locks, hazards, unsaved
-ledger tail and single `move` event commit together. The ledger takes its locks without waiting, only after
-the map has been rechecked, so intervening plays keep their positions. Publication follows commit. A stream
-receives one group, expanded to contiguous map versions.
-
-The write context expires after four seconds or sooner at the scoring cutoff or plan expiry. PostgreSQL gets
-25 ms per lock wait and 500 ms per statement. Once the world is locked, a 500 ms timer cancels the transaction.
-COMMIT can ignore cancellation. An independent watchdog stops the process without flushing if the exclusive
-phase reaches two seconds, including commit resolution and in-memory publication. Only release disarms it.
-A busy or slow world can require another attempt, especially for a large holding. There is no tile limit or
-partial spend. `planet_move_world_lock_seconds` measures exclusive hold time through release, including aborts.
-`BenchmarkSeasonMove` measures it alongside end-to-end move time on earth-1 with PostgreSQL.
-
-A crash before commit rolls the transaction back. A crash after commit restores the exact rows and event at boot.
-A retry encounters the spent allowance and cannot rescan newly acquired tiles into the move. No worker resumes a
-partial repaint. The existing [single-instance requirement](durability.md) applies.
-
-A missing commit reply leaves both locks held. A fresh connection waits for the insert into `season_moves`
-to settle, then checks the exact transaction ID with PostgreSQL's `pg_xact_status`. A commit publishes the
-prepared event and map once. A rollback publishes neither. A spent allowance alone cannot identify the writer.
-If the outcome cannot be established within one second, Planet stops the process without a shutdown flush.
-Flushing old memory could erase a committed event. Boot also waits out any outstanding insert before loading
-the map and ledger. As for a hard kill, other unflushed play can be lost.
+- **The answer is one small transaction**: the destination held open under the catalog's lock, the allegiance's lock
+  taken without waiting, the decision made again on the tiles the move would change now, the move spent as `pending`
+  in `season_moves`, and the account pledged to the destination. That decision dates the spend and the one-hour wait.
+  [Gamemaster protects the plan](gamemaster.md) through the decision.
+- **It ends before the plan expires or the moves close, and within four seconds.** Past that, or on a busy allegiance
+  lock, the move is refused and nothing is spent. Nothing in memory waits on its commit: a lost commit reply leaves a
+  spent move that the runner applies, or nothing.
+- **Every second, the runner (`planet-moves`) applies the oldest pending move it can.** Under the stage lock, it
+  repaints every tile the account holds then and the move would change: one change on the streams and one `move`
+  event, dated at the repaint. It writes the ledger, then the tiles, then marks the move `applied`. A destination
+  closed in between keeps the land, as every closed flag does.
+- **It waits while the world's map does not play, and while the rules lock or freeze it.** A move also waits while a
+  play of its account is in flight, and the moves after it go first: one busy account holds back no other move. That
+  play read the old flag: its tile moves too, once it lands.
+- **The event enters the ledger just after the repaint, as a click's does.** Encoding thousands of tiles takes
+  milliseconds: a click on a moved tile in that time comes before the move in the ledger, and a replay shows that tile
+  wrong.
+- **A repaint is idempotent, so a move not marked `applied` repaints again after a restart**, on what the account holds
+  then. A stop lets the runner end the move it started. A failed write is tried again with no second repaint, past the
+  close too. The runner writes the ledger first, so a crash between its two writes records the move twice rather than
+  never. But the periodic flush can write the tiles first: as for any play, a hard kill can then lose the move's
+  event, and with it the move's line in the chat.
+- **A move not applied by a minute after the moves close is dropped, and stays spent.** The last hour before scoring
+  takes no move, and a later repaint could land on the next season's map. The minute lets a move asked just before the
+  close land. Only an outage or a lock until the close keeps a move waiting that long.
+- **The caller's address stays only while the move waits**, for its `move` event. The ledger keeps it 72 hours.
+- **The down migration refuses while a move waits.**
 
 ## Effects
 

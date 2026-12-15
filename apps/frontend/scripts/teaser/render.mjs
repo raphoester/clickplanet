@@ -68,6 +68,7 @@ const origin = server.resolvedUrls.local[0]
 const profile = mkdtempSync(join(tmpdir(), "clickplanet-teaser-"))
 const chrome = spawn(CHROME, [
     ...(has("headed") ? [] : ["--headless=new"]),
+    "--mute-audio",
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     "--no-first-run",

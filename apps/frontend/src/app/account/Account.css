@@ -31,8 +31,9 @@
     --burst-size: 76px;
     --burst-turn: -8deg;
     flex-shrink: 0;
-    padding-top: calc(0.15em - var(--display-sink));
-    padding-bottom: calc(3 * var(--display-sink));
+    --display-sink: var(--display-sink-digits);
+    padding-top: calc(0.33em - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-size: var(--display-l);
     text-shadow: var(--display-drop-s);
 }
