@@ -75,11 +75,6 @@
     background-color: var(--panel);
 }
 
-.board-sheet .leaderboard-table .leaderboard-table-head {
-    position: static;
-    background-color: transparent;
-}
-
 /* The same widths at the head's ends, unseen: the first and last columns' heads stay on their values' centre. */
 .leaderboard-table thead th:first-child {
     border-inline-start: var(--outline) solid transparent;
@@ -115,11 +110,19 @@
     white-space: nowrap;
 }
 
+/* On the row's centre line with the numbers: Luckiest Guy's capitals ride 0.156em above their line's centre, the other
+   faces less by their sink. */
+.leaderboard-entry .leaderboard-name {
+    translate: 0 calc(0.156em - var(--display-sink));
+}
+
 .leaderboard-name[data-fit] {
     font-size: var(--display-s);
 }
 
-.leaderboard-name[data-fit="wrap"] {
+/* A line breaks only between words: Japanese has no spaces, and breaks only at its "・". */
+.leaderboard-name:is([data-fit="wrap"], [data-fit="tight"]) {
+    word-break: keep-all;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -127,9 +130,22 @@
     padding-block: 0;
     line-height: 1.05;
     white-space: normal;
-    hyphens: auto;
-    /* The display face has no U+2010, the hyphen a browser inserts: a plain one. */
-    hyphenate-character: "-";
+}
+
+/* The last step before a cut, in the table: the smallest size, under its flag, on as many lines as the name needs, so a
+   name is never cut. The row grows for the few longest ("Экваториальная Гвинея" on a 320 phone). */
+.leaderboard-entry .leaderboard-name[data-fit="tight"] {
+    display: block;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+    font-size: var(--text-xs);
+}
+
+.leaderboard-who:has(.leaderboard-name[data-fit="tight"]) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding-block: 2px;
 }
 
 .leaderboard-table .country-flag-sprite {
@@ -225,8 +241,12 @@
     color: var(--loss);
 }
 
+/* The arrow sits in the head's start padding; the same padding at the end keeps the word centred, and the margins give
+   the room back, so the head takes no more of its column than its word. */
 .leaderboard-table-head .leaderboard-sortable {
     position: relative;
+    padding-inline: 12px;
+    margin-inline: -12px;
     cursor: pointer;
 }
 
@@ -234,11 +254,13 @@
     color: var(--text);
 }
 
-/* Before the word, inside the head: the arrow and the word are one group, centred on the column. */
+/* The word alone is centred on the column: the arrow hangs before it, out of the line, and still takes the head's tap. */
 .leaderboard-sort {
-    display: inline-flex;
-    margin-inline-end: 2px;
-    vertical-align: middle;
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 1px;
+    display: flex;
+    translate: 0 -50%;
     color: var(--text-faint);
 }
 
@@ -246,8 +268,21 @@
     color: inherit;
 }
 
-.leaderboard-entry .leaderboard-table-number {
+.leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today) {
     font-size: var(--display-s);
+}
+
+/* A number's ink on the row's centre line. Luckiest Guy's digits ride 0.175em above the centre of their line box; the
+   other faces' digits sit lower by their digits' sink. The cell moves its content down by the difference. */
+.leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today) {
+    --digits-drop: calc(0.175em - var(--display-sink-digits));
+    padding-block: calc(4px + var(--digits-drop)) calc(var(--lip-s) + 1px - var(--digits-drop));
+}
+
+/* The share under the count is in the text face, which sits lower: the stack drops less. */
+.leaderboard-entry .leaderboard-table-tiles {
+    --digits-drop: max(0em, 0.075em - var(--display-sink-digits));
+    line-height: 1;
 }
 
 .leaderboard-entry .leaderboard-table-gain {
@@ -548,15 +583,13 @@
     font-size: var(--display-l);
 }
 
-.leader-frame-name[data-fit="wrap"] {
+.leader-frame-name:is([data-fit="wrap"], [data-fit="tight"]) {
+    word-break: keep-all;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     white-space: normal;
-    hyphens: auto;
-    /* The display face has no U+2010, the hyphen a browser inserts: a plain one. */
-    hyphenate-character: "-";
 }
 
 .leader-frame-tiles {
@@ -665,7 +698,7 @@
 
     .leaderboard-table-head .leaderboard-hint {
         display: inline-block;
-        margin-inline: -40px;
+        margin-inline: -52px;
         white-space: nowrap;
     }
 
@@ -704,10 +737,6 @@
         width: 2em;
     }
 
-    .leaderboard-entry .leaderboard-table-tiles {
-        line-height: 1;
-    }
-
     /* A head may be wider than its column: centred on it, it runs over the columns beside, whose heads are on the other
        line. */
     .leaderboard-table-head {
@@ -720,8 +749,24 @@
 
     .leaderboard-table-head .leaderboard-hint {
         display: inline-block;
-        margin-inline: -40px;
+        margin-inline: -52px;
         white-space: nowrap;
+    }
+}
+
+/* Under 300px (a 320 phone) the name had 45px in the Cyrillic face: the gain, the smallest news of a row, gives its
+   column to the name. Points then take the lower line of heads, between Tiles and Today on the upper one. */
+@container board-table (max-width: 300px) {
+    .leaderboard-table-gain {
+        display: none;
+    }
+
+    .leaderboard-table-head.leaderboard-table-points {
+        padding-bottom: var(--space-1);
+    }
+
+    .leaderboard-table-head.leaderboard-table-today {
+        padding-bottom: calc(var(--space-1) + 1.35em);
     }
 }
 

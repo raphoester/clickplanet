@@ -181,6 +181,7 @@
 }
 
 .menu-playing-name .country-flag {
+    margin-inline-start: var(--outline-thin);
     margin-inline-end: 0;
 }
 
@@ -276,13 +277,6 @@
 .board-sheet .leaderboard-table-container {
     flex: none;
     overflow: visible;
-}
-
-.board-sheet .leaderboard-table-head {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background-color: var(--panel);
 }
 
 .menu-rail .menu-tab-badge {
