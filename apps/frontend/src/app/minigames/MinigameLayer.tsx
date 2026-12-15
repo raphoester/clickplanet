@@ -1,5 +1,5 @@
 import type React from "react"
-import {useEffect, useRef, useState} from "react"
+import {type ComponentType, lazy, Suspense, useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -7,7 +7,7 @@ import {type Game, type LoopMatch, type MinigamesBackend, type PlaneMatch, type 
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
 import PlaneScreen from "./plane/PlaneScreen.tsx"
-import LoopLive from "./loop/LoopLive.tsx"
+import type {LoopLiveProps} from "./loop/LoopLive.tsx"
 import "./MinigameLayer.css"
 
 export type MinigameLayerProps = {
@@ -178,7 +178,9 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
         {showing && backend && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
             {dogfight && <PlaneScreen key={dogfight.matchId} match={dogfight} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>}
-            {loop && <LoopLive key={loop.matchId} match={loop} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>}
+            {loop && <Suspense fallback={null}>
+                <LoopLive key={loop.matchId} match={loop} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
+            </Suspense>}
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     {calledOff}
@@ -194,6 +196,11 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         </div>, document.body)}
     </>
 }
+
+const LoopLive = lazy<ComponentType<LoopLiveProps>>(() => import("./loop/LoopLive.tsx").catch((e: unknown) => {
+    console.error("could not load the loop match", e)
+    return {default: () => null}
+}))
 
 const WATCH_REFUSALS = {
     over: "battleTest.watchOver",
