@@ -14,6 +14,7 @@ import {placeCard, type Side, type When, whenOf} from "./pinCard.ts"
 import {freeArea} from "./freeArea.ts"
 import {WinnerIcon} from "./ClashIcons.tsx"
 import ClashPinMarker from "./ClashPinMarker.tsx"
+import ClashModeGate from "./ClashModeGate.tsx"
 import "./ClashRoom.css"
 import "./ClashPins.css"
 
@@ -111,7 +112,7 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
         ).finally(() => useClashDoor.getState().show(clash.id))
     }
 
-    return <>{pins.map((pin) => createPortal(<Pin key={pin.clash.id}
+    return <><ClashModeGate door="pin"/>{pins.map((pin) => createPortal(<Pin key={pin.clash.id}
                                                     pin={pin}
                                                     ground={ground()}
                                                     now={now}
@@ -121,7 +122,10 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
                                                         : was?.id === pin.clash.id && !was.kept ? undefined : was)}
                                                     onTap={() => setOpen((was) => was?.id === pin.clash.id && was.kept ? undefined : {id: pin.clash.id, kept: true})}
                                                     canJoin={joinable(pin.clash, {me: accountId, country, mostCountries, freeJoined, allowance, seated})}
-                                                    onJoin={() => join(pin.clash)}
+                                                    onJoin={() => {
+                                                        setOpen(undefined)
+                                                        useClashDoor.getState().first("pin", () => join(pin.clash))
+                                                    }}
                                                     onWatch={onWatch && pin.look.kind === "fighting" ? () => {
                                                         setOpen(undefined)
                                                         onWatch(pin.clash.id)

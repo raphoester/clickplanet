@@ -124,7 +124,7 @@ describe("the mode card", () => {
     }
     const at = (backend: ClashesBackend) => <ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr" level={12}/>
 
-    afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined}))
+    afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined, modeCard: undefined}))
 
     it("stands in front of a first Open a clash, which opens the form after Got it", async () => {
         fresh()

@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
+import {act, cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react"
+import type {Clash, ClashesBackend, ClashRules} from "../../backends/clashes.ts"
+import {marked, NO_MARKS} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import ClashPins from "./ClashPins.tsx"
+import {useClashes} from "./clashesStore.ts"
+import {useClashDoor} from "./clashDoor.ts"
+import type {BoardGround} from "../viewer/globe.ts"
+
+const rules: ClashRules = {
+    organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 2,
+    freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+}
+
+const open: Clash = {
+    id: "l-4", version: 4, organiser: "a-4", board: "earth-2", province: 173, centre: 5, teamSize: 2, phase: "open",
+    players: [{accountId: "a-4", country: "de", bet: {epicentre: 5, count: 10}, ready: true, short: false, stake: []}],
+    openedAt: 1, kicked: [],
+}
+
+const ground = {board: "earth-2", provinceLandmass: [], landmassCodes: []} as unknown as BoardGround
+
+const backendWith = (join: () => Promise<void>) => ({
+    join, mine: () => Promise.resolve(undefined), allowance: () => Promise.resolve({organised: 0, joined: 0, dayEndsAt: 0}),
+}) as unknown as ClashesBackend
+
+beforeAll(() => import("./ClashModeCard.tsx"))
+
+afterEach(() => {
+    cleanup()
+    useClashes.setState(useClashes.getInitialState(), true)
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
+    useClashDoor.setState({modeCard: undefined, shown: undefined, pins: []})
+    document.querySelectorAll(".clash-pin-spot").forEach((spot) => spot.remove())
+})
+
+const fresh = (known = true) => {
+    useClashes.setState({rules, clashes: {[open.id]: open}, allowance: {organised: 0, joined: 0, dayEndsAt: 0}})
+    useGuides.setState({known, marks: NO_MARKS, unsent: []})
+}
+
+const showPins = (join: () => Promise<void>) => {
+    render(<ClashPins backend={backendWith(join)} accountId="a-1" country="fr" ground={() => ground}/>)
+    act(() => {
+        for (const pin of useClashDoor.getState().pins) document.body.appendChild(pin.element)
+    })
+}
+
+const tapJoin = () => {
+    fireEvent.click(screen.getByRole("button", {name: /waiting/i}))
+    fireEvent.click(screen.getByText("Join"))
+}
+
+describe("the pin card's Join", () => {
+    it("stands the mode card in front of a first Join, which joins and opens the room after Got it", async () => {
+        const join = vi.fn(() => Promise.resolve())
+        fresh()
+        showPins(join)
+
+        tapJoin()
+        expect(join).not.toHaveBeenCalled()
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+
+        expect(join).toHaveBeenCalledWith("l-4")
+        await waitFor(() => expect(useClashDoor.getState().shown).toBe("l-4"))
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+    })
+
+    it.each([
+        ["the close button", () => fireEvent.click(screen.getByRole("button", {name: "Close"}))],
+        ["Escape", () => fireEvent.keyDown(document, {key: "Escape"})],
+        ["a tap outside", () => fireEvent.click(document.querySelector(".modal")!)],
+    ])("closed by %s, joins nothing, and lets the next Join straight through", async (_, close) => {
+        const join = vi.fn(() => Promise.resolve())
+        fresh()
+        showPins(join)
+
+        tapJoin()
+        await screen.findByRole("button", {name: "Got it"})
+        close()
+
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        expect(join).not.toHaveBeenCalled()
+        expect(useClashDoor.getState().shown).toBeUndefined()
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
+
+        tapJoin()
+        expect(join).toHaveBeenCalledWith("l-4")
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+    })
+
+    it("joins at once for an account whose marks are not known yet", () => {
+        const join = vi.fn(() => Promise.resolve())
+        fresh(false)
+        showPins(join)
+
+        tapJoin()
+
+        expect(join).toHaveBeenCalledWith("l-4")
+    })
+})

@@ -262,9 +262,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## The mode card
 
-- **The card stands in front of the player's first "Open a clash" or "Join"**, and its "Got it" carries on with that
-  tap: the player asked for the form or the clash, and a card that dropped the tap made them ask again. Closed any
-  other way (its close button, a tap outside, Escape), it carries on with nothing.
+- **The card stands in front of the player's first "Open a clash" or "Join"**, the place's or a pin card's, and its
+  "Got it" carries on with that tap: the player asked for the form or the clash, and a card that dropped the tap made
+  them ask again. Closed any other way (its close button, a tap outside, Escape), it carries on with nothing.
+- **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
+  gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
+  shut when a pin asks.
 - **The card shows the mode**: its name, the plane match playing, three steps, the
   controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
   (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"

@@ -6,6 +6,8 @@ import type {ClashPinSpot} from "../viewer/clashPins.ts"
 import {translator} from "../../i18n/page.ts"
 import {COMPACT} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
+import {marked} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 
 type ClashDoor = {
     on: boolean
@@ -35,7 +37,17 @@ type ClashDoor = {
     watch: (watching: Watching | undefined) => void
     pins: readonly ClashPinSpot[]
     setPins: (pins: readonly ClashPinSpot[]) => void
+    modeCard: ModeCard | undefined
+    first: (door: ModeDoor, then: () => void) => void
+    explain: () => void
+    closeModeCard: (carryOn: boolean) => void
 }
+
+export type ModeDoor = "place" | "pin"
+
+export type ModeCard = {door: ModeDoor, then?: () => void}
+
+const MODE_CARD = "mode"
 
 export type Watching = {clashId: string, live: boolean}
 
@@ -45,7 +57,7 @@ export type Draft = {province?: number, seats: number, count: number}
 
 export type MatchEnd = {Stakes: ComponentType, Watched: ComponentType<{clashId: string}>, close: () => boolean, title?: string}
 
-export const useClashDoor = create<ClashDoor>()((set) => ({
+export const useClashDoor = create<ClashDoor>()((set, get) => ({
     on: false,
     ground: () => undefined,
     seated: false,
@@ -76,6 +88,18 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     },
     pins: [],
     setPins: (pins) => set({pins}),
+    modeCard: undefined,
+    first: (door, then) => {
+        if (modeUnseen()) set({modeCard: {door, then}})
+        else then()
+    },
+    explain: () => set({modeCard: {door: "place"}}),
+    closeModeCard: (carryOn) => {
+        const card = get().modeCard
+        set({modeCard: undefined})
+        if (modeUnseen()) useGuides.getState().mark("clash", MODE_CARD)
+        if (carryOn) card?.then?.()
+    },
     show: (shown) => {
         set({shown})
         const screen = useScreen.getState()
@@ -87,6 +111,11 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
         screen.setMenuOpen(true)
     },
 }))
+
+function modeUnseen(): boolean {
+    const guides = useGuides.getState()
+    return guides.known && !marked(guides.marks, "clash", MODE_CARD)
+}
 
 function stepAside() {
     const screen = useScreen.getState()
