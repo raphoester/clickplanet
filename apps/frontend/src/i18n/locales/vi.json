@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, other {# ô đang cược}}",
   "clashes.pin.opened": "Mở {ago}",
   "clashes.pin.started": "Bắt đầu {ago}",
+  "clashes.pin.startUnknown": "Chưa rõ thời gian bắt đầu",
   "clashes.pin.watch": "Xem",
   "announcement.clashOpened": "{player} đã mở một đụng độ ở {region} với {count, plural, other {# ô}}",
   "announcement.clashEnded": "{country} thắng đụng độ ở {region} và chiếm {count, plural, other {# ô}}",

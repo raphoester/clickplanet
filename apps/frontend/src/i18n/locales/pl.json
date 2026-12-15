@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# pole w grze} few {# pola w grze} many {# pól w grze} other {# pola w grze}}",
   "clashes.pin.opened": "Otwarto {ago}",
   "clashes.pin.started": "Rozpoczęto {ago}",
+  "clashes.pin.startUnknown": "Nieznany czas startu",
   "clashes.pin.watch": "Oglądaj",
   "announcement.clashOpened": "{player} otwiera starcie w regionie {region}, stawka: {count, plural, one {# kafelek} few {# kafelki} many {# kafelków} other {# kafelka}}",
   "announcement.clashEnded": "{country} wygrywa starcie w regionie {region} i zdobywa {count, plural, one {# kafelek} few {# kafelki} many {# kafelków} other {# kafelka}}",

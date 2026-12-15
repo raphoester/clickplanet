@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, zero {لا مربعات على المحك} one {مربع واحد على المحك} two {مربعان على المحك} few {# مربعات على المحك} many {# مربعًا على المحك} other {# مربع على المحك}}",
   "clashes.pin.opened": "فُتحت {ago}",
   "clashes.pin.started": "بدأت {ago}",
+  "clashes.pin.startUnknown": "وقت البداية غير معروف",
   "clashes.pin.watch": "شاهد",
   "announcement.clashOpened": "{player} فتح مواجهة في {region} مع {count, plural, zero {لا مربعات} one {مربعاً واحداً} two {مربعين} few {# مربعات} many {# مربعاً} other {# مربعاً}}",
   "announcement.clashEnded": "{country} فاز بالمواجهة في {region} وأخذ {count, plural, zero {لا مربعات} one {مربعاً واحداً} two {مربعين} few {# مربعات} many {# مربعاً} other {# مربعاً}}",

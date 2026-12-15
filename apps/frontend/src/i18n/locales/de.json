@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# Feld im Spiel} other {# Felder im Spiel}}",
   "clashes.pin.opened": "Geöffnet {ago}",
   "clashes.pin.started": "Gestartet {ago}",
+  "clashes.pin.startUnknown": "Startzeit unbekannt",
   "clashes.pin.watch": "Zuschauen",
   "announcement.clashOpened": "{player} hat ein Gefecht in {region} eröffnet mit {count, plural, one {# Feld} other {# Feldern}}",
   "announcement.clashEnded": "{country} hat das Gefecht in {region} gewonnen und {count, plural, one {# Feld} other {# Felder}} genommen",

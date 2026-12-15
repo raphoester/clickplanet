@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, other {賭け#マス}}",
   "clashes.pin.opened": "{ago}に開設",
   "clashes.pin.started": "{ago}に開始",
+  "clashes.pin.startUnknown": "開始時刻不明",
   "clashes.pin.watch": "観戦",
   "announcement.clashOpened": "{player}が{region}で対決を開いた。賭け: {count, plural, other {#マス}}",
   "announcement.clashEnded": "{country}が{region}の対決に勝ち、{count, plural, other {#マス}}を獲得",

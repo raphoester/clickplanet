@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# kare riskte} other {# kare riskte}}",
   "clashes.pin.opened": "{ago} açıldı",
   "clashes.pin.started": "{ago} başladı",
+  "clashes.pin.startUnknown": "Başlangıç zamanı bilinmiyor",
   "clashes.pin.watch": "İzle",
   "announcement.clashOpened": "{player}, {region} bölgesinde {count, plural, one {# kare} other {# kare}} ile çatışma açtı",
   "announcement.clashEnded": "{country}, {region} bölgesindeki çatışmayı kazandı ve {count, plural, one {# kare} other {# kare}} aldı",

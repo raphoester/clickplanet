@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# case en jeu} many {# de cases en jeu} other {# cases en jeu}}",
   "clashes.pin.opened": "Ouvert {ago}",
   "clashes.pin.started": "Commencé {ago}",
+  "clashes.pin.startUnknown": "Heure de début inconnue",
   "clashes.pin.watch": "Regarder",
   "announcement.clashOpened": "{player} a ouvert un affrontement à {region} avec {count, plural, one {# case} many {# de cases} other {# cases}}",
   "announcement.clashEnded": "{country} a gagné l'affrontement à {region} et pris {count, plural, one {# case} many {# de cases} other {# cases}}",

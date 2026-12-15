@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# клетка на карта} other {# клетки на карта}}",
   "clashes.pin.opened": "Отворен {ago}",
   "clashes.pin.started": "Започна {ago}",
+  "clashes.pin.startUnknown": "Началото не е известно",
   "clashes.pin.watch": "Гледай",
   "announcement.clashOpened": "{player} откри сблъсък в {region} с {count, plural, one {# клетка} other {# клетки}}",
   "announcement.clashEnded": "{country} спечели сблъсъка в {region} и взе {count, plural, one {# клетка} other {# клетки}}",

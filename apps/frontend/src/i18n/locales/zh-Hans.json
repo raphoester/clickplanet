@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, other {# 格}}押注中",
   "clashes.pin.opened": "{ago}开启",
   "clashes.pin.started": "{ago}开始",
+  "clashes.pin.startUnknown": "开始时间未知",
   "clashes.pin.watch": "观战",
   "announcement.clashOpened": "{player}在{region}发起了交锋，下注{count, plural, other {# 个格子}}",
   "announcement.clashEnded": "{country}赢得了{region}的交锋，拿下{count, plural, other {# 个格子}}",

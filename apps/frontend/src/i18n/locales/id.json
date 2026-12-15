@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, other {# petak dipertaruhkan}}",
   "clashes.pin.opened": "Dibuka {ago}",
   "clashes.pin.started": "Dimulai {ago}",
+  "clashes.pin.startUnknown": "Waktu mulai tidak diketahui",
   "clashes.pin.watch": "Tonton",
   "announcement.clashOpened": "{player} membuka bentrokan di {region} dengan {count, plural, other {# petak}}",
   "announcement.clashEnded": "{country} memenangkan bentrokan di {region} dan mengambil {count, plural, other {# petak}}",

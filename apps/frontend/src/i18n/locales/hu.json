@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "Tét: {count, plural, one {# mező} other {# mező}}",
   "clashes.pin.opened": "Megnyitva: {ago}",
   "clashes.pin.started": "Kezdődött: {ago}",
+  "clashes.pin.startUnknown": "Kezdési idő ismeretlen",
   "clashes.pin.watch": "Nézés",
   "announcement.clashOpened": "{player} összecsapást nyitott itt: {region}, tét: {count, plural, one {# mező} other {# mező}}",
   "announcement.clashEnded": "{country} megnyerte az összecsapást itt: {region}, és elvitt {count, plural, one {# mezőt} other {# mezőt}}",

@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# टाइल दाँव पर} other {# टाइलें दाँव पर}}",
   "clashes.pin.opened": "{ago} खुला",
   "clashes.pin.started": "{ago} शुरू हुआ",
+  "clashes.pin.startUnknown": "शुरू होने का समय पता नहीं",
   "clashes.pin.watch": "देखो",
   "announcement.clashOpened": "{player} ने {region} में {count, plural, one {# टाइल} other {# टाइलों}} के साथ भिड़ंत खोली",
   "announcement.clashEnded": "{country} ने {region} की भिड़ंत जीती और {count, plural, one {# टाइल} other {# टाइलें}} ले लीं",

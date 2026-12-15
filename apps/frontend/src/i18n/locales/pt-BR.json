@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# casa em jogo} many {# casas em jogo} other {# casas em jogo}}",
   "clashes.pin.opened": "Aberto {ago}",
   "clashes.pin.started": "Começou {ago}",
+  "clashes.pin.startUnknown": "Hora de início desconhecida",
   "clashes.pin.watch": "Assistir",
   "announcement.clashOpened": "{player} abriu um confronto em {region} com {count, plural, one {# casa} many {# casas} other {# casas}}",
   "announcement.clashEnded": "{country} venceu o confronto em {region} e levou {count, plural, one {# casa} many {# casas} other {# casas}}",

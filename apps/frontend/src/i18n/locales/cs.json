@@ -1347,6 +1347,7 @@
   "clashes.pin.atStake": "{count, plural, one {# pole v sázce} few {# pole v sázce} many {# pole v sázce} other {# polí v sázce}}",
   "clashes.pin.opened": "Otevřeno {ago}",
   "clashes.pin.started": "Začalo {ago}",
+  "clashes.pin.startUnknown": "Čas začátku neznámý",
   "clashes.pin.watch": "Sledovat",
   "announcement.clashOpened": "{player} otevřel střet v oblasti {region} s {count, plural, one {# polem} few {# poli} many {# pole} other {# poli}}",
   "announcement.clashEnded": "{country} vyhrál střet v oblasti {region} a získal {count, plural, one {# pole} few {# pole} many {# pole} other {# polí}}",
