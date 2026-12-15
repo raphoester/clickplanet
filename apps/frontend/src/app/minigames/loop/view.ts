@@ -177,6 +177,8 @@ export class BattleView {
     private lastBeat = 0
     private hudAt = 0
     private fixedAt = 0
+    private halted = false
+    frames = 0
     private mapAt = 0
     private redFlash = 0
     private whiteFlash = 0
@@ -345,8 +347,15 @@ export class BattleView {
         if (x !== 0 || y !== 0) this.steer(Math.atan2(y, x))
     }
 
+    halt() {
+        this.halted = true
+        cancelAnimationFrame(this.frame)
+    }
+
     private readonly tick = (now: number) => {
+        if (this.halted) return
         this.frame = requestAnimationFrame(this.tick)
+        this.frames++
         const elapsed = Math.min(0.1, (now - this.last) / 1000)
         this.last = now
         if (this.paused) return
@@ -396,7 +405,8 @@ export class BattleView {
         }
         this.react()
         this.paint()
-        if (this.ended && this.endedAt > 0 && this.clock - this.endedAt > END_PAUSE) {
+        const finishing = this.ended && this.endedAt > 0 && this.clock - this.endedAt > END_PAUSE
+        if (finishing) {
             this.endedAt = -1
             this.finish()
         }
@@ -424,6 +434,7 @@ export class BattleView {
                 hint: !this.steered,
             })
         }
+        if (finishing) this.halt()
     }
 
     private fixShown() {
