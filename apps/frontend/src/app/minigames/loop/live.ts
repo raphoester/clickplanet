@@ -1,6 +1,6 @@
 import type {LoopCommand, LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
 import type {Province} from "./province.ts"
-import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, slideHeading, turned, wrap} from "./sim.ts"
+import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, slide, turned, wrap} from "./sim.ts"
 
 export const TICK = 1 / 30
 const SUBSTEP = 0.1
@@ -23,6 +23,7 @@ export type Pilot = {
     trail: number[]
     kills: number
     deaths: number
+    side: number
 }
 
 export type World = {owner: Uint8Array, trailOf: Uint8Array, pilots: Pilot[], teams: number[], time: number}
@@ -55,7 +56,10 @@ export class Mirror {
             if (world.time >= p.respawnAt) this.respawn(world, pilot)
             return happened
         }
-        p.heading = turned(p.heading, p.want, turnPerSpeed * speed * dt)
+        const turn = turnPerSpeed * speed * dt
+        const pull = wrap(p.want - p.heading)
+        if (Math.abs(pull) <= turn || pull * p.side > 0) p.side = 0
+        p.heading = turned(p.heading, p.want, turn)
         const distance = speed * dt
         const steps = Math.max(1, Math.ceil(distance / SUBSTEP))
         const step = distance / steps
@@ -65,13 +69,14 @@ export class Mirror {
             let ny = p.y + Math.sin(p.heading) * step
             let tile = province.tileAt(nx, ny)
             if (tile < 0) {
-                const best = slideHeading(province, p.x, p.y, p.heading, p.want, step)
-                if (Number.isNaN(best)) {
+                const best = slide(province, p.x, p.y, p.heading, p.want, step, p.side)
+                p.side = best.side
+                if (Number.isNaN(best.heading)) {
                     p.x = province.xs[p.tile]
                     p.y = province.ys[p.tile]
                     p.heading = p.heading + Math.PI
                 } else {
-                    p.heading = best
+                    p.heading = best.heading
                 }
                 nx = p.x + Math.cos(p.heading) * step
                 ny = p.y + Math.sin(p.heading) * step
@@ -128,7 +133,7 @@ export class Mirror {
         for (const c of taken) owner[c] = team + 1
         const enclosed = new Set(taken)
         world.pilots.forEach((q, k) => {
-            if (this.setup.pilots[k].team === team || !q.alive || q.trail.length === 0) return
+            if (this.setup.pilots[k].team === team || !q.alive) return
             if (enclosed.has(q.tile) || q.trail.some((c) => enclosed.has(c))) this.cut(world, k)
         })
         return taken
@@ -169,7 +174,7 @@ export function worldOf(province: Province, match: LoopMatch): World {
         for (const c of trail) trailOf[c] = k + 1
         return {
             x: province.xs[home.tile], y: province.ys[home.tile], heading: 0, want: 0, alive: true, respawnAt: 0,
-            tile: home.tile, trail: [...trail], kills: 0, deaths: 0,
+            tile: home.tile, trail: [...trail], kills: 0, deaths: 0, side: 0,
         }
     })
     return {owner, trailOf, pilots, teams: match.pilots.map((p) => p.team), time: match.time}
@@ -181,6 +186,7 @@ export function applyTick(world: World, tick: LoopTick) {
         const p = world.pilots[k]
         if (!p) return
         for (const c of state.trail) {
+            if (world.trailOf[c] === k + 1) continue
             world.trailOf[c] = k + 1
             p.trail.push(c)
         }
@@ -193,6 +199,7 @@ export function applyTick(world: World, tick: LoopTick) {
         p.tile = state.tile
         p.kills = state.kills
         p.deaths = state.deaths
+        if (state.side !== undefined) p.side = state.side
     })
     world.time = tick.time
 }
@@ -293,6 +300,7 @@ export class LiveBattle implements Round {
     private readonly snapshots: Snapshot[][]
     private readonly lateness: number[] = []
     private pending: LoopCommand[] = []
+    private readonly sides = new Map<number, number>()
     private seq: number
     private ack = 0
     private heard = false
@@ -370,6 +378,7 @@ export class LiveBattle implements Round {
 
     receive(tick: LoopTick, now = performance.now() / 1000) {
         this.watchers = tick.watchers
+        if (tick.time <= this.server.time) return
         const oldMe = this.watching ? undefined : {...this.predicted.pilots[this.match.pilot]}
         const before = this.server.pilots.map((p) => ({alive: p.alive, trail: p.trail.slice(), x: p.x, y: p.y}))
         this.eventsOf(tick, before)
@@ -390,12 +399,15 @@ export class LiveBattle implements Round {
                 this.heard = true
             }
             this.pending = this.pending.filter((c) => c.seq > this.ack)
+            const me = this.match.pilot
+            if (tick.pilots[me]?.side === undefined) this.server.pilots[me].side = this.sides.get(this.ack) ?? this.server.pilots[me].side
+            for (const seq of this.sides.keys()) if (seq <= this.ack) this.sides.delete(seq)
             this.rebuild()
-            const me = this.predicted.pilots[this.match.pilot]
-            if (oldMe && oldMe.alive && me.alive) {
-                this.err.x += oldMe.x - me.x
-                this.err.y += oldMe.y - me.y
-                if (Math.hypot(oldMe.x - me.x, oldMe.y - me.y) > CORRECTION_TILES) {
+            const mine = this.predicted.pilots[me]
+            if (oldMe && oldMe.alive && mine.alive) {
+                this.err.x += oldMe.x - mine.x
+                this.err.y += oldMe.y - mine.y
+                if (Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y) > CORRECTION_TILES) {
                     this.stats.corrections++
                     this.err.x = this.err.y = 0
                 }
@@ -452,6 +464,7 @@ export class LiveBattle implements Round {
         this.server.time = match.time
         this.seq = Math.max(this.seq, match.heard)
         this.pending = []
+        this.sides.clear()
         this.heard = false
         this.predictedCaptures = 0
         this.predicted = cloneWorld(this.server)
@@ -498,6 +511,7 @@ export class LiveBattle implements Round {
         this.predicted.pilots[me].want = command.want
         const trailBefore = this.predicted.pilots[me].trail.length
         const happened = this.mirror.step(this.predicted, me, TICK)
+        this.sides.set(command.seq, this.predicted.pilots[me].side)
         this.stats.steps++
         if (happened.left && trailBefore === 0) this.events.push({kind: "leave", player: 1})
         if (happened.captured) {

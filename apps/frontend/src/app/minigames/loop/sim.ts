@@ -780,22 +780,33 @@ export function slideHeading(
     province: Province, x: number, y: number, heading: number, want: number, step: number,
     extra: (cos: number, sin: number) => number = () => 0,
 ): number {
+    return slide(province, x, y, heading, want, step, 0, extra).heading
+}
+
+export function slide(
+    province: Province, x: number, y: number, heading: number, want: number, step: number, side: number,
+    extra: (cos: number, sin: number) => number = () => 0,
+): {heading: number, side: number} {
     let best = NaN
     let bestCost = Infinity
+    let bestSide = 0
+    const signs = side !== 0 ? [side] : [1, -1]
     for (let k = 1; k <= 24; k++) {
-        for (const sign of [1, -1]) {
+        for (const sign of signs) {
             const next = heading + sign * k * 0.13
             const cos = Math.cos(next), sin = Math.sin(next)
             if (province.tileAt(x + cos * step, y + sin * step) < 0) continue
+            if (side !== 0) return {heading: next, side: sign}
             const clear = province.tileAt(x + cos * 1.2, y + sin * 1.2) >= 0
             const cost = Math.abs(wrap(next - want)) + (clear ? 0 : 2) + extra(cos, sin)
             if (cost < bestCost) {
                 bestCost = cost
                 best = next
+                bestSide = sign
             }
         }
     }
-    return best
+    return {heading: best, side: Number.isNaN(best) ? 0 : bestSide}
 }
 
 export function flood(province: Province, wall: (tile: number) => boolean, seen: Uint8Array, queue: Int32Array) {

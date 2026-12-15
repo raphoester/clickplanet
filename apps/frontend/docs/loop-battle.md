@@ -208,14 +208,21 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   the last server world with the unacknowledged commands replayed. The rules it shares with the lab's sim are one code
   (`turned`, `slideHeading`, `flood` in `sim.ts`). A difference is smoothed out over 0.12 s; one over 0.3 tile counts as
   a correction. Rivals are drawn from interpolated ticks, a p90 lateness plus one tick behind (0.05 to 0.3 s).
+- **A head at a wall remembers the way it first turned** (`slide`, the server's rule: the backend's
+  [Minigames](../../backend/docs/minigames.md)). That memory is the pilot's state too: a rebuild from the server's state
+  without it may turn the other way at the wall and correct. Ticks carry it as `side`; a tick without it gets the side
+  the prediction had after the acknowledged command.
+- **A tick at or before the world's time is dropped, and a trail tile is never laid twice.** The stream subscribes
+  before it sends the snapshot, so a tick from that gap can arrive after `LoopMatch` and repeat tiles already in it.
 - **Captures, cuts and comebacks are drawn from the server's events**, the own captures from the prediction at once
   (the server's then matched, never drawn twice). The server sends no trail line and no wave timings: the trail is
   rebuilt from the trail tiles' centres, and the waves take the lab's numbers (fill 0.45 s at 14 tiles a second or
   more; loss after 0.25 s, over 1.3 s, at 12 tiles a second or more).
 - **The view's player 1 is always the own pilot** (or the followed one when watching): the lab's view code reads
   "mine" as player 1, so the page maps the server's pilots and teams to view numbers, and not the other way round.
-- **A test plays a recorded Go run** (`live.test.ts`, `goRun.json`, 600 ticks with captures, cuts and comebacks): the
-  same captured tiles and positions within 0.01 tile. A change of the Go sim's rules needs a new recording.
+- **Tests play recorded Go runs** (`live.test.ts`, `goRun.json`, 600 ticks with captures, cuts and comebacks; and
+  `corners.test.ts`, `goCorners.json`, a head aimed into each corner): the same captured tiles, the same wall side,
+  positions within 0.01 tile. A change of the Go sim's rules needs new recordings.
 - **Under `?loopTest=1` the running match is on `window.__loopLive`** (its stats: corrections, turns drawn on the next
   frame), for the live checks on a phone.
 

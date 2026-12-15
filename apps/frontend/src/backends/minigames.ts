@@ -123,6 +123,7 @@ export type LoopPilotState = {
     y: number
     heading: number
     want: number
+    side?: number
     alive: boolean
     respawnAt: number
     tile: number
