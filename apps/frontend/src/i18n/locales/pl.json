@@ -463,7 +463,7 @@
   "battleTest.signIn": "Zaloguj się, aby latać.",
   "battleTest.inMatch": "Jesteś już w walce.",
   "battleTest.closed": "Walka powietrzna jest zamknięta.",
-  "battleTest.hint": "Przeciągnij, by skręcać, do tyłu, by zrobić pętlę, stuknij, by zbombardować",
+  "battleTest.hint": "Przeciągnij, by skręcać, stuknij, by zbombardować, naciśnij Pętla, by zawrócić",
   "battleTest.shotDown": "Zestrzelony",
   "battleTest.victory": "Zwycięstwo",
   "battleTest.defeat": "Porażka",

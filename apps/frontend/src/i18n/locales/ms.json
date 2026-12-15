@@ -463,7 +463,7 @@
   "battleTest.signIn": "Log masuk untuk terbang.",
   "battleTest.inMatch": "Kamu sudah dalam pertempuran.",
   "battleTest.closed": "Pertempuran udara ditutup.",
-  "battleTest.hint": "Seret untuk membelok, seret ke belakang untuk berpusing, ketik untuk mengebom",
+  "battleTest.hint": "Seret untuk membelok, ketik untuk mengebom, tekan Pusing untuk berpatah balik",
   "battleTest.shotDown": "Ditembak jatuh",
   "battleTest.victory": "Menang",
   "battleTest.defeat": "Kalah",

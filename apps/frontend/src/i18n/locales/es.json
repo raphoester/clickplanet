@@ -463,7 +463,7 @@
   "battleTest.signIn": "Inicia sesión para volar.",
   "battleTest.inMatch": "Ya estás en un combate.",
   "battleTest.closed": "El combate aéreo está cerrado.",
-  "battleTest.hint": "Arrastra para girar, hacia atrás para un rizo, toca para bombardear",
+  "battleTest.hint": "Arrastra para girar, toca para bombardear, pulsa Rizo para dar la vuelta",
   "battleTest.shotDown": "Derribado",
   "battleTest.victory": "Victoria",
   "battleTest.defeat": "Derrota",

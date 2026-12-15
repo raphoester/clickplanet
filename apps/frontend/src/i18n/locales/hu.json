@@ -463,7 +463,7 @@
   "battleTest.signIn": "Jelentkezz be a repüléshez.",
   "battleTest.inMatch": "Már csatában vagy.",
   "battleTest.closed": "A légicsata zárva van.",
-  "battleTest.hint": "Húzd a kormányzáshoz, hátra a bukfenchez, koppints a bombához",
+  "battleTest.hint": "Húzd a kormányzáshoz, koppints a bombához, nyomd meg a Bukfencet a forduláshoz",
   "battleTest.shotDown": "Lelőve",
   "battleTest.victory": "Győzelem",
   "battleTest.defeat": "Vereség",

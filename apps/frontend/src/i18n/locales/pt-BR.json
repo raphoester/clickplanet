@@ -463,7 +463,7 @@
   "battleTest.signIn": "Entre para voar.",
   "battleTest.inMatch": "Você já está em um combate.",
   "battleTest.closed": "O combate aéreo está fechado.",
-  "battleTest.hint": "Arraste para virar, para trás para dar um looping, toque para bombardear",
+  "battleTest.hint": "Arraste para virar, toque para bombardear, aperte Looping para dar a volta",
   "battleTest.shotDown": "Abatido",
   "battleTest.victory": "Vitória",
   "battleTest.defeat": "Derrota",

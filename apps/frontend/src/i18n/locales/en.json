@@ -463,7 +463,7 @@
   "battleTest.signIn": "Sign in to fly.",
   "battleTest.inMatch": "You are already in a battle.",
   "battleTest.closed": "The plane battle is closed.",
-  "battleTest.hint": "Drag to steer, drag back to loop, tap to bomb",
+  "battleTest.hint": "Drag to steer, tap to bomb, press Loop to flip",
   "battleTest.shotDown": "Shot down",
   "battleTest.victory": "Victory",
   "battleTest.defeat": "Defeat",

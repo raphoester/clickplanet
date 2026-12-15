@@ -463,7 +463,7 @@
   "battleTest.signIn": "Войди, чтобы летать.",
   "battleTest.inMatch": "Ты уже в бою.",
   "battleTest.closed": "Воздушный бой закрыт.",
-  "battleTest.hint": "Тяни, чтобы рулить, назад — для петли, нажми — для бомбы",
+  "battleTest.hint": "Тяни, чтобы рулить, нажми — для бомбы, кнопка «Петля» — разворот",
   "battleTest.shotDown": "Сбит",
   "battleTest.victory": "Победа",
   "battleTest.defeat": "Поражение",
