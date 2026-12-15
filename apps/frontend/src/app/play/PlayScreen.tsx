@@ -69,6 +69,7 @@ import {useClickBudget} from '../clicks/clickBudgetStore.ts';
 import {useClickBudgetFeed} from '../clicks/useClickBudgetFeed.ts';
 import {useCountry, useKeepCountry} from '../countryStore.ts';
 import {GlobeStatus, useGlobe} from '../viewer/useGlobe.ts';
+import {screenRoomOf} from '../viewer/screenRoom.ts';
 import {useSound} from '../sound/useSound.ts';
 import {useDisplaySettings} from '../settings/displaySettingsStore.ts';
 import SettingsPlace from "../settings/SettingsPlace.tsx";
@@ -633,9 +634,10 @@ export default function PlayScreen(props: PlayScreenProps) {
     const picking = useClashDoor((door) => door.picking)
     const tall = useStageTall()
     const onStage = compact && !landscape && tall && sheet === "clashes" && clashSeated && !picking
+    const roomLeft = useRoomLeft()
     useEffect(() => {
         setClashStage(clashStage, onStage ? STAGE_COVER : 0)
-    }, [clashStage, onStage, setClashStage])
+    }, [clashStage, onStage, roomLeft, setClashStage])
     const payoff = useClashDoor((door) => door.payoff)
     useEffect(() => {
         if (!payoff) return
@@ -933,4 +935,16 @@ function LoadingCard({territories}: {territories: number | undefined}) {
             <div className="viewer-status-progress-fill" style={{width: `${percent}%`}}/>
         </div>
     </>
+}
+
+function useRoomLeft(): number {
+    const read = () => screenRoomOf({width: window.innerWidth, height: window.innerHeight}, 0).left
+    const [left, setLeft] = useState(read)
+    useEffect(() => {
+        if (typeof MutationObserver === "undefined") return
+        const observer = new MutationObserver(() => setLeft(read()))
+        observer.observe(document.documentElement, {attributes: true, attributeFilter: ["style"]})
+        return () => observer.disconnect()
+    }, [])
+    return left
 }
