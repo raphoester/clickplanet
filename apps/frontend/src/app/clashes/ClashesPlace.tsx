@@ -165,7 +165,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
         <div className="clash-poster-foot">
             <span className="clashes-organiser">
                 <CrownIcon/>
-                <PlayerName accountId={clash.organiser} className="clashes-name"/>
+                <PlayerName accountId={clash.organiser} className="clashes-name" ownDirection/>
             </span>
             {!isOpen(clash)
                 ? onWatch && <button type="button" className="button button-secondary display clash-poster-join" onClick={onWatch}>{t("clashes.watch")}</button>
