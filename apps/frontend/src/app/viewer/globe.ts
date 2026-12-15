@@ -1103,6 +1103,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let payoffFlights: ReturnType<typeof setTimeout>[] = []
     // Seconds, on performance.now's clock.
     let payoffUntil = 0
+    const clashTiles = new Set<number>()
     const peekStake = (account: string) => {
         const bet = clash?.bets.find((each) => each.account === account)
         const shot = bet && territoryShot(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
@@ -2467,7 +2468,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (!army || inBattle || virusAtWork || clashOn || crowd === undefined || crowd >= GHOSTS_BELOW || orbiting()) return
         const sight = ghostSight()
         const take = sight && army.march(now, sight)
-        if (take && !armedTile(take.tile)) ghostTook(take)
+        if (take && !armedTile(take.tile) && !clashTiles.has(take.tile)) ghostTook(take)
     }
 
     // The zoom crossed the provinces' line: the flags fade to the other frames, and the pointer finds its territory by
@@ -2703,6 +2704,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         },
         setClashStage: (stage: ClashStage | undefined, raise: number) => {
             const staked = stage ? stage.bets.flatMap((bet) => bet.tiles) : []
+            for (const tile of staked) clashTiles.add(tile)
             const epicentres = stage ? stage.bets.filter((bet) => bet.count > 0 && bet.epicentre > 0).map((bet) => bet.epicentre) : []
             const flies = stage !== undefined && (stage.province !== clash?.province || raise !== clash.raise)
             if (clash) {
@@ -2736,6 +2738,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             payoffFlights = []
             payoffWave.finish()
             releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
+            for (const {tile} of payoff.tiles) clashTiles.add(tile)
             const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner)
             const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
             if (legs.length === 0) return 0
