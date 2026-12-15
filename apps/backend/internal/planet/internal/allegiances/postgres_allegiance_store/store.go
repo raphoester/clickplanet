@@ -45,8 +45,8 @@ func (s *Store) Change(
 	})
 }
 
-// A normal pledge can be checking standing under the account lock. A move already holds
-// the map, so it must never wait for that pledge.
+// A normal pledge can be checking standing under the account lock. A move answers within its
+// plan's few seconds, so it refuses rather than wait for that pledge.
 func (s *Store) TryChange(ctx context.Context, account allegiances.Account, change func(allegiances.Allegiance) (allegiances.Allegiance, error)) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error {
 		tx := s.db.On(ctx)

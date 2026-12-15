@@ -6,8 +6,9 @@ nothing.
 
 ## The tile map
 
-The [seasonal move](move-offer.md) synchronously commits its rows and ledger event with the account's allowance
-before publishing. Ordinary clicks keep the periodic flush below.
+A [tile transfer](tile-locks.md#what-keeps-it-whole) commits its rows and events in one transaction before it
+publishes. Every other write keeps the periodic flush below. The [seasonal move](move-offer.md) repaints in memory too,
+and flushes before it marks the move applied.
 
 - **A failed load refuses the boot.** An empty map that then flushes would erase every player's land. A row on another
   board than the one the map's era plays refuses it too (see [Boards and eras](boards-and-eras.md)).
@@ -77,8 +78,8 @@ the type does not hold. So:
 - **The boot loads from the head** (`ledger_head`), so memory and the boot time stay bounded by the window, however long
   the table grows. A failed load refuses the boot.
 - **A flush appends and never rewrites a take.** It first deletes any row at or past the first new position, so a
-  flush whose commit answer was lost writes again with no conflict. A seasonal move adds a new event *inside*
-  its transaction. The writer must [resolve a lost commit reply](move-offer.md#commit-and-recovery) before a
+  flush whose commit answer was lost writes again with no conflict. A tile transfer adds a new event *inside*
+  its transaction. The writer must [resolve a lost commit reply](tile-locks.md#what-keeps-it-whole) before a
   flush can reuse that position.
 - **The address does not outlive the retention.** A scope is personal data: every row behind the head has none, and
   every row from it on has one. **Trap**: the blanking runs at ~100k rows a second, so a cut of `ledger.retention`

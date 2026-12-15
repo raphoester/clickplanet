@@ -3,7 +3,6 @@ package inmemory_tile_storage_test
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -261,14 +260,11 @@ func (s *testSuite) TestARevertLeavesALockedTile() {
 func (s *testSuite) TestASeasonalMoveLeavesALockedTile() {
 	storage := s.onTheEquator(heldBy(holder, "fr", 1, 2))
 	s.locked(storage, held, holder, 1)
-	commit := func(ctx context.Context, _ clicks.Stage, _ []clicks.Recolored, save func(context.Context) error) error {
-		return save(ctx)
-	}
 
-	moved, err := storage.Recolor(context.Background(), holder, "de", time.Now().Add(time.Minute), commit)
+	moved, err := storage.MoveHeld(holder, "de")
 
 	s.Require().NoError(err)
-	s.Equal(1, moved)
+	s.Equal([]clicks.Recolored{{Tile: 2, Previous: "fr"}}, moved)
 	owner, _ := storage.Owner(1)
 	s.Equal("fr", owner)
 	owner, _ = storage.Owner(2)
@@ -420,21 +416,6 @@ func (s *testSuite) TestATransferWhoseCommitFailsMovesNothingAndTellsNothing() {
 	given, err := storage.Transfer(ctx, handed, []clicks.LockID{held}, testBoard, items, transferNow)
 	s.Require().NoError(err)
 	s.Len(given, 1, "the lock is still there, so a retry transfers it")
-}
-
-func (s *testSuite) TestATransferWaitsWhileAMoveHoldsTheWorld() {
-	storage := s.onTheEquator(heldBy(holder, "fr", 1, 2, 3))
-	s.locked(storage, held, holder, 1, 2)
-	var inner error
-	moving := func(ctx context.Context, _ clicks.Stage, _ []clicks.Recolored, save func(context.Context) error) error {
-		_, inner = storage.Transfer(ctx, handed, []clicks.LockID{held}, testBoard, nil, transferNow)
-		return save(ctx)
-	}
-
-	_, err := storage.Recolor(context.Background(), holder, "de", time.Now().Add(time.Minute), moving)
-
-	s.Require().NoError(err)
-	s.Require().ErrorIs(inner, clicks.ErrWorldBusy)
 }
 
 func (s *testSuite) TestAProvinceSaysWhoHoldsItsTilesForWhichFlag() {

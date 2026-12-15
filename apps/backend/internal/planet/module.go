@@ -109,6 +109,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/move_streams"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/postgres_move_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/apply_move_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/apply_move_usecase/log_apply_move"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/keep_tiles_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/move_tiles_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/offer_move_usecase"
@@ -276,6 +278,7 @@ const (
 	archiveInterval     = time.Minute
 	archivePause        = 50 * time.Millisecond
 	revertInterval      = time.Second
+	moveInterval        = time.Second
 	revertBlankInterval = 10 * time.Minute
 
 	// How long the wallet knows the id of a grant made at once and not for good: a caller that names its grants by what
@@ -320,10 +323,6 @@ func NewModule(config Config) cpbootstrap.Module {
 			}
 
 			moveStore := postgres_move_store.New(db)
-			if err := moveStore.Settle(ctx); err != nil {
-				closeStores()
-				return fmt.Errorf("failed to settle moves before loading the world: %w", err)
-			}
 			lockStore := postgres_lock_store.New(db)
 			if err := lockStore.AwaitTransfers(ctx); err != nil {
 				closeStores()
@@ -367,9 +366,9 @@ func NewModule(config Config) cpbootstrap.Module {
 			capitalPlay := clicks.NewCapitalPlay(played.Capitals, cprules.Reader(inForce, clicks.CapitalsPart))
 			tilesStorage := inmemory_tile_storage.New(grounds, played, capitalPlay, config.TilesStorage, postgres_tile_store.New(db),
 				db, escrow, clock, props.Logger)
-			tilesStorage.ObserveRecolorLock = promauto.With(props.Metrics).NewHistogram(prometheus.HistogramOpts{
-				Name:    "planet_move_world_lock_seconds",
-				Help:    "Time a seasonal move holds the world exclusively, including failed attempts.",
+			tilesStorage.ObserveWorldLock = promauto.With(props.Metrics).NewHistogram(prometheus.HistogramOpts{
+				Name:    "planet_transfer_world_lock_seconds",
+				Help:    "Time a tile transfer holds the world exclusively, including failed attempts.",
 				Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2},
 			}).Observe
 			if err := tilesStorage.Load(ctx, stage); err != nil {
@@ -401,6 +400,8 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			inPlay := arenas.NewInPlay(clock)
 			inPlay.Resume(playing)
+			freezing := func() clicks.Freeze { return freeze() || inPlay.Freeze() }
+			movesLocked := func() bool { return bool(lock()) || bool(freezing()) }
 			reach := clicks.NewReach(cprules.Reader(inForce, clicks.ReachPart), played, played, tilesStorage)
 			flagCatalog := catalog.NewCatalog(postgres_catalog_store.New(db), func() bool { return bool(lock()) })
 			setups := arenas.NewSetups(ruleSets, seeds.NewCatalog(flagCatalog), grounds)
@@ -462,6 +463,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				revert_player_usecase.New(takings, world_replay.NewToNow(world, clock), tilesStorage, pace), clock), props.Logger))
 			blanking := blank_reverts_usecase.NewRunner(revertBlankInterval, log_blank_reverts.New(
 				blank_reverts_usecase.New(revertStore, config.Ledger.Kept(), clock), props.Logger))
+			moving := apply_move_usecase.NewRunner(moveInterval, log_apply_move.New(
+				apply_move_usecase.New(moveStore, tilesStorage, takings, movesLocked, clock), props.Logger))
 			revertsForgotten, err := cpredis.Subscribe(ctx, streams, "planet-reverts-forgotten",
 				log_subscriber.New(player_forgotten_subscriber.New(forget_reverts_usecase.New(revertStore)), props.Logger))
 			if err != nil {
@@ -471,7 +474,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			// Not closers: closers run before the runners' last flush, and the relays' last send. A revert the stop
 			// interrupts keeps its end in postgres, so the next boot runs it again.
-			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings, reverting, blanking,
+			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings, reverting, blanking, moving,
 				cpredis.CloseAfter(streams, props.Logger, deletions, revertsForgotten, relay, relayForgotten, flagsOpened, flagsClosed, flagsHeld,
 					facts.NewRelay(told, streams, factsRelayInterval), cpoutbox.NewRelay("planet-outbox", db, streams, props.Logger))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
@@ -567,8 +570,6 @@ func NewModule(config Config) cpbootstrap.Module {
 				return err
 			}
 
-			freezing := func() clicks.Freeze { return freeze() || inPlay.Freeze() }
-
 			shieldsPerTile := func() int { return chargeRules().Shield.PerTile }
 			infections := ledger.NewVirusRecording(
 				clicks.NewContagion(tilesStorage, played, rand.IntN, shieldsPerTile, snare), tilesStorage, takings, clock) //nolint:gosec // which tile a virus takes is no secret.
@@ -585,13 +586,12 @@ func NewModule(config Config) cpbootstrap.Module {
 			)))
 			movePolicy := moves.Policy{
 				Store: moveStore, Flags: flagCatalog, Allegiances: allegianceStore, Map: tilesStorage, Clock: clock,
-				Locked: func() bool { return bool(lock()) || bool(freezing()) },
+				Locked: movesLocked,
 			}
 			internalService := planetv1controller.InternalService{
 				GetMoveOfferHandler: get_move_offer_handler.New(movePolicy),
 				MoveTilesHandler: move_tiles_handler.New(move_tiles_usecase.UseCase{
-					Policy: movePolicy, Tiles: tilesStorage, Events: takings, Tx: moveStore,
-					Allegiances: allegianceStore, Pledges: pledges, Teller: moveTeller,
+					Policy: movePolicy, Tx: db, Allegiances: allegianceStore, Pledges: pledges, Teller: moveTeller,
 				}),
 				PlayRuleSetHandler: play_rule_set_handler.New(playRules),
 				ResetMapHandler: reset_map_handler.New(
