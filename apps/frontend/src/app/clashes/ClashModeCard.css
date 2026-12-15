@@ -167,12 +167,17 @@
     }
 }
 
-@media (min-width: 769px) and (max-height: 600px) {
+@media (orientation: landscape) and (max-height: 600px) {
+    .clash-mode-title {
+        font-size: var(--display-l);
+    }
+
     .clash-mode.modal-content {
         max-width: min(92vw, 820px);
     }
 
     .clash-mode .modal-body {
+        display: grid;
         grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
         grid-template-rows: auto;
         align-items: center;
@@ -180,6 +185,7 @@
     }
 
     .clash-mode-clip {
+        grid-column: 1;
         grid-row: 1;
         width: auto;
         height: min(170px, calc(100svh - 240px));

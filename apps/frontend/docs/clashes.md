@@ -247,8 +247,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## The lock's tease
 
-- **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`, the title reveal's slam, shake, rays and
-  flash): one column centred on the whole screen, inside the safe areas only, since the overlay covers the screen and
+- **At the lock a full-screen splash counts to the start** (`ClashSplash.tsx`: a slam, a shake, rays and a flash, in
+  keyframes of its own, since `Moment.css` loads only with a moment): one column centred on the whole screen, inside the safe areas only, since the overlay covers the screen and
   the eye judges it whole. Two flags face each other across the VS. Three or four are one row, flag VS flag VS flag,
   where it fits, and a column with a VS between each pair on a narrow screen: a triangle read as one against two, and
   two rows as teams. The splash asks its own width (a container query), not the compact layout's: a phone held sideways
@@ -270,6 +270,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The clip is the real plane match, recorded at a phone's size**: H.264 so an iPhone plays it, muted, looping, under
   600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
   shows.
+- **It fits every screen with no scroll**: on any short screen held sideways, a phone's too, the clip, the steps and
+  the controls are three columns, not the upright column.
 
 ## Refusals are plain
 
