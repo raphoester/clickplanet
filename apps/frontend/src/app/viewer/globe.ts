@@ -142,9 +142,9 @@ import {Standing, standingOf} from "../../domain/standing.ts";
 import {acrossBridges, type Bridges} from "@clickplanet/globe/domain/bridges.ts";
 import {MissionGround, MissionMarks, MissionTarget, groundsOf, nearestPlayable} from "../../domain/missionTargets.ts";
 import {Neighbours} from "../../domain/neighbours.ts";
-import {GhostTake, Ghosts} from "../../domain/ghosts.ts";
+import {GhostTake, Ghosts, QuietProvinces} from "../../domain/ghosts.ts";
 import {GhostArmy, Ground, Sight} from "../../domain/ghostArmy.ts";
-import {saveGhostTakes, savedGhostTakes} from "./ghostStore.ts";
+import {saveGhostTakes, savedGhostTakes, saveQuietProvinces, savedQuietProvinces} from "./ghostStore.ts";
 import {OwnClicks} from "../../domain/ownClicks.ts";
 import {outcomeOf, placementOf} from "../../domain/shields.ts";
 import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts";
@@ -602,7 +602,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const holdings = new Holdings()
 
     // Kept painted over the reads and the server's counts: a reload shows them until they run out.
-    const ghosts = new Ghosts(savedGhostTakes(field.size), Date.now())
+    const quietProvinces = new QuietProvinces(savedQuietProvinces(), Date.now())
+    const provinceOfTile = (tile: number) => provinces.province[tile - 1] ?? 0
+    const savedTakes = savedGhostTakes(field.size)
+    const ghosts = new Ghosts(savedTakes.filter(({tile}) => !quietProvinces.has(provinceOfTile(tile), Date.now())), Date.now())
+    if (ghosts.size < savedTakes.length) saveGhostTakes(ghosts.snapshot())
     field.setOwners(ghosts.snapshot().map(({tile, flag}) => ({tile, country: flag})))
     const shownOwnerOf = (tile: number) => ghosts.flagOf(tile) ?? ownership.ownerOf(tile)
 
@@ -756,6 +760,15 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         saveGhostTakes(ghosts.snapshot())
         repaint(freed)
         publishBoard(true)
+    }
+
+    const quietTile = (tile: number) => {
+        const province = provinceOfTile(tile)
+        return province > 0 && (province === clash?.province || quietProvinces.has(province, Date.now()))
+    }
+    const quietGhosts = () => {
+        saveQuietProvinces(quietProvinces.snapshot(Date.now()))
+        if (ghosts.size > 0) releaseGhosts(ghosts.snapshot().filter(({tile}) => quietTile(tile)).map(({tile}) => tile))
     }
 
     // A read paints under a ghost; anything else that changes a tile is the server's, and wins over it.
@@ -2478,7 +2491,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (!army || inBattle || virusAtWork || clashOn || crowd === undefined || crowd >= GHOSTS_BELOW || orbiting()) return
         const sight = ghostSight()
         const take = sight && army.march(now, sight)
-        if (take && !armedTile(take.tile) && !clashTiles.has(take.tile)) ghostTook(take)
+        if (take && !armedTile(take.tile) && !clashTiles.has(take.tile) && !quietTile(take.tile)) ghostTook(take)
     }
 
     // The zoom crossed the provinces' line: the flags fade to the other frames, and the pointer finds its territory by
@@ -2733,6 +2746,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 pilot.cancel()
                 flyToStage(stage.province, raise)
             }
+            quietGhosts()
             invalidate()
         },
         peekStake,
@@ -2741,6 +2755,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 const centre = tile >= 1 && tile <= field.size ? middleOf([tile]) : undefined
                 return centre ? [{element, centre}] : []
             }))
+            quietProvinces.pin(spots.map(({tile}) => tile >= 1 && tile <= field.size ? provinceOfTile(tile) : 0), Date.now())
+            quietGhosts()
             frames.wake()
         },
         playPayoff: (payoff: Payoff) => {
@@ -2749,6 +2765,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             payoffWave.finish()
             releaseGhosts(ghosts.snapshot().map(({tile}) => tile))
             for (const {tile} of payoff.tiles) clashTiles.add(tile)
+            quietProvinces.end([...payoff.tiles.map(({tile}) => provinceOfTile(tile)), clash?.province ?? 0], Date.now())
+            quietGhosts()
             const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner)
             const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
             if (legs.length === 0) return 0
