@@ -79,7 +79,6 @@ export type QuietProvince = {province: number, until: number}
 
 export const QUIET_AFTER_CLASH_MS = 60 * 60 * 1000
 
-// The provinces of clashes the page shows or saw end: no ghost raids them, so the end card's numbers match the map.
 export class QuietProvinces {
     private readonly ended = new Map<number, number>()
     private pinned = new Set<number>()
