@@ -654,7 +654,6 @@ export default function PlayScreen(props: PlayScreenProps) {
             release(PAYOFF_HOLD)
         }
     }, [payoff, playPayoff, closeSheet])
-    // Every clash's pin stands on its region's centre.
     const clashPins = useClashDoor((door) => door.pins)
     useEffect(() => {
         setClashPins(clashPins)
@@ -886,7 +885,6 @@ export default function PlayScreen(props: PlayScreenProps) {
     </>
 }
 
-// A pin's Watch: the runtime opens the match once its clash plays.
 function watchClash(clashId: string) {
     useClashDoor.getState().watch({clashId, live: false})
 }

@@ -382,7 +382,6 @@ export type Globe = {
     setClashStage(stage: ClashStage | undefined, raise: number): void
     // The globe flies to a player's tiles at stake, and back to the stage's region a while after.
     peekStake(account: string): void
-    // Every clash's pin, each standing on its centre tile: the page draws them, the globe places them.
     setClashPins(spots: readonly ClashPinSpot[]): void
     // A clash's end: the globe flies to its region, and a wave turns the tiles the winners took. Answers how many seconds
     // until the last stop's tiles have turned: 0 when nothing turns.

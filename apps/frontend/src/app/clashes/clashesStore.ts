@@ -322,12 +322,10 @@ export function openClashes(state: Pick<ClashesState, "clashes">): Clash[] {
     return newestFirst(Object.values(state.clashes).filter((clash) => clash.phase === "open"))
 }
 
-// A clash whose countries fight now: locked until its match starts, then its match. Anyone may watch it.
 export function isFighting(clash: Clash): boolean {
     return clash.phase === "locked" || clash.phase === "playing"
 }
 
-// The clashes the list shows: the open ones to join, the newest first, then the fighting ones to watch.
 export function listedClashes(state: Pick<ClashesState, "clashes">): Clash[] {
     return [...openClashes(state), ...newestFirst(Object.values(state.clashes).filter(isFighting))]
 }

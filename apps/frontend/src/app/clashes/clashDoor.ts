@@ -70,7 +70,6 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     peek: undefined,
     peekAt: (accountId) => set(({peek}) => ({peek: {accountId, asked: (peek?.asked ?? 0) + 1}})),
     watching: undefined,
-    // A watch plays on the whole screen, its card over the map: the clashes' place steps aside.
     watch: (watching) => {
         set({watching})
         if (watching) stepAside()
