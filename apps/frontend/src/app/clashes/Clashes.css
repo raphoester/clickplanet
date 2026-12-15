@@ -674,6 +674,36 @@
     color: var(--text-soft);
 }
 
+/* A crowd (more than 8 players, ClashStakes.tsx's CROWD): three players to a row under smaller heads, so four countries
+   of five fit the end card with no scroll on a phone, a desktop and a phone held sideways (plane.css tightens the rest
+   of the card). Two to a row, their takings alone were taller than a phone's card. */
+.clash-stakes:has(> .clash-takings-group--crowd) {
+    gap: var(--space-1);
+}
+
+.clash-takings-group--crowd {
+    gap: 2px;
+}
+
+.clash-takings-group--crowd .clash-takings {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px var(--space-2);
+}
+
+.clash-takings-group--crowd .clash-takings-winner {
+    font-size: var(--display-m);
+}
+
+.clash-takings-group--crowd .clash-takings-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.clash-takings-group--crowd .clash-takings-player {
+    gap: var(--space-1);
+    font-size: var(--text-xs);
+}
+
 /* In a clash's room the globe is the stage: on a phone the sheet takes the bottom half and the region shows above it
    (PlayScreen's STAGE_COVER). */
 .sheet.sheet--stage {

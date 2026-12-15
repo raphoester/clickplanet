@@ -491,6 +491,29 @@
     font-family: var(--font-display);
 }
 
+/* A crowd's end card (Clashes.css .clash-takings-group--crowd): a smaller title, tighter standings and a shorter Back,
+   so four countries of five fit with no scroll on every size. */
+.plane-card:has(.clash-takings-group--crowd) {
+    gap: var(--space-2);
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-result {
+    font-size: var(--display-xl);
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-rows {
+    gap: var(--space-1);
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-standing {
+    min-height: 36px;
+    padding-block: 2px calc(2px + var(--lip-s));
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-back {
+    height: 48px;
+}
+
 /* A phone held sideways: the result card fits its 390 px height, title and rows tighter. */
 @media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
     .plane-screen-bottom {
@@ -516,8 +539,8 @@
 
     /* A clash's end card: its takings beside the standings, as the bet picker puts its planet beside its foot held
        sideways (Clashes.css .clash-picker). Stacked, three or four countries' players pushed "Back to the map" under
-       the screen's bottom; side by side the card fits the screen, and only a long list of takings scrolls, in its own
-       column. */
+       the screen's bottom; side by side, with a crowd's takings three to a row, four countries of five fit. The
+       column still scrolls rather than cut a list taller than that. */
     .plane-card:has(> .clash-stakes) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
