@@ -1,3 +1,4 @@
+import WalletSale from "./WalletSale.tsx"
 import {useId, useLayoutEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import {BackIcon, CloseIcon} from "@clickplanet/ui/icons.tsx"
@@ -150,6 +151,7 @@ function Content({account, view, onHistory}: Props & {view: Dialog | "history", 
     return <>
         {readError && readStatus}
         {!balanceBlocked && !catalog.topUpsPaused && balance !== undefined && balance < 0 && <p role="alert">{t("wallet.debt")}</p>}
+        {catalog.sale && !catalog.topUpsPaused && <WalletSale sale={catalog.sale}/>}
         {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p>
             : <WalletPacks catalog={catalog} disabled={balanceBlocked}/>}
         <div className="wallet-foot">

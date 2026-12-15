@@ -423,3 +423,9 @@
     padding-inline-start: var(--space-2);
     border-inline-start: var(--outline) solid var(--euros-shade);
 }
+
+/* A blue button lifts its words by their face's sink; a price in it is digits, which sink less: the price goes back
+   down by the difference (nothing in Luckiest Guy). */
+.wallet-panel .button-euros > bdi {
+    translate: 0 calc(var(--display-sink) - var(--display-sink-digits));
+}

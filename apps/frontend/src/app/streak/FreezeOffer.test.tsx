@@ -32,7 +32,7 @@ function wallet(linked = true) {
     const select = vi.fn(() => useWallet.setState({dialog: linked ? "spend" : "signIn"}))
     useWallet.setState({
         mode: "shekels", linked, select, balance: linked ? 20 : undefined,
-        catalog: {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, prices: {freeze: 5}, packs: []},
+        catalog: {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 4, smallestTopUp: 15, prices: {freeze: 5}, packs: []},
     })
     return select
 }

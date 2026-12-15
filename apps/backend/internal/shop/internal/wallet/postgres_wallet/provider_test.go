@@ -88,7 +88,7 @@ func TestAnXsollaOrderKeepsItsMethodAndCountry(t *testing.T) {
 
 	other := o
 	other.Method = wallet.Paysafecard
-	_, err = f.store.Reserve(t.Context(), other, wallet.Offer{})
+	_, err = f.store.Reserve(t.Context(), other, wallet.Offer{}, wallet.Tariff{})
 	assert.ErrorIs(t, err, wallet.ErrMismatch)
 	_, err = f.db.On(t.Context()).ExecContext(t.Context(), `UPDATE wallet_orders SET buyer_country='PL' WHERE id=$1`, o.ID)
 	require.Error(t, err)
@@ -457,7 +457,7 @@ func TestTheXsollaMigrationGoesDownOnlyWithoutCardFreeOrders(t *testing.T) {
 	_, err := f.db.On(ctx).ExecContext(ctx, `SELECT payment_method FROM wallet_orders`)
 	require.Error(t, err)
 
-	require.NoError(t, f.db.MigrateTo(ctx, migrations.FS, 20261214064949))
+	require.NoError(t, f.db.Migrate(ctx, migrations.FS))
 	s, _ := withXsolla(t, f)
 	f.xsollaOrder(t, s, wallet.Paysafecard, 50)
 	require.ErrorContains(t, f.db.MigrateTo(ctx, migrations.FS, beforeXsolla), "Cannot remove card-free Shekel orders")

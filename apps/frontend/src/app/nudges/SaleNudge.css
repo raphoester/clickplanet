@@ -11,9 +11,17 @@
     z-index: 2;
 }
 
-/* The title keeps clear of the close button on both sides, so it stays centred. */
+/* The title keeps clear of the close button on both sides, so it stays centred. A width, not a padding: a word too long
+   for it must overflow the box, which is what steps the title down a size. */
 .sale-nudge .moment-frame-head {
-    padding-inline: calc(var(--space-6) + var(--space-3));
+    width: calc(100% - 2 * (var(--space-6) + var(--space-3)));
+}
+
+/* Beside the button a phone has no room for "Рождественская" at that size either: Cyrillic follows the screen's width. */
+@media (max-width: 420px) {
+    .sale-nudge .moment-frame-head[data-step="down"]:is(:lang(ru), :lang(bg)) {
+        font-size: min(var(--display-xl), 6.7vw);
+    }
 }
 
 .sale-nudge-burst {
@@ -136,7 +144,7 @@
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1;
-    color: var(--text-faint);
+    color: var(--text-soft);
     white-space: nowrap;
 }
 
@@ -163,6 +171,65 @@
 .sale-nudge-now .shop-currency {
     font-size: 0.55em;
     line-height: 1;
+}
+
+/* The Shekel poster: one column, and on a short screen the tag, its line and the clock beside the packs. */
+.sale-nudge-poster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+/* A Shekel pack on the poster: its pile, how many, the struck list price and the price today, centred in the card's
+   face (the card less its lip). The card measures its width: a long price gets smaller rather than leave it. */
+.sale-nudge-pack {
+    container-type: inline-size;
+    justify-content: center;
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--lip-s));
+}
+
+.sale-nudge-pack .shekel-pile {
+    width: 64px;
+    max-width: 100%;
+}
+
+.sale-nudge-pack-count {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--display-m);
+    line-height: 1;
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    white-space: nowrap;
+}
+
+/* Digits alone ride about 0.15em over the middle of their line in Luckiest Guy: 0.31em more on top centres them, as
+   on the wallet's balance. Each line's ink then sits in the middle of its box, so the stack sits in the card's face. */
+.sale-nudge-pack-count bdi,
+.sale-nudge-pack .sale-nudge-was,
+.sale-nudge-packs .sale-nudge-now {
+    padding-top: 0.31em;
+    translate: var(--display-lift-digits);
+}
+
+/* The slant leans the digits' ink 0.07em to the right of their box: pulled back, the count sits on the card's centre
+   line with the prices. */
+.sale-nudge-pack-count bdi {
+    position: relative;
+    left: -0.1em;
+}
+
+.sale-nudge-pack-count .shekel-icon {
+    width: 0.9em;
+    height: 0.9em;
+}
+
+/* The price ends the stack at its baseline: the face's descent under the digits holds no ink. */
+.sale-nudge-packs .sale-nudge-now {
+    margin-bottom: -0.3em;
+    font-size: min(var(--display-xl), calc(100cqi / (var(--price-chars, 6) * 0.62)));
 }
 
 .sale-nudge-clock {
@@ -206,7 +273,8 @@
     }
 }
 
-/* A short screen (a phone held sideways): a smaller tag, so the plans show above the button. */
+/* A short screen (a phone held sideways): a smaller tag, so the plans show above the button. The Shekel poster goes
+   in two columns there, the tag, its line and the clock beside the packs, so nothing scrolls under the button. */
 @media (max-height: 500px) {
     .sale-nudge-burst {
         margin: var(--space-3) 0 var(--space-2);
@@ -214,6 +282,53 @@
 
     .sale-nudge-cut {
         font-size: var(--display-xxl);
+    }
+
+    .sale-nudge-poster {
+        display: grid;
+        grid-template: "tag packs" auto "line packs" auto "clock packs" auto / minmax(0, 2fr) minmax(0, 3fr);
+        align-content: center;
+        align-items: center;
+        justify-items: center;
+        column-gap: var(--space-4);
+    }
+
+    .sale-nudge-poster .sale-nudge-burst {
+        grid-area: tag;
+        margin: 0;
+    }
+
+    .sale-nudge-poster .sale-nudge-line {
+        grid-area: line;
+        margin: var(--space-2) 0 0;
+    }
+
+    .sale-nudge-poster .sale-nudge-packs {
+        grid-area: packs;
+    }
+
+    .sale-nudge-poster .sale-nudge-clock {
+        grid-area: clock;
+        margin: var(--space-2) 0 0;
+        font-size: var(--text-m);
+        text-align: center;
+    }
+
+    .sale-nudge-poster .sale-nudge-cut {
+        font-size: var(--display-xl);
+    }
+
+    .sale-nudge-pack .shekel-pile {
+        display: none;
+    }
+
+    /* Without the pile the count tops the stack: the air over its digits goes, as the price's under them. */
+    .sale-nudge-pack-count {
+        margin-top: -0.25em;
+    }
+
+    .sale-nudge-packs .sale-nudge-now {
+        font-size: min(var(--display-l), calc(100cqi / (var(--price-chars, 6) * 0.62)));
     }
 }
 
