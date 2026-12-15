@@ -62,7 +62,7 @@ function play(up: number, down: number, roundTrip: number | undefined, seconds: 
     let clock = 0
     vi.spyOn(performance, "now").mockImplementation(() => clock * 1000)
     const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, (c) => inFlight.push({at: clock + up, deliver: () => server.queue.push(c)}))
-    if (roundTrip !== undefined) battle.heardBack(roundTrip)
+    if (roundTrip !== undefined) for (let k = 0; k < 3; k++) battle.heardBack(roundTrip + k * 0.2)
     let nextTick = 0
     const firstSeconds: number[] = []
     while (server.world.time < seconds) {
@@ -92,6 +92,19 @@ describe("the start of a server match", () => {
         expect(late.total).toBeLessThanOrEqual(1)
         const far = play(0.15, 0.15, 0.3, 3)
         expect(far.first).toBeLessThanOrEqual(1)
+    })
+
+    it("never starts its lead from one slow sample", () => {
+        const match = matchOf()
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)
+        battle.heardBack(0.45)
+        battle.heardBack(2)
+        battle.receive(new Server(match).tick(), 0)
+        battle.step(FRAME)
+        expect(battle.started).toBe(false)
+        battle.heardBack(3)
+        battle.step(FRAME)
+        expect(battle.started).toBe(true)
     })
 
     it("grows its lead by late commands when no round trip was measured, as before", () => {

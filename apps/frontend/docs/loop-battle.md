@@ -212,7 +212,8 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   The server steps a pilot with its last heading while its queue is empty, and each such tick moves the page's
   timeline one tick forward: a 0.35-tile correction. Starting at the server's time 0 gave every tab one such tick for
   each tick of the round trip, 5 to 12 corrections in the first second. So during the intro the page times empty
-  `SendLoopInputs` calls (the fastest one is the round trip) and starts its own pilot, and its "go", when the
+  `SendLoopInputs` calls (the fastest of at least 3, at most 0.5 s: one slow first call, while the page compiles its
+  shaders, would fill the queue past the drain) and starts its own pilot, and its "go", when the
   server's time it last heard is that round trip plus 2 ticks before 0: its first commands wait in the server's queue
   at time 0. Not more: a queue over 4 is drained in one tick, a correction backwards. No round trip measured (a page
   that loads late, a failed call): it starts at time 0, as before. The server's rule stays: an idle pilot flies.

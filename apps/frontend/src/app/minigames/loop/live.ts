@@ -12,6 +12,8 @@ const DELAY_LEAST = 0.05
 const DELAY_MOST = 0.3
 const PATH_GAP = 0.25
 const LEAD_MARGIN = 2 * TICK
+const LEAD_SAMPLES = 3
+const LEAD_MOST = 0.5
 
 export type Pilot = {
     x: number
@@ -314,6 +316,7 @@ export class LiveBattle implements Round {
     private askedHeading = 0
     private lastWant = NaN
     private roundTrip = Infinity
+    private roundTrips = 0
     private leading = false
 
     constructor(readonly province: Province, readonly match: LoopMatch, private readonly send: (command: LoopCommand) => void) {
@@ -368,7 +371,8 @@ export class LiveBattle implements Round {
     }
 
     heardBack(seconds: number) {
-        this.roundTrip = Math.min(this.roundTrip, seconds)
+        this.roundTrip = Math.min(this.roundTrip, seconds, LEAD_MOST)
+        this.roundTrips++
     }
 
     speedOf(): number {
@@ -429,7 +433,7 @@ export class LiveBattle implements Round {
     step(dt: number) {
         const now = performance.now() / 1000
         this.clock = now
-        if (!this.watching && !this.started && Number.isFinite(this.roundTrip) && now + this.offset >= -(this.roundTrip + LEAD_MARGIN)) {
+        if (!this.watching && !this.started && this.roundTrips >= LEAD_SAMPLES && now + this.offset >= -(this.roundTrip + LEAD_MARGIN)) {
             this.leading = true
             this.accumulator = 0
         }
