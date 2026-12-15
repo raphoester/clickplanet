@@ -1,6 +1,7 @@
 import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
+import type {LoopLayerProps} from "../minigames/loop/LoopLayer.tsx";
 import type {ClashesBackend} from "../../backends/clashes.ts";
 import type {ClashesPlaceProps} from "../clashes/ClashesPlace.tsx";
 import type {ClashesRuntimeProps} from "../clashes/ClashesRuntime.tsx";
@@ -278,6 +279,7 @@ export type Backends = {
     toCheckout: (url: string) => void
     minigames?: Promise<MinigamesBackend>
     clashes?: Promise<ClashesBackend>
+    loopTest?: boolean
 }
 
 export type PlayScreenProps = {
@@ -867,6 +869,10 @@ export default function PlayScreen(props: PlayScreenProps) {
                            })}/>
         </Suspense>}
 
+        {ready && backends.loopTest && <Suspense fallback={null}>
+            <LoopLayer country={countryState.code} sleep={sleep}/>
+        </Suspense>}
+
         {ready && backends.minigames && watched && <Suspense fallback={null}>
             <MinigameLayer key={watched.clashId}
                            backend={backends.minigames}
@@ -896,6 +902,11 @@ const ClashesPlace = lazy<ComponentType<ClashesPlaceProps>>(() => import("../cla
 
 const ClashesRuntime = lazy<ComponentType<ClashesRuntimeProps>>(() => import("../clashes/ClashesRuntime.tsx").catch((e: unknown) => {
     console.error("could not load the clashes", e)
+    return {default: () => null}
+}))
+
+const LoopLayer = lazy<ComponentType<LoopLayerProps>>(() => import("../minigames/loop/LoopLayer.tsx").catch((e: unknown) => {
+    console.error("could not load the loop battle", e)
     return {default: () => null}
 }))
 
