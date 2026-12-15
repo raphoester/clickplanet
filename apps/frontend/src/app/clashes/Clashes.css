@@ -805,7 +805,8 @@
     align-items: center;
     gap: var(--space-1);
     max-width: 100%;
-    padding: 2px var(--space-2) 2px 2px;
+    padding-block: 2px;
+    padding-inline: 2px var(--space-2);
     color: var(--text);
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);

@@ -295,7 +295,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The tag's picture is an icon in the bonus bar's recipe, not a frame of the clip** (`icons/game-plane.svg`,
   `icons/game-loop.svg`, one file for every size): at 28x20 px a frame of the loop clip read as a plain green pill.
   The dogfight is a plane firing gold tracers; the loop is a gold trail closing on green land round hatched ground,
-  a plane at its tip, the io games' sign. Both carry the same plane, so the pair reads as one set.
+  a plane at its tip, the io games' sign. Both carry the blue plane, so the pair reads as one set. Their viewBox has
+  the tag's 1.4 ratio, not the bonus icons' square, and leaves room past the outline at every edge: an `<img>` cuts
+  what is outside it, and a box drawn tight to the art cut a tracer and a wing tip.
 
 ## The mode card
 
