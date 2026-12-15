@@ -125,6 +125,7 @@ export class BattleView {
     private ended = false
     private endedAt = 0
     private paused = false
+    private held = false
     private dpr = 1
     private width = 0
     private height = 0
@@ -208,7 +209,12 @@ export class BattleView {
     }
 
     setPaused(paused: boolean) {
-        this.paused = paused
+        this.held = paused
+        this.pause()
+    }
+
+    private pause() {
+        this.paused = this.held || document.hidden
         this.last = performance.now()
     }
 
@@ -246,7 +252,7 @@ export class BattleView {
         return {...this.screen}
     }
 
-    private readonly onVisibility = () => this.setPaused(document.hidden)
+    private readonly onVisibility = () => this.pause()
 
     private readonly resize = () => {
         this.dpr = Math.min(window.devicePixelRatio || 1, 2)
