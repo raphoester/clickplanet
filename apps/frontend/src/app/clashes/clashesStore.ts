@@ -35,10 +35,15 @@ export function closedHead(reason: ClosedReason): Key {
 }
 
 // Why the caller's clash ended, if it did. A clash's match cut short ends the clash with every bet kept: the server
-// called the match off, or a restart lost it. Its cancel comes a moment later, with its reason.
+// called the match off, or a restart lost it. Its cancel comes a moment later, with its reason. A match gone because it
+// ended is no cut: a player back after the match finds it gone, and its clash settling or settled.
 export function endedAs(state: ClashesState, matchCut: boolean): ClosedReason | undefined {
-    const closed = state.mine === undefined ? undefined : state.closed[state.mine]
-    return closed ?? (matchCut && state.mine !== undefined ? "unknown" : undefined)
+    const {mine} = state
+    if (mine === undefined) return undefined
+    const closed = state.closed[mine]
+    if (closed !== undefined || !matchCut) return closed
+    const phase = state.clashes[mine]?.phase
+    return phase === "settling" || phase === "finished" || state.results[mine] !== undefined ? undefined : "unknown"
 }
 
 // The caller's clash whose end card is up: its result, or a cancel (a player sent out of a clash that goes on saw no

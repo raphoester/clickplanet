@@ -41,4 +41,14 @@ describe("the match's end card", () => {
         expect(screen.queryByText("Moving the tiles…")).toBeNull()
         expect(closedHead(endedAs(useClashes.getState(), true) ?? "kicked")).toBe("clashes.calledOff")
     })
+
+    it("never tells a player back after the match that its clash was called off", () => {
+        useClashes.setState({clashes: {[clash.id]: {...clash, phase: "finished"}}, mine: clash.id, me: "a-1"})
+        useMinigames.setState({cut: true})
+
+        render(<ClashStakes/>)
+
+        expect(endedAs(useClashes.getState(), true)).toBeUndefined()
+        expect(screen.queryByText("The clash is off. You keep your bet.")).toBeNull()
+    })
 })
