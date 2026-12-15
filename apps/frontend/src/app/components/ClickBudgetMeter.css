@@ -40,6 +40,7 @@
 }
 
 .click-budget-footer .level-line > .level-chip {
+    grid-column: 1;
     grid-row: 1 / span 2;
     height: 34px;
     padding: calc(5px - var(--display-sink)) 10px var(--display-sink);
@@ -349,8 +350,8 @@
         margin-inline: var(--space-2) var(--space-1);
     }
 
-    /* Two quick slots leave a 360px phone 136px for this row. The coins take what their figures need, and a bar with
-       less than 24px left gives way: its XP is a tap away. */
+    /* Two quick slots leave a 360px phone 136px for this row. The coins take what their figures need, and a bar left
+       with a stub gives way: its XP is a tap away. */
     .click-budget-footer > .level-line {
         container: level-line / inline-size;
     }
@@ -380,11 +381,14 @@
     }
 }
 
-@container level-line (width < 84px) {
+@container level-line (width < 90px) {
     .click-budget-footer .level-line > .xp-bar {
         display: none;
     }
+}
 
+/* With no room beside the level for a gain, it stands on the whole level, never on half of it. */
+@container level-line (width < 140px) {
     .click-budget-footer .level-line > .xp-gain {
         grid-column: 1 / -1;
         justify-self: start;
