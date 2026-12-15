@@ -17,7 +17,6 @@
 
 /* The title's stroke would ink over the picked plate's dark words. */
 .clash-mode-switch {
-    flex-wrap: wrap;
     max-width: 100%;
     padding: 2px;
     -webkit-text-stroke-width: 0;
