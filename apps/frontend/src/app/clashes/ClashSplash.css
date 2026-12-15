@@ -107,9 +107,6 @@
     font-size: clamp(var(--display-l), 5vw, var(--display-xxl));
 }
 
-/* The column is one grid track as wide as its widest row, centred on the screen: each row starts at the track's start,
-   so the flags stand on one line under each other. Two countries take it too on an upright phone, where a row of two
-   cut the names. */
 @container (max-width: 768px) {
     .clash-splash-face--many {
         --flag: min(18vw, 8vh, 72px);

@@ -85,8 +85,6 @@
     }
 }
 
-/* The count and its words on one line, as the splash's pot (ClashSplash.css): on a phone a line of its own pushed the
-   first seat under the actions. */
 .clash-pot-line {
     display: flex;
     flex-wrap: wrap;
@@ -120,8 +118,6 @@
     margin-top: var(--space-2);
 }
 
-/* A phone gives the room half its height, under the globe (Clashes.css .sheet--stage): a smaller count and tighter lines
-   leave a whole row of seats, with its Ready lights, in sight over the actions. */
 @media (max-width: 768px), (max-height: 600px) {
     .clash-pot-count {
         font-size: var(--display-xl);
@@ -155,9 +151,7 @@
 }
 
 /* The strip above says who fights whom; under it each country is a column of its seats. Two countries face each
-   other; three or four stack one under another (.clash-sides--four), so that no two of them read as a team. Two
-   countries: each column is a subgrid of the same rows, its head and then one row per seat (--seats), so a seat stands
-   on the line of the seat beside it, a filled seat taller than an empty one or not. */
+   other; three or four stack one under another (.clash-sides--four), so that no two of them read as a team. */
 .clash-sides {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -172,8 +166,6 @@
     min-width: 0;
 }
 
-/* The column's head carries its country's flag: the name alone, under the strip, read as a label of the strip's flags
-   set off their centre. */
 .clash-side-head {
     display: flex;
     align-items: center;
@@ -402,16 +394,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    /* The panel reaches the room's edges: the own seat's gold border, wider than the buttons' row, showed beside them
-       as a stray line while it scrolled under. */
     margin-inline: calc(-1 * var(--space-2));
     padding: var(--space-2) var(--space-2) var(--space-1);
     background: var(--panel);
     box-shadow: 0 var(--space-4) 0 var(--panel);
 }
 
-/* A seat that scrolls under the actions fades into them, as the settings' rows do (SettingsPlace.css .settings-foot),
-   and only while more is below: in a sheet (ScrollArea) or the desktop menu (Menu's useMoreBelow). */
 .clash-actions::before {
     content: "";
     position: absolute;
