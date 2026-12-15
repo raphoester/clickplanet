@@ -26,9 +26,11 @@ var (
 type store struct {
 	pending []moves.Move
 	saved   []moves.Move
+	reading func()
 }
 
 func (s *store) Pending(_ context.Context, most int) ([]moves.Move, error) {
+	s.reading()
 	return s.pending[:min(most, len(s.pending))], nil
 }
 
@@ -105,7 +107,7 @@ func newFixture(t *testing.T) *fixture {
 		Account: ada, Season: "s1", Flag: "it", Scope: "203.0.113.7", At: at, Until: at.Add(8 * time.Hour), Progress: moves.Pending,
 	}.Restore()
 	require.NoError(t, err)
-	f := &fixture{store: &store{pending: []moves.Move{move}}, clock: cptime.NewFixedClock(at.Add(time.Second))}
+	f := &fixture{store: &store{pending: []moves.Move{move}, reading: func() {}}, clock: cptime.NewFixedClock(at.Add(time.Second))}
 	f.world = &world{
 		on: clicks.WorldStage, held: map[moves.AccountID][]clicks.Recolored{ada: {{Tile: 1, Previous: "de", Shields: 3}}},
 		playing: map[moves.AccountID]time.Time{}, moving: func() {}, flushed: &f.flushed,
@@ -196,6 +198,20 @@ func TestOnlyAPlayBegunBeforeTheRunnerFirstReadTheMoveHoldsItBack(t *testing.T) 
 	out, err = f.apply.Execute(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, apply_move_usecase.Applied, out.Outcome, "that play reads the new flag")
+}
+
+func TestAPlayBegunWhileTheRunnerReadsTheMoveHoldsItBack(t *testing.T) {
+	f := newFixture(t)
+	f.store.reading = func() {
+		f.clock.Advance(time.Millisecond)
+		f.world.playing[ada] = f.clock.Now()
+		f.clock.Advance(time.Millisecond)
+	}
+
+	out, err := f.apply.Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, apply_move_usecase.Waiting, out.Outcome, "the play may have read the flag before the read saw the commit")
 }
 
 func TestAMoveOverdueBehindABusyOneIsDroppedNotApplied(t *testing.T) {

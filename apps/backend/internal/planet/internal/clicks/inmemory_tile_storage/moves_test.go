@@ -124,20 +124,27 @@ func (s *testSuite) TestAMoveRepaintsEveryTileTheAccountHoldsToTheFlagWithItsShi
 	s.Equal(map[clicks.ProvinceID]string{1: "xb"}, restarted.Fortresses())
 }
 
-func (s *testSuite) TestAMoveWaitsOnlyForThePlaysOfItsAccountBegunBeforeItWasRead() {
-	ana := cpsession.AccountID(uuid.New())
+func (s *testSuite) heldBy(account cpsession.AccountID, clock cptime.Clock) *inmemory_tile_storage.Storage {
 	persistence := inmemory_tile_storage.NewMemoryPersistence(map[uint32]string{12: "de"})
-	persistence.Hold(12, ana)
-	clock := cptime.NewFixedClock(time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC))
+	persistence.Hold(12, account)
 	storage := inmemory_tile_storage.New(clicks.OneGround{Ground: clicks.GroundOf(borders)}, clicks.NewPlayed(), clicks.NoCapitals(),
 		inmemory_tile_storage.Config{}, persistence, cpatomic.FakeTransactioner{}, &inmemory_tile_storage.RecordedPlacements{},
 		clock, slog.New(slog.DiscardHandler))
 	s.Require().NoError(storage.Load(context.Background(), clicks.WorldStage))
+	return storage
+}
+
+func (s *testSuite) TestAMoveWaitsOnlyForThePlaysOfItsAccountBegunBeforeItWasRead() {
+	ana := cpsession.AccountID(uuid.New())
+	clock := cptime.NewFixedClock(time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC))
+	storage := s.heldBy(ana, clock)
 	stale := storage.BeginPlay(ana.String())
 	clock.Advance(time.Second)
 	read := clock.Now()
+	clock.Advance(time.Second)
 	fresh := storage.BeginPlay(ana.String())
 	defer fresh()
+	clock.Advance(time.Second)
 
 	moved, err := storage.MoveHeld(ana, "xb", read)
 
@@ -149,4 +156,20 @@ func (s *testSuite) TestAMoveWaitsOnlyForThePlaysOfItsAccountBegunBeforeItWasRea
 	moved, err = storage.MoveHeld(ana, "xb", read)
 	s.Require().NoError(err, "a play begun after the move was read reads the new flag")
 	s.Len(moved, 1)
+}
+
+func (s *testSuite) TestAPlayThatEndsLeavesTheEarlierPlaysOfItsAccountHoldingTheMove() {
+	ana := cpsession.AccountID(uuid.New())
+	clock := cptime.NewFixedClock(time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC))
+	storage := s.heldBy(ana, clock)
+	stale := storage.BeginPlay(ana.String())
+	defer stale()
+	clock.Advance(time.Second)
+	read := clock.Now()
+	storage.BeginPlay(ana.String())()
+
+	moved, err := storage.MoveHeld(ana, "xb", read)
+
+	s.Require().ErrorIs(err, clicks.ErrWorldBusy)
+	s.Empty(moved)
 }

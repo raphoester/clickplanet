@@ -52,9 +52,10 @@ failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms
 - **It waits while the world's map does not play, and while the rules lock or freeze it.** A move also waits for the
   plays of its account begun before the runner first read it, and the moves after it go first. Such a play may have
   read the old flag: its tile moves too, once it lands. The read saw the answer's commit, so a play begun later reads
-  the new flag: an account that never stops playing holds back no move, its own included. The answer's time cannot
-  replace the read, as its commit can land later. The runner keeps the read's time in memory: after a restart it reads
-  the move again, later, and waits for more plays, never fewer.
+  the new flag: an account that never stops playing holds its own move back only until those plays land. A play that
+  cannot read the flag still paints the one its page names, as [any play](allegiance.md) does. The answer's time
+  cannot replace the read, as its commit can land later. The runner keeps the read's time in memory: after a restart
+  it reads the move again, later, and waits for more plays, never fewer.
 - **The event enters the ledger just after the repaint, as a click's does.** Encoding thousands of tiles takes
   milliseconds: a click on a moved tile in that time comes before the move in the ledger, and a replay shows that tile
   wrong.
