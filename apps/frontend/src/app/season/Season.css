@@ -150,7 +150,7 @@
 .season-chip--compact .season-chip-face {
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
+    gap: calc(2px + var(--display-stack-room));
 }
 
 .season-chip-tag {
