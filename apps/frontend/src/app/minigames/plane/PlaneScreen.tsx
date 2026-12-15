@@ -89,9 +89,9 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 setPhase(next)
                 if (outcome) setResult(outcome)
             })
-            const sender = new InputSender(backend, match.matchId, () => setElsewhere((was) => was ?? "device"))
+            const sender = new InputSender(backend, match.matchId, () => setElsewhere("device"))
             const claim = claimMatch(match.matchId, () => {
-                sender.hold(true)
+                sender.standDown()
                 setElsewhere("tab")
             })
             game.startNet(match, province, sender)
@@ -121,11 +121,11 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         if (now) now.game.startNet(match, now.province, now.sender)
     }, [match])
 
-    // This tab takes the plane: the other tabs stand down; a device the server refused for gets its chance again.
+    // This tab takes the plane: the other tabs stand down at once, another device once the server refuses its calls.
     const playHere = () => {
         const now = running.current
         now?.claim.claim()
-        now?.sender.hold(false)
+        now?.sender.claim()
         setElsewhere(undefined)
     }
 
