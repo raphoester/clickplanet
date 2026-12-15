@@ -1,1 +1,127 @@
 @import "@clickplanet/ui/tokens.css";
+
+/* ClickPlanet surfaces. Other games keep the shared defaults. */
+:root {
+    --ground: #0D162C;
+    --ground-glow: #223451;
+    --panel: #152341;
+    --panel-light: #334769;
+    --panel-shade: #0F1A32;
+    --panel-raised: #203254;
+    --panel-sunk: #0E1A32;
+    --panel-off: #192640;
+    --panel-off-light: #273955;
+    --panel-off-shade: #111B32;
+    --secondary: var(--panel-raised);
+    --secondary-light: #374F74;
+    --secondary-shade: var(--panel-shade);
+    --text-soft: #E1E9F6;
+    --text-muted: #B5C4DE;
+    --text-faint: #9BAFCE;
+    --line: #AFBFDF30;
+    --sheen: #FFFFFF0F;
+    --gloss: #FFFFFF66;
+    --well-shadow: #05070D59;
+    --shadow: #050A1899;
+
+    /* Gold marks position and rewards. Turquoise directs the next action. */
+    --gold: #FFD04A;
+    --gold-light: #FFEA9B;
+    --gold-shade: #DBA737;
+    --action: #17EDE1;
+    --action-light: #A0FFF7;
+    --action-shade: #00A7A2;
+    --chat-unread: #EB001C;
+    --alert: var(--gold);
+    --alert-light: var(--gold-light);
+    --alert-shade: var(--gold-shade);
+    --alert-ink: var(--gold-ink);
+    --xp: var(--text-soft);
+    --xp-light: var(--text);
+    --xp-shade: #BCCAE1;
+    --prism: linear-gradient(120deg, var(--gold-light), var(--gold-shade) 55%, var(--gold));
+    --gain: #8DDBB2;
+    --loss: #FF967C;
+    --danger: #FF978A;
+    --online: var(--gain);
+    --bronze: #FFAD7D;
+    --silver: #CDD2DB;
+    --platinum: #FFFFFF;
+    --title-max: #FFF3CE;
+    --title-gold: #FFDA59;
+    --title-aura: #EEF9FF;
+    --og: #495475;
+
+    /* A raised edge belongs to a control. Static boxes only have a keyline. */
+    --outline: 1px;
+    --outline-thin: 1px;
+    --edge: 1px;
+    --edge-s: 1px;
+    --lip: 1px;
+    --lip-s: 1px;
+    --rise-xs: 1px;
+    --rise-s: 1px;
+    --rise-m: 2px;
+    --drop-xs: 0 var(--rise-xs) 0 var(--shadow);
+    --drop-s: 0 var(--rise-s) 0 var(--shadow);
+    --drop-m: 0 var(--rise-m) 0 var(--shadow);
+    --drop-l: var(--drop-m);
+    --depth-panel: inset 0 2px 0 var(--panel-light), inset 0 -2px 0 var(--panel-shade), var(--drop-l);
+    --depth-box: inset 0 0 0 1px var(--sheen);
+    --depth-well: inset 0 2px 0 var(--well-shadow), inset 0 -1px 0 var(--sheen);
+    --gloss-width: 10px;
+    --gloss-height: 2px;
+    --stroke-s: 1px;
+    --stroke-m: 2px;
+    --stroke-l: 3px;
+    --text-drop: 0 1px 0 var(--shadow);
+    --display-drop-s: var(--text-drop);
+    --display-drop-m: var(--text-drop);
+    --display-drop-l: var(--drop-m);
+    --text-outline: var(--text-drop);
+    --text-outline-l: var(--drop-m);
+}
+
+/* Numeric changes occupy very little space. Keep the brighter paint off large quiz and reward fills. */
+.leaderboard {
+    --gain: #52FF39;
+    --loss: #FF6D2C;
+}
+
+/* A coloured lower face gives the control its thickness. The drop is also its travel on press. */
+:where(.button:not(:disabled), .icon-button:not(:disabled), .tab-bar-plate, .menu-rail-item--on,
+       .choice, .segment, button.panel-box:enabled, a.panel-box) {
+    --edge: 2px;
+    --lip: 4px;
+    --lip-s: 3px;
+    --rise-s: 2px;
+    --rise-m: 3px;
+    --drop-s: 0 var(--rise-s) 0 var(--ink);
+    --drop-m: 0 var(--rise-m) 0 var(--ink);
+    --gloss: #FFFFFF99;
+    --gloss-width: 13px;
+    --gloss-height: 4px;
+}
+
+:root:lang(ja), :root:lang(zh), :root:lang(hi) {
+    --stroke-s: 0;
+    --stroke-m: 1px;
+    --stroke-l: 2px;
+}
+
+[data-mood="battle"] {
+    --depth-box: inset 0 0 0 1px var(--sheen);
+}
+
+/* Artwork has its own paint, independent of the controls surrounding it. */
+.cosmetic-enamel, .capture-effect {
+    --xp: #19E3FF;
+    --xp-shade: #0790B0;
+    --gold: #FFE600;
+    --gold-light: #FFF79A;
+    --gold-shade: #C2A300;
+    --danger: #FF6B5B;
+    --ground: #0B1226;
+    --ground-glow: #1D2D5C;
+    --online: #4BE38A;
+}

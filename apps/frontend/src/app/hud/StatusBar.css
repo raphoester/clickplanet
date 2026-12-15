@@ -24,7 +24,7 @@
     flex-shrink: 0;
 }
 
-/* The rank hangs under the name, a tilted pink tag over the bar's edge: it is a mark, not a line of the bar. */
+/* Keep the rank below the name so long country names can use the full row. */
 .status-bar-country {
     position: relative;
     display: flex;
@@ -91,7 +91,10 @@
     inset-inline-start: 34px;
     bottom: -21px;
     z-index: 1;
-    transform: rotate(5deg);
+    color: var(--gold);
+    background: var(--panel-sunk);
+    border-color: var(--line);
+    box-shadow: none;
 }
 
 /* A narrow phone: the name and the logo one step smaller. */

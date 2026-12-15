@@ -28,12 +28,10 @@ rest, so a change to it changes them all.
   two buttons of one row never differ. A label that still takes two lines at that step grows its button
   (`data-wrap`), with the room over and under that one line has: the sale's money button filled its face. A face that rides high in its box (Luckiest Guy) gets more room on top; the
   faces of other scripts do not (`--moment-lift`).
-- **The main button is lime**: it is the one thing to press, and it sends the player back to the game (OK, Close,
-  Play, the sale's offer), whatever the moment paid. **Gold only when the press itself takes or wears something**
-  ("Wear it"). The second choice is navy. One rule, so a player never reads a colour as a different action.
-- **A mood, not a recolour per moment**: the default sunburst is yellow and pink, `battle` is orange with the
-  battle's tape along the screen's top and a hero's rays in war, and `quiet` (a loss: "Streak lost") has no rays, no
-  thud and a soft title. Loss is what makes players quit.
+- **Use dark lettering on turquoise for the primary action.** Use `button-action` to continue or open an offer and
+  `button-gold` to take or wear a reward. The second choice is navy.
+- **Choose the mood for the occasion.** The default sunburst uses gold at two intensities. The `battle` mood
+  uses orange rays and tape along the top. The `quiet` mood gives a loss a soft title and omits the rays and thud.
 - **The rays are the only endless animation of the ground**: they turn by `transform` and play as
   `var(--endless, running)`, so they stop on a page nobody touches, and a hidden page draws no frames. Under
   `prefers-reduced-motion` they only fade in. No `filter`, no `backdrop-filter`.

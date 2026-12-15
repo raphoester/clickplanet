@@ -124,8 +124,7 @@
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    padding: 0 var(--space-3) 0 var(--space-2);
-    border-inline: var(--outline) solid transparent;
+    padding-inline: var(--space-2) var(--space-3);
 }
 
 .season-stats-columns .season-stats-unit {
@@ -139,7 +138,7 @@
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    gap: var(--space-2);
+    row-gap: 0;
     margin: 0;
     padding: 0 0 var(--space-1);
     list-style: none;
@@ -153,12 +152,9 @@
     align-items: center;
     gap: var(--space-2);
     min-height: 44px;
-    padding: 0 var(--space-3) var(--lip-s) var(--space-2);
+    padding-inline: var(--space-2) var(--space-3);
     overflow: hidden;
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    background: var(--panel-raised);
-    box-shadow: var(--depth-box);
+    border-block-start: 1px solid var(--line);
     animation: season-stats-enter 0.32s ease-out calc(var(--enter) * 40ms) both;
 }
 
@@ -169,7 +165,7 @@
     inset-block: 0;
     inset-inline-start: 0;
     width: calc(var(--share) * 100%);
-    background: color-mix(in srgb, var(--gold) 16%, transparent);
+    background: color-mix(in srgb, var(--gold) 10%, transparent);
 }
 
 .season-stats-row > * {
@@ -187,7 +183,7 @@
 }
 
 .season-stats-who .country-flag-sprite {
-    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
+    box-shadow: 0 0 0 1px var(--line);
 }
 
 .season-stats-who {
@@ -209,9 +205,6 @@
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--text);
-    -webkit-text-stroke: var(--stroke-s) var(--ink);
-    paint-order: stroke fill;
-    text-shadow: var(--text-drop);
     /* On the row's centre line: Luckiest Guy's capitals ride above it, the other faces less by their sink. */
     translate: 0 calc(0.09em - var(--display-sink));
 }
@@ -223,8 +216,6 @@
     font-weight: var(--weight-text);
     font-size: var(--text-m);
     padding-top: 0;
-    -webkit-text-stroke-width: 0;
-    text-shadow: var(--text-drop);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
@@ -243,9 +234,6 @@
     font-size: var(--display-l);
     line-height: 1;
     color: var(--gold);
-    -webkit-text-stroke: var(--stroke-m) var(--ink);
-    paint-order: stroke fill;
-    text-shadow: var(--display-drop-s);
     /* On the row's centre line: Luckiest Guy's digits ride 0.12em above it, the other faces' less by their digits' sink
        and, measured in ru, ar and ja at this size, a third of their words' sink. */
     translate: 0 calc(0.12em - var(--display-sink-digits) - 0.35 * var(--display-sink));
@@ -266,11 +254,8 @@
     align-items: center;
     text-align: center;
     gap: var(--space-1);
-    padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--lip-s));
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    background: var(--panel-raised);
-    box-shadow: var(--depth-box);
+    padding: var(--space-3);
+    border-block-start: 1px solid var(--line);
     animation: season-stats-enter 0.32s ease-out calc(var(--enter) * 60ms) both;
 }
 

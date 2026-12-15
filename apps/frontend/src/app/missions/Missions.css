@@ -51,10 +51,12 @@
     padding: 7px 12px 1px;
     font-size: var(--display-m);
     line-height: 1;
-    background: var(--alert);
-    border: var(--outline) solid var(--ink);
+    color: var(--text);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+    background: var(--panel);
+    border: var(--outline) solid var(--line);
     border-radius: var(--radius-xs);
-    box-shadow: inset 0 var(--edge-s) 0 var(--alert-light), inset 0 calc(-1 * var(--edge)) 0 var(--alert-shade), var(--drop-s);
     rotate: -4deg;
     white-space: nowrap;
     /* The burst keeps the end corner; the tag has the room left of it, steps down a size, then wraps. */
@@ -68,6 +70,10 @@
 .mission-hero-tag.mission-hero-tag--wrap {
     font-size: var(--display-s);
     white-space: normal;
+}
+
+.mission-hero-tag--wrap ~ .mission-hero-in {
+    padding-top: 36px;
 }
 
 .mission-hero-points {
@@ -408,7 +414,7 @@
     font-family: var(--font-display);
     font-size: var(--text-s);
     line-height: 1;
-    color: var(--text);
+    color: var(--alert-ink);
     background: var(--alert);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-xs);

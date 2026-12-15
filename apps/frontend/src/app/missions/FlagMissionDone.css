@@ -24,7 +24,7 @@
 }
 
 .flag-mission-done-art .country-flag-sprite {
-    box-shadow: 0 0 0 var(--outline) var(--ink), 0 calc(var(--outline) + 5px) 0 var(--ink);
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 calc(var(--outline) + var(--rise-m)) 0 var(--ink);
 }
 
 /* The points won: yellow, the reward's colour, tilted like a tag. */

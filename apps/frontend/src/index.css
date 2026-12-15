@@ -89,7 +89,7 @@ body {
 }
 
 .menu-tile:active:not(:disabled) {
-    transform: translateY(4px);
+    transform: translateY(var(--rise-s));
     box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--panel-shade);
 }
 
@@ -166,4 +166,87 @@ body {
     align-items: center;
     justify-content: center;
     background: var(--scrim);
+}
+
+/* Keep the lighter controls readable on hover, including anchors styled as buttons. */
+.button:is(.button-action, .button-gold, .button-shekels):not(:disabled),
+:root :is(.chat-jump, .burst, .coin-you) {
+    color: var(--ink);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+}
+
+/* Only counts of missed chat messages use this fill, on both the dock and the room tabs. */
+.chip.chip-unread {
+    color: var(--text);
+    background: var(--chat-unread);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 45%, transparent), var(--drop-xs);
+}
+
+:root .chat-unseen {
+    color: var(--text-soft);
+}
+
+.chat-jump {
+    --alert: var(--action);
+    --alert-light: var(--action-light);
+}
+
+.prism {
+    padding: var(--outline);
+    border-radius: calc(var(--radius-l) + var(--outline));
+}
+
+.halftone::before {
+    opacity: 0.45;
+}
+
+.burst::before {
+    inset: 0 0 -1px;
+}
+
+.burst::after {
+    inset: 1px;
+}
+
+.panel-box {
+    border-color: var(--line);
+    box-shadow: none;
+}
+
+:is(button, a).panel-box {
+    border-color: var(--ink);
+    box-shadow: inset 0 var(--edge) 0 var(--panel-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), var(--drop-s);
+}
+
+.panel-box.panel-box-picked {
+    border-color: var(--gold);
+}
+
+:root .choice[aria-checked="true"],
+:root .switch-input:checked {
+    box-shadow: inset 0 var(--edge) 0 var(--gold-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), var(--drop-s);
+}
+
+:root .switch-input::after {
+    box-shadow: var(--drop-xs);
+}
+
+:root :is(.bar, .xp-bar, .click-budget-pips, .click-budget-bar, .hold-button-track) {
+    box-shadow: var(--depth-well);
+}
+
+:root :is(.bar-fill, .xp-bar-fill, .hold-button-fill),
+:root :is(.click-budget-pip, .click-budget-bar)::after {
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--text) 40%, transparent),
+        inset 0 -2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+:root .click-budget:is(.click-budget-low, .click-budget-empty) {
+    --alert: var(--danger);
+    --alert-shade: var(--loss);
+}
+
+.coin:is(.coin-1, .coin-2, .coin-3, .coin-you) {
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 20%, transparent);
 }

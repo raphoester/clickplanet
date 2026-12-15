@@ -47,7 +47,7 @@
 }
 
 .podium-flag .country-flag-sprite {
-    box-shadow: 0 0 0 var(--outline-thin) var(--ink), 0 3px 0 var(--outline-thin) var(--ink);
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink), 0 var(--rise-s) 0 var(--outline-thin) var(--ink);
 }
 
 .podium-country {

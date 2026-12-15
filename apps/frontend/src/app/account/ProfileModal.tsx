@@ -13,6 +13,7 @@ import {CountryList} from "../players/PlayerTakesByCountry.tsx"
 import {usePlayerInfo} from "../players/usePlayerInfo.ts"
 import {useOwnStreak} from "../badges/badgesStore.ts"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
+import TitleName, {RankStars} from "../titles/TitleName.tsx"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useOwnTakes} from "../clicks/useAcceptedClicks.ts"
 import {youLabel} from "../youLabel.ts"
@@ -144,7 +145,8 @@ function Profile({account, store, country, stats, listenForClicks, onClose, asid
 
 function WornTitle({title}: {title: PlayerTitle}) {
     return <>
-        <span className="profile-hero-title">{title.name}</span>
+        <RankStars title={title}/>
+        <TitleName className="profile-hero-title" title={title}/>
         {title.rank && <span className="profile-hero-rank">
             {t("profile.wornRank", {track: title.rank.trackName, rank: title.rank.number, ranks: title.rank.count})}
         </span>}
@@ -214,7 +216,7 @@ function Medals({worn, wearable, store, onWorn}: {worn?: PlayerTitle, wearable: 
                                    }}>
                         {checked && <span className="chip profile-medal-worn" aria-hidden="true">{t("profile.worn")}</span>}
                         <TitleEmblem title={title} size={76}/>
-                        <span className="profile-medal-name">{title.name}</span>
+                        <TitleName className="profile-medal-name" title={title}/>
                     </button>
                 })}
             </div>}

@@ -40,7 +40,7 @@
     min-width: 0;
 }
 
-/* A place's title: yellow and upright. The store's own is cyan, the Shekels' colour, beside the face. */
+/* A place's title: yellow and upright. The store's own is pearl, the Shekels' colour, beside the face. */
 .wallet-heading h2 {
     display: flex;
     align-items: center;
@@ -201,7 +201,7 @@
     translate: 0 calc(-1 * var(--icon-rise));
 }
 
-/* A receipt's outcome: the amount big, cyan, in the display face. */
+/* A receipt's outcome: the amount big, pearl, in the display face. */
 .wallet-status {
     display: flex;
     justify-content: center;

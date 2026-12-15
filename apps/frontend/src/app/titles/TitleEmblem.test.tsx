@@ -3,6 +3,8 @@ import {afterEach, describe, expect, it} from "vitest"
 import {cleanup, render} from "@testing-library/react"
 import {PlayerTitle} from "../../backends/progression.ts"
 import TitleEmblem from "./TitleEmblem.tsx"
+import TitleBanner from "./TitleBanner.tsx"
+import TitleBadge from "./TitleBadge.tsx"
 import {metalOf, pictureOf, seasonOf} from "./titleArt.ts"
 
 afterEach(cleanup)
@@ -50,10 +52,47 @@ describe("TitleEmblem", () => {
         expect(seasonOf(named("season_1_platinum"))).toBeUndefined()
     })
 
-    it("greys a locked medal and hangs a padlock on it", () => {
+    it("uses the rank on the compact plate and preserves the full illustration on a card", () => {
+        const rank = {trackId: "devotion", trackName: "Devotion", number: 2, count: 3}
+        const devoted = {...named("devoted"), rank}
+        const warlord = {...named("warlord"), rank: {...rank, number: 3, count: 5}}
+
+        expect(pictureOf(devoted, 20).url).toContain("/small/gold-2.svg")
+        expect(pictureOf(warlord, 22).url).toContain("/small/gold-3.svg")
+        expect(pictureOf(warlord, 48)).toEqual(pictureOf(warlord))
+        expect(pictureOf(named("season_3_gold"), 20)).toEqual(pictureOf(named("season_3_gold")))
+        expect(pictureOf(named("unknown"), 20).known).toBe(false)
+    })
+
+    it("gives all nine maximum ranks their own small artwork", () => {
+        const maxima = RANKS.filter((id) => metalOf(named(id)) === "max")
+        expect(maxima).toHaveLength(9)
+        for (const id of maxima) {
+            expect(pictureOf(named(id), 20).url).toContain(`/small/${id}.svg`)
+        }
+    })
+
+    it("describes the compact pin with the full localized rank", () => {
+        const title = {...named("raider"), rank: {trackId: "conquest", trackName: "Conquest", number: 2, count: 5}}
+        const {getByRole} = render(<TitleBadge title={title}/>)
+        const badge = getByRole("img", {name: "raider", description: "Rank 2 of 5 · Conquest"})
+        expect(badge.title).toBe("raider · Rank 2 of 5 · Conquest")
+    })
+
+    it("shows filled and remaining stars only on track banners", () => {
+        const title = {...named("conqueror"), rank: {trackId: "conquest", trackName: "Conquest", number: 4, count: 5}}
+        const {container, rerender} = render(<TitleBanner title={title}/>)
+        expect(container.querySelectorAll(".title-stars svg")).toHaveLength(5)
+        expect(container.querySelectorAll(".title-star-off")).toHaveLength(1)
+        rerender(<TitleBanner title={named("og")}/>)
+        expect(container.querySelector(".title-stars")).toBeNull()
+    })
+
+    it("keeps the original art under a lock so the next reward is visible", () => {
         expect(emblem(named("warlord")).querySelector(".title-emblem-padlock")).toBeNull()
 
         const locked = emblem(named("warlord"), true)
         expect(locked.querySelector(".title-emblem-locked .title-emblem-padlock")).not.toBeNull()
+        expect(locked.querySelector(".title-emblem-picture")?.getAttribute("src")).toBe(pictureOf(named("warlord")).url)
     })
 })

@@ -241,7 +241,7 @@ function choiceLine(mark: "right" | "wrong" | "other", choice: string): ReactNod
     }
 }
 
-// The charge a right answer wins, teased: a "?" then each kind in turn, in a tilted pink box.
+// The charge a right answer wins, teased: a "?" then each kind in turn, in a tilted box.
 function PrizeReel() {
     return <span className="quiz-prize" aria-hidden="true">
         <span className="quiz-prize-window">

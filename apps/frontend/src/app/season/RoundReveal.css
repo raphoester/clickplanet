@@ -72,7 +72,7 @@
 
 .round-reveal-flag .country-flag-sprite,
 .round-reveal-champion-flags .country-flag-sprite {
-    box-shadow: 0 0 0 var(--outline) var(--ink), 0 5px 0 var(--outline) var(--ink);
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 var(--rise-m) 0 var(--outline) var(--ink);
 }
 
 /* A step is a third of a phone: a long name ("New Zealand") takes two lines in a smaller size, never an ellipsis. */

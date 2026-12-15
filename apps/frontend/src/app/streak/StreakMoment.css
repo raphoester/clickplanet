@@ -50,7 +50,7 @@
 
 .streak-moment-fire::before {
     background: var(--ink);
-    translate: 0 6px;
+    translate: 0 var(--rise-m);
 }
 
 .streak-moment-fire::after {

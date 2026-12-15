@@ -1,6 +1,7 @@
 import {CSSProperties, useLayoutEffect, useRef} from "react"
 import {TitleTrack} from "../../backends/progression.ts"
 import TitleEmblem from "./TitleEmblem.tsx"
+import TitleName from "./TitleName.tsx"
 import {filledOf, leftLabel, stepLabel} from "./titleArt.ts"
 import {stepTrackNamesDown, useSmallTrackNames} from "./trackNames.ts"
 import "./Titles.css"
@@ -62,7 +63,7 @@ export default function TrackPath({track}: {track: TitleTrack}) {
                             <span className={i === next ? "track-path-medal title-pulse" : "track-path-medal"}>
                                 <TitleEmblem title={step.title} size={56} locked={!step.earned}/>
                             </span>
-                            <span className="track-path-step-name">{step.title.name}</span>
+                            <TitleName className="track-path-step-name" title={step.title}/>
                             <span className="track-path-step-threshold">{stepLabel(track.id, step.threshold)}</span>
                         </li>)}
                 </ol>
