@@ -441,6 +441,23 @@ export class LiveBattle implements Round {
         this.lastWant = human.want
     }
 
+    resync(match: LoopMatch) {
+        const fresh = worldOf(this.province, match)
+        this.server.owner.set(fresh.owner)
+        this.server.trailOf.set(fresh.trailOf)
+        fresh.pilots.forEach((p, k) => {
+            const kept = this.server.pilots[k]
+            if (kept) kept.trail = p.trail
+        })
+        this.server.time = match.time
+        this.seq = Math.max(this.seq, match.heard)
+        this.pending = []
+        this.heard = false
+        this.predictedCaptures = 0
+        this.predicted = cloneWorld(this.server)
+        this.show()
+    }
+
     follow(pilot: number) {
         if (pilot < 0 || pilot >= this.match.pilots.length) return
         this.followed = pilot

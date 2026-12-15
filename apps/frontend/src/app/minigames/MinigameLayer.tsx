@@ -3,10 +3,11 @@ import {useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {type LoopMatch, type MinigamesBackend, type PlaneMatch, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
+import {type Game, type LoopMatch, type MinigamesBackend, type PlaneMatch, type Practice, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
 import PlaneScreen from "./plane/PlaneScreen.tsx"
+import LoopLive from "./loop/LoopLive.tsx"
 import "./MinigameLayer.css"
 
 export type MinigameLayerProps = {
@@ -16,6 +17,7 @@ export type MinigameLayerProps = {
     flyToPoint: (direction: GlobePoint) => number
     sleep: (asleep: boolean) => void
     practice?: boolean
+    loopRoom?: boolean
     stakes?: React.ReactNode
     title?: string
     watch?: {matchId: string, live: boolean}
@@ -27,9 +29,10 @@ type Stage = "idle" | "flying" | "playing" | "leaving"
 const FADE_MS = 400
 const FLIGHT_AT_LEAST_MS = 300
 
-export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, stakes, title, watch, onClosed}: MinigameLayerProps) {
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, loopRoom = false, stakes, title, watch, onClosed}: MinigameLayerProps) {
     const [backend, setBackend] = useState<MinigamesBackend>()
-    const practice = useMinigames((store) => store.practice)
+    const practice = useMinigames((store) => store.rooms.plane)
+    const loopPractice = useMinigames((store) => store.rooms.loop)
     const match = useMinigames((store) => store.match)
     const over = useMinigames((store) => store.over)
     const cut = useMinigames((store) => store.cut)
@@ -38,6 +41,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const [shown, setShown] = useState(false)
     const [now, setNow] = useState(() => Date.now())
     const [refusal, setRefusal] = useState<WatchRefused["reason"]>()
+    const [refusedIn, setRefusedIn] = useState<Game>("plane")
     const flown = useRef<string>()
     const unwatch = useRef<() => void>()
     const watching = watch !== undefined
@@ -91,12 +95,13 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         hideGame(false)
     }, [])
 
+    const startsAt = practice?.startsAt ?? loopPractice?.startsAt
     useEffect(() => {
-        if (!practice?.startsAt) return
+        if (!startsAt) return
         setNow(Date.now())
         const timer = window.setInterval(() => setNow(Date.now()), 250)
         return () => window.clearInterval(timer)
-    }, [practice?.startsAt])
+    }, [startsAt])
 
     const leave = () => {
         unwatch.current?.()
@@ -120,21 +125,24 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         }, FADE_MS)
     }
 
-    const join = () => {
+    const join = (game: Game) => {
         if (!backend) return
         useMinigames.getState().refuse(undefined)
-        backend.joinPractice(country, "plane").catch((e: unknown) => {
+        setRefusedIn(game)
+        backend.joinPractice(country, game).catch((e: unknown) => {
             if (e instanceof PracticeRefused) useMinigames.getState().refuse(e.reason)
-            else console.error("could not join the plane match", e)
+            else console.error("could not join the practice match", e)
         })
     }
 
-    const leaveSeat = () => {
-        backend?.leavePractice("plane").catch((e: unknown) => console.error("could not leave the plane match", e))
+    const leaveSeat = (game: Game) => {
+        backend?.leavePractice(game).catch((e: unknown) => console.error("could not leave the practice match", e))
     }
 
-    const dogfight = match?.game === "plane" && backend && (stage === "playing" || stage === "leaving") ? match : undefined
-    const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
+    const showing = backend && (stage === "playing" || stage === "leaving") ? match : undefined
+    const dogfight = showing?.game === "plane" ? showing : undefined
+    const loop = showing?.game === "loop" ? showing : undefined
+    const secondsOf = (room: Practice | undefined) => room?.startsAt ? Math.max(0, Math.ceil((room.startsAt - now) / 1000)) : undefined
     const calledOff = watching
         ? <p>{t("battleTest.watchCalledOff")}</p>
         : stakes
@@ -145,16 +153,13 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
     return <>
         {room && stage === "idle" && !match && !cut && <div className="minigame-entry">
-            {practice?.seated
-                ? <div className="panel minigame-card" role="status">
-                    <p>{seconds !== undefined
-                        ? t("battle.startsIn", {time: translator().number(seconds, {style: "unit", unit: "second"})})
-                        : t("battleTest.waiting")}</p>
-                    <button className="button button-secondary button-mini" type="button" onClick={leaveSeat}>{t("battleTest.leave")}</button>
-                </div>
-                : <button className="button button-secondary minigame-button" type="button" disabled={!backend || practice?.open === false}
-                          onClick={join}>{t("battleTest.button")}</button>}
-            {refused && <p className="panel minigame-refused" role="alert">{t(REFUSALS[refused])}</p>}
+            <Room room={practice} seconds={secondsOf(practice)} label={t("battleTest.button")} disabled={!backend}
+                  refused={refusedIn === "plane" ? refused : undefined} onJoin={() => join("plane")} onLeave={() => leaveSeat("plane")}/>
+        </div>}
+
+        {loopRoom && stage === "idle" && !match && !cut && <div className="minigame-entry minigame-entry-loop">
+            <Room room={loopPractice} seconds={secondsOf(loopPractice)} label={t("loopTest.online")} disabled={!backend}
+                  refused={refusedIn === "loop" ? refused : undefined} closed="loopTest.closed" onJoin={() => join("loop")} onLeave={() => leaveSeat("loop")}/>
         </div>}
 
         {watch && (unwelcome || !watch.live) && stage === "idle" && !match && !cut && <div className="minigame-entry">
@@ -171,8 +176,9 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             </div>
         </div>}
 
-        {dogfight && backend && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
-            <PlaneScreen key={dogfight.matchId} match={dogfight} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
+        {showing && backend && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
+            {dogfight && <PlaneScreen key={dogfight.matchId} match={dogfight} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>}
+            {loop && <LoopLive key={loop.matchId} match={loop} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>}
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     {calledOff}
@@ -197,6 +203,32 @@ const WATCH_REFUSALS = {
     elsewhere: "battleTest.watchElsewhere",
     pilot: "battleTest.watchPilot",
 } as const
+
+type RoomProps = {
+    room: Practice | undefined
+    seconds: number | undefined
+    label: string
+    disabled: boolean
+    refused: PracticeRefused["reason"] | undefined
+    closed?: "loopTest.closed"
+    onJoin: () => void
+    onLeave: () => void
+}
+
+function Room({room, seconds, label, disabled, refused, closed, onJoin, onLeave}: RoomProps) {
+    return <>
+        {room?.seated
+            ? <div className="panel minigame-card" role="status">
+                <p>{seconds !== undefined
+                    ? t("battle.startsIn", {time: translator().number(seconds, {style: "unit", unit: "second"})})
+                    : t("battleTest.waiting")}</p>
+                <button className="button button-secondary button-mini" type="button" onClick={onLeave}>{t("battleTest.leave")}</button>
+            </div>
+            : <button className="button button-secondary minigame-button" type="button" disabled={disabled || room?.open === false}
+                      onClick={onJoin}>{label}</button>}
+        {refused && <p className="panel minigame-refused" role="alert">{t(refused === "closed" && closed ? closed : REFUSALS[refused])}</p>}
+    </>
+}
 
 const REFUSALS = {
     closed: "battleTest.closed",

@@ -846,7 +846,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         wallet: new ConnectWallet(clients.wallet, session),
         toCheckout: (url) => window.location.assign(url),
         loopTest: page.searchParams.get("loopTest") === "1",
-        minigames: page.searchParams.get("planeTest") === "1" || clashes
+        planeTest: page.searchParams.get("planeTest") === "1",
+        minigames: page.searchParams.get("planeTest") === "1" || page.searchParams.get("loopTest") === "1" || clashes
             ? import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))
             : undefined,
         clashes: clashes

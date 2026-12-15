@@ -582,3 +582,31 @@
         align-self: start;
     }
 }
+
+.loop-end-cuts {
+    grid-column: 1 / -1;
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
+.loop-live-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.loop-live-row:empty {
+    display: none;
+}
+
+.loop-watch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.loop-watch .loop-mine {
+    border: 0;
+    cursor: pointer;
+}

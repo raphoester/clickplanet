@@ -104,4 +104,14 @@ describe("the minigames store", () => {
 
         expect(heard).toEqual([0, 1 / 30])
     })
+
+    it("keeps each game's room apart: the loop room never shows as the plane's", () => {
+        const {take} = useMinigames.getState()
+        take({kind: "practice", practice: {...practice, seated: true}})
+        take({kind: "practice", practice: {game: "loop", open: true, seated: false, seats: []}})
+
+        expect(useMinigames.getState().practice?.seated).toBe(true)
+        expect(useMinigames.getState().rooms.plane?.seated).toBe(true)
+        expect(useMinigames.getState().rooms.loop?.seated).toBe(false)
+    })
 })
