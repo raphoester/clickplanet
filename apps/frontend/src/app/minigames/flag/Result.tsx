@@ -97,7 +97,7 @@ export default function Result({arena, standings, records, own, title, stakes, o
 
     const share = () => {
         if (!file) return
-        void deliverShare(sheet ? "sheet" : "download", file, t("flagChase.name")).then((outcome) => {
+        void deliverShare(sheet ? "sheet" : "download", file, t("clashes.game.flag")).then((outcome) => {
             setSaved(outcome === "downloaded")
         }, () => setFailed(true))
     }

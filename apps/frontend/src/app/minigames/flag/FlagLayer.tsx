@@ -44,7 +44,7 @@ export default function FlagLayer({country, sleep}: FlagLayerProps) {
 
     if (online) return null
     if (!active) return <div className="minigame-entry fc-entry">
-        <button type="button" className="button button-secondary minigame-button" onClick={() => setOpen(true)}>{t("flagChase.name")}</button>
+        <button type="button" className="button button-secondary minigame-button" onClick={() => setOpen(true)}>{t("clashes.game.flag")}</button>
     </div>
     return createPortal(<div className="minigame-match shown">
         <Practice country={country} onClose={() => setOpen(false)}/>
@@ -101,7 +101,7 @@ function Practice({country, onClose}: {country: string, onClose: () => void}) {
         <div className="fc-lobby panel">
             <div className="fc-brief">
                 <div className="fc-cover">
-                    <h1>{t("flagChase.name")}</h1>
+                    <h1>{t("clashes.game.flag")}</h1>
                 </div>
                 <ol className="fc-rules">
                     <li>{t("flagChase.goal")}</li>
