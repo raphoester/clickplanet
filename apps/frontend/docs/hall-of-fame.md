@@ -10,6 +10,10 @@ trophy, for the same reason: the leader's card is the board's one loud thing.
   at its end on the page's clock, and the timeline adds it to `ended` within a second.
 - **Each of a season's slides fills when its own read lands**, and a number whose read is not there is left out. A
   season with no finale has no Final Battle slides.
+- **A slide's rows and the unit over them share their columns** (`subgrid`), so a table's values and its unit
+  ("Points") have one centre line, as on the board ([Season standings](season-standings.md)); the unit in the slide's
+  title sat 13px off it; a figure and its name in "In numbers" are centred on one line. A value's
+  digits sit on the row's centre line within 1px in en, ru, ar and ja.
 - **The slide's arrows and dots stick to the sheet's foot**: a slide longer than the phone scrolled them off, and the
   last rows went under a fade with no way on.
 
@@ -22,6 +26,7 @@ trophy, for the same reason: the leader's card is the board's one loud thing.
   it a day.
 - **On a phone the date keeps its width and the slider gives it up**: the Arabic date is about 190 px, and a slider
   that kept its own width pushed the date over its neighbours.
+- **The leaders share their columns** (`subgrid`): the ranks and the tiles each have one centre line.
 - **A seek back costs a copy and a few frames**: `MapReel` keeps a copy of the owners every 32 frames.
 - **Each era is drawn on its own board.** At a cut the map is cleared and drawn whole. Past a cut the globe is built
   again on the next board, in place: the archive cannot reload as the game does.

@@ -83,9 +83,9 @@
     z-index: 2;
     top: 50%;
     inset-inline-start: var(--space-3);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: var(--space-1) 0;
     min-width: 220px;
     margin: 0;
     padding: var(--space-3);
@@ -93,10 +93,13 @@
     transform: translateY(-50%);
 }
 
+/* The leaders share their columns, so the ranks and the tiles each have one centre line. */
 .season-map-leader {
-    display: flex;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: baseline;
-    gap: var(--space-2);
+    column-gap: var(--space-2);
 }
 
 .season-map-leader .country-flag {
@@ -104,7 +107,8 @@
 }
 
 .season-map-rank {
-    width: 1.2em;
+    min-width: 1.2em;
+    text-align: center;
     font-family: var(--font-display);
     color: var(--gold);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
@@ -113,7 +117,7 @@
 }
 
 .season-map-leader-name {
-    flex-grow: 1;
+    min-width: 0;
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--text);
@@ -127,6 +131,7 @@
 }
 
 .season-map-leader-tiles {
+    justify-self: center;
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-s);

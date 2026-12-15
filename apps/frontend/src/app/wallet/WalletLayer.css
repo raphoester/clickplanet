@@ -130,10 +130,6 @@
     height: 28px;
 }
 
-.wallet-back:dir(rtl) svg {
-    transform: scaleX(-1);
-}
-
 .wallet-scroll {
     overscroll-behavior: contain;
 }

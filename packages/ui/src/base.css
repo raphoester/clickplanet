@@ -280,13 +280,10 @@ th {
     font-size: var(--display-s);
 }
 
-/* A mini button's words start close to its corner: its streak is smaller and sits in the corner, over the light edge,
-   so it never lands on the first letter or the icon. */
-.button-mini::after {
-    inset-inline-start: var(--gloss-inset-s);
-    top: var(--gloss-top-s);
-    width: var(--gloss-width-s);
-    height: var(--gloss-height-s);
+/* A mini button, or one that starts with an icon, has no room for the streak 3px clear of its icon and words. */
+.button-mini::after,
+.button:has(> svg:first-child)::after {
+    content: none;
 }
 
 .button-action {
@@ -815,4 +812,10 @@ button.pill:active {
     button.pill:active {
         transform: none;
     }
+}
+
+/* A back or next arrow points along the line: to its start and its end, so it turns in a right-to-left page. */
+.icon-back:dir(rtl),
+.icon-next:dir(rtl) {
+    transform: scaleX(-1);
 }

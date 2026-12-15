@@ -13,12 +13,20 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   places its fighters on the tiles held and taken. When it showed the gain, the chat asked why a flag 3,000 tiles down
   scored 45 points (2026-11-28).
 - **Every number column has one centre line** (the owner, 2026-12-14, after end-aligned columns looked off centre
-  "for the hundredth time"): its head with its sort chevron, each value, and the share under the tiles are centred on
-  one x, within 1px, and the leader's points sit centred over their unit. The columns keep one width (a flat block in
+  "for the hundredth time"): its head's word, each value, and the share under the tiles are centred on one x, within
+  1px, and the leader's points sit centred over their unit. The eye reads the word, so the sort chevron hangs before it
+  out of the line, in the head's start padding; the same padding at the end keeps the word centred, and the head's tap
+  area grew by it. In a battle the word is the group "⚔ ×3". The columns keep one width (a flat block in
   each cell, 2em in the compact table, 4rem beside it), so their centres keep one rhythm. Two values of neighbouring
   columns keep 8px between them with the largest numbers ("+12,345", "100 %"). The head band is sticky as one `thead`
   with transparent cells, and the row's end border is matched by a transparent one on the heads: a sticky background
   per head cut the head before it, and the end border alone moved the last column's values 1.5px off their head.
+- **A number's ink sits on its row's centre line**, within 1px, in every face: Luckiest Guy's digits ride 0.175em above
+  the centre of their line box, so a number cell moves its content down by that less the face's `--display-sink-digits`
+  (less for the tiles, whose share is in the text face). A country's name moves by 0.156em less `--display-sink`. Before,
+  the numbers sat 2px to 3px above the names.
+- **Under 300px of table (a 320 phone) Gained has no column**: the gain is the smallest news of a row, and the
+  Cyrillic names had 45px. Points then take the lower line of heads.
 - **Today is its own column**, so the points line up: as a badge beside the points, it pushed only the rows that had
   one.
 - **The share of the map sits under the tiles, in whole percents** (the owner asked for it back on 2026-11-09). Two
@@ -79,6 +87,12 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   cut and never ends in "…": its column grows to it, and the name gives way.
 - **The rank column is as wide as the widest rank**, three figures for a country and four for a player, and keeps 6px
   from the flag: a fixed one put "120" on the flag.
-- **A name is cut only when its row has no room** (`standings/nameSteps.ts`, on the shared `useFitSteps`): it steps down one size, then takes two
-  lines, breaking between words or where the language hyphenates; a name that fits neither is cut on one line, smaller.
-  The leader's name and the anthem's title take the same steps. Nothing is cut by its number of letters.
+- **A country's name is never cut, and breaks only between words** (`standings/nameSteps.ts`, on the shared
+  `useFitSteps`): it steps down one size, then takes two lines, then (in the table) goes under its flag at 12px on as
+  many lines as it needs, and its row grows. No hyphen inside a word: "Брази-/лия" read as a broken word. Japanese has
+  no spaces, so it breaks only at its "・" (`word-break: keep-all`). Measured with all 235 names at 320 and 360px in ru,
+  bg, de, hi, ja and ar: none cut, none broken inside a word. The leader's name and the anthem's title take the same
+  steps, without the last one; a name that fits none is cut on one line, smaller.
+- **A narrow anthem row puts the volume under the credit** (the row under 290px, a 360 phone and less): beside it,
+  "La" stood alone on the title's first line and the credit was cut. The credit's parts wrap whole, and the "·"
+  between them goes with the line break: "Frankreich ·" ended a line.

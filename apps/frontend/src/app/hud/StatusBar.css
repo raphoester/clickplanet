@@ -57,6 +57,11 @@
     white-space: nowrap;
 }
 
+/* An Arabic country name stands taller than the words the lift is measured on: unlifted, it is level with its flag. */
+.status-bar-name:lang(ar) {
+    translate: none;
+}
+
 /* A long name steps down before it is cut (useFitText): smaller, then on two lines broken between words. A name that
    fits neither way, one long word, ends with an ellipsis on one line: it never breaks inside a word. "Vereinigtes
    Königreich" and "Bosnien und Herzegowina" show whole. */
