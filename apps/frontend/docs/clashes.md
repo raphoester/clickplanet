@@ -167,8 +167,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   asks when it opens, where the list shows Join until its read. A Join opens the place on the room, or on the refusal.
   `onWatch`, when given, adds Watch to a clash being fought.
 - **The card opens in the map's free area** (`placeCard`, `freeArea`): above the pin, else below, right or left, always
-  whole on screen. The free area is read from the page each frame: the nearest `.panel` over each screen edge pushes it
-  in, so a bar or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less
+  whole on screen and never over its own pin: its head, its seats badge and the card's drop shadow all keep clear.
+  The free area is read from the page each frame: the nearest `.panel` over each screen edge pushes it in, so a bar
+  or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less
   `startDelayMs`), on a clock of the card's own: the pins' clock ticks only every 30 s.
 - **The card says when a fight started, not the time left**: the clashes do not know the match's length, a rule of the
   plane match (`planes/rules.go`'s round).

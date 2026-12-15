@@ -4,24 +4,50 @@ import type {PinLook} from "./clashPins.ts"
 export type Box = {left: number, top: number, right: number, bottom: number}
 export type Side = "above" | "below" | "right" | "left"
 export type CardSpot = {side: Side, x: number, y: number}
+export type PinBoxes = {head: Box, whole: Box}
 
 const GAP_PX = 8
+// The card's .panel drop shadow, --drop-l.
+const DROP = {x: 5, y: 8}
 
-export function placeCard(pin: Box, card: {width: number, height: number}, free: Box): CardSpot {
-    const centreX = (pin.left + pin.right) / 2
-    const centreY = (pin.top + pin.bottom) / 2
-    const spots: (CardSpot & {room: number})[] = [
-        {side: "above", x: centreX - card.width / 2, y: pin.top - GAP_PX - card.height, room: pin.top - GAP_PX - free.top - card.height},
-        {side: "below", x: centreX - card.width / 2, y: pin.bottom + GAP_PX, room: free.bottom - pin.bottom - GAP_PX - card.height},
-        {side: "right", x: pin.right + GAP_PX, y: centreY - card.height / 2, room: free.right - pin.right - GAP_PX - card.width},
-        {side: "left", x: pin.left - GAP_PX - card.width, y: centreY - card.height / 2, room: pin.left - GAP_PX - free.left - card.width},
+export function placeCard(pin: PinBoxes, card: {width: number, height: number}, free: Box): CardSpot {
+    const {head, whole} = pin
+    const centreX = (head.left + head.right) / 2
+    const centreY = (head.top + head.bottom) / 2
+    const spots: CardSpot[] = [
+        {side: "above", x: centreX - card.width / 2, y: whole.top - GAP_PX - DROP.y - card.height},
+        {side: "below", x: centreX - card.width / 2, y: whole.bottom + GAP_PX},
+        {side: "right", x: whole.right + GAP_PX, y: centreY - card.height / 2},
+        {side: "left", x: whole.left - GAP_PX - DROP.x - card.width, y: centreY - card.height / 2},
     ]
-    const best = spots.find((spot) => spot.room >= 0) ?? spots.reduce((a, b) => b.room > a.room ? b : a)
-    return {
-        side: best.side,
-        x: clamp(best.x, free.left, free.right - card.width),
-        y: clamp(best.y, free.top, free.bottom - card.height),
+    const placed = spots.map((spot) => ({
+        side: spot.side,
+        x: clamp(spot.x, free.left, free.right - card.width),
+        y: clamp(spot.y, free.top, free.bottom - card.height),
+        room: roomOf(spot, card, free),
+    }))
+    const clear = (spot: CardSpot) => !overlaps({left: spot.x, top: spot.y, right: spot.x + card.width + DROP.x, bottom: spot.y + card.height + DROP.y}, whole)
+    const best = placed.find((spot) => spot.room >= 0)
+        ?? placed.find(clear)
+        ?? placed.reduce((a, b) => b.room > a.room ? b : a)
+    return {side: best.side, x: best.x, y: best.y}
+}
+
+function roomOf(spot: CardSpot, card: {width: number, height: number}, free: Box): number {
+    switch (spot.side) {
+        case "above":
+            return spot.y - free.top
+        case "below":
+            return free.bottom - spot.y - card.height
+        case "right":
+            return free.right - spot.x - card.width
+        case "left":
+            return spot.x - free.left
     }
+}
+
+function overlaps(a: Box, b: Box): boolean {
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 }
 
 function clamp(value: number, low: number, high: number): number {
