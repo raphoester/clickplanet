@@ -11,7 +11,7 @@ import CountryPicker from "./CountryPicker.tsx";
 import {useStanding} from "./knockout/standingStore.ts";
 import {useClashDoor} from "./clashes/clashDoor.ts";
 import MenuPanel from "./components/MenuPanel.tsx";
-import {useMoreBelow} from "@clickplanet/ui/ScrollArea.tsx";
+import {useMoreBelow} from "@clickplanet/ui/useMoreBelow.ts";
 import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
