@@ -13,6 +13,9 @@ service MinigameService {
   // plays no such match, InvalidArgument for a command no page sends.
   rpc SendInputs(SendInputsRequest) returns (SendInputsResponse);
 
+  // The caller's commands in a loop match, as SendInputs is the plane's.
+  rpc SendLoopInputs(SendLoopInputsRequest) returns (SendLoopInputsResponse);
+
   // The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
   rpc ListenForEvents(ListenForEventsRequest) returns (stream MinigameEvent);
 
@@ -23,13 +26,23 @@ message WatchMatchRequest {
   string match_id = 1;
 }
 
+// A practice room for each game. GAME_UNSPECIFIED is the plane's room.
+enum Game {
+  GAME_UNSPECIFIED = 0;
+  GAME_PLANE = 1;
+  GAME_LOOP = 2;
+}
+
 message JoinPracticeRequest {
   string country_id = 1;
+  Game game = 2;
 }
 
 message JoinPracticeResponse {}
 
-message LeavePracticeRequest {}
+message LeavePracticeRequest {
+  Game game = 1;
+}
 
 message LeavePracticeResponse {}
 
@@ -39,6 +52,20 @@ message SendInputsRequest {
 }
 
 message SendInputsResponse {}
+
+message SendLoopInputsRequest {
+  string match_id = 1;
+  repeated LoopCommand commands = 2;
+}
+
+message SendLoopInputsResponse {}
+
+// One tick of a thumb in a loop match.
+message LoopCommand {
+  uint32 seq = 1;
+  // The heading the head turns to, in radians.
+  double want = 2;
+}
 
 // One tick of a thumb.
 message PlaneCommand {
@@ -61,6 +88,8 @@ message MinigameEvent {
     PlaneTick plane_tick = 4;
     MatchOver match_over = 5;
     MatchCalledOff match_called_off = 6;
+    LoopMatch loop_match = 7;
+    LoopTick loop_tick = 8;
   }
 }
 
@@ -72,6 +101,7 @@ message Practice {
   bool seated = 2;
   repeated PracticeSeat seats = 3;
   optional int64 starts_at_unix_ms = 4;
+  Game game = 5;
 }
 
 message PracticeSeat {
@@ -265,6 +295,114 @@ message PlaneShell {
   float bursts = 6;
   uint32 team = 7;
   uint32 target = 8;
+}
+
+// A loop match the caller plays or watches: told as it starts, and again to a stream that opens during it.
+message LoopMatch {
+  string match_id = 1;
+  string board = 2;
+  uint32 province_id = 3;
+  PlaneGround ground = 4;
+  repeated PlaneTeam teams = 5;
+  repeated PlanePilot pilots = 6;
+  // The caller's pilot, an index into pilots.
+  uint32 pilot = 7;
+  LoopRules rules = 8;
+  // Each tile's team, in tile order: 0 for nobody, else an index into teams plus one.
+  repeated uint32 owners = 9;
+  // Each team's home, in teams' order.
+  repeated LoopHome homes = 10;
+  // Each pilot's open trail, in pilots' order.
+  repeated LoopTrail trails = 11;
+  double time = 12;
+  uint32 heard = 13;
+  bool watching = 14;
+}
+
+message LoopRules {
+  double speed = 1;
+  // Radians a second for each tile a second of speed.
+  double turn_per_speed = 2;
+  double round_seconds = 3;
+  double respawn_seconds = 4;
+  // The last trail tiles a head enters again without cutting itself.
+  uint32 self_grace = 5;
+}
+
+// The disk a team starts on and comes back to; a cut never costs it.
+message LoopHome {
+  double x = 1;
+  double y = 2;
+  double radius = 3;
+  uint32 tile = 4;
+}
+
+message LoopTrail {
+  repeated uint32 tiles = 1;
+}
+
+// One tick of a loop match: every pilot, and what happened in it.
+message LoopTick {
+  double time = 1;
+  uint32 ack = 2;
+  repeated LoopPilotState pilots = 3;
+  repeated LoopEvent events = 4;
+  uint32 watchers = 5;
+}
+
+message LoopPilotState {
+  double x = 1;
+  double y = 2;
+  double heading = 3;
+  double want = 4;
+  bool alive = 5;
+  double respawn_at = 6;
+  uint32 tile = 7;
+  uint32 kills = 8;
+  uint32 deaths = 9;
+  uint32 cmd = 10;
+  // The tiles its trail took in this tick, in order.
+  repeated uint32 trail = 11;
+}
+
+message LoopEvent {
+  oneof event {
+    LoopCapture capture = 1;
+    LoopCut cut = 2;
+    LoopRespawn respawn = 3;
+  }
+}
+
+// A loop closed: every tile it took, in one message.
+message LoopCapture {
+  uint32 pilot = 1;
+  uint32 team = 2;
+  double x = 3;
+  double y = 4;
+  double at = 5;
+  repeated uint32 tiles = 6;
+  uint32 stolen = 7;
+}
+
+// A pilot cut, by a rival or by itself, and the land the cut cost.
+message LoopCut {
+  uint32 pilot = 1;
+  uint32 by = 2;
+  double x = 3;
+  double y = 4;
+  double at = 5;
+  double respawn_at = 6;
+  repeated uint32 lost = 7;
+}
+
+message LoopRespawn {
+  uint32 pilot = 1;
+  double x = 2;
+  double y = 3;
+  double heading = 4;
+  double at = 5;
+  // The home tiles it took back.
+  repeated uint32 tiles = 6;
 }
 
 // The match's end: the teams from first to last.
