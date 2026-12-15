@@ -4,7 +4,7 @@ import {act, cleanup, fireEvent, render, screen, waitFor} from "@testing-library
 import type {Clash, ClashesBackend, ClashRules} from "../../backends/clashes.ts"
 import {marked, NO_MARKS} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
-import ClashPins from "./ClashPins.tsx"
+import ClashPins, {HOVER_GRACE_MS} from "./ClashPins.tsx"
 import {useClashes} from "./clashesStore.ts"
 import {useClashDoor} from "./clashDoor.ts"
 import type {BoardGround} from "../viewer/globe.ts"
@@ -100,5 +100,31 @@ describe("the pin card's Join", () => {
         tapJoin()
 
         expect(join).toHaveBeenCalledWith("l-4")
+    })
+})
+
+describe("the pin card on a mouse's hover", () => {
+    it("stays open while the mouse crosses from the pin to its card, and closes once it is gone", () => {
+        vi.useFakeTimers()
+        try {
+            fresh()
+            showPins(() => Promise.resolve())
+            const pin = document.querySelector(".clash-pin")!
+            fireEvent.pointerEnter(pin, {pointerType: "mouse"})
+            expect(document.querySelector(".clash-pin-card")).not.toBeNull()
+
+            fireEvent.pointerLeave(pin, {pointerType: "mouse"})
+            act(() => vi.advanceTimersByTime(HOVER_GRACE_MS - 1))
+            expect(document.querySelector(".clash-pin-card")).not.toBeNull()
+            fireEvent.pointerEnter(pin, {pointerType: "mouse"})
+            act(() => vi.advanceTimersByTime(HOVER_GRACE_MS))
+            expect(document.querySelector(".clash-pin-card")).not.toBeNull()
+
+            fireEvent.pointerLeave(pin, {pointerType: "mouse"})
+            act(() => vi.advanceTimersByTime(HOVER_GRACE_MS))
+            expect(document.querySelector(".clash-pin-card")).toBeNull()
+        } finally {
+            vi.useRealTimers()
+        }
     })
 })

@@ -231,6 +231,12 @@
     color: var(--text);
 }
 
+.clash-pin-burst--below {
+    top: var(--space-2);
+    bottom: auto;
+    transform-origin: top center;
+}
+
 @keyframes clash-pin-burst {
     0% {
         opacity: 0;

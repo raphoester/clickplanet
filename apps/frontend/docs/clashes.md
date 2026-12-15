@@ -155,14 +155,19 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   mostCountries` in a badge on the head's shoulder; red (`--threat`, its only use) with a pulse ring on
   the ground from the lock to the result; the winner's flag filling the head, round, once the result is known. A
   called-off clash's pin just goes.
-- **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. The
+- **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. It
+  drops under its pin when another pin's head or seats stand where it would show, so it never hides another clash. The
   count is the gifts' sum, as the chat line counts it. No toast, no sound. The store keeps each clash whose winner is
   known (`endings`), since a finished clash that is not the player's leaves `clashes` at once.
 - **A pin is DOM, drawn by the page and placed by the globe on each tick it runs** (`viewer/clashPins.ts`, the rally
   pin's way): it asks for no frame, and its pulse ring and burst are CSS animations the loop never sees. The page makes
   each pin's element and draws into it with a portal; the globe only moves it. A pin behind the globe hides. It stays
   in the globe's layer, so every panel covers it, and the pins hide while the player plays a match.
-- **The card over a pin**: a mouse's hover opens it and a click keeps it; a tap opens it on a phone, and a tap outside
+- **The globe ignores every pointer event on a pin or its card** (`clashPins.holds`): the pins sit inside the globe's
+  event target, so its native listeners hear them before React's `stopPropagation`. A mouse over a pin ends the
+  globe's hover, so no territory card opens under a pin card.
+- **The card over a pin**: a mouse's hover opens it and a click keeps it; it closes `HOVER_GRACE_MS` after the mouse
+  leaves, so the mouse crosses the gap to the card's Join without the card closing; a tap opens it on a phone, and a tap outside
   closes it. Its Join shows only when the server would take it (`joinable`): the day's joins must be read, which a card
   asks when it opens, where the list shows Join until its read. A Join opens the place on the room, or on the refusal.
   `onWatch`, when given, adds Watch to a clash being fought.
