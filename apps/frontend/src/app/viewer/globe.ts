@@ -2590,7 +2590,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         for (const request of takeCaptureRequests()) request.resolve(frame)
     }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading,
     () => drawingWhole || captureRequests.length > 0 || preview !== undefined,
-    () => performance.now() / 1000 < payoffUntil);
+    () => performance.now() / 1000 < payoffUntil || clashPins.opened());
 
     const globe: Globe = {
         tilesCount: field.size,
