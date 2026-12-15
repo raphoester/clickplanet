@@ -16,31 +16,22 @@ import {
     type StopReason,
 } from "../../backends/clashes.ts"
 
-// awards: the tiles each winner took, when the server told them (an end read after it happened).
 export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[], awards?: Award[]}
 
 export type ShortBet = {count: number, held: number}
 
-// A clash whose winner is known, for its pin on the map: the clash as it ended, the 1st country, and once it finished
-// the tiles that moved (the gifts, as the chat line counts them) and when.
 export type Ending = {clash: Clash, winner: string, tiles?: number, endedAt?: number}
 
-// Why the caller's room closed: the server's cancel, or the caller sent out of a clash that goes on.
 export type ClosedReason = CancelReason | "kicked" | "flagChanged"
 
-// What the place says over a clash action that failed: the server's refusal, or no answer at all.
 export type ClashNotice = ClashRefusal | "failed"
 
 const CLOSED_HEAD: Partial<Record<ClosedReason, Key>> = {kicked: "clashes.kickedOut", flagChanged: "clashes.youLeft"}
 
-// The stamp a closed room shows: kicked out, left, or called off.
 export function closedHead(reason: ClosedReason): Key {
     return CLOSED_HEAD[reason] ?? "clashes.calledOff"
 }
 
-// Why the caller's clash ended, if it did. A clash's match cut short ends the clash with every bet kept: the server
-// called the match off, or a restart lost it. Its cancel comes a moment later, with its reason. A match gone because it
-// ended is no cut: a player back after the match finds it gone, and its clash settling or settled.
 export function endedAs(state: ClashesState, matchCut: boolean): ClosedReason | undefined {
     const {mine} = state
     if (mine === undefined) return undefined
@@ -50,8 +41,6 @@ export function endedAs(state: ClashesState, matchCut: boolean): ClosedReason | 
     return phase === "settling" || phase === "finished" || state.results[mine] !== undefined ? undefined : "unknown"
 }
 
-// The caller's clash whose end card is up: its result, or a cancel (a player sent out of a clash that goes on saw no
-// end). The server keeps the mark, for every device of the caller.
 export function endShown(state: ClashesState): string | undefined {
     const {mine} = state
     if (mine === undefined) return undefined
@@ -60,31 +49,21 @@ export function endShown(state: ClashesState): string | undefined {
 }
 
 export type ClashesState = {
-    // The caller's account: a fact about it seats or unseats the caller.
     me: string | undefined
     rules: ClashRules | undefined
     clashes: Readonly<Record<string, Clash>>
-    // The clash the caller sits in, or the one whose end it has not seen yet.
     mine: string | undefined
-    // When each player's bet last changed, by `${clash} ${account}`: the room flashes it.
     flashes: Readonly<Record<string, number>>
     shorts: Readonly<Record<string, ShortBet>>
     results: Readonly<Record<string, BattleResult>>
-    // The rooms closed on the caller, until it saw why.
     closed: Readonly<Record<string, ClosedReason>>
-    // Why each clash's last locking stopped, until it locks again.
     stops: Readonly<Record<string, StopReason>>
-    // Every clash whose winner is known, until its pin's burst is over (forget).
     endings: Readonly<Record<string, Ending>>
     refused: ClashNotice | undefined
-    // Counts the times the page must read the clashes again: a gap in a clash's versions, or a stream that reopened.
+    // A bump makes the page read the clashes again.
     rereads: number
-    // Counts the times the stream opened: each time, the ends the page missed are read again.
     lives: number
-    // The caller's ends whose result it has not seen, on any device, the newest first: each shows when the caller sits
-    // nowhere.
     backlog: readonly EndedClash[]
-    // The end from the backlog that shows now.
     showing: EndedClash | undefined
     allowance: Allowance | undefined
     listed: boolean
@@ -95,12 +74,9 @@ export type ClashesState = {
     setMine: (clash: Clash | undefined) => void
     take: (fact: ClashFact) => void
     refuse: (refusal: ClashNotice | undefined) => void
-    // The caller's ends the server listed, the newest first.
     arrive: (ended: readonly EndedClash[]) => void
     setAllowance: (allowance: Allowance) => void
-    // The caller saw its clash's end: the page lets it go.
     dismiss: () => void
-    // A clash's pin played its end: the page lets it go.
     forget: (clashId: string) => void
 }
 
@@ -144,12 +120,11 @@ export const useClashes = create<ClashesState>()((set, get) => ({
     setMine: (clash) => {
         const {clashes, mine, results, closed, showing} = get()
         if (clash) {
-            // A clash the caller sits in comes before an old end: that end shows again after it.
+            // A clash the caller sits in comes before an old end.
             const back = showing !== undefined && showing.clash.id === mine && mine !== clash.id ? putBack(get(), showing) : {}
             set({...back, clashes: {...(back.clashes ?? clashes), [clash.id]: newer(clashes[clash.id], clash)}, mine: clash.id})
             return
         }
-        // The server seats the caller nowhere: an end it has not seen yet stays until it is seen.
         if (mine !== undefined && (results[mine] || closed[mine])) return
         set({mine: undefined})
         set(advanced(get()))
@@ -174,8 +149,7 @@ export const useClashes = create<ClashesState>()((set, get) => ({
             else if (fact.kind !== "finished" && fact.kind !== "cancelled") set({rereads: state.rereads + 1})
             return
         }
-        // One version can tell several facts (a player left, the locking stopped, the ready marks cleared), and a
-        // clash read at that version already holds them: each fact applies again without changing anything.
+        // A clash read at a version already holds its facts: each must apply again as a no-op.
         if (fact.version < clash.version) return
         const gap = fact.version > clash.version + 1
         set(applied(state, clash, fact))
@@ -198,7 +172,6 @@ export const useClashes = create<ClashesState>()((set, get) => ({
         const clash = clashes[mine]
         const rest = {...clashes}
         if (clash && isOver(clash)) delete rest[mine]
-        // A player sent out of a clash may come back into another, or this one if it was not kicked.
         const seen = {...results}, told = {...closed}
         delete seen[mine]
         delete told[mine]
@@ -214,7 +187,6 @@ export const useClashes = create<ClashesState>()((set, get) => ({
     },
 }))
 
-// The next end of the backlog shows, as a live end does: the caller's clash with its result or why it was called off.
 function advanced(state: ClashesState): Partial<ClashesState> {
     const [next, ...rest] = state.backlog
     if (state.mine !== undefined || next === undefined) return {}
@@ -225,7 +197,6 @@ function advanced(state: ClashesState): Partial<ClashesState> {
     return {...shown, results: {...state.results, [id]: {ranking, outcomes, gifts, awards}}}
 }
 
-// The end that showed goes back to the backlog's head, unseen.
 function putBack(state: ClashesState, end: EndedClash): Partial<ClashesState> {
     const id = end.clash.id
     const clashes = {...state.clashes}, results = {...state.results}, closed = {...state.closed}
@@ -260,7 +231,6 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
             next.players = next.players.filter((p) => p.accountId !== fact.accountId)
             if (fact.kind === "kicked" && !next.kicked.includes(fact.accountId)) next.kicked = [...next.kicked, fact.accountId]
             if (fact.accountId === me && mine) {
-                // Sent out, the caller sees a card saying why; leaving by choice goes back to the list.
                 if (fact.kind === "kicked") out.closed = {...state.closed, [clash.id]: "kicked"}
                 else if (fact.reason === "flagChanged") out.closed = {...state.closed, [clash.id]: "flagChanged"}
                 else out.mine = undefined
@@ -348,7 +318,6 @@ function newer(known: Clash | undefined, read: Clash): Clash {
     return known && known.version > read.version ? known : read
 }
 
-// The open clashes others may join, the newest first.
 export function openClashes(state: Pick<ClashesState, "clashes">): Clash[] {
     return newestFirst(Object.values(state.clashes).filter((clash) => clash.phase === "open"))
 }
@@ -371,8 +340,6 @@ export function myClash(state: Pick<ClashesState, "clashes" | "mine">): Clash | 
     return state.mine === undefined ? undefined : state.clashes[state.mine]
 }
 
-// Closing the end card lets the clash go once its result is known, and says so; before it, the room shows the ranking
-// when it comes.
 export function closeBattle(): boolean {
     const state = useClashes.getState()
     if (state.mine === undefined || !state.results[state.mine]) return false

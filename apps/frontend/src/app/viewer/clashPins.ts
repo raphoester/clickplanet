@@ -2,21 +2,16 @@ import * as THREE from "three"
 import {isBehindGlobe} from "@clickplanet/globe/bonusBox.ts"
 import {offScreen} from "./bonusPointer.ts"
 
-// A clash's pin: the page draws it in its own element, and the globe stands that element on the clash's centre tile.
 export type ClashPinSpot = {key: string, tile: number, element: HTMLElement}
 
 export type ClashPins = {
     show(spots: readonly {element: HTMLElement, centre: THREE.Vector3}[]): void
-    // far: the camera is in orbit, and the pins are drawn small.
     update(camera: THREE.OrthographicCamera, far: boolean): void
     dispose(): void
 }
 
 type Placed = {centre: THREE.Vector3, left?: string, top?: string, far?: boolean}
 
-// The rally pin's way (rallyMarks.ts): DOM over the canvas, placed on each tick the globe runs, drawn frame or idle tick,
-// so a pin asks for no frame of the globe. Its beat and its burst are CSS animations, which the loop never sees. A pin on
-// the far side of the globe hides, as a rally pin does.
 export function createClashPins(container: HTMLElement): ClashPins {
     const placed = new Map<HTMLElement, Placed>()
     const projected = new THREE.Vector3()
