@@ -67,3 +67,14 @@ func (s *testSuite) TestRecordingTwiceKeepsTheFirst() {
 	s.Require().NoError(err)
 	s.Equal(record.Ranking, ranking)
 }
+
+func (s *testSuite) TestALoopMatchIsRecordedAsALoopMatch() {
+	record := s.record()
+	record.Kind = records.Loops
+
+	s.Require().NoError(s.store.Record(s.T().Context(), record))
+
+	ranking, err := s.store.Ranking(s.T().Context(), record.Match)
+	s.Require().NoError(err)
+	s.Equal(record.Ranking, ranking)
+}
