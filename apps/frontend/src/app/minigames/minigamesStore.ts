@@ -1,15 +1,16 @@
 import {create} from "zustand"
-import type {MatchOver, MinigameEvent, PlaneMatch, PlaneTick, Practice, PracticeRefused} from "../../backends/minigames.ts"
+import type {Game, LoopMatch, LoopTick, MatchOver, MinigameEvent, PlaneMatch, PlaneTick, Practice, PracticeRefused} from "../../backends/minigames.ts"
 
 const PLAYING_KEY = "clickplanet-minigame-playing"
 const CUT_WAIT_MS = 1_500
 const BACKLOG = 600
 
-type Ticks = (tick: PlaneTick) => void
+type Ticks = (tick: PlaneTick | LoopTick) => void
 
 export type MinigamesState = {
     practice: Practice | undefined
-    match: PlaneMatch | undefined
+    rooms: Partial<Record<Game, Practice>>
+    match: PlaneMatch | LoopMatch | undefined
     over: MatchOver | undefined
     cut: boolean
     refused: PracticeRefused["reason"] | undefined
@@ -20,11 +21,12 @@ export type MinigamesState = {
 }
 
 const ticks = new Set<Ticks>()
-let backlog: PlaneTick[] = []
+let backlog: (PlaneTick | LoopTick)[] = []
 let cutTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useMinigames = create<MinigamesState>()((set, get) => ({
     practice: undefined,
+    rooms: {},
     match: undefined,
     over: undefined,
     cut: false,
@@ -32,7 +34,8 @@ export const useMinigames = create<MinigamesState>()((set, get) => ({
     take: (event) => {
         switch (event.kind) {
             case "practice":
-                set({practice: event.practice})
+                set({rooms: {...get().rooms, [event.practice.game]: event.practice}})
+                if (event.practice.game === "plane") set({practice: event.practice})
                 if (cutTimer === undefined && (running(get()) || wasPlaying())) cutTimer = setTimeout(() => {
                     cutTimer = undefined
                     backlog = []

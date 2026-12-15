@@ -116,6 +116,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
             running.current = started
             let told = 0
             stopTicks = useMinigames.getState().listenForTicks((tick) => {
+                if (tick.game !== "plane") return
                 game.receive(tick)
                 if (tick.watchers !== told) {
                     told = tick.watchers

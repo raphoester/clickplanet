@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {type MinigamesBackend, type PlaneMatch, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
+import {type LoopMatch, type MinigamesBackend, type PlaneMatch, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
 import PlaneScreen from "./plane/PlaneScreen.tsx"
@@ -123,17 +123,17 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const join = () => {
         if (!backend) return
         useMinigames.getState().refuse(undefined)
-        backend.joinPractice(country).catch((e: unknown) => {
+        backend.joinPractice(country, "plane").catch((e: unknown) => {
             if (e instanceof PracticeRefused) useMinigames.getState().refuse(e.reason)
             else console.error("could not join the plane match", e)
         })
     }
 
     const leaveSeat = () => {
-        backend?.leavePractice().catch((e: unknown) => console.error("could not leave the plane match", e))
+        backend?.leavePractice("plane").catch((e: unknown) => console.error("could not leave the plane match", e))
     }
 
-    const dogfight = match && backend && (stage === "playing" || stage === "leaving")
+    const dogfight = match?.game === "plane" && backend && (stage === "playing" || stage === "leaving") ? match : undefined
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
     const calledOff = watching
         ? <p>{t("battleTest.watchCalledOff")}</p>
@@ -171,8 +171,8 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             </div>
         </div>}
 
-        {dogfight && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
-            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
+        {dogfight && backend && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
+            <PlaneScreen key={dogfight.matchId} match={dogfight} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     {calledOff}
@@ -206,7 +206,7 @@ const REFUSALS = {
     signedOut: "battleTest.signIn",
 } as const
 
-function centreOf(match: PlaneMatch): GlobePoint {
+function centreOf(match: PlaneMatch | LoopMatch): GlobePoint {
     const {x, y, z} = match.grid.centre
     const length = Math.hypot(x, y, z) || 1
     return {x: x / length, y: y / length, z: z / length}

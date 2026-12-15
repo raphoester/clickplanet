@@ -2,10 +2,10 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {PlaneMatch, Practice} from "../../backends/minigames.ts"
 import {useMinigames} from "./minigamesStore.ts"
 
-const practice: Practice = {open: true, seated: false, seats: []}
+const practice: Practice = {game: "plane", open: true, seated: false, seats: []}
 
 const match = {
-    matchId: "m1", board: "earth-2", provinceId: 173,
+    game: "plane", matchId: "m1", board: "earth-2", provinceId: 173,
     grid: {centre: {x: 0, y: 0, z: 1}, unit: 1, cols: 1, rows: 1, x0: 0, y0: 0, cells: [0]},
     teams: ["fr", "de"], pilots: [{accountId: "a", team: 0}, {accountId: "b", team: 1}], plane: 0,
     rules: {speed: 12, turnRate: 4.4, bombRadius: 4, bombs: 4, reload: 2, roundSeconds: 120, loopRecharge: 5, knockout: 6},
@@ -96,11 +96,11 @@ describe("the minigames store", () => {
     it("hands the ticks heard before a listener to the first listener", () => {
         const {take, listenForTicks} = useMinigames.getState()
         take({kind: "match", match})
-        take({kind: "tick", tick: {time: 0, ack: 0, planes: [], events: [], watchers: 0}})
+        take({kind: "tick", tick: {game: "plane", time: 0, ack: 0, planes: [], events: [], watchers: 0}})
         const heard: number[] = []
 
         listenForTicks((tick) => heard.push(tick.time))
-        take({kind: "tick", tick: {time: 1 / 30, ack: 1, planes: [], events: [], watchers: 0}})
+        take({kind: "tick", tick: {game: "plane", time: 1 / 30, ack: 1, planes: [], events: [], watchers: 0}})
 
         expect(heard).toEqual([0, 1 / 30])
     })

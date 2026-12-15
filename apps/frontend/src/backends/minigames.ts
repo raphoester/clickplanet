@@ -1,4 +1,7 @@
+export type Game = "plane" | "loop"
+
 export type Practice = {
+    game: Game
     open: boolean
     seated: boolean
     seats: {accountId: string, country: string}[]
@@ -27,6 +30,7 @@ export type PlaneRules = {
 }
 
 export type PlaneMatch = {
+    game: "plane"
     matchId: string
     board: string
     provinceId: number
@@ -80,16 +84,67 @@ export type PlaneEvent =
     | {kind: "landing", plane: number, cmd: number, x: number, y: number, team: number, at: number, tiles: number[]}
     | {kind: "shell", x0: number, y0: number, x: number, y: number, at: number, bursts: number, team: number, target: number}
 
-export type PlaneTick = {time: number, ack: number, planes: PlaneState[], events: PlaneEvent[], watchers: number}
+export type PlaneTick = {game: "plane", time: number, ack: number, planes: PlaneState[], events: PlaneEvent[], watchers: number}
 
 export type Standing = {country: string, tiles: number, kills: number, deaths: number}
 
 export type MatchOver = {matchId: string, standings: Standing[]}
 
+export type LoopRules = {
+    speed: number
+    turnPerSpeed: number
+    roundSeconds: number
+    respawnSeconds: number
+    selfGrace: number
+}
+
+export type LoopHome = {x: number, y: number, radius: number, tile: number}
+
+export type LoopMatch = {
+    game: "loop"
+    matchId: string
+    board: string
+    provinceId: number
+    grid: PlaneGrid
+    teams: string[]
+    pilots: {accountId: string, team: number}[]
+    pilot: number
+    rules: LoopRules
+    owners: number[]
+    homes: LoopHome[]
+    trails: number[][]
+    time: number
+    heard: number
+    watching: boolean
+}
+
+export type LoopPilotState = {
+    x: number
+    y: number
+    heading: number
+    want: number
+    alive: boolean
+    respawnAt: number
+    tile: number
+    kills: number
+    deaths: number
+    cmd: number
+    trail: number[]
+}
+
+export type LoopEvent =
+    | {kind: "capture", pilot: number, team: number, x: number, y: number, at: number, tiles: number[], stolen: number}
+    | {kind: "cut", pilot: number, by: number, x: number, y: number, at: number, respawnAt: number, lost: number[]}
+    | {kind: "respawn", pilot: number, x: number, y: number, heading: number, at: number, tiles: number[]}
+
+export type LoopTick = {game: "loop", time: number, ack: number, pilots: LoopPilotState[], events: LoopEvent[], watchers: number}
+
+export type LoopCommand = {seq: number, want: number}
+
 export type MinigameEvent =
     | {kind: "practice", practice: Practice}
-    | {kind: "match", match: PlaneMatch}
-    | {kind: "tick", tick: PlaneTick}
+    | {kind: "match", match: PlaneMatch | LoopMatch}
+    | {kind: "tick", tick: PlaneTick | LoopTick}
     | {kind: "over", over: MatchOver}
     | {kind: "calledOff", matchId: string}
 
@@ -98,11 +153,13 @@ export type PlaneCommand = {seq: number, steers: number[], loop: boolean, bombs:
 export interface MinigamesBackend {
     follow(onEvent: (event: MinigameEvent) => void): () => void
 
-    joinPractice(country: string): Promise<void>
+    joinPractice(country: string, game: Game): Promise<void>
 
-    leavePractice(): Promise<void>
+    leavePractice(game: Game): Promise<void>
 
     sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void>
+
+    sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void>
 
     watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void
 }

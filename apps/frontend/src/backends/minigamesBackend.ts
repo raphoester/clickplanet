@@ -3,6 +3,11 @@ import {type Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts
 import {absent, clientTransport} from "./clientTransport.ts"
 import {MinigameService} from "../gen/grpc/minigames/v1/minigames_connect.ts"
 import {
+    Game as GamePb,
+    LoopEvent as LoopEventPb,
+    LoopMatch as LoopMatchPb,
+    LoopPilotState as LoopPilotStatePb,
+    LoopTick as LoopTickPb,
     MatchOver as MatchOverPb,
     MinigameEvent as MinigameEventPb,
     PlaneEvent as PlaneEventPb,
@@ -12,7 +17,13 @@ import {
     Practice as PracticePb,
 } from "../gen/grpc/minigames/v1/minigames_pb.ts"
 import {
+    Game,
     InputsRefused,
+    LoopCommand,
+    LoopEvent,
+    LoopMatch,
+    LoopPilotState,
+    LoopTick,
     MatchOver,
     MinigameEvent,
     MinigamesBackend,
@@ -60,16 +71,24 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
         )
     }
 
-    public async joinPractice(country: string): Promise<void> {
+    public async joinPractice(country: string, game: Game): Promise<void> {
         try {
-            await this.client.joinPractice({countryId: country}, {headers: await this.headers()})
+            await this.client.joinPractice({countryId: country, game: gameOf(game)}, {headers: await this.headers()})
         } catch (e) {
             throw refusalOf(e)
         }
     }
 
-    public async leavePractice(): Promise<void> {
-        await this.client.leavePractice({}, {headers: await this.headers()})
+    public async leavePractice(game: Game): Promise<void> {
+        await this.client.leavePractice({game: gameOf(game)}, {headers: await this.headers()})
+    }
+
+    public async sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void> {
+        try {
+            await this.client.sendLoopInputs({matchId, commands}, {headers: await this.headers()})
+        } catch (e) {
+            throw e instanceof ConnectError && e.code === Code.ResourceExhausted ? new InputsRefused() : e
+        }
     }
 
     public async sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void> {
@@ -165,6 +184,10 @@ function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
             return {kind: "match", match: matchOf(event.value)}
         case "planeTick":
             return {kind: "tick", tick: tickOf(event.value)}
+        case "loopMatch":
+            return {kind: "match", match: loopMatchOf(event.value)}
+        case "loopTick":
+            return {kind: "tick", tick: loopTickOf(event.value)}
         case "matchOver":
             return {kind: "over", over: overOf(event.value)}
         case "matchCalledOff":
@@ -175,8 +198,13 @@ function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
     }
 }
 
+function gameOf(game: Game): GamePb {
+    return game === "loop" ? GamePb.LOOP : GamePb.PLANE
+}
+
 function practiceOf(p: PracticePb): Practice {
     return {
+        game: p.game === GamePb.LOOP ? "loop" : "plane",
         open: p.open,
         seated: p.seated,
         seats: p.seats.map((s) => ({accountId: s.accountId, country: s.countryId})),
@@ -185,16 +213,13 @@ function practiceOf(p: PracticePb): Practice {
 }
 
 function matchOf(m: PlaneMatchPb): PlaneMatch {
-    const g = m.ground
     const r = m.rules
     return {
+        game: "plane",
         matchId: m.matchId,
         board: m.board,
         provinceId: m.provinceId,
-        grid: {
-            centre: {x: g?.centreX ?? 0, y: g?.centreY ?? 0, z: g?.centreZ ?? 1},
-            unit: g?.unit ?? 0, cols: g?.cols ?? 0, rows: g?.rows ?? 0, x0: g?.x0 ?? 0, y0: g?.y0 ?? 0, cells: g?.cells ?? [],
-        },
+        grid: gridOf(m),
         teams: m.teams.map((t) => t.countryId),
         pilots: m.pilots.map((p) => ({accountId: p.accountId, team: p.team})),
         plane: m.plane,
@@ -213,7 +238,7 @@ function matchOf(m: PlaneMatchPb): PlaneMatch {
 }
 
 function tickOf(t: PlaneTickPb): PlaneTick {
-    return {time: t.time, ack: t.ack, planes: t.planes.map(planeOf), events: t.events.flatMap((e) => planeEventOf(e) ?? []), watchers: t.watchers}
+    return {game: "plane", time: t.time, ack: t.ack, planes: t.planes.map(planeOf), events: t.events.flatMap((e) => planeEventOf(e) ?? []), watchers: t.watchers}
 }
 
 function planeOf(p: PlaneStatePb): PlaneState {
@@ -252,6 +277,63 @@ function pick<T, K extends keyof T>(value: T, ...keys: K[]): Pick<T, K> {
     const out = {} as Pick<T, K>
     for (const key of keys) out[key] = value[key]
     return out
+}
+
+function gridOf(m: LoopMatchPb | PlaneMatchPb): PlaneMatch["grid"] {
+    const g = m.ground
+    return {
+        centre: {x: g?.centreX ?? 0, y: g?.centreY ?? 0, z: g?.centreZ ?? 1},
+        unit: g?.unit ?? 0, cols: g?.cols ?? 0, rows: g?.rows ?? 0, x0: g?.x0 ?? 0, y0: g?.y0 ?? 0, cells: g?.cells ?? [],
+    }
+}
+
+function loopMatchOf(m: LoopMatchPb): LoopMatch {
+    const r = m.rules
+    return {
+        game: "loop",
+        matchId: m.matchId,
+        board: m.board,
+        provinceId: m.provinceId,
+        grid: gridOf(m),
+        teams: m.teams.map((t) => t.countryId),
+        pilots: m.pilots.map((p) => ({accountId: p.accountId, team: p.team})),
+        pilot: m.pilot,
+        rules: {
+            speed: r?.speed ?? 0, turnPerSpeed: r?.turnPerSpeed ?? 0, roundSeconds: r?.roundSeconds ?? 0,
+            respawnSeconds: r?.respawnSeconds ?? 0, selfGrace: r?.selfGrace ?? 0,
+        },
+        owners: m.owners,
+        homes: m.homes.map((h) => ({x: h.x, y: h.y, radius: h.radius, tile: h.tile})),
+        trails: m.trails.map((t) => t.tiles),
+        time: m.time,
+        heard: m.heard,
+        watching: m.watching,
+    }
+}
+
+function loopTickOf(t: LoopTickPb): LoopTick {
+    return {game: "loop", time: t.time, ack: t.ack, pilots: t.pilots.map(loopPilotOf), events: t.events.flatMap((e) => loopEventOf(e) ?? []), watchers: t.watchers}
+}
+
+function loopPilotOf(p: LoopPilotStatePb): LoopPilotState {
+    return {
+        x: p.x, y: p.y, heading: p.heading, want: p.want, alive: p.alive, respawnAt: p.respawnAt, tile: p.tile,
+        kills: p.kills, deaths: p.deaths, cmd: p.cmd, trail: p.trail,
+    }
+}
+
+function loopEventOf(e: LoopEventPb): LoopEvent | undefined {
+    const {event} = e
+    switch (event.case) {
+        case "capture":
+            return {kind: "capture", ...pick(event.value, "pilot", "team", "x", "y", "at", "tiles", "stolen")}
+        case "cut":
+            return {kind: "cut", ...pick(event.value, "pilot", "by", "x", "y", "at", "respawnAt", "lost")}
+        case "respawn":
+            return {kind: "respawn", ...pick(event.value, "pilot", "x", "y", "heading", "at", "tiles")}
+        case undefined:
+            return undefined
+    }
 }
 
 function overOf(o: MatchOverPb): MatchOver {
