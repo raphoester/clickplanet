@@ -18,14 +18,16 @@ var ErrLongCountry = errors.New("a country id is a flag's short id")
 
 type Practice interface {
 	Join(ctx context.Context, account minigame.AccountID, country minigame.Country) error
+	Leave(account minigame.AccountID)
 }
 
-func New(practice Practice) JoinPracticeHandler {
-	return JoinPracticeHandler{practice: practice}
+func New(planes Practice, loops Practice) JoinPracticeHandler {
+	return JoinPracticeHandler{planes: planes, loops: loops}
 }
 
 type JoinPracticeHandler struct {
-	practice Practice
+	planes Practice
+	loops  Practice
 }
 
 func (h JoinPracticeHandler) JoinPractice(
@@ -41,7 +43,12 @@ func (h JoinPracticeHandler) JoinPractice(
 		return nil, connect.NewError(connect.CodeInvalidArgument, ErrLongCountry)
 	}
 
-	err = h.practice.Join(ctx, pilot, minigame.Country(country))
+	room, other := h.planes, h.loops
+	if req.Msg.GetGame() == minigamesv1.Game_GAME_LOOP {
+		room, other = h.loops, h.planes
+	}
+	other.Leave(pilot)
+	err = room.Join(ctx, pilot, minigame.Country(country))
 	switch {
 	case errors.Is(err, practice.ErrClosed):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)

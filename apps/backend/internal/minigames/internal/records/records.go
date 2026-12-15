@@ -14,7 +14,10 @@ import (
 
 type Kind string
 
-const Planes Kind = "planes"
+const (
+	Planes Kind = "planes"
+	Loops  Kind = "loops"
+)
 
 type Record struct {
 	Match     minigame.MatchID

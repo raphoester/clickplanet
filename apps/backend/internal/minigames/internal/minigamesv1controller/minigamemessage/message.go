@@ -7,6 +7,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/records"
 )
 
 func Event(event live.Event) *minigamesv1.MinigameEvent {
@@ -17,6 +18,10 @@ func Event(event live.Event) *minigamesv1.MinigameEvent {
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_PlaneMatch{PlaneMatch: started(e)}}
 	case live.MatchTick:
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_PlaneTick{PlaneTick: tick(e)}}
+	case live.LoopStarted:
+		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_LoopMatch{LoopMatch: loopStarted(e)}}
+	case live.LoopTick:
+		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_LoopTick{LoopTick: loopTick(e)}}
 	case live.MatchOver:
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_MatchOver{MatchOver: over(e)}}
 	case live.MatchCalledOff:
@@ -47,7 +52,7 @@ func Heartbeat() *minigamesv1.MinigameEvent {
 }
 
 func practice(e live.Practice) *minigamesv1.Practice {
-	out := &minigamesv1.Practice{Open: e.Open, Seated: e.Seated}
+	out := &minigamesv1.Practice{Open: e.Open, Seated: e.Seated, Game: gameOf(e.Kind)}
 	for _, seat := range e.Seats {
 		out.Seats = append(out.Seats, &minigamesv1.PracticeSeat{AccountId: seat.Account.String(), CountryId: string(seat.Country)})
 	}
@@ -191,4 +196,11 @@ func Standings(ranking minigame.Ranking) []*minigamesv1.Standing {
 		})
 	}
 	return out
+}
+
+func gameOf(kind records.Kind) minigamesv1.Game {
+	if kind == records.Loops {
+		return minigamesv1.Game_GAME_LOOP
+	}
+	return minigamesv1.Game_GAME_PLANE
 }

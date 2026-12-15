@@ -163,6 +163,7 @@ func (p *Practice) State(account minigame.AccountID) live.Practice {
 
 func (p *Practice) state(account minigame.AccountID) live.Practice {
 	return live.Practice{
+		Kind:     p.kind,
 		Open:     p.config.Enabled,
 		Seated:   slices.ContainsFunc(p.seats, func(s live.Seat) bool { return s.Account == account }),
 		Seats:    slices.Clone(p.seats),
@@ -262,6 +263,14 @@ func (p *Practice) play(ctx context.Context, setup minigame.Setup) (err error) {
 		return fmt.Errorf("%w: %s: %w", ErrRecordAfter, setup.Match, err)
 	}
 	return nil
+}
+
+type Rooms []*Practice
+
+func (r Rooms) Withdraw(accounts ...minigame.AccountID) {
+	for _, room := range r {
+		room.Withdraw(accounts...)
+	}
 }
 
 type Runner struct {
