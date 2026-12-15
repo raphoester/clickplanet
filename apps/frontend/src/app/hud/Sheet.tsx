@@ -1,9 +1,11 @@
-import {ReactNode, useEffect, useId, useRef} from "react"
+import {ReactNode, useEffect, useId, useRef, useState} from "react"
 import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {usePanelSound} from "../sound/interfaceSounds.ts"
 import {useScreen} from "./screenStore.ts"
+import {useLandscape} from "../compact.ts"
+import {useEdge} from "../components/useEdge.ts"
 import {t} from "../../i18n/page.ts"
 import "./Sheet.css"
 
@@ -15,10 +17,17 @@ export type SheetProps = {
     children: ReactNode
 }
 
+// Where a sideways sheet ends, a drawer down the left: the globe's arrows keep clear of it, as of the desktop menu
+// (Menu's MENU_RIGHT). An upright sheet is at the bottom and publishes none.
+export const SHEET_RIGHT = "--sheet-right"
+
 export default function Sheet(props: SheetProps) {
     const title = useRef<HTMLHeadingElement>(null)
     const titleId = useId()
     const transition = useScreen((screen) => screen.tabTransition)
+    const landscape = useLandscape()
+    const [shell, setShell] = useState<HTMLElement | null>(null)
+    useEdge(landscape ? shell : null, SHEET_RIGHT, "right")
 
     useEffect(() => {
         title.current?.focus()
@@ -29,6 +38,7 @@ export default function Sheet(props: SheetProps) {
 
     return <section className={props.className ? `sheet panel ${props.className}` : "sheet panel"}
                     data-tab={transition}
+                    ref={setShell}
                     aria-labelledby={titleId}>
         <div className="sheet-head">
             <span className="sheet-handle" aria-hidden="true"/>

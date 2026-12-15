@@ -1,7 +1,7 @@
 import {useEffect} from "react";
 
 // Publishes where the element ends on the screen, its bottom or its right edge, or its height, as a property of the
-// page's root.
+// page's root. Again when it ends an animation: one that slides it in moves it with no change of size.
 export function useEdge(element: HTMLElement | null, property: string, side: "bottom" | "right" | "height") {
     useEffect(() => {
         if (!element) return
@@ -16,9 +16,11 @@ export function useEdge(element: HTMLElement | null, property: string, side: "bo
 
         const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(publish)
         observer?.observe(element)
+        element.addEventListener("animationend", publish)
 
         return () => {
             observer?.disconnect()
+            element.removeEventListener("animationend", publish)
             style.removeProperty(property)
         }
     }, [element, property, side])

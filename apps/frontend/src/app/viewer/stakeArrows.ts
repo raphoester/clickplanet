@@ -10,8 +10,9 @@ import "./stakeArrows.css"
 // clear of the sides, of the desktop menu, of the bar at the top, and of the sheet at the bottom.
 const EDGE = {side: 16, top: 72, bottom: 16}
 
-// Where the desktop menu ends, as Menu publishes it (MENU_RIGHT): none on a phone.
-const MENU_RIGHT = "--menu-right"
+// Where the desktop menu ends, as Menu publishes it (MENU_RIGHT), and where a sideways phone's sheet ends, as Sheet
+// publishes it (SHEET_RIGHT): each none when it is not on the left.
+const LEFT_PANELS = ["--menu-right", "--sheet-right"] as const
 
 // From the edge to the flag's centre: the arrow's tip, then its length, then half the flag (the plane's 18 + 18).
 const INSET = 34
@@ -37,15 +38,15 @@ export type StakeMark = {key: string, country: string, centre: {x: number, y: nu
 
 export type StakeArrows = {
     show(stakes: readonly StakeMark[]): void
-    // menuRight: where the desktop menu ends on the canvas, 0 without one.
     // cover: the share of the canvas's height a sheet covers at the bottom.
     update(camera: THREE.OrthographicCamera, size: ViewSize, cover: number): void
     dispose(): void
 }
 
-export function stageBoxOf(size: ViewSize, cover: number, menuRight = 0): ScreenBox {
+// panelRight: where the panel on the left ends, the desktop menu or a sideways sheet, 0 without one.
+export function stageBoxOf(size: ViewSize, cover: number, panelRight = 0): ScreenBox {
     return {
-        left: menuRight + EDGE.side,
+        left: panelRight + EDGE.side,
         top: EDGE.top,
         right: size.width - EDGE.side,
         bottom: size.height * (1 - cover) - EDGE.bottom,
@@ -141,8 +142,9 @@ export function createStakeArrows(container: HTMLElement, peek: (key: string) =>
             camera.getWorldDirection(toCamera).negate()
             const ndcDisc = globeDiscOf(camera, size)
             const disc = {x: (ndcDisc.x + 1) / 2 * size.width, y: (1 - ndcDisc.y) / 2 * size.height, radius: ndcDisc.radius}
-            const menuRight = parseFloat(document.documentElement.style.getPropertyValue(MENU_RIGHT)) || 0
-            const box = stageBoxOf(size, cover, menuRight)
+            const root = document.documentElement.style
+            const panelRight = Math.max(...LEFT_PANELS.map((property) => parseFloat(root.getPropertyValue(property)) || 0))
+            const box = stageBoxOf(size, cover, panelRight)
             const groups = groupArrows([...marks.values()].map(({mark, centre}) => {
                 projected.copy(centre).project(camera)
                 const point = {x: (projected.x + 1) / 2 * size.width, y: (1 - projected.y) / 2 * size.height}
