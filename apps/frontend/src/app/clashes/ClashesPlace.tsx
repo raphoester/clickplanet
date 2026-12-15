@@ -51,8 +51,10 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
         useClashes.getState().refuse(undefined)
         return call().then(() => true, (e: unknown) => {
             setLimit(limited)
-            if (e instanceof ClashRefused) useClashes.getState().refuse(e.reason)
-            else {
+            if (e instanceof ClashRefused) {
+                useClashes.getState().refuse(e.reason)
+                if (e.reason === "gameNotOffered") void backend.rules().then(useClashes.getState().setRules, (e: unknown) => console.error("could not read the clash rules", e))
+            } else {
                 console.error("the clashes did not answer", e)
                 useClashes.getState().refuse("failed")
             }
