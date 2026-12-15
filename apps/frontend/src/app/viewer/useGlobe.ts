@@ -127,6 +127,7 @@ export function useGlobe(options: UseGlobeOptions) {
     const latestMissions = useRef(missions)
     // A clash's stage set before the globe is built: the globe takes it once it is.
     const latestStage = useRef<{stage: ClashStage | undefined, raise: number}>({stage: undefined, raise: 0})
+    const latestCovered = useRef(false)
 
     useEffect(() => {
         const element = container.current
@@ -220,6 +221,7 @@ export function useGlobe(options: UseGlobeOptions) {
             globe.setHalo(latestHalo.current)
             globe.setMissions(latestMissions.current)
             globe.setClashStage(latestStage.current.stage, latestStage.current.raise)
+            globe.cover(latestCovered.current)
             globe.setPinAimed(useFlagForm.getState().aiming)
             if (import.meta.env.DEV) Object.assign(window, {clickplanetGlobe: globe})
             setTilesCount(globe.tilesCount)
@@ -314,6 +316,10 @@ export function useGlobe(options: UseGlobeOptions) {
     const peekStake = useCallback((account: string) => globeRef.current?.peekStake(account), [])
     const playPayoff = useCallback((payoff: Payoff) => globeRef.current?.playPayoff(payoff), [])
     const ground = useCallback((): BoardGround | undefined => globeRef.current?.ground(), [])
+    const cover = useCallback((covered: boolean) => {
+        latestCovered.current = covered
+        globeRef.current?.cover(covered)
+    }, [])
 
     const toggleBomb = useCallback(() => globeRef.current?.setArmed(!useBonus.getState().bombArmed), [])
     const toggleVirus = useCallback(() => globeRef.current?.setVirusAimed(!useBonus.getState().virusAimed), [])
@@ -350,5 +356,6 @@ export function useGlobe(options: UseGlobeOptions) {
         peekStake,
         playPayoff,
         ground,
+        cover,
     }
 }

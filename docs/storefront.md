@@ -191,7 +191,7 @@ previews use simulated data and are independent of each other.
 ## Decisions and release
 
 The [territory policy](../apps/backend/docs/move-offer.md) replaces the old blocking offer and special allegiance
-path. Keeping its allowance with the tile write means no second service reconciles a spend. Gamemaster owns the
+path. Keeping its allowance in Planet, beside the tiles, means no second service reconciles a spend. Gamemaster owns the
 calendar. A purchase can only prompt. Shop coordinates cash, credit and Shekel purchases. Flags owns redemption and flag
 time. On the [generated map](../apps/backend/docs/context-map-arrows.md), Shop calls Progression to grant
 freezes through its existing interface. Cosmetics and the Shekel ledger remain entirely in Shop.
@@ -209,8 +209,6 @@ freezes through its existing interface. Cosmetics and the Shekel ledger remain e
    in one release window. Start the new writer only after the migrations.
    Refresh operator and player tabs. Old binaries cannot safely process the new moves or credit command.
    Follow the [move rollout](../apps/backend/docs/move-offer.md#rollout) if recovery is needed.
-   Monitor exclusive lock time and process restarts. An unresolved move commit or a two-second stall stops the
-   writer before a flush can overwrite durable territory. Other recent unflushed play can be lost.
 3. **Direct cosmetic checkout, approved for seven offers.** Stripe sandbox checks for the first catalog covered a
    hosted card payment, delivery, public equipment, partial and full refunds, expired sessions, card decline
    and duplicate events.

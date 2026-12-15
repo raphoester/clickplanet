@@ -369,6 +369,8 @@ export type Globe = {
     flyToTile(tile: number): void
     flyToPoint(direction: GlobePoint): number
     sleep(asleep: boolean): void
+    // A sheet hides all of it: it draws only a frame that something waits for, as a capture's.
+    cover(covered: boolean): void
     setMissions(targets: readonly MissionTarget[]): void
     // The globe flies to a new stage's region. raise: the share of the screen's height a sheet covers at the bottom,
     // so the region shows above it. A stake off the screen gets an arrow at its edge.
@@ -2508,7 +2510,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return true
     }
 
-    const {stop: stopAnimation, sleep} = startAnimation(frames, renderer, scene, camera, uniforms, scale, director, pilot, () => mapView, () => {
+    const {stop: stopAnimation, sleep, cover} = startAnimation(frames, renderer, scene, camera, uniforms, scale, director, pilot, () => mapView, () => {
         const was = dirty
         dirty = false
         return was
@@ -2586,7 +2588,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
         const frame = readDrawingBuffer(renderer)
         for (const request of takeCaptureRequests()) request.resolve(frame)
-    }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading);
+    }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading,
+    () => drawingWhole || captureRequests.length > 0 || preview !== undefined);
 
     const globe: Globe = {
         tilesCount: field.size,
@@ -2697,6 +2700,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             return flight?.seconds ?? 0
         },
         sleep,
+        cover,
         setMissions: (targets: readonly MissionTarget[]) => {
             markMissions(missionMarks.follow(targets))
             const grounds = groundsOf(targets)
@@ -2889,7 +2893,9 @@ function startAnimation(
     rest: () => void,
     // Something over the globe changes by the clock, as a tag that fades: the loop ticks on, and draws no frame for it.
     clocked: () => boolean,
-): {stop: () => void, sleep: (asleep: boolean) => void} {
+    // A frame something waits for: drawn under a cover too.
+    awaited: () => boolean,
+): {stop: () => void, sleep: (asleep: boolean) => void, cover: (covered: boolean) => void} {
     const starfield = createStarfield();
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -2930,6 +2936,7 @@ function startAnimation(
     });
 
     let shownAttended = true;
+    let covered = false;
     let drawnAt = -Infinity;
     let beatDrawn: number | undefined;
     let tickedAt: number | undefined;
@@ -2938,6 +2945,20 @@ function startAnimation(
     const tick = (time: number) => {
         const sinceLastTick = tickedAt === undefined ? 0 : time - tickedAt;
         tickedAt = time;
+
+        const attended = director !== undefined || watched({lastInputAt, now: time});
+        if (attended !== shownAttended) {
+            shownAttended = attended;
+            document.documentElement.toggleAttribute(UNWATCHED_ATTRIBUTE, !attended);
+        }
+        // Nothing of the globe shows: no spin and no frame. Its clock runs on at the idle tick's pace, even while a blast
+        // moves, so a bomb lands and clangs and a ghost goes back one by one, each at most an idle tick late; the tiles
+        // changed meanwhile are drawn as it shows again.
+        if (covered && director === undefined && !awaited()) {
+            beforeRender(time / 1000);
+            rest();
+            return false;
+        }
 
         controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time});
         let turned = director
@@ -2964,11 +2985,6 @@ function startAnimation(
         const changed = takeChange() || moving;
         const glints = driveGlints(time / 1000);
 
-        const attended = director !== undefined || watched({lastInputAt, now: time});
-        if (attended !== shownAttended) {
-            shownAttended = attended;
-            document.documentElement.toggleAttribute(UNWATCHED_ATTRIBUTE, !attended);
-        }
         uniforms.pulseTime.value = beatClock({clock: uniforms.pulseTime.value, step: sinceLastTick / 1000, attended});
         const ambient = uniforms.pulseTime.value !== beatDrawn && pulsing(camera);
         const tick = {turned, changed, glints, ambient, attended, at: time, drawnAt, interactingUntil, sinceLastTick};
@@ -3000,6 +3016,13 @@ function startAnimation(
             moved = true;
             tickedAt = undefined;
             frames.start(tick);
+        },
+        cover: (on: boolean) => {
+            if (on === covered) return;
+            covered = on;
+            if (on) return;
+            moved = true;
+            frames.wake();
         },
         stop: () => {
             frames.stop();

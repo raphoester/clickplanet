@@ -58,8 +58,8 @@ func New(
 }
 
 type Storage struct {
-	// ObserveRecolorLock receives the exclusive hold time in seconds, after release.
-	ObserveRecolorLock func(float64)
+	// ObserveWorldLock receives a transfer's exclusive hold time in seconds, after release.
+	ObserveWorldLock func(float64)
 
 	clock         cptime.Clock
 	config        Config

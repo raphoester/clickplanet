@@ -1,12 +1,17 @@
-import {ReactNode, useEffect} from "react";
+import {memo, ReactNode, useCallback, useEffect, useMemo} from "react";
+import {useShallow} from "zustand/react/shallow";
 import {BombAnnouncement, ChampionAnnouncement, ChatAnnouncement, ChatMessage, FlagMissionAnnouncement,
     FortifyAnnouncement, KnockOutAnnouncement, RallyAnnouncement, MuteAnnouncement, MuteKind, Reaction, RoundAnnouncement,
     TsunamiAnnouncement, WorldGrewAnnouncement, MoveAnnouncement, ClashOpenedAnnouncement, ClashEndedAnnouncement} from "../../backends/chat.ts";
-import SharedChatLog, {ChatLogWords} from "@clickplanet/ui/chat/ChatLog.tsx";
+import SharedChatLog, {ChatLogWords, LinePicking} from "@clickplanet/ui/chat/ChatLog.tsx";
 import AdminCrown from "../components/AdminCrown.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
 import Streak from "../badges/Streak.tsx";
 import WornTitle from "../badges/WornTitle.tsx";
+import {useBadges} from "../badges/badgesStore.ts";
+import {useWorn} from "../cosmetics/wornStore.ts";
+import {useFlags} from "../flags/flagsStore.ts";
+import {useNamed} from "../../i18n/named.ts";
 import SocialName from "../cosmetics/social/SocialName.tsx";
 import {muteLengthOf, MuteUnit} from "../../domain/mute.ts";
 import {medalOf} from "../../domain/roundReveal.ts";
@@ -22,7 +27,7 @@ import {t, translator} from "../../i18n/page.ts";
 import {rich} from "../../i18n/rich.tsx";
 import {Key} from "../../i18n/translator.ts";
 import {groundsNamed} from "../news/groundsNamed.ts";
-import {emoteOf} from "./emotes.ts";
+import {Emote, emoteIn} from "./emotes.ts";
 import {ChatEmote} from "./Emotes.tsx";
 import {regionName, useClashDoor} from "../clashes/clashDoor.ts";
 
@@ -60,58 +65,135 @@ const MUTE_LINES: Record<MuteKind, Record<MuteUnit, Key>> = {
 }
 
 // The shared log, with what only this game has: the nameplates, the flags, the titles, the reactions, the
-// announcements, the player's card and the reports this page made.
-export default function ChatLog({onReact, ...props}: ChatLogProps) {
+// announcements, the player's card and the reports this page made. Its render props stay the same and each line reads its
+// own author's nameplate, so a line draws again only when it changes (see docs/chat.md).
+function ChatLog({onReact, ...props}: ChatLogProps) {
     const reported = useChat((chat) => chat.reported)
     const openPlayer = usePlayerCard((card) => card.open)
-    const nameplates = useNameplates((store) => store.nameplates)
-    const plateOf = (accountId: string) => accountId === "" ? null : nameplates[accountId]
+    const {authors, accounts} = useMemo(() => accountsIn(props.messages), [props.messages])
+    // Only the log's authors: a name read for a tag on the globe draws nothing here.
+    const plates = useNameplates(useShallow((store) => accounts.map((accountId) => store.nameplates[accountId])))
+    const author = useMemo(() => {
+        const plateOf = new Map(accounts.map((accountId, index) => [accountId, plates[index]]))
+        return (accountId: string) => authorOf(accountId === "" ? null : plateOf.get(accountId))
+    }, [accounts, plates])
+    const words = useMemo(wordsOfLog, [])
 
-    // Every render asks: a fresh nameplate costs nothing, and one gone stale is read again as the name shows it.
+    // A line asked for its author's name, badges and looks each time it drew, and it now draws only when it changes: the
+    // log asks for them as it opens and as each message lands. A fresh one costs nothing, a stale one is read again.
     useEffect(() => {
-        const {ask} = useNameplates.getState()
-        for (const message of props.messages) {
-            ask(message.authorAccountId)
-            if (message.replyTo) ask(message.replyTo.authorAccountId)
+        const nameplates = useNameplates.getState()
+        const badges = useBadges.getState()
+        const worn = useWorn.getState()
+        for (const accountId of accounts) nameplates.ask(accountId)
+        for (const accountId of authors) {
+            badges.ask(accountId)
+            // As a line shows looks: only on an account's name, not on a guest's or on one gone or not read yet.
+            if (nameplates.nameplates[accountId]?.guest === false) worn.ask(accountId)
         }
-    })
+    }, [authors, accounts])
+
+    const onOpenAuthor = useCallback((message: ChatMessage) => {
+        const {authorAccountId, countryCode} = message
+        const author = lineOf(authorAccountId, countryCode, authorAccountId === "" ? null : useNameplates.getState().nameplates[authorAccountId])
+        if (author) openPlayer(author)
+    }, [openPlayer])
+
+    const actions = useCallback((message: ChatMessage, picking: LinePicking) => onReact && !message.removed &&
+        <AddReactionButton messageId={message.id} picking={picking.open} setPicking={picking.set}/>, [onReact])
+
+    const under = useCallback((message: ChatMessage, picking: LinePicking) =>
+        <ReactionBar messageId={message.id}
+                     reactions={message.reactions}
+                     onReact={onReact && !message.removed
+                         ? (reaction, on) => onReact(message.id, reaction, on)
+                         : undefined}
+                     picking={picking.open}
+                     setPicking={picking.set}/>, [onReact])
 
     return <SharedChatLog {...props}
-                          words={wordsOfLog()}
+                          words={words}
                           reported={reported}
-                          author={(accountId) => authorOf(plateOf(accountId))}
-                          renderAuthor={({authorAccountId}, name) => plateOf(authorAccountId)?.guest
-                              ? name : <SocialName accountId={authorAccountId} name={name}/>}
-                          renderText={message => {
-                              const emote = emoteOf(message, plateOf(message.authorAccountId))
-                              if (emote) return <ChatEmote accountId={message.authorAccountId} emote={emote}/>
-                          }}
-                          onOpenAuthor={(message) => {
-                              const author = lineOf(message.authorAccountId, message.countryCode, plateOf(message.authorAccountId))
-                              if (author) openPlayer(author)
-                          }}
-                          lead={(message) => <span className="chat-message-country"
-                                                   role="img"
-                                                   aria-label={countryName(message.countryCode)}
-                                                   title={countryName(message.countryCode)}>
-                              <CountryFlag code={message.countryCode}/>
-                          </span>}
-                          badges={(message) => <>
-                              {plateOf(message.authorAccountId)?.admin && <AdminCrown size={13}/>}
-                              <WornTitle accountId={message.authorAccountId}/>
-                              <Streak accountId={message.authorAccountId}/>
-                          </>}
-                          actions={(message, picking) => onReact && !message.removed &&
-                              <AddReactionButton messageId={message.id} picking={picking.open} setPicking={picking.set}/>}
-                          under={(message, picking) =>
-                              <ReactionBar messageId={message.id}
-                                           reactions={message.reactions}
-                                           onReact={onReact && !message.removed
-                                               ? (reaction, on) => onReact(message.id, reaction, on)
-                                               : undefined}
-                                           picking={picking.open}
-                                           setPicking={picking.set}/>}
-                          announcement={(announcement) => <AnnouncementLine announcement={announcement}/>}/>
+                          author={author}
+                          renderAuthor={renderAuthor}
+                          renderText={renderText}
+                          onOpenAuthor={onOpenAuthor}
+                          lead={lead}
+                          badges={badges}
+                          actions={actions}
+                          under={under}
+                          announcement={announcement}/>
+}
+
+export default memo(ChatLog)
+
+// The accounts that wrote the log's lines, and those with the accounts its quotes name.
+function accountsIn(messages: readonly ChatMessage[]): {authors: string[], accounts: string[]} {
+    const authors = new Set<string>()
+    const quoted = new Set<string>()
+    for (const message of messages) {
+        authors.add(message.authorAccountId)
+        if (message.replyTo) quoted.add(message.replyTo.authorAccountId)
+    }
+    authors.delete("")
+    quoted.delete("")
+    return {authors: [...authors], accounts: [...new Set([...authors, ...quoted])]}
+}
+
+function lead(message: ChatMessage) {
+    return <MessageCountry code={message.countryCode}/>
+}
+
+function renderAuthor({authorAccountId}: ChatMessage, name: string) {
+    return <AuthorName accountId={authorAccountId} name={name}/>
+}
+
+function renderText(message: ChatMessage) {
+    const emote = emoteIn(message)
+    if (emote) return <EmoteText accountId={message.authorAccountId} emote={emote}/>
+}
+
+function badges({authorAccountId}: ChatMessage) {
+    return <AuthorBadges accountId={authorAccountId}/>
+}
+
+function announcement(announcement: ChatAnnouncement) {
+    return <AnnouncementLine announcement={announcement}/>
+}
+
+// What a line names may come after it draws: the board's places, and a flag opened or renamed since the build.
+function useLateNames(): void {
+    useNamed()
+    useFlags((store) => store.catalog)
+}
+
+function MessageCountry({code}: {code: string}) {
+    useLateNames()
+    const name = countryName(code)
+    return <span className="chat-message-country" role="img" aria-label={name} title={name}>
+        <CountryFlag code={code}/>
+    </span>
+}
+
+// A guest's name stays plain text.
+function AuthorName({accountId, name}: {accountId: string, name: string}) {
+    const guest = useNameplates((store) => store.nameplates[accountId]?.guest)
+    return guest ? name : <SocialName accountId={accountId} name={name}/>
+}
+
+function AuthorBadges({accountId}: {accountId: string}) {
+    const admin = useNameplates((store) => store.nameplates[accountId]?.admin === true)
+    return <>
+        {admin && <AdminCrown size={13}/>}
+        <WornTitle accountId={accountId}/>
+        <Streak accountId={accountId}/>
+    </>
+}
+
+// Only an account sends an emote: a guest's stays its words.
+function EmoteText({accountId, emote}: {accountId: string, emote: Emote}) {
+    const guest = useNameplates((store) => store.nameplates[accountId]?.guest)
+    return guest === false ? <ChatEmote accountId={accountId} emote={emote}/> : emote.text
 }
 
 function wordsOfLog(): ChatLogWords {
@@ -133,7 +215,8 @@ function wordsOfLog(): ChatLogWords {
     }
 }
 
-function AnnouncementLine({announcement}: {announcement: ChatAnnouncement}) {
+const AnnouncementLine = memo(function AnnouncementLine({announcement}: {announcement: ChatAnnouncement}) {
+    useLateNames()
     switch (announcement.kind) {
         case "bomb":
             return <BombLine announcement={announcement}/>
@@ -162,7 +245,7 @@ function AnnouncementLine({announcement}: {announcement: ChatAnnouncement}) {
         case "clash_ended":
             return <ClashEndedLine announcement={announcement}/>
     }
-}
+})
 
 // Where the clashes play, a tap on the line opens its clash.
 function ClashOpenedLine({announcement}: {announcement: ClashOpenedAnnouncement}) {

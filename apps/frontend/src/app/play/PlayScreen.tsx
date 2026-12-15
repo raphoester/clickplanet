@@ -442,6 +442,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         peekStake,
         playPayoff,
         ground,
+        cover,
     } = useGlobe({
         container,
         board: backends.board,
@@ -471,6 +472,11 @@ export default function PlayScreen(props: PlayScreenProps) {
         rendering,
         ownAccountId,
     })
+
+    // An upright phone's chat sheet hides the whole globe: it draws nothing under it while the player reads and types.
+    const sideways = useLandscape()
+    const chatCovers = compact && !sideways && sheet === "chat"
+    useEffect(() => cover(chatCovers), [cover, chatCovers])
 
     const territoryCard = useTerritoryCard(pointingTerritory, territoryOf, showTerritory)
     const charges = useBonus((bonus) => bonus.charges)
