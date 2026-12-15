@@ -341,7 +341,7 @@ export class LiveBattle implements Round {
     }
 
     get human(): Player {
-        return this.players[0]
+        return this.watching ? this.players[this.viewOf[this.followed] - 1] : this.players[0]
     }
 
     get watching(): boolean {

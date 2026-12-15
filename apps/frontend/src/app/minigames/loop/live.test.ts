@@ -72,4 +72,16 @@ describe("the loop predictor against the Go sim's run", () => {
         expect(aliveMismatch).toBeLessThanOrEqual(2 * LAG)
         expect(battle.stats.corrections).toBe(0)
     })
+
+    it("moves a watcher's camera to the pilot it follows, and keeps each country's colour", () => {
+        const match = {...matchOf(), watching: true}
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)
+        battle.receive(tickOf(ticks[0], 0), 0)
+        expect(battle.human.code).toBe("fr")
+        battle.follow(1)
+        battle.receive(tickOf(ticks[1], 1), TICK)
+        expect(battle.human.code).toBe("de")
+        expect(battle.human.index).toBe(2)
+        expect(battle.players.filter((p) => p.human)).toEqual([battle.human])
+    })
 })
