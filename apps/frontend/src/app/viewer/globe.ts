@@ -710,7 +710,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         invalidate()
     }
 
-    let clash: {province: number, raise: number, staked: number[], epicentres: number[], bets: readonly StakedBet[]} | undefined
+    let clash: {province: number, raise: number, left: number, staked: number[], epicentres: number[], bets: readonly StakedBet[]} | undefined
 
     const pulsing = (camera: THREE.Camera) => {
         if (tiles.infections.count() > 0) return true
@@ -1071,7 +1071,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return Math.asin(Math.min(1, MARKS_FRAME * Math.min(1, width / height) / marksZoomFrom(least)))
     }
 
-    const stageShot = (province: number, raise: number): Shot | undefined => tilesShot(tilesOfProvince(province), raise)
+    const stageShot = (province: number, raise: number): Shot | undefined => tilesShot(tilesOfProvince(province), raise, screenRoomOf(canvasSize(), raise))
 
     const tilesShot = (tiles: ArrayLike<number>, raise: number, room?: ScreenBox): Shot | undefined => {
         const shot = territoryShot(tiles)
@@ -2699,14 +2699,15 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         setClashStage: (stage: ClashStage | undefined, raise: number) => {
             const staked = stage ? stage.bets.flatMap((bet) => bet.tiles) : []
             const epicentres = stage ? stage.bets.filter((bet) => bet.count > 0 && bet.epicentre > 0).map((bet) => bet.epicentre) : []
-            const flies = stage !== undefined && (stage.province !== clash?.province || raise !== clash.raise)
+            const left = screenRoomOf(canvasSize(), raise).left
+            const flies = stage !== undefined && (stage.province !== clash?.province || raise !== clash.raise || left !== clash.left)
             if (clash) {
                 field.setStakeMarks(clash.staked, false)
                 field.setEpicentreMarks(clash.epicentres, false)
             }
             field.setStakeMarks(staked, true)
             field.setEpicentreMarks(epicentres, true)
-            clash = stage && {province: stage.province, raise, staked, epicentres, bets: stage.bets}
+            clash = stage && {province: stage.province, raise, left, staked, epicentres, bets: stage.bets}
             stakeArrows.show(stage ? stage.bets.flatMap((bet) => {
                 const centre = middleOf(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
                 return centre ? [{key: bet.account, country: bet.country, centre}] : []
