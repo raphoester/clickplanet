@@ -1,10 +1,15 @@
 import * as THREE from "three"
 import {reached, type WavePlan, wavePlan} from "@clickplanet/globe/domain/fortifyWave.ts"
-import {createRallyPops} from "./rallyPops.ts"
+import type {ScreenBox} from "./stakeArrows.ts"
 import "./clashPayoff.css"
 
 // The "+40" rises this long: its animation's length in clashPayoff.css.
 const POP_MS = 1_600
+// The pop rises this far over its tile, in CSS pixels (its font size, risen and scaled in clashPayoff.css): its tile
+// sits at least this far under the room's top, so the words never go under the top bar.
+const POP_RISE = 90
+// And at least this far from the room's other edges.
+const POP_MARGIN = 40
 
 // A stake tile that turns: the flag it turns from, and the account whose bet it was.
 export type PayoffTile = {tile: number, from: string, account: string}
@@ -95,13 +100,53 @@ export type PayoffWave = {
 
 type Running = {plan: WavePlan, startsAt: number, shown: number, centre: THREE.Vector3, delta: number, popped: boolean}
 
+type Pop = {element: HTMLElement, position: THREE.Vector3}
+
+// Where a pop stands, in the container's pixels: over its tile, kept inside the room the page leaves the globe.
+export function popPlace(ndc: {x: number, y: number}, size: {width: number, height: number}, room: ScreenBox): {x: number, y: number} {
+    const x = (ndc.x * 0.5 + 0.5) * size.width
+    const y = (-ndc.y * 0.5 + 0.5) * size.height
+    const within = (value: number, least: number, most: number) => least > most ? (least + most) / 2 : Math.min(Math.max(value, least), most)
+    return {
+        x: within(x, room.left + POP_MARGIN, room.right - POP_MARGIN),
+        y: within(y, room.top + POP_RISE, room.bottom - POP_MARGIN),
+    }
+}
+
 // As a fortification's wave shows its shields (fortifyWaves.ts): the tiles in the order the front reaches them, each
-// turned through `reveal`; the "+40" rises from the centre as the front leaves it, as a rally's "2×" from its tile.
-// Each stop of a payoff is a wave of its own, waiting for its flight.
-export function createPayoffWave(container: HTMLElement, positions: Float32Array, reveal: (tiles: readonly number[]) => void, text: (delta: number) => string): PayoffWave {
-    const gains = createRallyPops(container, {className: "clash-payoff-pop clash-payoff-pop--gain", ms: POP_MS})
-    const losses = createRallyPops(container, {className: "clash-payoff-pop clash-payoff-pop--loss", ms: POP_MS})
+// turned through `reveal`; the "+40" rises from the centre as the front leaves it, as a rally's "2×" from its tile
+// (rallyPops.ts). Unlike a rally's, the pop follows its tile each frame while the camera moves, and stays in the room
+// (room: the part of the screen no panel or bar covers). Each stop of a payoff is a wave of its own, waiting for its
+// flight.
+export function createPayoffWave(container: HTMLElement, positions: Float32Array, reveal: (tiles: readonly number[]) => void, text: (delta: number) => string, room: () => ScreenBox): PayoffWave {
     let running: Running[] = []
+    let pops: Pop[] = []
+    const projected = new THREE.Vector3()
+
+    const place = (pop: Pop, camera: THREE.Camera) => {
+        projected.copy(pop.position).project(camera)
+        const {x, y} = popPlace(projected, {width: container.clientWidth, height: container.clientHeight}, room())
+        pop.element.style.left = `${x.toFixed(1)}px`
+        pop.element.style.top = `${y.toFixed(1)}px`
+    }
+
+    const remove = (pop: Pop) => {
+        pop.element.remove()
+        pops = pops.filter((other) => other !== pop)
+    }
+
+    const rise = (position: THREE.Vector3, camera: THREE.Camera, delta: number) => {
+        const element = document.createElement("span")
+        element.className = `clash-payoff-pop ${delta > 0 ? "clash-payoff-pop--gain" : "clash-payoff-pop--loss"}`
+        element.setAttribute("aria-hidden", "true")
+        element.textContent = text(delta)
+        const pop = {element, position: position.clone()}
+        element.addEventListener("animationend", () => remove(pop), {once: true})
+        setTimeout(() => remove(pop), POP_MS)
+        pops.push(pop)
+        place(pop, camera)
+        container.append(element)
+    }
 
     const show = (wave: Running, upTo: number) => {
         if (upTo <= wave.shown) return
@@ -123,13 +168,14 @@ export function createPayoffWave(container: HTMLElement, positions: Float32Array
         },
 
         update(seconds, camera) {
-            if (running.length === 0) return false
+            for (const pop of pops) place(pop, camera)
+            if (running.length === 0) return pops.length > 0
             for (const wave of running) {
                 const elapsed = seconds - wave.startsAt
                 if (elapsed < 0) continue
                 if (!wave.popped) {
                     wave.popped = true
-                    if (wave.delta !== 0) (wave.delta > 0 ? gains : losses).pop(wave.centre, camera, text(wave.delta))
+                    if (wave.delta !== 0) rise(wave.centre, camera, wave.delta)
                 }
                 show(wave, reached(wave.plan, elapsed))
             }
@@ -144,8 +190,7 @@ export function createPayoffWave(container: HTMLElement, positions: Float32Array
 
         dispose() {
             running = []
-            gains.dispose()
-            losses.dispose()
+            for (const pop of [...pops]) remove(pop)
         },
     }
 }

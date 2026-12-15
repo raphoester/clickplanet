@@ -192,6 +192,9 @@ const HOLD_TO_DROP_SECONDS = 0.7
 const STAKE_LOOK_MS = 1_500
 // After a payoff's stop has turned, the camera rests this long before it flies to the next.
 const PAYOFF_REST_SECONDS = 0.8
+// The first stop waits this long: the sheet that closed for the payoff has left the screen room by then (a desktop
+// menu's edge is published once its panel has collapsed), so the stop is framed in the room the player sees.
+const PAYOFF_LEAD_SECONDS = 0.15
 // The share of the screen's half a payoff's stop may fill: its tiles and the pop over them stay in sight.
 const MARKS_FRAME = 0.8
 
@@ -378,8 +381,9 @@ export type Globe = {
     setClashStage(stage: ClashStage | undefined, raise: number): void
     // The globe flies to a player's tiles at stake, and back to the stage's region a while after.
     peekStake(account: string): void
-    // A clash's end: the globe flies to its region, and a wave turns the tiles the winners took.
-    playPayoff(payoff: Payoff): void
+    // A clash's end: the globe flies to its region, and a wave turns the tiles the winners took. Answers how many seconds
+    // until the last stop's tiles have turned: 0 when nothing turns.
+    playPayoff(payoff: Payoff): number
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
     // The map at a new flag's capital, at a tile's playing size, its picture on the tiles around it for one frame.
@@ -1123,6 +1127,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let givenGround: BoardGround | undefined
     // A payoff's flights to its later stops.
     let payoffFlights: ReturnType<typeof setTimeout>[] = []
+    // Until then (seconds, performance.now's clock) a payoff plays: the globe does not spin away from its stops.
+    let payoffUntil = 0
     const peekStake = (account: string) => {
         const bet = clash?.bets.find((each) => each.account === account)
         const shot = bet && territoryShot(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
@@ -2331,7 +2337,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         repaint(turned)
         for (const tile of turned) plainClicks.playClick(tile, camera)
         invalidate()
-    }, (delta) => translator().number(delta, {signDisplay: "always"}))
+    }, (delta) => translator().number(delta, {signDisplay: "always"}), () => screenRoomOf(canvasSize(), 0))
 
     const waves = createFortifyWaves(uniforms, geometryData.positions, (tiles) => {
         field.setShields(Array.from(tiles, (tile) => ({tile, shields: shielded.shieldsOf(tile), was: 0})))
@@ -2598,7 +2604,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const frame = readDrawingBuffer(renderer)
         for (const request of takeCaptureRequests()) request.resolve(frame)
     }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading,
-    () => drawingWhole || captureRequests.length > 0 || preview !== undefined);
+    () => drawingWhole || captureRequests.length > 0 || preview !== undefined,
+    () => performance.now() / 1000 < payoffUntil);
 
     const globe: Globe = {
         tilesCount: field.size,
@@ -2750,14 +2757,15 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             // Only a tile the winners still hold turns: one taken since keeps its new paint.
             const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner && ghosts.flagOf(tile) === undefined)
             const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
-            if (legs.length === 0) return
+            if (legs.length === 0) return 0
             pilot.cancel()
             taken = false
             field.setOwners(turning.map(({tile, from}) => ({tile, country: from})))
             // Each stop in turn: the flight, its wave, a rest. A player's own drag keeps the camera, and the waves still turn.
             const flightSeconds = prefersReducedMotion() ? 0 : FLIGHT_SECONDS
             const now = performance.now() / 1000
-            let after = 0
+            let after = PAYOFF_LEAD_SECONDS
+            let ends = 0
             for (const leg of legs) {
                 const go = () => {
                     // Clear of the menu, the bars and the dock: a stop under one turned unseen.
@@ -2765,14 +2773,18 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                     if (shot) fly(shot)
                     invalidate()
                 }
-                if (after === 0) go()
-                else payoffFlights.push(setTimeout(() => {
+                payoffFlights.push(setTimeout(() => {
                     if (!taken) go()
                 }, after * 1000))
                 payoffWave.start(leg.tiles, leg.centre, now + after + flightSeconds, leg.delta)
-                after += flightSeconds + FORTIFY_WAVE_SECONDS + PAYOFF_REST_SECONDS
+                ends = after + flightSeconds + FORTIFY_WAVE_SECONDS
+                after = ends + PAYOFF_REST_SECONDS
             }
+            // A stop framed wide is at the resting zoom, where the globe spins on its own: the tiles would turn out of
+            // sight and the gain rise over empty land.
+            payoffUntil = now + ends
             invalidate()
+            return ends
         },
         flyToMission: (target: MissionTarget) => {
             const from = camera.position.clone().normalize()
@@ -2905,6 +2917,8 @@ function startAnimation(
     clocked: () => boolean,
     // A frame something waits for: drawn under a cover too.
     awaited: () => boolean,
+    // A payoff plays: the globe holds still on its stops, never spinning on its own.
+    holdsStill: () => boolean,
 ): {stop: () => void, sleep: (asleep: boolean) => void, cover: (covered: boolean) => void} {
     const starfield = createStarfield();
 
@@ -2970,7 +2984,7 @@ function startAnimation(
             return false;
         }
 
-        controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time});
+        controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time}) && !holdsStill();
         let turned = director
             ? aim(camera, director(time / 1000))
             : controls.update(spinStep(sinceLastTick)) || moved;

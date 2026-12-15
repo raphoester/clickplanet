@@ -6,7 +6,9 @@
     font-family: var(--font-display);
     font-size: 56px;
     line-height: 1;
-    text-shadow: var(--text-outline-l);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
     white-space: nowrap;
     pointer-events: none;
     transform: translate(-50%, -100%);

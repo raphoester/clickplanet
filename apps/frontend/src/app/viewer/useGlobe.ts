@@ -314,7 +314,7 @@ export function useGlobe(options: UseGlobeOptions) {
         globeRef.current?.setClashStage(stage, raise)
     }, [])
     const peekStake = useCallback((account: string) => globeRef.current?.peekStake(account), [])
-    const playPayoff = useCallback((payoff: Payoff) => globeRef.current?.playPayoff(payoff), [])
+    const playPayoff = useCallback((payoff: Payoff) => globeRef.current?.playPayoff(payoff) ?? 0, [])
     const ground = useCallback((): BoardGround | undefined => globeRef.current?.ground(), [])
     const cover = useCallback((covered: boolean) => {
         latestCovered.current = covered

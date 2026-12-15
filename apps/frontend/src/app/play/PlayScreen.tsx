@@ -640,7 +640,16 @@ export default function PlayScreen(props: PlayScreenProps) {
     useEffect(() => {
         if (!payoff) return
         closeSheet()
-        playPayoff(payoff)
+        const seconds = playPayoff(payoff)
+        if (seconds <= 0) return
+        // A moment or a nudge over the payoff hid its tiles turning: the queue waits until the last stop has turned.
+        const {hold, release} = useAnnouncements.getState()
+        hold(PAYOFF_HOLD)
+        const timer = setTimeout(() => release(PAYOFF_HOLD), seconds * 1000)
+        return () => {
+            clearTimeout(timer)
+            release(PAYOFF_HOLD)
+        }
     }, [payoff, playPayoff, closeSheet])
     // A tap on a seat shows that player's stake.
     const stakePeek = useClashDoor((door) => door.peek)
@@ -857,6 +866,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
 // The share of a phone's screen a clash's room covers at the bottom, its sheet and the tabs under it.
 const STAGE_COVER = 0.6
+// The payoff's hold on the announcements queue.
+const PAYOFF_HOLD = "clash-payoff"
 
 const ClashesPlace = lazy<ComponentType<ClashesPlaceProps>>(() => import("../clashes/ClashesPlace.tsx").catch((e: unknown) => {
     console.error("could not load the clashes", e)

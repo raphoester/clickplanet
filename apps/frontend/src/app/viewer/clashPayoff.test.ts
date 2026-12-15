@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {type Payoff, payoffLegs} from "./clashPayoff.ts"
+import {type Payoff, payoffLegs, popPlace} from "./clashPayoff.ts"
 
 // Tiles 1 to 3 near the point (1, 0, 0), tiles 4 and 5 on the far side of the globe.
 const POSITIONS = new Float32Array([
@@ -61,5 +61,22 @@ describe("payoffLegs", () => {
         const legs = payoffLegs(payoff([{tile: 2, from: "de", account: "a"}, {tile: 1, from: "de", account: "a"}, {tile: 3, from: "de", account: "a"}], 3), POSITIONS, WIDE)
 
         expect(legs[0].centre).toBe(1)
+    })
+})
+
+describe("popPlace", () => {
+    const size = {width: 1280, height: 800}
+    const room = {left: 100, top: 80, right: 1280, bottom: 640}
+
+    it("stands over its tile when the tile is in the room", () => {
+        expect(popPlace({x: 0, y: 0}, size, room)).toEqual({x: 640, y: 400})
+    })
+
+    it("keeps the words under the top bar and clear of the menu, for a tile near the screen's top left", () => {
+        expect(popPlace({x: -1, y: 1}, size, room)).toEqual({x: 140, y: 170})
+    })
+
+    it("still shows a gain whose tile is off the screen, at the room's edge", () => {
+        expect(popPlace({x: 1.5, y: -1.5}, size, room)).toEqual({x: 1240, y: 600})
     })
 })
