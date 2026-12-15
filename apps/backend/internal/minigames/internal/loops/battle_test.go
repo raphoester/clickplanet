@@ -12,7 +12,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
-func squareField(t *testing.T, pilots int) *Field {
+func squareField(t testing.TB, pilots int) *Field {
 	t.Helper()
 	const lat, lon, half, gap = 40.4, -82.8, 2.0, 0.08
 	var world []planes.WorldTile
