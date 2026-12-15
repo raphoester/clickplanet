@@ -85,6 +85,16 @@
     }
 }
 
+/* The count and its words on one line, as the splash's pot (ClashSplash.css): on a phone a line of its own pushed the
+   first seat under the actions. */
+.clash-pot-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: var(--space-2);
+}
+
 .clash-pot-label {
     margin: 0;
     font-size: var(--text-s);
@@ -110,6 +120,27 @@
     margin-top: var(--space-2);
 }
 
+/* A phone gives the room half its height, under the globe (Clashes.css .sheet--stage): a smaller count and tighter lines
+   leave a whole row of seats, with its Ready lights, in sight over the actions. */
+@media (max-width: 768px), (max-height: 600px) {
+    .clash-pot-count {
+        font-size: var(--display-xl);
+    }
+
+    .clash-pot-count > .clash-tile--big {
+        width: 24px;
+        height: 24px;
+    }
+
+    .clash-pot-rule {
+        margin-top: 0;
+    }
+
+    .clash-pot > .clash-strip {
+        margin-top: var(--space-1);
+    }
+}
+
 .clash-note {
     margin: var(--space-1) 0 0;
     font-size: var(--text-s);
@@ -124,7 +155,9 @@
 }
 
 /* The strip above says who fights whom; under it each country is a column of its seats. Two countries face each
-   other; three or four stack one under another (.clash-sides--four), so that no two of them read as a team. */
+   other; three or four stack one under another (.clash-sides--four), so that no two of them read as a team. Two
+   countries: each column is a subgrid of the same rows, its head and then one row per seat (--seats), so a seat stands
+   on the line of the seat beside it, a filled seat taller than an empty one or not. */
 .clash-sides {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -133,16 +166,18 @@
 }
 
 .clash-side {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    display: grid;
+    grid-row: span calc(var(--seats) + 1);
+    grid-template-rows: subgrid;
     min-width: 0;
 }
 
+/* The column's head carries its country's flag: the name alone, under the strip, read as a label of the strip's flags
+   set off their centre. */
 .clash-side-head {
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
     margin: 0;
     font-weight: var(--weight-text);
@@ -165,10 +200,16 @@
     text-shadow: var(--display-drop-s);
 }
 
+.clash-side-head .country-flag {
+    flex-shrink: 0;
+    margin: 0;
+    font-size: 28px;
+}
+
 .clash-slots {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    display: grid;
+    grid-row: span var(--seats);
+    grid-template-rows: subgrid;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -436,14 +477,26 @@
     gap: var(--space-3);
 }
 
+.clash-sides--four .clash-side {
+    grid-row: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
 .clash-sides--four .clash-slots {
-    display: grid;
+    grid-row: auto;
+    grid-template-rows: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-1);
 }
 
 .clash-sides--four .clash-side-head {
-    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+.clash-sides--four .clash-side-head .country-flag {
+    font-size: 22px;
 }
 
 .clash-sides--four .clash-side--home .clash-side-head,
