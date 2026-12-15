@@ -499,7 +499,7 @@
   "loopTest.big": "Большая",
   "loopTest.tiles": "{count, plural, one {# клетка} few {# клетки} many {# клеток} other {# клетки}}",
   "loopTest.play": "Играть",
-  "loopTest.hint": "Тяните, чтобы управлять",
+  "loopTest.hint": "Тяни, чтобы рулить",
   "loopTest.won": "Победа",
   "loopTest.lost": "Поражение",
   "loopTest.stats": "Срезано соперников: {cuts} · Аварии: {crashes}",
