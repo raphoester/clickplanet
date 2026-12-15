@@ -718,6 +718,25 @@
     text-align: center;
 }
 
+@media (max-width: 768px), (max-height: 600px) {
+    .clash-game {
+        position: relative;
+    }
+
+    .clash-game-clip {
+        aspect-ratio: 16 / 5;
+    }
+
+    .clash-game-name {
+        position: absolute;
+        inset: auto 0 calc(var(--space-1) + 2px);
+    }
+
+    .clash-create:has(.clash-games) .clash-planet-frame {
+        min-height: 130px;
+    }
+}
+
 .clash-game-tag {
     display: inline-flex;
     align-items: center;
