@@ -92,6 +92,10 @@ export class NetPlay {
     readonly log: NetLog = {frames: [], inputs: [], corrections: [], shown: {}, jumps: 0}
     private inputs: {at: number, h: number, frames: number, heading: number}[] = []
     playing = false
+    // A watcher flies nothing: the plane it follows is drawn as every other one, from the ticks, and no plane here is
+    // its own (you is -1). A pilot's own plane is 0.
+    readonly watching: boolean
+    private readonly you: number
 
     constructor(
         province: Province,
@@ -101,6 +105,8 @@ export class NetPlay {
         private readonly paint: (tiles: number[], faction: number) => void,
     ) {
         this.seat = match.plane
+        this.watching = match.watching
+        this.you = match.watching ? -1 : 0
         this.seq = match.heard
         this.seats = [match.plane, ...match.pilots.map((_, k) => k).filter((k) => k !== match.plane)]
         this.seats.forEach((seat, k) => this.localOf[seat] = k)
@@ -155,6 +161,27 @@ export class NetPlay {
             tile, x: province.xs[tile], y: province.ys[tile], capital, home: this.faction(home), nextAt: 0, aim: 0,
         }))
         return {owner, forts, pads: match.pads}
+    }
+
+    // The server's seat of a plane here.
+    seatOf(plane: number): number {
+        return this.seats[plane] ?? -1
+    }
+
+    // Each tile's team as the server counts them (0 for nobody, else a team's index plus one): a watcher who follows
+    // another pilot starts again from the land as it is now.
+    serverOwners(): number[] {
+        const teamOf: number[] = []
+        this.factions.forEach((local, server) => teamOf[local] = server)
+        return Array.from(this.serverOwner, (local) => teamOf[local] ?? 0)
+    }
+
+    // A watcher who follows another pilot keeps the clock and the ticks heard, in the new order of the planes.
+    adopt(previous: NetPlay) {
+        this.offset = previous.offset
+        this.samples = previous.samples
+        this.delay = previous.delay
+        this.snaps = previous.snaps.map((snap) => ({...snap, planes: this.seats.map((seat) => snap.planes[previous.localOf[seat]])}))
     }
 
     resync(match: PlaneMatch) {
@@ -212,7 +239,7 @@ export class NetPlay {
         while (this.snaps.length > 2 && this.snaps[1].time < m.time - 2) this.snaps.shift()
         const w = this.mirror.time
         for (const e of m.events) this.event(e, w)
-        this.reconcile(ordered[0], m.time, m.ack, w)
+        if (!this.watching) this.reconcile(ordered[0], m.time, m.ack, w)
     }
 
     private reconcile(state: PlaneState, time: number, ack: number, w: number) {
@@ -250,7 +277,7 @@ export class NetPlay {
             case "shot": {
                 const {plane: owner, cmd: id, vx, vy, target, at: time} = e
                 const shooter = this.plane(owner)
-                if (shooter === 0) return
+                if (shooter === this.you) return
                 this.later(time, () => {
                     const p = m.planes[shooter]
                     if (!p.alive) return
@@ -270,12 +297,12 @@ export class NetPlay {
             case "hit": {
                 const {plane: id, by, bullet, at: time} = e
                 const plane = this.plane(id), shooter = this.plane(by)
-                if (plane === 0) {
+                if (plane === this.you) {
                     if (this.sureHits.size > 32) this.sureHits.clear()
                     if (bullet >= 0 && shooter > 0) this.sureHits.add(bullet)
                     m.player.hitAt = w
                     this.handlers.hit(m.player, shooter)
-                } else if (shooter === 0) {
+                } else if (shooter === this.you) {
                     if (w - this.shownHitAt > 0.15) {
                         m.planes[plane].hitAt = w
                         this.handlers.hit(m.planes[plane], 0)
@@ -289,7 +316,7 @@ export class NetPlay {
                 const {plane: id, by, at: time, comebackX: cx, comebackY: cy, respawnAt} = e
                 const plane = m.planes[this.plane(id)]
                 const killer = by >= 0 ? m.planes[this.plane(by)] : undefined
-                if (plane.id !== 0) {
+                if (plane.id !== this.you) {
                     this.others[plane.id].killedAt = time
                     this.others[plane.id].down = {downAt: w, respawnAt: w + (respawnAt - time), comebackX: cx, comebackY: cy}
                 }
@@ -307,7 +334,7 @@ export class NetPlay {
             case "drop": {
                 const {plane: owner, cmd: id, x0, y0, x, y, at, lands} = e
                 const who = this.plane(owner)
-                if (who === 0) {
+                if (who === this.you) {
                     if (!this.predictions.has(id)) {
                         const bomb: Bomb = {x0, y0, x, y, at: w, lands: w + (lands - at), faction: 1, owner: 0, id}
                         this.predictions.set(id, {bomb, landed: false, tiles: []})
@@ -328,7 +355,7 @@ export class NetPlay {
                 const faction = this.faction(f)
                 for (const t of tiles) this.serverOwner[t] = faction
                 const who = this.plane(owner)
-                if (who === 0) {
+                if (who === this.you) {
                     this.confirm(id, tiles, x, y)
                     return
                 }
@@ -343,7 +370,7 @@ export class NetPlay {
                 const {x0, y0, x, y, at, bursts, team: f, target} = e
                 const aimed = this.plane(target)
                 const make = (from: number, to: number): Shell => ({x0, y0, x, y, at: from, bursts: to, faction: this.faction(f), target: aimed})
-                if (aimed === 0) {
+                if (aimed === this.you) {
                     const burstsHere = w + (bursts - this.predictedTime())
                     const shell = make(burstsHere - (bursts - at), burstsHere)
                     m.shells.push(shell)
@@ -485,9 +512,9 @@ export class NetPlay {
         this.queue.sort((a, b) => a.time - b.time)
         while (this.queue.length > 0 && this.queue[0].time <= w) this.queue.shift()!.run()
         this.drawYou(dt)
-        for (let k = 1; k < m.planes.length; k++) this.drawOther(k, dt)
+        for (let k = this.watching ? 0 : 1; k < m.planes.length; k++) this.drawOther(k, dt)
         m.player.cmd = this.seq
-        if (m.player.alive) m.fire(m.player)
+        if (m.player.alive && !this.watching) m.fire(m.player)
         for (let left = frameDt; left > 1e-6; left -= TICK / TICK_STEPS) {
             this.steerSureHits()
             m.moveShots(Math.min(left, TICK / TICK_STEPS))
@@ -707,7 +734,7 @@ export class NetPlay {
         if (b.owner !== 0) this.sureHits.delete(b.id)
         const m = this.mirror
         const owner = this.seats[b.owner]
-        const shielded = hit !== undefined && m.time < (hit === m.player ? this.base?.shieldUntil ?? 0 : hit.shieldUntil)
+        const shielded = hit !== undefined && m.time < (hit === m.player && !this.watching ? this.base?.shieldUntil ?? 0 : hit.shieldUntil)
         this.log.shown[`${owner}:${b.id}`] = shielded ? 2 : hit ? 1 : 0
         if (shielded) {
             hit.shieldHitAt = m.time

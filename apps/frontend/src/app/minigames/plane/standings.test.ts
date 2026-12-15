@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {shareDigits, shownShares, tieBreakOf, wholePercents} from "./standings.ts"
+import {leaderOf, shareDigits, shownShares, tieBreakOf, wholePercents} from "./standings.ts"
 
 describe("wholePercents", () => {
     it("adds up to the whole when every share rounds down", () => {
@@ -71,5 +71,19 @@ describe("shownShares", () => {
         expect(new Set(percents).size).toBe(3)
         expect(percents[1]).toBeGreaterThan(percents[2])
         expect(percents.reduce((sum, share) => sum + share, 0)).toBeCloseTo(100)
+    })
+})
+
+describe("leaderOf", () => {
+    const pilots = [{accountId: "a", team: 0}, {accountId: "b", team: 0}, {accountId: "c", team: 1}, {accountId: "d", team: 2}]
+
+    it("follows a pilot of the country holding the most land", () => {
+        expect(leaderOf({teams: ["fr", "de", "it"], owners: [0, 2, 2, 1, 3, 2], pilots})).toBe(2)
+        expect(leaderOf({teams: ["fr", "de", "it"], owners: [3, 3, 1], pilots})).toBe(3)
+    })
+
+    it("follows the first country in the server's order when the land is even", () => {
+        expect(leaderOf({teams: ["fr", "de", "it"], owners: [2, 1, 0], pilots})).toBe(0)
+        expect(leaderOf({teams: ["fr", "de", "it"], owners: [], pilots})).toBe(0)
     })
 })

@@ -38,7 +38,12 @@ type ClashDoor = {
     // A player's stake the globe is asked to show, as a tap on its seat asks: `asked` tells two taps apart.
     peek: {accountId: string, asked: number} | undefined
     peekAt: (accountId: string) => void
+    // The clash whose match the player watches, and whether its match has started: a clash's match bears its id.
+    watching: Watching | undefined
+    watch: (watching: Watching | undefined) => void
 }
+
+export type Watching = {clashId: string, live: boolean}
 
 export type BetPreview = {epicentre: number, tiles: readonly number[]}
 
@@ -46,7 +51,8 @@ export type BetPreview = {epicentre: number, tiles: readonly number[]}
 export type Draft = {province?: number, seats: number, count: number}
 
 // title, when set, says the match's end card in place of its won or lost: the clash was called off after its match.
-export type MatchEnd = {Stakes: ComponentType, close: () => boolean, title?: string}
+// Watched is the clash's land on a watcher's end card.
+export type MatchEnd = {Stakes: ComponentType, Watched: ComponentType<{clashId: string}>, close: () => boolean, title?: string}
 
 export const useClashDoor = create<ClashDoor>()((set) => ({
     on: false,
@@ -75,6 +81,8 @@ export const useClashDoor = create<ClashDoor>()((set) => ({
     },
     peek: undefined,
     peekAt: (accountId) => set(({peek}) => ({peek: {accountId, asked: (peek?.asked ?? 0) + 1}})),
+    watching: undefined,
+    watch: (watching) => set({watching}),
     show: (shown) => {
         set({shown})
         const screen = useScreen.getState()

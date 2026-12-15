@@ -49,6 +49,8 @@ const OVER_TILT = 35
 const STEER_PX = 14
 const TAP_MS = 260
 const TAP_PX = 12
+// How near a plane a watcher's tap must land to follow it, in CSS pixels.
+const PICK_PX = 48
 const FIGHT_IN = 0.5
 const FIGHT_OUT = 0.75
 const FIGHT_EASE = 2.5
@@ -104,6 +106,11 @@ export class Game {
     net: NetPlay | undefined
     private tuning: Tuning
     private readonly handlers: ReturnType<Game["events"]>
+    // A watcher steers nothing: a tap on a plane asks to follow its pilot (picked, a server seat).
+    private readonly watching: boolean
+    private netArgs: {match: PlaneMatch, province: Province, link: Link} | undefined
+    picked: (seat: number) => void = () => {
+    }
 
     constructor(
         private readonly field: Field,
@@ -112,6 +119,7 @@ export class Game {
         match: PlaneMatch,
     ) {
         this.ctx = overlay.getContext("2d")!
+        this.watching = match.watching
         const tuning = tuningOf(match.rules)
         this.tuning = tuning
         this.handlers = this.events()
@@ -161,13 +169,16 @@ export class Game {
     }
 
     startNet(match: PlaneMatch, province: Province, link: Link) {
-        if (this.net && this.net.matchId === match.matchId) {
+        if (this.net && this.net.matchId === match.matchId && this.net.seat === match.plane) {
             this.net.resync(match)
             this.net.paintAll()
             return
         }
+        const previous = this.net
         const net = new NetPlay(province, match, link, this.handlers, (tiles, faction) => this.paintTiles(tiles, faction))
+        if (previous && previous.matchId === match.matchId) net.adopt(previous)
         this.net = net
+        this.netArgs = {match, province, link}
         this.dogfight = net.mirror
         this.setField(province)
         const p = this.dogfight.player
@@ -187,6 +198,39 @@ export class Game {
         this.net?.receive(tick)
     }
 
+    // A watcher follows another pilot: the match starts again around its plane, from the land and the clock as they are.
+    follow(seat: number) {
+        const net = this.net, args = this.netArgs
+        if (!net || !args || seat === net.seat || this.phase === "over" || this.phase === "loading") return
+        const now = net.serverNow()
+        const match = {...args.match, plane: seat, owners: net.serverOwners(), time: Number.isNaN(now) ? args.match.time : now}
+        const phase = this.phase
+        this.startNet(match, args.province, args.link)
+        if (phase === "play" && this.phase !== "play") {
+            if (this.net) this.net.playing = true
+            this.setPhase("play")
+        }
+    }
+
+    // The pilot whose plane is drawn nearest a tap, if one is near enough: a server seat.
+    private pick(clientX: number, clientY: number): number | undefined {
+        const net = this.net, dogfight = this.dogfight
+        if (!net || !dogfight) return undefined
+        const rect = this.overlay.getBoundingClientRect()
+        const x = clientX - rect.left, y = clientY - rect.top
+        let best: number | undefined, bestD = PICK_PX
+        dogfight.planes.forEach((plane, k) => {
+            if (!plane.alive) return
+            const at = this.screen(plane.x, plane.y, this.tuning.height)
+            const d = Math.hypot(at.x - x, at.y - y)
+            if (at.front !== false && d < bestD) {
+                best = net.seatOf(k)
+                bestD = d
+            }
+        })
+        return best
+    }
+
     finishNet(over: MatchOver) {
         const net = this.net, dogfight = this.dogfight
         if (!net || !dogfight || this.phase === "over") return
@@ -194,16 +238,19 @@ export class Game {
         const total = dogfight.province.count
         const standings = over.standings
         const {percents, digits} = shownShares(standings.map((standing) => standing.tiles), total)
+        // A watcher has no country of its own in the match: no row is its, and it neither won nor lost.
         const rows = standings.map((standing, k) => {
-            const player = standing.country === dogfight.flags[0]
+            const player = !this.watching && standing.country === dogfight.flags[0]
             const next = standings[k + 1]
             const tie = next === undefined ? undefined : tieBreakOf(standing, next)
             return {flag: standing.country, share: percents[k] / 100, kills: standing.kills, player, colour: IDENTITY[Math.max(0, dogfight.flags.indexOf(standing.country))], tie}
         })
         const mine = over.standings.find((standing) => standing.country === dogfight.flags[0])
-        const won = over.standings[0]?.country === dogfight.flags[0]
-        sound.play(won ? "shatter" : "refused", {volume: 0.8})
-        buzz(won ? [30, 40, 30, 40, 120] : [200])
+        const won = !this.watching && over.standings[0]?.country === dogfight.flags[0]
+        if (!this.watching) {
+            sound.play(won ? "shatter" : "refused", {volume: 0.8})
+            buzz(won ? [30, 40, 30, 40, 120] : [200])
+        }
         this.overAt = this.clock
         this.steering = undefined
         this.fingers.clear()
@@ -441,6 +488,13 @@ export class Game {
     private listen() {
         const el = this.overlay
         const {signal} = this.listening
+        if (this.watching) {
+            el.addEventListener("pointerup", (e) => {
+                const seat = this.phase === "play" || this.phase === "intro" ? this.pick(e.clientX, e.clientY) : undefined
+                if (seat !== undefined) this.picked(seat)
+            }, {signal})
+            return
+        }
         el.addEventListener("pointerdown", (e) => {
             e.preventDefault()
             sound.unlock()

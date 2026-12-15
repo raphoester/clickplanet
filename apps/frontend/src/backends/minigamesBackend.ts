@@ -23,6 +23,7 @@ import {
     PlaneTick,
     Practice,
     PracticeRefused,
+    WatchRefused,
 } from "./minigames.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
@@ -79,11 +80,50 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
         }
     }
 
+    public watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void {
+        const {client, session} = this
+        let refusal: WatchRefused | undefined
+        return openStream(
+            async function* (signal) {
+                const token = await session.token()
+                if (signal.aborted) return
+                const headers = token ? {[SESSION_HEADER]: token} : undefined
+                try {
+                    yield* client.watchMatch({matchId}, {signal, timeoutMs: NO_TIMEOUT, headers})
+                } catch (e) {
+                    if (!signal.aborted && e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate()
+                    refusal = watchRefusalOf(e)
+                    throw e
+                }
+            },
+            (message: MinigameEventPb) => {
+                const event = eventOf(message)
+                if (event) onEvent(event)
+            },
+            "watch",
+            {stopsOn: () => refusal !== undefined, onStopped: () => refusal && onRefused(refusal)},
+        )
+    }
+
     private async headers(): Promise<Headers> {
         const token = await this.session.token()
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
         return headers
+    }
+}
+
+function watchRefusalOf(e: unknown): WatchRefused | undefined {
+    if (!(e instanceof ConnectError)) return undefined
+    switch (e.code) {
+        case Code.NotFound:
+            return new WatchRefused("over")
+        case Code.FailedPrecondition:
+            return new WatchRefused("pilot")
+        case Code.ResourceExhausted:
+            return new WatchRefused(e.rawMessage.includes("this match") ? "full" : "busy")
+        default:
+            return undefined
     }
 }
 
@@ -158,11 +198,12 @@ function matchOf(m: PlaneMatchPb): PlaneMatch {
         pads: m.pads.map((p) => ({x: p.x, y: p.y})),
         time: m.time,
         heard: m.heard,
+        watching: m.watching,
     }
 }
 
 function tickOf(t: PlaneTickPb): PlaneTick {
-    return {time: t.time, ack: t.ack, planes: t.planes.map(planeOf), events: t.events.flatMap((e) => planeEventOf(e) ?? [])}
+    return {time: t.time, ack: t.ack, planes: t.planes.map(planeOf), events: t.events.flatMap((e) => planeEventOf(e) ?? []), watchers: t.watchers}
 }
 
 function planeOf(p: PlaneStatePb): PlaneState {

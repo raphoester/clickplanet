@@ -22,8 +22,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## Two streams, open only when they serve
 
-- **The clashes' stream is open while the player looks at the place or sits in a clash**
-  (`ClashesRuntime`). The minigames' stream is open only while the player sits in one: `MinigameLayer` mounts then.
+- **The clashes' stream is open while the player looks at the place, sits in a clash or watches one**
+  (`ClashesRuntime`). The minigames' stream is open only while the player sits in one or watches one: `MinigameLayer`
+  mounts then.
 - **A reload comes back in**: the runtime reads `GetMyClash` once the account is known. A match that plays comes back
   through the minigames' stream, which tells its match on connect.
 
@@ -161,6 +162,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   reach the rules' free counts, with one line over the list. The page reads them when the place opens, after each of
   the player's own clash actions, and when the game day ends. A read refused for its pace waits and asks again, as the
   held tiles' read does: the clash calls are one a second, ten at once.
+- **A fighting clash stays on the list, after the open ones, with Watch at its foot** (`listedClashes`): locked or
+  playing, for anyone with an account who does not play in it. The page watches the match by the clash's id: a clash's
+  match bears its id, so watching needs no call to the clashes. A watcher who taps Watch on a locked clash waits on a
+  card until its match starts (`ClashDoor.watching.live`, set when the clash leaves `locked`); it sees no splash.
+- **A watcher's end card shows each player's tiles won or lost, and none as its own** (`WatchedStakes`). A clash the
+  player does not sit in leaves the store once over, so the card keeps the last one it read.
 - **The pot is the tiles at stake, not the bets** (`potOf`): a player who holds fewer tiles than its bet puts only those
   at stake, and its seat shows both ("5/8"). Ready reads the stake again from the tiles held then, and refuses while it
   is short of the bet (`shortBet`).

@@ -1,4 +1,4 @@
-import type {Standing} from "../../../backends/minigames.ts"
+import type {PlaneMatch, Standing} from "../../../backends/minigames.ts"
 
 export type TieBreak = "kills" | "deaths" | "lot"
 
@@ -59,4 +59,12 @@ export function shareDigits(tiles: number[], total: number): number {
         if (tiles.every((held, k) => k === 0 || held === tiles[k - 1] || shown[k] !== shown[k - 1])) return digits
     }
     return most
+}
+
+// The pilot a watcher follows first: one of the country holding the most land, the first in the server's order on a tie.
+export function leaderOf(match: Pick<PlaneMatch, "teams" | "owners" | "pilots">): number {
+    const held = match.teams.map(() => 0)
+    for (const owner of match.owners) if (owner > 0) held[owner - 1]++
+    const team = held.indexOf(Math.max(...held))
+    return Math.max(0, match.pilots.findIndex((pilot) => pilot.team === team))
 }

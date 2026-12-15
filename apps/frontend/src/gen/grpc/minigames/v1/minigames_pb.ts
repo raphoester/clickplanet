@@ -7,6 +7,43 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
+ * @generated from message minigames.v1.WatchMatchRequest
+ */
+export class WatchMatchRequest extends Message<WatchMatchRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  constructor(data?: PartialMessage<WatchMatchRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.WatchMatchRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WatchMatchRequest {
+    return new WatchMatchRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WatchMatchRequest {
+    return new WatchMatchRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WatchMatchRequest {
+    return new WatchMatchRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: WatchMatchRequest | PlainMessage<WatchMatchRequest> | undefined, b: WatchMatchRequest | PlainMessage<WatchMatchRequest> | undefined): boolean {
+    return proto3.util.equals(WatchMatchRequest, a, b);
+  }
+}
+
+/**
  * @generated from message minigames.v1.JoinPracticeRequest
  */
 export class JoinPracticeRequest extends Message<JoinPracticeRequest> {
@@ -596,6 +633,13 @@ export class PlaneMatch extends Message<PlaneMatch> {
    */
   heard = 0;
 
+  /**
+   * The caller watches the match and flies no plane: plane names no seat of its own.
+   *
+   * @generated from field: bool watching = 14;
+   */
+  watching = false;
+
   constructor(data?: PartialMessage<PlaneMatch>) {
     super();
     proto3.util.initPartial(data, this);
@@ -617,6 +661,7 @@ export class PlaneMatch extends Message<PlaneMatch> {
     { no: 11, name: "pads", kind: "message", T: PlanePad, repeated: true },
     { no: 12, name: "time", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 13, name: "heard", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "watching", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlaneMatch {
@@ -1022,6 +1067,13 @@ export class PlaneTick extends Message<PlaneTick> {
    */
   events: PlaneEvent[] = [];
 
+  /**
+   * How many watch the match now.
+   *
+   * @generated from field: uint32 watchers = 5;
+   */
+  watchers = 0;
+
   constructor(data?: PartialMessage<PlaneTick>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1034,6 +1086,7 @@ export class PlaneTick extends Message<PlaneTick> {
     { no: 2, name: "ack", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "planes", kind: "message", T: PlaneState, repeated: true },
     { no: 4, name: "events", kind: "message", T: PlaneEvent, repeated: true },
+    { no: 5, name: "watchers", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlaneTick {

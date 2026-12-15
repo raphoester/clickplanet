@@ -8,7 +8,7 @@ import {markEndsSeen} from "./endsSeen.ts"
 import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
-import ClashStakes from "./ClashStakes.tsx"
+import ClashStakes, {WatchedStakes} from "./ClashStakes.tsx"
 import {t} from "../../i18n/page.ts"
 import {payoffOf, sameStage, stageOf} from "./clashStage.ts"
 import ClashSplash from "./ClashSplash.tsx"
@@ -34,7 +34,8 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
     const rereads = useClashes((state) => state.rereads)
     const lives = useClashes((state) => state.lives)
     const mine = useClashes(myClash)
-    const following = on && (looking || seated)
+    const watching = useClashDoor((door) => door.watching !== undefined)
+    const following = on && (looking || seated || watching)
 
     useEffect(() => {
         if (!backend) return
@@ -108,7 +109,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
 
     // The plane match's end card tells the clash's land, and closing it closes the clash's end.
     useEffect(() => {
-        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: () => {
+        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, Watched: WatchedStakes, close: () => {
             const state = useClashes.getState()
             const clash = myClash(state)
             const result = clash && state.results[clash.id]
@@ -149,6 +150,19 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
             useClashDoor.getState().setStage(undefined)
         }
     }, [country])
+
+    // A watched clash's match is watched once it started: until then the page waits for it.
+    useEffect(() => {
+        const started = () => {
+            const door = useClashDoor.getState()
+            const watched = door.watching
+            if (!watched || watched.live) return
+            if (useClashes.getState().clashes[watched.clashId]?.phase !== "locked") door.watch({...watched, live: true})
+        }
+        started()
+        const unlisten = [useClashes.subscribe(started), useClashDoor.subscribe(started)]
+        return () => unlisten.forEach((stop) => stop())
+    }, [])
 
     // The count, the match's end and a closed room come to the player wherever it looks.
     useEffect(() => useClashes.subscribe((state, was) => {

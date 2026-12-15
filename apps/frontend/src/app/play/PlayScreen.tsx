@@ -626,6 +626,9 @@ export default function PlayScreen(props: PlayScreenProps) {
     const clashesOn = useClashDoor((door) => door.on)
     const clashSeated = useClashDoor((door) => door.seated)
     const matchEnd = useClashDoor((door) => door.matchEnd)
+    // A clash's match the player watches: a seat in a clash comes first.
+    const watching = useClashDoor((door) => door.watching)
+    const watched = clashSeated ? undefined : watching
     // In a clash's room the globe is the stage: on a phone the sheet leaves it the top of the screen.
     const clashStage = useClashDoor((door) => door.stage)
     // Held sideways the sheet is a drawer beside the globe, and a bet picker needs the whole sheet: no stage then.
@@ -860,6 +863,19 @@ export default function PlayScreen(props: PlayScreenProps) {
                            onClosed={matchEnd && (() => {
                                if (matchEnd.close()) closeSheet()
                            })}/>
+        </Suspense>}
+
+        {ready && backends.minigames && watched && <Suspense fallback={null}>
+            <MinigameLayer key={watched.clashId}
+                           backend={backends.minigames}
+                           board={backends.board}
+                           country={countryState.code}
+                           flyToPoint={flyToPoint}
+                           sleep={sleep}
+                           practice={false}
+                           watch={{matchId: watched.clashId, live: watched.live}}
+                           stakes={matchEnd && <matchEnd.Watched clashId={watched.clashId}/>}
+                           onClosed={() => useClashDoor.getState().watch(undefined)}/>
         </Suspense>}
     </>
 }

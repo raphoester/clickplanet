@@ -318,9 +318,21 @@ function newer(known: Clash | undefined, read: Clash): Clash {
 
 // The open clashes others may join, the newest first.
 export function openClashes(state: Pick<ClashesState, "clashes">): Clash[] {
-    return Object.values(state.clashes)
-        .filter((clash) => clash.phase === "open")
-        .sort((a, b) => b.openedAt - a.openedAt || a.id.localeCompare(b.id))
+    return newestFirst(Object.values(state.clashes).filter((clash) => clash.phase === "open"))
+}
+
+// A clash whose countries fight now: locked until its match starts, then its match. Anyone may watch it.
+export function isFighting(clash: Clash): boolean {
+    return clash.phase === "locked" || clash.phase === "playing"
+}
+
+// The clashes the list shows: the open ones to join, the newest first, then the fighting ones to watch.
+export function listedClashes(state: Pick<ClashesState, "clashes">): Clash[] {
+    return [...openClashes(state), ...newestFirst(Object.values(state.clashes).filter(isFighting))]
+}
+
+function newestFirst(clashes: Clash[]): Clash[] {
+    return clashes.sort((a, b) => b.openedAt - a.openedAt || a.id.localeCompare(b.id))
 }
 
 export function myClash(state: Pick<ClashesState, "clashes" | "mine">): Clash | undefined {
