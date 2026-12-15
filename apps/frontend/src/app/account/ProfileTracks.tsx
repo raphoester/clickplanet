@@ -47,7 +47,7 @@ function TrackTab({track, id, panelId, selected, onSelect}: TrackTabProps) {
                    aria-controls={panelId}
                    className="panel-box profile-track-tab"
                    onClick={onSelect}>
-        <TitleEmblem title={(current ?? track.steps[0]).title} size={44} locked={!current} ribbon={!!current}/>
+        <TitleEmblem title={(current ?? track.steps[0]).title} size={44} locked={!current}/>
         <span className="profile-track-what">
             <span className="menu-label">{t("profile.trackRank", {track: track.name, rank: earned.length, ranks: track.steps.length})}</span>
             <span className="profile-track-rank">{current?.title.name ?? t("profile.noRank")}</span>
@@ -81,7 +81,7 @@ function TrackRanks({track, id, tabId}: {track: TitleTrack, id: string, tabId: s
                         className={`profile-rank${step.earned ? " profile-rank--earned" : ""}${i === next ? " profile-rank--next" : ""}`}
                         aria-current={i === next ? "step" : undefined}>
                         <span className={i === next ? "profile-rank-medal title-pulse" : "profile-rank-medal"}>
-                            <TitleEmblem title={step.title} size={RANK_MEDAL} locked={!step.earned} ribbon/>
+                            <TitleEmblem title={step.title} size={RANK_MEDAL} locked={!step.earned}/>
                         </span>
                         <span className="profile-rank-name">{step.title.name}</span>
                         <span className="profile-rank-threshold">{stepLabel(track.id, step.threshold)}</span>

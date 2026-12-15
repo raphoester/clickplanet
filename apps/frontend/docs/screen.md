@@ -11,6 +11,11 @@ high, the desktop menu and chat cover most of the globe. At 606 px high (a 1077 
 shows the board's leader, the chat and the globe between them, so it keeps that form. Every stylesheet's phone rules
 use the same `@media` query as `COMPACT`; `compact.test.ts` fails on one that does not.
 
+**Measure a phone at the height its browser leaves, not at its glass**: about 390 × 664 in Safari on an iPhone and
+360 × 612 in Samsung Internet. A dock of four lines, right at 390 × 844, covered half the screen there with the bars
+around it. So the dock is two lines, as tall as the All button: the clicks and their bar, then the level, its bar and
+the coins. The XP in figures is in You. The bonus tray is two rows, not three.
+
 **Held sideways, the phone form turns its bars into a rail** (`LANDSCAPE`). A phone on its side is 320 to 430 px high:
 the status bar, the dock and the tab bar stacked as upright left the globe a strip 60 to 100 px high. Sideways, by CSS
 alone (so a turn keeps the open sheet):

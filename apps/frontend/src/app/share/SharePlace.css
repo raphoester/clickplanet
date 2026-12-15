@@ -23,7 +23,6 @@
 
 .share-place-button svg {
     flex-shrink: 0;
-    margin-top: -3px;
 }
 
 /* Alone on its line and still too long, a label wraps rather than ends in "…". */

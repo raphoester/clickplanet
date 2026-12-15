@@ -204,7 +204,7 @@ describe("BoardViews", () => {
 
         const [ana, kiran] = rows()
         const medal = within(ana).getByRole("img", {name: "Warlord"})
-        expect(medal.querySelector("svg")!.getAttribute("width")).toBe("18")
+        expect(medal.querySelector(".title-emblem-picture")).not.toBeNull()
         expect(within(ana).getByText("Ana").nextElementSibling).toBe(medal)
         expect(kiran.querySelector(".title-badge")).toBeNull()
     })

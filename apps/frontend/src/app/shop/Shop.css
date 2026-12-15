@@ -419,15 +419,27 @@
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1;
-    color: var(--text-faint);
+    color: var(--text-soft);
     white-space: nowrap;
 }
 
-/* The line over a price no longer asked crosses its digits, never the euro's two bars. */
+/* The line over a price no longer asked crosses its digits, never the euro's two bars. It is pink and slanted: a flat
+   line in the digits' own colour runs along their strokes and hides them. */
 .shop-struck {
-    text-decoration-line: line-through;
-    text-decoration-thickness: 2px;
-    text-decoration-color: var(--text-soft);
+    position: relative;
+    display: inline-block;
+    text-decoration: none;
+}
+
+.shop-struck::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.1em);
+    inset-inline: -0.06em;
+    height: 0.12em;
+    background: var(--alert);
+    border-radius: 1em;
+    rotate: -9deg;
 }
 
 .shop-plan-was .shop-currency {

@@ -1,5 +1,5 @@
 import {ReactNode} from "react"
-import {ChatIcon, SettingsIcon, ShareIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useScreen} from "./screenStore.ts"
 import {useChat} from "../chat/chatStore.ts"
 import {VideoDot} from "../video/VideoTile.tsx"
@@ -38,18 +38,18 @@ export default function TabBar({you, missions, videoDot}: TabBarProps) {
         </button>
 
     return <nav className="tab-bar panel" aria-label={t("hud.game")}>
-        {tab("board", t("menu.board"), <TrophyIcon size={ICON}/>)}
-        {missions !== undefined && tab("missions", t("menu.missions"), <TargetIcon size={ICON}/>,
+        {tab("board", t("menu.board"), <Art name="trophy" size={ICON}/>)}
+        {missions !== undefined && tab("missions", t("menu.missions"), <Art name="target" size={ICON}/>,
             missions > 0 && <span className="chip tab-bar-badge" key={missions} aria-hidden="true">{missions}</span>,
             missions === 0 ? undefined : t("menu.missionsNews", {count: missions}))}
-        {tab("chat", t("menu.chat"), <ChatIcon size={ICON}/>,
+        {tab("chat", t("menu.chat"), <Art name="chat" size={ICON}/>,
             unread > 0 && <span className="chip tab-bar-badge" key={unread} aria-hidden="true">
                 {unread > UNREAD_CAP ? t("hud.overCap", {count: UNREAD_CAP}) : unread}
             </span>,
             unread === 0 ? undefined : t("menu.chatNews", {count: unread}))}
-        {you && tab("you", you === "guest" ? t("common.signIn") : t("menu.you"), <UserIcon size={ICON}/>,
+        {you && tab("you", you === "guest" ? t("common.signIn") : t("menu.you"), <Art name="person" size={ICON}/>,
             you === "guest" && <span className="tab-bar-dot" aria-hidden="true"/>)}
-        {tab("share", t("menu.share"), <ShareIcon size={ICON}/>, videoDot && <VideoDot/>)}
-        {tab("settings", t("menu.settings"), <SettingsIcon size={ICON}/>)}
+        {tab("share", t("menu.share"), <Art name="share" size={ICON}/>, videoDot && <VideoDot/>)}
+        {tab("settings", t("menu.settings"), <Art name="gear" size={ICON}/>)}
     </nav>
 }

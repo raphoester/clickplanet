@@ -11,9 +11,17 @@
     z-index: 2;
 }
 
-/* The title keeps clear of the close button on both sides, so it stays centred. */
+/* The title keeps clear of the close button on both sides, so it stays centred. A width, not a padding: a word too long
+   for it must overflow the box, which is what steps the title down a size. */
 .sale-nudge .moment-frame-head {
-    padding-inline: calc(var(--space-6) + var(--space-3));
+    width: calc(100% - 2 * (var(--space-6) + var(--space-3)));
+}
+
+/* Beside the button a phone has no room for "Рождественская" at that size either: Cyrillic follows the screen's width. */
+@media (max-width: 420px) {
+    .sale-nudge .moment-frame-head[data-step="down"]:is(:lang(ru), :lang(bg)) {
+        font-size: min(var(--display-xl), 6.7vw);
+    }
 }
 
 .sale-nudge-burst {
@@ -136,7 +144,7 @@
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1;
-    color: var(--text-faint);
+    color: var(--text-soft);
     white-space: nowrap;
 }
 
@@ -278,7 +286,7 @@
 
     .sale-nudge-poster {
         display: grid;
-        grid-template: "tag packs" auto "line packs" auto "clock packs" auto / auto minmax(0, 1fr);
+        grid-template: "tag packs" auto "line packs" auto "clock packs" auto / minmax(0, 2fr) minmax(0, 3fr);
         align-content: center;
         align-items: center;
         justify-items: center;
@@ -302,6 +310,8 @@
     .sale-nudge-poster .sale-nudge-clock {
         grid-area: clock;
         margin: var(--space-2) 0 0;
+        font-size: var(--text-m);
+        text-align: center;
     }
 
     .sale-nudge-poster .sale-nudge-cut {

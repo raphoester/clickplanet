@@ -1,6 +1,6 @@
 import {memo, useEffect, useRef} from "react"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
-import {ShopIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useEscape} from "@clickplanet/ui/useEscape.ts"
 import {t} from "../../i18n/page.ts"
 import {EmoteArt} from "../cosmetics/art/index.ts"
@@ -56,7 +56,7 @@ export function EmotePicker({packs, worn, onSend, onClose}: PickerProps) {
                                                }}>
                     <span className="chat-emote-head">
                         <strong>{pack}</strong>
-                        <span><ShopIcon size={14}/>{t("chat.emote.preview")}</span>
+                        <span><Art name="shop" size={18}/>{t("chat.emote.preview")}</span>
                     </span>
                     <span className="chat-emote-row">
                         {emotes.map(({reaction}) => <Picture key={reaction} design={id} reaction={reaction}/>)}

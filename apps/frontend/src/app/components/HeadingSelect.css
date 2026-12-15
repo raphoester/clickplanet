@@ -21,6 +21,7 @@
 
 .heading-select-chevron {
     flex: none;
+    translate: 0 calc(-1 * var(--icon-rise));
     transition: transform 0.12s ease;
 }
 

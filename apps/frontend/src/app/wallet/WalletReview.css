@@ -100,7 +100,7 @@
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1;
-    color: var(--text-faint);
+    color: var(--text-soft);
     white-space: nowrap;
     translate: var(--display-lift-digits);
 }
@@ -139,11 +139,13 @@
     opacity: 0.7;
 }
 
-/* The hero: the biggest pack in the prism, yellow rays turning behind its pile, a yellow burst. */
+/* The hero: the biggest pack in the prism, yellow rays turning behind its pile, a yellow burst. In a row with the
+   others the frame stands out of the row by its own thickness, so the card's lines stay level with theirs. */
 .wallet-pack-prism {
     position: relative;
     min-width: 0;
     display: flex;
+    margin-block: calc(-6px - var(--outline));
 }
 
 .wallet-pack--hero {
@@ -165,6 +167,8 @@
 /* A sale's cut is pink on every card, the hero's too: one percent per card, the sale's. */
 .wallet-pack--hero .wallet-pack-saving.wallet-pack-sale.burst {
     --burst-fill: var(--alert);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
 }
 
 /* The rays are clipped to the card; the burst is not. */
@@ -180,7 +184,7 @@
 .wallet-pack-rays::before {
     content: "";
     position: absolute;
-    top: 50%;
+    top: calc(var(--space-2) + 42px);
     inset-inline-start: 50%;
     width: 300px;
     aspect-ratio: 1;
@@ -199,8 +203,9 @@
     }
 }
 
-.wallet-pack--hero .wallet-pack-count {
-    --count-size: var(--display-xxl);
+/* Over the rays the small lines need the stronger text. */
+.wallet-pack--hero .wallet-pack-rate {
+    color: var(--text);
 }
 
 /* The order under review: a well, the amount big and cyan in the display face. */
@@ -331,6 +336,10 @@
     left: -0.065em;
 }
 
+.wallet-order .shekel-amount > .shekel-icon {
+    translate: 0 -0.08em;
+}
+
 .wallet-order-price > bdi {
     color: var(--text);
     font: var(--weight-text) var(--display-m)/1.2 var(--font-text);
@@ -393,7 +402,7 @@
 
     .wallet-pack-prism {
         grid-column: 1 / -1;
-        margin-top: var(--space-5);
+        margin-block: var(--space-5) 0;
     }
 
     .wallet-pack--hero {
@@ -430,7 +439,12 @@
         height: 52px;
     }
 
+    .wallet-pack--hero .wallet-pack-count {
+        --count-size: var(--display-xxl);
+    }
+
     .wallet-pack-rays::before {
+        top: 50%;
         inset-inline-start: 25%;
     }
 }
@@ -520,7 +534,7 @@
 }
 
 .wallet-order-was {
-    color: var(--text-faint);
+    color: var(--text-soft);
 }
 
 /* The sale's lines over the packs: its name and cut, then the time it has left on a line of its own, as wide as the

@@ -30,7 +30,9 @@ import {Emote, emoteIn} from "./emotes.ts";
 import {ChatEmote} from "./Emotes.tsx";
 import BonusIcon from "@clickplanet/ui/BonusIcon.tsx";
 import RankCoin from "@clickplanet/ui/RankCoin.tsx";
-import {CrownIcon, FinishFlagIcon, MutedIcon, SwordsIcon, TargetIcon, TrophyIcon, TruckIcon, WaveIcon} from "@clickplanet/ui/icons.tsx";
+import {MutedIcon, WaveIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
+;
 import "./ChatLog.css";
 
 export type ChatLogProps = {
@@ -187,7 +189,7 @@ function AuthorName({accountId, name}: {accountId: string, name: string}) {
 function AuthorBadges({accountId}: {accountId: string}) {
     const admin = useNameplates((store) => store.nameplates[accountId]?.admin === true)
     return <>
-        {admin && <AdminCrown size={13}/>}
+        {admin && <AdminCrown/>}
         <WornTitle accountId={accountId}/>
         <Streak accountId={accountId}/>
     </>
@@ -248,7 +250,7 @@ const AnnouncementLine = memo(function AnnouncementLine({announcement}: {announc
 
 function MoveLine({announcement}: {announcement: MoveAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true"><TruckIcon/></span>
+        <span className="chat-announcement-icon" aria-hidden="true"><Art name="truck"/></span>
         <CountryFlag code={announcement.country}/>
         <span className="chat-announcement-text">
             {rich("announcement.moved", {
@@ -263,7 +265,7 @@ function MoveLine({announcement}: {announcement: MoveAnnouncement}) {
 
 function WorldGrewLine({announcement}: {announcement: WorldGrewAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true"><img src="/static/logo.svg" alt="" draggable={false}/></span>
+        <span className="chat-announcement-icon" aria-hidden="true"><img src="/static/logo-planet.svg" alt="" draggable={false}/></span>
         <span className="chat-announcement-text">{t("announcement.worldGrew", {times: announcement.times})}</span>
         <AnnouncedAt at={announcement.announcedAt}/>
     </li>
@@ -286,7 +288,7 @@ function RallyLine({announcement}: {announcement: RallyAnnouncement}) {
 
 function KnockOutLine({announcement}: {announcement: KnockOutAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true"><CrownIcon/></span>
+        <span className="chat-announcement-icon" aria-hidden="true"><Art name="crown"/></span>
         <CountryFlag code={announcement.by}/>
         <span className="chat-announcement-text">
             {rich("announcement.knockedOut", {
@@ -301,7 +303,7 @@ function KnockOutLine({announcement}: {announcement: KnockOutAnnouncement}) {
 // The words of the moment the flag's own players see.
 function FlagMissionLine({announcement}: {announcement: FlagMissionAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true"><TargetIcon/></span>
+        <span className="chat-announcement-icon" aria-hidden="true"><Art name="target"/></span>
         <CountryFlag code={announcement.country}/>
         <span className="chat-announcement-text">
             {announcement.order
@@ -321,7 +323,7 @@ function FlagMissionLine({announcement}: {announcement: FlagMissionAnnouncement}
 
 function ChampionLine({announcement}: {announcement: ChampionAnnouncement}) {
     return <li className="chat-announcement chat-announcement-champion" data-at={announcement.announcedAt}>
-        <span className="chat-announcement-icon" aria-hidden="true"><TrophyIcon/></span>
+        <span className="chat-announcement-icon" aria-hidden="true"><Art name="trophy"/></span>
         {announcement.countries.map((code) => <CountryFlag key={code} code={code}/>)}
         <strong className="chat-announcement-text">
             {t("announcement.champion", {
@@ -356,7 +358,7 @@ function fortifiedOf({country, ground, landmass, province}: FortifyAnnouncement)
 function RoundLine({announcement}: {announcement: RoundAnnouncement}) {
     return <li className="chat-announcement chat-announcement-round" data-at={announcement.announcedAt}>
         <span className="chat-round-head">
-            <span className="chat-announcement-icon" aria-hidden="true">{announcement.own ? <SwordsIcon/> : <FinishFlagIcon/>}</span>
+            <span className="chat-announcement-icon" aria-hidden="true">{announcement.own ? <Art name="swords"/> : <Art name="finish"/>}</span>
             <strong>{roundOverOf(announcement)}</strong>
             {announcement.own && announcement.times > 1 && <span className="chat-round-times">×{translator().number(announcement.times)}</span>}
             <AnnouncedAt at={announcement.announcedAt}/>
