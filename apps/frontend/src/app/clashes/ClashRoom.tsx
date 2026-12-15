@@ -63,8 +63,10 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     return <div ref={room} className={set ? "clash-room clash-room--set" : "clash-room"}>
         <header className="clash-pot">
             <h3 className="clash-pot-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</h3>
-            <Pot count={pot} potRef={potRef}/>
-            <p className="clash-pot-label">{t("clashes.potLabel", {count: pot})}</p>
+            <div className="clash-pot-line">
+                <Pot count={pot} potRef={potRef}/>
+                <p className="clash-pot-label">{t("clashes.potLabel", {count: pot})}</p>
+            </div>
             <p className="clash-pot-rule"><WinnerIcon className="clash-pot-rule-icon"/>{t("clashes.firstTakesAll")}</p>
             <ClashStrip clash={clash} own={me?.country} spots={spots}/>
             {clash.phase === "locking" && <p className="clash-note" role="status">{t("clashes.locking")}</p>}
