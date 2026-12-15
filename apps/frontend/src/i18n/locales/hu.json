@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Hogyan működik az összecsapás",
   "clashes.short": "Kevés",
   "clashes.shortHeld": "{held} mezőt tart {count, plural, one {# mezőből} other {# mezőből}}",
+  "clashes.shortOther": "{player} már nem tartja az összes feltett mezőt.",
   "clashes.locking": "A tétek zárolása…",
   "clashes.givingBack": "A tétek visszaadása…",
   "clashes.mapBusy": "A térkép foglalt. Próbáld újra egy pillanat múlva.",

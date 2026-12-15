@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Как проходит схватка",
   "clashes.short": "Мало",
   "clashes.shortHeld": "Держит {held} из {count, plural, one {# клетки} few {# клеток} many {# клеток} other {# клетки}}",
+  "clashes.shortOther": "{player} больше не держит все клетки из своей ставки.",
   "clashes.locking": "Фиксируем ставки…",
   "clashes.givingBack": "Возвращаем ставки…",
   "clashes.mapBusy": "Карта занята. Попробуй чуть позже.",

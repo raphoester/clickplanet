@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Como funciona um confronto",
   "clashes.short": "Falta",
   "clashes.shortHeld": "Tem {held} de {count, plural, one {# casa} many {# de casas} other {# casas}}",
+  "clashes.shortOther": "{player} não tem mais todas as casas que apostou.",
   "clashes.locking": "Travando as apostas…",
   "clashes.givingBack": "Devolvendo as apostas…",
   "clashes.mapBusy": "O mapa está ocupado. Tente de novo em instantes.",

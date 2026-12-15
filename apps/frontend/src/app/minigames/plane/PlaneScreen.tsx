@@ -33,8 +33,8 @@ type Running = {game: Game, province: Province, sender: InputSender, claim: Matc
 // Where else the account flies this match: another tab of this browser, or another device the server tells of.
 type Elsewhere = "tab" | "device"
 
-// The end card opens under a thumb still on the bomb or the loop, so Back takes no tap for this long after it shows, as
-// a pick's Confirm does (knockout/OutModal.tsx, CONFIRM_ARM_MS).
+// The end card opens under a thumb still on the bomb or the loop, so Back takes no tap until the taps stop for this long,
+// as a pick's Confirm waits (knockout/OutModal.tsx, CONFIRM_ARM_MS).
 export const BACK_ARM_MS = 1000
 
 const TIE_LINES = {kills: "battleTest.tieKills", deaths: "battleTest.tieDeaths", lot: "battleTest.tieLot"} as const
@@ -80,7 +80,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 loopButton: pick(".plane-loop"),
                 banner: pick(".plane-banner"),
                 hint: pick(".plane-hint"),
-                share: (share) => translator().number(share, {style: "percent", maximumFractionDigits: 0}),
+                share: (share, digits) => translator().number(share, {style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits}),
                 signed: (count) => translator().number(count, {signDisplay: "always"}),
             }
             hud.banner.addEventListener("flag", (e) => setBannerFlag((e as CustomEvent<string>).detail), {signal: controller.signal})
@@ -132,8 +132,25 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const ended = phase === "over" && result !== undefined
     useEffect(() => {
         if (!ended) return
-        const timer = setTimeout(() => setArmed(true), BACK_ARM_MS)
-        return () => clearTimeout(timer)
+        // A thumb still tapping the bomb or the loop would close the card the moment Back arms, since Back lies under
+        // them on a phone: each tap before then starts the wait again, so Back takes a tap only once the taps stop.
+        const listening = new AbortController()
+        let timer = 0
+        const wait = () => {
+            clearTimeout(timer)
+            timer = window.setTimeout(() => {
+                setArmed(true)
+                listening.abort()
+            }, BACK_ARM_MS)
+        }
+        wait()
+        for (const type of ["pointerdown", "touchstart"] as const) {
+            window.addEventListener(type, wait, {capture: true, passive: true, signal: listening.signal})
+        }
+        return () => {
+            clearTimeout(timer)
+            listening.abort()
+        }
     }, [ended])
 
     useEffect(() => {

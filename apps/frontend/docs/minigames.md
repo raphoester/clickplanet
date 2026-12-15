@@ -104,6 +104,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
   hunts hex colours skips `app/minigames/plane/*.ts`. The HUD over them is DOM and uses the tokens.
 - **Enemy fire is red whoever shoots** (`LOSS` in `stage.ts`), never the shooter's colour: red is the threat cue, and
   a bullet in a teammate's or a rival's colour reads as harmless.
-- **An end card that comes up under a thumb on the bomb or the loop takes no tap for 1 s** (`BACK_ARM_MS`, as
-  `OutModal`'s confirm), and scrolls from its title when it is taller than the screen.
+- **An end card that comes up under a thumb on the bomb or the loop takes no tap until the taps stop for 1 s**
+  (`BACK_ARM_MS`, as `OutModal`'s confirm): each tap before then starts the wait again. Back also sits above the bomb
+  and the loop on a phone; before, a player still tapping the bomb closed the card the moment a plain 1 s wait ended. The card scrolls from its title
+  when it is taller than the screen.
 - **Its sounds follow the page's sound setting**, and the phone buzzes only where `navigator.vibrate` exists.

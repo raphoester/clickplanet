@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "भिड़ंत कैसे काम करती है",
   "clashes.short": "कम",
   "clashes.shortHeld": "{count, plural, one {# टाइल} other {# टाइल}} में से {held} रखी हैं",
+  "clashes.shortOther": "{player} के पास अब दाँव पर लगाई सभी टाइलें नहीं हैं।",
   "clashes.locking": "दांव लॉक हो रहे हैं…",
   "clashes.givingBack": "दांव वापस दिए जा रहे हैं…",
   "clashes.mapBusy": "नक्शा व्यस्त है। थोड़ी देर बाद फिर कोशिश करो।",

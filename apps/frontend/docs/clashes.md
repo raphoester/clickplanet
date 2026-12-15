@@ -46,7 +46,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   the end waits behind it. A mark refused for the pace waits and asks again; one that fails lets the end show again at
   the next open. A player sent out of a clash that goes on saw no end, and marks none.
 - **A locking that stopped keeps its reason until the next locking** (`stops`). A map that takes no lock (an arena, a
-  reset) is not a short bet: the room says the map is busy and marks no one. A player who pledged another flag leaves
+  reset) is not a short bet: the room says the map is busy and marks no one. A short bet stops it too: the short
+  player's line gives its count, and every other player's room names the player (`ShortNote`). The server reads a stake
+  again only at a bet, a Ready and the lock, so a tile lost before shows only when Start bounces; without the name,
+  the organiser saw every Ready mark clear with no reason. A player who pledged another flag leaves
   with a reason; its seat shows empty.
 - **A room closed on the player shows a card saying why** (`closed`): each cancel reason the server sends, and the
   player kicked or gone for its flag, whose clash goes on for the others. The card is the room's strip in colour, a
@@ -217,10 +220,13 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 - **The server's refusals share codes**: a full country and the day's limit are both `ResourceExhausted`. So each
   refusal the page names carries a `ClashRefusal` detail with its reason, and `refusalOf` reads only that, as support's
-  `NoteRefusal` is read. Only `NotFound` and `Unauthenticated` say it alone. A refusal without a detail is a plain error
-  in the console, whatever its sentence says.
+  `NoteRefusal` is read. Only `NotFound` and `Unauthenticated` say it alone. A refusal without a detail, or a call that
+  did not reach the server, is an error in the console, and the place says only that something went wrong
+  (`clashes.refused.failed`, the refusal's own box): a player who taps Ready and sees nothing would think it worked.
 - **The page never shows the server's sentence**: it is English. Each refusal shows a line of the
   catalogue.
+- **The day's limit is named by the action refused**: a refused Join says the joins are used, a refused open says the
+  opens are used, as the list's line does. While the refusal shows, the list's line hides, so it is not said twice.
 
 ## The end
 
@@ -253,8 +259,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   for the flight, and only a tile the winner still holds turns. The server tells no tile of each gift, so the turned
   tiles are the losers' stakes.
 - **The end card never shows two countries alike unless they are**: shares get decimals until two different lands
-  read apart (`shareDigits`), and when two hold the same land a line says what put one first, in the server's order:
-  more kills, then fewer planes lost, then a draw by lot (`tieBreakOf`, `planes/rank.go`).
+  read apart, and add up to 100 % (`shownShares`). The match's top bar uses the same rule, so the bar, the card and the
+  payoff never name different leaders. When two hold the same land a line says what put one first, in the server's
+  order: more kills, then fewer planes lost, then a draw by lot (`tieBreakOf`, `planes/rank.go`).
 - **A signed number comes from Intl** (`signDisplay`), in a `<bdi>` on the page: a "+" written by hand landed after
   the number in Arabic.
 - **Ready on is green, with its check, as the seat's mark**, and never looks disabled: a player must see at a glance

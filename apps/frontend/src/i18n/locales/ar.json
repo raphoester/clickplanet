@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "كيف تعمل المواجهة",
   "clashes.short": "ناقص",
   "clashes.shortHeld": "يملك {held} من {count, plural, zero {# مربع} one {مربع واحد} two {مربعان} few {# مربعات} many {# مربعًا} other {# مربع}}",
+  "clashes.shortOther": "{player} لم يعد يملك كل المربعات التي راهن بها.",
   "clashes.locking": "جارٍ قفل الرهانات…",
   "clashes.givingBack": "جارٍ رد الرهانات…",
   "clashes.mapBusy": "الخريطة مشغولة. حاول مرة أخرى بعد لحظة.",

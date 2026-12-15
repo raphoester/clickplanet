@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "How a clash works",
   "clashes.short": "Short",
   "clashes.shortHeld": "Holds {held} of {count, plural, one {# tile} other {# tiles}}",
+  "clashes.shortOther": "{player} no longer holds all the tiles they bet.",
   "clashes.locking": "Locking the bets…",
   "clashes.givingBack": "Giving the bets back…",
   "clashes.mapBusy": "The map is busy. Try again in a moment.",

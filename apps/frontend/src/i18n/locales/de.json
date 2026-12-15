@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "So funktioniert ein Gefecht",
   "clashes.short": "Zu wenig",
   "clashes.shortHeld": "Hält {held} von {count, plural, one {# Feld} other {# Feldern}}",
+  "clashes.shortOther": "{player} hält nicht mehr alle gesetzten Felder.",
   "clashes.locking": "Einsätze werden gesperrt…",
   "clashes.givingBack": "Einsätze werden zurückgegeben…",
   "clashes.mapBusy": "Die Karte ist gerade beschäftigt. Versuch es gleich nochmal.",

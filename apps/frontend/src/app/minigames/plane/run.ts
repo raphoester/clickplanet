@@ -10,7 +10,7 @@ import {PLANE_SPAN, Stage} from "./stage.ts"
 import {type Tuning, tuningOf} from "./tuning.ts"
 import {type Link, NetPlay} from "./play.ts"
 import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames.ts"
-import {shareDigits, type TieBreak, tieBreakOf, wholePercents} from "./standings.ts"
+import {shownShares, type TieBreak, tieBreakOf} from "./standings.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
@@ -34,7 +34,7 @@ export type Hud = {
     loopButton: HTMLElement
     banner: HTMLElement
     hint: HTMLElement
-    share: (share: number) => string
+    share: (share: number, digits: number) => string
     signed: (count: number) => string
 }
 
@@ -193,13 +193,13 @@ export class Game {
         net.playing = false
         const total = dogfight.province.count
         const standings = over.standings
+        const {percents, digits} = shownShares(standings.map((standing) => standing.tiles), total)
         const rows = standings.map((standing, k) => {
             const player = standing.country === dogfight.flags[0]
             const next = standings[k + 1]
             const tie = next === undefined ? undefined : tieBreakOf(standing, next)
-            return {flag: standing.country, share: standing.tiles / total, kills: standing.kills, player, colour: IDENTITY[Math.max(0, dogfight.flags.indexOf(standing.country))], tie}
+            return {flag: standing.country, share: percents[k] / 100, kills: standing.kills, player, colour: IDENTITY[Math.max(0, dogfight.flags.indexOf(standing.country))], tie}
         })
-        const digits = shareDigits(standings.map((standing) => standing.tiles), total)
         const mine = over.standings.find((standing) => standing.country === dogfight.flags[0])
         const won = over.standings[0]?.country === dogfight.flags[0]
         sound.play(won ? "shatter" : "refused", {volume: 0.8})
@@ -959,13 +959,13 @@ export class Game {
         this.hud.timer.classList.toggle("hurry", left < 10 && this.phase === "play")
         const total = dogfight.province.count
         const segments = this.hud.shares.children
-        const percents = wholePercents(dogfight.held.slice(1), total)
+        const {percents, digits} = shownShares(dogfight.held.slice(1), total)
         dogfight.flags.forEach((_, k) => {
             const el = segments[k] as HTMLElement | undefined
             if (el) {
                 el.style.flexGrow = String(dogfight.held[k + 1] / total)
                 const label = el.querySelector(".plane-share-pct")
-                if (label) label.textContent = this.hud.share(percents[k] / 100)
+                if (label) label.textContent = this.hud.share(percents[k] / 100, digits)
             }
         })
         this.hud.kills.textContent = String(dogfight.player.kills)

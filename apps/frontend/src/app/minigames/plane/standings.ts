@@ -11,12 +11,13 @@ export function tieBreakOf(upper: Standing, lower: Standing): TieBreak | undefin
     return "lot"
 }
 
-// Whole percents that add up as the land does: each share rounded alone can show 99 % in all. The points left over go
-// to the largest remainders, which never puts a smaller share above a larger one; countries that hold the same land get
-// one each or none, so equal land never reads apart.
-export function wholePercents(held: number[], total: number): number[] {
+// Percents at `digits` decimals that add up as the land does: each share rounded alone can show 99 % in all. The units
+// left over go to the largest remainders, which never puts a smaller share above a larger one; countries that hold the
+// same land get one each or none, so equal land never reads apart.
+export function wholePercents(held: number[], total: number, digits = 0): number[] {
     if (total <= 0) return held.map(() => 0)
-    const exact = held.map((tiles) => tiles / total * 100)
+    const unit = 10 ** digits
+    const exact = held.map((tiles) => tiles / total * 100 * unit)
     const shown = exact.map(Math.floor)
     let left = Math.round(exact.reduce((sum, share) => sum + share, 0)) - shown.reduce((sum, share) => sum + share, 0)
     const byRemainder = exact.map((_, k) => k).sort((a, b) => (exact[b] - shown[b]) - (exact[a] - shown[a]) || exact[b] - exact[a])
@@ -27,18 +28,35 @@ export function wholePercents(held: number[], total: number): number[] {
         left -= same.length
         at += same.length
     }
-    return shown
+    return shown.map((units) => units / unit)
 }
 
-const MOST_DIGITS = 2
+// The one rule for a share the page shows, in the match's top bar and on its end card alike, so that both name the
+// same leader: percents that add up (wholePercents) at the fewest decimals that keep two different lands apart
+// (shareDigits). held is in any order.
+export function shownShares(held: number[], total: number): {percents: number[], digits: number} {
+    const most = mostDigits(total)
+    for (let digits = shareDigits([...held].sort((a, b) => b - a), total); ; digits++) {
+        const percents = wholePercents(held, total, digits)
+        const apart = held.every((tiles, a) => held.every((other, b) => tiles === other || percents[a] !== percents[b]))
+        if (apart || digits >= most) return {percents, digits}
+    }
+}
+
+// The decimals at which one tile is a whole unit of the last one: no two lands round alike there, however large the
+// region.
+function mostDigits(total: number): number {
+    return Math.max(0, Math.ceil(Math.log10(total)) - 2)
+}
 
 // The fewest decimals of a percent that keep apart two neighbours whose land differs, so two shares never read the same
-// when one country holds more.
+// when one country holds more; at most mostDigits. tiles are in order, the most land first.
 export function shareDigits(tiles: number[], total: number): number {
-    for (let digits = 0; digits < MOST_DIGITS; digits++) {
+    const most = mostDigits(total)
+    for (let digits = 0; digits < most; digits++) {
         const scale = 100 * 10 ** digits
         const shown = tiles.map((held) => Math.round(held / total * scale))
         if (tiles.every((held, k) => k === 0 || held === tiles[k - 1] || shown[k] !== shown[k - 1])) return digits
     }
-    return MOST_DIGITS
+    return most
 }

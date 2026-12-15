@@ -1280,6 +1280,7 @@
   "clashes.modeHelp": "Jak działa starcie",
   "clashes.short": "Brakuje",
   "clashes.shortHeld": "Ma {held} z {count, plural, one {# pola} few {# pól} many {# pól} other {# pól}}",
+  "clashes.shortOther": "{player} nie ma już wszystkich postawionych pól.",
   "clashes.locking": "Zamykamy stawki…",
   "clashes.givingBack": "Oddajemy stawki…",
   "clashes.mapBusy": "Mapa jest zajęta. Spróbuj za chwilę.",

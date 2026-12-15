@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {shareDigits, tieBreakOf, wholePercents} from "./standings.ts"
+import {shareDigits, shownShares, tieBreakOf, wholePercents} from "./standings.ts"
 
 describe("wholePercents", () => {
     it("adds up to the whole when every share rounds down", () => {
@@ -45,7 +45,31 @@ describe("shareDigits", () => {
         expect(shareDigits([3001, 3000], 10000)).toBe(2)
     })
 
+    it("keeps one tile apart in a region of more than 10,000 tiles", () => {
+        expect(shareDigits([3586, 3586, 3585, 3585], 14342)).toBe(3)
+    })
+
     it("keeps whole percents for an exact tie", () => {
         expect(shareDigits([300, 300], 1000)).toBe(0)
+    })
+})
+
+describe("shownShares", () => {
+    it("shows whole percents that add up when they keep different lands apart", () => {
+        expect(shownShares([3205, 3843, 3843], 10891)).toEqual({percents: [30, 35, 35], digits: 0})
+    })
+
+    it("gives the bar the end card's decimals when whole percents would tie two different lands", () => {
+        const {percents, digits} = shownShares([4999, 5001], 10000)
+        expect(digits).toBe(2)
+        expect(percents).toEqual([49.99, 50.01])
+    })
+
+    it("never shows two different lands alike, whatever their order", () => {
+        const held = [3310, 3349, 3341]
+        const {percents} = shownShares(held, 10000)
+        expect(new Set(percents).size).toBe(3)
+        expect(percents[1]).toBeGreaterThan(percents[2])
+        expect(percents.reduce((sum, share) => sum + share, 0)).toBeCloseTo(100)
     })
 })
