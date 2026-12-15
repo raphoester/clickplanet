@@ -96,7 +96,8 @@ import {useCosmetics} from "../cosmetics/cosmeticsStore.ts";
 import {captureEffect} from "../cosmetics/effects/captureEffect.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
-import {createStakeArrows} from "./stakeArrows.ts";
+import {createStakeArrows, type ScreenBox} from "./stakeArrows.ts";
+import {screenRoomOf} from "./screenRoom.ts";
 import {createPayoffWave, type Payoff, payoffLegs} from "./clashPayoff.ts";
 import {FORTIFY_WAVE_SECONDS} from "@clickplanet/globe/domain/fortifyWave.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
@@ -1089,16 +1090,24 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // lifted into it: north stays up, so the screen's up is the meridian's.
     const stageShot = (province: number, raise: number): Shot | undefined => tilesShot(tilesOfProvince(province), raise)
 
-    // The same framing for any tiles: a payoff's stop.
-    const tilesShot = (tiles: ArrayLike<number>, raise: number): Shot | undefined => {
+    // The same framing for any tiles: a payoff's stop. room: the part of the canvas the tiles must fit in, in CSS pixels;
+    // without it, all but the share a sheet covers at the bottom (raise).
+    const tilesShot = (tiles: ArrayLike<number>, raise: number, room?: ScreenBox): Shot | undefined => {
         const shot = territoryShot(tiles)
         if (!shot) return undefined
-        const zoom = marksZoomFrom(shot.zoom * (1 - raise))
+        const {width, height} = canvasSize()
+        const box = room ?? {left: 0, top: 0, right: width, bottom: height * (1 - raise)}
+        const zoom = marksZoomFrom(shot.zoom * Math.min((box.right - box.left) / width, (box.bottom - box.top) / height))
         const to = new THREE.Vector3(shot.direction.x, shot.direction.y, shot.direction.z).normalize()
         const up = new THREE.Vector3(0, 1, 0).addScaledVector(to, -to.y).normalize()
-        // The camera's half height, in the globe's radius at zoom 1: the screen's centre to its top.
-        const lift = Math.asin(Math.min(0.8, raise * (camera.top - camera.bottom) / 2 / zoom))
-        to.multiplyScalar(Math.cos(lift)).addScaledVector(up, -Math.sin(lift)).normalize()
+        const right = new THREE.Vector3().crossVectors(up, to).normalize()
+        // The box's middle off the screen's, in the globe's radius: the camera's half height and half width at zoom 1
+        // are the screen's centre to its top and to its side.
+        const rise = (height - box.top - box.bottom) / height * (camera.top - camera.bottom) / 2 / zoom
+        const aside = (box.left + box.right - width) / width * (camera.right - camera.left) / 2 / zoom
+        const lift = Math.asin(THREE.MathUtils.clamp(rise, -0.8, 0.8))
+        const shift = Math.asin(THREE.MathUtils.clamp(aside, -0.8, 0.8))
+        to.multiplyScalar(Math.cos(lift) * Math.cos(shift)).addScaledVector(up, -Math.sin(lift)).addScaledVector(right, -Math.sin(shift)).normalize()
         return {direction: {x: to.x, y: to.y, z: to.z}, zoom}
     }
 
@@ -2751,7 +2760,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             let after = 0
             for (const leg of legs) {
                 const go = () => {
-                    const shot = tilesShot(leg.tiles, 0)
+                    // Clear of the menu, the bars and the dock: a stop under one turned unseen.
+                    const shot = tilesShot(leg.tiles, 0, screenRoomOf(canvasSize(), 0))
                     if (shot) fly(shot)
                     invalidate()
                 }
