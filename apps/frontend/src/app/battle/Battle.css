@@ -416,6 +416,9 @@
 }
 
 .battle-brief-times-of {
+    min-width: 4.4em;
+    margin-inline-start: auto;
+    text-align: center;
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-s);
@@ -548,4 +551,9 @@
     .battle-over-line {
         animation: battle-over 5s step-end forwards;
     }
+}
+
+/* The display numbers on the row's centre line, with the text beside them: measured 2.5px high without it. */
+.battle-brief-row .moment-row-value {
+    margin-top: 5px;
 }

@@ -400,10 +400,13 @@
     font-size: var(--display-l);
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    text-align: end;
+    /* A number column has one centre line, never the row's end: as wide as its widest number, centred. */
+    flex: 0 0 auto;
+    min-width: 3.2em;
+    text-align: center;
     -webkit-text-stroke-width: var(--stroke-m);
     text-shadow: var(--display-drop-s);
-    translate: var(--display-lift);
+    translate: var(--display-lift-digits);
 }
 
 .moment-row-value--gain {
@@ -443,7 +446,7 @@
     text-align: center;
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     text-shadow: var(--text-drop);
-    translate: var(--display-lift);
+    translate: var(--display-lift-digits);
 }
 
 .moment-row-name {
