@@ -18,6 +18,8 @@ the client never filters, and one take that jumps two ranks is one unlock.
   dismiss it unseen. A title earned while no tab is open is never announced: it is simply there.
 - **The worn title is a badge**, kept by account in the badges store, and updated at once for the player's own account
   (see [Badges](badges.md)).
+- **The player card shows one title bubble at a time.** Tapping or hovering another medal replaces the explanation
+  immediately, so quick taps cannot stack bubbles over the grid. Tapping the same medal again dismisses it.
 - **"Fought for" and "Fought against" open closed**: open, a player of 30 countries had two lists longer than the
   screen.
 - **A track shows three whole medals, a third of the card each, and scrolls by whole columns**: a title's name is
