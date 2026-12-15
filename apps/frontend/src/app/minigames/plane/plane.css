@@ -405,14 +405,15 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) minmax(48px, auto) minmax(64px, auto);
     gap: var(--space-2);
 }
 
 .plane-standing {
+    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) minmax(48px, auto) minmax(64px, auto);
+    grid-template-columns: subgrid;
     align-items: center;
     gap: var(--space-2);
     min-height: 48px;
@@ -633,6 +634,11 @@
     border-end-end-radius: var(--radius-s);
 }
 
+.plane-hud[data-watching] .plane-timer {
+    position: relative;
+    top: calc(0.156em - var(--display-sink-digits) - var(--lip-s) / 2);
+}
+
 .plane-watch {
     position: relative;
     z-index: 1;
@@ -648,9 +654,14 @@
 }
 
 .plane-watch-label {
+    align-self: stretch;
+    margin-bottom: var(--lip-s);
     text-shadow: none;
 }
 
+/* Lifted to the timer's digits, which ride (0.156em - sink) above their box's centre; 26 / 12 is --display-l / --text-xs. */
 .plane-watchers {
+    position: relative;
+    top: calc((var(--display-sink-digits) - 0.156em) * 26 / 12);
     font-size: var(--text-xs);
 }
