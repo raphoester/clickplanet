@@ -68,6 +68,16 @@ func TestEachAccountHasItsOwnAllowanceOfInputs(t *testing.T) {
 	assert.NoError(t, call(bob, interceptor, minigamesv1connect.MinigameServiceSendInputsProcedure))
 }
 
+func TestALoopsAndAPlanesInputsShareOneAllowance(t *testing.T) {
+	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(1))
+	ada := cpctx.AddAccountToContext(t.Context(), "ada")
+
+	require.NoError(t, call(ada, interceptor, minigamesv1connect.MinigameServiceSendInputsProcedure))
+	err := call(ada, interceptor, minigamesv1connect.MinigameServiceSendLoopInputsProcedure)
+
+	assert.ErrorIs(t, err, minigamesv1controller.ErrTooManyInputs)
+}
+
 func TestJoinAndLeaveShareTheSeatsAllowanceAndSpendNoInputs(t *testing.T) {
 	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(1))
 	ada := cpctx.AddAccountToContext(t.Context(), "ada")
