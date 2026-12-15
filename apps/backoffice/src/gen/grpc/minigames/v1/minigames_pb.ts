@@ -2394,6 +2394,13 @@ export class LoopPilotState extends Message<LoopPilotState> {
    */
   trail: number[] = [];
 
+  /**
+   * The way the head turns along a wall: -1, 0 or +1.
+   *
+   * @generated from field: int32 side = 12;
+   */
+  side = 0;
+
   constructor(data?: PartialMessage<LoopPilotState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2413,6 +2420,7 @@ export class LoopPilotState extends Message<LoopPilotState> {
     { no: 9, name: "deaths", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 10, name: "cmd", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 11, name: "trail", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 12, name: "side", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopPilotState {
