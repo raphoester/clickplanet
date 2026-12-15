@@ -32,6 +32,8 @@ type planet struct {
 	moved     *cpcolls.Set[clash.ID]
 	// The next calls of each kind fail with no answer; lostLock makes the lock, then loses its answer.
 	failLock, failUnlock, failTransfer, lostLock int
+	// The next calls of each kind never answer: they wait for their caller to give up.
+	hangLock, hangTransfer int
 	// A tile of this account's next lock is taken by someone else between the pick and the lock.
 	stealFrom clash.AccountID
 	// The map takes no lock: an arena plays, or a reset runs.
@@ -131,7 +133,24 @@ func distance(a, b clash.TileID) int64 {
 	return d
 }
 
-func (p *planet) Lock(_ context.Context, board string, held clash.BetLock) error {
+func (p *planet) hangs(ctx context.Context, next *int) error {
+	p.mu.Lock()
+	hang := *next > 0
+	if hang {
+		*next--
+	}
+	p.mu.Unlock()
+	if !hang {
+		return nil
+	}
+	<-ctx.Done()
+	return fmt.Errorf("%w: the call hung", ctx.Err())
+}
+
+func (p *planet) Lock(ctx context.Context, board string, held clash.BetLock) error {
+	if err := p.hangs(ctx, &p.hangLock); err != nil {
+		return err
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.failLock > 0 {
@@ -184,8 +203,11 @@ func (p *planet) Unlock(_ context.Context, lock clash.LockID) error {
 }
 
 func (p *planet) Transfer(
-	_ context.Context, id clash.ID, board string, locks []clash.LockID, awards []clash.Award, country clash.Country,
+	ctx context.Context, id clash.ID, board string, locks []clash.LockID, awards []clash.Award, country clash.Country,
 ) error {
+	if err := p.hangs(ctx, &p.hangTransfer); err != nil {
+		return err
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.failTransfer > 0 {

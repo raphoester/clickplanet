@@ -44,15 +44,21 @@ export function WatchedStakes({clashId}: {clashId: string}) {
     </div>
 }
 
+// More players than this and the takings go three to a row under smaller heads: four countries of five then fit the end
+// card with no scroll on a phone, a desktop and a phone held sideways (Clashes.css .clash-takings-group--crowd).
+const CROWD = 8
+
 // Each country's players under its flag, in the server's ranking: the 1st country, the only one that wins, with the
 // trophy and its players' shares, then the others and their losses. Rows of one country never mix with another's.
 export function Takings({clash, result, accountId}: {clash: Clash, result: BattleResult, accountId?: string}) {
     const outcomes = new Map(result.outcomes.map((outcome) => [outcome.accountId, outcome]))
+    const crowd = clash.players.length > CROWD
     const countries = [...new Set([...result.ranking, ...clash.players.map((player) => player.country)])]
         .filter((country) => clash.players.some((player) => player.country === country))
 
     return <>
-        {countries.map((country, rank) => <section key={country} className="clash-takings-group">
+        {countries.map((country, rank) => <section key={country}
+                                                   className={crowd ? "clash-takings-group clash-takings-group--crowd" : "clash-takings-group"}>
             <p className={rank === 0 ? "clash-takings-head clash-takings-winner" : "clash-takings-head"}>
                 {rank === 0 && <WinnerIcon className="clash-takings-icon"/>}
                 <CountryFlag code={country}/>

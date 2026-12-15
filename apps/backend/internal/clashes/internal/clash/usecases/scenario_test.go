@@ -53,6 +53,7 @@ type game struct {
 	flags   allegiances
 	held    regions
 	heard   <-chan clash.Fact
+	limits  advance_clashes_usecase.Limits
 
 	create  *create_clash_usecase.UseCase
 	join    *join_clash_usecase.UseCase
@@ -74,7 +75,7 @@ func newGame(t *testing.T) *game {
 		t: t, db: db, store: postgres_clash_store.New(db), rules: postgres_rules_store.New(db), planet: newPlanet(),
 		matches: newMatches(), clock: cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)),
 		levels: levels{ada: 12, bob: 12, cleo: 3}, flags: allegiances{ada: "fr", bob: "de", cleo: "fr", dan: "de", eve: "it"},
-		held: regions{ada: 300, bob: 250},
+		held: regions{ada: 300, bob: 250}, limits: advance_clashes_usecase.Limits{Step: stepTimeout, Patience: time.Minute},
 	}
 	g.planet.give(ada, "fr", 1000, 1001, 1002, 1003, 1004, 1005)
 	g.planet.give(bob, "de", 2000, 2001, 2002, 2003, 2004)
@@ -105,8 +106,8 @@ func (g *game) boot() {
 	g.cancel = cancel_clash_usecase.New(runner, g.clock)
 	g.advance = advance_clashes_usecase.New(runner,
 		advance_clashes_usecase.Stores{Clashes: g.store, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
-		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock)
-	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock)
+		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
+	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout)
 }
 
 // restart loses what the process held in memory: the minigame's matches and the listeners.
@@ -147,6 +148,10 @@ func (g *game) clash(id clash.ID) clash.Snapshot {
 }
 
 // tick runs the reconciler as many times as a clash needs steps.
+// stepTimeout is short for a hung call's test, long enough for a loaded machine's postgres. A tick waits for every
+// step it started, unless a test asks for less patience.
+const stepTimeout = 2 * time.Second
+
 func (g *game) tick() error {
 	var err error
 	for range 4 {
@@ -253,6 +258,60 @@ func TestAFullClashGivesTheLosersBetsToTheWinners(t *testing.T) {
 		Outcomes: []clash.Outcome{{Account: ada, Won: 3}, {Account: cleo}, {Account: bob, Lost: 2}, {Account: dan, Lost: 1}},
 		Gifts:    ended.Gifts,
 	}), facts[len(facts)-1])
+}
+
+// QA's clash: four countries of two seats, bets of 150, 10, 40, 0, 30, 0, 35 and 12; the lock and the transfer each
+// hang once, as on a machine whose postgres stalled. Every step is cut, tried again and lands.
+func TestAFourCountryClashWhoseCallsHangLocksAndSettles(t *testing.T) {
+	g := newGame(t)
+	seats := []struct {
+		country clash.Country
+		bet     uint32
+	}{{"fr", 150}, {"fr", 10}, {"de", 40}, {"de", 0}, {"it", 30}, {"it", 0}, {"br", 35}, {"br", 12}}
+	players := make([]clash.AccountID, len(seats))
+	for i, seat := range seats {
+		players[i] = clash.AccountID{14: 1, 15: byte(i)}
+		g.flags[players[i]], g.levels[players[i]], g.held[players[i]] = seat.country, 12, 300
+		first := clash.TileID(10_000 * (i + 1))
+		for tile := first; tile < first+150; tile++ {
+			g.planet.give(players[i], seat.country, tile)
+		}
+	}
+	id := g.open(players[0], 2, seats[0].bet)
+	for i, seat := range seats[1:] {
+		g.seat(id, players[i+1], clash.Bet{Epicentre: clash.TileID(10_000 * (i + 2)), Count: seat.bet})
+	}
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), players[0], id))
+
+	g.planet.hangLock = 1
+	require.ErrorIs(t, g.advance.Execute(g.ctx()), context.DeadlineExceeded)
+	assert.Equal(t, clash.PhaseLocking, g.phase(id))
+	require.NoError(t, g.tick())
+	assert.Equal(t, 6, g.planet.held(), "every seat that bet a tile")
+	g.clock.Advance(5 * time.Second)
+	require.NoError(t, g.tick())
+	require.Equal(t, clash.PhasePlaying, g.phase(id))
+
+	g.matches.end(id, "de", "it", "fr", "br")
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	require.Equal(t, clash.PhaseSettling, g.phase(id))
+	g.planet.hangTransfer = 1
+	require.ErrorIs(t, g.advance.Execute(g.ctx()), context.DeadlineExceeded)
+	assert.Equal(t, clash.PhaseSettling, g.phase(id))
+	require.NoError(t, g.tick())
+
+	ended := g.clash(id)
+	assert.Equal(t, clash.PhaseFinished, ended.Phase)
+	require.Len(t, ended.Gifts, 5)
+	given := uint32(0)
+	for _, gift := range ended.Gifts {
+		assert.Equal(t, players[2], gift.To, "the German who bet nothing takes nothing")
+		given += gift.Tiles
+	}
+	assert.Equal(t, uint32(237), given)
+	assert.Len(t, g.planet.heldBy(players[2]), 150+237)
+	assert.Zero(t, g.planet.held(), "the transfer freed every lock")
 }
 
 func TestOnlyALevel12PlayerWithAFlagWhoHoldsMostOfTheRegionOrganises(t *testing.T) {
@@ -875,6 +934,145 @@ func TestARestartWhileLockingLocksOnFromWhereItWas(t *testing.T) {
 
 	assert.Equal(t, clash.PhaseLocked, g.phase(id))
 	assert.Equal(t, 2, g.planet.held())
+}
+
+func TestALockThatHangsIsCutAndTheClashLocksOnTheNextTry(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 2})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.planet.hangLock = 1
+
+	err := g.advance.Execute(g.ctx())
+
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	var step advance_clashes_usecase.StepFailed
+	require.ErrorAs(t, err, &step)
+	assert.Equal(t, advance_clashes_usecase.StepFailed{
+		Clash: id, Phase: clash.PhaseLocking, Failures: 1, Next: g.clock.Now(), Err: step.Err,
+	}, step)
+	require.NoError(t, g.tick())
+	assert.Equal(t, clash.PhaseLocked, g.phase(id))
+	assert.Equal(t, 2, g.planet.held())
+}
+
+func TestATransferThatHangsIsCutAndTheClashSettlesOnTheNextTry(t *testing.T) {
+	g := newGame(t)
+	id := g.duel()
+	g.matches.end(id, "de", "fr")
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	g.planet.hangTransfer = 1
+
+	require.ErrorIs(t, g.advance.Execute(g.ctx()), context.DeadlineExceeded)
+	assert.Equal(t, clash.PhaseSettling, g.phase(id))
+
+	require.NoError(t, g.tick())
+	assert.Equal(t, clash.PhaseFinished, g.phase(id))
+	assert.Equal(t, []clash.TileID{1000, 1001, 1002, 2000, 2001, 2002, 2003, 2004}, g.planet.heldBy(bob))
+}
+
+func TestAClashWhoseStepKeepsFailingIsTriedLessOften(t *testing.T) {
+	g := newGame(t)
+	id := g.duel()
+	g.matches.end(id, "de", "fr")
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	g.planet.failTransfer = 5
+
+	for range 3 {
+		require.ErrorIs(t, g.advance.Execute(g.ctx()), errAway)
+	}
+	err := g.advance.Execute(g.ctx())
+	var step advance_clashes_usecase.StepFailed
+	require.ErrorAs(t, err, &step)
+	assert.Equal(t, 4, step.Failures)
+	assert.Equal(t, g.clock.Now().Add(2*time.Second), step.Next)
+
+	require.NoError(t, g.advance.Execute(g.ctx()), "the clash waits its turn")
+	assert.Equal(t, 1, g.planet.failTransfer)
+	g.clock.Advance(2 * time.Second)
+	require.ErrorAs(t, g.advance.Execute(g.ctx()), &step)
+	assert.Equal(t, 5, step.Failures)
+	assert.Equal(t, g.clock.Now().Add(4*time.Second), step.Next)
+
+	g.clock.Advance(3 * time.Second)
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	assert.Equal(t, clash.PhaseSettling, g.phase(id))
+	g.clock.Advance(time.Second)
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	assert.Equal(t, clash.PhaseFinished, g.phase(id))
+}
+
+func TestAClashWhoseStepHangsHoldsNoOtherBack(t *testing.T) {
+	g := newGame(t)
+	settling := g.duel()
+	g.matches.end(settling, "de", "fr")
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	require.Equal(t, clash.PhaseSettling, g.phase(settling))
+	g.levels[cleo], g.held[cleo] = 12, 300
+	locking := g.open(cleo, 1, 2)
+	g.seat(locking, dan, clash.Bet{Epicentre: 4000, Count: 1})
+	g.readyAll(locking)
+	require.NoError(t, g.lock.Execute(g.ctx(), cleo, locking))
+	g.planet.hangTransfer = 1
+	g.limits.Patience = 200 * time.Millisecond
+	g.boot()
+
+	began := time.Now()
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	assert.Less(t, time.Since(began), time.Second, "the tick waits its patience, not the hung step")
+	require.Eventually(t, func() bool { return g.phase(locking) == clash.PhaseLocked }, time.Second, 20*time.Millisecond,
+		"the other clash locks while the first one's transfer hangs")
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	assert.Equal(t, clash.PhaseSettling, g.phase(settling), "a clash whose step runs is not stepped twice")
+
+	var cut bool
+	require.Eventually(t, func() bool {
+		err := g.advance.Execute(g.ctx())
+		cut = cut || errors.Is(err, context.DeadlineExceeded)
+		return cut && g.phase(settling) == clash.PhaseFinished
+	}, 3*stepTimeout, 50*time.Millisecond, "the hung step is cut, and the next try lands")
+}
+
+func TestANewPhaseClearsTheWaitOfTheOldOne(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 2})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.planet.failLock = 4
+	var step advance_clashes_usecase.StepFailed
+	for range 4 {
+		require.ErrorAs(t, g.advance.Execute(g.ctx()), &step)
+	}
+	require.Equal(t, g.clock.Now().Add(2*time.Second), step.Next)
+
+	_, err := g.cancel.Execute(g.ctx(), id)
+	require.NoError(t, err)
+	require.NoError(t, g.advance.Execute(g.ctx()))
+
+	assert.Equal(t, clash.PhaseCancelled, g.phase(id), "a cancel waits for no failure of the locking before it")
+}
+
+type unreadable struct{ *postgres_clash_store.Store }
+
+func (unreadable) Clash(context.Context, clash.ID) (*clash.Clash, error) { return nil, errAway }
+
+func TestAClashThatCannotBeReadIsTriedLessOften(t *testing.T) {
+	g := newGame(t)
+	g.duel()
+	advance := advance_clashes_usecase.New(clashtx.New(g.db, g.store, inprocess_clash_feed.New()),
+		advance_clashes_usecase.Stores{Clashes: unreadable{g.store}, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
+		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
+
+	var step advance_clashes_usecase.StepFailed
+	for range 4 {
+		require.ErrorAs(t, advance.Execute(g.ctx()), &step)
+	}
+
+	assert.Equal(t, 4, step.Failures)
+	assert.Equal(t, clash.PhasePlaying, step.Phase)
+	require.NoError(t, advance.Execute(g.ctx()), "the clash waits its turn")
 }
 
 func TestARestartWhileLockedStartsTheClashAtItsTime(t *testing.T) {

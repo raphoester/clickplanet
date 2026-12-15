@@ -47,14 +47,15 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	if moved, found, err := u.kept(ctx, in.Transfer); err != nil || found {
 		return moved, err
 	}
-	if err := u.checkFlags(ctx, in.Items); err != nil {
-		return 0, err
-	}
 	moved := 0
 	err := u.Desk.Hold(func() error {
 		done, found, err := u.kept(ctx, in.Transfer)
 		if err != nil || found {
 			moved = done
+			return err
+		}
+		// Under the desk: a retry whose first try still commits must read its kept transfer, not a flag closed since.
+		if err := u.checkFlags(ctx, in.Items); err != nil {
 			return err
 		}
 		held, err := u.open(ctx, in.Locks)
@@ -123,18 +124,18 @@ func (u UseCase) transfer(ctx context.Context, in In, held []locks.Lock) (int, e
 	moved := 0
 	commit := func(ctx context.Context, on clicks.Stage, given []clicks.Given, save func(context.Context) error) error {
 		return u.Events.AppendWith(ctx, on, u.Tx, func(ctx context.Context) ([]ledger.Event, error) {
-			if err := save(ctx); err != nil {
-				return nil, err
-			}
-			events := transferringOf(in.Transfer, given, at)
 			moved = 0
 			for _, gift := range given {
 				moved += len(gift.Tiles)
 			}
+			// Before save takes the world lock, whose 500 ms a loaded machine spent on these rows alone.
 			if err := u.keep(ctx, in.Transfer, held, moved, at); err != nil {
 				return nil, err
 			}
-			return events, nil
+			if err := save(ctx); err != nil {
+				return nil, err
+			}
+			return transferringOf(in.Transfer, given, at), nil
 		})
 	}
 	if _, err := u.Tiles.Transfer(ctx, in.Transfer, in.Locks, in.Board, in.Items, commit); err != nil {

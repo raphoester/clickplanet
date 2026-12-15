@@ -312,6 +312,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **On the end card a player's name is one line, cut with an ellipsis, and its chip keeps its row**: a long name
   wrapped and pushed the chip under it on a phone. Held sideways, the card puts the takings in a second column, as the
   sideways bet picker puts its planet beside its foot, so three or four countries fit with no scroll.
+- **A crowd's end card is compact** (`CROWD`, more than 8 players): its takings go three to a row under smaller heads,
+  with a smaller title, tighter standings and a shorter Back. Two to a row, four countries of five needed a scroll on a
+  phone, on a desktop and held sideways, and "Back to the map" fell under the screen.
 - **A signed number comes from Intl** (`signDisplay`), in a `<bdi>` on the page: a "+" written by hand landed after
   the number in Arabic.
 - **Ready on is green, with its check, as the seat's mark**, and never looks disabled: a player must see at a glance

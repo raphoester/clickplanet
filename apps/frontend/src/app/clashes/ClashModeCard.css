@@ -141,3 +141,47 @@
         width: 190px;
     }
 }
+
+/* A phone: the clip as tall as a third of the screen and the controls two by two, each label beside its disc, so the
+   card needs no scroll in any language. Steer and Guns, the long labels, fill the wide first column, Bomb and Loop the
+   narrow second: in halves, "Guns fire on their own" took three lines in German, French or Turkish. */
+@media (max-width: 768px) {
+    .clash-mode .modal-body {
+        gap: var(--space-2);
+    }
+
+    .clash-mode-clip {
+        flex: none;
+        width: auto;
+        height: min(368px, 30svh);
+    }
+
+    .clash-mode-steps li {
+        font-size: var(--display-s);
+    }
+
+    .clash-mode-controls {
+        display: grid;
+        grid-template-rows: repeat(2, auto);
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-auto-flow: column;
+        gap: var(--space-2) var(--space-4);
+    }
+
+    .clash-mode-controls li {
+        flex-direction: row;
+        gap: var(--space-2);
+        text-align: start;
+    }
+
+    .clash-mode-key {
+        flex: none;
+        width: 40px;
+        height: 40px;
+    }
+
+    .clash-mode-svg {
+        width: 26px;
+        height: 26px;
+    }
+}

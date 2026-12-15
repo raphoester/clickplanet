@@ -7,7 +7,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
+	"sync"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -16,6 +18,7 @@ import (
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -25,7 +28,7 @@ type Executor interface {
 
 type Clashes interface {
 	Clash(ctx context.Context, id clash.ID) (*clash.Clash, error)
-	Driven(ctx context.Context) ([]clash.ID, error)
+	Driven(ctx context.Context) ([]clash.Moving, error)
 }
 
 type Rules interface {
@@ -69,8 +72,18 @@ type Ports struct {
 	Allegiances Allegiances
 }
 
-func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock) *UseCase {
-	return &UseCase{clashes: clashes, stores: stores, ports: ports, clock: clock}
+// Limits: Step bounds each clash's step, as no call it makes has a deadline of its own; Patience is how long a tick
+// waits for its steps before the next, so a clash whose step hangs holds no other back.
+type Limits struct {
+	Step     time.Duration
+	Patience time.Duration
+}
+
+func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock, limits Limits) *UseCase {
+	return &UseCase{
+		clashes: clashes, stores: stores, ports: ports, clock: clock, limits: limits,
+		retries: map[clash.ID]retry{}, running: cpcolls.NewSet[clash.ID](),
+	}
 }
 
 type UseCase struct {
@@ -78,44 +91,159 @@ type UseCase struct {
 	stores  Stores
 	ports   Ports
 	clock   cptime.Clock
+	limits  Limits
+
+	mu      sync.Mutex
+	retries map[clash.ID]retry
+	running *cpcolls.Set[clash.ID]
+	failed  []error
+	steps   sync.WaitGroup
 }
+
+// A clash's step fails this many times in a row before the reconciler waits between tries, at most longestWait: a
+// cancel's tiles and a finished clash's bets stay locked while it waits.
+const (
+	freeRetries = 3
+	longestWait = 15 * time.Second
+)
+
+// retry counts a clash's failures in one phase; a new phase starts again from none.
+type retry struct {
+	phase    clash.Phase
+	failures int
+	next     time.Time
+}
+
+// StepFailed: a clash's step failed, and how many times in a row; the reconciler tries it again at Next.
+type StepFailed struct {
+	Clash    clash.ID
+	Phase    clash.Phase
+	Failures int
+	Next     time.Time
+	Err      error
+}
+
+func (e StepFailed) Error() string {
+	return fmt.Sprintf("clash %s, %s, failed %d times in a row: %v", e.Clash, e.Phase, e.Failures, e.Err)
+}
+
+func (e StepFailed) Unwrap() error { return e.Err }
 
 var _ Executor = (*UseCase)(nil)
 
-// Execute moves each clash one step on. A clash that fails does not hold the others back: every failure is returned.
+// Execute starts each clash's step in its own goroutine, one at a time per clash, and waits for them at most
+// Patience. It returns every step that failed since the last call, as a StepFailed. Called with a context done, it
+// waits for the steps still running, so the process stops with none.
 func (u *UseCase) Execute(ctx context.Context) error {
-	ids, err := u.stores.Clashes.Driven(ctx)
+	if ctx.Err() != nil {
+		u.steps.Wait()
+		return errors.Join(append(u.reported(), ctx.Err())...)
+	}
+	read, cancel := context.WithTimeout(ctx, u.limits.Step)
+	moving, err := u.stores.Clashes.Driven(read)
+	cancel()
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
 	}
-	var failed []error
-	for _, id := range ids {
-		if err := u.advance(ctx, id); err != nil {
-			failed = append(failed, fmt.Errorf("clash %s: %w", id, err))
-		}
+	started := u.launch(ctx, moving)
+	select {
+	case <-started:
+	case <-time.After(u.limits.Patience):
 	}
-	return errors.Join(failed...)
+	return errors.Join(u.reported()...)
 }
 
-func (u *UseCase) advance(ctx context.Context, id clash.ID) error {
+func (u *UseCase) launch(ctx context.Context, moving []clash.Moving) <-chan struct{} {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	maps.DeleteFunc(u.retries, func(id clash.ID, r retry) bool {
+		return !slices.Contains(moving, clash.Moving{Clash: id, Phase: r.phase})
+	})
+	var started sync.WaitGroup
+	now := u.clock.Now()
+	for _, one := range moving {
+		if u.running.Contains(one.Clash) || now.Before(u.retries[one.Clash].next) {
+			continue
+		}
+		u.running.Add(one.Clash)
+		started.Add(1)
+		u.steps.Add(1)
+		go func() {
+			defer u.steps.Done()
+			defer started.Done()
+			u.step(ctx, one)
+		}()
+	}
+	done := make(chan struct{})
+	go func() {
+		started.Wait()
+		close(done)
+	}()
+	return done
+}
+
+// step moves one clash on; a failure's wait counts from its end, so a step cut after Step waits its whole wait. A
+// step that could not read its clash counts its failure in the phase the tick read, or the next tick clears its wait.
+func (u *UseCase) step(ctx context.Context, one clash.Moving) {
+	id := one.Clash
+	step, cancel := context.WithTimeout(ctx, u.limits.Step)
+	phase, err := u.advance(step, id)
+	cancel()
+	if phase == "" {
+		phase = one.Phase
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.running.Delete(id)
+	if err == nil {
+		delete(u.retries, id)
+		return
+	}
+	r := u.retries[id]
+	if r.phase != phase {
+		r = retry{phase: phase}
+	}
+	r.failures++
+	r.next = u.clock.Now().Add(waitAfter(r.failures))
+	u.retries[id] = r
+	u.failed = append(u.failed, StepFailed{Clash: id, Phase: phase, Failures: r.failures, Next: r.next, Err: err})
+}
+
+func (u *UseCase) reported() []error {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	failed := u.failed
+	u.failed = nil
+	return failed
+}
+
+func waitAfter(failures int) time.Duration {
+	if failures <= freeRetries {
+		return 0
+	}
+	return min(time.Second<<min(failures-freeRetries, 8), longestWait)
+}
+
+func (u *UseCase) advance(ctx context.Context, id clash.ID) (clash.Phase, error) {
 	l, err := u.stores.Clashes.Clash(ctx, id)
 	if err != nil {
-		return err //nolint:wrapcheck // the store names the clash.
+		return "", err //nolint:wrapcheck // the store names the clash.
 	}
-	switch l.Snapshot().Phase {
+	phase := l.Snapshot().Phase
+	switch phase {
 	case clash.PhaseLocking:
-		return u.lock(ctx, l)
+		return phase, u.lock(ctx, l)
 	case clash.PhaseReopening, clash.PhaseCancelling:
-		return u.release(ctx, l)
+		return phase, u.release(ctx, l)
 	case clash.PhaseLocked:
-		return u.start(ctx, l)
+		return phase, u.start(ctx, l)
 	case clash.PhasePlaying:
-		return u.plan(ctx, l)
+		return phase, u.plan(ctx, l)
 	case clash.PhaseSettling:
-		return u.settle(ctx, l)
+		return phase, u.settle(ctx, l)
 	case clash.PhaseOpen, clash.PhaseFinished, clash.PhaseCancelled:
 	}
-	return nil
+	return phase, nil
 }
 
 // lock locks each bet's tiles: its holder's tiles nearest its epicentre, as many as its count. A bet whose holder holds

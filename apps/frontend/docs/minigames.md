@@ -120,7 +120,9 @@ the page sends what the player pressed and draws what it hears. The backend's si
   A clash says it plays a moment before its match is seated (the minigames book it, then read its ground), so a match
   not found before any word of it is asked again twice before the page says it is over.
 - **The pilots see how many watch** (`PlaneTick.watchers`), small in the top bar, and nothing when nobody watches.
-- **A watcher's end card has the ranking and the clash's land with no row of its own**, then "Back to the map".
+- **A watcher's end card has the ranking and the clash's land with no row of its own**, then "Back to the map". Its
+  top row (the timer, "Watching" and the close button) is part of the HUD, which hides while the end card shows, as
+  the pilots' timer and controls do.
 
 ## Colours and sound
 
