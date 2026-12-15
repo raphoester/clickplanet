@@ -22,11 +22,13 @@ const (
 )
 
 type PlayMatchRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
-	Board         string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
-	ProvinceId    uint32                 `protobuf:"varint,3,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
-	Teams         []*MatchTeam           `protobuf:"bytes,4,rep,name=teams,proto3" json:"teams,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	MatchId    string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	Board      string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
+	ProvinceId uint32                 `protobuf:"varint,3,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
+	Teams      []*MatchTeam           `protobuf:"bytes,4,rep,name=teams,proto3" json:"teams,omitempty"`
+	// GAME_UNSPECIFIED is refused: a booked match names its game.
+	Game          Game `protobuf:"varint,5,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -87,6 +89,13 @@ func (x *PlayMatchRequest) GetTeams() []*MatchTeam {
 		return x.Teams
 	}
 	return nil
+}
+
+func (x *PlayMatchRequest) GetGame() Game {
+	if x != nil {
+		return x.Game
+	}
+	return Game_GAME_UNSPECIFIED
 }
 
 type MatchTeam struct {
@@ -357,13 +366,14 @@ var File_minigames_v1_internal_proto protoreflect.FileDescriptor
 
 const file_minigames_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x1bminigames/v1/internal.proto\x12\fminigames.v1\x1a\x1cminigames/v1/minigames.proto\"\x93\x01\n" +
+	"\x1bminigames/v1/internal.proto\x12\fminigames.v1\x1a\x1cminigames/v1/minigames.proto\"\xbb\x01\n" +
 	"\x10PlayMatchRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x14\n" +
 	"\x05board\x18\x02 \x01(\tR\x05board\x12\x1f\n" +
 	"\vprovince_id\x18\x03 \x01(\rR\n" +
 	"provinceId\x12-\n" +
-	"\x05teams\x18\x04 \x03(\v2\x17.minigames.v1.MatchTeamR\x05teams\"K\n" +
+	"\x05teams\x18\x04 \x03(\v2\x17.minigames.v1.MatchTeamR\x05teams\x12&\n" +
+	"\x04game\x18\x05 \x01(\x0e2\x12.minigames.v1.GameR\x04game\"K\n" +
 	"\tMatchTeam\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x1f\n" +
@@ -405,22 +415,24 @@ var file_minigames_v1_internal_proto_goTypes = []any{
 	(*GetMatchResponse)(nil),  // 4: minigames.v1.GetMatchResponse
 	(*StopMatchRequest)(nil),  // 5: minigames.v1.StopMatchRequest
 	(*StopMatchResponse)(nil), // 6: minigames.v1.StopMatchResponse
-	(*Standing)(nil),          // 7: minigames.v1.Standing
+	(Game)(0),                 // 7: minigames.v1.Game
+	(*Standing)(nil),          // 8: minigames.v1.Standing
 }
 var file_minigames_v1_internal_proto_depIdxs = []int32{
 	1, // 0: minigames.v1.PlayMatchRequest.teams:type_name -> minigames.v1.MatchTeam
-	7, // 1: minigames.v1.GetMatchResponse.standings:type_name -> minigames.v1.Standing
-	0, // 2: minigames.v1.InternalService.PlayMatch:input_type -> minigames.v1.PlayMatchRequest
-	3, // 3: minigames.v1.InternalService.GetMatch:input_type -> minigames.v1.GetMatchRequest
-	5, // 4: minigames.v1.InternalService.StopMatch:input_type -> minigames.v1.StopMatchRequest
-	2, // 5: minigames.v1.InternalService.PlayMatch:output_type -> minigames.v1.PlayMatchResponse
-	4, // 6: minigames.v1.InternalService.GetMatch:output_type -> minigames.v1.GetMatchResponse
-	6, // 7: minigames.v1.InternalService.StopMatch:output_type -> minigames.v1.StopMatchResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	7, // 1: minigames.v1.PlayMatchRequest.game:type_name -> minigames.v1.Game
+	8, // 2: minigames.v1.GetMatchResponse.standings:type_name -> minigames.v1.Standing
+	0, // 3: minigames.v1.InternalService.PlayMatch:input_type -> minigames.v1.PlayMatchRequest
+	3, // 4: minigames.v1.InternalService.GetMatch:input_type -> minigames.v1.GetMatchRequest
+	5, // 5: minigames.v1.InternalService.StopMatch:input_type -> minigames.v1.StopMatchRequest
+	2, // 6: minigames.v1.InternalService.PlayMatch:output_type -> minigames.v1.PlayMatchResponse
+	4, // 7: minigames.v1.InternalService.GetMatch:output_type -> minigames.v1.GetMatchResponse
+	6, // 8: minigames.v1.InternalService.StopMatch:output_type -> minigames.v1.StopMatchResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_minigames_v1_internal_proto_init() }

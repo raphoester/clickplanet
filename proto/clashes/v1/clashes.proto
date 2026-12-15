@@ -3,6 +3,7 @@ syntax = "proto3";
 package clashes.v1;
 
 import "clashes/v1/rules.proto";
+import "minigames/v1/minigames.proto";
 import "google/protobuf/timestamp.proto";
 
 service ClashService {
@@ -73,6 +74,8 @@ message Clash {
   int64 opened_at_unix_ms = 10;
   optional int64 starts_at_unix_ms = 11;
   repeated string kicked_account_ids = 12;
+  // The minigame that decides it, picked by the organiser at the open; it never changes.
+  minigames.v1.Game game = 13;
 }
 
 message Player {
@@ -147,6 +150,8 @@ message CreateClashRequest {
   uint32 province_id = 1;
   uint32 team_size = 2;
   uint32 count = 3;
+  // One of the rules' games, or the call is refused with GAME_NOT_OFFERED.
+  minigames.v1.Game game = 4;
 }
 
 message CreateClashResponse {
@@ -380,6 +385,7 @@ enum ClashRefusalReason {
   CLASH_REFUSAL_REASON_SHORT_BET = 11;
   CLASH_REFUSAL_REASON_NOT_READY = 12;
   CLASH_REFUSAL_REASON_TEAMS_NOT_FULL = 13;
+  CLASH_REFUSAL_REASON_GAME_NOT_OFFERED = 14;
 }
 
 message ClashRefusal {

@@ -252,6 +252,7 @@ func (equator) Position(tile clash.TileID) (clash.Vec3, bool) {
 type matches struct {
 	mu       sync.Mutex
 	booked   map[clash.ID][]clash.Team
+	games    map[clash.ID]clash.Game
 	rankings map[clash.ID][]clash.Country
 	stopped  *cpcolls.Set[clash.ID]
 	refuse   bool
@@ -260,7 +261,7 @@ type matches struct {
 
 func newMatches() *matches {
 	return &matches{
-		booked: map[clash.ID][]clash.Team{}, rankings: map[clash.ID][]clash.Country{}, stopped: cpcolls.NewSet[clash.ID](),
+		booked: map[clash.ID][]clash.Team{}, games: map[clash.ID]clash.Game{}, rankings: map[clash.ID][]clash.Country{}, stopped: cpcolls.NewSet[clash.ID](),
 	}
 }
 
@@ -284,13 +285,13 @@ func (m *matches) wasStopped(id clash.ID) bool {
 	return m.stopped.Contains(id)
 }
 
-func (m *matches) Play(_ context.Context, id clash.ID, _ string, _ uint32, teams []clash.Team) error {
+func (m *matches) Play(_ context.Context, id clash.ID, game clash.Game, _ string, _ uint32, teams []clash.Team) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.refuse {
 		return fmt.Errorf("%w: a player plays another match", clash.ErrMatchRefused)
 	}
-	m.booked[id] = teams
+	m.booked[id], m.games[id] = teams, game
 	return nil
 }
 
@@ -309,6 +310,12 @@ func (m *matches) teams(id clash.ID) ([]clash.Team, bool) {
 	defer m.mu.Unlock()
 	teams, ok := m.booked[id]
 	return teams, ok
+}
+
+func (m *matches) game(id clash.ID) clash.Game {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.games[id]
 }
 
 func (m *matches) end(id clash.ID, ranking ...clash.Country) {
