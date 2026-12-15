@@ -309,7 +309,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   through `clashDoor.matchEnd`): one group per country under its flag, the 1st first with the trophy and
   each of its players' share (+N), then the others in the server's ranking with each player's loss (−N); or "Moving
   the tiles…" until the server tells them. The player's own row is bold. No rank is shown past the 1st: there is no
-  prize for it. Its button closes the match and the clash's end.
+  prize for it. Its button closes the match and the clash's end; Escape does too, and only it: the page
+  under the match hears no Escape, so no card hidden there closes unseen.
 - **A clash called off after its match ends as called off, never as a victory**: the end card's title is the closed
   card's stamp (`clashDoor.matchEnd.title`) and its takings say why, with "You keep your bet.".
 - **A match cut short is a clash called off at once** (`endedAs`): the server calls the match off before the clash's

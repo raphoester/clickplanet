@@ -186,6 +186,23 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         }
     }, [ended])
 
+    const armedNow = useRef(armed)
+    armedNow.current = armed
+    const done = useRef(onDone)
+    done.current = onDone
+    useEffect(() => {
+        if (!ended) return
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return
+            event.preventDefault()
+            // The hidden page's own Escape handlers must not close what lies under the match.
+            event.stopImmediatePropagation()
+            if (armedNow.current) done.current()
+        }
+        window.addEventListener("keydown", onKey, {capture: true})
+        return () => window.removeEventListener("keydown", onKey, {capture: true})
+    }, [ended])
+
     useEffect(() => {
         const now = running.current
         if (!now || !over) return
