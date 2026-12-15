@@ -20,7 +20,7 @@ export default function ClashPinMarker({winner}: {winner?: string}) {
             <path className="clash-pin-outline" d="M50 122C40 102 7 79 7 47A43 43 0 1 1 93 47C93 79 60 102 50 122Z" fill={`url(#${id}f)`}/>
             {winner !== undefined && <circle className="clash-pin-core" cx="50" cy="47" r="30" fill={`url(#${id}c)`}/>}
             <path className="clash-pin-gloss" d="M15 44Q17 13 47 9Q27 20 24 45Z"/>
-            {winner === undefined && <image href={swords} x="13.3" y="3.7" width="73.5" height="73.5"/>}
+            {winner === undefined && <image href={swords} x="21.7" y="18.65" width="56.6" height="56.6"/>}
         </svg>
         {winner !== undefined && <span className="clash-pin-flag"><CountryFlag code={winner}/></span>}
     </span>
