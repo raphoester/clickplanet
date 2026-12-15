@@ -602,6 +602,11 @@
     border-inline-end: 0;
 }
 
+.plane-hud[data-watching] .plane-timer {
+    position: relative;
+    top: calc(0.156em - var(--display-sink-digits) - var(--lip-s) / 2);
+}
+
 .plane-watch {
     display: flex;
     align-items: center;
@@ -610,9 +615,14 @@
 }
 
 .plane-watch-label {
+    align-self: stretch;
+    margin-bottom: var(--lip-s);
     text-shadow: none;
 }
 
+/* Lifted to the timer's digits, which ride (0.156em - sink) above their box's centre; 26 / 12 is --display-l / --text-xs. */
 .plane-watchers {
+    position: relative;
+    top: calc((var(--display-sink-digits) - 0.156em) * 26 / 12);
     font-size: var(--text-xs);
 }
