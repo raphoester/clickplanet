@@ -222,8 +222,12 @@
         grid-template-columns: repeat(4, auto);
         grid-auto-flow: row;
         justify-content: space-between;
-        gap: var(--space-3);
+        gap: var(--space-2);
         padding: 0;
         border-top: none;
+    }
+
+    .clash-mode-controls li {
+        gap: var(--space-2);
     }
 }
