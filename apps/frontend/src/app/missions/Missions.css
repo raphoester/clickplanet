@@ -305,7 +305,7 @@
 .mission-order .country-flag,
 .mission-hero-order .country-flag,
 .mission-progress-order .country-flag {
-    margin: 0;
+    margin: 0 3px;
 }
 
 .button.mission-go.mission-sign-in {
@@ -375,7 +375,12 @@
 
 /* ───── The progress line in the moments strip ───── */
 
+/* The order and its count on one line, the bar under both. */
 .bomb-news-line.mission-progress-line {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-4);
     animation: mission-progress-in 0.2s ease-out;
 }
 
@@ -385,7 +390,20 @@
     vertical-align: -3px;
 }
 
+/* A sticker over the top edge, so its words keep one line in every language and take none of the order's room. */
+.mission-progress:has(.mission-progress-kicker) {
+    margin-top: var(--space-3);
+}
+
+.mission-progress-line:has(.mission-progress-kicker) {
+    padding-top: var(--space-4);
+}
+
 .mission-progress-kicker {
+    position: absolute;
+    bottom: calc(100% - 12px);
+    inset-inline-start: var(--space-4);
+    white-space: nowrap;
     padding: 4px 6px 0;
     font-family: var(--font-display);
     font-size: var(--text-s);
@@ -404,8 +422,8 @@
 }
 
 .mission-bar.mission-progress-bar {
-    flex: none;
-    width: 72px;
+    grid-area: 2 / 1 / 3 / 3;
+    width: 100%;
     height: 12px;
 }
 
@@ -443,10 +461,6 @@
 }
 
 @media (max-width: 768px), (max-height: 600px) {
-    .mission-bar.mission-progress-bar {
-        width: 48px;
-    }
-
     .button.mission-go--big {
         font-size: var(--display-xl);
     }

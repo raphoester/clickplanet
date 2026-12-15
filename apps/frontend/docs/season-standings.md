@@ -26,7 +26,7 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   (less for the tiles, whose share is in the text face). A country's name moves by 0.156em less `--display-sink`. Before,
   the numbers sat 2px to 3px above the names.
 - **Under 300px of table (a 320 phone) Gained has no column**: the gain is the smallest news of a row, and the
-  Cyrillic names had 45px. Points then take the lower line of heads.
+  Cyrillic names had 45px.
 - **Today is its own column**, so the points line up: as a badge beside the points, it pushed only the rows that had
   one.
 - **The share of the map sits under the tiles, in whole percents** (the owner asked for it back on 2026-11-09). Two
@@ -41,7 +41,8 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
   tiles, which read as a bug.
 - **Gained and Taken share one head**, so the order picked on one holds on the other. Country does not sort: the board
   ranks by a number, not a name.
-- **Ordered by Today, a row shows its ranks on tiles and on gained (or taken)**, counted by the page as scoring counts
+- **Ordered by Today, a row shows its ranks on tiles and on gained (or taken)**, the rank on tiles in the place of the
+  map's share: with both, one cell had three lines and touched the row's edges. They are counted by the page as scoring counts
   them. Bulgaria, 7th on tiles and 3rd on gained, won a day over Brazil, 1st on tiles and 11th on gained, and the board
   gave no rank to add (2026-11-11). The ranks move with the tiles and the order with the 10 s read, so for a few seconds
   two close countries' ranks may not add up to their order.
@@ -76,12 +77,11 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 - **The view's list is `position: fixed` under its button**: absolute, it was clipped by the menu's scrolling body.
 - **The whole sheet scrolls, not the table alone**, with the column heads stuck on top. Each row is a raised box of its
   own, so a phone of about 390 × 844 shows about six rows under the leader.
-- **The name takes the row's free width; every other column is as wide as what it holds**, not as its head: "Obsazeno"
-  or "Сегодня" is wider than "+94K", and a column sized to its head left a name two letters. The tables lay out
-  automatically for it: fixed widths held "Frankreich" at 101px with room left in the row. The countries' heads sit on
-  two staggered lines, each ending over its numbers and running back over the column before, whose head is on the
-  other line; Gained and Points are at least two figures wide, so the two heads on a line never touch over them. The
-  players' table has three heads, on one line. A name gets about 117px at 360 wide.
+- **The heads sit on one line, and a column is as wide as the wider of its head and its numbers** (the owner,
+  2026-12-15: two staggered lines of heads looked broken). The price is up to 10px of the names, "Сегодня" the most, so
+  the heads have no chevron here: the order picked is the gold head. The name takes the rest of the row, and the tables
+  lay out automatically for it: fixed widths held "Frankreich" at 101px with room left in the row. A name gets 66px
+  (Russian) to 90px at 360 wide.
 - **The countries' table picks this layout by its own width** (a container query, 420px or less), not the screen's:
   a desktop panel at 800 wide is as narrow as a phone, and its one-line heads left the names 1px. A number is never
   cut and never ends in "…": its column grows to it, and the name gives way.
