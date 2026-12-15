@@ -816,3 +816,9 @@ button.pill:active {
         transform: none;
     }
 }
+
+/* A back or next arrow points along the line: to its start and its end, so it turns in a right-to-left page. */
+.icon-back:dir(rtl),
+.icon-next:dir(rtl) {
+    transform: scaleX(-1);
+}

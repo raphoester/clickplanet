@@ -324,10 +324,6 @@
     background: var(--panel);
 }
 
-.season-stats-next svg {
-    transform: scaleX(-1);
-}
-
 .season-stats-nav .icon-button:disabled {
     cursor: default;
     opacity: 0.4;

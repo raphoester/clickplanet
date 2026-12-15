@@ -17,7 +17,7 @@ import {
 } from "../../domain/seasonStats.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import RankCoin from "@clickplanet/ui/RankCoin.tsx"
-import {BackIcon} from "@clickplanet/ui/icons.tsx"
+import {BackIcon, NextIcon} from "@clickplanet/ui/icons.tsx"
 import WornTitle from "../badges/WornTitle.tsx"
 import RaceChart from "./RaceChart.tsx"
 import Podium from "./Podium.tsx"
@@ -104,7 +104,7 @@ export default function SeasonStats({season, standings, turn, onBack}: SeasonSta
                                                   onClick={() => go(i)}/>)}
             </span>
             <button type="button" className="icon-button season-stats-next" aria-label={t("common.next")} disabled={shown === slides.length - 1} onClick={() => go(shown + 1)}>
-                <BackIcon size={20}/>
+                <NextIcon size={20}/>
             </button>
         </div>
     </div>
