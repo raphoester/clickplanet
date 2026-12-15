@@ -155,7 +155,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   mostCountries` in a badge on the head's shoulder; red (`--threat`, its only use) with a pulse ring on
   the ground from the lock to the result; the winner's flag filling the head, round, once the result is known. A
   called-off clash's pin just goes.
-- **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. The
+- **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. It
+  drops under its pin when another pin's head or seats stand where it would show, so it never hides another clash. The
   count is the gifts' sum, as the chat line counts it. No toast, no sound. The store keeps each clash whose winner is
   known (`endings`), since a finished clash that is not the player's leaves `clashes` at once.
 - **A pin is DOM, drawn by the page and placed by the globe on each tick it runs** (`viewer/clashPins.ts`, the rally

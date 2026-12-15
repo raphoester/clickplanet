@@ -168,6 +168,10 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
             const free = freeArea(element)
             const shift = Math.round(Math.min(Math.max(left, free.left), Math.max(free.left, free.right - width)) - left)
             element.style.setProperty("--clash-pin-burst-shift", `${shift}px`)
+            const body = pin.querySelector(".clash-pin-body")?.getBoundingClientRect()
+            if (!body) return
+            const above = {left: left + shift, right: left + shift + width, top: body.top - element.offsetHeight, bottom: body.top}
+            element.classList.toggle("clash-pin-burst--below", othersIn(pin, above))
         }
         fit()
         return () => cancelAnimationFrame(frame)
@@ -207,6 +211,13 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
         </span>}
         {open && <Card clash={clash} look={look} region={region} now={now} canJoin={canJoin} onJoin={onJoin} onWatch={onWatch}/>}
     </div>
+}
+
+function othersIn(own: Element, box: Box): boolean {
+    return [...document.querySelectorAll(".clash-pin-spot:not([hidden]) .clash-pin-head > *")]
+        .filter((part) => !own.contains(part))
+        .map((part) => part.getBoundingClientRect())
+        .some((part) => part.left < box.right && part.right > box.left && part.top < box.bottom && part.bottom > box.top)
 }
 
 function Head({look}: {look: PinLook}) {
