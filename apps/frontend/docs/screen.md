@@ -59,6 +59,10 @@ alone (so a turn keeps the open sheet):
   mounts its own sheet, so the screen store distinguishes opening the first tab from switching places. Only the first
   slides in. Season, Battle and Clicks still fit their contents when held upright.
 - **A tab opens a place; no tab is an action.** The camera is a tile in Share, not a tab.
+- **Share is a row at the top of Settings, not a tab.** With Clash the phone's bar had seven tabs and was cramped. A
+  place opened from another (`under` in the menu's list) keeps its parent's tab lit, and the video's red dot moves with
+  it: on the Settings tab and on the row. A tab's badge sits inside its own tab (`inset-inline-end: 0`), never over the
+  next one.
 - **Settings' foot (Feedback and About) is sticky**: the switches are longer than a phone's sheet, and a foot that
   scrolled with them was under the fold.
 - **Escape closes the innermost** (`useEscape` keeps a stack). A modal dialog takes Escape first.

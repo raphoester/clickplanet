@@ -42,6 +42,30 @@
     box-shadow: 0 var(--space-4) 0 var(--panel);
 }
 
+.settings-foot::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 36px;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--panel) 95%, transparent));
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
+}
+
+.scroll-area--more .settings-foot::before,
+.menu-body--more .settings-foot::before {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-foot::before {
+        transition: none;
+    }
+}
+
 .settings-foot-button {
     flex: 1 1 0;
     min-width: max-content;
@@ -56,4 +80,13 @@
     padding: 0 var(--space-3) var(--space-2);
     font-size: var(--text-s);
     color: var(--text-muted);
+}
+
+.settings-share {
+    position: relative;
+}
+
+.settings-share .video-dot {
+    top: 8px;
+    right: 8px;
 }

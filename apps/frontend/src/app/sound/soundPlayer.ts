@@ -28,6 +28,13 @@ export const MIN_GAP_MS: Record<SoundName, number> = {
     press: 40,
     hover: 45,
     panel: 120,
+    clashJoin: 150,
+    clashBet: 120,
+    clashReady: 150,
+    clashAllReady: 600,
+    clashTick: 300,
+    clashSlam: 300,
+    clashGo: 600,
 }
 
 export type SoundPlayerOptions = {

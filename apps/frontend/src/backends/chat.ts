@@ -41,7 +41,7 @@ export type ChatQuote = {
 
 export type ChatAnnouncement = BombAnnouncement | MuteAnnouncement | RoundAnnouncement | FortifyAnnouncement | ChampionAnnouncement
     | FlagMissionAnnouncement | KnockOutAnnouncement | RallyAnnouncement | WorldGrewAnnouncement | TsunamiAnnouncement
-    | MoveAnnouncement
+    | MoveAnnouncement | ClashOpenedAnnouncement | ClashEndedAnnouncement
 
 export type BombAnnouncement = {
     kind: "bomb"
@@ -146,6 +146,28 @@ export type MoveAnnouncement = {
     announcedAt: number
     name: string
     country: string
+    tiles: number
+}
+
+export type ClashOpenedAnnouncement = {
+    kind: "clash_opened"
+    id: string
+    announcedAt: number
+    clashId: string
+    name: string
+    country: string
+    board: string
+    province: number
+    count: number
+}
+
+export type ClashEndedAnnouncement = {
+    kind: "clash_ended"
+    id: string
+    announcedAt: number
+    winner: string
+    board: string
+    province: number
     tiles: number
 }
 

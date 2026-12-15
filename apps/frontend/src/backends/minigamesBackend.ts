@@ -12,6 +12,7 @@ import {
     Practice as PracticePb,
 } from "../gen/grpc/minigames/v1/minigames_pb.ts"
 import {
+    InputsRefused,
     MatchOver,
     MinigameEvent,
     MinigamesBackend,
@@ -71,7 +72,11 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
     }
 
     public async sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void> {
-        await this.client.sendInputs({matchId, commands}, {headers: await this.headers()})
+        try {
+            await this.client.sendInputs({matchId, commands}, {headers: await this.headers()})
+        } catch (e) {
+            throw e instanceof ConnectError && e.code === Code.ResourceExhausted ? new InputsRefused() : e
+        }
     }
 
     private async headers(): Promise<Headers> {

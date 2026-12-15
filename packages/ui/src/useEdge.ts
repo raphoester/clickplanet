@@ -16,9 +16,11 @@ export function useEdge(element: HTMLElement | null, property: string, side: "bo
 
         const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(publish)
         observer?.observe(element)
+        element.addEventListener("animationend", publish)
 
         return () => {
             observer?.disconnect()
+            element.removeEventListener("animationend", publish)
             style.removeProperty(property)
         }
     }, [element, property, side])

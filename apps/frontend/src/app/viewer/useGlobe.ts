@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {createGlobe, FlagShot, Globe} from './globe.ts';
+import {BoardGround, ClashStage, createGlobe, FlagShot, Globe} from './globe.ts';
 import type {Pin} from '../../domain/flags.ts';
 import type {FlagPicture} from '@clickplanet/globe/domain/flagPicture.ts';
 import {Halo} from '@clickplanet/globe/atmosphere.ts';
@@ -25,6 +25,7 @@ import {Place, Territory, TerritoryPeek} from '../../domain/territory.ts';
 import {Shot} from '../../domain/clip/camera.ts';
 import {MissionTarget} from '../../domain/missionTargets.ts';
 import {RallyCallers} from './rallyMarks.ts';
+import type {Payoff} from './clashPayoff.ts';
 import {PlayerTagWriter} from './playerTags.ts';
 import {playerTagWriter} from '../tags/playerTagWriter.tsx';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
@@ -124,6 +125,7 @@ export function useGlobe(options: UseGlobeOptions) {
     const latestMapView = useRef(mapView)
     const latestHalo = useRef(halo)
     const latestMissions = useRef(missions)
+    const latestStage = useRef<{stage: ClashStage | undefined, raise: number}>({stage: undefined, raise: 0})
     const latestCovered = useRef(false)
 
     useEffect(() => {
@@ -217,6 +219,7 @@ export function useGlobe(options: UseGlobeOptions) {
             globe.setMapView(latestMapView.current)
             globe.setHalo(latestHalo.current)
             globe.setMissions(latestMissions.current)
+            globe.setClashStage(latestStage.current.stage, latestStage.current.raise)
             globe.cover(latestCovered.current)
             globe.setPinAimed(useFlagForm.getState().aiming)
             if (import.meta.env.DEV) Object.assign(window, {clickplanetGlobe: globe})
@@ -305,6 +308,13 @@ export function useGlobe(options: UseGlobeOptions) {
     const flyToTile = useCallback((tile: number) => globeRef.current?.flyToTile(tile), [])
     const flyToPoint = useCallback((direction: GlobePoint) => globeRef.current?.flyToPoint(direction) ?? 0, [])
     const sleep = useCallback((asleep: boolean) => globeRef.current?.sleep(asleep), [])
+    const setClashStage = useCallback((stage: ClashStage | undefined, raise: number) => {
+        latestStage.current = {stage, raise}
+        globeRef.current?.setClashStage(stage, raise)
+    }, [])
+    const peekStake = useCallback((account: string) => globeRef.current?.peekStake(account), [])
+    const playPayoff = useCallback((payoff: Payoff) => globeRef.current?.playPayoff(payoff) ?? 0, [])
+    const ground = useCallback((): BoardGround | undefined => globeRef.current?.ground(), [])
     const cover = useCallback((covered: boolean) => {
         latestCovered.current = covered
         globeRef.current?.cover(covered)
@@ -341,6 +351,10 @@ export function useGlobe(options: UseGlobeOptions) {
         flyToTile,
         flyToPoint,
         sleep,
+        setClashStage,
+        peekStake,
+        playPayoff,
+        ground,
         cover,
     }
 }

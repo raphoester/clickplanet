@@ -494,6 +494,35 @@ describe("decodedAnnouncement", () => {
         expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"r-bavaria0001"}`, "move"))).toBeUndefined()
     })
 
+    it("reads an opened clash: its id, who opened it, the region and the tiles bet", () => {
+        expect(decodedAnnouncement(bomb(`{"clash":"l-1","name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "clash_opened"))).toEqual({
+            kind: "clash_opened",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            clashId: "l-1",
+            name: "Raph",
+            country: "fr",
+            board: "earth-2",
+            province: 173,
+            count: 40,
+        })
+        expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"fr","board":"earth-2","province":173,"count":40}`, "clash_opened"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"clash":"l-1","name":"Raph","country":"fr","board":"earth-2","province":0,"count":40}`, "clash_opened"))).toBeUndefined()
+    })
+
+    it("reads a clash's battle: the winner, the region and the tiles moved", () => {
+        expect(decodedAnnouncement(bomb(`{"winner":"de","board":"earth-2","province":173,"tiles":0}`, "clash_ended"))).toEqual({
+            kind: "clash_ended",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            winner: "de",
+            board: "earth-2",
+            province: 173,
+            tiles: 0,
+        })
+        expect(decodedAnnouncement(bomb(`{"board":"earth-2","province":173,"tiles":3}`, "clash_ended"))).toBeUndefined()
+    })
+
     it("drops a kind it does not know, and a payload that is not the kind's", () => {
         expect(decodedAnnouncement(bomb(`{"country":"fr"}`, "meteor"))).toBeUndefined()
         expect(decodedAnnouncement(bomb(`not json`))).toBeUndefined()

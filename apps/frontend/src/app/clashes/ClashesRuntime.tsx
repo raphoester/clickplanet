@@ -1,0 +1,152 @@
+import {useEffect} from "react"
+import type {ClashesBackend} from "../../backends/clashes.ts"
+import {useCompact} from "../compact.ts"
+import {useScreen} from "../hud/screenStore.ts"
+import type {BoardGround} from "../viewer/globe.ts"
+import {closeBattle, closedHead, endedAs, myClash, useClashes} from "./clashesStore.ts"
+import {markEndsSeen} from "./endsSeen.ts"
+import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
+import {useLoaded} from "./useLoaded.ts"
+import {useMinigames} from "../minigames/minigamesStore.ts"
+import ClashStakes from "./ClashStakes.tsx"
+import {t} from "../../i18n/page.ts"
+import {payoffOf, sameStage, stageOf} from "./clashStage.ts"
+import ClashSplash from "./ClashSplash.tsx"
+import type {PlaySound} from "../sound/soundPlayer.ts"
+
+export type ClashesRuntimeProps = {
+    backend: Promise<ClashesBackend>
+    accountId?: string
+    country: string
+    ground: () => BoardGround | undefined
+    play?: PlaySound
+}
+
+export default function ClashesRuntime({backend: loading, accountId, country, ground, play}: ClashesRuntimeProps) {
+    const backend = useLoaded(loading)
+    const on = useClashDoor((door) => door.on)
+    const compact = useCompact()
+    const looking = useScreen(lookingAtClashes(compact))
+    const seated = useClashes((state) => state.mine !== undefined)
+    const rereads = useClashes((state) => state.rereads)
+    const lives = useClashes((state) => state.lives)
+    const mine = useClashes(myClash)
+    const following = on && (looking || seated)
+
+    useEffect(() => {
+        if (!backend) return
+        let stopped = false
+        backend.rules().then((rules) => {
+            if (stopped) return
+            useClashes.getState().setRules(rules)
+            useClashDoor.getState().serve(true, ground)
+        }, (e: unknown) => {
+            console.info("the clashes are closed", e)
+        })
+        return () => {
+            stopped = true
+            useClashDoor.getState().serve(false, () => undefined)
+        }
+    }, [backend, ground])
+
+    useEffect(() => {
+        useClashes.getState().setMe(accountId)
+    }, [accountId])
+
+    useEffect(() => {
+        useClashDoor.getState().seat(seated)
+    }, [seated])
+
+    useEffect(() => {
+        if (!backend || !on || accountId === undefined) return
+        backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the caller's clash", e))
+    }, [backend, on, accountId])
+
+    useEffect(() => {
+        if (!backend || !on || accountId === undefined) return
+        let stopped = false
+        backend.ended().then((ended) => {
+            if (!stopped) useClashes.getState().arrive(ended)
+        }, (e: unknown) => console.error("could not read the caller's ended clashes", e))
+        return () => {
+            stopped = true
+        }
+    }, [backend, on, accountId, lives])
+
+    useEffect(() => {
+        if (!backend || accountId === undefined) return
+        return markEndsSeen(backend)
+    }, [backend, accountId])
+
+    useEffect(() => {
+        if (!backend || !following) return
+        return backend.follow(useClashes.getState().take)
+    }, [backend, following])
+
+    useEffect(() => {
+        if (!backend || !following || rereads === 0) return
+        let stopped = false
+        backend.list().then((clashes) => {
+            if (!stopped) useClashes.getState().list(clashes)
+        }, (e: unknown) => console.error("could not list the clashes", e))
+        if (accountId !== undefined) backend.mine().then((clash) => {
+            if (!stopped) useClashes.getState().setMine(clash)
+        }, (e: unknown) => console.error("could not read the caller's clash", e))
+        return () => {
+            stopped = true
+        }
+    }, [backend, following, rereads, accountId])
+
+    useEffect(() => {
+        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: () => {
+            const state = useClashes.getState()
+            const clash = myClash(state)
+            const result = clash && state.results[clash.id]
+            if (clash && state.closed[clash.id]) {
+                state.dismiss()
+                return true
+            }
+            if (!closeBattle()) return false
+            if (clash && result) useClashDoor.getState().payOff(payoffOf(clash, result, state.me))
+            return true
+        }})
+        const title = () => {
+            const closed = endedAs(useClashes.getState(), useMinigames.getState().cut)
+            const door = useClashDoor.getState()
+            const told = closed === undefined ? undefined : t(closedHead(closed))
+            if (door.matchEnd && door.matchEnd.title !== told) door.endMatchesWith({...door.matchEnd, title: told})
+        }
+        title()
+        const unlisten = [useClashes.subscribe(title), useMinigames.subscribe(title)]
+        return () => {
+            unlisten.forEach((stop) => stop())
+            useClashDoor.getState().endMatchesWith(undefined)
+        }
+    }, [])
+
+    useEffect(() => {
+        const publish = () => {
+            const door = useClashDoor.getState()
+            const stage = stageOf(useClashes.getState(), door.draft, door.preview, country)
+            if (!sameStage(stage, door.stage)) door.setStage(stage)
+        }
+        publish()
+        const unlisten = [useClashes.subscribe(publish), useClashDoor.subscribe(publish)]
+        return () => {
+            unlisten.forEach((stop) => stop())
+            useClashDoor.getState().setStage(undefined)
+        }
+    }, [country])
+
+    useEffect(() => useClashes.subscribe((state, was) => {
+        const clash = myClash(state)
+        if (!clash) return
+        const before = myClash(was)
+        const told = state.results[clash.id] !== was.results[clash.id] && useMinigames.getState().match === undefined
+        const ended = told || state.closed[clash.id] !== was.closed[clash.id]
+        if (ended || (clash.phase === "locked" && before?.phase !== "locked")) useClashDoor.getState().show()
+    }), [])
+
+    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return null
+    return <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
+}

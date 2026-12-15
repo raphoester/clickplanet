@@ -15,6 +15,7 @@ flat in float vPulse;
 flat in float vHighlit;
 flat in float vSeed;
 flat in float vReach;
+flat in float vAcross;
 
 varying float vHover;
 varying float vGlow;
@@ -92,6 +93,18 @@ const float OUTLINE_INK_PX = 1.0;
 const float OUTLINE_LEAST = 0.06;
 const float OUTLINE_MOST = 0.2;
 
+const vec3 STAKE_GOLD = vec3(1.0, 0.788, 0.235);
+const vec3 STAKE_INK = vec3(0.02);
+const float STAKE_RING_PX = 2.5;
+// In the tile's size.
+const float STAKE_LEAST = 0.05;
+const float STAKE_MOST = 0.13;
+const float STAKE_BEAT_SECONDS = 0.9;
+const float STAKE_SWEEP_SECONDS = 2.6;
+const float STAKE_SWEEP_WIDTH = 0.35;
+const float EPICENTRE_DOT = 0.12;
+const float EPICENTRE_RING = 0.2;
+
 bool marked(float bit) {
     return mod(floor(vPulse / bit), 2.0) > 0.5;
 }
@@ -158,6 +171,35 @@ vec4 outlined(vec4 colour, vec2 coordinates, float shown) {
     return vec4(rgb, max(colour.a, max(ring, line) * shown));
 }
 
+vec4 staked(vec4 colour, vec2 coordinates, float shown) {
+    float pixel = 1.0 / vSpriteSize;
+    float beat = 0.5 + 0.5 * sin(pulseTime * 6.2831853 / STAKE_BEAT_SECONDS);
+    float r = length(coordinates);
+    float width = clamp(STAKE_RING_PX * pixelRatio * pixel * (0.7 + 0.6 * beat), STAKE_LEAST, STAKE_MOST);
+    float gold = 0.5 - width;
+    float ink = gold - OUTLINE_INK_PX * pixelRatio * pixel;
+    float ring = smoothstep(gold - pixel, gold + pixel, r) * (1.0 - smoothstep(0.5 - pixel, 0.5, r));
+    float line = smoothstep(ink - pixel, ink + pixel, r) * (1.0 - smoothstep(gold - pixel, gold + pixel, r));
+
+    float front = mod(pulseTime / STAKE_SWEEP_SECONDS, 1.0) * 6.0 - 2.5;
+    float sweep = 1.0 - smoothstep(0.0, STAKE_SWEEP_WIDTH, abs(vAcross + (coordinates.x - coordinates.y) * pixel * 8.0 - front));
+
+    vec3 rgb = mix(colour.rgb, vec3(1.0), sweep * 0.55 * shown);
+    rgb = mix(rgb, STAKE_INK, line * shown);
+    rgb = mix(rgb, mix(STAKE_GOLD, vec3(1.0), sweep * 0.6), ring * shown);
+    return vec4(rgb, max(colour.a, max(ring, line) * shown));
+}
+
+vec4 epicentre(vec4 colour, vec2 coordinates, float shown) {
+    float pixel = 1.0 / vSpriteSize;
+    float r = length(coordinates);
+    float dot = 1.0 - smoothstep(EPICENTRE_DOT - pixel, EPICENTRE_DOT + pixel, r);
+    float ring = 1.0 - smoothstep(EPICENTRE_RING - pixel, EPICENTRE_RING + pixel, r);
+    vec3 rgb = mix(colour.rgb, STAKE_INK, ring * shown);
+    rgb = mix(rgb, vec3(1.0), dot * shown);
+    return vec4(rgb, max(colour.a, ring * shown));
+}
+
 // A mine at its place on the tile and at its size: `foot` is how far it stepped down to a shield's tip.
 vec4 mined(vec4 colour, vec2 tile, float shown, vec2 at, float size, float foot) {
     vec2 coordinates = (tile - at) / size;
@@ -213,7 +255,11 @@ vec4 tileColour(vec2 coordinates, float shown) {
 
     if (marked(128.0)) colour = outlined(colour, coordinates, shown);
 
+    if (marked(256.0)) colour = staked(colour, coordinates, shown);
+
     if (vShield > 0.5) colour = shielded(colour, coordinates);
+
+    if (marked(512.0)) colour = epicentre(colour, coordinates, shown);
 
     colour = scorched(colour, vScorch * shown);
 

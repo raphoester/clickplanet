@@ -10,13 +10,15 @@ import {PLANE_SPAN, Stage} from "./stage.ts"
 import {type Tuning, tuningOf} from "./tuning.ts"
 import {type Link, NetPlay} from "./play.ts"
 import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames.ts"
+import {shownShares, type TieBreak, tieBreakOf} from "./standings.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
 
 export type Result = {
     won: boolean
-    rows: {flag: string, share: number, kills: number, player: boolean, colour: string}[]
+    rows: {flag: string, share: number, kills: number, player: boolean, colour: string, tie?: TieBreak}[]
+    digits: number
     kills: number
     deaths: number
 }
@@ -32,7 +34,8 @@ export type Hud = {
     loopButton: HTMLElement
     banner: HTMLElement
     hint: HTMLElement
-    share: (share: number) => string
+    share: (share: number, digits: number) => string
+    signed: (count: number) => string
 }
 
 const REGIONS: Record<string, {x: number, y: number, width: number, height: number} | undefined> = atlasRegions
@@ -189,9 +192,13 @@ export class Game {
         if (!net || !dogfight || this.phase === "over") return
         net.playing = false
         const total = dogfight.province.count
-        const rows = over.standings.map((standing) => {
+        const standings = over.standings
+        const {percents, digits} = shownShares(standings.map((standing) => standing.tiles), total)
+        const rows = standings.map((standing, k) => {
             const player = standing.country === dogfight.flags[0]
-            return {flag: standing.country, share: standing.tiles / total, kills: standing.kills, player, colour: IDENTITY[player ? 0 : 1]}
+            const next = standings[k + 1]
+            const tie = next === undefined ? undefined : tieBreakOf(standing, next)
+            return {flag: standing.country, share: percents[k] / 100, kills: standing.kills, player, colour: IDENTITY[Math.max(0, dogfight.flags.indexOf(standing.country))], tie}
         })
         const mine = over.standings.find((standing) => standing.country === dogfight.flags[0])
         const won = over.standings[0]?.country === dogfight.flags[0]
@@ -200,7 +207,7 @@ export class Game {
         this.overAt = this.clock
         this.steering = undefined
         this.fingers.clear()
-        this.setPhase("over", {won, rows, kills: mine?.kills ?? 0, deaths: mine?.deaths ?? 0})
+        this.setPhase("over", {won, rows, digits, kills: mine?.kills ?? 0, deaths: mine?.deaths ?? 0})
     }
 
     paintTiles(tiles: number[], faction: number) {
@@ -210,6 +217,12 @@ export class Game {
         this.field.setOwners(tiles.map((i) => cells[i]), faction)
         this.flagFrames?.set(tiles, faction)
         this.paintMinimap(tiles, faction)
+    }
+
+    halt() {
+        if (this.net) this.net.playing = false
+        cancelAnimationFrame(this.raf)
+        this.listening.abort()
     }
 
     dispose() {
@@ -342,7 +355,7 @@ export class Game {
                 const near = this.nearness(bomb.x, bomb.y)
                 if (own || near > 0.15) sound.play("bomb", {volume: own ? 1 : 0.45 * near})
                 if (own) buzz(10)
-                if (!own && dogfight.ownerAt(bomb.x, bomb.y) === dogfight.player.faction) {
+                if (bomb.faction !== dogfight.player.faction && dogfight.ownerAt(bomb.x, bomb.y) === dogfight.player.faction) {
                     this.pulses.push({x: bomb.x, y: bomb.y, at: dogfight.time, until: bomb.lands + 0.7})
                 }
             },
@@ -755,7 +768,7 @@ export class Game {
             let y = s.y - k * 26
             while (placed.some((o) => Math.abs(o.x - x) < 56 && Math.abs(o.y - y) < 28)) y -= 30
             placed.push({x, y})
-            const text = `${f.sign > 0 ? "+" : "−"}${f.count}`
+            const text = this.hud.signed(f.sign * f.count)
             ctx.font = `${Math.round(24 + 8 * Math.max(0, 1 - k * 5))}px ${this.font}`
             ctx.lineWidth = 5
             ctx.strokeStyle = INK
@@ -767,7 +780,7 @@ export class Game {
         if (!playing) return
 
         for (const plane of dogfight.planes) {
-            if (plane.player || !plane.alive) continue
+            if (plane.faction === dogfight.player.faction || !plane.alive) continue
             const a = this.screen(plane.x - PLANE_SPAN / 2, plane.y, altitude + 1.3)
             const ax = a.x
             const b = this.screen(plane.x + PLANE_SPAN / 2, plane.y, altitude + 1.3)
@@ -945,12 +958,13 @@ export class Game {
         this.hud.timer.classList.toggle("hurry", left < 10 && this.phase === "play")
         const total = dogfight.province.count
         const segments = this.hud.shares.children
+        const {percents, digits} = shownShares(dogfight.held.slice(1), total)
         dogfight.flags.forEach((_, k) => {
             const el = segments[k] as HTMLElement | undefined
             if (el) {
                 el.style.flexGrow = String(dogfight.held[k + 1] / total)
                 const label = el.querySelector(".plane-share-pct")
-                if (label) label.textContent = this.hud.share(dogfight.held[k + 1] / total)
+                if (label) label.textContent = this.hud.share(percents[k] / 100, digits)
             }
         })
         this.hud.kills.textContent = String(dogfight.player.kills)

@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import type {MinigamesBackend, PlaneCommand} from "../../../backends/minigames.ts"
+import {InputsRefused, type MinigamesBackend, type PlaneCommand} from "../../../backends/minigames.ts"
 import {InputSender} from "./inputs.ts"
 
 const command = (seq: number): PlaneCommand => ({seq, steers: [seq / 10], loop: false, bombs: 0, view: seq / 30})
@@ -84,5 +84,153 @@ describe("InputSender", () => {
         await vi.advanceTimersByTimeAsync(200)
 
         expect(calls).toEqual([{matchId: "m1", seqs: [1]}])
+    })
+})
+
+function accountOf() {
+    let tokens = 10
+    let filledAt = performance.now()
+    return (answerMs: number): Promise<void> => {
+        const now = performance.now()
+        tokens = Math.min(10, tokens + (now - filledAt) / 50)
+        filledAt = now
+        const taken = tokens >= 1
+        if (taken) tokens--
+        return new Promise((resolve, reject) => setTimeout(() => taken ? resolve() : reject(new InputsRefused()), answerMs))
+    }
+}
+
+class Device {
+    readonly refused: number[] = []
+    readonly stoodDown: number[] = []
+    readonly sender: InputSender
+
+    constructor(account: (answerMs: number) => Promise<void>, after: number, answerMs = 40) {
+        const backend: MinigamesBackend = {
+            follow: () => () => {},
+            joinPractice: () => Promise.resolve(),
+            leavePractice: () => Promise.resolve(),
+            sendInputs: () => account(answerMs).catch((e: unknown) => {
+                this.refused.push(performance.now())
+                throw e
+            }),
+        }
+        this.sender = new InputSender(backend, "m1", () => this.stoodDown.push(performance.now()))
+        let seq = 0
+        setTimeout(() => setInterval(() => this.sender.send(command(++seq)), 33), after)
+    }
+}
+
+const OFFSETS = [0, 9, 18, 27, 36, 45, 54, 63]
+
+describe("InputSender beside another sender of the account", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"]})
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    const refusedSince = (devices: Device[], since: number) => devices.flatMap((d) => d.refused).filter((at) => at >= since).length
+
+    it("never stands down alone, claimed or not", async () => {
+        const account = accountOf()
+        const alone = new Device(account, 0)
+
+        await vi.advanceTimersByTimeAsync(5_000)
+        alone.sender.claim()
+        await vi.advanceTimersByTimeAsync(60_000)
+
+        expect(alone.refused).toEqual([])
+        expect(alone.stoodDown).toEqual([])
+        expect(alone.sender.calls).toBeGreaterThan(900)
+    })
+
+    it.each(OFFSETS)("of two senders, the one refused stands down, says so once and sends no more (%i ms apart)", async (offset) => {
+        const account = accountOf()
+        const devices = [new Device(account, 0), new Device(account, offset)]
+
+        await vi.advanceTimersByTimeAsync(5_000)
+        const down = devices.filter((d) => d.stoodDown.length > 0)
+        expect(down.length).toBeGreaterThan(0)
+        const calls = down.map((d) => d.sender.calls)
+        const settled = performance.now()
+        await vi.advanceTimersByTimeAsync(10_000)
+
+        expect(devices.map((d) => d.stoodDown.length <= 1)).toEqual([true, true])
+        expect(down.map((d) => d.sender.calls)).toEqual(calls)
+        expect(refusedSince(devices, settled)).toBe(0)
+    })
+
+    it("stands both down when the refusals reach both before either stops; a tap then flies from that one", async () => {
+        const account = accountOf()
+        const near = new Device(account, 0)
+        const far = new Device(account, 36, 200)
+
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect([near.stoodDown.length, far.stoodDown.length]).toEqual([1, 1])
+        const calls = [near.sender.calls, far.sender.calls]
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect([near.sender.calls, far.sender.calls]).toEqual(calls)
+
+        const tappedAt = performance.now()
+        far.sender.claim()
+        await vi.advanceTimersByTimeAsync(20_000)
+
+        expect([near.stoodDown.length, far.stoodDown.length]).toEqual([1, 1])
+        expect(near.sender.calls).toBe(calls[0])
+        expect(far.sender.calls).toBeGreaterThan(calls[1] + 250)
+        expect(refusedSince([near, far], tappedAt)).toBe(0)
+    })
+
+    it.each(OFFSETS)("a tap flies from that sender and the other one stands down (%i ms apart)", async (offset) => {
+        const account = accountOf()
+        const tapped = new Device(account, 0)
+        const other = new Device(account, offset)
+        tapped.sender.standDown()
+        await vi.advanceTimersByTimeAsync(2_000)
+
+        const tappedAt = performance.now()
+        tapped.sender.claim()
+        await vi.advanceTimersByTimeAsync(10_000)
+
+        expect(tapped.stoodDown).toEqual([])
+        expect(other.stoodDown.length).toBe(1)
+        expect(other.stoodDown[0] - tappedAt).toBeLessThan(2_000)
+        const calls = [tapped.sender.calls, other.sender.calls]
+        const settled = performance.now()
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(tapped.sender.calls).toBeGreaterThan(calls[0] + 100)
+        expect(other.sender.calls).toBe(calls[1])
+        expect(refusedSince([tapped, other], settled)).toBe(0)
+    })
+
+    it.each(OFFSETS)("the last tap flies, and the plane never bounces between the two (%i ms apart)", async (offset) => {
+        const account = accountOf()
+        const a = new Device(account, 0)
+        const b = new Device(account, offset)
+        a.sender.standDown()
+        await vi.advanceTimersByTimeAsync(2_000)
+
+        a.sender.claim()
+        await vi.advanceTimersByTimeAsync(6_000)
+        expect([a.stoodDown.length, b.stoodDown.length]).toEqual([0, 1])
+        b.sender.claim()
+        await vi.advanceTimersByTimeAsync(6_000)
+        expect([a.stoodDown.length, b.stoodDown.length]).toEqual([1, 1])
+        a.sender.claim()
+        await vi.advanceTimersByTimeAsync(1_000)
+        b.sender.claim()
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect([a.stoodDown.length, b.stoodDown.length]).toEqual([2, 2])
+
+        const calls = [a.sender.calls, b.sender.calls]
+        const settled = performance.now()
+        await vi.advanceTimersByTimeAsync(30_000)
+        expect([a.stoodDown.length, b.stoodDown.length]).toEqual([2, 2])
+        expect(a.sender.calls).toBe(calls[0])
+        expect(b.sender.calls).toBeGreaterThan(calls[1] + 400)
+        expect(refusedSince([a, b], settled)).toBe(0)
     })
 })

@@ -53,7 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
-    useAnnouncements.setState({queue: [], dismissed: undefined, closedElsewhere: new Set()})
+    useAnnouncements.setState({queue: [], dismissed: undefined, closedElsewhere: new Set(), holds: new Set()})
     useSchedule.setState(NO_SCHEDULE)
     useTeaserCards.getState().serve(undefined)
     useShop.setState(useShop.getInitialState(), true)
@@ -81,6 +81,17 @@ describe("Moments", () => {
         expect(screen.queryByRole("dialog")).toBeNull()
 
         rerender(moments(true))
+
+        expect(screen.getByRole("dialog", {name: "New title! Raider"})).toBeDefined()
+    })
+
+    it("holds every moment while a clash's payoff plays, and shows it once the payoff ends", () => {
+        queueTwo()
+        useAnnouncements.getState().hold("clash-payoff")
+        render(moments(true))
+        expect(screen.queryByRole("dialog")).toBeNull()
+
+        act(() => useAnnouncements.getState().release("clash-payoff"))
 
         expect(screen.getByRole("dialog", {name: "New title! Raider"})).toBeDefined()
     })

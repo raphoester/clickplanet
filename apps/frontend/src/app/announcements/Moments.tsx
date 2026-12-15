@@ -66,6 +66,7 @@ export default function Moments(props: MomentsProps) {
     const current = useAnnouncements((announcements) => announcements.queue[0])
     const announce = useAnnouncements((announcements) => announcements.announce)
     const dismiss = useAnnouncements((announcements) => announcements.dismiss)
+    const busy = useAnnouncements((announcements) => announcements.holds.size > 0)
     useMomentsAcrossTabs()
 
     const countryCode = useCountry((store) => store.country.code)
@@ -104,7 +105,7 @@ export default function Moments(props: MomentsProps) {
         if (worldGrew.grew) announce({kind: "worldGrew", grew: worldGrew.grew})
     }, [announce, worldGrew.grew])
 
-    const nudgeDue = laneOpen && current === undefined
+    const nudgeDue = laneOpen && current === undefined && !busy
     useEffect(() => {
         if (!nudgeDue) return
         if (battleTeaser.teaser) announce({kind: "teaser", ...battleTeaser.teaser})
@@ -120,7 +121,7 @@ export default function Moments(props: MomentsProps) {
         if (videoMoment) onMoment?.()
     }, [videoMoment, onMoment])
 
-    if (!props.shown || !current) return null
+    if (!props.shown || !current || busy) return null
 
     const key = announcementKeyOf(current)
     switch (current.kind) {

@@ -31,6 +31,10 @@
     visibility: hidden;
 }
 
+.plane-screen:has(> .plane-screen-bottom) > .plane-hud {
+    visibility: hidden;
+}
+
 .plane-top {
     position: absolute;
     top: max(var(--space-2), env(safe-area-inset-top));
@@ -185,12 +189,6 @@
     height: 46px;
 }
 
-.plane-bomb-body {
-    fill: var(--panel-raised);
-    stroke: var(--ink);
-    stroke-width: 4;
-}
-
 .plane-pips {
     display: flex;
     flex-wrap: wrap;
@@ -237,24 +235,6 @@
     opacity: 0.45;
 }
 
-.plane-loop-edge {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 12;
-}
-
-.plane-loop-line {
-    fill: none;
-    stroke: var(--cream);
-    stroke-width: 5.5;
-}
-
-.plane-loop-head {
-    fill: var(--cream);
-    stroke: var(--ink);
-    stroke-width: 3.5;
-}
-
 .plane-loop.ready {
     background: var(--secondary-light);
     box-shadow: var(--drop-l), inset 0 -6px 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
@@ -290,6 +270,7 @@
     top: 17%;
     padding: 0 var(--space-4);
     text-align: center;
+    text-wrap: balance;
     font-size: var(--display-m);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
@@ -370,8 +351,22 @@
 }
 
 .plane-screen-bottom {
-    justify-content: flex-end;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     padding-bottom: max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-4)));
+}
+
+@media (max-width: 811px) {
+    .plane-screen-bottom {
+        padding-bottom: calc(max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-3))) + 104px + var(--space-3));
+    }
+}
+
+.plane-screen-bottom > .plane-card {
+    flex: none;
+    margin-top: auto;
 }
 
 .plane-card {
@@ -444,13 +439,14 @@
 }
 
 .plane-bar span {
+    --identity: var(--text-muted);
     display: block;
     height: 100%;
-    background: var(--text-muted);
+    background: var(--identity);
 }
 
 .plane-standing-you .plane-bar span {
-    background: repeating-linear-gradient(-55deg, var(--gold) 0 8px, var(--gold-shade) 8px 13px);
+    background: repeating-linear-gradient(-55deg, var(--identity) 0 8px, color-mix(in srgb, var(--identity) 70%, var(--ink)) 8px 13px);
 }
 
 .plane-standing-share {
@@ -470,9 +466,17 @@
 }
 
 .plane-standing-kills {
+    white-space: nowrap;
     font-size: var(--text-s);
+    font-weight: var(--weight-text);
     color: var(--text-muted);
     text-align: end;
+}
+
+.plane-standing-tie {
+    grid-column: 2 / -1;
+    font-size: var(--text-s);
+    color: var(--text-muted);
 }
 
 .plane-back {
@@ -482,6 +486,27 @@
 
 .plane-screen .display {
     font-family: var(--font-display);
+}
+
+.plane-card:has(.clash-takings-group--crowd) {
+    gap: var(--space-2);
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-result {
+    font-size: var(--display-xl);
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-rows {
+    gap: var(--space-1);
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-standing {
+    min-height: 36px;
+    padding-block: 2px calc(2px + var(--lip-s));
+}
+
+.plane-card:has(.clash-takings-group--crowd) .plane-back {
+    height: 48px;
 }
 
 /* A phone held sideways: the result card fits its 390 px height, title and rows tighter. */
@@ -505,6 +530,35 @@
 
     .plane-back {
         height: 48px;
+    }
+
+    .plane-card:has(> .clash-stakes) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        align-items: start;
+        max-width: 800px;
+        max-height: 100%;
+        column-gap: var(--space-4);
+    }
+
+    .plane-card:has(> .clash-stakes) > .plane-result,
+    .plane-card:has(> .clash-stakes) > .plane-rows {
+        grid-column: 1;
+    }
+
+    .plane-card:has(> .clash-stakes) > .plane-back {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    .plane-card:has(> .clash-stakes) > .clash-stakes {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        align-self: stretch;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 }
 

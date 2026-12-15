@@ -79,6 +79,8 @@ plays (`battle` or `plain`), from the gamemaster's stream (see the backend's
 - **One full-screen moment at a time, in the order they come, each queued once by its key**, so nothing is drawn over
   anything. The nudges go in only when the queue is empty. The one fact queued later than it comes is a battle's start,
   held for its day.
+- **A clash's payoff holds the queue while it plays** (`hold`/`release`): no moment and no nudge shows until its last
+  stop's tiles have turned, as if it were a moment, though it is drawn on the globe.
 - **A moment from the account's or the flag's stream closes in every tab** (a title, a level up, the streak, the flag's
   mission): the tab that closes it says its key on a `BroadcastChannel`, and the others withdraw it. Before 2026-12-01
   the player closed the same title in each tab.

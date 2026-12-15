@@ -1,0 +1,87 @@
+import type {ComponentType} from "react"
+import {create} from "zustand"
+import type {BoardGround, ClashStage} from "../viewer/globe.ts"
+import type {Payoff} from "../viewer/clashPayoff.ts"
+import {translator} from "../../i18n/page.ts"
+import {COMPACT} from "../compact.ts"
+import {useScreen} from "../hud/screenStore.ts"
+
+type ClashDoor = {
+    on: boolean
+    ground: () => BoardGround | undefined
+    seated: boolean
+    shown: string | undefined
+    serve: (on: boolean, ground: () => BoardGround | undefined) => void
+    seat: (seated: boolean) => void
+    show: (clashId?: string) => void
+    draft: Draft | undefined
+    draw: (draft: Draft | undefined) => void
+    matchEnd: MatchEnd | undefined
+    endMatchesWith: (end: MatchEnd | undefined) => void
+    stage: ClashStage | undefined
+    setStage: (stage: ClashStage | undefined) => void
+    preview: BetPreview | undefined
+    previewBet: (preview: BetPreview | undefined) => void
+    picking: boolean
+    pick: (picking: boolean) => void
+    // asked tells two equal asks apart.
+    payoff: (Payoff & {asked: number}) | undefined
+    payOff: (payoff: Payoff) => void
+    // asked tells two equal asks apart.
+    peek: {accountId: string, asked: number} | undefined
+    peekAt: (accountId: string) => void
+}
+
+export type BetPreview = {epicentre: number, tiles: readonly number[]}
+
+export type Draft = {province?: number, seats: number, count: number}
+
+export type MatchEnd = {Stakes: ComponentType, close: () => boolean, title?: string}
+
+export const useClashDoor = create<ClashDoor>()((set) => ({
+    on: false,
+    ground: () => undefined,
+    seated: false,
+    shown: undefined,
+    serve: (on, ground) => set({on, ground}),
+    seat: (seated) => set({seated}),
+    draft: undefined,
+    draw: (draft) => set({draft}),
+    matchEnd: undefined,
+    endMatchesWith: (matchEnd) => set({matchEnd}),
+    stage: undefined,
+    setStage: (stage) => set({stage}),
+    preview: undefined,
+    previewBet: (preview) => set({preview}),
+    picking: false,
+    pick: (picking) => set({picking}),
+    payoff: undefined,
+    payOff: (payoff) => {
+        set(({payoff: was}) => ({payoff: {...payoff, asked: (was?.asked ?? 0) + 1}}))
+        const screen = useScreen.getState()
+        if (window.matchMedia?.(COMPACT).matches) screen.closeSheet()
+        else screen.setMenuOpen(false)
+    },
+    peek: undefined,
+    peekAt: (accountId) => set(({peek}) => ({peek: {accountId, asked: (peek?.asked ?? 0) + 1}})),
+    show: (shown) => {
+        set({shown})
+        const screen = useScreen.getState()
+        if (window.matchMedia?.(COMPACT).matches) {
+            screen.openSheet("clashes")
+            return
+        }
+        screen.setMenuTab("clashes")
+        screen.setMenuOpen(true)
+    },
+}))
+
+export function lookingAtClashes(compact: boolean): (screen: ReturnType<typeof useScreen.getState>) => boolean {
+    return (screen) => compact ? screen.sheet === "clashes" : screen.menuTab === "clashes" && screen.menuOpen !== false
+}
+
+export function regionName(ground: BoardGround | undefined, board: string, province: number): string | undefined {
+    if (ground && ground.board !== board) return undefined
+    const landmass = ground?.provinceLandmass[province] ?? 0
+    return translator().province(province, landmass, ground?.landmassCodes[landmass] || undefined) || undefined
+}

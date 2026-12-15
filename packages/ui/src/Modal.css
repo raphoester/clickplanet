@@ -33,6 +33,20 @@
     margin-bottom: var(--space-4);
 }
 
+.modal-header .icon-button {
+    position: relative;
+}
+
+.modal-header .icon-button::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    translate: -50% -50%;
+}
+
 .modal-header h2 {
     flex-grow: 1;
     min-width: 0;

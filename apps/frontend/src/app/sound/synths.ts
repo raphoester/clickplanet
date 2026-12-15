@@ -159,8 +159,51 @@ const panel: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "triangle", from: 880, start: 0.06, length: 0.09, gain: 0.06})
 }
 
+const clashJoin: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 660, start: 0, length: 0.06, gain: 0.08})
+    tone(ctx, at, volume, {type: "triangle", from: 990, start: 0.05, length: 0.08, gain: 0.08})
+}
+
+const clashBet: Synth = (ctx, at, {volume}) => {
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.02, gain: 0.06 * volume, attack: 0.001, filter: "bandpass", from: 2600, q: 2})
+    tone(ctx, at, volume, {type: "triangle", from: 1568, to: 1760, start: 0, length: 0.07, gain: 0.07})
+}
+
+const clashReady: Synth = (ctx, at, {volume}) => {
+    ;[659, 831, 988].forEach((from) => {
+        tone(ctx, at, volume, {type: "triangle", from, start: 0, length: 0.16, gain: 0.05})
+    })
+}
+
+const clashAllReady: Synth = (ctx, at, {volume}) => {
+    ;[523, 659, 784, 1047].forEach((from, i) => {
+        tone(ctx, at, volume, {type: "triangle", from, start: i * 0.07, length: 0.18, gain: 0.08})
+    })
+}
+
+const clashTick: Synth = (ctx, at, {volume}) => {
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.03, gain: 0.12 * volume, attack: 0.001, filter: "bandpass", from: 1800, q: 1.5})
+    tone(ctx, at, volume, {type: "sine", from: 520, to: 260, start: 0, length: 0.08, gain: 0.16})
+}
+
+const clashSlam: Synth = (ctx, at, {volume}) => {
+    const rig = blastRig(ctx, volume, 0.12)
+    tone(ctx, at, 1, {type: "sine", from: 120, to: 45, start: 0, length: 0.35, gain: 1.6}, rig.bus)
+    filteredNoise(ctx, at, rig.bus, {start: 0, length: 0.25, attack: 0.002, gain: 1.1, filter: "lowpass", from: 1600, to: 150, q: 1.2})
+    rig.release(at + 0.5)
+}
+
+const clashGo: Synth = (ctx, at, options) => {
+    const {volume} = options
+    clashSlam(ctx, at, options)
+    ;[523, 784, 1047].forEach((from) => {
+        tone(ctx, at, volume, {type: "square", from, start: 0.02, length: 0.3, gain: 0.04})
+    })
+}
+
 export const SYNTHS: Record<SoundName, Synth> = {
     click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, mine, chat, quiz, quizRight, quizWrong, title, fortify,
     trap, wave, clang, shatter,
     press, hover, panel,
+    clashJoin, clashBet, clashReady, clashAllReady, clashTick, clashSlam, clashGo,
 }

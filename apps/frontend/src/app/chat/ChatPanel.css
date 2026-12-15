@@ -805,6 +805,19 @@
     }
 }
 
+.chat-announcement-door {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--war);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
 /* The composer's row is one height on one line: the field, Emotes, GIF and Send are all as tall as a one-line field, so
    their centres meet. A longer draft grows the field upwards and the buttons stay on its last line. */
 .chat-composer-row .chat-emotes {

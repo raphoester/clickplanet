@@ -18,6 +18,7 @@ import FeedbackModal from "../support/FeedbackModal.tsx";
 import {pageContextOf} from "../support/pageContext.ts";
 import {NO_GRAPHICS} from "@clickplanet/globe/graphicsReport.ts";
 import {useDisplaySettings} from "./displaySettingsStore.ts";
+import {VideoDot} from "../video/VideoTile.tsx";
 import LanguagePicker from "./LanguagePicker.tsx";
 import {t} from "../../i18n/page.ts";
 import {Key} from "../../i18n/translator.ts";
@@ -30,6 +31,12 @@ export type SettingsPlaceProps = {
     pageContext?: () => PageContext,
     discord?: DiscordOffer,
     push?: WebPush,
+    share?: SettingsShare,
+}
+
+export type SettingsShare = {
+    dot?: boolean,
+    onOpen: () => void,
 }
 
 const pageAlone = () => pageContextOf(window, NO_GRAPHICS, false)
@@ -40,13 +47,18 @@ const MAP_VIEWS: {value: MapView, label: Key}[] = [
     {value: "tiles", label: "settings.mapViewOff"},
 ]
 
-export default function SettingsPlace({sound, support, account: accountStore, pageContext = pageAlone, discord, push}: SettingsPlaceProps) {
+export default function SettingsPlace({sound, support, account: accountStore, pageContext = pageAlone, discord, push, share}: SettingsPlaceProps) {
     const [open, setOpen] = useState<"feedback" | "about">()
     const close = () => setOpen(undefined)
     const display = useDisplaySettings()
     const account = useAccount(accountStore)
 
     return <div className="settings">
+        {share && <button type="button" className="panel-box menu-tile settings-share" onClick={share.onOpen}>
+            <Art name="share" size={28}/>
+            <span>{t("menu.share")}</span>
+            {share.dot && <VideoDot/>}
+        </button>}
         <ul className="switch-list panel-box">
             <li className="settings-choices">
                 <LanguagePicker/>

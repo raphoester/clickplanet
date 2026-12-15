@@ -1,6 +1,10 @@
 import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
+import type {ClashesBackend} from "../../backends/clashes.ts";
+import type {ClashesPlaceProps} from "../clashes/ClashesPlace.tsx";
+import type {ClashesRuntimeProps} from "../clashes/ClashesRuntime.tsx";
+import {useClashDoor} from "../clashes/clashDoor.ts";
 import {
     AllegianceSource,
     MoveOfferSource,
@@ -65,6 +69,7 @@ import {useClickBudget} from '../clicks/clickBudgetStore.ts';
 import {useClickBudgetFeed} from '../clicks/useClickBudgetFeed.ts';
 import {useCountry, useKeepCountry} from '../countryStore.ts';
 import {GlobeStatus, useGlobe} from '../viewer/useGlobe.ts';
+import {screenRoomOf} from '../viewer/screenRoom.ts';
 import {useSound} from '../sound/useSound.ts';
 import {useDisplaySettings} from '../settings/displaySettingsStore.ts';
 import SettingsPlace from "../settings/SettingsPlace.tsx";
@@ -106,7 +111,7 @@ import {useSignInNudge} from "../account/useSignInNudge.ts";
 import {useSignInRefill} from "../account/useSignInRefill.ts";
 import {LeaderboardEntry, rankOf} from "../../domain/leaderboard.ts";
 import {HallOfFameSeasons} from "../season/HallOfFame.tsx";
-import {useCompact, useLandscape} from "../compact.ts";
+import {useCompact, useLandscape, useStageTall} from "../compact.ts";
 import Sheet from "../hud/Sheet.tsx";
 import {useMomentsEdge} from "../hud/useMomentsEdge.ts";
 import StatusBar from "../hud/StatusBar.tsx";
@@ -272,6 +277,7 @@ export type Backends = {
     // Goes to Stripe's page.
     toCheckout: (url: string) => void
     minigames?: Promise<MinigamesBackend>
+    clashes?: Promise<ClashesBackend>
 }
 
 export type PlayScreenProps = {
@@ -435,6 +441,10 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToTile,
         flyToPoint,
         sleep,
+        setClashStage,
+        peekStake,
+        playPayoff,
+        ground,
         cover,
     } = useGlobe({
         container,
@@ -613,6 +623,44 @@ export default function PlayScreen(props: PlayScreenProps) {
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
+    const clashesOn = useClashDoor((door) => door.on)
+    const clashSeated = useClashDoor((door) => door.seated)
+    const matchEnd = useClashDoor((door) => door.matchEnd)
+    const clashStage = useClashDoor((door) => door.stage)
+    const landscape = useLandscape()
+    const picking = useClashDoor((door) => door.picking)
+    const tall = useStageTall()
+    const onStage = compact && !landscape && tall && sheet === "clashes" && clashSeated && !picking
+    const roomLeft = useRoomLeft()
+    useEffect(() => {
+        setClashStage(clashStage, onStage ? STAGE_COVER : 0)
+    }, [clashStage, onStage, roomLeft, setClashStage])
+    const payoff = useClashDoor((door) => door.payoff)
+    useEffect(() => {
+        if (!payoff) return
+        closeSheet()
+        const seconds = playPayoff(payoff)
+        if (seconds <= 0) return
+        const {hold, release} = useAnnouncements.getState()
+        hold(PAYOFF_HOLD)
+        const timer = setTimeout(() => release(PAYOFF_HOLD), seconds * 1000)
+        return () => {
+            clearTimeout(timer)
+            release(PAYOFF_HOLD)
+        }
+    }, [payoff, playPayoff, closeSheet])
+    const stakePeek = useClashDoor((door) => door.peek)
+    useEffect(() => {
+        if (stakePeek) peekStake(stakePeek.accountId)
+    }, [stakePeek, peekStake])
+    const level = useLevel((levels) => levels.own?.level)
+    const clashes = clashesOn && backends.clashes ? <Suspense fallback={null}>
+        <ClashesPlace backend={backends.clashes}
+                      play={sound.play}
+                      accountId={ownAccountId}
+                      country={countryState.code}
+                      level={level}/>
+    </Suspense> : undefined
 
     return <>
         <div ref={container} className="viewer-canvas"/>
@@ -622,7 +670,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         {ready && !compact && <Menu {...board} {...you} {...share} {...settings}
                                     missions={missions}
-                                    missionsNews={missionsNews}/>}
+                                    missionsNews={missionsNews}
+                                    clashes={clashes}/>}
 
         {ready && !compact && <ScheduleChip compact={false}/>}
 
@@ -674,15 +723,19 @@ export default function PlayScreen(props: PlayScreenProps) {
                 <SharePlace stats={stats} {...share}/>
             </Sheet>}
             {sheet === "settings" && <Sheet title={t("play.settings")} onClose={closeSheet}>
-                <SettingsPlace {...settings}/>
+                <SettingsPlace {...settings} share={{dot: video.dot, onOpen: () => openSheet("share")}}/>
             </Sheet>}
             {sheet === "season" && <SeasonSheet onClose={closeSheet}/>}
             {sheet === "battle" && <BattleSheet onClose={closeSheet}/>}
             {sheet === "clicks" && <Sheet title={t("clicks.yours")} onClose={closeSheet}>{clicks}</Sheet>}
+            {sheet === "clashes" && clashes && <Sheet title={t("clashes.name")}
+                                                     className={onStage ? "sheet--stage" : undefined}
+                                                     onClose={closeSheet}>{clashes}</Sheet>}
 
             <TabBar you={account.kind === 'ready' ? (linked ? "player" : "guest") : undefined}
                     missions={missionsNews}
-                    videoDot={video.dot}/>
+                    videoDot={video.dot}
+                    clashes={clashesOn}/>
         </>}
 
         {shot && <SharePreview shot={shot}
@@ -788,15 +841,38 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <SessionUnavailableModal/>
 
-        {ready && backends.minigames && <Suspense fallback={null}>
+        {ready && backends.clashes && <Suspense fallback={null}>
+            <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} country={countryState.code} ground={ground} play={sound.play}/>
+        </Suspense>}
+
+        {ready && backends.minigames && (!backends.clashes || clashSeated) && <Suspense fallback={null}>
             <MinigameLayer backend={backends.minigames}
                            board={backends.board}
                            country={countryState.code}
                            flyToPoint={flyToPoint}
-                           sleep={sleep}/>
+                           sleep={sleep}
+                           practice={!backends.clashes}
+                           stakes={matchEnd && <matchEnd.Stakes/>}
+                           title={matchEnd?.title}
+                           onClosed={matchEnd && (() => {
+                               if (matchEnd.close()) closeSheet()
+                           })}/>
         </Suspense>}
     </>
 }
+
+const STAGE_COVER = 0.67
+const PAYOFF_HOLD = "clash-payoff"
+
+const ClashesPlace = lazy<ComponentType<ClashesPlaceProps>>(() => import("../clashes/ClashesPlace.tsx").catch((e: unknown) => {
+    console.error("could not load the clashes", e)
+    return {default: () => null}
+}))
+
+const ClashesRuntime = lazy<ComponentType<ClashesRuntimeProps>>(() => import("../clashes/ClashesRuntime.tsx").catch((e: unknown) => {
+    console.error("could not load the clashes", e)
+    return {default: () => null}
+}))
 
 const MinigameLayer = lazy<ComponentType<MinigameLayerProps>>(() => import("../minigames/MinigameLayer.tsx").catch((e: unknown) => {
     console.error("could not load the minigames", e)
@@ -834,4 +910,16 @@ function LoadingCard({territories}: {territories: number | undefined}) {
             <div className="viewer-status-progress-fill" style={{width: `${percent}%`}}/>
         </div>
     </>
+}
+
+function useRoomLeft(): number {
+    const read = () => screenRoomOf({width: window.innerWidth, height: window.innerHeight}, 0).left
+    const [left, setLeft] = useState(read)
+    useEffect(() => {
+        if (typeof MutationObserver === "undefined") return
+        const observer = new MutationObserver(() => setLeft(read()))
+        observer.observe(document.documentElement, {attributes: true, attributeFilter: ["style"]})
+        return () => observer.disconnect()
+    }, [])
+    return left
 }

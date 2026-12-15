@@ -95,24 +95,27 @@ export class Dogfight {
     shells: Shell[] = []
     readonly forts: Fort[]
     readonly owner: Uint8Array
-    readonly held = [0, 0, 0, 0, 0]
+    readonly held: number[]
     readonly pads: Pad[]
     time = 0
 
+    // Factions match the server's NewDogfight: k + 1 for team k, 0 for no one's land.
     constructor(
         readonly province: Province,
         readonly flags: string[],
+        factions: number[],
         public tuning: Tuning,
         private readonly events: Events,
         layout: Layout,
     ) {
         this.owner = layout.owner.slice()
+        this.held = Array.from({length: flags.length + 1}, () => 0)
         for (let i = 0; i < this.owner.length; i++) this.held[this.owner[i]]++
         this.forts = layout.forts.map((fort) => ({...fort}))
         this.pads = layout.pads
-        flags.forEach((_, k) => {
+        factions.forEach((faction, k) => {
             this.planes.push({
-                id: k, faction: k + 1, player: k === 0, clock: 0, cmd: 0, x: 0, y: 0, heading: 0, want: 0,
+                id: k, faction, player: k === 0, clock: 0, cmd: 0, x: 0, y: 0, heading: 0, want: 0,
                 hp: PLAYER_HP, maxHp: PLAYER_HP, alive: false, respawnAt: 0, shieldUntil: 0, gunAt: 0,
                 bombs: tuning.bombs, reload: 0, kills: 0, deaths: 0, hitAt: -10, shieldHitAt: -10, turn: 0, repairing: false,
                 comebackX: 0, comebackY: 0, downAt: -10,

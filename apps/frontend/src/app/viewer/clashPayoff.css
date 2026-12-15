@@ -1,0 +1,49 @@
+.clash-payoff-pop {
+    position: absolute;
+    z-index: 95;
+    font-family: var(--font-display);
+    font-size: 56px;
+    line-height: 1;
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+    animation: clash-payoff-rise 1.6s ease-out forwards;
+}
+
+.clash-payoff-pop--gain {
+    color: var(--gain);
+}
+
+.clash-payoff-pop--loss {
+    color: var(--loss);
+}
+
+@keyframes clash-payoff-rise {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -60%) scale(0.5);
+    }
+    15% {
+        opacity: 1;
+        transform: translate(-50%, -110%) scale(1.35);
+    }
+    30% {
+        transform: translate(-50%, -120%) scale(1);
+    }
+    75% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -170%) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clash-payoff-pop {
+        animation: rally-pop-fade 1.6s ease-out forwards;
+    }
+}

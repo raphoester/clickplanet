@@ -9,6 +9,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **The entry is behind `?planeTest=1`**, as `?xsollaDemo=1` is, and the server's practice switch is off in
   production. Without the switch the page builds no minigames backend and opens no stream: a normal player holds the
   same streams as before.
+- **The clashes use the same layer** ([Clashes](clashes.md)): with `?clashes=1` the layer mounts only while
+  the player sits in a clash, and `practice={false}` hides the practice room's entry.
 - **Everything of it loads lazily**: `main.tsx` imports the backend with `import()`, and `PlayScreen` loads
   `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The main bundle carries only that stub, the
   `minigames` field of `Backends`, and the globe's `sleep` and `flyToPoint`.
@@ -33,7 +35,15 @@ the page sends what the player pressed and draws what it hears. The backend's si
 
 - **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Dogfight`
   class is a mirror: it predicts the player's own flight, shots and bombs at once, and draws every other thing from the
-  server's ticks. The rival is drawn from interpolated ticks, a p90 jitter behind.
+  server's ticks. Every other plane is drawn from interpolated ticks, a p90 jitter behind.
+- **A match holds every pilot and every team, from a 1v1 to 5v5 and from 2 to 4 countries**, as the server's
+  `NewDogfight(ground, teams, factions)` models them: one faction per team, faction 0 is no one's land. The page numbers
+  them its own way: plane 0 and faction 1 are the player and its team, the other teams follow in the server's order
+  (`NetPlay.seats`, `NetPlay.factions`), so each country has its own flag, colour, land, planes, bar segment and
+  minimap colour. A teammate is never "the rival": with one rival seat, a 2v2 painted the other side's land in the
+  player's own flag. So a teammate's bullets wear its team's colour, only enemies get a health bar, and a teammate's
+  bomb sends no enemy pulse. The colours are `draw.ts`'s `IDENTITY`, four of them: the page draws four countries at most,
+  and a match of more throws rather than give two countries one colour.
 - **Inputs go up as clicks do** (`InputSender`): one `SendInputs` call every 66 ms (`CALLS_APART_MS`) with the
   commands queued since, without waiting for the calls before it, up to 8 in flight. A call that waited for the one
   before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
@@ -43,14 +53,14 @@ the page sends what the player pressed and draws what it hears. The backend's si
   the match after the globe's flight and the fade, so a countdown of its own starts late: the server then flies the
   plane with no command, and each such tick corrects it. A command carries at most 8 steers, the server's limit: one
   more and the server refuses the whole call.
-- **The shooter's view wins, and the page shows it.** The server judges a shot against the rival as the shooter's page
-  drew it. A rival's bullet that the server says hit you turns toward your plane as drawn and lives until it lands
+- **The shooter's view wins, and the page shows it.** The server judges a shot against another plane as the shooter's
+  page drew it. Another pilot's bullet that the server says hit you turns toward your plane as drawn and lives until it lands
   there, because your plane is drawn ahead of the server's. The killing bullets land on the wreck: the kill arrives
-  before them, since the rival's bullets are drawn in the past.
+  before them, since the other pilots' bullets are drawn in the past.
 - **A bullet on a shielded plane is drawn as the server plays it**: the bullet stops on the plane, the shield's bubble
   flashes, and nothing of a hit shows (no flash of the plane, no sound). The server spends such a bullet and deals no
-  damage in the shield's 2 s after a spawn. This holds for both planes; for your own plane the page takes the shield's
-  end in the server's time, because the rival's bullets fly at the server's time.
+  damage in the shield's 2 s after a spawn. This holds for every plane; for your own plane the page takes the shield's
+  end in the server's time, because the other pilots' bullets fly at the server's time.
 - **The match's board must be the board the page draws.** A match on another board does not load and says so: its
   ground is read from the page's own terrain and lattice.
 
@@ -76,9 +86,33 @@ the page sends what the player pressed and draws what it hears. The backend's si
   restarted. This also holds after a reload.
 - **A match the server calls off (`MatchCalledOff`) ends the same way at once**: its clash was cancelled, or the
   server stopped it. The page never waits the 1.5 s, and shows no result: the match counts for nothing.
+- **A match cut short stops under its card** (`Game.halt`): its clock, its commands and its frames. The timer ran on
+  behind "Called off".
+
+## One sender per account
+
+- **One tab of a browser flies a match: the last to claim it** (`oneTab.ts`, a `BroadcastChannel` as the moments use).
+  The other tabs stop sending and say the match is open in another tab, with "Play here" to claim it back. Two tabs
+  sent twice the commands, the server refused many, and the plane froze with no word.
+- **Another device is known only by the server's refusals**: the server takes 20 calls of commands a second per
+  account, with a burst of 10, and a tab sends at most 15, so three refused calls within 3 s mean another sender. That
+  tab stops sending, as a tab that lost the claim does, and says the plane is flown from another device too, with "Play
+  here". A tab that went on sending would keep both devices refused, and "Play here" would never hold. Both devices
+  stop when each hears of its refusals before the other stops; the plane then waits for a tap.
+- **"Play here" claims the plane for 3 s** (`CLAIM_MS`): the tab counts none of its refusals, so the other device,
+  which still counts them, stops and shows its card. The last tap flies. The claiming tab's calls go 45 ms apart
+  meanwhile (`CLAIM_CALLS_APART_MS`): at one pace, the server can refuse only the calls that come just after the other
+  tab's, and if those are the claiming tab's, the other never stops. Alone, 22 calls a second take 4.5 s to drain the
+  burst of 10, so a claim loses no command.
 
 ## Colours and sound
 
 - **The match's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that
   hunts hex colours skips `app/minigames/plane/*.ts`. The HUD over them is DOM and uses the tokens.
+- **Enemy fire is red whoever shoots** (`LOSS` in `stage.ts`), never the shooter's colour: red is the threat cue, and
+  a bullet in a teammate's or a rival's colour reads as harmless.
+- **An end card that comes up under a thumb on the bomb or the loop takes no tap until the taps stop for 1 s**
+  (`BACK_ARM_MS`, as `OutModal`'s confirm): each tap before then starts the wait again. Back also sits above the bomb
+  and the loop on a phone; before, a player still tapping the bomb closed the card the moment a plain 1 s wait ended. The card scrolls from its title
+  when it is taller than the screen.
 - **Its sounds follow the page's sound setting**, and the phone buzzes only where `navigator.vibrate` exists.

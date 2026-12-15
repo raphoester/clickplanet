@@ -408,6 +408,36 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 country: values.country,
                 tiles: values.tiles,
             }
+        case "clash_opened":
+            if (typeof values.clash !== "string" || values.clash === "") return undefined
+            if (typeof values.name !== "string" || values.name === "") return undefined
+            if (typeof values.country !== "string" || values.country === "") return undefined
+            if (typeof values.board !== "string" || typeof values.province !== "number" || !(values.province > 0)) return undefined
+            if (typeof values.count !== "number" || !(values.count >= 0)) return undefined
+            return {
+                kind: "clash_opened",
+                id: announcement.id,
+                announcedAt: Number(announcement.announcedAtUnixMs),
+                clashId: values.clash,
+                name: values.name,
+                country: values.country,
+                board: values.board,
+                province: values.province,
+                count: values.count,
+            }
+        case "clash_ended":
+            if (typeof values.winner !== "string" || values.winner === "") return undefined
+            if (typeof values.board !== "string" || typeof values.province !== "number" || !(values.province > 0)) return undefined
+            if (typeof values.tiles !== "number" || !(values.tiles >= 0)) return undefined
+            return {
+                kind: "clash_ended",
+                id: announcement.id,
+                announcedAt: Number(announcement.announcedAtUnixMs),
+                winner: values.winner,
+                board: values.board,
+                province: values.province,
+                tiles: values.tiles,
+            }
         case "board_switched": {
             if (typeof values.fromTiles !== "number" || !(values.fromTiles > 0)) return undefined
             if (typeof values.toTiles !== "number" || !(values.toTiles > 0)) return undefined

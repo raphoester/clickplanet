@@ -2,7 +2,7 @@ import {memo, ReactNode, useCallback, useEffect, useMemo} from "react";
 import {useShallow} from "zustand/react/shallow";
 import {BombAnnouncement, ChampionAnnouncement, ChatAnnouncement, ChatMessage, FlagMissionAnnouncement,
     FortifyAnnouncement, KnockOutAnnouncement, RallyAnnouncement, MuteAnnouncement, MuteKind, Reaction, RoundAnnouncement,
-    TsunamiAnnouncement, WorldGrewAnnouncement, MoveAnnouncement} from "../../backends/chat.ts";
+    TsunamiAnnouncement, WorldGrewAnnouncement, MoveAnnouncement, ClashOpenedAnnouncement, ClashEndedAnnouncement} from "../../backends/chat.ts";
 import SharedChatLog, {ChatLogWords, LinePicking} from "@clickplanet/ui/chat/ChatLog.tsx";
 import AdminCrown from "../components/AdminCrown.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
@@ -28,6 +28,7 @@ import {Key} from "../../i18n/translator.ts";
 import {groundsNamed} from "../news/groundsNamed.ts";
 import {Emote, emoteIn} from "./emotes.ts";
 import {ChatEmote} from "./Emotes.tsx";
+import {regionName, useClashDoor} from "../clashes/clashDoor.ts";
 import BonusIcon from "@clickplanet/ui/BonusIcon.tsx";
 import RankCoin from "@clickplanet/ui/RankCoin.tsx";
 import {MutedIcon, WaveIcon} from "@clickplanet/ui/icons.tsx"
@@ -245,8 +246,49 @@ const AnnouncementLine = memo(function AnnouncementLine({announcement}: {announc
             return <TsunamiLine announcement={announcement}/>
         case "move":
             return <MoveLine announcement={announcement}/>
+        case "clash_opened":
+            return <ClashOpenedLine announcement={announcement}/>
+        case "clash_ended":
+            return <ClashEndedLine announcement={announcement}/>
     }
 })
+
+function ClashOpenedLine({announcement}: {announcement: ClashOpenedAnnouncement}) {
+    const on = useClashDoor((door) => door.on)
+    const ground = useClashDoor((door) => door.ground)
+    const region = regionName(ground(), announcement.board, announcement.province)
+    const player = <strong>{announcement.name}</strong>
+    const text = region === undefined
+        ? rich("announcement.clashOpenedSomewhere", {player, count: announcement.count})
+        : rich("announcement.clashOpened", {player, region: <strong>{region}</strong>, count: announcement.count})
+
+    return <li className="chat-announcement" data-at={announcement.announcedAt}>
+        <span className="chat-announcement-icon" aria-hidden="true">⚔️</span>
+        <CountryFlag code={announcement.country}/>
+        {on
+            ? <button type="button" className="chat-announcement-text chat-announcement-door"
+                      onClick={() => useClashDoor.getState().show(announcement.clashId)}>{text}</button>
+            : <span className="chat-announcement-text">{text}</span>}
+        <AnnouncedAt at={announcement.announcedAt}/>
+    </li>
+}
+
+function ClashEndedLine({announcement}: {announcement: ClashEndedAnnouncement}) {
+    const ground = useClashDoor((door) => door.ground)
+    const region = regionName(ground(), announcement.board, announcement.province)
+    const country = <strong>{countryName(announcement.winner)}</strong>
+
+    return <li className="chat-announcement" data-at={announcement.announcedAt}>
+        <span className="chat-announcement-icon" aria-hidden="true">⚔️</span>
+        <CountryFlag code={announcement.winner}/>
+        <span className="chat-announcement-text">
+            {region === undefined
+                ? rich("announcement.clashEndedSomewhere", {country, count: announcement.tiles})
+                : rich("announcement.clashEnded", {country, region: <strong>{region}</strong>, count: announcement.tiles})}
+        </span>
+        <AnnouncedAt at={announcement.announcedAt}/>
+    </li>
+}
 
 function MoveLine({announcement}: {announcement: MoveAnnouncement}) {
     return <li className="chat-announcement" data-at={announcement.announcedAt}>

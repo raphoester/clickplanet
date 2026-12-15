@@ -1,0 +1,308 @@
+import {create} from "zustand"
+import type {Key} from "../../i18n/translator.ts"
+import {
+    type Allowance,
+    type Award,
+    type CancelReason,
+    type EndedClash,
+    type Gift,
+    isOver,
+    type Clash,
+    type ClashFact,
+    type ClashPlayer,
+    type ClashRefusal,
+    type ClashRules,
+    type Outcome,
+    type StopReason,
+} from "../../backends/clashes.ts"
+
+export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[], awards?: Award[]}
+
+export type ShortBet = {count: number, held: number}
+
+export type ClosedReason = CancelReason | "kicked" | "flagChanged"
+
+export type ClashNotice = ClashRefusal | "failed"
+
+const CLOSED_HEAD: Partial<Record<ClosedReason, Key>> = {kicked: "clashes.kickedOut", flagChanged: "clashes.youLeft"}
+
+export function closedHead(reason: ClosedReason): Key {
+    return CLOSED_HEAD[reason] ?? "clashes.calledOff"
+}
+
+export function endedAs(state: ClashesState, matchCut: boolean): ClosedReason | undefined {
+    const {mine} = state
+    if (mine === undefined) return undefined
+    const closed = state.closed[mine]
+    if (closed !== undefined || !matchCut) return closed
+    const phase = state.clashes[mine]?.phase
+    return phase === "settling" || phase === "finished" || state.results[mine] !== undefined ? undefined : "unknown"
+}
+
+export function endShown(state: ClashesState): string | undefined {
+    const {mine} = state
+    if (mine === undefined) return undefined
+    const closed = state.closed[mine]
+    return state.results[mine] || (closed && closed !== "kicked" && closed !== "flagChanged") ? mine : undefined
+}
+
+export type ClashesState = {
+    me: string | undefined
+    rules: ClashRules | undefined
+    clashes: Readonly<Record<string, Clash>>
+    mine: string | undefined
+    flashes: Readonly<Record<string, number>>
+    shorts: Readonly<Record<string, ShortBet>>
+    results: Readonly<Record<string, BattleResult>>
+    closed: Readonly<Record<string, ClosedReason>>
+    stops: Readonly<Record<string, StopReason>>
+    refused: ClashNotice | undefined
+    // A bump makes the page read the clashes again.
+    rereads: number
+    lives: number
+    backlog: readonly EndedClash[]
+    showing: EndedClash | undefined
+    allowance: Allowance | undefined
+    listed: boolean
+    pending: readonly ClashFact[]
+    setMe: (me: string | undefined) => void
+    setRules: (rules: ClashRules) => void
+    list: (clashes: Clash[]) => void
+    setMine: (clash: Clash | undefined) => void
+    take: (fact: ClashFact) => void
+    refuse: (refusal: ClashNotice | undefined) => void
+    arrive: (ended: readonly EndedClash[]) => void
+    setAllowance: (allowance: Allowance) => void
+    dismiss: () => void
+}
+
+export function flashKey(clash: string, account: string): string {
+    return `${clash} ${account}`
+}
+
+const INITIAL = {
+    me: undefined,
+    rules: undefined,
+    clashes: {},
+    mine: undefined,
+    flashes: {},
+    shorts: {},
+    results: {},
+    closed: {},
+    stops: {},
+    refused: undefined,
+    rereads: 0,
+    lives: 0,
+    backlog: [],
+    showing: undefined,
+    allowance: undefined,
+    listed: false,
+    pending: [],
+}
+
+export const useClashes = create<ClashesState>()((set, get) => ({
+    ...INITIAL,
+    setMe: (me) => set({me}),
+    setRules: (rules) => set({rules}),
+    list: (listed) => {
+        const {clashes, mine, pending} = get()
+        const next: Record<string, Clash> = {}
+        for (const clash of listed) next[clash.id] = newer(clashes[clash.id], clash)
+        if (mine !== undefined && clashes[mine] && !next[mine]) next[mine] = clashes[mine]
+        set({clashes: next, listed: true, pending: []})
+        for (const fact of pending) get().take(fact)
+    },
+    setMine: (clash) => {
+        const {clashes, mine, results, closed, showing} = get()
+        if (clash) {
+            // A clash the caller sits in comes before an old end.
+            const back = showing !== undefined && showing.clash.id === mine && mine !== clash.id ? putBack(get(), showing) : {}
+            set({...back, clashes: {...(back.clashes ?? clashes), [clash.id]: newer(clashes[clash.id], clash)}, mine: clash.id})
+            return
+        }
+        if (mine !== undefined && (results[mine] || closed[mine])) return
+        set({mine: undefined})
+        set(advanced(get()))
+    },
+    take: (fact) => {
+        if (fact.kind === "live") {
+            set(({rereads, lives}) => ({rereads: rereads + 1, lives: lives + 1}))
+            return
+        }
+        if (fact.kind === "opened") {
+            const {clashes, me} = get()
+            set({
+                clashes: {...clashes, [fact.clash.id]: newer(clashes[fact.clash.id], fact.clash)},
+                ...(fact.clash.organiser === me ? {mine: fact.clash.id} : {}),
+            })
+            return
+        }
+        const state = get()
+        const clash = state.clashes[fact.clashId]
+        if (!clash) {
+            if (!state.listed) set({pending: [...state.pending, fact]})
+            else if (fact.kind !== "finished" && fact.kind !== "cancelled") set({rereads: state.rereads + 1})
+            return
+        }
+        // A clash read at a version already holds its facts: each must apply again as a no-op.
+        if (fact.version < clash.version) return
+        const gap = fact.version > clash.version + 1
+        set(applied(state, clash, fact))
+        if (gap) set(({rereads}) => ({rereads: rereads + 1}))
+        set(advanced(get()))
+    },
+    refuse: (refused) => set({refused}),
+    arrive: (ended) => {
+        const {backlog, mine} = get()
+        const known = new Set([...backlog.map((end) => end.clash.id), ...(mine === undefined ? [] : [mine])])
+        const fresh = ended.filter((end) => !known.has(end.clash.id))
+        if (fresh.length === 0) return
+        set({backlog: [...backlog, ...fresh]})
+        set(advanced(get()))
+    },
+    setAllowance: (allowance) => set({allowance}),
+    dismiss: () => {
+        const {mine, clashes, results, closed} = get()
+        if (mine === undefined) return
+        const clash = clashes[mine]
+        const rest = {...clashes}
+        if (clash && isOver(clash)) delete rest[mine]
+        const seen = {...results}, told = {...closed}
+        delete seen[mine]
+        delete told[mine]
+        set({mine: undefined, clashes: rest, results: seen, closed: told, showing: undefined})
+        set(advanced(get()))
+    },
+}))
+
+function advanced(state: ClashesState): Partial<ClashesState> {
+    const [next, ...rest] = state.backlog
+    if (state.mine !== undefined || next === undefined) return {}
+    const id = next.clash.id
+    const shown: Partial<ClashesState> = {backlog: rest, showing: next, mine: id, clashes: {...state.clashes, [id]: next.clash}}
+    if (next.kind === "cancelled") return {...shown, closed: {...state.closed, [id]: next.reason}}
+    const {ranking, outcomes, gifts, awards} = next
+    return {...shown, results: {...state.results, [id]: {ranking, outcomes, gifts, awards}}}
+}
+
+function putBack(state: ClashesState, end: EndedClash): Partial<ClashesState> {
+    const id = end.clash.id
+    const clashes = {...state.clashes}, results = {...state.results}, closed = {...state.closed}
+    delete clashes[id]
+    delete results[id]
+    delete closed[id]
+    return {backlog: [end, ...state.backlog], showing: undefined, clashes, results, closed}
+}
+
+type Applied = Partial<Pick<ClashesState, "clashes" | "mine" | "flashes" | "shorts" | "results" | "closed" | "stops">>
+
+function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {kind: "live" | "opened"}>): Applied {
+    const {me} = state
+    const mine = state.mine === clash.id
+    const next: Clash = {...clash, version: fact.version}
+    const out: Applied = {}
+    const player = (accountId: string, change: (p: ClashPlayer) => ClashPlayer) => {
+        next.players = next.players.map((p) => p.accountId === accountId ? change(p) : p)
+    }
+    switch (fact.kind) {
+        case "joined":
+            if (!next.players.some((p) => p.accountId === fact.accountId)) {
+                next.players = [...next.players, {
+                    accountId: fact.accountId, country: fact.country, bet: {epicentre: 0, count: 0}, ready: false, short: false, stake: [],
+                    level: fact.level,
+                }]
+            }
+            if (fact.accountId === me) out.mine = clash.id
+            break
+        case "left":
+        case "kicked":
+            next.players = next.players.filter((p) => p.accountId !== fact.accountId)
+            if (fact.kind === "kicked" && !next.kicked.includes(fact.accountId)) next.kicked = [...next.kicked, fact.accountId]
+            if (fact.accountId === me && mine) {
+                if (fact.kind === "kicked") out.closed = {...state.closed, [clash.id]: "kicked"}
+                else if (fact.reason === "flagChanged") out.closed = {...state.closed, [clash.id]: "flagChanged"}
+                else out.mine = undefined
+            }
+            break
+        case "betChanged": {
+            const was = clash.players.find((p) => p.accountId === fact.accountId)
+            player(fact.accountId, (p) => ({...p, bet: fact.bet, short: fact.short, stake: fact.stake}))
+            const told = fact.version === clash.version && was?.bet.epicentre === fact.bet.epicentre && was.bet.count === fact.bet.count
+            if (!told) out.flashes = {...state.flashes, [flashKey(clash.id, fact.accountId)]: Date.now()}
+            break
+        }
+        case "readyMarked":
+            player(fact.accountId, (p) => ({...p, ready: true}))
+            break
+        case "readyCleared":
+            next.players = next.players.map((p) => ({...p, ready: false}))
+            break
+        case "locking": {
+            next.phase = "locking"
+            const stops = {...state.stops}
+            delete stops[clash.id]
+            out.stops = stops
+            break
+        }
+        case "locked":
+            next.phase = "locked"
+            next.startsAt = fact.startsAt
+            for (const {accountId, tiles} of fact.stakes) player(accountId, (p) => ({...p, stake: tiles}))
+            break
+        case "short":
+            next.phase = "reopening"
+            player(fact.accountId, (p) => ({...p, short: true, stake: fact.stake}))
+            out.shorts = {...state.shorts, [flashKey(clash.id, fact.accountId)]: {count: fact.count, held: fact.held}}
+            break
+        case "stopped":
+            next.phase = "reopening"
+            out.stops = {...state.stops, [clash.id]: fact.reason}
+            break
+        case "reopened":
+            next.phase = "open"
+            break
+        case "started":
+            next.phase = "playing"
+            break
+        case "settling":
+            next.phase = "settling"
+            break
+        case "cancelling":
+            next.phase = "cancelling"
+            break
+        case "finished":
+            next.phase = "finished"
+            out.results = {...state.results, [clash.id]: {ranking: fact.ranking, outcomes: fact.outcomes, gifts: fact.gifts}}
+            break
+        case "cancelled":
+            next.phase = "cancelled"
+            out.closed = {...state.closed, [clash.id]: fact.reason}
+            break
+    }
+    const clashes = {...state.clashes, [clash.id]: next}
+    const stillMine = "mine" in out ? out.mine : state.mine
+    if (isOver(next) && stillMine !== clash.id) delete clashes[clash.id]
+    out.clashes = clashes
+    return out
+}
+
+function newer(known: Clash | undefined, read: Clash): Clash {
+    return known && known.version > read.version ? known : read
+}
+
+export function openClashes(state: Pick<ClashesState, "clashes">): Clash[] {
+    return Object.values(state.clashes)
+        .filter((clash) => clash.phase === "open")
+        .sort((a, b) => b.openedAt - a.openedAt || a.id.localeCompare(b.id))
+}
+
+export function myClash(state: Pick<ClashesState, "clashes" | "mine">): Clash | undefined {
+    return state.mine === undefined ? undefined : state.clashes[state.mine]
+}
+
+export function closeBattle(): boolean {
+    const state = useClashes.getState()
+    if (state.mine === undefined || !state.results[state.mine]) return false
+    state.dismiss()
+    return true
+}

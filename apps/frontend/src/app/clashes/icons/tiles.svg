@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="land" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#f3ffe0" />
+      <stop offset="0.25" stop-color="#b9ea7a" />
+      <stop offset="0.5" stop-color="#6caf43" />
+      <stop offset="0.75" stop-color="#2f7a2c" />
+      <stop offset="1" stop-color="#9fdc5a" />
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-6 50 50) translate(50 50) scale(1.12) translate(-50 -49)">
+    <path d="M50.0 9.5 68.6 20.2 68.6 41.8 50.0 52.5 31.4 41.8 31.4 20.2Z" fill="url(#land)" stroke="#090e26" stroke-width="4" />
+    <ellipse cx="44.0" cy="21.0" rx="7" ry="2.6" fill="white" transform="rotate(-28 44.0 21.0)" />
+    <path d="M29.2 45.5 47.8 56.2 47.8 77.8 29.2 88.5 10.6 77.8 10.6 56.2Z" fill="url(#land)" stroke="#090e26" stroke-width="4" />
+    <ellipse cx="23.2" cy="57.0" rx="7" ry="2.6" fill="white" transform="rotate(-28 23.2 57.0)" />
+    <path d="M70.8 45.5 89.4 56.2 89.4 77.8 70.8 88.5 52.2 77.8 52.2 56.2Z" fill="url(#land)" stroke="#090e26" stroke-width="4" />
+    <ellipse cx="64.8" cy="57.0" rx="7" ry="2.6" fill="white" transform="rotate(-28 64.8 57.0)" />
+  </g>
+  <g transform="translate(84 14) scale(0.99)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="#fff79755" />
+  </g>
+  <g transform="translate(84 14) scale(0.6)">
+    <path d="M0 -20 6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="white" />
+  </g>
+</svg>

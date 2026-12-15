@@ -1,0 +1,246 @@
+// @vitest-environment jsdom
+import {afterEach, describe, expect, it, vi} from "vitest"
+import {cleanup, fireEvent, render, screen} from "@testing-library/react"
+import type {ClashesBackend, Clash, ClashPlayer, ClashRules} from "../../backends/clashes.ts"
+import {marked, NO_MARKS} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import {Room} from "./ClashRoom.tsx"
+import ClashesPlace from "./ClashesPlace.tsx"
+import {flashKey, useClashes} from "./clashesStore.ts"
+import {useClashDoor} from "./clashDoor.ts"
+import type {BoardGround} from "../viewer/globe.ts"
+
+vi.mock("./BetPicker.tsx", () => ({default: () => null}))
+
+const player = (accountId: string, country: string, ready = true, count = 10): ClashPlayer =>
+    ({accountId, country, bet: {epicentre: count ? 5 : 0, count}, ready, short: false, stake: []})
+
+const clashOf = (players: ClashPlayer[]): Clash => ({
+    id: "l-1", version: 4, organiser: "a-1", board: "earth-2", province: 173, centre: 5, teamSize: 2, phase: "open",
+    players, openedAt: 1, kicked: [],
+})
+
+const noop = () => undefined
+
+const BACKEND = {allowance: () => Promise.resolve({organised: 0, joined: 0, dayEndsAt: 0})} as unknown as ClashesBackend
+
+afterEach(() => {
+    cleanup()
+    useClashes.setState(useClashes.getInitialState(), true)
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
+})
+
+describe("the room", () => {
+    it("lets the organiser start once every country is full and every player ready", () => {
+        const four = [player("a-1", "fr"), player("a-2", "fr"), player("a-3", "de"), player("a-4", "de")]
+        render(<Room clash={clashOf(four)} accountId="a-1" onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
+
+        expect((screen.getByRole("button", {name: "Start"}) as HTMLButtonElement).disabled).toBe(false)
+        expect(screen.getAllByRole("button", {name: /^Kick/})).toHaveLength(3)
+    })
+
+    it("holds the start while a seat is empty or a player not ready, and shows the empty seat", () => {
+        const three = [player("a-1", "fr"), player("a-2", "fr", false), player("a-3", "de")]
+        render(<Room clash={clashOf(three)} accountId="a-1" onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
+
+        expect((screen.getByRole("button", {name: "Start"}) as HTMLButtonElement).disabled).toBe(true)
+        expect(screen.getAllByText("Empty seat")).toHaveLength(1)
+    })
+
+    it("shows no start nor kick to a player who did not organise", () => {
+        render(<Room clash={clashOf([player("a-1", "fr"), player("a-3", "de")])} accountId="a-3"
+                     onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
+
+        expect(screen.queryByRole("button", {name: "Start"})).toBeNull()
+        expect(screen.queryByRole("button", {name: /^Kick/})).toBeNull()
+    })
+
+    it("flashes a bet that just changed, and marks a short bet with what its player holds", () => {
+        vi.useFakeTimers({now: 10_000})
+        try {
+            const short = {...player("a-1", "fr", false, 30), short: true}
+            useClashes.setState({
+                flashes: {[flashKey("l-1", "a-3")]: 9_500},
+                shorts: {[flashKey("l-1", "a-1")]: {count: 30, held: 12}},
+            })
+            const {container} = render(<Room clash={clashOf([short, player("a-3", "de")])} accountId="a-1"
+                                             onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
+
+            expect(container.querySelectorAll(".clash-slot--flash")).toHaveLength(1)
+            expect(screen.getByText("Short")).toBeTruthy()
+            expect(screen.getByRole("status").textContent).toBe("Holds 12 of 30 tiles")
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it("tells a short player why, even with no count from a refused start", () => {
+        const short = {...player("a-1", "fr", false, 30), short: true}
+        render(<Room clash={clashOf([short, player("a-3", "de")])} accountId="a-1"
+                     onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
+
+        expect(screen.getByRole("status").textContent).toBe("You no longer hold all the tiles you bet.")
+    })
+
+    it("asks the organiser before its leave calls the clash off, and lets another player leave at once", () => {
+        const onLeave = vi.fn()
+        const {rerender} = render(<Room clash={clashOf([player("a-1", "fr"), player("a-3", "de")])} accountId="a-1"
+                                        onReady={noop} onBet={noop} onLeave={onLeave} onKick={noop} onLock={noop}/>)
+
+        fireEvent.click(screen.getByRole("button", {name: "Leave"}))
+        expect(onLeave).not.toHaveBeenCalled()
+        expect(screen.getByText("The clash is called off for everyone.")).toBeTruthy()
+        fireEvent.click(screen.getAllByRole("button", {name: "Leave"}).at(-1)!)
+        expect(onLeave).toHaveBeenCalledTimes(1)
+
+        rerender(<Room clash={clashOf([player("a-1", "fr"), player("a-3", "de")])} accountId="a-3"
+                       onReady={noop} onBet={noop} onLeave={onLeave} onKick={noop} onLock={noop}/>)
+        fireEvent.click(screen.getByRole("button", {name: "Leave"}))
+        expect(onLeave).toHaveBeenCalledTimes(2)
+    })
+})
+
+describe("the mode card", () => {
+    const rules: ClashRules = {
+        organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 2,
+        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+    }
+    const backend = Promise.resolve(BACKEND)
+    const place = () => <ClashesPlace backend={backend} accountId="a-1" country="fr"/>
+
+    const ground = {
+        board: "earth-2", positions: new Float32Array(60).fill(1), province: new Array(20).fill(7),
+        provinceTiles: {7: 20}, provinceLandmass: [], landmassCodes: [],
+    } as unknown as BoardGround
+    const opener = (join = vi.fn(() => Promise.resolve())) => ({
+        ...BACKEND, join, mine: () => Promise.resolve(undefined),
+        heldTiles: () => Promise.resolve({board: "earth-2", tiles: Array.from({length: 20}, (_, i) => i + 1)}),
+    }) as unknown as ClashesBackend
+    const fresh = (clashes = {}) => {
+        useClashes.setState({rules, clashes})
+        useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
+        useClashDoor.getState().serve(true, () => ground)
+    }
+    const at = (backend: ClashesBackend) => <ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr" level={12}/>
+
+    afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined}))
+
+    it("stands in front of a first Open a clash, which opens the form after Got it", async () => {
+        fresh()
+        render(at(opener()))
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+
+        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+        expect(useClashDoor.getState().draft).toBeUndefined()
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+
+        expect(useClashDoor.getState().draft).toMatchObject({seats: 1, count: 0})
+        expect(screen.getByRole("radiogroup", {name: "Region"})).toBeTruthy()
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+    })
+
+    it("stands in front of a first Join, which joins after Got it", async () => {
+        const join = vi.fn(() => Promise.resolve())
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        fresh({[open.id]: open})
+        render(at(opener(join)))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Join"}))
+        expect(join).not.toHaveBeenCalled()
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+
+        expect(join).toHaveBeenCalledWith("l-4")
+    })
+
+    it("closed another way, carries on with nothing, and lets the next tap through", async () => {
+        const join = vi.fn(() => Promise.resolve())
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        fresh({[open.id]: open})
+        render(at(opener(join)))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+        fireEvent.click(await screen.findByRole("button", {name: "Close"}))
+        expect(useClashDoor.getState().draft).toBeUndefined()
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
+
+        fireEvent.click(screen.getByRole("button", {name: "How a clash works"}))
+        await screen.findByRole("button", {name: "Got it"})
+        fireEvent.keyDown(document, {key: "Escape"})
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        fireEvent.click(screen.getByRole("button", {name: "How a clash works"}))
+        fireEvent.click(document.querySelector(".modal")!)
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        expect(join).not.toHaveBeenCalled()
+        expect(useClashDoor.getState().draft).toBeUndefined()
+
+        fireEvent.click(screen.getByRole("button", {name: "Join"}))
+        expect(join).toHaveBeenCalledWith("l-4")
+    })
+
+    it("waits for the account's marks", async () => {
+        useClashes.setState({rules})
+        render(place())
+
+        expect(await screen.findByRole("button", {name: "How a clash works"})).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+    })
+})
+
+describe("the list", () => {
+    const rules: ClashRules = {
+        organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 3,
+        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000,
+    }
+    const backend = Promise.resolve(BACKEND)
+
+    it("shows the viewer's own country full with its flag and seats, never Full while a place is open", async () => {
+        const ownFull = {...clashOf([player("a-2", "fr"), player("a-3", "de")]), id: "l-1", organiser: "a-2", teamSize: 1}
+        const open = {...clashOf([player("a-4", "de")]), id: "l-2", organiser: "a-4", teamSize: 1}
+        useClashes.setState({rules, clashes: {[ownFull.id]: ownFull, [open.id]: open}})
+        render(<ClashesPlace backend={backend} accountId="a-1" country="fr"/>)
+
+        await screen.findByRole("button", {name: "Join"})
+        const chips = document.querySelectorAll(".clashes-full")
+        expect([...chips].map((chip) => chip.textContent)).toEqual(["1/1"])
+        expect(chips[0].querySelector(".country-flag")).toBeTruthy()
+        expect(screen.getAllByRole("button", {name: "Join"})).toHaveLength(1)
+        expect(screen.queryByText("Full")).toBeNull()
+    })
+
+    it("offers no Join to a player the organiser kicked out", async () => {
+        const out = {...clashOf([player("a-4", "de")]), id: "l-3", organiser: "a-4", kicked: ["a-1"]}
+        useClashes.setState({rules, clashes: {[out.id]: out}})
+        render(<ClashesPlace backend={backend} accountId="a-1" country="fr"/>)
+
+        expect(await screen.findByText("Kicked out")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
+    })
+
+    it("offers no Join once the day's joins are used, and says so", async () => {
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        const used = {allowance: () => Promise.resolve({organised: 0, joined: 3, dayEndsAt: 0})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}})
+        render(<ClashesPlace backend={Promise.resolve(used)} accountId="a-1" country="fr"/>)
+
+        expect(await screen.findByText("You joined all of today's clashes.")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
+    })
+
+    it("says when the day's clashes come back, and what is left before the limit", async () => {
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        const dayEndsAt = Date.now() + 2 * 3_600_000 + 60_000
+        const used = {allowance: () => Promise.resolve({organised: 0, joined: 3, dayEndsAt})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}})
+        const {unmount} = render(<ClashesPlace backend={Promise.resolve(used)} accountId="a-1" country="fr"/>)
+        expect(await screen.findByText(/^You joined all of today's clashes\. More in 2h 0[01]m/)).toBeTruthy()
+        unmount()
+
+        const one = {allowance: () => Promise.resolve({organised: 0, joined: 2, dayEndsAt})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}, allowance: undefined})
+        render(<ClashesPlace backend={Promise.resolve(one)} accountId="a-1" country="fr"/>)
+        expect(await screen.findByText("1 clash left to join today.")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Join"})).toBeTruthy()
+    })
+})
+

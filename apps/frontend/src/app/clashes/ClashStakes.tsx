@@ -1,0 +1,63 @@
+import type {Clash} from "../../backends/clashes.ts"
+import {t, translator} from "../../i18n/page.ts"
+import CountryFlag from "../components/CountryFlag.tsx"
+import PlayerName from "../nameplates/PlayerName.tsx"
+import {WinnerIcon} from "./ClashIcons.tsx"
+import {type BattleResult, endedAs, myClash, useClashes} from "./clashesStore.ts"
+import {useMinigames} from "../minigames/minigamesStore.ts"
+import "./Clashes.css"
+
+export default function ClashStakes() {
+    const clash = useClashes(myClash)
+    const me = useClashes((state) => state.me)
+    const result = useClashes((state) => state.mine === undefined ? undefined : state.results[state.mine])
+    const cut = useMinigames((state) => state.cut)
+    const closed = useClashes((state) => endedAs(state, cut))
+    if (!clash) return null
+
+    return <div className="clash-stakes" role="status" aria-busy={(result === undefined && closed === undefined) || undefined}>
+        {closed !== undefined
+            ? <p className="clash-closed-why">{t(`clashes.cancelled.${closed}`)}</p>
+            : result === undefined
+                ? <span className="clash-stakes-wait">{t("clashes.settling")}</span>
+                : <Takings clash={clash} result={result} accountId={me}/>}
+    </div>
+}
+
+const CROWD = 8
+
+export function Takings({clash, result, accountId}: {clash: Clash, result: BattleResult, accountId?: string}) {
+    const outcomes = new Map(result.outcomes.map((outcome) => [outcome.accountId, outcome]))
+    const crowd = clash.players.length > CROWD
+    const countries = [...new Set([...result.ranking, ...clash.players.map((player) => player.country)])]
+        .filter((country) => clash.players.some((player) => player.country === country))
+
+    return <>
+        {countries.map((country, rank) => <section key={country}
+                                                   className={crowd ? "clash-takings-group clash-takings-group--crowd" : "clash-takings-group"}>
+            <p className={rank === 0 ? "clash-takings-head clash-takings-winner" : "clash-takings-head"}>
+                {rank === 0 && <WinnerIcon className="clash-takings-icon"/>}
+                <CountryFlag code={country}/>
+                <span className="clash-takings-country">{translator().country(country)}</span>
+            </p>
+            <ul className="clash-takings">
+                {clash.players.filter((player) => player.country === country).map((player) => {
+                    const outcome = outcomes.get(player.accountId)
+                    return <li key={player.accountId}
+                               className={player.accountId === accountId ? "clash-takings-player clash-takings-player--mine" : "clash-takings-player"}>
+                        <PlayerName accountId={player.accountId} className="clash-takings-name" ownDirection/>
+                        <Delta won={outcome?.won ?? 0} lost={outcome?.lost ?? 0}/>
+                    </li>
+                })}
+            </ul>
+        </section>)}
+    </>
+}
+
+export function Delta({won, lost}: {won: number, lost: number}) {
+    if (won === 0 && lost === 0) return <span className="chip">{translator().number(0)}</span>
+    return <>
+        {won > 0 && <span className="chip chip-gain"><bdi>{translator().number(won, {signDisplay: "always"})}</bdi></span>}
+        {lost > 0 && <span className="chip chip-loss"><bdi>{translator().number(-lost, {signDisplay: "always"})}</bdi></span>}
+    </>
+}

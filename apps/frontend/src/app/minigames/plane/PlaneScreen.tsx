@@ -11,6 +11,8 @@ import {Game, type Hud, type Phase, type Result} from "./run.ts"
 import {IDENTITY, loadAtlas} from "./draw.ts"
 import {Province} from "./province.ts"
 import {InputSender} from "./inputs.ts"
+import {claimMatch, type MatchClaim} from "./oneTab.ts"
+import {BombIcon, LoopIcon} from "./PlaneIcons.tsx"
 import "./plane.css"
 
 export type PlaneScreenProps = {
@@ -18,12 +20,21 @@ export type PlaneScreenProps = {
     over: MatchOver | undefined
     board: Promise<BoardAsset>
     backend: MinigamesBackend
+    stakes?: React.ReactNode
+    title?: string
+    cut?: boolean
     onDone: () => void
 }
 
-type Running = {game: Game, province: Province, sender: InputSender}
+type Running = {game: Game, province: Province, sender: InputSender, claim: MatchClaim}
 
-export default function PlaneScreen({match, over, board, backend, onDone}: PlaneScreenProps) {
+type Elsewhere = "tab" | "device"
+
+export const BACK_ARM_MS = 1000
+
+const TIE_LINES = {kills: "battleTest.tieKills", deaths: "battleTest.tieDeaths", lot: "battleTest.tieLot"} as const
+
+export default function PlaneScreen({match, over, board, backend, stakes, title, cut, onDone}: PlaneScreenProps) {
     const fieldRef = useRef<HTMLDivElement>(null)
     const overlayRef = useRef<HTMLCanvasElement>(null)
     const hudRef = useRef<HTMLDivElement>(null)
@@ -32,6 +43,8 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
     const [failed, setFailed] = useState(false)
     const [result, setResult] = useState<Result>()
     const [bannerFlag, setBannerFlag] = useState("")
+    const [armed, setArmed] = useState(false)
+    const [elsewhere, setElsewhere] = useState<Elsewhere>()
     const flags = flagsOf(match)
     const first = useRef(match)
     const loaded = phase !== "loading"
@@ -62,7 +75,8 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
                 loopButton: pick(".plane-loop"),
                 banner: pick(".plane-banner"),
                 hint: pick(".plane-hint"),
-                share: (share) => translator().number(share, {style: "percent", maximumFractionDigits: 0}),
+                share: (share, digits) => translator().number(share, {style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits}),
+                signed: (count) => translator().number(count, {signDisplay: "always"}),
             }
             hud.banner.addEventListener("flag", (e) => setBannerFlag((e as CustomEvent<string>).detail), {signal: controller.signal})
             const game = new Game(field, overlayRef.current!, hud, match)
@@ -70,9 +84,13 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
                 setPhase(next)
                 if (outcome) setResult(outcome)
             })
-            const sender = new InputSender(backend, match.matchId)
+            const sender = new InputSender(backend, match.matchId, () => setElsewhere("device"))
+            const claim = claimMatch(match.matchId, () => {
+                sender.standDown()
+                setElsewhere("tab")
+            })
             game.startNet(match, province, sender)
-            started = {game, province, sender}
+            started = {game, province, sender, claim}
             running.current = started
             stopTicks = useMinigames.getState().listenForTicks((tick) => game.receive(tick))
             if (import.meta.env.DEV) (window as unknown as {__planeScreen: Running}).__planeScreen = started
@@ -86,6 +104,7 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
             controller.abort()
             stopTicks()
             started?.sender.stop()
+            started?.claim.close()
             started?.game.dispose()
             if (import.meta.env.DEV) delete (window as unknown as {__planeScreen?: Running}).__planeScreen
             running.current = undefined
@@ -97,12 +116,49 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
         if (now) now.game.startNet(match, now.province, now.sender)
     }, [match])
 
+    const playHere = () => {
+        const now = running.current
+        now?.claim.claim()
+        now?.sender.claim()
+        setElsewhere(undefined)
+    }
+
+    const ended = phase === "over" && result !== undefined
+    useEffect(() => {
+        if (!ended) return
+        // Back lies under the bomb and the loop on a phone: each tap restarts the wait.
+        const listening = new AbortController()
+        let timer = 0
+        const wait = () => {
+            clearTimeout(timer)
+            timer = window.setTimeout(() => {
+                setArmed(true)
+                listening.abort()
+            }, BACK_ARM_MS)
+        }
+        wait()
+        for (const type of ["pointerdown", "touchstart"] as const) {
+            window.addEventListener(type, wait, {capture: true, passive: true, signal: listening.signal})
+        }
+        return () => {
+            clearTimeout(timer)
+            listening.abort()
+        }
+    }, [ended])
+
     useEffect(() => {
         const now = running.current
         if (!now || !over) return
         now.sender.stop()
         now.game.finishNet(over)
     }, [over, loaded])
+
+    useEffect(() => {
+        const now = running.current
+        if (!now || !cut) return
+        now.sender.stop()
+        now.game.halt()
+    }, [cut, loaded])
 
     return <div className="plane-screen">
         <div className="plane-field" ref={fieldRef}/>
@@ -123,18 +179,11 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
             </div>
             <div className="plane-health"><div className="plane-health-fill"/></div>
             <button className="plane-bomb" type="button" aria-label={t("battleTest.bomb")}>
-                <svg viewBox="0 0 64 64" className="plane-bomb-icon" aria-hidden="true">
-                    <ellipse cx="32" cy="34" rx="13" ry="20" className="plane-bomb-body"/>
-                    <path d="M22 14 L32 6 L42 14 Z" className="plane-bomb-body" strokeLinejoin="round"/>
-                </svg>
+                <BombIcon className="plane-bomb-icon"/>
                 <span className="plane-pips">{Array.from({length: match.rules.bombs}, (_, k) => <i key={k} className="on"/>)}</span>
             </button>
             <button className="plane-loop" type="button" aria-label={t("battleTest.loop")}>
-                <svg viewBox="0 0 64 64" className="plane-loop-icon" aria-hidden="true">
-                    <path d="M18 54 V 28 A 14 14 0 0 1 46 28 V 38" className="plane-loop-edge" strokeLinecap="round"/>
-                    <path d="M18 54 V 28 A 14 14 0 0 1 46 28 V 38" className="plane-loop-line" strokeLinecap="round"/>
-                    <path d="M35 38 L46 53 L57 38 Z" className="plane-loop-head" strokeLinejoin="round"/>
-                </svg>
+                <LoopIcon className="plane-loop-icon"/>
             </button>
             <div className="plane-hint display">{t("battleTest.hint")}</div>
             <div className="plane-banner" data-kind="kill">
@@ -142,6 +191,13 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
                 <span className="plane-banner-text display">{t("battleTest.shotDown")}</span>
             </div>
         </div>
+
+        {elsewhere && phase !== "over" && !cut && <div className="plane-screen">
+            <div className="panel plane-card" role="alert">
+                <p>{t(elsewhere === "tab" ? "battleTest.elsewhereTab" : "battleTest.elsewhereDevice")}</p>
+                <button className="button button-action display" type="button" onClick={playHere}>{t("battleTest.playHere")}</button>
+            </div>
+        </div>}
 
         {phase === "loading" && failed && <div className="plane-screen">
             <div className="panel plane-card">
@@ -152,18 +208,20 @@ export default function PlaneScreen({match, over, board, backend, onDone}: Plane
 
         {phase === "over" && result && <div className="plane-screen plane-screen-bottom">
             <div className="panel plane-card">
-                <h1 className={result.won ? "plane-result display plane-won" : "plane-result display plane-lost"}>
-                    {result.won ? t("battleTest.victory") : t("battleTest.defeat")}
+                <h1 className={result.won && title === undefined ? "plane-result display plane-won" : "plane-result display plane-lost"}>
+                    {title ?? (result.won ? t("battleTest.victory") : t("battleTest.defeat"))}
                 </h1>
                 <ul className="plane-rows">
                     {result.rows.map((row) => <li key={row.flag} className={row.player ? "plane-standing plane-standing-you" : "plane-standing"}>
                         <CountryFlag code={row.flag}/>
-                        <span className="plane-bar"><span style={{width: `${Math.round(row.share * 100)}%`}}/></span>
-                        <span className="plane-standing-share">{translator().number(row.share, {style: "percent", maximumFractionDigits: 0})}</span>
+                        <span className="plane-bar"><span style={{width: `${Math.round(row.share * 100)}%`, "--identity": row.colour} as React.CSSProperties}/></span>
+                        <span className="plane-standing-share">{translator().number(row.share, {style: "percent", minimumFractionDigits: result.digits, maximumFractionDigits: result.digits})}</span>
                         <span className="plane-standing-kills">{t("battleTest.killsCount", {count: row.kills})}</span>
+                        {row.tie && <span className="plane-standing-tie">{t(TIE_LINES[row.tie])}</span>}
                     </li>)}
                 </ul>
-                <button className="button button-action display plane-back" type="button" onClick={onDone}>{t("battleTest.back")}</button>
+                {stakes}
+                <button className="button button-action display plane-back" type="button" disabled={!armed} onClick={onDone}>{t("battleTest.back")}</button>
             </div>
         </div>}
     </div>

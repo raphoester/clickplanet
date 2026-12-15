@@ -3,7 +3,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render, screen, within} from "@testing-library/react"
 import {Profiler} from "react"
 import userEvent from "@testing-library/user-event"
-import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
+import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, ClashOpenedAnnouncement, ClashEndedAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
+import {useClashDoor} from "../clashes/clashDoor.ts"
+import {useScreen} from "../hud/screenStore.ts"
 import {addAnnouncements, quoteOf} from "../../domain/chatLog.ts"
 import ChatLog from "./ChatLog.tsx"
 import {QUOTE_MAX_LENGTH} from "@clickplanet/ui/chat/QuoteLine.tsx"
@@ -98,6 +100,44 @@ describe("ChatLog's move line", () => {
         } finally {
             useFlags.setState({catalog: FlagCatalog.BUILT_IN})
         }
+    })
+})
+
+describe("ChatLog's clash lines", () => {
+    const opened: ClashOpenedAnnouncement = {
+        kind: "clash_opened", id: "a1", announcedAt: Date.UTC(2026, 11, 13, 12), clashId: "l-1", name: "Raph", country: "fr", board: "earth-2",
+        province: 173, count: 40,
+    }
+
+    afterEach(() => {
+        useClashDoor.setState(useClashDoor.getInitialState(), true)
+        useScreen.setState(useScreen.getInitialState(), true)
+    })
+
+    it("says who opened a battle with how many tiles, as text while the clashes do not play, with no region before its names are read", () => {
+        render(<ChatLog loading={false} messages={[]} announcements={[opened]}/>)
+
+        const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(line.tagName).toBe("SPAN")
+        expect(line.textContent).toBe("Raph opened a clash with 40 tiles")
+    })
+
+    it("opens the clash when its line is tapped, where the clashes play", async () => {
+        useClashDoor.getState().serve(true, () => undefined)
+        render(<ChatLog loading={false} messages={[]} announcements={[opened]}/>)
+
+        await userEvent.click(screen.getByRole("button", {name: /Raph opened a clash/}))
+
+        expect(useClashDoor.getState().shown).toBe("l-1")
+        expect(useScreen.getState().menuTab).toBe("clashes")
+    })
+
+    it("says which flag won a battle and the tiles it took", () => {
+        const ended: ClashEndedAnnouncement = {kind: "clash_ended", id: "a2", announcedAt: Date.UTC(2026, 11, 13, 12), winner: "de", board: "earth-2", province: 173, tiles: 1}
+        render(<ChatLog loading={false} messages={[]} announcements={[ended]}/>)
+
+        const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(line.textContent).toBe("Germany won a clash and took 1 tile")
     })
 })
 

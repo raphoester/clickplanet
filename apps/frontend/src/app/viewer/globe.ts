@@ -96,6 +96,10 @@ import {useCosmetics} from "../cosmetics/cosmeticsStore.ts";
 import {captureEffect} from "../cosmetics/effects/captureEffect.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
+import {createStakeArrows, type ScreenBox} from "./stakeArrows.ts";
+import {screenRoomOf} from "./screenRoom.ts";
+import {createPayoffWave, type Payoff, payoffLegs, POP_MS} from "./clashPayoff.ts";
+import {FORTIFY_WAVE_SECONDS} from "@clickplanet/globe/domain/fortifyWave.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
 import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
@@ -121,7 +125,8 @@ import {ALL_OFF, atRest, BonusNotice, BonusReward, BonusRules, Charges, NO_CHARG
 import {canClick, ClickBudget, ClickBudgetSource, now as monotonicNow} from "../../backends/clickBudget.ts";
 import {BlastUniforms, blastUniforms, createBlasts} from "@clickplanet/globe/blasts.ts";
 import {aimedAtSea, BLAST_TIMELINE, groundsHit, IMPACT_DELAY, landingsOf, mineBlastRadius} from "@clickplanet/globe/domain/blast.ts";
-import {latticeFaces, tileAt} from "@clickplanet/globe/domain/latticeCells.ts";
+import {latticeFaces, tileAt, type TileCells} from "@clickplanet/globe/domain/latticeCells.ts";
+import type {TileChunks} from "@clickplanet/globe/domain/tileChunks.ts";
 import {HoldToDrop} from "@clickplanet/globe/domain/holdToDrop.ts";
 import {ClickOrDrag} from "@clickplanet/globe/domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
@@ -183,6 +188,11 @@ type Uniforms = BlastUniforms & FortifyUniforms & {
 }
 
 const HOLD_TO_DROP_SECONDS = 0.7
+const STAKE_LOOK_MS = 1_500
+const PAYOFF_REST_SECONDS = 0.8
+const PAYOFF_LEAD_SECONDS = 0.15
+// A share of the screen's half.
+const MARKS_FRAME = 0.8
 
 const HOLD_TOLERANCE_PX = 6
 
@@ -310,8 +320,26 @@ export type GlobeOptions = {
     signal: AbortSignal
 }
 
+// A tile's index in each array is its id minus 1.
+export type BoardGround = {
+    board: string
+    positions: Float32Array
+    province: Uint16Array
+    provinceTiles: Uint32Array
+    provinceLandmass: Uint16Array
+    landmassCodes: readonly string[]
+    cells: TileCells
+    chunks: TileChunks
+    scale: BoardScale
+}
+
+export type StakedBet = {account: string, country: string, epicentre: number, count: number, tiles: readonly number[]}
+
+export type ClashStage = {province: number, bets: readonly StakedBet[]}
+
 export type Globe = {
     readonly tilesCount: number
+    ground(): BoardGround
     // Every tile read once: a tile can be clicked from then on.
     readonly tilesRead: Promise<void>
     setCountry(country: Country): void
@@ -339,6 +367,9 @@ export type Globe = {
     // A sheet hides all of it: it draws only a frame that something waits for, as a capture's.
     cover(covered: boolean): void
     setMissions(targets: readonly MissionTarget[]): void
+    setClashStage(stage: ClashStage | undefined, raise: number): void
+    peekStake(account: string): void
+    playPayoff(payoff: Payoff): number
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
     // The map at a new flag's capital, at a tile's playing size, its picture on the tiles around it for one frame.
@@ -679,8 +710,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         invalidate()
     }
 
+    let clash: {province: number, raise: number, left: number, staked: number[], epicentres: number[], bets: readonly StakedBet[]} | undefined
+
     const pulsing = (camera: THREE.Camera) => {
         if (tiles.infections.count() > 0) return true
+        if (clash) {
+            const at = clash.province * 5
+            if (camera.position.x * provinces.frames[at] + camera.position.y * provinces.frames[at + 1] + camera.position.z * provinces.frames[at + 2] > 0) return true
+        }
         for (const province of targets.provinces()) {
             const at = province * 5
             const along = camera.position.x * provinces.frames[at] + camera.position.y * provinces.frames[at + 1] + camera.position.z * provinces.frames[at + 2]
@@ -875,11 +912,18 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // A tag per player over the point it clicked last, each bonus one click at its origin. Only what a player did live:
     // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
     const tags = playerTags && createPlayerTags(eventTarget, playerTags)
+    const stakeArrows = createStakeArrows(eventTarget, (key) => peekStake(key))
     let tagsFading = false
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3
         return new THREE.Vector3(geometryData.positions[at], geometryData.positions[at + 1], geometryData.positions[at + 2])
+    }
+    const middleOf = (tiles: readonly number[]) => {
+        if (tiles.length === 0) return undefined
+        const sum = new THREE.Vector3()
+        for (const tile of tiles) sum.add(pointAt(tile))
+        return sum.lengthSq() > 0 ? sum.normalize() : pointAt(tiles[0]).normalize()
     }
 
     const showRallies = () => {
@@ -1012,6 +1056,66 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     const flyDown = (tile: number) => fly(downTo(tile))
+
+    const marksZoomFrom = (zoom: number): number => {
+        const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
+        const top = Math.min(most, maxZoom)
+        const viewHeight = renderer.getSize(viewSize).y
+        while (zoom < top && flagPaint(zoom, viewHeight, mapView, scale) > 0) zoom = Math.min(top, zoom * 1.15)
+        return zoom
+    }
+
+    const marksSpread = (): number => {
+        const {width, height} = renderer.domElement
+        const {least} = flownZoomsOf(height / renderer.getPixelRatio(), scale)
+        return Math.asin(Math.min(1, MARKS_FRAME * Math.min(1, width / height) / marksZoomFrom(least)))
+    }
+
+    const stageShot = (province: number, raise: number): Shot | undefined => tilesShot(tilesOfProvince(province), raise, screenRoomOf(canvasSize(), raise))
+
+    const tilesShot = (tiles: ArrayLike<number>, raise: number, room?: ScreenBox): Shot | undefined => {
+        const shot = territoryShot(tiles)
+        if (!shot) return undefined
+        const {width, height} = canvasSize()
+        const box = room ?? {left: 0, top: 0, right: width, bottom: height * (1 - raise)}
+        const zoom = marksZoomFrom(shot.zoom * Math.min((box.right - box.left) / width, (box.bottom - box.top) / height))
+        const to = new THREE.Vector3(shot.direction.x, shot.direction.y, shot.direction.z).normalize()
+        const up = new THREE.Vector3(0, 1, 0).addScaledVector(to, -to.y).normalize()
+        const right = new THREE.Vector3().crossVectors(up, to).normalize()
+        const rise = (height - box.top - box.bottom) / height * (camera.top - camera.bottom) / 2 / zoom
+        const aside = (box.left + box.right - width) / width * (camera.right - camera.left) / 2 / zoom
+        const lift = Math.asin(THREE.MathUtils.clamp(rise, -0.8, 0.8))
+        const shift = Math.asin(THREE.MathUtils.clamp(aside, -0.8, 0.8))
+        to.multiplyScalar(Math.cos(lift) * Math.cos(shift)).addScaledVector(up, -Math.sin(lift)).addScaledVector(right, -Math.sin(shift)).normalize()
+        return {direction: {x: to.x, y: to.y, z: to.z}, zoom}
+    }
+
+    const flyToStage = (province: number, raise: number) => {
+        const shot = stageShot(province, raise)
+        if (shot) fly(shot)
+    }
+
+    let stakeReturn: ReturnType<typeof setTimeout> | undefined
+    let givenGround: BoardGround | undefined
+    let payoffFlights: ReturnType<typeof setTimeout>[] = []
+    // Seconds, on performance.now's clock.
+    let payoffUntil = 0
+    const peekStake = (account: string) => {
+        const bet = clash?.bets.find((each) => each.account === account)
+        const shot = bet && territoryShot(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
+        if (!clash || !shot) return
+        const from = clash
+        pilot.cancel()
+        taken = false
+        fly(shot)
+        invalidate()
+        clearTimeout(stakeReturn)
+        stakeReturn = setTimeout(() => {
+            if (taken || clash !== from) return
+            flyToStage(from.province, from.raise)
+            invalidate()
+        }, (prefersReducedMotion() ? 0 : FLIGHT_SECONDS * 1000) + STAKE_LOOK_MS)
+    }
 
     const pilot: Pilot = {
         shotAt: (seconds) => {
@@ -1251,12 +1355,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let lit = ""
     const highlight = (orbit: boolean) => {
         const place = !orbit ? undefined : hoveredTerritory !== undefined ? placeOf(hoveredTerritory) : shownTerritory
-        const key = place ? placeKey(place) : ""
+        const staged = place === undefined ? clash?.province : undefined
+        const key = place ? placeKey(place) : staged !== undefined ? `clash ${staged}` : ""
         if (key === lit) return false
         lit = key
         const span = place === undefined ? NO_PROVINCES : place.kind === "province" ? {first: place.province, last: place.province} : spans.of(place.landmass)
         uniforms.highlight.value.set(span.first, span.last)
         if (place?.kind === "province") outline.setHighlight("provinces", place.province)
+        else if (staged !== undefined) outline.setHighlight("provinces", staged)
         else outline.setHighlight("countries", place?.landmass ?? 0)
         return true
     }
@@ -1746,6 +1852,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             const pointer = mouse && mouseOnCanvas && !aiming() ? tagPointOf(mouseOnCanvas) : undefined
             tagsFading = tags.update(seconds, camera, width, height, pointer)
         }
+        if (clash) stakeArrows.update(camera, canvasSize(), clash.raise)
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -2195,6 +2302,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         void catchUp(tiles.stale(tiles.ranges), !holdingsCurrent(), true)
     })
 
+    const payoffWave = createPayoffWave(eventTarget, geometryData.positions, (turned) => {
+        repaint(turned)
+        for (const tile of turned) plainClicks.playClick(tile, camera)
+        invalidate()
+    }, (delta) => translator().number(delta, {signDisplay: "always"}), () => screenRoomOf(canvasSize(), 0))
+
     const waves = createFortifyWaves(uniforms, geometryData.positions, (tiles) => {
         field.setShields(Array.from(tiles, (tile) => ({tile, shields: shielded.shieldsOf(tile), was: 0})))
         invalidate()
@@ -2400,7 +2513,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         driveGhosts(seconds)
         driveTap(seconds)
         const boxed = driveBonusBox(seconds)
-        const fortifying = waves.update(seconds)
+        const fortifying = waves.update(seconds) || payoffWave.update(seconds, camera)
         const blasting = driveBlasts(seconds) || fortifying
         const shown = divisionsNow(divisions)
         if (shown !== divisions) divide(shown)
@@ -2460,7 +2573,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const frame = readDrawingBuffer(renderer)
         for (const request of takeCaptureRequests()) request.resolve(frame)
     }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading,
-    () => drawingWhole || captureRequests.length > 0 || preview !== undefined);
+    () => drawingWhole || captureRequests.length > 0 || preview !== undefined,
+    () => performance.now() / 1000 < payoffUntil);
 
     const globe: Globe = {
         tilesCount: field.size,
@@ -2539,6 +2653,24 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         showTerritory: (place: Place | undefined) => {
             shownTerritory = place
         },
+        // The same object while its parts are the same: ClashesPlace's useRegions is keyed on it.
+        ground: () => {
+            const now: BoardGround = {
+                board: board.name,
+                positions: geometryData.positions,
+                province: provinces.province,
+                provinceTiles: provinces.tiles,
+                provinceLandmass: provinces.landmass,
+                landmassCodes: borders.codes,
+                cells: geometryData.cells,
+                chunks: geometryData.chunks,
+                scale,
+            }
+            const was = givenGround
+            if (was && (Object.keys(now) as (keyof BoardGround)[]).every((key) => now[key] === was[key])) return was
+            givenGround = now
+            return now
+        },
         flyToLastLoss: () => {
             if (lost !== undefined) flyDown(lost)
         },
@@ -2563,6 +2695,64 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             }
             outline.setAimed(aimed)
             invalidate()
+        },
+        setClashStage: (stage: ClashStage | undefined, raise: number) => {
+            const staked = stage ? stage.bets.flatMap((bet) => bet.tiles) : []
+            const epicentres = stage ? stage.bets.filter((bet) => bet.count > 0 && bet.epicentre > 0).map((bet) => bet.epicentre) : []
+            const left = screenRoomOf(canvasSize(), raise).left
+            const flies = stage !== undefined && (stage.province !== clash?.province || raise !== clash.raise || left !== clash.left)
+            if (clash) {
+                field.setStakeMarks(clash.staked, false)
+                field.setEpicentreMarks(clash.epicentres, false)
+            }
+            field.setStakeMarks(staked, true)
+            field.setEpicentreMarks(epicentres, true)
+            clash = stage && {province: stage.province, raise, left, staked, epicentres, bets: stage.bets}
+            stakeArrows.show(stage ? stage.bets.flatMap((bet) => {
+                const centre = middleOf(bet.tiles.length > 0 ? bet.tiles : [bet.epicentre].filter((tile) => tile > 0))
+                return centre ? [{key: bet.account, country: bet.country, centre}] : []
+            }) : [])
+            if (stage && flies) {
+                clearTimeout(stakeReturn)
+                pilot.cancel()
+                flyToStage(stage.province, raise)
+            }
+            invalidate()
+        },
+        peekStake,
+        playPayoff: (payoff: Payoff) => {
+            for (const timer of payoffFlights) clearTimeout(timer)
+            payoffFlights = []
+            payoffWave.finish()
+            const turning = payoff.tiles.filter(({tile}) => ownership.ownerOf(tile) === payoff.winner && ghosts.flagOf(tile) === undefined)
+            const legs = payoffLegs({...payoff, tiles: turning}, geometryData.positions, marksSpread())
+            if (legs.length === 0) return 0
+            pilot.cancel()
+            taken = false
+            field.setOwners(turning.map(({tile, from}) => ({tile, country: from})))
+            const flightSeconds = prefersReducedMotion() ? 0 : FLIGHT_SECONDS
+            const now = performance.now() / 1000
+            let after = PAYOFF_LEAD_SECONDS
+            let ends = 0
+            let popped = 0
+            for (const leg of legs) {
+                const go = () => {
+                    const shot = tilesShot(leg.tiles, 0, screenRoomOf(canvasSize(), 0))
+                    if (shot) fly(shot)
+                    invalidate()
+                }
+                payoffFlights.push(setTimeout(() => {
+                    if (!taken) go()
+                }, after * 1000))
+                payoffWave.start(leg.tiles, leg.centre, now + after + flightSeconds, leg.delta)
+                popped = after + flightSeconds + POP_MS / 1000
+                ends = after + flightSeconds + FORTIFY_WAVE_SECONDS
+                after = ends + PAYOFF_REST_SECONDS
+            }
+            ends = Math.max(ends + PAYOFF_REST_SECONDS, popped)
+            payoffUntil = now + ends
+            invalidate()
+            return ends
         },
         flyToMission: (target: MissionTarget) => {
             const from = camera.position.clone().normalize()
@@ -2627,6 +2817,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             trapSnaps.dispose()
             juice.dispose()
             tags?.dispose()
+            stakeArrows.dispose()
+            payoffWave.dispose()
+            clearTimeout(stakeReturn)
+            for (const timer of payoffFlights) clearTimeout(timer)
             tapPointer?.dispose()
             blasts.dispose()
             field.dispose()
@@ -2691,6 +2885,7 @@ function startAnimation(
     clocked: () => boolean,
     // A frame something waits for: drawn under a cover too.
     awaited: () => boolean,
+    holdsStill: () => boolean,
 ): {stop: () => void, sleep: (asleep: boolean) => void, cover: (covered: boolean) => void} {
     const starfield = createStarfield();
 
@@ -2756,7 +2951,7 @@ function startAnimation(
             return false;
         }
 
-        controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time});
+        controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time}) && !holdsStill();
         let turned = director
             ? aim(camera, director(time / 1000))
             : controls.update(spinStep(sinceLastTick)) || moved;

@@ -9,7 +9,9 @@ import {describeEnd} from "./endTime.ts";
 import Leaderboard from "./Leaderboard.tsx";
 import CountryPicker from "./CountryPicker.tsx";
 import {useStanding} from "./knockout/standingStore.ts";
+import {useClashDoor} from "./clashes/clashDoor.ts";
 import MenuPanel from "./components/MenuPanel.tsx";
+import {useMoreBelow} from "@clickplanet/ui/useMoreBelow.ts";
 import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
@@ -73,12 +75,13 @@ export type YouPlaceProps = {
 export type MenuProps = BoardPlaceProps & YouPlaceProps & SettingsPlaceProps & Omit<SharePlaceProps, "stats"> & {
     missions?: MissionsPlaceProps,
     missionsNews?: number,
+    clashes?: ReactNode,
 }
 
 // Where the menu ends: what is centred at the top centres in the room right of it.
 export const MENU_RIGHT = "--menu-right"
 
-type Place = {id: MenuTab, label: string, title: string, icon: ReactNode, news?: number, newsName?: string, dot?: boolean}
+type Place = {id: MenuTab, label: string, title: string, icon: ReactNode, news?: number, newsName?: string, dot?: boolean, under?: MenuTab}
 
 const RAIL_ICON = 32
 
@@ -95,6 +98,8 @@ export default function Menu(props: MenuProps) {
     const open = chosen ?? !small
     usePanelSound(open)
     const [profileOpen, setProfileOpen] = useState(false)
+    const [body, setBody] = useState<HTMLDivElement | null>(null)
+    const more = useMoreBelow(body)
     const {selling, promo} = useShopDoor()
     const shopDoor = useShopDisplay<HTMLSpanElement>("exposure", {entry: "menu", promo}, selling)
     const picker = usePicker()
@@ -111,10 +116,12 @@ export default function Menu(props: MenuProps) {
             news: props.missionsNews,
             newsName: props.missionsNews ? t("menu.missionsNews", {count: props.missionsNews}) : undefined,
         }] : [],
-        {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <Art name="share" size={RAIL_ICON}/>, dot: props.video?.dot},
-        {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <Art name="gear" size={RAIL_ICON}/>},
+        ...props.clashes ? [{id: "clashes" as const, label: t("clashes.name"), title: t("clashes.name"), icon: <Art name="swords" size={RAIL_ICON}/>}] : [],
+        {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <Art name="share" size={RAIL_ICON}/>, under: "settings"},
+        {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <Art name="gear" size={RAIL_ICON}/>, dot: props.video?.dot},
     ]
     const shown = places.find((p) => p.id === tab) ?? places[0]
+    const railed = shown.under ?? shown.id
     const linked = account.kind === "ready" && account.me.linked.length > 0
 
     // A place pressed again folds the panel away, as a tab does on a phone.
@@ -137,13 +144,13 @@ export default function Menu(props: MenuProps) {
             <h1 className="sr-only">ClickPlanet</h1>
             <HomeLogo size={40} className="menu-rail-logo"/>
             <div className="menu-rail-tabs" role="tablist" aria-label={t("menu.menu")} aria-orientation="vertical">
-                {places.map((p) => <button key={p.id}
+                {places.filter((p) => p.under === undefined).map((p) => <button key={p.id}
                                            type="button"
                                            role="tab"
                                            id={`${tabsId}-${p.id}`}
-                                           aria-selected={open && shown.id === p.id}
+                                           aria-selected={open && railed === p.id}
                                            aria-controls={open ? panelId : undefined}
-                                           className={open && shown.id === p.id ? "menu-rail-item menu-rail-item--on" : "menu-rail-item"}
+                                           className={open && railed === p.id ? "menu-rail-item menu-rail-item--on" : "menu-rail-item"}
                                            aria-label={p.newsName}
                                            onClick={() => pickPlace(p.id)}>
                     {p.icon}
@@ -206,17 +213,19 @@ export default function Menu(props: MenuProps) {
                                     changeRef={picker.opener}
                                     onChange={change}/>
 
-                        <div key={shown.id} className="menu-body"
+                        <div key={shown.id} className={more ? "menu-body menu-body--more" : "menu-body"}
+                             ref={setBody}
                              role="tabpanel"
-                             aria-labelledby={`${tabsId}-${shown.id}`}>
+                             aria-labelledby={`${tabsId}-${railed}`}>
                             {shown.id === "board" && <BoardPlace {...props} hallOfFame={undefined} headless={props.standings !== undefined}/>}
                             {shown.id === "missions" && props.missions && <MissionsPlace {...props.missions}/>}
+                            {shown.id === "clashes" && props.clashes}
                             {shown.id === "share" && <SharePlace stats={shareStats(linesShown(props, race), props.country)}
                                                                  address={props.address}
                                                                  onTakePicture={props.onTakePicture}
                                                                  taking={props.taking}
                                                                  video={props.video}/>}
-                            {shown.id === "settings" && <SettingsPlace {...props}/>}
+                            {shown.id === "settings" && <SettingsPlace {...props} share={{dot: props.video?.dot, onOpen: () => setTab("share")}}/>}
                         </div>
                     </>}
             </aside>
@@ -298,12 +307,14 @@ function ChangeButton({allegiance, changeRef, onChange}: Pick<PlayingForProps, "
     useNow()
     const now = Date.now()
     const standing = useStanding((store) => store.standing)
-    const lock = lockOf(allegiance, now, standing)
+    const seated = useClashDoor((door) => door.seated)
+    const lock: Lock | undefined = seated ? {kind: "rules"} : lockOf(allegiance, now, standing)
 
     return <button ref={changeRef}
                    type="button"
                    className={lock === undefined ? "button button-mini button-secondary menu-change" : "button button-mini button-secondary menu-change menu-change--locked"}
                    aria-label={lock === undefined ? undefined : lockedChangeLabelOf(lock, now)}
+                   disabled={seated}
                    onClick={onChange}>
         {lock === undefined
             ? <><SwapIcon/><span>{t("menu.change")}</span></>

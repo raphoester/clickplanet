@@ -1,3 +1,4 @@
+import type React from "react"
 import {useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
@@ -14,6 +15,10 @@ export type MinigameLayerProps = {
     country: string
     flyToPoint: (direction: GlobePoint) => number
     sleep: (asleep: boolean) => void
+    practice?: boolean
+    stakes?: React.ReactNode
+    title?: string
+    onClosed?: () => void
 }
 
 type Stage = "idle" | "flying" | "playing" | "leaving"
@@ -21,7 +26,7 @@ type Stage = "idle" | "flying" | "playing" | "leaving"
 const FADE_MS = 400
 const FLIGHT_AT_LEAST_MS = 300
 
-export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep}: MinigameLayerProps) {
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, stakes, title, onClosed}: MinigameLayerProps) {
     const [backend, setBackend] = useState<MinigamesBackend>()
     const practice = useMinigames((store) => store.practice)
     const match = useMinigames((store) => store.match)
@@ -89,6 +94,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             hideGame(false)
             useMinigames.getState().close()
             setStage("idle")
+            onClosed?.()
         }, FADE_MS)
     }
 
@@ -107,9 +113,12 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
     const dogfight = match && backend && (stage === "playing" || stage === "leaving")
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
+    const calledOff = stakes
+        ? <>{title && <p className="display">{title}</p>}{stakes}</>
+        : <p>{t("battleTest.ended")}</p>
 
     return <>
-        {stage === "idle" && !match && !cut && <div className="minigame-entry">
+        {room && stage === "idle" && !match && !cut && <div className="minigame-entry">
             {practice?.seated
                 ? <div className="panel minigame-card" role="status">
                     <p>{seconds !== undefined
@@ -124,17 +133,17 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
         {cut && stage === "idle" && <div className="minigame-entry">
             <div className="panel minigame-card" role="alert">
-                <p>{t("battleTest.ended")}</p>
+                {calledOff}
                 <button className="button button-secondary button-mini" type="button" onClick={leave}>{t("common.ok")}</button>
             </div>
         </div>}
 
         {dogfight && createPortal(<div className={shown ? "minigame-match shown" : "minigame-match"}>
-            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} onDone={leave}/>
+            <PlaneScreen key={match.matchId} match={match} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
-                    <p>{t("battleTest.ended")}</p>
-                    <button className="button button-action" type="button" onClick={leave}>{t("battleTest.back")}</button>
+                    {calledOff}
+                    <button className="button button-action display" type="button" onClick={leave}>{t("battleTest.back")}</button>
                 </div>
             </div>}
         </div>, document.body)}
