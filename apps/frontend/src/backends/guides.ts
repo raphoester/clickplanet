@@ -20,6 +20,7 @@ export const GUIDES = [
     "flagRow",
     "clash",
     "loopClash",
+    "flagClash",
 ] as const
 
 export type Guide = typeof GUIDES[number]

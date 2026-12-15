@@ -43,11 +43,13 @@ func TestTheRulesShippedLetALevel12PlayerOrganise(t *testing.T) {
 	assert.Equal(t, uint32(4), answer.GetRules().GetMostCountries())
 }
 
-func TestTheRulesShippedOfferBothGames(t *testing.T) {
+func TestTheRulesShippedOfferAllThreeGames(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
 
 	answer, err := rules_query.NewPostgresQuery(db).Rules(t.Context())
 
 	require.NoError(t, err)
-	assert.Equal(t, []minigamesv1.Game{minigamesv1.Game_GAME_PLANE, minigamesv1.Game_GAME_LOOP}, answer.GetRules().GetGames())
+	assert.Equal(t, []minigamesv1.Game{
+		minigamesv1.Game_GAME_PLANE, minigamesv1.Game_GAME_LOOP, minigamesv1.Game_GAME_FLAG,
+	}, answer.GetRules().GetGames())
 }

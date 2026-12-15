@@ -32,6 +32,7 @@ const (
 	FlagRow          Guide = "flag_row"
 	Clash            Guide = "clash"
 	LoopClash        Guide = "loop_clash"
+	FlagClash        Guide = "flag_clash"
 )
 
 type Key string

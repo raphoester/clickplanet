@@ -3,9 +3,27 @@ import {Code, ConnectError} from "@connectrpc/connect"
 import {ConnectClashesBackend, factOf, clashOf, endedOf, refusalOf} from "./clashesBackend.ts"
 import {ClashRefused} from "./clashes.ts"
 import {Award, CancelReason, Clash as ClashPb, ClashEvent, EndedClash, Outcome, ClashRefusal, ClashRefusalReason, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
+import {Game} from "../gen/grpc/minigames/v1/minigames_pb.ts"
 
 const refused = (code: Code, reason: ClashRefusalReason) =>
     refusalOf(new ConnectError("the server's English", code, undefined, [new ClashRefusal({reason})]))
+
+describe("a clash's game", () => {
+    it("keeps the offered order, sends Flag Chase on open and reads it back", async () => {
+        const createClash = vi.fn().mockResolvedValue({clashId: "c1"})
+        const getClashRules = async () => ({rules: {games: [Game.FLAG, 99, Game.LOOP]}})
+        const backend = new ConnectClashesBackend(
+            {clashes: {createClash, getClashRules}} as unknown as ConstructorParameters<typeof ConnectClashesBackend>[0],
+            {token: async () => "token-1"} as unknown as ConstructorParameters<typeof ConnectClashesBackend>[1],
+        )
+
+        expect((await backend.rules()).games).toEqual(["flag", "loop"])
+        await backend.create(173, "flag", 2, 10)
+        expect(createClash.mock.calls[0][0]).toEqual({provinceId: 173, game: Game.FLAG, teamSize: 2, count: 10})
+        expect(clashOf(new ClashPb({game: Game.FLAG})).game).toBe("flag")
+        expect(clashOf(new ClashPb()).game).toBe("plane")
+    })
+})
 
 describe("the clashes' refusals", () => {
     it("name each refusal by its detail, whatever its sentence", () => {
@@ -22,6 +40,7 @@ describe("the clashes' refusals", () => {
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.SHORT_BET)).toEqual(new ClashRefused("shortBet"))
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.NOT_READY)).toEqual(new ClashRefused("notReady"))
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.TEAMS_NOT_FULL)).toEqual(new ClashRefused("teamsNotFull"))
+        expect(refused(Code.InvalidArgument, ClashRefusalReason.GAME_NOT_OFFERED)).toEqual(new ClashRefused("gameNotOffered"))
     })
 
     it("name the refusals whose code says it alone", () => {

@@ -1,0 +1,1 @@
+ALTER TYPE guide ADD VALUE IF NOT EXISTS 'flag_clash';
