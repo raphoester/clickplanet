@@ -42,7 +42,7 @@ describe("Flag Chase audio", () => {
         frame = {
             time: 0, carrier: -1, safeUntil: 0, streak: 0, hook: {x: 0, y: 0}, trail: [], trailCount: 0,
             halfWidth: 1, scores: [], pilots: [0, 1].map(() => ({
-                x: 0, y: 0, heading: 0, want: 0, boosted: false, spinUntil: 0, interceptions: 0, steals: 0,
+                x: 0, y: 0, heading: 0, want: 0, boosted: false, spinUntil: 0, interceptions: 0, steals: 0, side: 0,
             })),
         }
     })

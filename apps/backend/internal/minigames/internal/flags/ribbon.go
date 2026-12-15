@@ -97,5 +97,5 @@ func (b *Battle) knock(i int, dx, dy float64) {
 		}
 		b.flights[i].advance(p, dx*substep, dy*substep)
 	}
-	b.flights[i].side = 0
+	p.Side = 0
 }

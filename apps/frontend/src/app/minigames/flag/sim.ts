@@ -1,6 +1,7 @@
 import type {Province} from "../loop/province.ts"
+import {advance, commandPilot, movePilot, SUBSTEP, wrap} from "./motion.ts"
 import {FlagBots} from "./bots.ts"
-import {FLAG_HZ, type FlagFrame, type FlagPilot, type FlagRules, type FlagSetup, type Point} from "./types.ts"
+import {FLAG_HZ, type FlagFrame, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
 
 const HOOK_GAP = 1.55
 const CONTACT = 1.65
@@ -36,7 +37,7 @@ function start(province: Province, setup: FlagSetup, random: () => number): Flag
         const angle = rotation + i * 2 * Math.PI / setup.teamOf.length
         const x = hook.x + distance * Math.cos(angle), y = hook.y + distance * Math.sin(angle)
         const heading = Math.atan2(hook.y - y, hook.x - x)
-        return {x, y, heading, want: heading, boosted: false, spinUntil: 0, interceptions: 0, steals: 0}
+        return {x, y, heading, want: heading, boosted: false, spinUntil: 0, interceptions: 0, steals: 0, side: 0}
     })
     return {
         time: 0, pilots, carrier: -1, hook, safeUntil: 0, streak: 0, halfWidth: 0.95, trail: [], trailCount: 0,
@@ -44,63 +45,19 @@ function start(province: Province, setup: FlagSetup, random: () => number): Flag
     }
 }
 
-function wrap(angle: number) {
-    return Math.atan2(Math.sin(angle), Math.cos(angle))
-}
-
-export function movePilot(province: Province, pilot: FlagPilot, rules: FlagRules, dt: number): void {
-    // Ease off steering into the wall until the plane has cleared the corner.
-    const outside = province.tileAt(pilot.x + 4 * Math.cos(pilot.want), pilot.y + 4 * Math.sin(pilot.want)) < 0
-    const turn = rules.turnRate * dt * (outside ? 0.25 : 1)
-    pilot.heading = wrap(pilot.heading + Math.max(-turn, Math.min(turn, wrap(pilot.want - pilot.heading))))
-    fly(province, pilot, rules.speed * dt * (pilot.boosted ? rules.boost : 1))
-}
-
-function fly(province: Province, p: FlagPilot, distance: number) {
-    const steps = Math.max(1, Math.ceil(distance / 0.2))
-    const step = distance / steps
-    for (let i = 0; i < steps; i++) {
-        let x = p.x + step * Math.cos(p.heading), y = p.y + step * Math.sin(p.heading)
-        if (province.tileAt(x, y) < 0) {
-            // Keep sliding in the direction of travel. Look past the next hex so a
-            // jagged coast doesn't turn the plane back into the same corner.
-            let best = Infinity, heading = p.heading
-            for (let k = 1; k <= 12 && k < best; k++) {
-                for (const sign of [-1, 1]) {
-                    const angle = p.heading + sign * k * Math.PI / 12
-                    const dx = Math.cos(angle), dy = Math.sin(angle)
-                    if (province.tileAt(p.x + dx * step, p.y + dy * step) < 0) continue
-                    const cost = k + (province.tileAt(p.x + dx * 1.4, p.y + dy * 1.4) < 0 ? 5 : 0)
-                    if (cost >= best) continue
-                    best = cost
-                    x = p.x + step * dx
-                    y = p.y + step * dy
-                    heading = angle
-                }
-            }
-            if (!Number.isFinite(best)) return
-            p.heading = wrap(heading)
-        }
-        p.x = x
-        p.y = y
-    }
-}
-
-// Keep just enough flight history for a steal, including the approach at boosted speed.
 function follow(province: Province, path: Point[], pilot: FlagPilot): Point {
-    if (path[0].x !== pilot.x || path[0].y !== pilot.y) path.unshift({x: pilot.x, y: pilot.y})
+    let a: Point = {x: pilot.x, y: pilot.y}
     let left = HOOK_GAP
-    for (let i = 1; i < path.length; i++) {
-        const a = path[i - 1], b = path[i]
+    for (const b of path) {
         const d = Math.hypot(b.x - a.x, b.y - a.y)
         if (d >= left) {
-            path.length = i + 1
             const x = a.x + (b.x - a.x) * left / d, y = a.y + (b.y - a.y) * left / d
-            return province.tileAt(x, y) >= 0 ? {x, y} : b
+            return province.tileAt(x, y) >= 0 ? {x, y} : a
         }
         left -= d
+        a = b
     }
-    return path[path.length - 1]
+    return a
 }
 
 // Return the segment under the plane, including the round end caps.
@@ -122,6 +79,7 @@ export class FlagBattle {
     private readonly paths: Point[][]
     private readonly lottery: number[]
     private readonly order: number[]
+    private readonly collided = new Set<number>()
     private tick = 0
 
     constructor(private readonly province: Province, private readonly setup: FlagSetup, private readonly human: number, seed: number) {
@@ -152,14 +110,13 @@ export class FlagBattle {
         const {rules, teamOf} = this.setup
         if (f.time >= rules.roundSeconds) return
         this.bots.steer(f, this.human, this.tick)
-        if (this.human >= 0 && want !== undefined && Number.isFinite(want)) f.pilots[this.human].want = want
+        if (this.human >= 0 && want !== undefined && Number.isFinite(want)) commandPilot(f.pilots[this.human], want, rules)
 
         const hooks = f.pilots.map((p, i) => {
             if (p.spinUntil > f.time) {
-                const remaining = (p.spinUntil - f.time) / rules.spin
-                fly(this.province, p, 0.8 * rules.speed * remaining ** 2 / FLAG_HZ)
+                p.heading = wrap(p.heading + 2 * Math.PI / (FLAG_HZ * rules.spin))
             } else {
-                movePilot(this.province, p, rules, 1 / FLAG_HZ)
+                movePilot(this.province, p, rules, 1 / FLAG_HZ, this.paths[i])
             }
             return follow(this.province, this.paths[i], p)
         })
@@ -226,18 +183,25 @@ export class FlagBattle {
         const {teamOf, rules} = this.setup
         const holding = teamOf[f.carrier]
         const segments = this.boosts()
-        for (const i of this.order) {
-            const a = f.pilots[i]
-            if (!a.boosted) continue
-            for (const j of this.order) {
+        for (let u = 0; u < this.order.length; u++) {
+            const i = this.order[u], a = f.pilots[i]
+            for (let v = u + 1; v < this.order.length; v++) {
+                const j = this.order[v]
                 const b = f.pilots[j]
-                if (teamOf[i] === teamOf[j] || !b.boosted || (a.x - b.x) ** 2 + (a.y - b.y) ** 2 > CONTACT ** 2) continue
+                if (teamOf[i] === teamOf[j]) continue
+                const pair = u * this.order.length + v
+                if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 > CONTACT ** 2) {
+                    this.collided.delete(pair)
+                    continue
+                }
+                if (!a.boosted || !b.boosted || this.collided.has(pair)) continue
+                this.collided.add(pair)
                 const k = segments[i], end = f.trail[k], prev = f.trail[k - 1]
                 const along = prev ? Math.atan2(end.y - prev.y, end.x - prev.x) : f.pilots[f.carrier].heading
                 const nx = -Math.sin(along), ny = Math.cos(along)
                 const side = (a.x - b.x) * nx + (a.y - b.y) * ny >= 0 ? 1 : -1
-                a.heading = wrap(along + side * Math.PI / 2)
-                b.heading = wrap(along - side * Math.PI / 2)
+                this.knock(i, nx * side, ny * side)
+                this.knock(j, -nx * side, -ny * side)
                 a.spinUntil = b.spinUntil = (this.tick + rules.spin * FLAG_HZ) / FLAG_HZ
                 a.boosted = b.boosted = false
                 if (teamOf[i] === holding || teamOf[j] === holding) {
@@ -245,8 +209,16 @@ export class FlagBattle {
                     defender.interceptions++
                     f.scores[holding].interceptions++
                 }
-                break
             }
+        }
+    }
+
+    private knock(i: number, dx: number, dy: number) {
+        const p = this.state.pilots[i]
+        p.side = 0
+        for (let k = 0; k < Math.ceil((this.state.halfWidth + 1) / SUBSTEP); k++) {
+            if (this.province.tileAt(p.x + dx * SUBSTEP, p.y + dy * SUBSTEP) < 0) break
+            advance(p, dx * SUBSTEP, dy * SUBSTEP, this.paths[i])
         }
     }
 }

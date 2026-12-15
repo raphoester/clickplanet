@@ -3218,6 +3218,13 @@ export class FlagPilot extends Message<FlagPilot> {
    */
   steals = 0;
 
+  /**
+   * Retain which way the plane was turning along a shore, as in Loop.
+   *
+   * @generated from field: sint32 side = 9;
+   */
+  side = 0;
+
   constructor(data?: PartialMessage<FlagPilot>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3234,6 +3241,7 @@ export class FlagPilot extends Message<FlagPilot> {
     { no: 6, name: "spin_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 7, name: "interceptions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "steals", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "side", kind: "scalar", T: 17 /* ScalarType.SINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagPilot {

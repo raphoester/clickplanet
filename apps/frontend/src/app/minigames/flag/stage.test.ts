@@ -9,7 +9,7 @@ import {FLAG_RULES, type FlagFrame, type FlagSetup} from "./types.ts"
 function flight(count = 1): FlagFrame {
     return {
         pilots: Array.from({length: count}, (_, i) => ({
-            x: i, y: 0, heading: 0, want: 0, spinUntil: 0, boosted: false, interceptions: 0, steals: 0,
+            x: i, y: 0, heading: 0, want: 0, spinUntil: 0, boosted: false, interceptions: 0, steals: 0, side: 0,
         })),
         time: -1, carrier: -1, hook: {x: 4, y: 0}, safeUntil: 0, streak: 0,
         scores: [], halfWidth: 1.4, trailCount: 0, trail: [],

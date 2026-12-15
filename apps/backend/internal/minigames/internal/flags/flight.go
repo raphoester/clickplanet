@@ -10,7 +10,6 @@ const (
 // Every pilot can grab the hook, including on a tight turn. Keep a little
 // more than a tether of actual substeps for each of them, even before pickup.
 type flight struct {
-	side    float64
 	path    [32]Point
 	written int
 }
@@ -28,13 +27,13 @@ func (b *Battle) fly(i int) {
 	}
 	turn := b.rules.TurnRate * Tick
 	pull := wrap(p.Want - p.Heading)
-	if math.Abs(pull) <= turn || (pull*f.side > 0 && math.Abs(pull) < math.Pi/2) {
-		f.side = 0
+	if math.Abs(pull) <= turn || (pull*p.Side > 0 && math.Abs(pull) < math.Pi/2) {
+		p.Side = 0
 	}
 	// A corner can turn a pilot past pi from its aim. Reversing the
 	// steering then circles straight back into the corner.
-	if pull*f.side > 0 {
-		pull = -f.side * turn
+	if pull*p.Side > 0 {
+		pull = -p.Side * turn
 	}
 	p.Heading = wrap(p.Heading + max(-turn, min(turn, pull)))
 	distance := b.rules.Speed * Tick
@@ -46,7 +45,7 @@ func (b *Battle) fly(i int) {
 	dx, dy := math.Cos(p.Heading)*step, math.Sin(p.Heading)*step
 	for range steps {
 		if !b.land(Point{p.X + dx, p.Y + dy}) {
-			p.Heading, f.side = b.slide(p, f.side, step)
+			p.Heading, p.Side = b.slide(p, p.Side, step)
 			dx, dy = math.Cos(p.Heading)*step, math.Sin(p.Heading)*step
 		}
 		f.advance(p, dx, dy)

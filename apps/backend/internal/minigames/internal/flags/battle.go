@@ -56,7 +56,7 @@ func (b *Battle) Command(pilot int, command Command) {
 	p := &b.state.Pilots[pilot]
 	want := wrap(command.Want)
 	if math.Abs(wrap(want-p.Want)) > b.rules.TurnRate*Tick {
-		b.flights[pilot].side = 0
+		p.Side = 0
 	}
 	p.Want = want
 }

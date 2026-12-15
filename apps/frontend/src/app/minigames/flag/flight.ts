@@ -1,6 +1,6 @@
 import type {FlagMatch, FlagTick, LoopCommand} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
-import {movePilot} from "./sim.ts"
+import {commandPilot, movePilot} from "./motion.ts"
 import {FLAG_HZ, type FlagFrame, type FlagPilot, type Point} from "./types.ts"
 
 // The stream is ordered. The full cloth is sent only on join. The new hook
@@ -56,7 +56,7 @@ export class Flight {
 
     private predict({want}: LoopCommand) {
         if (!this.predicted || this.predicted.spinUntil > this.current.time) return
-        this.predicted.want = want
+        commandPilot(this.predicted, want, this.match.rules)
         movePilot(this.province, this.predicted, this.match.rules, 1 / FLAG_HZ)
     }
 

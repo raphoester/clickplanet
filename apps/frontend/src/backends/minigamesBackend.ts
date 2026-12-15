@@ -323,7 +323,7 @@ function flagStateOf(s: FlagStatePb | undefined): FlagMatch["state"] {
     return {
         ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
         hook: pick(s.hook, "x", "y"),
-        pilots: s.pilots.map((p) => pick(p, "x", "y", "heading", "want", "boosted", "spinUntil", "interceptions", "steals")),
+        pilots: s.pilots.map((p) => pick(p, "x", "y", "heading", "want", "boosted", "spinUntil", "interceptions", "steals", "side")),
         scores: s.scores.map((score) => pick(score, "ticks", "best", "interceptions")),
     }
 }

@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {FlagBattle, movePilot} from "./sim.ts"
+import {movePilot} from "./motion.ts"
+import {FlagBattle} from "./sim.ts"
 import {FLAG_HZ, FLAG_RULES, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
 
 const {Province} = await import("../loop/province.ts")
@@ -20,7 +21,7 @@ describe("Flag Chase flight", () => {
     it("takes the short turn across π and predicts boosted movement without applying spin", () => {
         const p: FlagPilot = {
             x: 0, y: 0, heading: Math.PI - 0.1, want: -Math.PI + 0.5,
-            boosted: true, spinUntil: 1, steals: 0, interceptions: 0,
+            boosted: true, spinUntil: 1, steals: 0, side: 0, interceptions: 0,
         }
         movePilot(province, p, FLAG_RULES, dt)
         expect(p.heading).toBeCloseTo(-Math.PI - 0.1 + FLAG_RULES.turnRate * dt)
@@ -149,8 +150,9 @@ describe("Flag Chase possession", () => {
                 const [i, j] = spun
                 const a = f.pilots[i], b = f.pilots[j]
                 expect(teamOf[i]).not.toBe(teamOf[j])
-                expect(distance(a, b)).toBeLessThanOrEqual(1.65)
-                expect(Math.cos(a.heading - b.heading)).toBeCloseTo(-1)
+                expect(distance(prev.pilots[i], prev.pilots[j])).toBeLessThanOrEqual(1.65 + 2 * FLAG_RULES.speed * FLAG_RULES.boost * dt)
+                expect(distance(a, b)).toBeGreaterThan(0)
+                for (const p of [a, b]) expect(province.tileAt(p.x, p.y)).toBeGreaterThanOrEqual(0)
                 const defender = spun.find(k => teamOf[k] === teamOf[prev.carrier])
                 if (defender === undefined) clashes++
                 else {

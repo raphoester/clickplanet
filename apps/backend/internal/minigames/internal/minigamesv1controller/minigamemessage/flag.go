@@ -43,7 +43,7 @@ func flagState(state flags.State) *minigamesv1.FlagState {
 	for i, p := range state.Pilots {
 		out.Pilots[i] = &minigamesv1.FlagPilot{
 			X: p.X, Y: p.Y, Heading: p.Heading, Want: p.Want, Boosted: p.Boosted, SpinUntil: p.SpinUntil,
-			Interceptions: uint32(p.Interceptions), Steals: uint32(p.Steals),
+			Interceptions: uint32(p.Interceptions), Steals: uint32(p.Steals), Side: int32(p.Side),
 		}
 	}
 	for i, s := range state.Scores {

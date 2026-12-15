@@ -1,3 +1,4 @@
+import {commandPilot} from "./motion.ts"
 import type {Province} from "../loop/province.ts"
 import type {FlagFrame, FlagPilot, FlagSetup, Point} from "./types.ts"
 
@@ -42,13 +43,13 @@ export class FlagBots {
             if (i === human || tick < brain.next || p.spinUntil > f.time) return
             brain.next = tick + 7 + Math.floor(this.random() * 9)
             if (f.carrier < 0) {
-                p.want = toward(p, f.hook) + Math.atan2(brain.opening, distance(p, f.hook))
+                commandPilot(p, toward(p, f.hook) + Math.atan2(brain.opening, distance(p, f.hook)), this.setup.rules)
             } else if (i === f.carrier) {
-                p.want = this.escape(f, p, brain)
+                commandPilot(p, this.escape(f, p, brain), this.setup.rules)
             } else {
                 const target = teamOf[i] === teamOf[f.carrier] ? this.defend(f, brain) : this.chase(f, p, brain)
                 const drift = 0.2 * Math.sin(brain.phase + f.time * 2) + (this.random() - 0.5) * 0.36
-                p.want = toward(p, target) + drift
+                commandPilot(p, toward(p, target) + drift, this.setup.rules)
             }
         })
     }

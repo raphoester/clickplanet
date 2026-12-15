@@ -99,7 +99,6 @@ export class Aircraft {
     private readonly stars: THREE.InstancedMesh
     private readonly marker = playerMarker()
     private readonly boost: Boost
-    private readonly spinSeconds: number
     private readonly attitude: {heading?: number, bank: number, prop: number}[]
     private readonly rotation = new THREE.Euler()
     private readonly matrix = new THREE.Matrix4()
@@ -108,7 +107,6 @@ export class Aircraft {
 
     constructor(scene: THREE.Scene, setup: FlagSetup, colours: string[], frames: THREE.Vector4[], atlas: THREE.Texture) {
         const count = setup.teamOf.length
-        this.spinSeconds = setup.rules.spin
         this.attitude = setup.teamOf.map((_, i) => ({bank: 0, prop: i}))
         const batch = (g: THREE.BufferGeometry, material: THREE.Material, size = count) => {
             const mesh = new THREE.InstancedMesh(g, material, size)
@@ -147,7 +145,7 @@ export class Aircraft {
             const look = this.attitude[i]
             const spin = p.spinUntil > Math.max(0, time)
             const boosted = p.boosted && !spin
-            const h = spin ? p.heading - TAU * (p.spinUntil - time) / this.spinSeconds : p.heading
+            const h = p.heading
             const delta = h - (look.heading ?? h)
             const turn = Math.atan2(Math.sin(delta), Math.cos(delta)) / Math.max(dt, 0.001)
             look.heading = h
@@ -212,6 +210,7 @@ class Boost {
 
     track(i: number, matrix: THREE.Matrix4, now: number, on: boolean) {
         const path = this.paths[i]
+        if (path.length && now < path[path.length - 1].at) path.length = 0
         let expired: Wake | undefined
         while (path.length && now - path[0].at > WAKE_SECONDS) expired = path.shift()
         if (on && (!path.length || now > path[path.length - 1].at)) {

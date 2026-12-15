@@ -4083,6 +4083,8 @@ type FlagPilot struct {
 	SpinUntil     float64                `protobuf:"fixed64,6,opt,name=spin_until,json=spinUntil,proto3" json:"spin_until,omitempty"`
 	Interceptions uint32                 `protobuf:"varint,7,opt,name=interceptions,proto3" json:"interceptions,omitempty"`
 	Steals        uint32                 `protobuf:"varint,8,opt,name=steals,proto3" json:"steals,omitempty"`
+	// Retain which way the plane was turning along a shore, as in Loop.
+	Side          int32 `protobuf:"zigzag32,9,opt,name=side,proto3" json:"side,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4169,6 +4171,13 @@ func (x *FlagPilot) GetInterceptions() uint32 {
 func (x *FlagPilot) GetSteals() uint32 {
 	if x != nil {
 		return x.Steals
+	}
+	return 0
+}
+
+func (x *FlagPilot) GetSide() int32 {
+	if x != nil {
+		return x.Side
 	}
 	return 0
 }
@@ -4750,7 +4759,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x05reach\x18\a \x01(\x01R\x05reach\"'\n" +
 	"\tFlagPoint\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
-	"\x01y\x18\x02 \x01(\x01R\x01y\"\xcc\x01\n" +
+	"\x01y\x18\x02 \x01(\x01R\x01y\"\xe0\x01\n" +
 	"\tFlagPilot\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
@@ -4760,7 +4769,8 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\n" +
 	"spin_until\x18\x06 \x01(\x01R\tspinUntil\x12$\n" +
 	"\rinterceptions\x18\a \x01(\rR\rinterceptions\x12\x16\n" +
-	"\x06steals\x18\b \x01(\rR\x06steals\"[\n" +
+	"\x06steals\x18\b \x01(\rR\x06steals\x12\x12\n" +
+	"\x04side\x18\t \x01(\x11R\x04side\"[\n" +
 	"\tFlagScore\x12\x14\n" +
 	"\x05ticks\x18\x01 \x01(\rR\x05ticks\x12\x12\n" +
 	"\x04best\x18\x02 \x01(\rR\x04best\x12$\n" +

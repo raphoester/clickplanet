@@ -13,6 +13,7 @@ export type FlagRules = {
 export type FlagPilot = Point & {
     heading: number
     want: number
+    side: number
     boosted: boolean
     spinUntil: number
     interceptions: number

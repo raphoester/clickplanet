@@ -28,11 +28,11 @@ type Command struct {
 }
 
 type Pilot struct {
-	X, Y, Heading, Want float64
-	Boosted             bool
-	SpinUntil           float64
-	Interceptions       int
-	Steals              int
+	X, Y, Heading, Want, Side float64
+	Boosted                   bool
+	SpinUntil                 float64
+	Interceptions             int
+	Steals                    int
 }
 
 type Score struct {

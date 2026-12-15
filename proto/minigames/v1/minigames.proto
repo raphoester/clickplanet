@@ -478,6 +478,8 @@ message FlagPilot {
   double spin_until = 6;
   uint32 interceptions = 7;
   uint32 steals = 8;
+  // Retain which way the plane was turning along a shore, as in Loop.
+  sint32 side = 9;
 }
 
 // Possession and the longest uninterrupted run, in 30 Hz ticks.
