@@ -26,6 +26,7 @@ func (r *Runner) Run(ctx context.Context) {
 		select {
 		case <-ticker.C:
 		case <-ctx.Done():
+			_ = r.executor.Execute(ctx) // waits for the steps still running.
 			return
 		}
 	}

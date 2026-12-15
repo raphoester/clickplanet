@@ -252,3 +252,52 @@ func TestATransferWhoseCommitFailsMovesNoTileAndKeepsNoEvent(t *testing.T) {
 	}
 	assert.Empty(t, w.events.appended)
 }
+
+type slowTiles struct {
+	transfer_tiles_usecase.Tiles
+	entered, proceed chan struct{}
+}
+
+func (s slowTiles) Transfer(
+	ctx context.Context, transfer clicks.TransferID, held []clicks.LockID, board clicks.BoardName, items []clicks.Handover,
+	commit clicks.CommitTransfer,
+) ([]clicks.Given, error) {
+	close(s.entered)
+	<-s.proceed
+	return s.Tiles.Transfer(ctx, transfer, held, board, items, commit) //nolint:wrapcheck // a test's fake.
+}
+
+type answer struct {
+	moved int
+	err   error
+}
+
+func TestARetryWhileTheFirstTransferCommitsAnswersWhatItMovedEvenIfTheFlagClosed(t *testing.T) {
+	w := newWorld(t)
+	w.lock(t, anasLock, ana, 1, 2, 3)
+	w.lock(t, bobsLock, bob, 10)
+	slow := slowTiles{Tiles: w.tiles, entered: make(chan struct{}), proceed: make(chan struct{})}
+	first, retry := w.useCase, w.useCase
+	first.Tiles, retry.Flags = slow, closedFlags{}
+	firstAnswer, retryAnswer := make(chan answer, 1), make(chan answer, 1)
+	go func() {
+		moved, err := first.Execute(t.Context(), in(items...))
+		firstAnswer <- answer{moved, err}
+	}()
+	<-slow.entered
+
+	go func() {
+		moved, err := retry.Execute(t.Context(), in(items...))
+		retryAnswer <- answer{moved, err}
+	}()
+	select {
+	case early := <-retryAnswer:
+		require.Failf(t, "the retry answered while the first transfer was committing", "%+v", early)
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(slow.proceed)
+
+	require.Equal(t, answer{moved: 3}, <-firstAnswer)
+	assert.Equal(t, answer{moved: 3}, <-retryAnswer, "the tiles moved: the clash ends, not cancelled")
+	assert.Len(t, w.events.appended, 2)
+}
