@@ -235,6 +235,21 @@ func TestARivalWhoseTrailALoopClosesInIsCut(t *testing.T) {
 	assert.Equal(t, uint8(1), b.owner[inside])
 }
 
+func TestARivalWhoseHeadALoopClosesInIsCutEvenWithoutATrail(t *testing.T) {
+	b := battle(t, []int{0, 1}, 3)
+	p, rival := b.pilots[0], b.pilots[1]
+	h := math.Atan2(b.cy-p.Y, b.cx-p.X)
+	inside := b.field.TileAt(p.X+math.Cos(h)*8+math.Cos(h+math.Pi/2)*5, p.Y+math.Sin(h)*8+math.Sin(h+math.Pi/2)*5)
+	b.setOwner(inside, 2, 2)
+	rival.X, rival.Y, rival.Tile = b.field.Xs[inside], b.field.Ys[inside], inside
+
+	loopAlone(b, 0, 1.2, 0)
+
+	assert.False(t, rival.Alive)
+	assert.Equal(t, 1, p.Kills)
+	assert.Equal(t, uint8(1), b.owner[inside])
+}
+
 func TestTeammatesShareLandAndNeverCutEachOther(t *testing.T) {
 	b := battle(t, []int{0, 0, 1}, 5)
 	a, mate := b.pilots[0], b.pilots[1]
