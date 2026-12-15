@@ -141,7 +141,8 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 
 ## The practice room (`practice`)
 
-- **The testers' entry, off by default** (`minigames.practice.enabled`; off on the droplet). Two pilots, one country
+- **The testers' entry, off by default** (`minigames.practice.enabled`; on on the droplet, where the owner tests the
+  plane: anyone signed in who knows the page's address may fly). Two pilots, one country
   each, start a match `startDelay` (5 s) later over one fixed province (`board`, `province`). No clash, no bets, no
   tiles at stake.
 - **Two seats only, one per country**: practice is a duel. A third pilot is refused (`ResourceExhausted`), and so is

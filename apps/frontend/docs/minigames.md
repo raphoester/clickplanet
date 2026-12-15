@@ -6,9 +6,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
 
 ## Testers only, and out of the main bundle
 
-- **The entry is behind `?planeTest=1`**, as `?xsollaDemo=1` is, and the server's practice switch is off in
-  production. Without the switch the page builds no minigames backend and opens no stream: a normal player holds the
-  same streams as before.
+- **The entry is behind `?planeTest=1`**, as `?xsollaDemo=1` is. Without it the page builds no minigames backend and
+  opens no stream: a normal player holds the same streams as before.
 - **The clashes use the same layer** ([Clashes](clashes.md)): with `?clashes=1` the layer mounts only while
   the player sits in a clash, and `practice={false}` hides the practice room's entry.
 - **Everything of it loads lazily**: `main.tsx` imports the backend with `import()`, and `PlayScreen` loads
