@@ -2,7 +2,7 @@ import Modal from "@clickplanet/ui/Modal.tsx"
 import type {ClashGame} from "../../backends/clashes.ts"
 import {t} from "../../i18n/page.ts"
 import {BombIcon, LoopIcon} from "../minigames/plane/PlaneIcons.tsx"
-import {DragIcon, GunsIcon, WinnerIcon} from "./ClashIcons.tsx"
+import {CutIcon, DragIcon, GunsIcon, WinnerIcon} from "./ClashIcons.tsx"
 import ClashGameTag from "./ClashGameTag.tsx"
 import {useClashes} from "./clashesStore.ts"
 import {GAME_LOOKS} from "./clashGames.ts"
@@ -29,8 +29,8 @@ export default function ClashModeCard({game, onClose, onGotIt}: ClashModeCardPro
         {game === "loop"
             ? <ul className="clash-mode-controls clash-mode-controls--three">
                 <li><span className="clash-mode-key"><DragIcon className="clash-mode-svg"/></span>{t("clashes.modeSteer")}</li>
-                <li><span className="clash-mode-key clash-mode-key--loop"><LoopIcon className="clash-mode-svg"/></span>{t("clashes.modeLoopClose")}</li>
-                <li><span className="clash-mode-key clash-mode-key--bomb"><GunsIcon className="clash-mode-svg"/></span>{t("clashes.modeLoopCut")}</li>
+                <li><span className="clash-mode-key"><LoopIcon className="clash-mode-svg"/></span>{t("clashes.modeLoopClose")}</li>
+                <li><span className="clash-mode-key"><CutIcon className="clash-mode-svg"/></span>{t("clashes.modeLoopCut")}</li>
             </ul>
             : <ul className="clash-mode-controls">
                 <li><span className="clash-mode-key"><DragIcon className="clash-mode-svg"/></span>{t("clashes.modeSteer")}</li>
