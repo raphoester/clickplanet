@@ -15,9 +15,12 @@
     text-shadow: var(--display-drop-m);
 }
 
+/* The title's stroke would ink over the picked plate's dark words. */
 .clash-mode-switch {
     max-width: 100%;
     padding: 2px;
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
 }
 
 .clash-mode-choice {
@@ -30,8 +33,9 @@
 }
 
 .clash-mode-choice-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: start;
 }
 
 .clash-mode .modal-body {
