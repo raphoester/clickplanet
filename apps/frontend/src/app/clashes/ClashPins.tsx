@@ -28,6 +28,8 @@ export type ClashPinsProps = {
 
 type Open = {id: string, kept: boolean}
 
+export const HOVER_GRACE_MS = 400
+
 export default function ClashPins({backend, accountId, country, ground, onWatch}: ClashPinsProps) {
     const clashes = useClashes((state) => state.clashes)
     const endings = useClashes((state) => state.endings)
@@ -150,6 +152,8 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
     const bursting = look.kind === "ending" && look.tiles !== undefined && look.endedAt !== undefined && burstPlays(look, now)
     const mouse = useRef(false)
     const burst = useRef<HTMLSpanElement>(null)
+    const leaving = useRef<ReturnType<typeof setTimeout>>()
+    useEffect(() => () => clearTimeout(leaving.current), [])
 
     useLayoutEffect(() => {
         if (!bursting) return
@@ -176,10 +180,13 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
                 onPointerDown={swallow} onPointerUp={swallow} onPointerMove={swallow} onWheel={swallow}
                 onPointerEnter={(event) => {
                     mouse.current = event.pointerType === "mouse"
+                    clearTimeout(leaving.current)
                     if (mouse.current) onHover(true)
                 }}
                 onPointerLeave={(event) => {
-                    if (event.pointerType === "mouse") onHover(false)
+                    if (event.pointerType !== "mouse") return
+                    clearTimeout(leaving.current)
+                    leaving.current = setTimeout(() => onHover(false), HOVER_GRACE_MS)
                 }}>
         <span className="clash-pin-ground" aria-hidden="true"/>
         <span className="clash-pin-body">
