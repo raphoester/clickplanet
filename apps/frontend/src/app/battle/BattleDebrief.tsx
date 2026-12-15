@@ -5,8 +5,7 @@ import {BATTLE_DEBRIEF, DebriefScreen, PointsRow, pointsRowsOf} from "../../doma
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import RankCoin from "@clickplanet/ui/RankCoin.tsx"
-import {SwordsIcon} from "@clickplanet/ui/icons.tsx"
-import SwordsArt from "../components/SwordsArt.tsx"
+import Art from "../art/Art.tsx"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import Moment from "../moment/Moment.tsx"
 import MomentMedal from "../moment/MomentMedal.tsx"
@@ -62,14 +61,14 @@ export default function BattleDebrief({screen, closed, countryCode, accountId, m
 
 function Over() {
     return <MomentMedal>
-        <span className="battle-reveal-disc" aria-hidden="true"><SwordsArt/></span>
+        <Art name="battle" className="battle-reveal-disc"/>
     </MomentMedal>
 }
 
 function Points({closed, rows}: {closed: ClosedRound, rows: PointsRow[]}) {
     return <>
         {closed.times > 1 && <p className="battle-brief-times">
-            <SwordsIcon size={20}/>
+            <Art name="swords" size={28}/>
             <span>{t("battle.pointsTimes", {times: closed.times})}</span>
         </p>}
         <ol className="battle-brief-list" aria-label={t("battle.pointsWon")}>
@@ -100,7 +99,7 @@ function Players({players, accountId}: {players: Standing[], accountId?: string}
                     <CountryFlag code={player.countryCode}/>
                 </span>
                 <PlayerName accountId={player.accountId} className="moment-row-name battle-brief-player"/>
-                <WornTitle accountId={player.accountId} size={18}/>
+                <WornTitle accountId={player.accountId} size={22}/>
                 <span className="moment-row-value battle-brief-tiles">{translator().number(player.tiles)}</span>
             </li>
         })}

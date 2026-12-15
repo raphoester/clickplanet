@@ -201,7 +201,7 @@ function PlayerRows({rows, unit}: {rows: Barred<Standing>[], unit: string}) {
                     <CountryFlag code={row.countryCode}/>
                 </span>
                 <PlayerName accountId={row.accountId} className="season-stats-name season-stats-player"/>
-                <WornTitle accountId={row.accountId} size={18}/>
+                <WornTitle accountId={row.accountId} size={22}/>
             </span>
             <span className="season-stats-value">{translator().number(row.tiles)}</span>
         </li>)}

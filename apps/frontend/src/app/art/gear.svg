@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.8 -1.8 103.5 103.5" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="v-steel" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".25" stop-color="#dfe8ff"/>
+<stop offset=".5" stop-color="#b3c1ea"/>
+<stop offset=".75" stop-color="#7482bd"/>
+<stop offset="1" stop-color="#e8eeff"/>
+</linearGradient>
+<radialGradient id="gel-sky" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#d5ffff"/>
+<stop offset=".33" stop-color="#4fe0ff"/>
+<stop offset=".67" stop-color="#1299f0"/>
+<stop offset="1" stop-color="#1b41b8"/>
+</radialGradient>
+</defs>
+<path d="M36.8 16.7Q40.1 15.4 40.3 11.9L40.8 5.3Q41.1 1.8 44.6 1.8L55.4 1.8Q58.9 1.8 59.2 5.3L59.7 11.9Q59.9 15.4 63.2 16.7L64.2 17.2Q67.5 18.5 70.1 16.2L75.1 11.9Q77.8 9.6 80.2 12.1L87.9 19.8Q90.4 22.2 88.1 24.9L83.8 29.9Q81.5 32.5 82.8 35.8L83.3 36.8Q84.6 40.1 88.1 40.3L94.7 40.8Q98.2 41.1 98.2 44.6L98.2 55.4Q98.2 58.9 94.7 59.2L88.1 59.7Q84.6 59.9 83.3 63.2L82.8 64.2Q81.5 67.5 83.8 70.1L88.1 75.1Q90.4 77.8 87.9 80.2L80.2 87.9Q77.8 90.4 75.1 88.1L70.1 83.8Q67.5 81.5 64.2 82.8L63.2 83.3Q59.9 84.6 59.7 88.1L59.2 94.7Q58.9 98.2 55.4 98.2L44.6 98.2Q41.1 98.2 40.8 94.7L40.3 88.1Q40.1 84.6 36.8 83.3L35.8 82.8Q32.5 81.5 29.9 83.8L24.9 88.1Q22.2 90.4 19.8 87.9L12.1 80.2Q9.6 77.8 11.9 75.1L16.2 70.1Q18.5 67.5 17.2 64.2L16.7 63.2Q15.4 59.9 11.9 59.7L5.3 59.2Q1.8 58.9 1.8 55.4L1.8 44.6Q1.8 41.1 5.3 40.8L11.9 40.3Q15.4 40.1 16.7 36.8L17.2 35.8Q18.5 32.5 16.2 29.9L11.9 24.9Q9.6 22.2 12.1 19.8L19.8 12.1Q22.2 9.6 24.9 11.9L29.9 16.2Q32.5 18.5 35.8 17.2Z" fill="url(#v-steel)" stroke="#150932" stroke-width="5"/>
+<path d="M22 42Q27 27 41 22" fill="none" stroke="#fff" stroke-width="5"/>
+<circle cx="50" cy="50" r="19" fill="url(#gel-sky)" stroke="#150932" stroke-width="5"/>
+<ellipse cx="43" cy="43" rx="5" ry="3.2" fill="#fff" transform="rotate(-38 43 43)"/>
+</svg>

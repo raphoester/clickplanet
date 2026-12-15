@@ -3,8 +3,8 @@
 **[`DESIGN.md`](../DESIGN.md) is the design system**: read it before touching a style. Plain CSS files beside their
 components; no preprocessor, no CSS-in-JS.
 
-- **Code that draws outside CSS reads the tokens too**: the share card with `getComputedStyle` at draw time, the medals
-  through `style`. The home page and the plain pages link `src/tokens.css` themselves. `designTokens.test.ts` reads the
+- **Code that draws outside CSS reads the tokens too**: the share card with `getComputedStyle` at draw
+  time. The home page and the plain pages link `src/tokens.css` themselves. `designTokens.test.ts` reads the
   shared packages' files as well.
 - **A component's CSS must not restate a shared box's height, padding, radius or font-size**, phone sizes included
   (`.button`, `.icon-button`, … in `@clickplanet/ui/base.css` and `index.css`). The old Discord button set its own

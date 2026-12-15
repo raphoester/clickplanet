@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8.5 -6.5 117 117" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="bronze" x1="0" y1="0" x2=".2" y2="1">
+<stop offset="0" stop-color="#fff0dc"/>
+<stop offset=".25" stop-color="#ffc08a"/>
+<stop offset=".5" stop-color="#de7a3c"/>
+<stop offset=".75" stop-color="#8f3a1c"/>
+<stop offset="1" stop-color="#ffc58f"/>
+</linearGradient>
+<radialGradient id="gel-teal" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#c8fff0"/>
+<stop offset=".33" stop-color="#2ff0c4"/>
+<stop offset=".67" stop-color="#00a99a"/>
+<stop offset="1" stop-color="#07506e"/>
+</radialGradient>
+<radialGradient id="gel-white" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".33" stop-color="#ffffff"/>
+<stop offset=".67" stop-color="#dbe8ff"/>
+<stop offset="1" stop-color="#93a8e0"/>
+</radialGradient>
+</defs>
+<path d="M4.0 50A46.0 46.0 0 1 1 96.0 50A46.0 46.0 0 1 1 4.0 50Z" fill="#150932" stroke="#150932" stroke-width="5" transform="translate(0 4)"/>
+<path d="M4.0 50A46.0 46.0 0 1 1 96.0 50A46.0 46.0 0 1 1 4.0 50Z" fill="url(#bronze)" stroke="#150932" stroke-width="5"/>
+<path d="M14.6 50A35.4 35.4 0 1 1 85.4 50A35.4 35.4 0 1 1 14.6 50Z" fill="url(#gel-teal)" stroke="#150932" stroke-width="4"/>
+<path d="M14.6 50A35.4 35.4 0 1 1 85.4 50A35.4 35.4 0 1 1 14.6 50Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" transform="translate(50 50) scale(.93) translate(-50 -50)" stroke-dasharray="60 400" stroke-dashoffset="-170"/>
+<g transform="translate(50 47) scale(0.7) translate(-50 -50)">
+<path d="M50 8C77 8 96 23 96 44C96 65 77 80 52 80C48 80 45 80 42 79L22 96 25 73C12 67 4 57 4 44C4 23 23 8 50 8Z" fill="url(#gel-white)" stroke="#150932" stroke-width="5"/>
+<path d="M14 58Q28 74 52 74Q78 74 91 52Q88 78 52 78Q44 78 41 76L27 88 29 71Q18 66 14 58Z" fill="#5b74d244"/>
+<path d="M14 38Q18 21 38 16" fill="none" stroke="#fff" stroke-width="5"/>
+<circle cx="29" cy="44" r="6.5" fill="url(#gel-teal)" stroke="#150932" stroke-width="4"/>
+<circle cx="50" cy="44" r="6.5" fill="url(#gel-teal)" stroke="#150932" stroke-width="4"/>
+<circle cx="71" cy="44" r="6.5" fill="url(#gel-teal)" stroke="#150932" stroke-width="4"/>
+</g>
+</svg>

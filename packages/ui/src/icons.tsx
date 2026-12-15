@@ -69,23 +69,6 @@ export function LockIcon({size = 14}: IconProps) {
     </svg>
 }
 
-export function ShareIcon({size = 14}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2.2}>
-        <circle cx="18" cy="5" r="2.6"/>
-        <circle cx="6" cy="12" r="2.6"/>
-        <circle cx="18" cy="19" r="2.6"/>
-        <path d="M8.3 10.7 15.7 6.5"/>
-        <path d="M8.3 13.3 15.7 17.5"/>
-    </svg>
-}
-
-export function CameraIcon({size = 20}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2}>
-        <path d="M3 8.8a2 2 0 0 1 2-2h2.3l1.3-2.1h6.8l1.3 2.1H19a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-        <circle cx="12" cy="12.9" r="3.5"/>
-    </svg>
-}
-
 export function CopyIcon({size = 14}: IconProps) {
     return <svg {...base(size)} strokeWidth={2.2}>
         <rect x="9" y="9" width="11.5" height="11.5" rx="2.6"/>
@@ -105,13 +88,6 @@ export function SearchIcon({size = 20}: IconProps) {
     return <svg {...base(size)} strokeWidth={2} className="input-search-icon">
         <circle cx="11" cy="11" r="7"/>
         <path d="M16.5 16.5 21 21"/>
-    </svg>
-}
-
-export function MailIcon({size = 22}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2}>
-        <rect x="3" y="5.5" width="18" height="13" rx="2.5"/>
-        <path d="m4 8 8 5.5L20 8"/>
     </svg>
 }
 
@@ -170,20 +146,6 @@ export function YouTubeIcon({size = 22}: IconProps) {
     </svg>
 }
 
-export function UserIcon({size = 22}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2}>
-        <circle cx="12" cy="8" r="4"/>
-        <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>
-    </svg>
-}
-
-export function ShopIcon({size = 22}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2}>
-        <path d="M5 8h14l-1.2 11.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/>
-        <path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>
-    </svg>
-}
-
 export function UsersIcon({size = 22}: IconProps) {
     return <svg {...base(size)} strokeWidth={2}>
         <circle cx="9" cy="8.5" r="3.5"/>
@@ -235,39 +197,6 @@ export function ReportIcon({size = 16}: IconProps) {
     </svg>
 }
 
-export function TrophyIcon({size = 22}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2}>
-        <path d="M8 20.5h8M12 16.5v4"/>
-        <path d="M7 3.5h10v5a5 5 0 0 1-10 0z"/>
-        <path d="M17 5h2.5a2 2 0 0 1 0 4H17M7 5H4.5a2 2 0 0 0 0 4H7"/>
-    </svg>
-}
-
-export function TargetIcon({size = 22}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2}>
-        <circle cx="12" cy="12" r="8.5"/>
-        <circle cx="12" cy="12" r="4.5"/>
-        <circle cx="12" cy="12" r="0.8" fill="currentColor"/>
-    </svg>
-}
-
-export function ChatIcon({size = 22}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2}>
-        <path d="M4 5h16v11H10l-5 4v-4H4z"/>
-    </svg>
-}
-
-export function SettingsIcon({size = 22}: IconProps) {
-    return <svg {...base(size)}>
-        <path d="M4 7h8"/>
-        <path d="M18 7h2"/>
-        <circle cx="15" cy="7" r="2.6"/>
-        <path d="M4 17h2"/>
-        <path d="M12 17h8"/>
-        <circle cx="9" cy="17" r="2.6"/>
-    </svg>
-}
-
 export function ClockIcon({size = 18}: IconProps) {
     return <svg {...base(size)} strokeWidth={2.4}>
         <circle cx="12" cy="12" r="8.5"/>
@@ -278,19 +207,6 @@ export function ClockIcon({size = 18}: IconProps) {
 export function HourglassIcon({size = 12}: IconProps) {
     return <svg {...base(size)} strokeWidth={2.6}>
         <path d="M6 3h12M6 21h12M7 3v3l5 6-5 6v3M17 3v3l-5 6 5 6v3"/>
-    </svg>
-}
-
-export function SwordsIcon({size = 18}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2.6}>
-        <path d="M14.5 17.5L4 7 3 3l4 1 10.5 10.5M13 19l6-6M16 16l4 4M19 21l2-2M12 9l5-5 4-1-1 4-5 5M9 12l-2.5 2.5M12 15l-2.5 2.5M5 13l6 6M8 16l-4 4M3 19l2 2"/>
-    </svg>
-}
-
-export function FlagIcon({size = 18}: IconProps) {
-    return <svg {...base(size)}>
-        <path d="M5 21V4"/>
-        <path d="M5 4h11l-2.5 4.5L16 13H5"/>
     </svg>
 }
 
@@ -330,24 +246,6 @@ export function ShieldIcon({size = 14}: IconProps) {
     return <svg {...base(size)} strokeWidth={2.2}>
         <path d="M12 2.8 4.5 5.6v6c0 4.6 3.1 8 7.5 9.6 4.4-1.6 7.5-5 7.5-9.6v-6z"/>
         <path d="m8.8 12 2.3 2.3 4.3-4.6"/>
-    </svg>
-}
-
-export function TruckIcon({size = 18}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2.2}>
-        <path d="M14 16.5V6H3v10.5h2"/>
-        <path d="M14 9.5h3.8l3.2 3.8v3.2h-1.5"/>
-        <path d="M9 16.5h6.5"/>
-        <circle cx="7" cy="17" r="2"/>
-        <circle cx="17.5" cy="17" r="2"/>
-    </svg>
-}
-
-export function FinishFlagIcon({size = 18}: IconProps) {
-    return <svg {...base(size)}>
-        <path d="M5 21V4"/>
-        <path d="M5 4h14v9H5"/>
-        <path d="M5 4h4.7v4.5H5zM14.3 4H19v4.5h-4.7zM9.7 8.5h4.6V13H9.7z" fill="currentColor" strokeWidth={1}/>
     </svg>
 }
 

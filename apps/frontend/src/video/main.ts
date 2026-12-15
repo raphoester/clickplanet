@@ -189,7 +189,7 @@ async function make(job: VideoJob, progress: (share: number) => void): Promise<{
     try {
         await Promise.all(globes.map(({globe}) => globe.tilesRead))
         const look = lookOfThePage()
-        const [sound, logo, flag] = await Promise.all([soundFor(story.flag), imageOf("/static/logo.svg"), flagOf(story.flag), fontsLoaded(look)])
+        const [sound, logo, flag] = await Promise.all([soundFor(story.flag), imageOf("/static/logo-planet.svg"), flagOf(story.flag), fontsLoaded(look)])
         await textures()
         const pictures: Pictures = {logo, flag: flag.image, flagAspect: flag.aspect}
 

@@ -214,27 +214,6 @@
     transform: translateY(4px);
 }
 
-.inventory-all {
-    stroke: var(--ink);
-    stroke-width: 3;
-}
-
-.inventory-all--refill {
-    fill: var(--refill);
-}
-
-.inventory-all--spread {
-    fill: var(--spread);
-}
-
-.inventory-all--enclose {
-    fill: var(--enclose);
-}
-
-.inventory-all--shield {
-    fill: var(--shield);
-}
-
 /* Its padding keeps the corners' dots and counts, and the glows, inside its scroll. */
 .inventory-tray {
     max-height: calc(50dvh - var(--dock-height));

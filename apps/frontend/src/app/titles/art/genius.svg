@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8.5 -6.5 117 117" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="prism" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#a5fbff"/>
+<stop offset=".25" stop-color="#a98bff"/>
+<stop offset=".5" stop-color="#ff6fd2"/>
+<stop offset=".75" stop-color="#ffb04a"/>
+<stop offset="1" stop-color="#fff08a"/>
+</linearGradient>
+<radialGradient id="gel-orange" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffe9b8"/>
+<stop offset=".33" stop-color="#ffa23a"/>
+<stop offset=".67" stop-color="#f9600c"/>
+<stop offset="1" stop-color="#9c1d3a"/>
+</radialGradient>
+<radialGradient id="gel-yellow" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffffd8"/>
+<stop offset=".33" stop-color="#ffe83a"/>
+<stop offset=".67" stop-color="#ffb200"/>
+<stop offset="1" stop-color="#d95a00"/>
+</radialGradient>
+<linearGradient id="v-steel" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".25" stop-color="#dfe8ff"/>
+<stop offset=".5" stop-color="#b3c1ea"/>
+<stop offset=".75" stop-color="#7482bd"/>
+<stop offset="1" stop-color="#e8eeff"/>
+</linearGradient>
+</defs>
+<path d="M45.1 -0.5Q50.0 -4.0 54.9 -0.5L62.4 4.9Q67.2 8.4 73.1 9.4L82.3 10.9Q88.2 11.8 89.1 17.7L90.6 26.9Q91.6 32.8 95.1 37.6L100.5 45.1Q104.0 50.0 100.5 54.9L95.1 62.4Q91.6 67.2 90.6 73.1L89.1 82.3Q88.2 88.2 82.3 89.1L73.1 90.6Q67.2 91.6 62.4 95.1L54.9 100.5Q50.0 104.0 45.1 100.5L37.6 95.1Q32.8 91.6 26.9 90.6L17.7 89.1Q11.8 88.2 10.9 82.3L9.4 73.1Q8.4 67.2 4.9 62.4L-0.5 54.9Q-4.0 50.0 -0.5 45.1L4.9 37.6Q8.4 32.8 9.4 26.9L10.9 17.7Q11.8 11.8 17.7 10.9L26.9 9.4Q32.8 8.4 37.6 4.9Z" fill="#150932" stroke="#150932" stroke-width="5" transform="translate(0 4)"/>
+<path d="M45.1 -0.5Q50.0 -4.0 54.9 -0.5L62.4 4.9Q67.2 8.4 73.1 9.4L82.3 10.9Q88.2 11.8 89.1 17.7L90.6 26.9Q91.6 32.8 95.1 37.6L100.5 45.1Q104.0 50.0 100.5 54.9L95.1 62.4Q91.6 67.2 90.6 73.1L89.1 82.3Q88.2 88.2 82.3 89.1L73.1 90.6Q67.2 91.6 62.4 95.1L54.9 100.5Q50.0 104.0 45.1 100.5L37.6 95.1Q32.8 91.6 26.9 90.6L17.7 89.1Q11.8 88.2 10.9 82.3L9.4 73.1Q8.4 67.2 4.9 62.4L-0.5 54.9Q-4.0 50.0 -0.5 45.1L4.9 37.6Q8.4 32.8 9.4 26.9L10.9 17.7Q11.8 11.8 17.7 10.9L26.9 9.4Q32.8 8.4 37.6 4.9Z" fill="url(#prism)" stroke="#150932" stroke-width="5"/>
+<path d="M45.1 12.5Q50.0 9.0 54.9 12.5L58.2 14.9Q63.1 18.4 69.0 19.4L73.1 20.0Q79.0 21.0 80.0 26.9L80.6 31.0Q81.6 36.9 85.1 41.8L87.5 45.1Q91.0 50.0 87.5 54.9L85.1 58.2Q81.6 63.1 80.6 69.0L80.0 73.1Q79.0 79.0 73.1 80.0L69.0 80.6Q63.1 81.6 58.2 85.1L54.9 87.5Q50.0 91.0 45.1 87.5L41.8 85.1Q36.9 81.6 31.0 80.6L26.9 80.0Q21.0 79.0 20.0 73.1L19.4 69.0Q18.4 63.1 14.9 58.2L12.5 54.9Q9.0 50.0 12.5 45.1L14.9 41.8Q18.4 36.9 19.4 31.0L20.0 26.9Q21.0 21.0 26.9 20.0L31.0 19.4Q36.9 18.4 41.8 14.9Z" fill="url(#gel-orange)" stroke="#150932" stroke-width="4"/>
+<path d="M45.1 12.5Q50.0 9.0 54.9 12.5L58.2 14.9Q63.1 18.4 69.0 19.4L73.1 20.0Q79.0 21.0 80.0 26.9L80.6 31.0Q81.6 36.9 85.1 41.8L87.5 45.1Q91.0 50.0 87.5 54.9L85.1 58.2Q81.6 63.1 80.6 69.0L80.0 73.1Q79.0 79.0 73.1 80.0L69.0 80.6Q63.1 81.6 58.2 85.1L54.9 87.5Q50.0 91.0 45.1 87.5L41.8 85.1Q36.9 81.6 31.0 80.6L26.9 80.0Q21.0 79.0 20.0 73.1L19.4 69.0Q18.4 63.1 14.9 58.2L12.5 54.9Q9.0 50.0 12.5 45.1L14.9 41.8Q18.4 36.9 19.4 31.0L20.0 26.9Q21.0 21.0 26.9 20.0L31.0 19.4Q36.9 18.4 41.8 14.9Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" transform="translate(50 50) scale(.93) translate(-50 -50)" stroke-dasharray="60 400" stroke-dashoffset="-170"/>
+<g transform="translate(50 47) scale(0.74) translate(-50 -50)">
+<path d="M50 2C76 2 90 20 90 40C90 58 74 64 70 80H30C26 64 10 58 10 40C10 20 24 2 50 2Z" fill="url(#gel-yellow)" stroke="#150932" stroke-width="5"/>
+<path d="M38 78 34 48 44 54 50 44 56 54 66 48 62 78" fill="none" stroke="#e0560a" stroke-width="5"/>
+<ellipse cx="30" cy="26" rx="11" ry="7" fill="#fff" transform="rotate(-42 30 26)"/>
+<path d="M30 76H70V86L62 98H38L30 86Z" fill="url(#v-steel)" stroke="#150932" stroke-width="5"/>
+<path d="M32 86H68" fill="none" stroke="#150932" stroke-width="4"/>
+</g>
+</svg>

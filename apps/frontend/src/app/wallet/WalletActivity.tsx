@@ -1,4 +1,5 @@
-import {CheckIcon, ClockIcon} from "@clickplanet/ui/icons.tsx"
+import {CheckIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import type {TopUp, WalletActivity, WalletState} from "../../domain/wallet.ts"
 import {t, translator} from "../../i18n/page.ts"
 import type {Key} from "../../i18n/translator.ts"
@@ -87,7 +88,7 @@ export function WalletResult() {
         {error ? <p role="alert">{t(error === "unconfirmed" ? "wallet.unconfirmed" : "collection.unavailable")}</p> :
             <h3 className="wallet-status" role="status">
                 {granted && <CheckIcon size={28}/>}
-                {unresolved(state) && <ClockIcon size={24}/>}
+                {unresolved(state) && <Art name="clock" size={28}/>}
                 {t(status[state])}
             </h3>}
         {receipt && <>

@@ -61,7 +61,7 @@ export default function ProgressTab({store, me, stats, listenForClicks}: Progres
                                    onClick={() => {
                                        if (!checked) wear(title.id)
                                    }}>
-                        <TitleEmblem title={title} size={44} ribbon/>
+                        <TitleEmblem title={title} size={44}/>
                         <span className="account-wear-name panel-box-name">{title.name}</span>
                     </button>
                 })}
