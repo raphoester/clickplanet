@@ -72,8 +72,11 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
         </header>
         {stop === "mapBusy" && (open || clash.phase === "reopening") &&
             <p className="clash-short panel-box" role="status">{t("clashes.mapBusy")}</p>}
-        {me?.short && short && <p className="clash-short panel-box" role="status">
-            {t("clashes.shortHeld", {held: translator().number(short.held), count: short.count})}
+        {/* The short player is told in the same place as the others, with the count when the refused start gave one. */}
+        {me?.short && (open || clash.phase === "reopening" || short) && <p className="clash-short panel-box" role="status">
+            {short
+                ? t("clashes.shortHeld", {held: translator().number(short.held), count: short.count})
+                : t("clashes.shortMine")}
         </p>}
         {(open || clash.phase === "reopening") && clash.players
             .filter((player) => player.short && player.accountId !== accountId)

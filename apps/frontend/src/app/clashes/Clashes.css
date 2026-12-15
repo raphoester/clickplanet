@@ -515,6 +515,59 @@
     }
 }
 
+/* On the desktop the menu's body is 433 px high at 1280 × 800 and 353 px at 1280 × 720: the regions, the seats, a
+   220 px planet and the foot stacked need 600. The create form's planet only shows the bet (it is fixed, no tile is
+   picked on it), so it goes beside the seats and the bet, under the regions, at the width of its column, as the
+   sideways picker puts it beside its foot (above). The buttons take the whole width under them, stuck to the bottom
+   as the foot is, since "Open the clash" does not fit beside Back in the narrow column. */
+@media (min-width: 769px) and (min-height: 601px) {
+    .clash-create {
+        display: grid;
+        grid-template-columns: 170px minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto;
+        column-gap: var(--space-3);
+        row-gap: var(--space-1);
+        align-content: start;
+    }
+
+    .clash-create > :first-child {
+        grid-column: 1 / -1;
+    }
+
+    .clash-create > .choices {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .clash-create .clash-picker,
+    .clash-create .clash-picker-foot {
+        display: contents;
+    }
+
+    .clash-create .clash-planet-frame {
+        grid-column: 1;
+        grid-row: 2 / span 2;
+        align-self: start;
+        min-height: 0;
+        height: 170px;
+    }
+
+    .clash-create .clash-count {
+        grid-column: 2;
+        grid-row: 3;
+    }
+
+    .clash-create .clash-picker-actions {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        background: var(--panel);
+        box-shadow: 0 var(--space-4) 0 var(--panel);
+    }
+}
+
 /* Ready is on: a player present and set, as the seat's check says; never a disabled look. A candy button in the
    seat's green, with white stroked words as every candy button (base.css .button). */
 .clash-ready--on,
@@ -592,16 +645,16 @@
 
 .clash-takings-player {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-1) var(--space-2);
+    gap: var(--space-2);
     min-width: 0;
     font-size: var(--text-s);
 }
 
-/* A name too long for its share's side keeps its line, and the share goes under it, at the end. */
+/* The share stays on its player's row, at the end, whatever the name's length. */
 .clash-takings-player > .chip {
+    flex-shrink: 0;
     margin-inline-start: auto;
 }
 
@@ -610,11 +663,13 @@
     color: var(--text);
 }
 
-/* The card a player reads its share on: a name is never cut, so every player finds its own whole; it breaks only when
-   it is wider than its whole cell. */
+/* One line per player, as the room's seats (ClashRoom.css .clash-slot-name): a name too long for its cell ends in an
+   ellipsis, and the share keeps its row. */
 .clash-takings-name {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-weight: var(--weight-text);
     color: var(--text-soft);
 }

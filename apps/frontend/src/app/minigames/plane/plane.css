@@ -513,6 +513,39 @@
     .plane-back {
         height: 48px;
     }
+
+    /* A clash's end card: its takings beside the standings, as the bet picker puts its planet beside its foot held
+       sideways (Clashes.css .clash-picker). Stacked, three or four countries' players pushed "Back to the map" under
+       the screen's bottom; side by side the card fits the screen, and only a long list of takings scrolls, in its own
+       column. */
+    .plane-card:has(> .clash-stakes) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        align-items: start;
+        max-width: 800px;
+        max-height: 100%;
+        column-gap: var(--space-4);
+    }
+
+    .plane-card:has(> .clash-stakes) > .plane-result,
+    .plane-card:has(> .clash-stakes) > .plane-rows {
+        grid-column: 1;
+    }
+
+    .plane-card:has(> .clash-stakes) > .plane-back {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    .plane-card:has(> .clash-stakes) > .clash-stakes {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        align-self: stretch;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

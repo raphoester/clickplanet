@@ -51,7 +51,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   reset) is not a short bet: the room says the map is busy and marks no one. A short bet stops it too: the short
   player's line gives its count, and every other player's room names the player (`ShortNote`). The server reads a stake
   again only at a bet, a Ready and the lock, so a tile lost before shows only when Start bounces; without the name,
-  the organiser saw every Ready mark clear with no reason. A player who pledged another flag leaves
+  the organiser saw every Ready mark clear with no reason. The short player is told in the same place, with the count
+  when a refused start gave one and without it otherwise (`clashes.shortMine`): the seat's chip alone did not say why. A player who pledged another flag leaves
   with a reason; its seat shows empty.
 - **A room closed on the player shows a card saying why** (`closed`): each cancel reason the server sends, and the
   player kicked or gone for its flag, whose clash goes on for the others. The card is the room's strip in colour, a
@@ -81,6 +82,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   be picked. A panel too short for it scrolls, and the foot (Back beside the action) sticks to its bottom as the
   settings' foot does. The picker scrolls that panel once as it opens, so the whole planet shows above the foot; the
   open form's picker never does (`under`), since its region cards above must stay in view.
+- **On the desktop the open form's planet sits beside the seats and the bet, at 170 px**: the menu's body is 433 px high
+  at 1280 × 800 and 353 px at 1280 × 720, and stacked the form needs 600. The open form's planet is fixed (no tile is
+  picked on it), so the 220 px floor does not hold for it. The buttons take the whole width under them, stuck to the
+  bottom: "Open the clash" does not fit beside Back in the narrow column.
 - **The open form lives in `clashDoor`** (`draft`): a phone turned sideways moves the place from the sheet to the menu,
   and the form goes with it.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
@@ -165,6 +170,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
+- **The organiser's Leave asks first, as a kick does**: it calls the clash off for everyone, so one stray tap ended
+  every player's room. Another player's Leave asks nothing: it ends only its own seat.
 - **The organiser picks no country**: any country may join, up to the rules' `mostCountries`. The strip's dashed "+"
   are the places still open; the room shows each flag and each open place once, there.
 - **Three or four countries are all against all, never two teams**: two by two with a VS between the rows read as
@@ -253,17 +260,25 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   joiner's stake lies round its own epicentre, often far outside the region, so the globe frames the tiles that turn,
   not the region (`payoffLegs`). The camera never zooms out past the stake marks, so one look is only as wide as the
   screen shows at that zoom (`marksSpread`): tiles within it turn in one look, far ones each in turn, and a bet wider
-  than one look is cut. The player's own lost tiles come first. A wider look put the pop's tile off the screen, and
-  `rallyPops` draws no pop off the screen. In each stop a wave from its middle tile turns the losers' tiles to the winning flag, as a fortification's
+  than one look is cut. The player's own lost tiles come first. The pop is the payoff's own, not a rally pop: it is
+  placed again every frame over its tiles and kept inside the room the panels leave (`popPlace`), since a rally pop is
+  placed once and was left over empty land while the camera moved. The globe does not spin while the payoff plays
+  (`payoffUntil`): its idle spin carried a wide stop away from the turning tiles. Every leg flies after a short lead,
+  the first too, so its room is measured once the menu has closed. In each stop a wave from its middle tile turns the losers' tiles to the winning flag, as a fortification's
   wave shows its shields, each tile with a click's glint. The player's own tiles won ("+40", `--gain`) rise on the first
   stop; tiles lost (`--loss`) rise only from the player's own stake. Where nothing turns, nothing rises and the camera
   stays. The tiles already wear the winner's flag when the card closes: the globe paints them back in the loser's flag
   for the flight, and only a tile the winner still holds turns. The server tells no tile of each gift, so the turned
   tiles are the losers' stakes.
+- **The payoff holds the announcements queue until its last stop's tiles have turned** (`playPayoff` answers how long;
+  `announcements.hold`), as a moment does: a nudge or a moment drawn over the payoff hid the tiles it shows.
 - **The end card never shows two countries alike unless they are**: shares get decimals until two different lands
   read apart, and add up to 100 % (`shownShares`). The match's top bar uses the same rule, so the bar, the card and the
   payoff never name different leaders. When two hold the same land a line says what put one first, in the server's
   order: more kills, then fewer planes lost, then a draw by lot (`tieBreakOf`, `planes/rank.go`).
+- **On the end card a player's name is one line, cut with an ellipsis, and its chip keeps its row**: a long name
+  wrapped and pushed the chip under it on a phone. Held sideways, the card puts the takings in a second column, as the
+  sideways bet picker puts its planet beside its foot, so three or four countries fit with no scroll.
 - **A signed number comes from Intl** (`signDisplay`), in a `<bdi>` on the page: a "+" written by hand landed after
   the number in Arabic.
 - **Ready on is green, with its check, as the seat's mark**, and never looks disabled: a player must see at a glance
