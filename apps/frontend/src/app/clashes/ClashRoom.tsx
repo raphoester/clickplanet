@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useRef, useState} from "react"
+import {type CSSProperties, useEffect, useLayoutEffect, useRef, useState} from "react"
 import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {isOpen, type Clash, type ClashPlayer, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -81,7 +81,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
         {(open || clash.phase === "reopening") && clash.players
             .filter((player) => player.short && player.accountId !== accountId)
             .map((player) => <ShortNote key={player.accountId} accountId={player.accountId}/>)}
-        <div className={crowded ? "clash-sides clash-sides--four" : "clash-sides"}>
+        <div className={crowded ? "clash-sides clash-sides--four" : "clash-sides"} style={{"--seats": clash.teamSize} as CSSProperties}>
             {teams.map((team, i) => <Side key={team.country}
                                           clash={clash}
                                           country={team.country}
