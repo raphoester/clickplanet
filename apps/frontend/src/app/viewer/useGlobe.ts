@@ -26,6 +26,7 @@ import {Shot} from '../../domain/clip/camera.ts';
 import {MissionTarget} from '../../domain/missionTargets.ts';
 import {RallyCallers} from './rallyMarks.ts';
 import type {Payoff} from './clashPayoff.ts';
+import type {ClashPinSpot} from './clashPins.ts';
 import {PlayerTagWriter} from './playerTags.ts';
 import {playerTagWriter} from '../tags/playerTagWriter.tsx';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
@@ -127,6 +128,7 @@ export function useGlobe(options: UseGlobeOptions) {
     const latestMissions = useRef(missions)
     // A clash's stage set before the globe is built: the globe takes it once it is.
     const latestStage = useRef<{stage: ClashStage | undefined, raise: number}>({stage: undefined, raise: 0})
+    const latestPins = useRef<readonly ClashPinSpot[]>([])
     const latestCovered = useRef(false)
 
     useEffect(() => {
@@ -221,6 +223,7 @@ export function useGlobe(options: UseGlobeOptions) {
             globe.setHalo(latestHalo.current)
             globe.setMissions(latestMissions.current)
             globe.setClashStage(latestStage.current.stage, latestStage.current.raise)
+            globe.setClashPins(latestPins.current)
             globe.cover(latestCovered.current)
             globe.setPinAimed(useFlagForm.getState().aiming)
             if (import.meta.env.DEV) Object.assign(window, {clickplanetGlobe: globe})
@@ -314,6 +317,10 @@ export function useGlobe(options: UseGlobeOptions) {
         globeRef.current?.setClashStage(stage, raise)
     }, [])
     const peekStake = useCallback((account: string) => globeRef.current?.peekStake(account), [])
+    const setClashPins = useCallback((spots: readonly ClashPinSpot[]) => {
+        latestPins.current = spots
+        globeRef.current?.setClashPins(spots)
+    }, [])
     const playPayoff = useCallback((payoff: Payoff) => globeRef.current?.playPayoff(payoff) ?? 0, [])
     const ground = useCallback((): BoardGround | undefined => globeRef.current?.ground(), [])
     const cover = useCallback((covered: boolean) => {
@@ -354,6 +361,7 @@ export function useGlobe(options: UseGlobeOptions) {
         sleep,
         setClashStage,
         peekStake,
+        setClashPins,
         playPayoff,
         ground,
         cover,

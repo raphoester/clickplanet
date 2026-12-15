@@ -21,6 +21,10 @@ export type BattleResult = {ranking: string[], outcomes: Outcome[], gifts: Gift[
 
 export type ShortBet = {count: number, held: number}
 
+// A clash whose winner is known, for its pin on the map: the clash as it ended, the 1st country, and once it finished
+// the tiles that moved (the gifts, as the chat line counts them) and when.
+export type Ending = {clash: Clash, winner: string, tiles?: number, endedAt?: number}
+
 // Why the caller's room closed: the server's cancel, or the caller sent out of a clash that goes on.
 export type ClosedReason = CancelReason | "kicked" | "flagChanged"
 
@@ -70,6 +74,8 @@ export type ClashesState = {
     closed: Readonly<Record<string, ClosedReason>>
     // Why each clash's last locking stopped, until it locks again.
     stops: Readonly<Record<string, StopReason>>
+    // Every clash whose winner is known, until its pin's burst is over (forget).
+    endings: Readonly<Record<string, Ending>>
     refused: ClashNotice | undefined
     // Counts the times the page must read the clashes again: a gap in a clash's versions, or a stream that reopened.
     rereads: number
@@ -94,6 +100,8 @@ export type ClashesState = {
     setAllowance: (allowance: Allowance) => void
     // The caller saw its clash's end: the page lets it go.
     dismiss: () => void
+    // A clash's pin played its end: the page lets it go.
+    forget: (clashId: string) => void
 }
 
 export function flashKey(clash: string, account: string): string {
@@ -110,6 +118,7 @@ const INITIAL = {
     results: {},
     closed: {},
     stops: {},
+    endings: {},
     refused: undefined,
     rereads: 0,
     lives: 0,
@@ -196,6 +205,13 @@ export const useClashes = create<ClashesState>()((set, get) => ({
         set({mine: undefined, clashes: rest, results: seen, closed: told, showing: undefined})
         set(advanced(get()))
     },
+    forget: (clashId) => {
+        const {endings} = get()
+        if (!(clashId in endings)) return
+        const rest = {...endings}
+        delete rest[clashId]
+        set({endings: rest})
+    },
 }))
 
 // The next end of the backlog shows, as a live end does: the caller's clash with its result or why it was called off.
@@ -219,7 +235,7 @@ function putBack(state: ClashesState, end: EndedClash): Partial<ClashesState> {
     return {backlog: [end, ...state.backlog], showing: undefined, clashes, results, closed}
 }
 
-type Applied = Partial<Pick<ClashesState, "clashes" | "mine" | "flashes" | "shorts" | "results" | "closed" | "stops">>
+type Applied = Partial<Pick<ClashesState, "clashes" | "mine" | "flashes" | "shorts" | "results" | "closed" | "stops" | "endings">>
 
 function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {kind: "live" | "opened"}>): Applied {
     const {me} = state
@@ -292,17 +308,26 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
             break
         case "settling":
             next.phase = "settling"
+            if (fact.ranking.length > 0 && !state.endings[clash.id]) {
+                out.endings = {...state.endings, [clash.id]: {clash: next, winner: fact.ranking[0]}}
+            }
             break
         case "cancelling":
             next.phase = "cancelling"
+            out.endings = without(state.endings, clash.id)
             break
         case "finished":
             next.phase = "finished"
             out.results = {...state.results, [clash.id]: {ranking: fact.ranking, outcomes: fact.outcomes, gifts: fact.gifts}}
+            if (fact.ranking.length > 0 && state.endings[clash.id]?.endedAt === undefined) {
+                const tiles = fact.gifts.reduce((sum, gift) => sum + gift.tiles, 0)
+                out.endings = {...state.endings, [clash.id]: {clash: next, winner: fact.ranking[0], tiles, endedAt: Date.now()}}
+            }
             break
         case "cancelled":
             next.phase = "cancelled"
             out.closed = {...state.closed, [clash.id]: fact.reason}
+            out.endings = without(state.endings, clash.id)
             break
     }
     const clashes = {...state.clashes, [clash.id]: next}
@@ -310,6 +335,13 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
     if (isOver(next) && stillMine !== clash.id) delete clashes[clash.id]
     out.clashes = clashes
     return out
+}
+
+function without<T>(record: Readonly<Record<string, T>>, key: string): Readonly<Record<string, T>> {
+    if (!(key in record)) return record
+    const rest = {...record}
+    delete rest[key]
+    return rest
 }
 
 function newer(known: Clash | undefined, read: Clash): Clash {
