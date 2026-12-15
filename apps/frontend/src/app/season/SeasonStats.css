@@ -57,6 +57,7 @@
 
 .season-stats-kicker {
     flex-basis: 100%;
+    margin-bottom: var(--space-1);
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-s);
@@ -89,10 +90,20 @@
 
 /* Every country: it scrolls inside the slide, so the other slides keep their height. */
 .season-stats-ranking {
-    max-height: 300px;
+    /* Down to the pager on a phone: the sheet's head, the title and the podium take about 474px. */
+    max-height: max(300px, calc(100dvh - 474px));
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-inline-end: var(--space-1);
+    -webkit-mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--space-5)), transparent);
+    mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--space-5)), transparent);
+}
+
+/* The unit stays over its column while the list scrolls. */
+.season-stats-ranking .season-stats-columns {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
 }
 
 .season-stats-none {
@@ -104,7 +115,7 @@
 /* The rows and the unit over them share their columns, so a table's values and its unit have one centre line. */
 .season-stats-table {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(28px, auto) minmax(0, 1fr) auto;
     gap: var(--space-1) var(--space-2);
 }
 
