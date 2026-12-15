@@ -7,8 +7,6 @@ import "./ClashModeCard.css"
 
 export type ClashModeCardProps = {onClose: () => void}
 
-// The clash's mode, before a player's first one and from the place's "?": its minigame playing, three steps, the
-// controls, the bomb and the loop on the match's own buttons (plane.css .plane-bomb, .plane-loop.ready). The clip is the real plane match at a phone's size; it loads only while the card shows.
 export default function ClashModeCard({onClose}: ClashModeCardProps) {
     return <Modal title={<span className="clash-mode-title">{t("clashes.name")}</span>}
                   className="clash-mode"

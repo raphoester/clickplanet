@@ -17,14 +17,11 @@ import type {PlaySound} from "../sound/soundPlayer.ts"
 export type ClashesRuntimeProps = {
     backend: Promise<ClashesBackend>
     accountId?: string
-    // The page's flag: the form's bet is under it.
     country: string
     ground: () => BoardGround | undefined
     play?: PlaySound
 }
 
-// The clashes' life behind the page: whether they play, the caller's own clash after a reload, and the stream, open
-// only while the player looks at the clashes or sits in one.
 export default function ClashesRuntime({backend: loading, accountId, country, ground, play}: ClashesRuntimeProps) {
     const backend = useLoaded(loading)
     const on = useClashDoor((door) => door.on)
@@ -44,7 +41,6 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
             useClashes.getState().setRules(rules)
             useClashDoor.getState().serve(true, ground)
         }, (e: unknown) => {
-            // The switch is off, or the server does not know the clashes: the page shows no door.
             console.info("the clashes are closed", e)
         })
         return () => {
@@ -61,14 +57,11 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         useClashDoor.getState().seat(seated)
     }, [seated])
 
-    // A reload comes back into the caller's clash, or its match.
     useEffect(() => {
         if (!backend || !on || accountId === undefined) return
         backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the caller's clash", e))
     }, [backend, on, accountId])
 
-    // The ends the caller has not seen, its page closed or its stream down: read when the page opens and each time the
-    // stream opens again. The server answers each until the caller saw it, on any device (the mark below).
     useEffect(() => {
         if (!backend || !on || accountId === undefined) return
         let stopped = false
@@ -80,7 +73,6 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         }
     }, [backend, on, accountId, lives])
 
-    // The server keeps which ends the caller saw, for every device.
     useEffect(() => {
         if (!backend || accountId === undefined) return
         return markEndsSeen(backend)
@@ -91,7 +83,6 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         return backend.follow(useClashes.getState().take)
     }, [backend, following])
 
-    // The stream (re)opened or skipped a version: the list and the caller's clash are read again.
     useEffect(() => {
         if (!backend || !following || rereads === 0) return
         let stopped = false
@@ -106,7 +97,6 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         }
     }, [backend, following, rereads, accountId])
 
-    // The plane match's end card tells the clash's land, and closing it closes the clash's end.
     useEffect(() => {
         useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: () => {
             const state = useClashes.getState()
@@ -120,7 +110,6 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
             if (clash && result) useClashDoor.getState().payOff(payoffOf(clash, result, state.me))
             return true
         }})
-        // A clash called off during or after its match, the winner's flag closed at the settle: the end card says so.
         const title = () => {
             const closed = endedAs(useClashes.getState(), useMinigames.getState().cut)
             const door = useClashDoor.getState()
@@ -135,7 +124,6 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         }
     }, [])
 
-    // The globe is the clash's stage from the form to the result.
     useEffect(() => {
         const publish = () => {
             const door = useClashDoor.getState()
@@ -150,18 +138,15 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         }
     }, [country])
 
-    // The count, the match's end and a closed room come to the player wherever it looks.
     useEffect(() => useClashes.subscribe((state, was) => {
         const clash = myClash(state)
         if (!clash) return
         const before = myClash(was)
-        // A result the plane's end card shows needs no second card: the place opens for it only after the match.
         const told = state.results[clash.id] !== was.results[clash.id] && useMinigames.getState().match === undefined
         const ended = told || state.closed[clash.id] !== was.closed[clash.id]
         if (ended || (clash.phase === "locked" && before?.phase !== "locked")) useClashDoor.getState().show()
     }), [])
 
-    // The lock's tease comes to the player wherever it looks, as the count does.
     if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return null
     return <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
 }
