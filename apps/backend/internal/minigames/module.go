@@ -46,12 +46,14 @@ func NewModule(config Config) cpbootstrap.Module {
 		Name:    moduleName,
 		Enabled: true,
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
-			return build(ctx, config, props)
+			return build(ctx, config, props, planes.DefaultRules(), loops.DefaultRules())
 		},
 	}
 }
 
-func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+func build(
+	ctx context.Context, config Config, props cpbootstrap.Props, planeRules planes.Rules, loopRules loops.Rules,
+) error {
 	config = config.withDefaults()
 	clock := cptime.SystemClock{}
 
@@ -71,8 +73,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	hub := live.NewHub()
-	matches := planematches.New(rpc_planet_ground.New(planet), hub, planes.DefaultRules(), clock)
-	loopMatches := loopmatches.New(rpc_planet_ground.New(planet), hub, loops.DefaultRules(), clock)
+	matches := planematches.New(rpc_planet_ground.New(planet), hub, planeRules, clock)
+	loopMatches := loopmatches.New(rpc_planet_ground.New(planet), hub, loopRules, clock)
 	roomConfig := practice.Config{
 		Enabled:    config.Practice.Enabled,
 		Province:   minigame.Province{Board: config.Practice.Board, ID: config.Practice.Province},
@@ -83,20 +85,21 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
 	loopRoom := practice.New(roomConfig, log_minigame.New(loopMatches, string(records.Loops), props.Logger), records.Loops,
 		records.NewPostgresStore(db), rpc_planet_flags.New(planet), playing, hub, clock)
-	props.Runners.Add(loopRoom.Runner(func(err error) {
-		props.Logger.Error("a practice loop match failed", slog.Any("error", err))
-	}))
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, room.Runner(func(err error) {
-		props.Logger.Error("a practice match failed", slog.Any("error", err))
-	})))
-
 	bookings := booked.New([]booked.Game{
 		{Kind: records.Planes, Minigame: log_minigame.New(matches, string(records.Planes), props.Logger), Matches: matches},
 		{Kind: records.Loops, Minigame: log_minigame.New(loopMatches, string(records.Loops), props.Logger), Matches: loopMatches},
 	}, records.NewPostgresStore(db), practice.Rooms{room, loopRoom}, clock)
-	props.Runners.Add(bookings.Runner(func(err error) {
-		props.Logger.Error("a booked match failed", slog.Any("error", err))
-	}))
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
+		room.Runner(func(err error) {
+			props.Logger.Error("a practice match failed", slog.Any("error", err))
+		}),
+		loopRoom.Runner(func(err error) {
+			props.Logger.Error("a practice loop match failed", slog.Any("error", err))
+		}),
+		bookings.Runner(func(err error) {
+			props.Logger.Error("a booked match failed", slog.Any("error", err))
+		}),
+	))
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return minigamesv1connect.NewInternalServiceHandler(minigamesv1controller.InternalService{
 			PlayMatchHandler: play_match_handler.New(bookings),

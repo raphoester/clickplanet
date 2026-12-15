@@ -134,6 +134,12 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   1/30 s per tick, sub-steps of 0.1 tile, and every rule in plain arrays over the tiles. The lab's TypeScript is the
   same math. The server's state wins: a float that differs between Go and JavaScript costs a correction, never a
   different capture.
+- **A head that meets the edge (or a lake's shore) slides along it, and keeps turning the way it first turned**:
+  at the first meeting it takes the free heading nearest its aim, in steps of 0.13 radians either way, preferring one
+  with ground 1.2 tiles ahead, and remembers that way. While it remembers, each meeting takes the first free heading
+  turning that way. It forgets when its heading comes within a tick's turn of its aim, or when its aim pulls it that
+  same way. Choosing the nearest heading at each meeting froze a head aimed into a concave corner, which turned left
+  and right in turn; now it follows the wall out. The page's predictor mirrors this rule.
 - **A capture floods from the province's outer edge**: every tile the edge cannot reach without crossing the team's
   land or a teammate's trail is taken. A lake's shore is no edge, so a loop round a lake takes its shore. Ground the
   match's density cuts off (an island) stays in the match, never reached, never taken; homes are on the largest piece.

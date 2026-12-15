@@ -44,7 +44,7 @@ func (s *testSuite) TestALoopClashIsPlayedToTheEndAndTheWinnerTakesTheBets() {
 	require.Eventually(t, func() bool { return bobHears.acked.Load() > 30 }, 10*time.Second, 50*time.Millisecond,
 		"the server steers bob's head on its commands")
 
-	over := nextOf(t, adaHears.overs, 2*time.Minute+10*time.Second, "the loop round ends at 2:00")
+	over := nextOf(t, adaHears.overs, matchRound+10*time.Second, "the loop round ends at its time")
 	require.Len(t, over.GetStandings(), 2)
 	winner := over.GetStandings()[0].GetCountryId()
 	won, lost := ada, bob

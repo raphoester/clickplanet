@@ -147,3 +147,25 @@ func TestACallerOutsideTheMatchCannotSteer(t *testing.T) {
 
 	require.ErrorIs(t, err, ErrNotInMatch)
 }
+
+func TestAnInfiniteCommandIsRefusedAndAHugeOneStaysAHeading(t *testing.T) {
+	m := New(square{}, &heard{events: map[minigame.AccountID][]live.Event{}}, shortRules(), cptime.SystemClock{})
+	for _, want := range []float64{math.Inf(1), math.Inf(-1)} {
+		err := m.Send(minigame.NewMatchID(), ada, []loops.Command{{Seq: 1, Want: want}})
+
+		require.ErrorIs(t, err, ErrBadCommand)
+	}
+	world, spacing, err := square{}.Ground(t.Context(), minigame.Province{})
+	require.NoError(t, err)
+	ground, err := planes.NewGround(world, spacing, 2, loops.DefaultRules().TilesPerPlayer)
+	require.NoError(t, err)
+	battle := loops.NewBattle(loops.NewField(ground), []int{0, 1}, loops.DefaultRules(), 3)
+	for _, want := range []float64{1e300, -1e300, math.MaxFloat64} {
+		battle.Command(0, loops.Command{Seq: 1, Want: want})
+		battle.Step(loops.Tick)
+
+		pilot := battle.Pilots()[0]
+		assert.False(t, math.IsNaN(pilot.Want) || math.IsNaN(pilot.Heading) || math.IsNaN(pilot.X))
+		assert.LessOrEqual(t, math.Abs(pilot.Want), math.Pi)
+	}
+}

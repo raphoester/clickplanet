@@ -12,7 +12,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
-func squareField(t *testing.T, pilots int) *Field {
+func squareField(t testing.TB, pilots int) *Field {
 	t.Helper()
 	const lat, lon, half, gap = 40.4, -82.8, 2.0, 0.08
 	var world []planes.WorldTile
@@ -61,9 +61,7 @@ func flyAlone(b *Battle, pilot int, want, seconds float64) {
 	for range int(math.Round(seconds / Tick)) {
 		b.time += Tick
 		b.Command(pilot, Command{Want: want})
-		turn := b.rules.TurnPerSpeed * b.rules.Speed * Tick
-		p.Heading = wrap(p.Heading + clamp(wrap(p.Want-p.Heading), -turn, turn))
-		b.move(p, b.rules.Speed*Tick)
+		b.fly(p, Tick)
 	}
 }
 
@@ -131,7 +129,7 @@ func TestAHeadThatEntersARivalsTrailCutsItAndTheCutCostsItsLandOutsideHome(t *te
 	loop(b, 0, 1.2)
 	home := b.Held(0) - len(capturesOf(b.Events())[0].Tiles)
 	p := b.pilots[0]
-	fly(b, 0, math.Atan2(b.cy-p.Y, b.cx-p.X), 1.2)
+	fly(b, 0, math.Atan2(b.cy-p.Y, b.cx-p.X), 0.7)
 	require.NotEmpty(t, p.Trail)
 	rival := b.pilots[1]
 	rival.Alive = true
@@ -229,6 +227,21 @@ func TestARivalWhoseTrailALoopClosesInIsCut(t *testing.T) {
 	rival.X, rival.Y, rival.Tile = b.field.Xs[inside], b.field.Ys[inside], inside
 	rival.Trail = []int{inside}
 	b.trailOf[inside] = 2
+
+	loopAlone(b, 0, 1.2, 0)
+
+	assert.False(t, rival.Alive)
+	assert.Equal(t, 1, p.Kills)
+	assert.Equal(t, uint8(1), b.owner[inside])
+}
+
+func TestARivalWhoseHeadALoopClosesInIsCutEvenWithoutATrail(t *testing.T) {
+	b := battle(t, []int{0, 1}, 3)
+	p, rival := b.pilots[0], b.pilots[1]
+	h := math.Atan2(b.cy-p.Y, b.cx-p.X)
+	inside := b.field.TileAt(p.X+math.Cos(h)*8+math.Cos(h+math.Pi/2)*5, p.Y+math.Sin(h)*8+math.Sin(h+math.Pi/2)*5)
+	b.setOwner(inside, 2, 2)
+	rival.X, rival.Y, rival.Tile = b.field.Xs[inside], b.field.Ys[inside], inside
 
 	loopAlone(b, 0, 1.2, 0)
 

@@ -17,6 +17,9 @@ import (
 
 const practiceProvince = 173
 
+// The plane's test leaves for 15 s and flies again before the round ends.
+const matchRound = 25 * time.Second
+
 func (s *testSuite) TestTwoPilotsFlyAPracticeMatchToAStrictRanking() {
 	t := s.T()
 	ada := s.game.namedPlayer(t, "pilot-ada", "PilotAda")
@@ -49,8 +52,8 @@ func (s *testSuite) TestTwoPilotsFlyAPracticeMatchToAStrictRanking() {
 	require.Eventually(t, func() bool { return adaBack.acked.Load() > again.GetHeard()+30 }, 10*time.Second, 50*time.Millisecond,
 		"the server flies the plane again on the commands of a pilot who came back")
 
-	over := nextOf(t, adaBack.overs, 2*time.Minute, "the round ends at 2:00, with no forfeit")
-	assert.GreaterOrEqual(t, adaBack.time(), 119.9)
+	over := nextOf(t, adaBack.overs, matchRound, "the round ends at its time, with no forfeit")
+	assert.GreaterOrEqual(t, adaBack.time(), matchRound.Seconds()-0.1)
 	require.Len(t, over.GetStandings(), 2)
 	assert.ElementsMatch(t, []string{"fr", "de"},
 		[]string{over.GetStandings()[0].GetCountryId(), over.GetStandings()[1].GetCountryId()})
