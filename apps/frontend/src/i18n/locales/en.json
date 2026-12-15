@@ -1331,6 +1331,7 @@
   "clashes.pin.atStake": "{count, plural, one {# tile at stake} other {# tiles at stake}}",
   "clashes.pin.opened": "Opened {ago}",
   "clashes.pin.started": "Started {ago}",
+  "clashes.pin.startUnknown": "Start time not known",
   "clashes.pin.watch": "Watch",
   "announcement.clashOpened": "{player} opened a clash in {region} with {count, plural, one {# tile} other {# tiles}}",
   "announcement.clashEnded": "{country} won the clash in {region} and took {count, plural, one {# tile} other {# tiles}}",

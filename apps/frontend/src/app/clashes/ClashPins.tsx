@@ -1,4 +1,4 @@
-import {type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react"
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import {type Clash, type ClashesBackend, ClashRefused, isOver, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -10,6 +10,8 @@ import {useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {BURST_MS, burstPlays, type ClashPin, joinable, type PinLook, pinsOf} from "./clashPins.ts"
 import {teamsOf} from "./clashTeams.ts"
+import {placeCard, type Side, type When, whenOf} from "./pinCard.ts"
+import {freeArea} from "./freeArea.ts"
 import {GunsIcon, WinnerIcon} from "./ClashIcons.tsx"
 import "./ClashRoom.css"
 import "./ClashPins.css"
@@ -219,26 +221,34 @@ type CardProps = {clash: Clash, look: PinLook, region: string, now: number, canJ
 // the clash opened or started. Join when the server would take it, Watch while it is fought and a watch is given.
 function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
     const card = useRef<HTMLDivElement>(null)
-    const [shift, setShift] = useState(0)
+    const [spot, setSpot] = useState<{side: Side, left: number, top: number}>()
+    const clock = useClock(now)
+    const startDelayMs = useClashes((state) => state.rules?.startDelayMs)
     const teams = teamsOf(clash, undefined)
     const pot = potOf(clash)
-    const started = look.kind !== "waiting" && clash.startsAt !== undefined && clash.startsAt <= now
-    const when = started
-        ? t("clashes.pin.started", {ago: translator().ago(clash.startsAt!, now)})
-        : t("clashes.pin.opened", {ago: translator().ago(clash.openedAt, now)})
+    const when = whenLine(whenOf(clash, look, startDelayMs, clock), clock)
 
-    // The card stays on the screen: a pin near an edge shifts it sideways.
     useLayoutEffect(() => {
-        const box = card.current?.getBoundingClientRect()
-        if (!box) return
-        const room = 8
-        const over = box.right - shift - (window.innerWidth - room)
-        const under = room - (box.left - shift)
-        setShift(under > 0 ? under : over > 0 ? -over : 0)
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once as it opens
+        let frame = 0
+        const place = () => {
+            frame = requestAnimationFrame(place)
+            const element = card.current
+            const pin = element?.parentElement?.querySelector(".clash-pin-body")
+            const parent = element?.offsetParent
+            if (!element || !pin || !parent) return
+            const origin = parent.getBoundingClientRect()
+            const placed = placeCard(pin.getBoundingClientRect(), {width: element.offsetWidth, height: element.offsetHeight}, freeArea(element))
+            const left = Math.round(placed.x - origin.left)
+            const top = Math.round(placed.y - origin.top)
+            setSpot((was) => was?.left === left && was.top === top && was.side === placed.side ? was : {side: placed.side, left, top})
+        }
+        place()
+        return () => cancelAnimationFrame(frame)
     }, [])
 
-    return <div ref={card} className="clash-pin-card panel" style={{"--clash-pin-shift": `${shift}px`} as CSSProperties}>
+    return <div ref={card}
+                className={`clash-pin-card clash-pin-card--${spot?.side ?? "above"} panel`}
+                style={{left: `${spot?.left ?? 0}px`, top: `${spot?.top ?? 0}px`, visibility: spot ? undefined : "hidden"}}>
         <span className="clash-pin-card-region display">{region}</span>
         <span className={`clash-pin-card-state clash-pin-card-state--${look.kind}`}>
             {look.kind === "ending" && <WinnerIcon className="clash-pin-card-trophy"/>}
@@ -262,4 +272,25 @@ function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
             {onWatch && <button type="button" className="button button-secondary button-mini display" onClick={onWatch}>{t("clashes.pin.watch")}</button>}
         </span>}
     </div>
+}
+
+function whenLine(when: When, now: number): string {
+    switch (when.kind) {
+        case "opened":
+            return t("clashes.pin.opened", {ago: translator().ago(when.at, now)})
+        case "started":
+            return t("clashes.pin.started", {ago: translator().ago(when.at, now)})
+        case "startUnknown":
+            return t("clashes.pin.startUnknown")
+    }
+}
+
+// The pins' clock ticks every 30 s; an open card says "2 min ago" to the second.
+function useClock(now: number): number {
+    const [tick, setTick] = useState(Date.now)
+    useEffect(() => {
+        const timer = setInterval(() => setTick(Date.now()), 1_000)
+        return () => clearInterval(timer)
+    }, [])
+    return Math.max(now, tick)
 }

@@ -221,10 +221,9 @@
 }
 
 /* The card over the pin: what the clash is, who plays, what is at stake, since when. */
+/* Where it opens is placeCard's: above the pin, else below or beside it, whole inside the map's free area. */
 .clash-pin-card {
     position: absolute;
-    bottom: calc(var(--clash-pin-height) + var(--space-2));
-    left: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -239,17 +238,47 @@
     text-align: start;
     pointer-events: auto;
     cursor: default;
-    transform: translateX(calc(-50% + var(--clash-pin-shift, 0px)));
+    animation: clash-pin-card-in 0.16s ease-out both;
 }
 
-/* The gap down to the head takes the pointer too, so a mouse goes from the pin to its card without closing it. */
+@keyframes clash-pin-card-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* The gap to the head takes the pointer too, so a mouse goes from the pin to its card without closing it. */
 .clash-pin-card::after {
     content: "";
     position: absolute;
+}
+
+.clash-pin-card--above::after {
     top: 100%;
     left: 0;
     right: 0;
     height: var(--space-3);
+}
+
+.clash-pin-card--below::after {
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: var(--space-3);
+}
+
+.clash-pin-card--right::after {
+    right: 100%;
+    top: 0;
+    bottom: 0;
+    width: var(--space-3);
+}
+
+.clash-pin-card--left::after {
+    left: 100%;
+    top: 0;
+    bottom: 0;
+    width: var(--space-3);
 }
 
 .clash-pin-card-region {
@@ -334,6 +363,10 @@
 
     .clash-pin-burst {
         animation-name: clash-pin-burst-still;
+    }
+
+    .clash-pin-card {
+        animation: none;
     }
 
     @keyframes clash-pin-burst-still {
