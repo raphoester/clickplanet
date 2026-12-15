@@ -24,6 +24,7 @@ var guides = map[guidesv1.Guide]marks.Guide{
 	guidesv1.Guide_GUIDE_FLAG_SUBMISSION:   marks.FlagSubmission,
 	guidesv1.Guide_GUIDE_FLAG_ROW:          marks.FlagRow,
 	guidesv1.Guide_GUIDE_CLASH:             marks.Clash,
+	guidesv1.Guide_GUIDE_LOOP_CLASH:        marks.LoopClash,
 }
 
 var messages = func() map[marks.Guide]guidesv1.Guide {
