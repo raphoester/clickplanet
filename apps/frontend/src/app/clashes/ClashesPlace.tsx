@@ -181,7 +181,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin}:
             {kicked
                 ? <span className="chip clashes-full">{t("clashes.kickedOut")}</span>
                 : ownFull
-                ? <span className="chip clashes-full"><CountryFlag code={country}/>{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span>
+                ? <span className="chip clashes-full"><CountryFlag code={country}/><span className="clashes-full-count">{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span></span>
                 : !noPlace && onJoin && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
         </div>
     </li>

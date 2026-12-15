@@ -109,6 +109,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* On the digits' ink centre: Luckiest Guy's digits ride 0.165em above their line's centre, the tile's art 0.03em. */
+.clash-poster-pot > .clash-tile {
+    translate: 0 calc(var(--display-sink-digits) - 0.135em);
+}
+
 .clash-poster-foot {
     display: flex;
     align-items: center;
@@ -144,6 +149,10 @@
 
 .clashes-full .country-flag {
     margin: 0;
+}
+
+.clashes-full-count {
+    translate: 0 calc(0.165em - var(--display-sink-digits));
 }
 
 .clash-create {

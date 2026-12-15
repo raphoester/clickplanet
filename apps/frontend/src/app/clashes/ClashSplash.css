@@ -171,6 +171,7 @@
 
 .clash-splash-name {
     max-width: 100%;
+    translate: 0 calc(0.156em - var(--display-sink));
     overflow-wrap: anywhere;
     font-family: var(--font-display);
     font-size: var(--name-size);
@@ -193,6 +194,7 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-l);
     rotate: -8deg;
+    translate: 0 calc(0.156em - var(--display-sink));
     animation: title-reveal-slam 440ms cubic-bezier(0.2, 0.8, 0.3, 1) 300ms both;
 }
 
@@ -223,6 +225,10 @@
     paint-order: stroke fill;
     text-shadow: var(--display-drop-m);
     animation: title-reveal-rise 300ms ease-out 800ms both;
+}
+
+.clash-splash-pot > .clash-tile {
+    translate: 0 calc(var(--display-sink-digits) - 0.135em);
 }
 
 .clash-splash-pot-label {
