@@ -50,7 +50,7 @@ export default function AnthemControls({anthem}: AnthemControlsProps) {
         anthem: {on: volume > 0 || settings.anthem.on, volume},
     })
 
-    return <section className={playing ? "anthem anthem--playing" : "anthem"} aria-label={t("anthem.section")}>
+    return <div className="anthem-wrap"><section className={playing ? "anthem anthem--playing" : "anthem"} aria-label={t("anthem.section")}>
         <button type="button"
                 className="icon-button anthem-play"
                 aria-label={playing ? t("anthem.pause") : t("anthem.play")}
@@ -61,7 +61,7 @@ export default function AnthemControls({anthem}: AnthemControlsProps) {
 
         <div className="anthem-text">
             <AnthemTitle code={code} name={anthem.title ?? country}/>
-            <div className="anthem-subtitle">{subtitle(anthem, playing, country)}</div>
+            <Subtitle text={subtitle(anthem, playing, country)}/>
         </div>
 
         <input type="range"
@@ -73,7 +73,7 @@ export default function AnthemControls({anthem}: AnthemControlsProps) {
                onChange={(event) => setVolume(Number(event.target.value))}/>
 
         <div ref={progress} className="anthem-progress" aria-hidden="true"/>
-    </section>
+    </section></div>
 }
 
 function AnthemTitle({code, name}: {code: string, name: string}) {
@@ -82,6 +82,19 @@ function AnthemTitle({code, name}: {code: string, name: string}) {
     return <div ref={title} className="anthem-title">
         <CountryFlag code={code}/>
         <span className="anthem-name">{name}</span>
+    </div>
+}
+
+const SEPARATOR = " · "
+
+// The credit's parts wrap whole, and the separator goes with the line break: no line starts or ends with it.
+function Subtitle({text}: {text: string}) {
+    const parts = text.split(SEPARATOR)
+    if (parts.length === 1) return <div className="anthem-subtitle">{text}</div>
+    return <div className="anthem-subtitle anthem-subtitle--parts">
+        <span className="anthem-parts">
+            {parts.map((part, i) => <span key={i} className="anthem-part">{part}</span>)}
+        </span>
     </div>
 }
 
