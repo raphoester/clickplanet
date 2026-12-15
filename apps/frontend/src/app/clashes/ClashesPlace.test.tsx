@@ -167,5 +167,21 @@ describe("the list", () => {
         expect(await screen.findByText("You joined all of today's clashes.")).toBeTruthy()
         expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
     })
+
+    it("says when the day's clashes come back, and what is left before the limit", async () => {
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        const dayEndsAt = Date.now() + 2 * 3_600_000 + 60_000
+        const used = {allowance: () => Promise.resolve({organised: 0, joined: 3, dayEndsAt})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}})
+        const {unmount} = render(<ClashesPlace backend={Promise.resolve(used)} accountId="a-1" country="fr"/>)
+        expect(await screen.findByText(/^You joined all of today's clashes\. More in 2h 0[01]m/)).toBeTruthy()
+        unmount()
+
+        const one = {allowance: () => Promise.resolve({organised: 0, joined: 2, dayEndsAt})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}, allowance: undefined})
+        render(<ClashesPlace backend={Promise.resolve(one)} accountId="a-1" country="fr"/>)
+        expect(await screen.findByText("1 clash left to join today.")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Join"})).toBeTruthy()
+    })
 })
 
