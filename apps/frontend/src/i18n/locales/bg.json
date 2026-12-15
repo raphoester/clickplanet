@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Заложи клетките си",
   "clashes.modeStepFight": "Лети, стреляй, бомбардирай земята им",
   "clashes.modeStepWin": "Първата държава взима всички залози",
+  "clashes.modeOpen": "Отвори: Н {level}+, над {percent}% от регион",
   "clashes.modeSteer": "Плъзни, за да управляваш",
   "clashes.modeGuns": "Оръдията стрелят сами",
   "clashes.modeBomb": "Бомба",

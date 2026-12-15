@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Pertaruhkan petak kamu",
   "clashes.modeStepFight": "Terbang, tembak, bom tanah mereka",
   "clashes.modeStepWin": "Negara pertama ambil semua pertaruhan",
+  "clashes.modeOpen": "Buka: Lv {level}+, lebih {percent}% wilayah",
   "clashes.modeSteer": "Seret untuk kawal",
   "clashes.modeGuns": "Senjata menembak sendiri",
   "clashes.modeBomb": "Bom",

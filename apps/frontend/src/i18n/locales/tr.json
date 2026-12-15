@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Karelerini bahse koy",
   "clashes.modeStepFight": "Uç, ateş et, topraklarını bombala",
   "clashes.modeStepWin": "1. ülke tüm bahisleri alır",
+  "clashes.modeOpen": "Açmak için: Sv. {level}+, bölgede %{percent} üstü",
   "clashes.modeSteer": "Yönlendirmek için sürükle",
   "clashes.modeGuns": "Silahlar kendi kendine ateş eder",
   "clashes.modeBomb": "Bomba",

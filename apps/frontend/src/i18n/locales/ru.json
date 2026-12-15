@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Ставь свои клетки",
   "clashes.modeStepFight": "Лети, стреляй, бомби их землю",
   "clashes.modeStepWin": "Первая страна забирает все ставки",
+  "clashes.modeOpen": "Открыть: Ур. {level}+, больше {percent}% региона",
   "clashes.modeSteer": "Тяни, чтобы рулить",
   "clashes.modeGuns": "Пушки стреляют сами",
   "clashes.modeBomb": "Бомба",

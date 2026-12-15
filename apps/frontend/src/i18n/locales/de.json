@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Setze deine Felder",
   "clashes.modeStepFight": "Flieg, schieß, bombardiere ihr Land",
   "clashes.modeStepWin": "Das 1. Land kassiert alle Einsätze",
+  "clashes.modeOpen": "Eröffnen: Lv. {level}+, über {percent} % einer Region",
   "clashes.modeSteer": "Ziehen zum Steuern",
   "clashes.modeGuns": "Kanonen schießen von allein",
   "clashes.modeBomb": "Bombe",

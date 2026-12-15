@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Mise tes cases",
   "clashes.modeStepFight": "Vole, tire, bombarde leur terre",
   "clashes.modeStepWin": "Le 1er pays prend toutes les mises",
+  "clashes.modeOpen": "Ouvrir : Niv. {level}+, plus de {percent} % d’une région",
   "clashes.modeSteer": "Glisse pour diriger",
   "clashes.modeGuns": "Les canons tirent tout seuls",
   "clashes.modeBomb": "Bombe",

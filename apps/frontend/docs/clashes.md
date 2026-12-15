@@ -283,8 +283,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
   shut when a pin asks.
-- **The card shows the mode**: its name, the plane match playing, three steps, the
-  controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
+- **The card shows the mode**: its name, the plane match playing, three steps, what opening one takes (the
+  organiser's level and share of a region, read from the rules the page has, so the card holds no number of the
+  server's; with no rules yet, the line is not shown), the controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
   (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"
   opens it. It is marked once per account (the `clash` guide, see [Guides](guides.md)), so a second browser does not
   show it again.

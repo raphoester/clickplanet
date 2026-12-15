@@ -1299,6 +1299,7 @@
   "clashes.modeStepBet": "Postaw swoje kafelki",
   "clashes.modeStepFight": "Leć, strzelaj, bombarduj ich ziemię",
   "clashes.modeStepWin": "Pierwszy kraj zgarnia wszystkie stawki",
+  "clashes.modeOpen": "Otwórz: Poz. {level}+, ponad {percent}% regionu",
   "clashes.modeSteer": "Przeciągnij, by sterować",
   "clashes.modeGuns": "Działa strzelają same",
   "clashes.modeBomb": "Bomba",
