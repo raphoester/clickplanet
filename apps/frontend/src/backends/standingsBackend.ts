@@ -122,6 +122,7 @@ function standingOf(standing: StandingPb): Standing {
 }
 
 function roundOf(round: RoundPb): Round {
+    const transfers = Object.entries(round.netTransfers)
     return {
         roundId: round.roundId,
         times: round.times,
@@ -133,6 +134,7 @@ function roundOf(round: RoundPb): Round {
         before: round.before.map(scoreOf),
         after: round.after.map(scoreOf),
         start: round.start.map((start) => ({countryCode: start.countryId, tiles: Number(start.tiles)})),
+        netTransfers: transfers.length ? new Map(transfers.map(([code, tiles]) => [code, Number(tiles)])) : undefined,
     }
 }
 

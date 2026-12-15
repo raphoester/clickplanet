@@ -27,11 +27,14 @@ func TestRunSuite(t *testing.T) {
 }
 
 type stubTerritory struct {
-	held map[books.Country]uint32
+	held           map[books.Country]uint32
+	transfersSince time.Time
+	netTransfers   map[books.Country]int64
 }
 
-func (s *stubTerritory) Snapshot(context.Context) (books.Snapshot, error) {
-	return books.Snapshot{Tiles: 100, Held: s.held}, nil
+func (s *stubTerritory) Snapshot(_ context.Context, transfersSince time.Time) (books.Snapshot, error) {
+	s.transfersSince = transfersSince
+	return books.Snapshot{Tiles: 100, Held: s.held, NetTransfers: s.netTransfers}, nil
 }
 
 func utc(day, hour int) time.Time {
@@ -133,6 +136,26 @@ func (s *testSuite) TestAnOpenDayRankedOnTheGroundHeldAndGainedRanksBoth() {
 		Takes: []*scoringv1.RoundTakes{}, Players: []*scoringv1.Standing{},
 		Start: []*scoringv1.RoundStart{{CountryId: "fr", Tiles: 30}, {CountryId: "de", Tiles: 5}},
 	}, s.round(day25.ID)), s.round(day25.ID))
+}
+
+func (s *testSuite) TestAnOpenDayShowsTheSameTransfersItsStandingsExcludeFromTheGain() {
+	day := books.Round{ID: "season-0/day-25", Book: seasonZero.ID, Times: 1, Ranking: books.HeldAndGainRanking{}, StartsAt: utc(31, 23)}
+	_, err := s.rounds.Open(s.T().Context(), day, books.Start{"pl": 65, "se": 20})
+	s.Require().NoError(err)
+	s.territory.held = map[books.Country]uint32{"pl": 25, "se": 65}
+	s.territory.netTransfers = map[books.Country]int64{"pl": -45, "se": 45}
+
+	shown := s.round(day.ID)
+
+	s.True(day.StartsAt.Equal(s.territory.transfersSince))
+	s.True(proto.Equal(&scoringv1.Round{
+		RoundId: string(day.ID), BookId: "season-0", Times: 1, StartedAtUnixMs: day.StartsAt.UnixMilli(),
+		Start:        []*scoringv1.RoundStart{{CountryId: "pl", Tiles: 65}, {CountryId: "se", Tiles: 20}},
+		NetTransfers: map[string]int64{"pl": -45, "se": 45},
+		Standings: []*scoringv1.RoundStanding{
+			{Rank: 1, CountryId: "pl", Share: 0.25, Points: 25}, {Rank: 2, CountryId: "se", Share: 0.65, Points: 18},
+		},
+	}, shown), shown)
 }
 
 func (s *testSuite) TestAScoredRoundShowsItsResultsAndTheBooksScoresBeforeAndAfterIt() {

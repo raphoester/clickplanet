@@ -51,6 +51,8 @@ export type Round = {
     after: Score[]
     // What each country held when the round opened; none for a round that counts from nothing.
     start: RoundStart[]
+    // Tiles received minus tiles given away by each flag during a live day.
+    netTransfers?: ReadonlyMap<string, number>
 }
 
 // The book's points, and what today's round and the running battle's would score now.

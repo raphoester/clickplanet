@@ -72,7 +72,8 @@ func (s *Storage) restoreLocked(stored Stored) error {
 	if stored.Position < s.next {
 		return fmt.Errorf("%w: event at %d overlaps events up to %d", errCorruptState, stored.Position, s.next)
 	}
-	if _, err := ledger.EventOf(stored.Entry); err != nil {
+	event, err := ledger.EventOf(stored.Entry)
+	if err != nil {
 		return fmt.Errorf("%w: event at %d: %w", errCorruptState, stored.Position, err)
 	}
 
@@ -82,7 +83,7 @@ func (s *Storage) restoreLocked(stored Stored) error {
 		}
 		s.next = stored.Position
 	}
-	s.appendLocked(stored.Entry)
+	s.appendLocked(stored.Entry, transferOf(event))
 
 	return nil
 }
@@ -196,6 +197,7 @@ func storedOf(views []view) iter.Seq[Stored] {
 func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.Transactioner, keep func(context.Context) ([]ledger.Event, error)) error {
 	var (
 		entries []ledger.Entry
+		nets    []map[string]int64
 		head    ledger.Position
 		locked  bool
 	)
@@ -211,6 +213,7 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 			return err
 		}
 		entries = make([]ledger.Entry, 0, len(events))
+		nets = make([]map[string]int64, 0, len(events))
 		for _, event := range events {
 			entry, err := event.Entry()
 			if err != nil {
@@ -218,6 +221,7 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 			}
 			entry.Stage = on
 			entries = append(entries, entry)
+			nets = append(nets, transferOf(event))
 		}
 		if !s.flushMu.TryLock() {
 			return clicks.ErrWorldBusy
@@ -246,8 +250,8 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 	if err != nil {
 		return fmt.Errorf("failed to commit event and its effects: %w", err)
 	}
-	for _, entry := range entries {
-		s.appendLocked(entry)
+	for i, entry := range entries {
+		s.appendLocked(entry, nets[i])
 	}
 	s.dirtyMarks = cpcolls.NewSet[ledger.Caller]()
 	s.saved = s.next

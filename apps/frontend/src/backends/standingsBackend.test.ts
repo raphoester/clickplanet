@@ -225,6 +225,23 @@ describe("ConnectStandingsBackend.listenForRace", () => {
         }])
         stop()
     })
+
+    it("reads signed transfers from each live round update, including a return to zero", async () => {
+        const roundId = "season-0/day-21"
+        const update = (netTransfers: Record<string, bigint>) =>
+            new ScoringEvent({event: {case: "round", value: new RoundPb({roundId, netTransfers})}})
+        const listenForEvents = streaming(update({se: 50_000n, pl: -50_000n}), update({}))
+        const rounds: Round[] = []
+        const stop = backendWith({listenForEvents}).listenForRace(BOOK, [roundId], {
+            onRound: (round) => rounds.push(round),
+            onScores: vi.fn(),
+        })
+
+        await vi.waitFor(() => expect(rounds).toHaveLength(2))
+        stop()
+        expect(rounds[0].netTransfers).toEqual(new Map([["se", 50_000], ["pl", -50_000]]))
+        expect(rounds[1].netTransfers).toBeUndefined()
+    })
 })
 
 describe("ConnectStandingsBackend.round", () => {

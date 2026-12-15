@@ -972,6 +972,13 @@ export class AccountPlayDays extends Message<AccountPlayDays> {
  * @generated from message planet.v1.GetTerritoriesRequest
  */
 export class GetTerritoriesRequest extends Message<GetTerritoriesRequest> {
+  /**
+   * When set, include changes of flag by move or transfer since this instant, inclusive.
+   *
+   * @generated from field: google.protobuf.Timestamp transfers_since = 1;
+   */
+  transfersSince?: Timestamp;
+
   constructor(data?: PartialMessage<GetTerritoriesRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -980,6 +987,7 @@ export class GetTerritoriesRequest extends Message<GetTerritoriesRequest> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "planet.v1.GetTerritoriesRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "transfers_since", kind: "message", T: Timestamp },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetTerritoriesRequest {
@@ -1027,6 +1035,13 @@ export class GetTerritoriesResponse extends Message<GetTerritoriesResponse> {
    */
   knockedOut: KnockedOutFlag[] = [];
 
+  /**
+   * Tiles received less tiles given away per flag on the world map.
+   *
+   * @generated from field: map<string, sint64> net_transfers = 5;
+   */
+  netTransfers: { [key: string]: bigint } = {};
+
   constructor(data?: PartialMessage<GetTerritoriesResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1039,6 +1054,7 @@ export class GetTerritoriesResponse extends Message<GetTerritoriesResponse> {
     { no: 2, name: "territories", kind: "message", T: Territory, repeated: true },
     { no: 3, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "knocked_out", kind: "message", T: KnockedOutFlag, repeated: true },
+    { no: 5, name: "net_transfers", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 18 /* ScalarType.SINT64 */} },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetTerritoriesResponse {

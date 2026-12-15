@@ -541,7 +541,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			erasures := world_replay.NewErasures(world, forgettings, clock)
 
 			getTerritories := get_territories_handler.New(
-				territories_query.NewMemoryQuery(tilesStorage, tilesStorage, tilesStorage, played))
+				territories_query.NewMemoryQuery(tilesStorage, tilesStorage, tilesStorage, played), takings)
 			getLedger := get_ledger_handler.New(changes_query.NewPostgresQuery(db, clock, eraStore))
 			adminService := planetv1controller.AdminService{
 				FindPlayersHandler: find_players_handler.New(

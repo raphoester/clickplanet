@@ -7,9 +7,10 @@ or battle. The rules of a tally, a board and a round's places are scoring's (see
 ## The countries' board
 
 - **The countries' points are on the Countries board, where everybody looks.**
-- **Its columns show the numbers that earn the points.** While a day runs, Gained (the tiles now less the round's start)
-  sits beside the tiles, since a day ranks both (the owner, 2026-11-06: the points alone did not say why a smaller flag
-  won the day). While a battle runs, the column is Taken, the tiles its players took, and shows no gain, since a battle
+- **Its columns show the numbers that earn the points.** A day ranks both Tiles and Gained. A flag's gain starts with
+  the tiles it holds now minus those it held at the start. The page subtracts tiles received and adds back tiles given
+  away, using the round's signed `netTransfers`. A move or transfer still changes Tiles and the flag's share of the map.
+  While a battle runs, the column is Taken, the tiles its players took, and shows no gain, since a battle
   places its fighters on the tiles held and taken. When it showed the gain, the chat asked why a flag 3,000 tiles down
   scored 45 points (2026-11-28).
 - **Every number column has one centre line** (the owner, 2026-12-14, after end-aligned columns looked off centre

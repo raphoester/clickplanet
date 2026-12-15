@@ -17,11 +17,13 @@ import (
 )
 
 type stubTerritory struct {
-	held map[books.Country]uint32
-	err  error
+	held           map[books.Country]uint32
+	transfersSince time.Time
+	err            error
 }
 
-func (s *stubTerritory) Snapshot(context.Context) (books.Snapshot, error) {
+func (s *stubTerritory) Snapshot(_ context.Context, transfersSince time.Time) (books.Snapshot, error) {
+	s.transfersSince = transfersSince
 	return books.Snapshot{Held: s.held}, s.err
 }
 
@@ -144,6 +146,22 @@ func TestARoundOpenedWhileTheMapCannotBeReadOpensOnTheNextCall(t *testing.T) {
 	start, err := stack.rounds.StartOf(t.Context(), battle)
 	require.NoError(t, err)
 	assert.Equal(t, books.Start{"fr": 3}, start)
+}
+
+func TestADayOpensOnTheGroundHeldWithoutAskingForTransfers(t *testing.T) {
+	stack := newStack(t, books.NewBook("season-1", utc(8, 0)))
+	_, err := stack.useCase.Execute(t.Context(), command("season-1/day-1", 1, utc(8, 0)))
+	require.NoError(t, err)
+	stack.territory.held = map[books.Country]uint32{"se": 50_000}
+	day2 := command("season-1/day-2", 1, utc(8, 21))
+	day2.Ranking = books.HeldAndGainRanking{}
+
+	_, err = stack.useCase.Execute(t.Context(), day2)
+	require.NoError(t, err)
+	start, err := stack.rounds.StartOf(t.Context(), day2.Round)
+	require.NoError(t, err)
+	assert.Equal(t, books.Start{"se": 50_000}, start)
+	assert.Zero(t, stack.territory.transfersSince)
 }
 
 func TestARoundToldToCountFromNothingOrTheFirstOfItsBookReadsNoMap(t *testing.T) {

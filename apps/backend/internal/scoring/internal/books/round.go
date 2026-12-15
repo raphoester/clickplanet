@@ -60,6 +60,15 @@ func (r Round) Ending() Ending {
 	return Ending{At: r.EndsAt}
 }
 
+// TransfersSince asks for the transfers that would otherwise count as ground gained.
+// A zero time leaves them out of the map read.
+func (r Round) TransfersSince() time.Time {
+	if _, ok := r.Ranking.(HeldAndGainRanking); ok {
+		return r.StartsAt
+	}
+	return time.Time{}
+}
+
 // ScoredAt is the round scored at its end from the map then, against the map it opened on.
 func (r Round) ScoredAt(endsAt time.Time, start Start, end Snapshot) Scored {
 	r.Scored, r.EndsAt = true, endsAt.UTC()
@@ -73,6 +82,8 @@ type Snapshot struct {
 	Held   map[Country]uint32
 	Fights map[Country]uint32
 	Out    map[Country]time.Time
+	// NetTransfers is the tiles each country received less those it gave away since the round opened.
+	NetTransfers map[Country]int64
 }
 
 // Start is the tiles each country held when a round opened; an empty one counts from nothing.

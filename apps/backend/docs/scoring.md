@@ -8,8 +8,9 @@ scoring kept a calendar, rule sets and a clock of its own beside the gamemaster'
 **Planet never imports, calls or hears scoring.** Scoring asks planet what each country holds and which flags are out
 (`GetTerritories`): when a round opens, when it closes, and for a live round.
 
-A [seasonal move](move-offer.md) changes the map a round reads. It grants no take or extra points. Gamemaster
-supplies the actual round times to Planet, which closes moves an hour before the day ends.
+A [seasonal move](move-offer.md) or [transfer](tile-locks.md) changes the ground held and the share of the map.
+It grants no take. Gamemaster supplies the actual round times to Planet, which closes seasonal moves an hour
+before the day ends.
 
 ## The calls
 
@@ -45,6 +46,11 @@ supplies the actual round times to Planet, which closes moves an hour before the
   ranks, the gain's rank breaking a tie, and every country placed scores. On the gain alone, a flag that held a fifth
   of the map scored nothing for it, and the players had come to conquer ground. On the ground held alone, Ireland won
   every day of season 1 until 2026-11-06.
+- **Daily gain excludes transfers on both sides.** From the tiles held now, subtract the opening count and the tiles
+  received, then add back the tiles given away. A flag can give away more than it held at the start. The difference
+  is signed, and a tile won before a move or lost after it still counts for the flag that won or lost it.
+  Both the live read and the close ask Planet for net transfers since the round's start. The first day uses the same
+  calculation with an empty start. Closed results stay as scored.
 - **A battle: its fighters** (`FightersRanking`, 2026-11-12): only the countries whose players took a tile in the round
   are placed, by the sum of their ranks on the tiles held at the end and the tiles taken. Before, a capital that
   survived untouched scored by its 1-tile hold, and an eliminated country scored nothing. A battle counts from nothing,
@@ -85,8 +91,8 @@ supplies the actual round times to Planet, which closes moves an hour before the
   starts. The points table stays in scoring alone: no other module keeps a copy.
 - **`GetTable` lists the book's rounds opened and not scored yet** (`open_round_ids`), whose points the table lacks.
   The flag missions wait on them.
-- **`GetRound` answers what each country held when the round opened**, so the page shows a gain as tiles now less the
-  start. A round counted from nothing has no start.
+- **`GetRound` answers what each country held when the round opened** and, for a live day, the same signed
+  `net_transfers` that the ranking used. The page can update gains from the map between reads.
 - **The stream reads each key once, whatever the number of streams** (`inprocess_feed`): each key a stream follows is
   read on its own clock (boards 2 s, scores and rounds 10 s) and sent only when it changed. Nothing tells a feed that
   something moved: a read sees every change the same way.

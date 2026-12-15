@@ -22,12 +22,16 @@ type stubPlanet struct {
 	planetv1connect.UnimplementedInternalServiceHandler
 
 	answer *planetv1.GetTerritoriesResponse
+	check  func(*planetv1.GetTerritoriesRequest)
 }
 
 func (s stubPlanet) GetTerritories(
-	context.Context,
-	*connect.Request[planetv1.GetTerritoriesRequest],
+	_ context.Context,
+	req *connect.Request[planetv1.GetTerritoriesRequest],
 ) (*connect.Response[planetv1.GetTerritoriesResponse], error) {
+	if s.check != nil {
+		s.check(req.Msg)
+	}
 	return connect.NewResponse(s.answer), nil
 }
 
@@ -48,10 +52,34 @@ func TestTheSnapshotIsWhatThePlanetModuleSaysEachCountryHolds(t *testing.T) {
 		Territories: []*planetv1.Territory{{CountryId: "bg", Tiles: 7}, {CountryId: "fr", Tiles: 3}},
 	}}
 
-	snapshot, err := territories(t, planet).Snapshot(t.Context())
+	planet.check = func(req *planetv1.GetTerritoriesRequest) { assert.Nil(t, req.GetTransfersSince()) }
+	snapshot, err := territories(t, planet).Snapshot(t.Context(), time.Time{})
 
 	require.NoError(t, err)
 	assert.Equal(t, books.Snapshot{Tiles: 100, Held: map[books.Country]uint32{"bg": 7, "fr": 3}, Out: map[books.Country]time.Time{}}, snapshot)
+}
+
+func TestTheSnapshotAsksForAndKeepsSignedTransfersSinceTheRoundOpened(t *testing.T) {
+	start := time.Date(2026, 12, 14, 21, 0, 0, 0, time.UTC)
+	planet := stubPlanet{answer: &planetv1.GetTerritoriesResponse{
+		Tiles: 100_000, Territories: []*planetv1.Territory{{CountryId: "se", Tiles: 50_000}},
+		NetTransfers: map[string]int64{"pl": -50_000, "se": 50_000},
+	}}
+	planet.check = func(req *planetv1.GetTerritoriesRequest) { assert.Equal(t, start, req.GetTransfersSince().AsTime()) }
+
+	snapshot, err := territories(t, planet).Snapshot(t.Context(), start)
+
+	require.NoError(t, err)
+	assert.Equal(t, map[books.Country]int64{"pl": -50_000, "se": 50_000}, snapshot.NetTransfers)
+	assert.Equal(t, map[books.Country]uint32{"se": 50_000}, snapshot.Held)
+}
+
+func TestATransferOfNoCountryIsAnError(t *testing.T) {
+	planet := stubPlanet{answer: &planetv1.GetTerritoriesResponse{NetTransfers: map[string]int64{"": -1}}}
+
+	_, err := territories(t, planet).Snapshot(t.Context(), time.Now())
+
+	assert.ErrorIs(t, err, rpc_planet_territories.ErrNoCountry)
 }
 
 func TestTheSnapshotSaysWhenEachFlagWasKnockedOut(t *testing.T) {
@@ -65,7 +93,7 @@ func TestTheSnapshotSaysWhenEachFlagWasKnockedOut(t *testing.T) {
 		},
 	}}
 
-	snapshot, err := territories(t, planet).Snapshot(t.Context())
+	snapshot, err := territories(t, planet).Snapshot(t.Context(), time.Time{})
 
 	require.NoError(t, err)
 	assert.Equal(t, map[books.Country]time.Time{"ie": at, "pl": at.Add(-time.Minute)}, snapshot.Out)
@@ -76,7 +104,7 @@ func TestAKnockOutOfNoCountryIsAnError(t *testing.T) {
 		Tiles: 100, KnockedOut: []*planetv1.KnockedOutFlag{{KnockedOutAt: timestamppb.Now()}},
 	}}
 
-	_, err := territories(t, planet).Snapshot(t.Context())
+	_, err := territories(t, planet).Snapshot(t.Context(), time.Time{})
 
 	assert.ErrorIs(t, err, rpc_planet_territories.ErrNoCountry)
 }
@@ -86,7 +114,7 @@ func TestTilesHeldByNoCountryAreAnError(t *testing.T) {
 		Tiles: 100, Territories: []*planetv1.Territory{{Tiles: 7}},
 	}}
 
-	_, err := territories(t, planet).Snapshot(t.Context())
+	_, err := territories(t, planet).Snapshot(t.Context(), time.Time{})
 
 	assert.ErrorIs(t, err, rpc_planet_territories.ErrNoCountry)
 }

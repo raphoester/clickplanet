@@ -421,9 +421,11 @@ type Round struct {
 	// The book's scores before and after the round; empty while it runs.
 	Before []*Score `protobuf:"bytes,9,rep,name=before,proto3" json:"before,omitempty"`
 	After  []*Score `protobuf:"bytes,10,rep,name=after,proto3" json:"after,omitempty"`
-	// What each country held when the round opened, most first; empty for a round that counts from nothing. A country's
-	// gain is the tiles it holds minus its start.
-	Start         []*RoundStart `protobuf:"bytes,11,rep,name=start,proto3" json:"start,omitempty"`
+	// What each country held when the round opened, most first. Empty for a round that counts from nothing.
+	Start []*RoundStart `protobuf:"bytes,11,rep,name=start,proto3" json:"start,omitempty"`
+	// In a live round ranked on gain, tiles received less tiles given away per country since the start.
+	// Gain is tiles held minus the start minus net transfers.
+	NetTransfers  map[string]int64 `protobuf:"bytes,12,rep,name=net_transfers,json=netTransfers,proto3" json:"net_transfers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"zigzag64,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -531,6 +533,13 @@ func (x *Round) GetAfter() []*Score {
 func (x *Round) GetStart() []*RoundStart {
 	if x != nil {
 		return x.Start
+	}
+	return nil
+}
+
+func (x *Round) GetNetTransfers() map[string]int64 {
+	if x != nil {
+		return x.NetTransfers
 	}
 	return nil
 }
@@ -1449,7 +1458,7 @@ const file_scoring_v1_scoring_proto_rawDesc = "" +
 	"\x0fGetRoundRequest\x12\x19\n" +
 	"\bround_id\x18\x01 \x01(\tR\aroundId\";\n" +
 	"\x10GetRoundResponse\x12'\n" +
-	"\x05round\x18\x01 \x01(\v2\x11.scoring.v1.RoundR\x05round\"\xc0\x03\n" +
+	"\x05round\x18\x01 \x01(\v2\x11.scoring.v1.RoundR\x05round\"\xcb\x04\n" +
 	"\x05Round\x12\x19\n" +
 	"\bround_id\x18\x01 \x01(\tR\aroundId\x12\x17\n" +
 	"\abook_id\x18\x02 \x01(\tR\x06bookId\x12\x14\n" +
@@ -1462,7 +1471,11 @@ const file_scoring_v1_scoring_proto_rawDesc = "" +
 	"\x06before\x18\t \x03(\v2\x11.scoring.v1.ScoreR\x06before\x12'\n" +
 	"\x05after\x18\n" +
 	" \x03(\v2\x11.scoring.v1.ScoreR\x05after\x12,\n" +
-	"\x05start\x18\v \x03(\v2\x16.scoring.v1.RoundStartR\x05start\"A\n" +
+	"\x05start\x18\v \x03(\v2\x16.scoring.v1.RoundStartR\x05start\x12H\n" +
+	"\rnet_transfers\x18\f \x03(\v2#.scoring.v1.Round.NetTransfersEntryR\fnetTransfers\x1a?\n" +
+	"\x11NetTransfersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x12R\x05value:\x028\x01\"A\n" +
 	"\n" +
 	"RoundStart\x12\x1d\n" +
 	"\n" +
@@ -1550,7 +1563,7 @@ func file_scoring_v1_scoring_proto_rawDescGZIP() []byte {
 	return file_scoring_v1_scoring_proto_rawDescData
 }
 
-var file_scoring_v1_scoring_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_scoring_v1_scoring_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_scoring_v1_scoring_proto_goTypes = []any{
 	(*GetBoardRequest)(nil),        // 0: scoring.v1.GetBoardRequest
 	(*GetBoardResponse)(nil),       // 1: scoring.v1.GetBoardResponse
@@ -1575,6 +1588,7 @@ var file_scoring_v1_scoring_proto_goTypes = []any{
 	(*ScoringEvent)(nil),           // 20: scoring.v1.ScoringEvent
 	(*Board)(nil),                  // 21: scoring.v1.Board
 	(*Heartbeat)(nil),              // 22: scoring.v1.Heartbeat
+	nil,                            // 23: scoring.v1.Round.NetTransfersEntry
 }
 var file_scoring_v1_scoring_proto_depIdxs = []int32{
 	2,  // 0: scoring.v1.GetBoardResponse.standings:type_name -> scoring.v1.Standing
@@ -1585,33 +1599,34 @@ var file_scoring_v1_scoring_proto_depIdxs = []int32{
 	14, // 5: scoring.v1.Round.before:type_name -> scoring.v1.Score
 	14, // 6: scoring.v1.Round.after:type_name -> scoring.v1.Score
 	8,  // 7: scoring.v1.Round.start:type_name -> scoring.v1.RoundStart
-	13, // 8: scoring.v1.GetScoresResponse.scores:type_name -> scoring.v1.Scores
-	14, // 9: scoring.v1.Scores.scores:type_name -> scoring.v1.Score
-	17, // 10: scoring.v1.GetBookHistoryResponse.steps:type_name -> scoring.v1.BookStep
-	9,  // 11: scoring.v1.BookStep.results:type_name -> scoring.v1.RoundStanding
-	14, // 12: scoring.v1.BookStep.table:type_name -> scoring.v1.Score
-	21, // 13: scoring.v1.ScoringEvent.board:type_name -> scoring.v1.Board
-	22, // 14: scoring.v1.ScoringEvent.heartbeat:type_name -> scoring.v1.Heartbeat
-	13, // 15: scoring.v1.ScoringEvent.scores:type_name -> scoring.v1.Scores
-	7,  // 16: scoring.v1.ScoringEvent.round:type_name -> scoring.v1.Round
-	2,  // 17: scoring.v1.Board.standings:type_name -> scoring.v1.Standing
-	0,  // 18: scoring.v1.ScoringService.GetBoard:input_type -> scoring.v1.GetBoardRequest
-	3,  // 19: scoring.v1.ScoringService.GetMyTally:input_type -> scoring.v1.GetMyTallyRequest
-	5,  // 20: scoring.v1.ScoringService.GetRound:input_type -> scoring.v1.GetRoundRequest
-	11, // 21: scoring.v1.ScoringService.GetScores:input_type -> scoring.v1.GetScoresRequest
-	15, // 22: scoring.v1.ScoringService.GetBookHistory:input_type -> scoring.v1.GetBookHistoryRequest
-	19, // 23: scoring.v1.ScoringService.ListenForEvents:input_type -> scoring.v1.ListenForEventsRequest
-	1,  // 24: scoring.v1.ScoringService.GetBoard:output_type -> scoring.v1.GetBoardResponse
-	4,  // 25: scoring.v1.ScoringService.GetMyTally:output_type -> scoring.v1.GetMyTallyResponse
-	6,  // 26: scoring.v1.ScoringService.GetRound:output_type -> scoring.v1.GetRoundResponse
-	12, // 27: scoring.v1.ScoringService.GetScores:output_type -> scoring.v1.GetScoresResponse
-	16, // 28: scoring.v1.ScoringService.GetBookHistory:output_type -> scoring.v1.GetBookHistoryResponse
-	20, // 29: scoring.v1.ScoringService.ListenForEvents:output_type -> scoring.v1.ScoringEvent
-	24, // [24:30] is the sub-list for method output_type
-	18, // [18:24] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	23, // 8: scoring.v1.Round.net_transfers:type_name -> scoring.v1.Round.NetTransfersEntry
+	13, // 9: scoring.v1.GetScoresResponse.scores:type_name -> scoring.v1.Scores
+	14, // 10: scoring.v1.Scores.scores:type_name -> scoring.v1.Score
+	17, // 11: scoring.v1.GetBookHistoryResponse.steps:type_name -> scoring.v1.BookStep
+	9,  // 12: scoring.v1.BookStep.results:type_name -> scoring.v1.RoundStanding
+	14, // 13: scoring.v1.BookStep.table:type_name -> scoring.v1.Score
+	21, // 14: scoring.v1.ScoringEvent.board:type_name -> scoring.v1.Board
+	22, // 15: scoring.v1.ScoringEvent.heartbeat:type_name -> scoring.v1.Heartbeat
+	13, // 16: scoring.v1.ScoringEvent.scores:type_name -> scoring.v1.Scores
+	7,  // 17: scoring.v1.ScoringEvent.round:type_name -> scoring.v1.Round
+	2,  // 18: scoring.v1.Board.standings:type_name -> scoring.v1.Standing
+	0,  // 19: scoring.v1.ScoringService.GetBoard:input_type -> scoring.v1.GetBoardRequest
+	3,  // 20: scoring.v1.ScoringService.GetMyTally:input_type -> scoring.v1.GetMyTallyRequest
+	5,  // 21: scoring.v1.ScoringService.GetRound:input_type -> scoring.v1.GetRoundRequest
+	11, // 22: scoring.v1.ScoringService.GetScores:input_type -> scoring.v1.GetScoresRequest
+	15, // 23: scoring.v1.ScoringService.GetBookHistory:input_type -> scoring.v1.GetBookHistoryRequest
+	19, // 24: scoring.v1.ScoringService.ListenForEvents:input_type -> scoring.v1.ListenForEventsRequest
+	1,  // 25: scoring.v1.ScoringService.GetBoard:output_type -> scoring.v1.GetBoardResponse
+	4,  // 26: scoring.v1.ScoringService.GetMyTally:output_type -> scoring.v1.GetMyTallyResponse
+	6,  // 27: scoring.v1.ScoringService.GetRound:output_type -> scoring.v1.GetRoundResponse
+	12, // 28: scoring.v1.ScoringService.GetScores:output_type -> scoring.v1.GetScoresResponse
+	16, // 29: scoring.v1.ScoringService.GetBookHistory:output_type -> scoring.v1.GetBookHistoryResponse
+	20, // 30: scoring.v1.ScoringService.ListenForEvents:output_type -> scoring.v1.ScoringEvent
+	25, // [25:31] is the sub-list for method output_type
+	19, // [19:25] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_scoring_v1_scoring_proto_init() }
@@ -1631,7 +1646,7 @@ func file_scoring_v1_scoring_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_scoring_v1_scoring_proto_rawDesc), len(file_scoring_v1_scoring_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
