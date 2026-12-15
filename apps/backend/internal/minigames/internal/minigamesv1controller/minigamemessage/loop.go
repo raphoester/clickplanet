@@ -53,7 +53,7 @@ func loopTick(e live.LoopTick) *minigamesv1.LoopTick {
 	for k, p := range e.Pilots {
 		out.Pilots[k] = &minigamesv1.LoopPilotState{
 			X: p.X, Y: p.Y, Heading: p.Heading, Want: p.Want, Alive: p.Alive, RespawnAt: p.RespawnAt,
-			Tile: uint32(max(0, p.Tile)), Kills: uint32(p.Kills), Deaths: uint32(p.Deaths), Cmd: p.Cmd, //nolint:gosec // counts and indices.
+			Tile: uint32(max(0, p.Tile)), Kills: uint32(p.Kills), Deaths: uint32(p.Deaths), Cmd: p.Cmd, Side: int32(p.Side), //nolint:gosec // counts and indices.
 		}
 		if k < len(e.Laid) {
 			out.Pilots[k].Trail = tiles(e.Laid[k])
