@@ -1,4 +1,4 @@
-import {useId, useLayoutEffect, useRef} from "react"
+import {useId} from "react"
 import "./ShekelArt.css"
 
 // Jeffrey Epstein in relief. Broad planes carry the face at counter size, the finer cuts show on the piles.
@@ -77,19 +77,10 @@ function Stack({x, y, height, face}: {x: number, y: number, height: number, face
     </g>
 }
 
-// A tight pile's box is as tall as its drawing, so a stack that centres its boxes centres the coins: the small piles
-// leave a third of the picture empty over their coins, the big ones none.
-export function ShekelPile({tier, tight}: {tier: number, tight?: boolean}) {
+export function ShekelPile({tier}: {tier: number}) {
     const id = useId()
     const face = `#${id}`
-    const svg = useRef<SVGSVGElement>(null)
-    useLayoutEffect(() => {
-        const element = svg.current
-        if (!tight || !element || typeof element.getBBox !== "function") return
-        const drawing = element.getBBox()
-        if (drawing.height > 0) element.setAttribute("viewBox", `0 ${drawing.y - 2} 160 ${drawing.height + 4}`)
-    }, [tight, tier])
-    return <svg ref={svg} className="shekel-art shekel-pile" aria-hidden="true" viewBox="0 0 160 120">
+    return <svg className="shekel-art shekel-pile" aria-hidden="true" viewBox="0 0 160 120">
         <defs><g id={id}><Token/></g></defs>
         <ellipse cx="80" cy="104" rx={38 + tier * 9} ry="9" fill="var(--ink)" opacity=".72"/>
         {tier === 0 && <use href={face} transform="translate(80 70) rotate(-13) scale(1.15)"/>}

@@ -56,6 +56,8 @@ export default function SaleNudge({sale, onOpen, onClose}: SaleNudgeProps) {
     const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`} as CSSProperties
     const posters = shekels ? (packs ?? []).flatMap((pack, tier) =>
         POSTER_PACKS.includes(pack.quantity) && pack.listCents !== undefined ? [{pack, tier}] : []) : []
+    // The longest price sizes them all, so the three cards' rows share their lines.
+    const priceChars = Math.max(...posters.map(({pack}) => eurosAlone(pack.cents).text.length))
 
     return <Moment dialog={dialog}
                    headId={headId}
@@ -72,7 +74,7 @@ export default function SaleNudge({sale, onOpen, onClose}: SaleNudgeProps) {
         {shekels ? <div className="sale-nudge-poster">
             <CutTag percentOff={sale.percentOff}/>
             <p className="sale-nudge-line">{t("nudge.shekelSale.line")}</p>
-            <ul className="sale-nudge-plans sale-nudge-packs">
+            <ul className="sale-nudge-plans sale-nudge-packs" style={{"--price-chars": priceChars} as CSSProperties}>
                 {posters.map(({pack, tier}) => <ShekelPoster key={pack.quantity} pack={pack} tier={tier}/>)}
             </ul>
             <SaleClock sale={sale} now={now}/>
@@ -116,10 +118,10 @@ function ShekelPoster({pack, tier}: {pack: WalletPack, tier: number}) {
     const price = eurosAlone(pack.cents)
     return <li className="sale-nudge-plan sale-nudge-pack halftone"
                aria-label={t("wallet.add", {amount: t("wallet.count", {count: pack.quantity}), price: euros(pack.cents)})}>
-        <ShekelPile tier={tier} tight/>
+        <ShekelPile tier={tier}/>
         <span className="sale-nudge-pack-count" aria-hidden="true"><ShekelAmount amount={pack.quantity}/></span>
         {pack.listCents !== undefined && <WasEuros cents={pack.listCents} className="sale-nudge-was"/>}
-        <bdi className="sale-nudge-now" aria-hidden="true" dir={price.dir} style={{"--price-chars": price.text.length} as CSSProperties}>
+        <bdi className="sale-nudge-now" aria-hidden="true" dir={price.dir}>
             <EuroPrice text={price.text}/>
         </bdi>
     </li>
