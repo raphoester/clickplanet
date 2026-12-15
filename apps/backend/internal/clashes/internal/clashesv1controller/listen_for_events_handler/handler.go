@@ -28,8 +28,6 @@ func New(feed Feed, heartbeat time.Duration) ListenForEventsHandler {
 	return ListenForEventsHandler{feed: feed, heartbeat: heartbeat}
 }
 
-// A heartbeat at once, then every clash's facts. Copied from the minigames' stream: a listener too far behind is
-// dropped, and its page reads the clashes again.
 type ListenForEventsHandler struct {
 	feed      Feed
 	heartbeat time.Duration

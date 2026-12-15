@@ -42,9 +42,6 @@
     box-shadow: 0 var(--space-4) 0 var(--panel);
 }
 
-/* A row that scrolls under the foot fades into it, as a panel's bottom edge does (ScrollArea.css), and only while more
-   is below, in a sheet (ScrollArea) or the desktop menu (Menu's useMoreBelow): a hard cut read as a row hidden by
-   mistake (the Sound row on a desktop). */
 .settings-foot::before {
     content: "";
     position: absolute;
@@ -76,7 +73,6 @@
 
 .settings-foot-button svg {
     flex-shrink: 0;
-    margin-top: -3px;
 }
 
 .attack-alerts-blocked {
@@ -86,7 +82,6 @@
     color: var(--text-muted);
 }
 
-/* The share screen's door, first: it left the dock. Its dot sits as the video tile's does (VideoTile.css). */
 .settings-share {
     position: relative;
 }

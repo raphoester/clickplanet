@@ -14,7 +14,6 @@ export type RallyPops = {
     dispose(): void
 }
 
-// look: a pop of another kind, by its class and how long its animation runs.
 export function createRallyPops(container: HTMLElement, look: {className: string, ms: number} = {className: "rally-pop", ms: POP_MS}): RallyPops {
     const shown: HTMLElement[] = []
     const projected = new THREE.Vector3()

@@ -1,7 +1,6 @@
 import {useId, useState} from "react"
 import {PlayerInfoBackend} from "../../backends/player.ts"
 import {CountryTiles, PlayerTitle} from "../../backends/progression.ts"
-import {Reaction} from "../../backends/chat.ts"
 import {Country} from "../../domain/countries.ts"
 import {takenCount} from "../../domain/standings.ts"
 import Modal from "../components/Modal.tsx"
@@ -9,7 +8,7 @@ import WornLook from "../cosmetics/WornLook.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
 import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
 import {authorStyle} from "../chat/authorStyle.ts"
-import {REACTION_IMAGES} from "../chat/reactionsAsset.ts"
+import Art from "../art/Art.tsx"
 import {CountryList} from "../players/PlayerTakesByCountry.tsx"
 import {usePlayerInfo} from "../players/usePlayerInfo.ts"
 import {useOwnStreak} from "../badges/badgesStore.ts"
@@ -35,7 +34,6 @@ import "./ProfileModal.css"
 
 type Ready = Extract<AccountState, {kind: "ready"}>
 
-const FIRE = REACTION_IMAGES.get(Reaction.FIRE)?.url
 const COUNTRIES_SHOWN = 3
 
 const DAY: Intl.DateTimeFormatOptions = {dateStyle: "medium"}
@@ -112,7 +110,7 @@ function Profile({account, store, country, stats, listenForClicks, onClose, asid
 
     return <div className="profile">
         <div className="panel-box profile-hero">
-            {dashboard?.worn && <span className="profile-hero-medal"><TitleEmblem title={dashboard.worn} size={112} ribbon/></span>}
+            {dashboard?.worn && <span className="profile-hero-medal"><TitleEmblem title={dashboard.worn} size={112}/></span>}
             <div className="profile-hero-who">
                 {dashboard?.worn && <WornTitle title={dashboard.worn}/>}
                 {country && <span className="profile-hero-country">
@@ -175,12 +173,7 @@ function Stat({label, value, flame, faded, freeze}: {label: string, value: strin
     return <div className="profile-stat">
         <dt>{label}</dt>
         <dd>
-            {flame && FIRE && <img src={FIRE}
-                                   alt=""
-                                   width={28}
-                                   height={28}
-                                   draggable={false}
-                                   className={faded ? "profile-stat-flame profile-stat-flame--faded" : "profile-stat-flame"}/>}
+            {flame && <Art name="flame" size={28} className={faded ? "profile-stat-flame--faded" : undefined}/>}
             {freeze && <FreezeIcon size={28}/>}
             {value}
         </dd>
@@ -220,7 +213,7 @@ function Medals({worn, wearable, store, onWorn}: {worn?: PlayerTitle, wearable: 
                                        if (!checked) wear(title.id)
                                    }}>
                         {checked && <span className="chip profile-medal-worn" aria-hidden="true">{t("profile.worn")}</span>}
-                        <TitleEmblem title={title} size={76} ribbon/>
+                        <TitleEmblem title={title} size={76}/>
                         <span className="profile-medal-name">{title.name}</span>
                     </button>
                 })}

@@ -1,12 +1,10 @@
 .clashes {
     display: flex;
     flex-direction: column;
-    /* Fills the panel, so the bet picker's planet can take the height left. */
     flex: 1 0 auto;
     gap: var(--space-3);
 }
 
-/* Open a clash, and the mode card's "?" at the end. */
 .clashes-head {
     display: flex;
     align-items: center;
@@ -25,7 +23,6 @@
     font-size: var(--display-l);
 }
 
-/* A finger's room: every button of the place is 44 px tall at least, as the room's foot is (ClashRoom.css). */
 .clashes .button,
 .clash-mode .button {
     min-height: 44px;
@@ -69,7 +66,6 @@
     list-style: none;
 }
 
-/* A clash as a poster, drawn as its room's head (ClashRoom.css): the region and the pot, the flags across a VS. */
 .clash-poster {
     display: flex;
     flex-direction: column;
@@ -142,7 +138,6 @@
     font-weight: var(--weight-text);
 }
 
-/* The viewer's own country, its seats all taken. */
 .clashes-full {
     display: inline-flex;
     align-items: center;
@@ -155,8 +150,6 @@
 .clashes-full .country-flag {
     margin: 0;
 }
-
-/* Creating a clash, and the bet picker. */
 
 .clash-create {
     display: flex;
@@ -176,8 +169,6 @@
     color: var(--text-muted);
 }
 
-/* The regions in a row that scrolls sideways, as the titles' track (titles/Titles.css), each a card picked as the
-   shop's plans are (shop/Shop.css): the picked one lifted, in the "at stake" gold. */
 .clash-regions {
     display: flex;
     gap: var(--space-2);
@@ -220,13 +211,11 @@
     box-shadow: none;
 }
 
-/* Picked as a chip of Choices is (Choices.css), lifted as a shop plan. */
 .clash-region--picked {
     box-shadow: var(--drop-m), inset 0 0 0 var(--outline) var(--gold);
     transform: translateY(-3px);
 }
 
-/* The seats in one row, so the planet keeps the height. */
 .clash-create .choices-options {
     grid-template-columns: none;
     grid-auto-columns: minmax(0, 1fr);
@@ -280,19 +269,14 @@
 }
 
 .clash-planet-frame {
-    /* Takes the height the panel has left above the foot, never less than a 220 px planet: below that the bet's tiles
-       could not be picked. A short panel then scrolls under its stuck foot. */
     flex: 1 1 0;
     min-height: calc(220px + 2 * var(--outline));
     container-type: size;
     display: flex;
     justify-content: center;
-    /* Stretched to the frame's height, the lens would lose its aspect ratio and draw the planet as an oval. */
     align-items: center;
 }
 
-/* A round lens on the grey planet, ringed in ink as the quiz's round marks are (Quiz.css): an outline, so the canvas
-   keeps its size and a tap its place. */
 .clash-planet {
     display: block;
     width: min(calc(100cqw - 2 * var(--outline)), calc(100cqh - 2 * var(--outline)), 360px);
@@ -320,7 +304,6 @@
     gap: var(--space-1) var(--space-2);
 }
 
-/* The bet as the room's pot shows it (ClashRoom.css): a big gold number by its tile. */
 .clash-count-value {
     display: flex;
     align-items: center;
@@ -335,7 +318,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* The track is drawn in the middle of its box: the box is a finger's 44 px. */
 .clash-range {
     grid-column: 1 / -1;
     width: 100%;
@@ -352,8 +334,6 @@
     color: var(--text-faint);
 }
 
-/* The end card. */
-
 .clash-result {
     display: flex;
     flex-direction: column;
@@ -367,7 +347,6 @@
     color: var(--text);
 }
 
-/* A closed room: its poster in colour, a stamp under it that slams in, as the splash's numbers do (ClashSplash.css). */
 .clash-closed {
     display: flex;
     flex-direction: column;
@@ -388,7 +367,6 @@
     gap: var(--space-3);
 }
 
-/* Two flags are drawn as large as the room's. */
 .clash-closed-art .clash-strip:not(:has(> :nth-child(4))) {
     --strip-flag: 48px;
     column-gap: calc(2 * var(--space-6));
@@ -426,8 +404,6 @@
     }
 }
 
-/* A battle on. */
-
 .clash-note-card {
     display: flex;
     flex-direction: column;
@@ -459,7 +435,6 @@
     color: var(--text-soft);
 }
 
-/* The bet and the button stay in view while the planet scrolls: the settings' foot. */
 .clash-picker-foot {
     position: sticky;
     bottom: 0;
@@ -469,11 +444,9 @@
     gap: var(--space-2);
     padding: var(--space-2) 0 var(--space-1);
     background: var(--panel);
-    /* A sheet's body has padding under the foot, and the planet would show in it. */
     box-shadow: 0 var(--space-4) 0 var(--panel);
 }
 
-/* The room's action row (.clash-actions): Back keeps its width, the action takes the rest. */
 .clash-picker-actions {
     display: flex;
     gap: var(--space-2);
@@ -483,9 +456,6 @@
     flex: 1 1 auto;
 }
 
-/* Held sideways a drawer is too short for the planet over the foot: the planet sits beside the hint and the foot, as
-   the shop's flag card puts its map beside its text (FlagSubmission.css). The foot no longer covers anything, so it
-   is not stuck, and the two buttons stack in its narrow column. */
 @media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
     .clash-picker {
         display: grid;
@@ -520,11 +490,6 @@
     }
 }
 
-/* On the desktop the menu's body is 433 px high at 1280 × 800 and 353 px at 1280 × 720: the regions, the seats, a
-   220 px planet and the foot stacked need 600. The create form's planet only shows the bet (it is fixed, no tile is
-   picked on it), so it goes beside the seats and the bet, under the regions, at the width of its column, as the
-   sideways picker puts it beside its foot (above). The buttons take the whole width under them, stuck to the bottom
-   as the foot is, since "Open the clash" does not fit beside Back in the narrow column. */
 @media (min-width: 769px) and (min-height: 601px) {
     .clash-create {
         display: grid;
@@ -573,8 +538,6 @@
     }
 }
 
-/* Ready is on: a player present and set, as the seat's check says; never a disabled look. A candy button in the
-   seat's green, with white stroked words as every candy button (base.css .button). */
 .clash-ready--on,
 .clash-ready--on:hover {
     --button-fill: var(--online);
@@ -588,7 +551,6 @@
     box-shadow: inset 0 var(--edge) 0 var(--button-light), inset 0 calc(-1 * var(--button-lip)) 0 var(--button-shade), 0 var(--button-drop) 0 var(--ink);
 }
 
-/* The clash's land on the plane match's end card. */
 .clash-stakes {
     display: flex;
     flex-direction: column;
@@ -602,8 +564,6 @@
     text-align: center;
 }
 
-/* Who took the tiles, a group per country under its flag: the 1st country with the trophy and in gold, then the
-   others; in each, its players' shares or losses, two to a row. */
 .clash-takings-group {
     display: flex;
     flex-direction: column;
@@ -657,7 +617,6 @@
     font-size: var(--text-s);
 }
 
-/* The share stays on its player's row, at the end, whatever the name's length. */
 .clash-takings-player > .chip {
     flex-shrink: 0;
     margin-inline-start: auto;
@@ -668,8 +627,6 @@
     color: var(--text);
 }
 
-/* One line per player, as the room's seats (ClashRoom.css .clash-slot-name): a name too long for its cell ends in an
-   ellipsis, and the share keeps its row. */
 .clash-takings-name {
     min-width: 0;
     overflow: hidden;
@@ -679,9 +636,6 @@
     color: var(--text-soft);
 }
 
-/* A crowd (more than 8 players, ClashStakes.tsx's CROWD): three players to a row under smaller heads, so four countries
-   of five fit the end card with no scroll on a phone, a desktop and a phone held sideways (plane.css tightens the rest
-   of the card). Two to a row, their takings alone were taller than a phone's card. */
 .clash-stakes:has(> .clash-takings-group--crowd) {
     gap: var(--space-1);
 }
@@ -709,8 +663,6 @@
     font-size: var(--text-xs);
 }
 
-/* In a clash's room the globe is the stage: on a phone the sheet takes the bottom half and the region shows above it
-   (PlayScreen's STAGE_COVER). */
 .sheet.sheet--stage {
     top: auto;
     max-height: 50dvh;

@@ -33,14 +33,39 @@ message GetWalletCatalogResponse {
   bool live_mode = 5;
   // The balance is still available for purchases.
   bool top_ups_paused = 6;
+  // While a sale runs, by the server's clock. Each pack's cents are then its sale price.
+  optional ShekelSale sale = 7;
+  // The fewest Shekels an exact shortfall buys now: a smaller charge would cost more in fees than it brings.
+  uint32 smallest_top_up = 8;
 }
 
 message ShekelPack {
   uint32 quantity = 1;
-  // EUR cents.
+  // EUR cents, what the pack costs now.
   uint32 cents = 2;
   // Empty when the buyer's country has no card-free method: the pack is paid by card.
   repeated WalletPaymentMethod methods = 3;
+  // Only while a sale runs: the price before the sale, in EUR cents.
+  optional uint32 list_cents = 4;
+}
+
+// A cut off the euro price of every pack, from one moment until another. Item prices in Shekels do not change.
+message ShekelSale {
+  ShekelSaleName name = 1;
+  // 30 is 30% off.
+  uint32 percent_off = 2;
+  // The sale's end, excluded: a top-up agreed from then on pays the list price.
+  google.protobuf.Timestamp ends_at = 3;
+}
+
+// A page must show a value it does not know as a plain sale.
+enum ShekelSaleName {
+  SHEKEL_SALE_NAME_UNSPECIFIED = 0;
+  SHEKEL_SALE_NAME_SALE = 1;
+  SHEKEL_SALE_NAME_BLACK_FRIDAY = 2;
+  SHEKEL_SALE_NAME_CHRISTMAS = 3;
+  SHEKEL_SALE_NAME_NEW_YEAR = 4;
+  SHEKEL_SALE_NAME_SEASON_START = 5;
 }
 
 // A page must treat a value it does not know as a method it cannot offer.

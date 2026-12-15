@@ -1,7 +1,7 @@
 import {useCallback, useState} from "react"
 import {NudgeScene, SALE_SEEN_STORAGE_KEY, saleKeyOf, saleNudgeDue, SaleSeen, saleSeenOf} from "../../domain/nudges.ts"
 import {Sale} from "../../domain/shop.ts"
-import {useFlagSale} from "../shop/flagOffers.ts"
+import {useShopSale} from "../shop/flagOffers.ts"
 
 function readSeen(): SaleSeen | null {
     try {
@@ -27,7 +27,7 @@ export type SaleNudgeState = {
 }
 
 export function useSaleNudge(scene: NudgeScene, now: number): SaleNudgeState {
-    const sale = useFlagSale()
+    const sale = useShopSale()
     const [kept, setKept] = useState(readSeen)
 
     const seen = useCallback((shown: Sale) => {

@@ -25,8 +25,8 @@ app or a package. What `package.json` does not say:
 
 ## Testing the wallet
 
-In fake mode, open `/play?shekelsDemo=1`. The [storefront](storefront.md#testing-shekels) starts signed out.
-The Google button simulates sign-in in place. The normal `/play` still uses direct checkout. No simulated
+In fake mode, `/play` sells through the wallet, as production does. `/play?directShop=1` uses direct checkout instead.
+The [storefront](storefront.md#testing-shekels) starts signed out. The Google button simulates sign-in in place. No simulated
 order goes to a provider. Reloading discards this page's fake ledger, flags and inventory.
 
 - Inspect `wallet()` in the console. To test a delayed payment, run `fakeWallet.respondTopUp("processing")`

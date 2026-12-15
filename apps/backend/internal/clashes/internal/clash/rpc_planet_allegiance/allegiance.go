@@ -20,7 +20,6 @@ func New(planet Planet) Allegiances {
 	return Allegiances{planet: planet}
 }
 
-// Allegiances reads the flag a player plays for: none for a player who never pledged, or whose flag closed.
 type Allegiances struct {
 	planet Planet
 }

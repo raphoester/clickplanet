@@ -168,7 +168,7 @@ func payer(t *testing.T, store postgres_wallet.Store, start time.Time, live bool
 		if live && method == wallet.Card {
 			o.TaxCode = "txcd_10000000"
 		}
-		o, err = store.Reserve(ctx, o, wallet.Offer{})
+		o, err = store.Reserve(ctx, o, wallet.Offer{}, wallet.Tariff{})
 		require.NoError(t, err)
 		intent := payments.IntentID("pi_" + string(o.ID))
 		o.Session = checkouts.SessionID("cs_" + string(o.ID))

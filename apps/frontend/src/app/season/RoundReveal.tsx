@@ -9,7 +9,7 @@ import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import Moment from "../moment/Moment.tsx"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import {roundOverLine, winsLine} from "./seasonLines.ts"
-import {Trophy} from "./SeasonFacts.tsx"
+import Art from "../art/Art.tsx"
 import "./RoundReveal.css"
 
 const COUNT_STEPS = 24
@@ -126,7 +126,7 @@ export function Podium({podium}: {podium: RoundStanding[]}) {
 function Crowned({champion}: {champion: Champion}) {
     return <div className="round-reveal-champion">
         <div className="moment-rays round-reveal-champion-rays" aria-hidden="true"/>
-        <Trophy className="season-art round-reveal-trophy"/>
+        <Art name="trophy" className="round-reveal-trophy"/>
         <span className="round-reveal-champion-flags">
             {champion.countryCodes.map((code) => <CountryFlag key={code} code={code}/>)}
         </span>

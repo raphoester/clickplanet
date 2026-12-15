@@ -1,6 +1,5 @@
 import {useEffect, useState} from "react"
 
-// A promise's value once it settles, for a lazily loaded backend.
 export function useLoaded<T>(loading: Promise<T>): T | undefined {
     const [loaded, setLoaded] = useState<T>()
     useEffect(() => {

@@ -114,7 +114,6 @@ func TestMeasureAMinuteOfOneMatch(t *testing.T) {
 	}
 }
 
-// fourByFive is the largest clash: four countries of five pilots over a province the size of Ohio.
 func fourByFive() minigame.Setup {
 	setup := minigame.Setup{Match: minigame.NewMatchID(), Province: minigame.Province{Board: "earth-2", ID: 173}, Seed: 7}
 	for k, country := range []minigame.Country{"fr", "de", "it", "es"} {
@@ -135,7 +134,6 @@ func pilotsOf(setup minigame.Setup) []minigame.AccountID {
 	return pilots
 }
 
-// steer flies a pilot as a thumb does: two commands every 15th of a second, a bomb now and then.
 func steer(ctx context.Context, m *planematches.Matches, match minigame.MatchID, account minigame.AccountID, k int) {
 	ticker := time.NewTicker(time.Second / 15)
 	defer ticker.Stop()

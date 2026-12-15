@@ -1,5 +1,5 @@
 import {ReactNode} from "react"
-import {ChatIcon, SettingsIcon, SwordsIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useScreen} from "./screenStore.ts"
 import {useChat} from "../chat/chatStore.ts"
 import {VideoDot} from "../video/VideoTile.tsx"
@@ -14,9 +14,7 @@ const ICON = 36
 export type TabBarProps = {
     you?: "guest" | "player"
     missions?: number
-    // The video of the flag's day is worth making: the dot rides the settings, where the share screen opens.
     videoDot?: boolean
-    // The clashes play.
     clashes?: boolean
 }
 
@@ -26,7 +24,6 @@ export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) 
     const open = useScreen((screen) => screen.sheet)
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
 
-    // Share opens from the settings, and wears their tab.
     const shown = open === "share" ? "settings" : open
     const tab = (id: Tab, label: string, icon: ReactNode, extra?: ReactNode, name?: string) =>
         <button type="button"
@@ -42,18 +39,18 @@ export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) 
         </button>
 
     return <nav className="tab-bar panel" aria-label={t("hud.game")}>
-        {tab("board", t("menu.board"), <TrophyIcon size={ICON}/>)}
-        {missions !== undefined && tab("missions", t("menu.missions"), <TargetIcon size={ICON}/>,
+        {tab("board", t("menu.board"), <Art name="trophy" size={ICON}/>)}
+        {missions !== undefined && tab("missions", t("menu.missions"), <Art name="target" size={ICON}/>,
             missions > 0 && <span className="chip tab-bar-badge" key={missions} aria-hidden="true">{missions}</span>,
             missions === 0 ? undefined : t("menu.missionsNews", {count: missions}))}
-        {clashes && tab("clashes", t("clashes.name"), <SwordsIcon size={ICON}/>)}
-        {tab("chat", t("menu.chat"), <ChatIcon size={ICON}/>,
+        {clashes && tab("clashes", t("clashes.name"), <Art name="swords" size={ICON}/>)}
+        {tab("chat", t("menu.chat"), <Art name="chat" size={ICON}/>,
             unread > 0 && <span className="chip tab-bar-badge" key={unread} aria-hidden="true">
                 {unread > UNREAD_CAP ? t("hud.overCap", {count: UNREAD_CAP}) : unread}
             </span>,
             unread === 0 ? undefined : t("menu.chatNews", {count: unread}))}
-        {you && tab("you", you === "guest" ? t("common.signIn") : t("menu.you"), <UserIcon size={ICON}/>,
+        {you && tab("you", you === "guest" ? t("common.signIn") : t("menu.you"), <Art name="person" size={ICON}/>,
             you === "guest" && <span className="tab-bar-dot" aria-hidden="true"/>)}
-        {tab("settings", t("menu.settings"), <SettingsIcon size={ICON}/>, videoDot && <VideoDot/>)}
+        {tab("settings", t("menu.settings"), <Art name="gear" size={ICON}/>, videoDot && <VideoDot/>)}
     </nav>
 }

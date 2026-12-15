@@ -4,9 +4,6 @@ import type {Payoff} from "../viewer/clashPayoff.ts"
 import {type BattleResult, myClash, type ClashesState} from "./clashesStore.ts"
 import type {BetPreview, Draft} from "./clashDoor.ts"
 
-// What the globe shows of the player's clash: the room's region and every bet, else the form's region and the bet being
-// chosen, under the page's flag. A room closed on the player shows nothing: the card says why. The player's own bet is the picker's while it shows: its tiles are the ones the player
-// holds.
 export function stageOf(
     state: Pick<ClashesState, "clashes" | "mine" | "me" | "closed">, draft: Draft | undefined, preview: BetPreview | undefined, country: string,
 ): ClashStage | undefined {
@@ -33,9 +30,6 @@ export function sameStage(a: ClashStage | undefined, b: ClashStage | undefined):
     return JSON.stringify(a) === JSON.stringify(b)
 }
 
-// A clash's end on the globe: every loser's tiles at stake turn to the winning flag, bet by bet, and the player's own
-// tiles won or lost rise where they turn (payoffLegs). An end read after it happened names the tiles each winner took
-// (awards): those turn, each from the stake it was in.
 export function payoffOf(clash: Clash, result: BattleResult, me: string | undefined): Payoff {
     const winner = result.ranking[0] ?? ""
     const mine = result.outcomes.find((outcome) => outcome.accountId === me)

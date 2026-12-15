@@ -1,4 +1,3 @@
-import {Trophy} from "./SeasonFacts.tsx"
 import {useId, useState} from "react"
 import {Season} from "../../backends/season.ts"
 import {BattleToCome} from "../../backends/turn.ts"
@@ -11,7 +10,8 @@ import {SupporterPin} from "../cosmetics/art"
 import {useDiscoverable} from "../cosmetics/discover.ts"
 import ItemLink from "../cosmetics/ItemLink.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {ChevronIcon, ClockIcon} from "@clickplanet/ui/icons.tsx"
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useEdge} from "../components/useEdge.ts"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {STATUS_BOTTOM} from "../hud/StatusBar.tsx"
@@ -59,7 +59,7 @@ export default function SeasonChip({season, nextBattle, finale, dayEndsAt, compa
                        aria-expanded={open}
                        onClick={toggle}
                        {...holds}>
-            <ClockIcon/>
+            <Art name="clock" size={22}/>
             <Faces countdowns={countdowns} shown={shown} compact/>
         </button>
     }
@@ -73,7 +73,7 @@ export default function SeasonChip({season, nextBattle, finale, dayEndsAt, compa
                 aria-label={name}
                 aria-expanded={open}
                 onClick={toggle}>
-            <ClockIcon/>
+            <Art name="clock" size={22}/>
             <Faces countdowns={countdowns} shown={shown} compact={false}/>
             <span className="season-chip-chevron"><ChevronIcon size={16}/></span>
         </button>
@@ -90,14 +90,14 @@ export function ChampionChip({champion, compact}: {champion: Champion, compact: 
 
     if (compact) {
         return <section className="panel-box season-chip season-chip--compact season-chip--champion" aria-label={winsLine(champion)}>
-            <Trophy className="season-art season-chip-trophy"/>
+            <Art name="trophy" size={28}/>
             <span className="season-chip-left" aria-hidden="true">{flags}</span>
         </section>
     }
 
     return <section ref={setChip} className="panel season-chip season-chip--champion" aria-label={winsLine(champion)}>
         <div className="season-chip-head" aria-hidden="true">
-            <Trophy className="season-art season-chip-trophy"/>
+            <Art name="trophy" size={28}/>
             <span className="season-chip-label">{t("season.championOf", {season: champion.season})}</span>
             <span className="season-chip-left">{flags}<span className="season-chip-name">{championNames(champion)}</span></span>
         </div>

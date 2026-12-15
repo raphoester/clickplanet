@@ -28,7 +28,7 @@ including an address that incurs tax. The Checkout Session total must equal the 
   Disabling the wallet stops spending and restores configured direct sales. Earlier orders still
   protect their flag targets.
 
-After migration, any rollback image must include Shop migrations through `20261214064949_wallet_xsolla`
+After migration, any rollback image must include Shop migrations through `20261214173047_wallet_pack_sale`
 and Progression migration `20261212232408_paid_freeze_decisions`. The server checks each recorded version
 at startup, even when the wallet is off. The quantity limit applies to both funding and spending.
 Restoring the old limit fails if any order exceeds 1,875 Shekels. Retain the freeze decisions so a
@@ -66,7 +66,7 @@ The public catalog uses integer quantities and EUR cents. Only top-ups have a eu
 One week, month and year of flag time cost 125, 350 and 3,000 Shekels respectively.
 
 For a requested product, Shop subtracts the current signed balance from its cost. A positive gap up to
-3,000 rounds up to the nearest five with a minimum of 15. Shop interpolates between the surrounding pack
+3,000 rounds up to the nearest five with a minimum of 15, or more where the [floor](#never-at-a-loss) asks. Shop interpolates between the surrounding pack
 points, starting at zero, and rounds the total **up once** to a whole cent. A 75-unit gap costs 267 cents.
 A five-unit gap buys 15 for 60 cents, leaving ten after the purchase. Larger gaps require a separate pack.
 There is no arbitrary quantity input. The smallest pack supplies a comparison for other packs only.
@@ -84,6 +84,80 @@ returns the original receipt even after the pack or product leaves the catalog.
 Each Stripe session has a fixed two-hour expiry. An uncertain creation can reuse its key until the final
 31 minutes. Recovery expires an unpublished reservation only while it remains unbound. Bound orders require
 provider verification. Closing Checkout or following a return link proves nothing about payment.
+
+## A sale on the packs
+
+**A sale is one percent off the euro price of every pack, from one moment until another** (`shop.wallet.sale`: a
+`name`, `percentOff`, `from`, `until`). Item prices in Shekels never change. It starts and ends by the server's clock,
+with no deploy. A sale given in part, or with a name outside the list, refuses the boot.
+
+- **A pack's sale price is `list × (100 − percent) / 100`, rounded up once to a whole cent.** An exact shortfall
+  interpolates between the sale's pack points, so a gap never costs more than the sale's next pack.
+- **The catalog tells it as facts**: each pack's price now, its list price while on sale, and the sale's name, percent
+  and end. The page does no money arithmetic on a pack: it shows the server's cents. The buyer still sends the
+  expected amount; a tab that still shows the sale after its end is refused like a changed catalog.
+- **Stripe charges the sale price as the session's amount.** No coupon: a coupon is a second number that could
+  disagree with ours. The order keeps the list price and the percent (`list_cents`, `sale_percent_off`, and in the
+  session's metadata). `cents` stays what was paid, so the refund share and the commerce report need no change. An
+  order agreed on sale settles at its price after the sale ends, like any issued page.
+- **The name only picks the page's title** (`sale`, `black_friday`, `christmas`, `new_year`, `season_start`), so the
+  title fits the date. A page shows a name it does not know as a plain sale.
+- **No sale while `shop.wallet.xsolla.enabled`**: Xsolla sells at fixed item prices, and a buyer must pay the same euros
+  whatever the method. The boot refuses both on.
+
+### Never at a loss
+
+**`margins.Rule` says what a tax-inclusive euro charge leaves once VAT and Stripe's fee are taken** (`shop.wallet.fees`).
+Its defaults are a worst case from [Stripe's price list for an account in Bulgaria](https://stripe.com/en-bg/pricing)
+and its [local methods page](https://stripe.com/en-bg/pricing/local-payment-methods):
+
+| Input | Default | Why |
+|---|---:|---|
+| `fixedCents` | 26 | BLIK and MB WAY take €0.26; a card €0.25 |
+| `percentBasisPoints` | 565 | an international card 3.15%, + 2% conversion, + 0.5% Stripe Tax |
+| `vatPercent` | 27 | the highest VAT in the EU (Hungary) |
+| `minimumCents` | 50 | [Stripe's smallest EUR charge](https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts) |
+
+They are a ceiling, not a measure: check them against real settled receipts before a sale. Nothing in the shop's
+tables holds a top-up's Stripe fee: Stripe's balance transaction has it, and the operator enters a month's signed net
+by hand ([commerce](../../backoffice/docs/commerce.md)).
+
+- **No charge the catalog can produce may leave zero or less.** The boot refuses a list or a sale under which a pack,
+  or the smallest shortfall, fails the rule. Under the worst case a charge must be at least 36 cents.
+- **A floor on every charge**: Stripe's minimum and the rule's. A shortfall under it buys more Shekels, five at a time,
+  until its price reaches the floor; it never charges more for the same Shekels. With the list, the smallest shortfall
+  stays 15 Shekels for €0.60. At 30% off it is 20 for €0.56, at 50% off 25 for €0.50. The catalog sends that smallest
+  quantity (`smallest_top_up`).
+
+| Pack | List | 30% off | 50% off | Left at list, worst / typical | Left at 50% off, worst / typical |
+|---:|---:|---:|---:|---:|---:|
+| 50 | €2.00 | €1.40 | €1.00 | €1.20 / €1.38 | €0.47 / €0.56 |
+| 125 | €4.00 | €2.80 | €2.00 | €2.66 / €3.00 | €1.20 / €1.38 |
+| 350 | €9.80 | €6.86 | €4.90 | €6.90 / €7.72 | €3.32 / €3.74 |
+| 1,000 | €24.00 | €16.80 | €12.00 | €17.28 / €19.27 | €8.51 / €9.51 |
+| 3,000 | €60.00 | €42.00 | €30.00 | €43.59 / €48.55 | €21.67 / €24.15 |
+
+"Typical" is 20% VAT and a European card with Stripe Tax: 2% + €0.25.
+
+### Running a sale
+
+1. Check the fee defaults against the last settled top-ups (Stripe's balance transactions).
+2. **Start no sale within 30 days of the end of the last one.** EU price rules make the struck price the lowest of the
+   30 days before the sale; the packs' list price is that price only when no sale ran in those days. Nothing in code
+   checks this.
+3. Keep `shop.wallet.xsolla.enabled: false`.
+4. In `backend.yaml`, under `shop.wallet`:
+
+   ```yaml
+   sale:
+     name: christmas
+     percentOff: 30
+     from: 2026-12-20T09:00:00Z
+     until: 2026-12-27T23:00:00Z
+   ```
+
+5. Deploy before `from`. The boot names the pack or the shortfall that would leave no money. Remove the block after
+   `until`, before the next sale's config.
 
 ## Card-free top-ups through Xsolla
 

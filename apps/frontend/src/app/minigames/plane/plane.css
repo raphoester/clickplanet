@@ -350,9 +350,6 @@
     padding: var(--space-4);
 }
 
-/* The end card sits at the bottom, and scrolls from its title when it is taller than the screen: a phone held sideways
-   with twenty pilots. A margin, not justify-content, keeps its top reachable (as Modal.css's body does).
-   A finger scrolls it: the screen's touch-action: none would stop the pan. */
 .plane-screen-bottom {
     justify-content: flex-start;
     overflow-y: auto;
@@ -361,8 +358,6 @@
     padding-bottom: max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-4)));
 }
 
-/* Below 812 px the centred card reaches the column of the loop and the bomb, so it ends above the bomb: a tap meant for
-   the bomb after the end lands beside Back, never on it. */
 @media (max-width: 811px) {
     .plane-screen-bottom {
         padding-bottom: calc(max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-3))) + 104px + var(--space-3));
@@ -415,7 +410,6 @@
     gap: var(--space-2);
 }
 
-/* The share and the kills take the width their text needs in every language, so neither wraps. */
 .plane-standing {
     display: grid;
     grid-template-columns: 28px minmax(0, 1fr) minmax(48px, auto) minmax(64px, auto);
@@ -451,7 +445,6 @@
     background: var(--identity);
 }
 
-/* The player's own bar keeps its country's colour and wears the stripes of the new look. */
 .plane-standing-you .plane-bar span {
     background: repeating-linear-gradient(-55deg, var(--identity) 0 8px, color-mix(in srgb, var(--identity) 70%, var(--ink)) 8px 13px);
 }
@@ -495,8 +488,6 @@
     font-family: var(--font-display);
 }
 
-/* A crowd's end card (Clashes.css .clash-takings-group--crowd): a smaller title, tighter standings and a shorter Back,
-   so four countries of five fit with no scroll on every size. */
 .plane-card:has(.clash-takings-group--crowd) {
     gap: var(--space-2);
 }
@@ -541,10 +532,6 @@
         height: 48px;
     }
 
-    /* A clash's end card: its takings beside the standings, as the bet picker puts its planet beside its foot held
-       sideways (Clashes.css .clash-picker). Stacked, three or four countries' players pushed "Back to the map" under
-       the screen's bottom; side by side, with a crowd's takings three to a row, four countries of five fit. The
-       column still scrolls rather than cut a list taller than that. */
     .plane-card:has(> .clash-stakes) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

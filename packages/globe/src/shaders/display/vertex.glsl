@@ -31,7 +31,7 @@ attribute vec4 marks;
 #define regionVector texelFetch(flagRectangles, ivec2(int(ids.x), 0), 0)
 #define provinceIndex ids.y
 #define hover marks.x
-// A clash's marks ride over the pulse's eight bits, as the plain layout's float holds them (tileField.ts).
+// Clash marks sit over the pulse's eight bits (tileField.ts).
 #define pulse (marks.y + 256.0 * marks.w)
 #define shield marks.z
 #else
@@ -56,7 +56,6 @@ flat out float vHighlit;
 // A turn of its own for each tile's marks, from where it is.
 flat out float vSeed;
 flat out float vReach;
-// Where the tile is across the screen, for the light that sweeps over a clash's stake.
 flat out float vAcross;
 
 flat out float vSpriteSize;

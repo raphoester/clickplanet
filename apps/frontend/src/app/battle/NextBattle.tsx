@@ -2,7 +2,7 @@ import {BattleToCome} from "../../backends/turn.ts"
 import {teaserKeyOf} from "../../domain/battleTeaser.ts"
 import {t} from "../../i18n/page.ts"
 import {useAnnouncements} from "../announcements/announcementsStore.ts"
-import SwordsArt from "../components/SwordsArt.tsx"
+import Art from "../art/Art.tsx"
 import {useNow} from "../season/useNow.ts"
 import {battleWhenLine} from "./battleLines.ts"
 import {useBattleCards} from "./teaserCardsStore.ts"
@@ -16,7 +16,7 @@ export function NextBattleDetails({battle}: {battle: BattleToCome}) {
 
     return <div className="finale-details next-battle-details">
         <p className="finale-details-head">
-            <span className="war-disc finale-details-disc" aria-hidden="true"><SwordsArt/></span>
+            <Art name="battle" size={44}/>
             <span className="finale-details-name">{t("battle.next")}</span>
         </p>
         <p className="finale-details-when">{battleWhenLine(battle, now)}</p>

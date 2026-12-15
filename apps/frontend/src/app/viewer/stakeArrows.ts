@@ -7,40 +7,31 @@ import {translator} from "../../i18n/page.ts"
 import {screenRoomOf} from "./screenRoom.ts"
 import "./stakeArrows.css"
 
-// The part of the screen the stage is seen in, in CSS pixels, as the plane's edge arrows keep (minigames/plane/run.ts):
-// clear of the sides, of the desktop menu, of the bar at the top, and of the sheet at the bottom.
+// In CSS pixels.
 const EDGE = {side: 16, top: 72, bottom: 16}
 
-// From the edge to the flag's centre: the arrow's tip, then its length, then half the flag (the plane's 18 + 18).
 const INSET = 34
 
-// How far past the globe's edge the flag of a stake round its back sits, its arrow pointing round.
 const RIM_GAP = 22
 
-// Arrows closer than this are one: a flag's width and its arrow's, and a finger's room between two.
 const MERGE = 40
 
-// A group shows at most this many flags stacked; its count says how many stakes it points at.
 const STACKED = 3
 
-// The flag's cloth, in CSS pixels, inside its ink frame: the plane's.
 const CLOTH = {width: 26, height: 17} as const
 
 export type ScreenBox = {left: number, top: number, right: number, bottom: number}
 
 export type ArrowPlacement = {x: number, y: number, angle: number}
 
-// A stake on the globe: its player, its flag, and its tiles' middle on the unit sphere.
 export type StakeMark = {key: string, country: string, centre: {x: number, y: number, z: number}}
 
 export type StakeArrows = {
     show(stakes: readonly StakeMark[]): void
-    // cover: the share of the canvas's height a sheet covers at the bottom.
     update(camera: THREE.OrthographicCamera, size: ViewSize, cover: number): void
     dispose(): void
 }
 
-// panelRight: where the panel on the left ends, the desktop menu or a sideways sheet, 0 without one.
 export function stageBoxOf(size: ViewSize, cover: number, panelRight = 0): ScreenBox {
     return {
         left: panelRight + EDGE.side,
@@ -50,7 +41,6 @@ export function stageBoxOf(size: ViewSize, cover: number, panelRight = 0): Scree
     }
 }
 
-// The plane's edge arrow: the box's edge on the way from its centre to the point, and the way's angle.
 export function edgeOf(x: number, y: number, {left, top, right, bottom}: ScreenBox): ArrowPlacement {
     const cx = (left + right) / 2, cy = (top + bottom) / 2
     const dx = x - cx, dy = y - cy
@@ -62,10 +52,6 @@ function inside(x: number, y: number, {left, top, right, bottom}: ScreenBox, mar
     return x > left + margin && x < right - margin && y > top + margin && y < bottom - margin
 }
 
-// Where a stake's flag goes, in CSS pixels, its arrow at `angle`, or none while the stake is seen. A stake in front
-// out of the box: on the box's edge toward it, as the plane's rival. A stake round the back: past the globe's edge on
-// its side, pointing round, as a rally's arrow (bonusPointer.ts placeOnRim); on the box's edge when that is out of it.
-// disc: the globe's centre and radius in CSS pixels.
 export function stakeArrowAt(point: {x: number, y: number}, behind: boolean, disc: GlobeDisc, box: ScreenBox): ArrowPlacement | undefined {
     let target = point
     if (behind) {
@@ -82,8 +68,6 @@ export function stakeArrowAt(point: {x: number, y: number}, behind: boolean, dis
     return {x: edge.x - Math.cos(edge.angle) * INSET, y: edge.y - Math.sin(edge.angle) * INSET, angle: edge.angle}
 }
 
-// The arrows on the stage, in order, as groups: an arrow within MERGE of a group's first joins it, so that no two
-// flags cover each other or crowd a finger. A group stands where its first arrow does and points its way.
 export type ArrowGroup = {place: ArrowPlacement, keys: string[], countries: string[]}
 
 export function groupArrows(arrows: readonly {key: string, country: string, place?: ArrowPlacement}[]): ArrowGroup[] {
@@ -102,9 +86,6 @@ export function groupArrows(arrows: readonly {key: string, country: string, plac
 type Marked = {mark: StakeMark, centre: THREE.Vector3}
 type Drawn = {root: HTMLElement, arrow: HTMLElement, flags: HTMLElement, count: HTMLElement, keys: string[], next: number, look: string, at: string}
 
-// An arrow at the edge for each group of stakes off the stage, its flags behind it: the plane's arrows to rivals off
-// screen, in the page, over the globe. Its flags take a tap, as a rally pin's do (rallyMarks.ts): each tap peeks at the
-// group's next stake, so that every stake of a group is one tap away.
 export function createStakeArrows(container: HTMLElement, peek: (key: string) => void): StakeArrows {
     const marks = new Map<string, Marked>()
     const drawn: Drawn[] = []
@@ -177,7 +158,6 @@ export function createStakeArrows(container: HTMLElement, peek: (key: string) =>
     }
 }
 
-// A group's flags, the first on top and the next ones peeking out behind it, and its count when it has more than one.
 function fill(each: Drawn, countries: readonly string[]) {
     each.flags.replaceChildren(...countries.slice(0, STACKED).map((country, k) => {
         const flag = createFlag(country)
@@ -189,7 +169,6 @@ function fill(each: Drawn, countries: readonly string[]) {
     each.count.textContent = String(countries.length)
 }
 
-// The arrow in the "at stake" gold, its flags in ink frames as the plane draws them, and the count.
 function createArrow() {
     const root = document.createElement("div")
     root.className = "stake-arrow"

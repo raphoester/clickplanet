@@ -13,6 +13,7 @@
 
 .players-group-count {
     order: 1;
+    translate: 0 calc(-1 * var(--icon-rise));
 }
 
 .players-list {

@@ -11,7 +11,6 @@ func New(clashes clashtx.Runner) *UseCase {
 	return &UseCase{clashes: clashes}
 }
 
-// UseCase: the player saw how its ended clash came out. Copied from mark_ready_usecase.
 type UseCase struct {
 	clashes clashtx.Runner
 }

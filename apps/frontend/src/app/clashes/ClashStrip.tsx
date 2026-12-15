@@ -7,16 +7,11 @@ import "./ClashStrip.css"
 
 export type ClashStripProps = {
     clash: Clash
-    // The player's own country, put first.
     own: string | undefined
-    // The places any country may still take.
     spots: number
-    // Each flag with its seats taken under it, as a poster shows them.
     seats?: boolean
 }
 
-// Every country in one row, a VS between each and the next, then a dashed + for each place still free: all against all,
-// no side. The list's posters and the room's head draw the same row.
 export default function ClashStrip({clash, own, spots, seats = false}: ClashStripProps) {
     const teams = teamsOf(clash, own)
     const places = [

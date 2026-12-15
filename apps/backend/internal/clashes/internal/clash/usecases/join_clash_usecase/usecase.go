@@ -17,7 +17,6 @@ type Allowances interface {
 	Allowance(ctx context.Context, account clash.AccountID, now time.Time) (clash.Allowance, error)
 }
 
-// What the use case asks other modules: the player's flag and its level, as create asks them of the organiser.
 type Ports struct {
 	Allegiances interface {
 		CountryOf(ctx context.Context, account clash.AccountID) (clash.Country, error)
@@ -31,7 +30,6 @@ func New(clashes clashtx.Runner, rules Rules, allowances Allowances, ports Ports
 	return &UseCase{clashes: clashes, rules: rules, allowances: allowances, ports: ports, clock: clock}
 }
 
-// UseCase seats a player for its flag, with a bet of 0. The player leaves the open clash it waited in.
 type UseCase struct {
 	clashes    clashtx.Runner
 	rules      Rules

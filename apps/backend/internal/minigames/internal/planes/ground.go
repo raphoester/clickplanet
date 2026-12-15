@@ -195,7 +195,6 @@ func (g *Ground) everyCell() []int {
 	return all
 }
 
-// splitTiles cuts the tiles into n parts by k-means, of no set size. A part left empty has the middle -1.
 func (g *Ground) splitTiles(tiles []int, n int, random *rand.Rand) ([]uint8, []int) {
 	type seed struct{ x, y float64 }
 	if len(tiles) == 0 {

@@ -340,7 +340,6 @@ export function clockStepOf(leftMs: number, lastsMs: number): number {
     return Math.max(0, Math.min(ARC_STEPS, Math.ceil(leftMs / lastsMs * ARC_STEPS)))
 }
 
-// The flag's sprite in the atlas, cut to fill the cloth whole: a rally's, or another of that size in CSS pixels.
 export function clothStyleOf(region: Region, cloth: {width: number, height: number} = CLOTH): Partial<CSSStyleDeclaration> {
     const scale = Math.max(cloth.width / region.width, cloth.height / region.height)
     const offsetX = (region.width * scale - cloth.width) / 2

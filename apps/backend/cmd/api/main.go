@@ -86,8 +86,7 @@ type Config struct {
 	// The squad that flags the swastikas players paint on the map.
 	VandalSquad vandalsquad.Config
 	Minigames   minigames.Config
-	// Battles players organise over a province, with bets of their own tiles: off unless enabled.
-	Clashes clashes.Config
+	Clashes     clashes.Config
 }
 
 func main() {

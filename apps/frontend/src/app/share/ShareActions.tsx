@@ -1,5 +1,7 @@
 import {useState} from "react";
-import {CopyIcon, DownloadIcon, ShareIcon} from "@clickplanet/ui/icons.tsx";
+import {CopyIcon, DownloadIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
+;
 import {deliveriesOffered, deliverShare, ShareDelivery, ShareOutcome} from "./deliverShare.ts";
 import {DeliveryState, useDelivery} from "./useDelivery.ts";
 import {t} from "../../i18n/page.ts";
@@ -34,7 +36,7 @@ export default function ShareActions({file, text, offered = deliveriesOffered}: 
 function Icon({delivery}: {delivery: ShareDelivery}) {
     switch (delivery) {
         case "sheet":
-            return <ShareIcon/>
+            return <Art name="share" size={24}/>
         case "copy":
             return <CopyIcon/>
         case "download":

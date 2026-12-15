@@ -11,7 +11,6 @@ func New(clashes clashtx.Runner) *UseCase {
 	return &UseCase{clashes: clashes}
 }
 
-// UseCase: the organiser sends a player out of its clash for good.
 type UseCase struct {
 	clashes clashtx.Runner
 }

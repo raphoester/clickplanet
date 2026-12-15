@@ -27,7 +27,6 @@ service InternalService {
   rpc GetProvinceHolders(GetProvinceHoldersRequest) returns (GetProvinceHoldersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // GetHeldTiles for any holder: its tiles nearest the tile asked, locked ones left out.
   rpc GetHeldTilesOf(GetHeldTilesOfRequest) returns (GetHeldTilesOfResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

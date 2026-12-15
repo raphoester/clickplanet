@@ -5,6 +5,6 @@ import "./HomeLogo.css"
 // straight back to the game.
 export default function HomeLogo({size, className}: {size: number, className?: string}) {
     return <a href="/#home" className="home-logo" aria-label={t("menu.logoHome")} title={t("menu.homePage")}>
-        <img alt="" src="/static/logo.svg" className={className} width={size} height={size}/>
+        <img alt="" src="/static/logo-planet.svg" className={className} width={size} height={size}/>
     </a>
 }

@@ -128,8 +128,6 @@ func (p *Practice) Leave(account minigame.AccountID) {
 	p.hub.Tell(account, p.state(account))
 }
 
-// Withdraw takes the accounts out of practice for a match that counts: their seats are freed, and a practice match
-// one of them flies ends unrecorded.
 func (p *Practice) Withdraw(accounts ...minigame.AccountID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -241,7 +239,6 @@ func (p *Practice) withdrawn(match minigame.MatchID) bool {
 	return ok && f.withdrawn
 }
 
-// play runs a practice match and records it. A panic in the match ends it as a failure, its pilots free.
 func (p *Practice) play(ctx context.Context, setup minigame.Setup) (err error) {
 	defer p.back(setup)
 	defer func() {

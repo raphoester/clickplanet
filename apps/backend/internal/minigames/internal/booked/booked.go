@@ -15,10 +15,8 @@ import (
 )
 
 const (
-	checkEvery = 100 * time.Millisecond
-	// How many checks a booked match waits for its players' practice matches to stop.
-	freeChecks = 50
-	// The wait between two writes of a played result doubles up to this.
+	checkEvery     = 100 * time.Millisecond
+	freeChecks     = 50
 	mostRecordWait = time.Minute
 )
 
@@ -42,7 +40,6 @@ type Practice interface {
 	Withdraw(accounts ...minigame.AccountID)
 }
 
-// Pilots are where a booked match's players may fly already: a match of the minigame, or the practice.
 type Pilots struct {
 	Matches  Matches
 	Practice Practice
@@ -58,8 +55,7 @@ type Booked struct {
 	mu      sync.Mutex
 	pending []*run
 	running map[minigame.MatchID]*run
-	// The results played whose write has not landed yet: they answer Where meanwhile.
-	ended map[minigame.MatchID]minigame.Ranking
+	ended   map[minigame.MatchID]minigame.Ranking
 }
 
 type run struct {
@@ -112,8 +108,6 @@ func (b *Booked) Book(ctx context.Context, setup minigame.Setup) error {
 	return nil
 }
 
-// Stop stops a booked match before its end: its players are free at once, and it is never recorded. A match that
-// does not run here changes nothing.
 func (b *Booked) Stop(match minigame.MatchID) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -154,7 +148,6 @@ func (b *Booked) Where(ctx context.Context, match minigame.MatchID) (minigame.Ra
 	return ranking, true, nil
 }
 
-// known: the match runs here, or ended with a result not written yet, which it answers.
 func (b *Booked) known(match minigame.MatchID) (minigame.Ranking, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -184,7 +177,6 @@ func (b *Booked) wasStopped(r *run) bool {
 	return r.stopped
 }
 
-// end frees the match's players and keeps its result until it is written.
 func (b *Booked) end(r *run, ranking minigame.Ranking) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -209,7 +201,6 @@ func (b *Booked) written(match minigame.MatchID) {
 	delete(b.ended, match)
 }
 
-// free waits for the players' practice matches, which Book withdrew them from, to stop.
 func (b *Booked) free(ctx context.Context, setup minigame.Setup) error {
 	for range freeChecks {
 		if !slices.ContainsFunc(playersOf(setup), b.pilots.Matches.Playing) {
@@ -232,8 +223,6 @@ func playersOf(setup minigame.Setup) []minigame.AccountID {
 	return players
 }
 
-// play runs a booked match and writes its result. A panic in the match ends it as a failure: its players are free,
-// and the clash that booked it learns it is lost.
 func (b *Booked) play(ctx context.Context, f flight, failed func(err error)) (err error) {
 	setup := f.run.setup
 	defer b.over(f.run)
@@ -263,8 +252,6 @@ func (b *Booked) play(ctx context.Context, f flight, failed func(err error)) (er
 	}, failed)
 }
 
-// write writes a played result until it lands: a result is never dropped while the process runs. Each write is
-// idempotent by the match's id.
 func (b *Booked) write(ctx context.Context, record records.Record, failed func(err error)) error {
 	wait := checkEvery
 	for {

@@ -92,7 +92,7 @@ afterEach(() => {
 })
 
 describe("collection purchases with Shekels", () => {
-    const catalog = {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 0, packs: [], prices: {
+    const catalog = {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 0, smallestTopUp: 15, packs: [], prices: {
         "nameplate.solar": 77, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
         "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 130,
     }}

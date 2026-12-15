@@ -8,13 +8,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 )
 
-// A listener this many facts behind is dropped: its page reconnects and reads the clashes again.
 const backlog = 256
 
-// A clash waiting on this many later versions stops waiting for the missing one: the page reads the clash again.
 const mostAhead = 16
 
-// Feed tells every listener each clash's facts in the order of its versions. Copied from the minigames' live hub.
 type Feed struct {
 	mu        sync.Mutex
 	joined    int
@@ -44,7 +41,6 @@ func (f *Feed) Listen() (<-chan clash.Fact, func()) {
 	}
 }
 
-// Tell takes one transaction's facts: an early version waits for the one before, an old one is dropped.
 func (f *Feed) Tell(facts ...clash.Fact) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

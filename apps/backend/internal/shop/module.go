@@ -123,6 +123,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err != nil {
 		return fmt.Errorf("shop.wallet.xsolla: %w", err)
 	}
+	pricing, err := config.Wallet.pricing()
+	if err != nil {
+		return fmt.Errorf("shop.wallet: %w", err)
+	}
 	walletLive := config.walletLiveMode()
 	var stripeAPI gateway = stripe_gateway.Off{}
 	if config.Stripe.on() {
@@ -214,7 +218,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			topUps = stripeAPI
 		}
 		shekels = wallet.New(clock, decorationCatalog, walletStore, topUps, delivery).
-			InMode(walletLive).WithTaxCode(config.Wallet.TaxCode).WithLocalPayments(config.Wallet.LocalPayments)
+			InMode(walletLive).WithTaxCode(config.Wallet.TaxCode).WithLocalPayments(config.Wallet.LocalPayments).
+			WithPricing(pricing)
 		switch {
 		case xsolla != nil && config.Wallet.Xsolla.Enabled:
 			shekels.WithXsolla(xsolla, routes)
@@ -463,6 +468,9 @@ func (c Config) Validate() error {
 	}
 	if _, _, err := c.xsollaGateway(); err != nil {
 		errs = append(errs, fmt.Errorf("shop.wallet.xsolla: %w", err))
+	}
+	if _, err := c.Wallet.pricing(); err != nil {
+		errs = append(errs, fmt.Errorf("shop.wallet: %w", err))
 	}
 	stripeConfig := c.Stripe
 	if (stripeConfig.SecretKey == "") != (stripeConfig.WebhookSecret == "") {

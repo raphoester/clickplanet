@@ -14,9 +14,6 @@ const (
 	splitTries  = 3
 )
 
-// split cuts the ground into n parts whose cell counts are at most one apart, then draws which faction takes which
-// part. Of a few turns of the seeds, it keeps the one where most parts border each other, then the most compact.
-// A part with no cell has the middle -1.
 func (g *Ground) split(n int, random *rand.Rand) ([]uint8, []int) {
 	rings := g.rings()
 	piece := largestPiece(rings)
@@ -88,7 +85,6 @@ func (g *Ground) cutting(n int, rings [][6]int32, piece []int, turn float64) *cu
 	return c
 }
 
-// stepsFrom is how many cells each cell is from the start over the ground: -1 for one it cannot reach.
 func (c *cutting) stepsFrom(start int) []int32 {
 	steps := make([]int32, len(c.part))
 	for cell := range steps {
@@ -110,8 +106,6 @@ func (c *cutting) stepsFrom(start int) []int32 {
 	return steps
 }
 
-// ringAround spreads n points round the piece's middle, on the ellipse of its spread, the first on its long axis give
-// or take a little, by turn from 0 to 1: the parts cut round them all meet near the middle.
 func ringAround(g *Ground, piece []int, n int, turn float64) []point {
 	var mx, my float64
 	for _, i := range piece {
@@ -151,7 +145,6 @@ func (g *Ground) rings() [][6]int32 {
 	return rings
 }
 
-// around is the six places of the grid that touch (i, j), in turn round it: -1 off the grid.
 func (g *Ground) around(i, j int) [6]int {
 	shift := j & 1
 	steps := [6][2]int{{1, 0}, {shift, 1}, {shift - 1, 1}, {-1, 0}, {shift - 1, -1}, {shift, -1}}
@@ -207,8 +200,6 @@ func (c *cutting) dist(k, cell int) float64 {
 	return sq(c.g.Xs[cell]-c.seeds[k].x) + sq(c.g.Ys[cell]-c.seeds[k].y)
 }
 
-// weigh gives each cell to the seed fewest steps away less the seed's weight, and moves the weights until each part
-// holds about its quota. A part is then one piece: the cells on a cell's way to its seed belong to the same seed.
 func (c *cutting) weigh() {
 	weights := make([]float64, len(c.size))
 	reach := math.Sqrt(float64(len(c.part)) / float64(len(c.size)))
@@ -240,7 +231,6 @@ func (c *cutting) paint(weights []float64) {
 	}
 }
 
-// dropStrays frees every piece of a part but its largest.
 func (c *cutting) dropStrays() {
 	seen := make([]bool, len(c.part))
 	largest := make([][]int, len(c.size))
@@ -263,7 +253,6 @@ func (c *cutting) dropStrays() {
 	}
 }
 
-// fill gives a free cell to the part next to it, and a piece of ground no part holds to the part nearest.
 func (c *cutting) fill() {
 	var queue []int
 	for cell, k := range c.part {
@@ -305,8 +294,6 @@ func (c *cutting) nearestHeld(from int) int {
 	return best
 }
 
-// balance moves cells from the largest part to the smallest, through the parts between them, until no two parts are
-// more than one cell apart.
 func (c *cutting) balance() {
 	for {
 		big, small := 0, 0
@@ -335,8 +322,6 @@ func (c *cutting) balance() {
 	}
 }
 
-// giveMany moves up to count cells of part from that touch part to, the nearest to's seed first, each one whose loss
-// leaves from in one piece.
 func (c *cutting) giveMany(from, to, count int) int {
 	var near reaches
 	for cell, k := range c.part {
@@ -396,8 +381,6 @@ func (c *cutting) path(from, to int) []int {
 	return path
 }
 
-// give moves to part to the cell of part from nearest to's seed: one that touches to when touching, and one whose
-// loss leaves from in one piece when there is such a cell.
 func (c *cutting) give(from, to int, touching bool) {
 	best, bestD, bestWhole := -1, math.Inf(1), false
 	for cell, k := range c.part {
@@ -425,7 +408,6 @@ func (c *cutting) touches(cell, k int) bool {
 	return false
 }
 
-// leavesWhole is true when the cell's own part, round it, is one run: its part stays in one piece without it.
 func (c *cutting) leavesWhole(cell int) bool {
 	k := c.part[cell]
 	runs := 0
@@ -438,7 +420,6 @@ func (c *cutting) leavesWhole(cell int) bool {
 	return runs <= 1
 }
 
-// score is how many pairs of parts touch, and how far the cells are from their part's middle, squared and summed.
 func (c *cutting) score() (int, float64) {
 	n := len(c.size)
 	touch := make([]bool, n*n)
@@ -494,7 +475,6 @@ type reach struct {
 	d    float64
 }
 
-// reaches pops the nearest cell first.
 type reaches []reach
 
 func (r reaches) Len() int { return len(r) }

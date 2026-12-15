@@ -136,7 +136,6 @@ type InternalServiceClient interface {
 	UnlockTiles(context.Context, *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error)
 	TransferTiles(context.Context, *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error)
 	GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error)
-	// GetHeldTiles for any holder: its tiles nearest the tile asked, locked ones left out.
 	GetHeldTilesOf(context.Context, *connect.Request[v1.GetHeldTilesOfRequest]) (*connect.Response[v1.GetHeldTilesOfResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,
@@ -649,7 +648,6 @@ type InternalServiceHandler interface {
 	UnlockTiles(context.Context, *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error)
 	TransferTiles(context.Context, *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error)
 	GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error)
-	// GetHeldTiles for any holder: its tiles nearest the tile asked, locked ones left out.
 	GetHeldTilesOf(context.Context, *connect.Request[v1.GetHeldTilesOfRequest]) (*connect.Response[v1.GetHeldTilesOfResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,

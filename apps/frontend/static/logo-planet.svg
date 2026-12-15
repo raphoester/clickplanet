@@ -1,0 +1,28 @@
+<svg width="128" height="128" xmlns="http://www.w3.org/2000/svg" viewBox="-3.5 -2.5 110.5 110.5" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<radialGradient id="gel-sky" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#d5ffff"/>
+<stop offset=".33" stop-color="#4fe0ff"/>
+<stop offset=".67" stop-color="#1299f0"/>
+<stop offset="1" stop-color="#1b41b8"/>
+</radialGradient>
+<radialGradient id="gel-green" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#d9ff9a"/>
+<stop offset=".33" stop-color="#63d83a"/>
+<stop offset=".67" stop-color="#1d9a3e"/>
+<stop offset="1" stop-color="#0b4f4a"/>
+</radialGradient>
+<radialGradient id="gel-white" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".33" stop-color="#ffffff"/>
+<stop offset=".67" stop-color="#dbe8ff"/>
+<stop offset="1" stop-color="#93a8e0"/>
+</radialGradient>
+</defs>
+<g transform="translate(-28.6 -8.0) scale(1.286)">
+<circle cx="58" cy="42" r="35" fill="url(#gel-sky)" stroke="#150932" stroke-width="3.8888888888888884"/>
+<path d="M44 14Q56 10 62 16Q60 28 50 28Q48 38 38 36Q28 34 27 30Q32 20 44 14ZM64 34Q80 30 90 42Q86 60 74 66Q66 60 68 50Q60 46 64 34ZM36 54Q46 50 50 60Q48 68 44 70Q36 64 36 54Z" fill="url(#gel-green)" stroke="#150932" stroke-width="2.4"/>
+<ellipse cx="43" cy="21" rx="9" ry="5" fill="#ffffffdd" transform="rotate(-38 43 21)"/>
+</g>
+<path d="M46 42 102 66 78 74 96 94 84 104 66 84 54 102Z" fill="url(#gel-white)" stroke="#150932" stroke-width="6"/>
+</svg>

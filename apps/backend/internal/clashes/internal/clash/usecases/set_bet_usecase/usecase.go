@@ -17,7 +17,6 @@ type Clashes interface {
 	Clash(ctx context.Context, id clash.ID) (*clash.Clash, error)
 }
 
-// Tiles says where tiles are on the board in play, a tile it does not know on no board, and which tiles a player holds.
 type Tiles interface {
 	Positions(ctx context.Context, tiles []clash.TileID) (string, clash.Positions, error)
 	HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error)
@@ -27,8 +26,6 @@ func New(clashes clashtx.Runner, store Clashes, rules Rules, tiles Tiles) *UseCa
 	return &UseCase{clashes: clashes, store: store, rules: rules, tiles: tiles}
 }
 
-// UseCase: the player sets its bet, around a tile of the clash's board. Every ready mark is cleared. The tiles it
-// would lock are picked now, as the lock picks them, for the page to paint: the lock picks them again.
 type UseCase struct {
 	clashes clashtx.Runner
 	store   Clashes
@@ -52,8 +49,6 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 	return u.clashes.Change(ctx, id, func(l *clash.Clash) error { return l.SetBet(account, bet, board, held, rules) }) //nolint:wrapcheck // the clash says why.
 }
 
-// held is the player's tiles the nearest the bet's epicentre first, as the lock reads them. The organiser and the
-// region's centre never change, so the clash read before the change gives the epicentre the change keeps.
 func (u *UseCase) held(ctx context.Context, account clash.AccountID, id clash.ID, bet clash.Bet) ([]clash.TileID, error) {
 	if bet.Count == 0 {
 		return nil, nil

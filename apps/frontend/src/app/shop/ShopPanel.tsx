@@ -1,7 +1,8 @@
 import {KeyboardEvent, ReactNode, useEffect, useId, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import BonusIcon from "@clickplanet/ui/BonusIcon.tsx"
-import {CloseIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
+import {CloseIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {useFitSteps, type FitOptions} from "@clickplanet/ui/useFitSteps.ts"
@@ -137,12 +138,12 @@ export default function ShopPanel({backend, onClose, collection}: ShopPanelProps
                  ref={panel} aria-labelledby={tabsId}>
                 <div className="shop-panel-head" ref={head}>
                     <h2 id={tabsId} className="display-m" ref={title}>
-                        <img src="/static/logo.svg" width={36} height={36} alt=""/>
+                        <img src="/static/logo-planet.svg" width={36} height={36} alt=""/>
                         <span>{t("shop.title")}</span>
                     </h2>
                     <div className="segments shop-panel-tabs" role="tablist" tabIndex={-1} aria-label={t("shop.title")} onKeyDown={navigateTabs}>
                         {tabButton("flagTime", t("flagSubmission.yours"),
-                            <span className="shop-panel-tab-icon" aria-hidden="true"><FlagIcon size={20}/></span>, held)}
+                            <span className="shop-panel-tab-icon" aria-hidden="true"><Art name="flag" size={24}/></span>, held)}
                         {collection && tabButton("collection", collection.label)}
                         {tabButton("items", t("shop.section.bonuses"),
                             <span className="shop-panel-tab-icon" aria-hidden="true"><BonusIcon kind="bomb"/></span>)}

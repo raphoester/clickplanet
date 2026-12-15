@@ -104,6 +104,11 @@
     font-size: var(--display-l);
 }
 
+/* The flag is bigger than the label, and so is its em: it rises by the label's. */
+.collection-countries > .segment > .country-flag {
+    translate: 0 calc(-0.6 * var(--icon-rise));
+}
+
 .collection-countries > .country-flag {
     margin-inline: var(--space-2);
 }

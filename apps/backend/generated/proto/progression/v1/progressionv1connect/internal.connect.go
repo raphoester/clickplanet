@@ -53,7 +53,6 @@ type InternalServiceClient interface {
 	// The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
 	// InvalidArgument for a bad id.
 	GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error)
-	// The level kept for an account: 0 for a guest or an account with none. InvalidArgument for a bad id.
 	GetLevel(context.Context, *connect.Request[v1.InternalGetLevelRequest]) (*connect.Response[v1.InternalGetLevelResponse], error)
 }
 
@@ -123,7 +122,6 @@ type InternalServiceHandler interface {
 	// The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
 	// InvalidArgument for a bad id.
 	GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error)
-	// The level kept for an account: 0 for a guest or an account with none. InvalidArgument for a bad id.
 	GetLevel(context.Context, *connect.Request[v1.InternalGetLevelRequest]) (*connect.Response[v1.InternalGetLevelResponse], error)
 }
 

@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// Copied from the gamemaster's play_plan_usecase runner: a step a tick, until the process stops.
 type Runner struct {
 	interval time.Duration
 	executor Executor

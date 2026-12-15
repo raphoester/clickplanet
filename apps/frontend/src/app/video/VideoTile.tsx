@@ -1,4 +1,4 @@
-import {FilmIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {t} from "../../i18n/page.ts"
 import "./VideoTile.css"
 
@@ -9,7 +9,7 @@ export type VideoTileProps = {
 
 export default function VideoTile({dot, onMake}: VideoTileProps) {
     return <button type="button" className="button button-secondary share-place-button video-tile" onClick={onMake}>
-        <FilmIcon size={22}/>
+        <Art name="video" size={28}/>
         <span>{t("video.make")}</span>
         {dot && <span className="video-dot" aria-hidden="true"/>}
     </button>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8.6 -2.8 117.2 117.2" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="steel" x1="0" y1="0" x2=".2" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".25" stop-color="#dfe8ff"/>
+<stop offset=".5" stop-color="#b3c1ea"/>
+<stop offset=".75" stop-color="#7482bd"/>
+<stop offset="1" stop-color="#e8eeff"/>
+</linearGradient>
+<radialGradient id="gel-purple" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#e7c4ff"/>
+<stop offset=".33" stop-color="#a356ff"/>
+<stop offset=".67" stop-color="#6a1fe0"/>
+<stop offset="1" stop-color="#2f0c8a"/>
+</radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2=".2" y2="1">
+<stop offset="0" stop-color="#ffffed"/>
+<stop offset=".25" stop-color="#fff47e"/>
+<stop offset=".5" stop-color="#ffc010"/>
+<stop offset=".75" stop-color="#ff7a00"/>
+<stop offset="1" stop-color="#ffee45"/>
+</linearGradient>
+<radialGradient id="gel-red" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffbea9"/>
+<stop offset=".33" stop-color="#ff5240"/>
+<stop offset=".67" stop-color="#f50944"/>
+<stop offset="1" stop-color="#800552"/>
+</radialGradient>
+</defs>
+<g transform="translate(50 42) scale(-1 1) rotate(43) scale(.92) translate(-50 -20)">
+<path d="M50-26 62-10V62H38V-10Z" fill="url(#steel)" stroke="#150932" stroke-width="5"/>
+<path d="M50-21V62H59.5V-9Z" fill="#4a5aa566"/>
+<path d="M44-4V48" fill="none" stroke="#fff" stroke-width="4.5"/>
+<path d="M44 70H56V92H44Z" fill="url(#gel-purple)" stroke="#150932" stroke-width="4.5"/>
+<path d="M28 60Q50 68 72 60V72Q50 80 28 72Z" fill="url(#gold)" stroke="#150932" stroke-width="4.5"/>
+<circle cx="50" cy="96" r="8.5" fill="url(#gold)" stroke="#150932" stroke-width="4.5"/>
+<circle cx="50" cy="68.5" r="4.5" fill="url(#gel-red)" stroke="#150932" stroke-width="2.5"/>
+</g>
+<g transform="translate(50 42) rotate(43) scale(.92) translate(-50 -20)">
+<path d="M50-26 62-10V62H38V-10Z" fill="url(#steel)" stroke="#150932" stroke-width="5"/>
+<path d="M50-21V62H59.5V-9Z" fill="#4a5aa566"/>
+<path d="M44-4V48" fill="none" stroke="#fff" stroke-width="4.5"/>
+<path d="M44 70H56V92H44Z" fill="url(#gel-purple)" stroke="#150932" stroke-width="4.5"/>
+<path d="M28 60Q50 68 72 60V72Q50 80 28 72Z" fill="url(#gold)" stroke="#150932" stroke-width="4.5"/>
+<circle cx="50" cy="96" r="8.5" fill="url(#gold)" stroke="#150932" stroke-width="4.5"/>
+<circle cx="50" cy="68.5" r="4.5" fill="url(#gel-red)" stroke="#150932" stroke-width="2.5"/>
+</g>
+</svg>

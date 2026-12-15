@@ -1,10 +1,11 @@
 import {sameTarget} from "../domain/shopReturn.ts"
-import {samePack, shortfall, validSelection, WALLET_ID, type TopUp, type WalletBalance, type WalletCatalog, type WalletSpend} from "../domain/wallet.ts"
+import {samePack, shortfall, validSelection, WALLET_ID, type ShekelSale, type ShekelSaleName, type TopUp, type WalletBalance,
+    type WalletCatalog, type WalletSpend} from "../domain/wallet.ts"
 import {type BuyGood, type BuyPack, type Wallet, WalletRefused} from "./wallet.ts"
 
 const CATALOG: WalletCatalog = {
     enabled: true, liveMode: false, topUpsPaused: false,
-    referenceUnitCents: 4,
+    referenceUnitCents: 4, smallestTopUp: 15,
     packs: [
         {quantity: 50, cents: 200, methods: ["card"]}, {quantity: 125, cents: 400, methods: ["card"]}, {quantity: 350, cents: 980, methods: ["card"]},
         {quantity: 1000, cents: 2400, methods: ["card"]}, {quantity: 3000, cents: 6000, methods: ["card"]},
@@ -13,6 +14,26 @@ const CATALOG: WalletCatalog = {
         "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
         "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5,
     },
+}
+
+// The server's floor under the worst case: Stripe's €0.50 minimum.
+const FLOOR_CENTS = 50
+
+// The server's prices, repeated for the fake: a sale cuts each pack and rounds up once, and the smallest
+// shortfall buys more Shekels until its price reaches the floor.
+function catalogAt(sale: ShekelSale | undefined): WalletCatalog {
+    const catalog = structuredClone(CATALOG)
+    if (sale) {
+        catalog.sale = {...sale}
+        for (const pack of catalog.packs) {
+            pack.listCents = pack.cents
+            pack.cents = Math.ceil(pack.cents * (100 - sale.percentOff) / 100)
+        }
+    }
+    let smallest = 15
+    while ((shortfall({...catalog, smallestTopUp: smallest}, smallest, 0)?.cents ?? FLOOR_CENTS) < FLOOR_CENTS) smallest += 5
+    catalog.smallestTopUp = smallest
+    return catalog
 }
 
 type Payment = "pending" | "processing" | "failed" | "expired" | "paid"
@@ -27,6 +48,7 @@ export class FakeWallet implements Wallet {
     private readonly books = new Map<string, Ledger>()
     private payment: Payment = "paid"
     private delivery: Delivery = "delivered"
+    private sale?: ShekelSale
 
     constructor(
         public readonly demo: boolean,
@@ -37,12 +59,29 @@ export class FakeWallet implements Wallet {
     ) {}
 
     public respondTopUp(state: Payment) { this.payment = state }
+
+    public startSale(minutes: number, percentOff: number, name: ShekelSaleName = "blackFriday"): string {
+        if (!(percentOff > 0 && percentOff < 100) || !(minutes > 0)) return "a sale needs minutes and a percent between 1 and 99"
+        this.sale = {name, percentOff, endsAt: Date.now() + minutes * 60_000}
+        return `every Shekel pack is ${percentOff}% off for ${minutes} minutes`
+    }
+
+    public endSale(): string {
+        this.sale = undefined
+        return "the packs are back at their list price"
+    }
+
+    private currentCatalog(): WalletCatalog {
+        if (this.sale && Date.now() >= this.sale.endsAt) this.sale = undefined
+        return catalogAt(this.sale)
+    }
+
     public respondSpend(state: Delivery) { this.delivery = state }
 
     public async catalog() {
         if (!this.demo) return
-        const catalog = structuredClone(CATALOG)
-        if (!this.xsollaDemo) return catalog
+        const catalog = this.currentCatalog()
+        if (!this.xsollaDemo || catalog.sale) return catalog
         // Germany: vouchers up to 1000 Shekels, phone credit up to 125. Turkey: E-PIN up to 1000.
         for (const pack of catalog.packs) {
             if (pack.quantity > 1000) continue
@@ -85,8 +124,9 @@ export class FakeWallet implements Wallet {
             if (!("quantity" in kept) || !samePack(request, kept) || sku !== kept.sku || (kept.method ?? "card") !== method) throw new WalletRefused()
             return {...kept, balance: ledger.balance}
         }
-        const valid = sku ? samePack(request, shortfall(CATALOG, CATALOG.prices[sku], ledger.balance))
-            : CATALOG.packs.some(pack => samePack(pack, request))
+        const catalog = this.currentCatalog()
+        const valid = sku ? samePack(request, shortfall(catalog, catalog.prices[sku], ledger.balance))
+            : catalog.packs.some(pack => samePack(pack, request))
         if (!valid) throw new WalletRefused()
         const state = this.payment
         this.payment = "paid"
