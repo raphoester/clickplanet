@@ -1,7 +1,7 @@
 import * as THREE from "three"
-import {mergeGeometries, mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
+import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
 import {regionOf} from "@clickplanet/globe/atlas.ts"
-import {box, cone, cylinder, octahedron, ring} from "../plane/shapes.ts"
+import {box, cone, cylinder, merge, octahedron, ring} from "../plane/shapes.ts"
 import type {Province} from "./province.ts"
 import type {Player} from "./sim.ts"
 
@@ -397,7 +397,7 @@ function planeGeometry(colour: string): THREE.BufferGeometry {
         g.deleteAttribute("uv")
         return g
     })
-    return mergeGeometries(coloured)!
+    return merge(coloured)
 }
 
 function flagGeometry(code: string, atlas: THREE.Texture): THREE.BufferGeometry {
