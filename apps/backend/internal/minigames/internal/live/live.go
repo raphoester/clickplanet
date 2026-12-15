@@ -4,8 +4,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loops"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/records"
 )
 
 const backlog = 90
@@ -18,6 +20,7 @@ type Seat struct {
 }
 
 type Practice struct {
+	Kind     records.Kind
 	Open     bool
 	Seated   bool
 	Seats    []Seat
@@ -55,6 +58,33 @@ type MatchTick struct {
 	Watchers int
 }
 
+type LoopStarted struct {
+	Match    minigame.MatchID
+	Province minigame.Province
+	Grid     planes.Grid
+	Cells    []int32
+	Teams    []minigame.Country
+	Pilots   []Pilot
+	Pilot    int
+	Rules    loops.Rules
+	Owners   []uint8
+	Homes    []loops.Home
+	Trails   [][]int
+	Time     float64
+	Heard    uint32
+	Watching bool
+}
+
+type LoopTick struct {
+	Match    minigame.MatchID
+	Time     float64
+	Ack      uint32
+	Pilots   []loops.Pilot
+	Laid     [][]int
+	Events   []loops.Event
+	Watchers int
+}
+
 type MatchOver struct {
 	Match   minigame.MatchID
 	Ranking minigame.Ranking
@@ -67,6 +97,8 @@ type MatchCalledOff struct {
 func (Practice) live()       {}
 func (MatchStarted) live()   {}
 func (MatchTick) live()      {}
+func (LoopStarted) live()    {}
+func (LoopTick) live()       {}
 func (MatchOver) live()      {}
 func (MatchCalledOff) live() {}
 

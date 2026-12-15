@@ -27,21 +27,31 @@ type Matches interface {
 	Current(account minigame.AccountID) (live.MatchStarted, bool)
 }
 
+type LoopMatches interface {
+	Current(account minigame.AccountID) (live.LoopStarted, bool)
+}
+
 type EventStream interface {
 	Send(event *minigamesv1.MinigameEvent) error
 }
 
-func New(hub Hub, practice Practice, matches Matches, heartbeat time.Duration) ListenForEventsHandler {
+type Rooms struct {
+	Planes Practice
+	Loops  Practice
+}
+
+func New(hub Hub, rooms Rooms, matches Matches, loops LoopMatches, heartbeat time.Duration) ListenForEventsHandler {
 	if heartbeat <= 0 {
 		heartbeat = DefaultHeartbeat
 	}
-	return ListenForEventsHandler{hub: hub, practice: practice, matches: matches, heartbeat: heartbeat}
+	return ListenForEventsHandler{hub: hub, rooms: rooms, matches: matches, loops: loops, heartbeat: heartbeat}
 }
 
 type ListenForEventsHandler struct {
 	hub       Hub
-	practice  Practice
+	rooms     Rooms
 	matches   Matches
+	loops     LoopMatches
 	heartbeat time.Duration
 }
 
@@ -63,11 +73,8 @@ func (h ListenForEventsHandler) Listen(ctx context.Context, pilot minigame.Accou
 	if err := stream.Send(minigamemessage.Heartbeat()); err != nil {
 		return err //nolint:wrapcheck // the stream's own error.
 	}
-	if err := stream.Send(minigamemessage.Event(h.practice.State(pilot))); err != nil {
-		return err //nolint:wrapcheck // the stream's own error.
-	}
-	if started, ok := h.matches.Current(pilot); ok {
-		if err := stream.Send(minigamemessage.Event(started)); err != nil {
+	for _, event := range h.now(pilot) {
+		if err := stream.Send(minigamemessage.Event(event)); err != nil {
 			return err //nolint:wrapcheck // the stream's own error.
 		}
 	}
@@ -91,4 +98,15 @@ func (h ListenForEventsHandler) Listen(ctx context.Context, pilot minigame.Accou
 			}
 		}
 	}
+}
+
+func (h ListenForEventsHandler) now(pilot minigame.AccountID) []live.Event {
+	events := []live.Event{h.rooms.Planes.State(pilot), h.rooms.Loops.State(pilot)}
+	if started, ok := h.matches.Current(pilot); ok {
+		events = append(events, started)
+	}
+	if started, ok := h.loops.Current(pilot); ok {
+		events = append(events, started)
+	}
+	return events
 }

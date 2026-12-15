@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendInputsRequest, SendInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
+import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendInputsRequest, SendInputsResponse, SendLoopInputsRequest, SendLoopInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -43,6 +43,17 @@ export const MinigameService = {
       name: "SendInputs",
       I: SendInputsRequest,
       O: SendInputsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's commands in a loop match, as SendInputs is the plane's.
+     *
+     * @generated from rpc minigames.v1.MinigameService.SendLoopInputs
+     */
+    sendLoopInputs: {
+      name: "SendLoopInputs",
+      I: SendLoopInputsRequest,
+      O: SendLoopInputsResponse,
       kind: MethodKind.Unary,
     },
     /**
