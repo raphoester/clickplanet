@@ -113,6 +113,18 @@
 }
 
 @media (max-width: 768px), (max-height: 600px) {
+    .clash-room {
+        gap: var(--space-2);
+    }
+
+    .clash-sides .clash-slot {
+        padding-block: var(--space-1);
+    }
+
+    .clash-side-head .country-flag {
+        display: none;
+    }
+
     .clash-pot-count {
         font-size: var(--display-xl);
     }
