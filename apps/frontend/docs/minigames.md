@@ -43,6 +43,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
   player's own flag. So a teammate's bullets wear its team's colour, only enemies get a health bar, and a teammate's
   bomb sends no enemy pulse. The colours are `draw.ts`'s `IDENTITY`, four of them: the page draws four countries at most,
   and a match of more throws rather than give two countries one colour.
+- **Down or S presses Loop, once per key press**, as the Loop button does: a steer never loops (see the backend's
+  [minigames](../../backend/docs/minigames.md)), so a key held to turn back would only spin the plane.
 - **Inputs go up as clicks do** (`InputSender`): one `SendInputs` call every 66 ms (`CALLS_APART_MS`) with the
   commands queued since, without waiting for the calls before it, up to 8 in flight. A call that waited for the one
   before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
