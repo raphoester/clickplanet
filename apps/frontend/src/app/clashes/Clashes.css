@@ -472,6 +472,43 @@
     flex: 1 1 auto;
 }
 
+/* Held sideways a drawer is too short for the planet over the foot: the planet sits beside the hint and the foot, as
+   the shop's flag card puts its map beside its text (FlagSubmission.css). The foot no longer covers anything, so it
+   is not stuck, and the two buttons stack in its narrow column. */
+@media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
+    .clash-picker {
+        display: grid;
+        grid-template-columns: calc(220px + 2 * var(--outline)) minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-content: center;
+        column-gap: var(--space-2);
+        row-gap: var(--space-1);
+        align-items: center;
+    }
+
+    .clash-planet-frame {
+        grid-row: 1 / span 2;
+        align-self: stretch;
+        align-items: center;
+    }
+
+    .clash-hint {
+        grid-column: 2;
+        text-align: start;
+    }
+
+    .clash-picker-foot {
+        grid-column: 2;
+        position: static;
+        padding-top: 0;
+        box-shadow: none;
+    }
+
+    .clash-picker-actions {
+        flex-direction: column;
+    }
+}
+
 /* Ready is on: a player present and set, as the seat's check says; never a disabled look. */
 .clash-ready--on,
 .clash-ready--on:hover {

@@ -100,7 +100,9 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         // as a margin).
         const lens = canvas.current
         if (lens && foot.current && !under) {
-            lens.style.scrollMarginBottom = `${foot.current.offsetHeight}px`
+            // Held sideways the foot is beside the planet, and covers none of it.
+            const below = foot.current.getBoundingClientRect().top >= lens.getBoundingClientRect().bottom
+            lens.style.scrollMarginBottom = below ? `${foot.current.offsetHeight}px` : "0px"
             lens.scrollIntoView?.({block: "nearest"})
         }
     }, [positions, held, chosen, epicentre, under])
