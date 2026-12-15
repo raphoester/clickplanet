@@ -217,10 +217,6 @@
     flex-shrink: 0;
 }
 
-.menu-change svg {
-    margin-top: -3px;
-}
-
 .menu-change--locked {
     color: var(--gold-light);
 }

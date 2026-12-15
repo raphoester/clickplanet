@@ -155,7 +155,7 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `halftone` | A card that holds artwork: a halftone of dots fading across it. `--halftone-ink` picks the dots' colour |
 | `prism` + `prism-in` | The one hero card of a screen: a striped frame round it |
 | `burst` | A spiky star behind a bonus number or a discount. `--burst-fill`, `--burst-size`, `--burst-turn` |
-| `coin`, `coin-1`…`coin-3`, `coin-you` | A rank coin: the podium, and the reader's own place |
+| `coin`, `coin-1`…`coin-3`, `coin-you` | A rank coin: the podium, and the reader's own place. `--coin` is its size and `--coin-text` its digit's, never a padding of its own: the piece centres the digit |
 | `menu-label`, `leaderboard-rank` | The small label over a group in a menu; a rank number in a list |
 | `Moment` (`src/app/moment/`) | Every full-screen moment: an opaque ground (moods default, `battle`, `quiet`), the title at the top in one size (a step down when it does not fit), the hero and its lines in the middle, one row of 68px buttons at the bottom ([Moments](docs/moments.md)) |
 | `MomentMedal` | A moment's hero that lands: its rays, a ring going out, sparks, then a float |

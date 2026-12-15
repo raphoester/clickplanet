@@ -221,6 +221,12 @@ th {
     isolation: isolate;
 }
 
+/* An icon stands on its label's centre line: Luckiest Guy's capitals ride above the middle of the line, where a centred
+   row puts the icon. The other faces' words are lifted by the padding, and the icon with them. */
+:is(.button, .segment) > :is(svg, img, .country-flag) {
+    translate: 0 calc(-1 * var(--icon-rise));
+}
+
 /* The streak is painted under the label (z-index -1 in the button's own stack), so at no size does it cover a letter
    or an icon: kept clear by its place alone, it still touched the first letter's stroke on a phone. */
 .button::after {
@@ -641,14 +647,19 @@ button.pill:active {
     justify-content: center;
     flex-shrink: 0;
     box-sizing: border-box;
-    width: 24px;
-    height: 24px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: 50%;
-    font-family: var(--font-text);
-    font-weight: var(--weight-text);
-    font-size: var(--text-xs);
+    min-width: var(--coin, 26px);
+    height: var(--coin, 26px);
+    /* The room on top is twice what the digits ride above the centre of their line, so they sit on the centre of the face
+       left over by the shade, at every size. */
+    padding: calc(0.26em - var(--display-sink-digits)) 3px var(--display-sink-digits);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--coin-text, var(--display-xs));
     line-height: 1;
+    vertical-align: middle;
+    -webkit-text-stroke-width: 0;
     text-shadow: none;
     color: var(--text);
     background: var(--panel-raised);

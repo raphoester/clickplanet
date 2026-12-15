@@ -250,7 +250,7 @@
 
 .mission-rewards .coin-icon,
 .missions-done .coin-icon {
-    margin-top: -4px;
+    translate: 0 calc(-1 * var(--icon-rise));
 }
 
 .mission-bar {
@@ -298,7 +298,7 @@
 
 .mission-done svg {
     flex: none;
-    margin-top: -4px;
+    translate: 0 calc(-1 * var(--icon-rise));
 }
 
 /* The shared flag keeps a gap after it; in a sentence the spaces around it are the gaps, equal on both sides. */

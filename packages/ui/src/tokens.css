@@ -53,6 +53,7 @@
 :root:lang(ru), :root:lang(bg), :root:lang(vi), :root:lang(hi), :root:lang(ar), :root:lang(ja), :root:lang(zh) {
     --display-lift: 0 calc(-1 * var(--display-sink));
     --display-lift-digits: 0 calc(-1 * var(--display-sink-digits));
+    --icon-rise: 0em;
 }
 
 /* A stroke drawn round a dense script fills its small closed shapes: Japanese, Chinese and Hindi take a thinner one. */
@@ -72,6 +73,8 @@
     --display-lift: none;
     --display-sink-digits: 0em;
     --display-lift-digits: none;
+    --icon-rise: 0.156em;
+    --display-level: 0 calc(0.156em - var(--display-sink));
     --display-stack: 0em;
     --display-stack-room: calc(1.5 * var(--display-sink));
 

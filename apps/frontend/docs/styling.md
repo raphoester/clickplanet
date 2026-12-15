@@ -104,6 +104,13 @@ their words sat low, numbers below their chips and prices out of their buttons.
   its own with `translate: var(--display-lift-digits)`. Luckiest Guy's own digits ride about 0.1em higher than the
   capitals a button is set for: a digits box takes that back in its Luckiest Guy padding (the wallet's price, its
   burst, its balance pill). The target is the ink centre within 1px of the face of its box in every language.
+- **An icon stands on its label's centre line**, never on the middle of the row: a centred row puts it 0.156em under
+  Luckiest Guy's capitals. `--icon-rise` is that height (`0em` in the other faces, whose padding lifts the icon with
+  the words). Every icon and flag in a `.button` or a `.segment` takes it in `base.css`; another row of display text
+  takes it with `translate: 0 calc(-1 * var(--icon-rise))`. An icon with its own `margin-top` was right in one button
+  and wrong in the next. Text in Rubik needs none: centred, its flag, its badges and its name are level.
+- **`--display-level`** puts a span of display text on its row's centre line instead, beside things that cannot move
+  (the status bar's country beside its flag).
 - **`--display-leading`** is the line height at which a face's marks stay inside the pieces (`1` for Luckiest Guy). A
   piece whose height follows its text sets `line-height: var(--display-leading)`, so its plate grows for Vietnamese,
   Hindi and Arabic.
