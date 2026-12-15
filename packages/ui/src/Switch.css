@@ -34,6 +34,7 @@
     appearance: none;
     position: relative;
     flex-shrink: 0;
+    box-sizing: border-box;
     width: 52px;
     height: 32px;
     margin: 0;
@@ -48,10 +49,12 @@
 .switch-input::after {
     content: "";
     position: absolute;
-    top: 1px;
-    inset-inline-start: 1px;
-    width: 24px;
-    height: 24px;
+    /* As tall as the track, its ring on the track's own outline at both ends: centred by construction. */
+    top: calc(-1 * var(--outline));
+    inset-inline-start: calc(-1 * var(--outline));
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
     border: var(--outline) solid var(--ink);
     border-radius: 50%;
     background: var(--text);

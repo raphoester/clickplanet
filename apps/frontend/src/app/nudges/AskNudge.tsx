@@ -19,7 +19,7 @@ export default function AskNudge({ask, onOpen, onClose}: AskNudgeProps) {
             return <Modal title={t("nudge.coffee.title")} footer={<BuyMeACoffee onOpen={onOpen}/>} onClose={onClose}>
                 <div className="center-align">
                     <img alt={t("nudge.coffee.logo")}
-                         src="/static/logo.svg"
+                         src="/static/logo-planet.svg"
                          width="64px"
                          height="auto"/>
                 </div>

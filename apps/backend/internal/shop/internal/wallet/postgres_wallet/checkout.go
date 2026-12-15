@@ -16,7 +16,8 @@ import (
 
 const topUpColumns = `SELECT id,account_id,request_id,quantity,cents,sku,agreed_at,source,state,
  COALESCE(session_id,''),COALESCE(intent,''),paid_at,refunded_cents,livemode,tax_code,local_payments,
- payment_method::text,buyer_country FROM wallet_orders WHERE kind='topup' `
+ payment_method::text,buyer_country,COALESCE(list_cents,0),COALESCE(sale_percent_off,0)
+ FROM wallet_orders WHERE kind='topup' `
 
 func (s Store) readOrder(row *sql.Row) (wallet.TopUp, error) {
 	var o wallet.TopUp
@@ -25,7 +26,7 @@ func (s Store) readOrder(row *sql.Row) (wallet.TopUp, error) {
 	var method string
 	err := row.Scan(&o.ID, &buyer, &o.RequestID, &o.Quote.Quantity, &o.Quote.Cents, &o.SKU, &o.AgreedAt, &o.Source,
 		&o.State, &o.Session, &o.Intent, &paid, &o.RefundedCents, &o.LiveMode, &o.TaxCode, &o.LocalPayments,
-		&method, &o.Country)
+		&method, &o.Country, &o.ListCents, &o.PercentOff)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, wallet.ErrUnknown
 	}
@@ -65,7 +66,7 @@ func previous(ctx context.Context, db cppg.Querier, buyer orders.AccountID, requ
 	return id, nil
 }
 
-func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) (wallet.TopUp, error) {
+func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer, tariff wallet.Tariff) (wallet.TopUp, error) {
 	if o.LiveMode != s.live || !o.Method.Known() || (o.Method.Provider() == wallet.Stripe && s.live && o.TaxCode == "") {
 		return wallet.TopUp{}, wallet.ErrMismatch
 	}
@@ -84,14 +85,14 @@ func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) 
 			if err != nil {
 				return err
 			}
-			if kept.Quote != o.Quote || kept.SKU != o.SKU || kept.Method != o.Method {
+			if kept.Quote != o.Quote || kept.SKU != o.SKU || kept.Method != o.Method || kept.PercentOff != o.PercentOff {
 				return wallet.ErrMismatch
 			}
 			if kept.State != wallet.Pending {
 				return nil
 			}
 		}
-		if err := o.Validate(offer); err != nil {
+		if err := o.Validate(offer, tariff); err != nil {
 			return err
 		}
 		if o.SKU != "" {
@@ -99,7 +100,7 @@ func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) 
 			if err != nil {
 				return err
 			}
-			if !o.Quote.Covers(offer.Cost, balance) {
+			if !tariff.Covers(o.Quote, offer.Cost, balance) {
 				return wallet.ErrUnavailable
 			}
 			if err := available(ctx, db, o.Buyer, offer.Items); err != nil {
@@ -116,16 +117,18 @@ func (s Store) Reserve(ctx context.Context, o wallet.TopUp, offer wallet.Offer) 
 		err = wallet.ErrUnknown
 		if o.Method == wallet.Card {
 			kept, err = s.readOrder(db.QueryRowContext(ctx, topUpColumns+`AND account_id=$1 AND quantity=$2 AND cents=$3
-			AND sku=$4 AND state IN ('pending','processing') AND payment_method='card'`,
-				o.Buyer.String(), o.Quote.Quantity, o.Quote.Cents, o.SKU))
+			AND sku=$4 AND state IN ('pending','processing') AND payment_method='card' AND COALESCE(sale_percent_off,0)=$5`,
+				o.Buyer.String(), o.Quote.Quantity, o.Quote.Cents, o.SKU, int64(o.PercentOff)))
 		}
 		if errors.Is(err, wallet.ErrUnknown) {
 			_, err = db.ExecContext(ctx, `INSERT INTO wallet_orders
 			(id,account_id,request_id,kind,quantity,cents,sku,agreed_at,source,state,check_at,livemode,tax_code,local_payments,
-			payment_method,buyer_country)
-			VALUES ($1,$2,$3,'topup',$4,$5,$6,$7,$8,'pending',$9,$10,$11,$12,$13::wallet_payment_method,$14)`,
+			payment_method,buyer_country,list_cents,sale_percent_off)
+			VALUES ($1,$2,$3,'topup',$4,$5,$6,$7,$8,'pending',$9,$10,$11,$12,$13::wallet_payment_method,$14,
+			NULLIF($15,0),NULLIF($16,0))`,
 				o.ID, o.Buyer.String(), o.RequestID, o.Quote.Quantity, o.Quote.Cents, o.SKU, o.AgreedAt, o.Source,
-				o.ExpiresAt(), o.LiveMode, o.TaxCode, o.LocalPayments, methodName(o.Method), o.Country)
+				o.ExpiresAt(), o.LiveMode, o.TaxCode, o.LocalPayments, methodName(o.Method), o.Country,
+				int64(o.ListCents), int64(o.PercentOff))
 			kept = o
 		}
 		if err != nil {

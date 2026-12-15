@@ -47,8 +47,8 @@
 
 .status-bar-name {
     min-width: 0;
-    padding: 0.2em 2px 0.05em;
-    translate: var(--display-lift);
+    padding: 0 2px;
+    translate: var(--display-level);
     font-size: var(--display-m);
     line-height: var(--display-leading);
     text-align: start;

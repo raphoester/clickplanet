@@ -181,15 +181,9 @@
     justify-self: center;
 }
 
-.season-stats-row .coin {
-    width: 28px;
-    height: 28px;
-    padding-top: calc(0.18em - var(--display-sink));
-    padding-bottom: var(--display-sink);
-    border-width: var(--outline);
-    font-family: var(--font-display);
-    font-weight: normal;
-    font-size: var(--display-s);
+.season-stats-row {
+    --coin: 28px;
+    --coin-text: var(--display-s);
 }
 
 .season-stats-who .country-flag-sprite {

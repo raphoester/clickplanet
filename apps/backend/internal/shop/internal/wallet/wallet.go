@@ -57,7 +57,7 @@ type Activity struct {
 type Store interface {
 	Balance(context.Context, orders.AccountID) (int64, error)
 	Activity(context.Context, orders.AccountID) ([]Activity, error)
-	Reserve(context.Context, TopUp, Offer) (TopUp, error)
+	Reserve(context.Context, TopUp, Offer, Tariff) (TopUp, error)
 	Bind(context.Context, TopUp, time.Time) error
 	Order(context.Context, ID) (TopUp, error)
 	Apply(context.Context, TopUp, Result) error
@@ -75,6 +75,7 @@ type Service struct {
 	live          bool
 	taxCode       string
 	localPayments bool
+	pricing       Pricing
 	clock         cptime.Clock
 	catalog       cosmetics.Catalog
 	store         Store
@@ -97,6 +98,12 @@ func (s *Service) InMode(live bool) *Service {
 }
 
 func (s *Service) LiveMode() bool { return s.live }
+
+// WithPricing sets the sale and the charge rule before the service starts. Without it the list has no floor.
+func (s *Service) WithPricing(p Pricing) *Service {
+	s.pricing = p
+	return s
+}
 
 func (s *Service) WithTaxCode(code string) *Service {
 	s.taxCode = code

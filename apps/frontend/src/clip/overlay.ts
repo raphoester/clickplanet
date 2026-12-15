@@ -284,7 +284,7 @@ export function createOverlay(
     })
     const mark = element("p", "clip-mark", bottom)
     const logo = element("img", "clip-logo", mark)
-    logo.src = "/static/logo.svg"
+    logo.src = "/static/logo-planet.svg"
     logo.alt = ""
     element("span", "clip-site", mark).textContent = "clickplanet.lol"
     const time = element("span", "clip-time", mark)

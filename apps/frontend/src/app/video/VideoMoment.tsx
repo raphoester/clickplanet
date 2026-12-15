@@ -2,7 +2,7 @@ import {CSSProperties, useEffect, useId, useRef, useState} from "react"
 import {VideoStory} from "../../domain/video/story.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {FilmIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {countryInOf} from "../missions/orderParts.tsx"
 import {PlaySound} from "../sound/soundPlayer.ts"
@@ -51,7 +51,7 @@ export default function VideoMoment({story, play, onMake, onClose}: VideoMomentP
                            onClose()
                            onMake()
                        }}>
-                           <FilmIcon size={22}/>
+                           <Art name="video" size={26}/>
                            {t("video.make")}
                        </button>
                        <button type="button" className="button button-secondary" onClick={onClose}>{t("video.moment.later")}</button>

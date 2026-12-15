@@ -1,16 +1,14 @@
 import {CSSProperties, useEffect, useId, useRef, useState} from "react"
-import {Reaction} from "../../gen/grpc/chat/v1/chat_pb.ts"
 import {BROKEN_REVEAL, FREEZE_REVEAL, STREAK_REVEAL, StreakMoment as Moment} from "../../domain/streakMoment.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
-import {REACTION_IMAGES} from "../chat/reactionsAsset.ts"
+import Art from "../art/Art.tsx"
+import {PICTURES} from "../art/pictures.ts"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import MomentFrame from "../moment/Moment.tsx"
 import FreezeIcon from "./FreezeIcon.tsx"
 import "./StreakMoment.css"
-
-const FIRE = REACTION_IMAGES.get(Reaction.FIRE)?.url
 
 const HEAD: Record<Moment["kind"], Key> = {
     extended: "streak.moment.extended",
@@ -67,9 +65,9 @@ export default function StreakMoment({moment, play, onClose}: StreakMomentProps)
                    actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("common.ok")}</button>}>
         <div className="streak-moment-art" aria-hidden="true">
             {!broken && <div className="moment-rays streak-moment-rays"/>}
-            {FIRE && <span className="streak-moment-fire" style={{"--fire": `url("${FIRE}")`} as CSSProperties}>
-                <img src={FIRE} alt="" draggable={false}/>
-            </span>}
+            <span className="streak-moment-fire" style={{"--fire": `url("${PICTURES.flame}")`} as CSSProperties}>
+                <Art name="flame"/>
+            </span>
             {moment.kind === "frozen" && <span className="streak-moment-ice">
                 <FreezeIcon/>
                 {moment.freezesUsed > 1 && <span className="streak-moment-ice-count">

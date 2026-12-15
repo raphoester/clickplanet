@@ -124,8 +124,8 @@
     white-space: nowrap;
 }
 
-.profile-stat-flame {
-    margin-top: -4px;
+.profile-stat dd > :is(img, svg) {
+    translate: 0 calc(-1 * var(--icon-rise));
 }
 
 .profile-stat-flame--faded {

@@ -1,5 +1,6 @@
 import {useEffect, useLayoutEffect, useRef} from "react"
-import {FlagIcon, InfoIcon} from "@clickplanet/ui/icons.tsx"
+import {InfoIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import type {MoveStatus} from "../../backends/backend.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {describeEnd} from "../endTime.ts"
@@ -57,7 +58,7 @@ function MoveLine({status, now}: {status: MoveStatus, now: number}) {
                          stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M2 10h15m-6-6 6 6-6 6"/>
                     </svg>
-                    <FlagIcon size={24}/>
+                    <Art name="flag" size={28}/>
                 </>}
             </span>
             <span>

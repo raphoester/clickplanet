@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8.5 -6.5 117 117" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2=".2" y2="1">
+<stop offset="0" stop-color="#ffffed"/>
+<stop offset=".25" stop-color="#fff47e"/>
+<stop offset=".5" stop-color="#ffc010"/>
+<stop offset=".75" stop-color="#ff7a00"/>
+<stop offset="1" stop-color="#ffee45"/>
+</linearGradient>
+<radialGradient id="gel-blue" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#c3ffff"/>
+<stop offset=".33" stop-color="#42b4ff"/>
+<stop offset=".67" stop-color="#2171ff"/>
+<stop offset="1" stop-color="#3a1fb4"/>
+</radialGradient>
+<linearGradient id="v-steel" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".25" stop-color="#dfe8ff"/>
+<stop offset=".5" stop-color="#b3c1ea"/>
+<stop offset=".75" stop-color="#7482bd"/>
+<stop offset="1" stop-color="#e8eeff"/>
+</linearGradient>
+</defs>
+<path d="M26.1 9.2Q31.1 4.3 38.1 4.3L61.9 4.3Q68.9 4.3 73.9 9.2L90.8 26.1Q95.7 31.1 95.7 38.1L95.7 61.9Q95.7 68.9 90.8 73.9L73.9 90.8Q68.9 95.7 61.9 95.7L38.1 95.7Q31.1 95.7 26.1 90.8L9.2 73.9Q4.3 68.9 4.3 61.9L4.3 38.1Q4.3 31.1 9.2 26.1Z" fill="#150932" stroke="#150932" stroke-width="5" transform="translate(0 4)"/>
+<path d="M26.1 9.2Q31.1 4.3 38.1 4.3L61.9 4.3Q68.9 4.3 73.9 9.2L90.8 26.1Q95.7 31.1 95.7 38.1L95.7 61.9Q95.7 68.9 90.8 73.9L73.9 90.8Q68.9 95.7 61.9 95.7L38.1 95.7Q31.1 95.7 26.1 90.8L9.2 73.9Q4.3 68.9 4.3 61.9L4.3 38.1Q4.3 31.1 9.2 26.1Z" fill="url(#gold)" stroke="#150932" stroke-width="5"/>
+<path d="M30.5 19.7Q35.4 14.8 42.4 14.8L57.6 14.8Q64.6 14.8 69.5 19.7L80.3 30.5Q85.2 35.4 85.2 42.4L85.2 57.6Q85.2 64.6 80.3 69.5L69.5 80.3Q64.6 85.2 57.6 85.2L42.4 85.2Q35.4 85.2 30.5 80.3L19.7 69.5Q14.8 64.6 14.8 57.6L14.8 42.4Q14.8 35.4 19.7 30.5Z" fill="url(#gel-blue)" stroke="#150932" stroke-width="4"/>
+<path d="M30.5 19.7Q35.4 14.8 42.4 14.8L57.6 14.8Q64.6 14.8 69.5 19.7L80.3 30.5Q85.2 35.4 85.2 42.4L85.2 57.6Q85.2 64.6 80.3 69.5L69.5 80.3Q64.6 85.2 57.6 85.2L42.4 85.2Q35.4 85.2 30.5 80.3L19.7 69.5Q14.8 64.6 14.8 57.6L14.8 42.4Q14.8 35.4 19.7 30.5Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" transform="translate(50 50) scale(.93) translate(-50 -50)" stroke-dasharray="60 400" stroke-dashoffset="-170"/>
+<g transform="translate(50 47) scale(0.74) translate(-50 -50)">
+<path d="M24 42H76V98H24Z" fill="url(#v-steel)" stroke="#150932" stroke-width="5"/>
+<path d="M58 44H74V96H58Z" fill="#4a5aa566"/>
+<path d="M30 58H42M62 64H70M30 82H36M64 84H70" fill="none" stroke="#5c6aa8" stroke-width="4"/>
+<path d="M14 12H30V22H42V12H58V22H70V12H86V36L78 46H22L14 36Z" fill="url(#v-steel)" stroke="#150932" stroke-width="5"/>
+<path d="M62 24H72V14H84V36L77 44H62Z" fill="#4a5aa566"/>
+<path d="M19 18V32" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M38 98V74Q38 60 50 60Q62 60 62 74V98Z" fill="url(#gold)" stroke="#150932" stroke-width="4"/>
+<path d="M44 98V76Q44 67 50 67Q56 67 56 76V98Z" fill="#150932" stroke="#150932" stroke-width="2"/>
+</g>
+</svg>

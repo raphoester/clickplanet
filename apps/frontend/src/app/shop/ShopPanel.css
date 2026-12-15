@@ -60,6 +60,7 @@
     order: -1;
     width: 26px;
     height: 26px;
+    translate: none;
 }
 
 .pill.shop-wallet {
@@ -246,7 +247,7 @@
 .shop-panel-tab-icon {
     display: inline-flex;
     flex-shrink: 0;
-    margin-top: -4px;
+    translate: 0 calc(-1 * var(--icon-rise));
 }
 
 .shop-panel-tab-icon .bonus-icon {
@@ -423,6 +424,7 @@
 .shop-card-buy .coin-icon {
     width: 24px;
     height: 24px;
+    translate: 0 calc(0.075em - var(--icon-rise));
 }
 
 /* A locked item: a dashed bar with its level, in place of a price. */
@@ -444,13 +446,11 @@
 
 .shop-card-lock svg {
     flex: none;
-    margin-top: -2px;
     color: var(--text-muted);
 }
 
 .shop-card-lock-level {
-    padding-top: 0.15em;
-    translate: 0 calc(-1 * var(--display-sink));
+    translate: var(--display-level);
 }
 
 .shop-card--locked {

@@ -1,0 +1,5 @@
+.art {
+    display: block;
+    flex-shrink: 0;
+    user-select: none;
+}

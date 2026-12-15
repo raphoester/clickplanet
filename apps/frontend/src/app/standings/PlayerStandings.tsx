@@ -123,7 +123,7 @@ function StandingRow({standing, you}: StandingRowProps) {
                     : <span className="standings-name" style={style} title={name}>
                         {name}
                     </span>}
-                <WornTitle accountId={standing.accountId} size={18}/>
+                <WornTitle accountId={standing.accountId} size={22}/>
             </span>
         </td>
         <td className="leaderboard-table-number">{translator().number(standing.tiles)}</td>

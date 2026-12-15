@@ -214,27 +214,6 @@
     transform: translateY(4px);
 }
 
-.inventory-all {
-    stroke: var(--ink);
-    stroke-width: 3;
-}
-
-.inventory-all--refill {
-    fill: var(--refill);
-}
-
-.inventory-all--spread {
-    fill: var(--spread);
-}
-
-.inventory-all--enclose {
-    fill: var(--enclose);
-}
-
-.inventory-all--shield {
-    fill: var(--shield);
-}
-
 /* Its padding keeps the corners' dots and counts, and the glows, inside its scroll. */
 .inventory-tray {
     max-height: calc(50dvh - var(--dock-height));
@@ -285,11 +264,20 @@
 }
 
 @media (max-width: 768px), (max-height: 600px) {
-    /* A short last row sits on the rows' centre line, not under the first slots. */
+    .click-budget-tray:has(.inventory-tray) {
+        padding: var(--space-1);
+    }
+
+    /* Two rows, five and four: a third one took the map from a 360px phone. The short row is centred. */
     .inventory-tray-slots {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
+        gap: 12px 8px;
+    }
+
+    .inventory-tray-slots .inventory-slot {
+        width: min(54px, calc((100vw - 16px - 2 * var(--outline) - 2 * var(--space-1) - 2 * var(--space-2) - 4 * 8px) / 5));
     }
 
     /* A count pinned to a slot's corner grows to the left, so the gap is what keeps "26/60" off the next slot's count. */

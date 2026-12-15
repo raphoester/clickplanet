@@ -421,17 +421,9 @@
     color: var(--text-soft);
 }
 
-.moment-row .coin {
-    width: 30px;
-    height: 30px;
-    padding-top: calc(0.18em - var(--display-sink));
-    padding-bottom: var(--display-sink);
-    border-width: var(--outline);
-    font-family: var(--font-display);
-    font-weight: normal;
-    font-size: var(--display-s);
-    -webkit-text-stroke-width: 0;
-    text-shadow: none;
+.moment-row {
+    --coin: 30px;
+    --coin-text: var(--display-s);
 }
 
 /* Luckiest Guy rides high in its box: the same room on top as the names', so the number sits on their line. */

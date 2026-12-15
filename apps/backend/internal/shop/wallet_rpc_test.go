@@ -24,8 +24,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/margins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/packsale"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet/postgres_wallet"
 )
@@ -118,6 +120,41 @@ func TestWalletOnlyCatalogIsPublicAndPauseBlocksWrites(t *testing.T) {
 		_, err = paused.SpendShekels(ctx, asWalletBuyer("buyer", &shopv1.SpendShekelsRequest{}))
 		assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 	}
+}
+
+func TestTheCatalogTellsASaleAsFactsUntilItsEnd(t *testing.T) {
+	from := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
+	until := from.Add(72 * time.Hour)
+	clock := cptime.NewFixedClock(from)
+	sale, err := packsale.Snapshot{Name: packsale.BlackFriday, PercentOff: 50, From: from, Until: until}.Restore()
+	require.NoError(t, err)
+	rule, err := margins.Snapshot{FixedCents: 26, PercentBasisPoints: 565, VATPercent: 27, MinimumCents: 50}.Restore()
+	require.NoError(t, err)
+	pricing, err := wallet.NewPricing(sale, rule)
+	require.NoError(t, err)
+	service := wallet.New(clock, cosmetics.Catalog{}, nil, nil, nil).WithPricing(pricing)
+	client := walletClient(t, clock, shop.WalletConfig{Enabled: true}, service)
+
+	catalog, err := client.GetWalletCatalog(t.Context(), connect.NewRequest(&shopv1.GetWalletCatalogRequest{}))
+	require.NoError(t, err)
+	assert.Equal(t, shopv1.ShekelSaleName_SHEKEL_SALE_NAME_BLACK_FRIDAY, catalog.Msg.GetSale().GetName())
+	assert.Equal(t, uint32(50), catalog.Msg.GetSale().GetPercentOff())
+	assert.Equal(t, until, catalog.Msg.GetSale().GetEndsAt().AsTime())
+	assert.Equal(t, uint32(4), catalog.Msg.GetReferenceUnitCents(), "the comparison stays the list's")
+	assert.Equal(t, uint32(25), catalog.Msg.GetSmallestTopUp())
+	for i, list := range wallet.Packs() {
+		pack := catalog.Msg.GetPacks()[i]
+		assert.Equal(t, list.Cents/2, pack.GetCents())
+		assert.Equal(t, list.Cents, pack.GetListCents())
+	}
+
+	clock.Advance(72 * time.Hour)
+	after, err := client.GetWalletCatalog(t.Context(), connect.NewRequest(&shopv1.GetWalletCatalogRequest{}))
+	require.NoError(t, err)
+	assert.Nil(t, after.Msg.Sale)
+	assert.Equal(t, uint32(15), after.Msg.GetSmallestTopUp())
+	assert.Equal(t, uint32(200), after.Msg.GetPacks()[0].GetCents())
+	assert.Nil(t, after.Msg.GetPacks()[0].ListCents)
 }
 
 type walletProvider struct {

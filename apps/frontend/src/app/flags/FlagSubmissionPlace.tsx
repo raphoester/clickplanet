@@ -6,7 +6,7 @@ import {AccountStore} from "../account/accountStore.ts"
 import SignInButtons from "../account/SignInButtons.tsx"
 import {useAccount} from "../account/useAccount.ts"
 import Modal from "../components/Modal.tsx"
-import {CrownIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {trackShop} from "../shop/journey.ts"
 import {useShop} from "../shop/shopStore.ts"
@@ -108,7 +108,7 @@ function PinAim() {
 
     return <div className="pin-aim" role="status" aria-live="polite">
         <div className="pin-aim-line panel">
-            <CrownIcon size={18}/>
+            <Art name="crown" size={24}/>
             <span>{t("flagSubmission.pinAim")}</span>
             <button type="button" className="button button-mini button-secondary" onClick={putAway}>{t("common.cancel")}</button>
         </div>

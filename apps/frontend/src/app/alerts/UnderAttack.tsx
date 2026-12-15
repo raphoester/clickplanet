@@ -1,6 +1,7 @@
 import {useEffect, useRef} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {DiscordIcon, TargetIcon} from "@clickplanet/ui/icons.tsx"
+import {DiscordIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {pingFailureOf, pingNameOf} from "./alertsMessages.ts"
 import {usePing} from "./usePing.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -37,7 +38,7 @@ export default function UnderAttack({flag, connect, goThere, onDone}: UnderAttac
                 <span>{rich("alerts.underAttack", {flag: <strong>{name}</strong>})}</span>
             </span>
             <button type="button" className="button button-mini button-secondary under-attack-go" onClick={goThere}>
-                <TargetIcon size={18}/>
+                <Art name="target" size={20}/>
                 {t("alerts.goThere")}
             </button>
             {connect && <PingButton name={name} connect={connect}/>}

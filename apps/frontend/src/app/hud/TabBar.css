@@ -49,11 +49,9 @@
     box-shadow: 0 0 0 var(--outline-thin) var(--ink), var(--depth-box);
 }
 
-/* The symbol carries the tab alone: drawn heavier than the same icon beside a word. */
-.tab-bar-plate svg {
+.tab-bar-plate > .art {
     width: var(--tab-bar-symbol);
     height: var(--tab-bar-symbol);
-    stroke-width: 2.8;
 }
 
 .tab-bar-tab:active .tab-bar-plate {

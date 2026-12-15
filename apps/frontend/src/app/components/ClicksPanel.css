@@ -75,13 +75,13 @@
     text-align: end;
 }
 
-.clicks-steps-share {
-    padding-top: 2px;
+/* On the line of the rate beside it: a cell centres its text, so its padding moves it by half. */
+.clicks-steps td.clicks-steps-share {
+    padding-top: max(0px, 0.312em - 2 * var(--display-sink));
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--text);
     text-shadow: var(--text-drop);
-    translate: var(--display-lift);
 }
 
 .clicks-step--here td {

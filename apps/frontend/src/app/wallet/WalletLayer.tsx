@@ -1,6 +1,8 @@
+import WalletSale from "./WalletSale.tsx"
 import {useId, useLayoutEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
-import {BackIcon, ClockIcon, CloseIcon} from "@clickplanet/ui/icons.tsx"
+import {BackIcon, CloseIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import "@clickplanet/ui/Modal.css"
 import {t} from "../../i18n/page.ts"
@@ -149,12 +151,13 @@ function Content({account, view, onHistory}: Props & {view: Dialog | "history", 
     return <>
         {readError && readStatus}
         {!balanceBlocked && !catalog.topUpsPaused && balance !== undefined && balance < 0 && <p role="alert">{t("wallet.debt")}</p>}
+        {catalog.sale && !catalog.topUpsPaused && <WalletSale sale={catalog.sale}/>}
         {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p>
             : <WalletPacks catalog={catalog} disabled={balanceBlocked}/>}
         <div className="wallet-foot">
             <p>{t("wallet.rules")}</p>
             {linked && <button type="button" className="wallet-history-button" disabled={balanceBlocked} onClick={onHistory}>
-                <ClockIcon/>{t("wallet.history")}
+                <Art name="clock" size={22}/>{t("wallet.history")}
             </button>}
         </div>
     </>
