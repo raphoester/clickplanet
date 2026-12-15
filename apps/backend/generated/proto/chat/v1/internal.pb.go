@@ -38,6 +38,8 @@ const (
 	AnnouncementKind_ANNOUNCEMENT_KIND_BOARD_SWITCHED AnnouncementKind = 8
 	AnnouncementKind_ANNOUNCEMENT_KIND_TSUNAMI        AnnouncementKind = 9
 	AnnouncementKind_ANNOUNCEMENT_KIND_MOVE           AnnouncementKind = 10
+	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_OPENED   AnnouncementKind = 11
+	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_ENDED    AnnouncementKind = 12
 )
 
 // Enum value maps for AnnouncementKind.
@@ -54,6 +56,8 @@ var (
 		8:  "ANNOUNCEMENT_KIND_BOARD_SWITCHED",
 		9:  "ANNOUNCEMENT_KIND_TSUNAMI",
 		10: "ANNOUNCEMENT_KIND_MOVE",
+		11: "ANNOUNCEMENT_KIND_CLASH_OPENED",
+		12: "ANNOUNCEMENT_KIND_CLASH_ENDED",
 	}
 	AnnouncementKind_value = map[string]int32{
 		"ANNOUNCEMENT_KIND_UNSPECIFIED":    0,
@@ -67,6 +71,8 @@ var (
 		"ANNOUNCEMENT_KIND_BOARD_SWITCHED": 8,
 		"ANNOUNCEMENT_KIND_TSUNAMI":        9,
 		"ANNOUNCEMENT_KIND_MOVE":           10,
+		"ANNOUNCEMENT_KIND_CLASH_OPENED":   11,
+		"ANNOUNCEMENT_KIND_CLASH_ENDED":    12,
 	}
 )
 
@@ -224,7 +230,7 @@ const file_chat_v1_internal_proto_rawDesc = "" +
 	"\apayload\x18\x03 \x01(\tR\apayload\x12=\n" +
 	"\fannounced_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vannouncedAt\x12\x1b\n" +
 	"\tflag_room\x18\x05 \x01(\tR\bflagRoom\"\x1a\n" +
-	"\x18PostAnnouncementResponse*\xf0\x02\n" +
+	"\x18PostAnnouncementResponse*\xb7\x03\n" +
 	"\x10AnnouncementKind\x12!\n" +
 	"\x1dANNOUNCEMENT_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ANNOUNCEMENT_KIND_BOMB\x10\x01\x12\x1b\n" +
@@ -237,7 +243,9 @@ const file_chat_v1_internal_proto_rawDesc = "" +
 	" ANNOUNCEMENT_KIND_BOARD_SWITCHED\x10\b\x12\x1d\n" +
 	"\x19ANNOUNCEMENT_KIND_TSUNAMI\x10\t\x12\x1a\n" +
 	"\x16ANNOUNCEMENT_KIND_MOVE\x10\n" +
-	"2o\n" +
+	"\x12\"\n" +
+	"\x1eANNOUNCEMENT_KIND_CLASH_OPENED\x10\v\x12!\n" +
+	"\x1dANNOUNCEMENT_KIND_CLASH_ENDED\x10\f2o\n" +
 	"\x0fInternalService\x12\\\n" +
 	"\x10PostAnnouncement\x12 .chat.v1.PostAnnouncementRequest\x1a!.chat.v1.PostAnnouncementResponse\"\x03\x90\x02\x02B\xa7\x01\n" +
 	"\vcom.chat.v1B\rInternalProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1;chatv1\xa2\x02\x03CXX\xaa\x02\aChat.V1\xca\x02\aChat\\V1\xe2\x02\x13Chat\\V1\\GPBMetadata\xea\x02\bChat::V1b\x06proto3"

@@ -43,7 +43,9 @@ const (
 	KindBoardSwitched Kind = "board_switched"
 	KindTsunami       Kind = "tsunami"
 	// A player moved every tile it held to the flag it paid for (planet's TilesMoved).
-	KindMove Kind = "move"
+	KindMove        Kind = "move"
+	KindClashOpened Kind = "clash_opened"
+	KindClashEnded  Kind = "clash_ended"
 )
 
 // A line is told in the world, and in a flag's room too when it names one. The world shows every one.
@@ -327,6 +329,65 @@ func (m Move) Line(at time.Time) (Line, error) {
 		return Line{}, fmt.Errorf("failed to encode a move announcement: %w", err)
 	}
 	return NewLine(toldOnce(fmt.Sprintf("ledger/%d/move", m.position)), KindMove, at, payload), nil
+}
+
+type ClashOpened struct {
+	id       string
+	name     string
+	country  string
+	board    string
+	province uint32
+	count    uint32
+}
+
+func ClashOpenedOf(id string, name string, country string, board string, province uint32, count uint32) ClashOpened {
+	return ClashOpened{id: id, name: name, country: country, board: board, province: province, count: count}
+}
+
+type clashOpenedPayload struct {
+	Clash    string `json:"clash"`
+	Name     string `json:"name"`
+	Country  string `json:"country"`
+	Board    string `json:"board"`
+	Province uint32 `json:"province"`
+	Count    uint32 `json:"count"`
+}
+
+func (l ClashOpened) Line(at time.Time) (Line, error) {
+	payload, err := json.Marshal(clashOpenedPayload{
+		Clash: l.id, Name: l.name, Country: l.country, Board: l.board, Province: l.province, Count: l.count,
+	})
+	if err != nil {
+		return Line{}, fmt.Errorf("failed to encode a clash announcement: %w", err)
+	}
+	return NewLine(toldOnce("clashes/"+l.id+"/opened"), KindClashOpened, at, payload), nil
+}
+
+type ClashEnded struct {
+	id       string
+	winner   string
+	board    string
+	province uint32
+	tiles    uint32
+}
+
+func ClashEndedOf(id string, winner string, board string, province uint32, tiles uint32) ClashEnded {
+	return ClashEnded{id: id, winner: winner, board: board, province: province, tiles: tiles}
+}
+
+type clashEndedPayload struct {
+	Winner   string `json:"winner"`
+	Board    string `json:"board"`
+	Province uint32 `json:"province"`
+	Tiles    uint32 `json:"tiles"`
+}
+
+func (b ClashEnded) Line(at time.Time) (Line, error) {
+	payload, err := json.Marshal(clashEndedPayload{Winner: b.winner, Board: b.board, Province: b.province, Tiles: b.tiles})
+	if err != nil {
+		return Line{}, fmt.Errorf("failed to encode a clash announcement: %w", err)
+	}
+	return NewLine(toldOnce("clashes/"+b.id+"/ended"), KindClashEnded, at, payload), nil
 }
 
 const podium = 3

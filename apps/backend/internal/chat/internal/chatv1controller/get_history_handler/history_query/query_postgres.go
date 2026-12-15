@@ -23,6 +23,7 @@ const NamedReactors = 20
 
 var kinds = cpcolls.NewSet(
 	"bomb", "mute", "round", "fortify", "champion", "flag_mission", "knock_out", "rally", "board_switched", "tsunami", "move",
+	"clash_opened", "clash_ended",
 )
 
 var (

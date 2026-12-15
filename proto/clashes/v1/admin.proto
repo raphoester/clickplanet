@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package clashes.v1;
+
+import "clashes/v1/clashes.proto";
+import "clashes/v1/rules.proto";
+import "google/protobuf/timestamp.proto";
+
+// The clashes and the numbers they play by. No authentication of its own: served on the console listener, and
+// on the admin listener behind its gate. Never the public router.
+service AdminService {
+  // The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
+  // delay. SaveRules changes them.
+  rpc GetRules(GetRulesRequest) returns (GetRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Replaces every number the clashes play by. They play at once, for every call after. InvalidArgument for numbers
+  // that cannot play, with every reason.
+  rpc SaveRules(SaveRulesRequest) returns (SaveRulesResponse);
+
+  // The clashes that finished or were cancelled in the window, newest first, with their players' bets, the ranking and
+  // who gave how many tiles to whom. A window of 7 days at most: InvalidArgument otherwise.
+  rpc ListClashes(ListClashesRequest) returns (ListClashesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Cancels a clash that is not over: every lock is given back, no tile moves, and its players' clashes of the day are
+  // given back. A clash over already is answered as it is. NotFound for no such clash.
+  rpc CancelClash(CancelClashRequest) returns (CancelClashResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message GetRulesRequest {}
+
+message GetRulesResponse {
+  Rules rules = 1;
+}
+
+message SaveRulesRequest {
+  Rules rules = 1;
+}
+
+message SaveRulesResponse {}
+
+message ListClashesRequest {
+  // The clashes that ended at or after it.
+  google.protobuf.Timestamp since = 1;
+  // The clashes that ended before it. Unset is now.
+  google.protobuf.Timestamp until = 2;
+}
+
+message ListClashesResponse {
+  repeated EndedClash clashes = 1;
+}
+
+message CancelClashRequest {
+  string clash_id = 1;
+}
+
+message CancelClashResponse {
+  Phase phase = 1;
+}

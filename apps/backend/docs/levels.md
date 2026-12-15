@@ -53,6 +53,8 @@ server answers (see the frontend's [The level](../../frontend/docs/level.md)).
 
 - **The level answered is the one kept, with the XP the stats give now**, so the card, `GetLevel` and the stream never
   disagree.
+- **Another module reads a level with the internal `GetLevel`** (the [clashes](clashes.md) gate the organiser): the
+  level kept, with no XP, so it reads one row.
 - **A linked account with no level kept answers none, not 1**: level 1 would need player's linked flag in each read,
   and would show 1 while the raise to more is on its way.
 - **The XP can sit past the bar** between a fact and its raise, **or under it** after a stricter scale: the server

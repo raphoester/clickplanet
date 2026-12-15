@@ -65,6 +65,27 @@ describe("the minigames store", () => {
         expect(storage.has("clickplanet-minigame-playing")).toBe(false)
     })
 
+    it("says the match ended at once when the server calls it off", () => {
+        storage.set("clickplanet-minigame-playing", "m1")
+        const {take} = useMinigames.getState()
+        take({kind: "match", match})
+
+        take({kind: "calledOff", matchId: "m1"})
+
+        expect(useMinigames.getState().cut).toBe(true)
+        expect(useMinigames.getState().over).toBeUndefined()
+        expect(storage.has("clickplanet-minigame-playing")).toBe(false)
+    })
+
+    it("ignores a call-off of another match", () => {
+        const {take} = useMinigames.getState()
+        take({kind: "match", match})
+
+        take({kind: "calledOff", matchId: "m0"})
+
+        expect(useMinigames.getState().cut).toBe(false)
+    })
+
     it("hands the ticks heard before a listener to the first listener", () => {
         const {take, listenForTicks} = useMinigames.getState()
         take({kind: "match", match})

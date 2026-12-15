@@ -51,6 +51,9 @@ const (
 	// InternalServiceGetProvinceHoldersProcedure is the fully-qualified name of the InternalService's
 	// GetProvinceHolders RPC.
 	InternalServiceGetProvinceHoldersProcedure = "/planet.v1.InternalService/GetProvinceHolders"
+	// InternalServiceGetHeldTilesOfProcedure is the fully-qualified name of the InternalService's
+	// GetHeldTilesOf RPC.
+	InternalServiceGetHeldTilesOfProcedure = "/planet.v1.InternalService/GetHeldTilesOf"
 	// InternalServicePlayRuleSetProcedure is the fully-qualified name of the InternalService's
 	// PlayRuleSet RPC.
 	InternalServicePlayRuleSetProcedure = "/planet.v1.InternalService/PlayRuleSet"
@@ -133,6 +136,7 @@ type InternalServiceClient interface {
 	UnlockTiles(context.Context, *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error)
 	TransferTiles(context.Context, *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error)
 	GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error)
+	GetHeldTilesOf(context.Context, *connect.Request[v1.GetHeldTilesOfRequest]) (*connect.Response[v1.GetHeldTilesOfResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,
 	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
@@ -265,6 +269,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+InternalServiceGetProvinceHoldersProcedure,
 			connect.WithSchema(internalServiceMethods.ByName("GetProvinceHolders")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getHeldTilesOf: connect.NewClient[v1.GetHeldTilesOfRequest, v1.GetHeldTilesOfResponse](
+			httpClient,
+			baseURL+InternalServiceGetHeldTilesOfProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetHeldTilesOf")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -447,6 +458,7 @@ type internalServiceClient struct {
 	unlockTiles         *connect.Client[v1.UnlockTilesRequest, v1.UnlockTilesResponse]
 	transferTiles       *connect.Client[v1.TransferTilesRequest, v1.TransferTilesResponse]
 	getProvinceHolders  *connect.Client[v1.GetProvinceHoldersRequest, v1.GetProvinceHoldersResponse]
+	getHeldTilesOf      *connect.Client[v1.GetHeldTilesOfRequest, v1.GetHeldTilesOfResponse]
 	playRuleSet         *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
 	resetMap            *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
 	openArena           *connect.Client[v1.OpenArenaRequest, v1.OpenArenaResponse]
@@ -501,6 +513,11 @@ func (c *internalServiceClient) TransferTiles(ctx context.Context, req *connect.
 // GetProvinceHolders calls planet.v1.InternalService.GetProvinceHolders.
 func (c *internalServiceClient) GetProvinceHolders(ctx context.Context, req *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error) {
 	return c.getProvinceHolders.CallUnary(ctx, req)
+}
+
+// GetHeldTilesOf calls planet.v1.InternalService.GetHeldTilesOf.
+func (c *internalServiceClient) GetHeldTilesOf(ctx context.Context, req *connect.Request[v1.GetHeldTilesOfRequest]) (*connect.Response[v1.GetHeldTilesOfResponse], error) {
+	return c.getHeldTilesOf.CallUnary(ctx, req)
 }
 
 // PlayRuleSet calls planet.v1.InternalService.PlayRuleSet.
@@ -631,6 +648,7 @@ type InternalServiceHandler interface {
 	UnlockTiles(context.Context, *connect.Request[v1.UnlockTilesRequest]) (*connect.Response[v1.UnlockTilesResponse], error)
 	TransferTiles(context.Context, *connect.Request[v1.TransferTilesRequest]) (*connect.Response[v1.TransferTilesResponse], error)
 	GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error)
+	GetHeldTilesOf(context.Context, *connect.Request[v1.GetHeldTilesOfRequest]) (*connect.Response[v1.GetHeldTilesOfResponse], error)
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
 	// newer one, changes nothing. A name it keeps no set of plays default,
 	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
@@ -759,6 +777,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		InternalServiceGetProvinceHoldersProcedure,
 		svc.GetProvinceHolders,
 		connect.WithSchema(internalServiceMethods.ByName("GetProvinceHolders")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceGetHeldTilesOfHandler := connect.NewUnaryHandler(
+		InternalServiceGetHeldTilesOfProcedure,
+		svc.GetHeldTilesOf,
+		connect.WithSchema(internalServiceMethods.ByName("GetHeldTilesOf")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -944,6 +969,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceTransferTilesHandler.ServeHTTP(w, r)
 		case InternalServiceGetProvinceHoldersProcedure:
 			internalServiceGetProvinceHoldersHandler.ServeHTTP(w, r)
+		case InternalServiceGetHeldTilesOfProcedure:
+			internalServiceGetHeldTilesOfHandler.ServeHTTP(w, r)
 		case InternalServicePlayRuleSetProcedure:
 			internalServicePlayRuleSetHandler.ServeHTTP(w, r)
 		case InternalServiceResetMapProcedure:
@@ -1023,6 +1050,10 @@ func (UnimplementedInternalServiceHandler) TransferTiles(context.Context, *conne
 
 func (UnimplementedInternalServiceHandler) GetProvinceHolders(context.Context, *connect.Request[v1.GetProvinceHoldersRequest]) (*connect.Response[v1.GetProvinceHoldersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetProvinceHolders is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetHeldTilesOf(context.Context, *connect.Request[v1.GetHeldTilesOfRequest]) (*connect.Response[v1.GetHeldTilesOfResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetHeldTilesOf is not implemented"))
 }
 
 func (UnimplementedInternalServiceHandler) PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error) {

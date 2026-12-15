@@ -157,6 +157,39 @@ func TestTheSecondTransferAnswersTheFirstAndMovesNothing(t *testing.T) {
 	assert.Len(t, w.events.appended, 2)
 }
 
+type closedFlags struct{}
+
+func (closedFlags) Playable(context.Context, string) (bool, error) {
+	return false, nil
+}
+
+func TestATransferAskedAgainAfterItsFlagClosedAnswersWhatItMoved(t *testing.T) {
+	w := newWorld(t)
+	w.lock(t, anasLock, ana, 1, 2, 3)
+	w.lock(t, bobsLock, bob, 10)
+	first, err := w.useCase.Execute(t.Context(), in(items...))
+	require.NoError(t, err)
+	w.useCase.Flags = closedFlags{}
+
+	second, err := w.useCase.Execute(t.Context(), in(items...))
+
+	require.NoError(t, err, "the tiles moved before the flag closed: the clash ends, not cancelled")
+	assert.Equal(t, first, second)
+	assert.Len(t, w.events.appended, 2)
+}
+
+func TestATransferToAClosedFlagIsRefused(t *testing.T) {
+	w := newWorld(t)
+	w.lock(t, anasLock, ana, 1, 2, 3)
+	w.lock(t, bobsLock, bob, 10)
+	w.useCase.Flags = closedFlags{}
+
+	_, err := w.useCase.Execute(t.Context(), in(items...))
+
+	require.ErrorIs(t, err, clicks.ErrUnknownCountry)
+	assert.Empty(t, w.events.appended)
+}
+
 func TestATransferOfAFreedLockIsRefused(t *testing.T) {
 	w := newWorld(t)
 	w.lock(t, anasLock, ana, 1)
@@ -218,4 +251,53 @@ func TestATransferWhoseCommitFailsMovesNoTileAndKeepsNoEvent(t *testing.T) {
 		assert.Equal(t, "fr", owner, "tile %d", tile)
 	}
 	assert.Empty(t, w.events.appended)
+}
+
+type slowTiles struct {
+	transfer_tiles_usecase.Tiles
+	entered, proceed chan struct{}
+}
+
+func (s slowTiles) Transfer(
+	ctx context.Context, transfer clicks.TransferID, held []clicks.LockID, board clicks.BoardName, items []clicks.Handover,
+	commit clicks.CommitTransfer,
+) ([]clicks.Given, error) {
+	close(s.entered)
+	<-s.proceed
+	return s.Tiles.Transfer(ctx, transfer, held, board, items, commit) //nolint:wrapcheck // a test's fake.
+}
+
+type answer struct {
+	moved int
+	err   error
+}
+
+func TestARetryWhileTheFirstTransferCommitsAnswersWhatItMovedEvenIfTheFlagClosed(t *testing.T) {
+	w := newWorld(t)
+	w.lock(t, anasLock, ana, 1, 2, 3)
+	w.lock(t, bobsLock, bob, 10)
+	slow := slowTiles{Tiles: w.tiles, entered: make(chan struct{}), proceed: make(chan struct{})}
+	first, retry := w.useCase, w.useCase
+	first.Tiles, retry.Flags = slow, closedFlags{}
+	firstAnswer, retryAnswer := make(chan answer, 1), make(chan answer, 1)
+	go func() {
+		moved, err := first.Execute(t.Context(), in(items...))
+		firstAnswer <- answer{moved, err}
+	}()
+	<-slow.entered
+
+	go func() {
+		moved, err := retry.Execute(t.Context(), in(items...))
+		retryAnswer <- answer{moved, err}
+	}()
+	select {
+	case early := <-retryAnswer:
+		require.Failf(t, "the retry answered while the first transfer was committing", "%+v", early)
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(slow.proceed)
+
+	require.Equal(t, answer{moved: 3}, <-firstAnswer)
+	assert.Equal(t, answer{moved: 3}, <-retryAnswer, "the tiles moved: the clash ends, not cancelled")
+	assert.Len(t, w.events.appended, 2)
 }

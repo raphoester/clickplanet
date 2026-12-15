@@ -67,6 +67,16 @@ export enum AnnouncementKind {
    * @generated from enum value: ANNOUNCEMENT_KIND_MOVE = 10;
    */
   MOVE = 10,
+
+  /**
+   * @generated from enum value: ANNOUNCEMENT_KIND_CLASH_OPENED = 11;
+   */
+  CLASH_OPENED = 11,
+
+  /**
+   * @generated from enum value: ANNOUNCEMENT_KIND_CLASH_ENDED = 12;
+   */
+  CLASH_ENDED = 12,
 }
 // Retrieve enum metadata with: proto3.getEnumType(AnnouncementKind)
 proto3.util.setEnumType(AnnouncementKind, "chat.v1.AnnouncementKind", [
@@ -81,6 +91,8 @@ proto3.util.setEnumType(AnnouncementKind, "chat.v1.AnnouncementKind", [
   { no: 8, name: "ANNOUNCEMENT_KIND_BOARD_SWITCHED" },
   { no: 9, name: "ANNOUNCEMENT_KIND_TSUNAMI" },
   { no: 10, name: "ANNOUNCEMENT_KIND_MOVE" },
+  { no: 11, name: "ANNOUNCEMENT_KIND_CLASH_OPENED" },
+  { no: 12, name: "ANNOUNCEMENT_KIND_CLASH_ENDED" },
 ]);
 
 /**

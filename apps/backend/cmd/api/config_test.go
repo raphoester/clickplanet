@@ -724,7 +724,7 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 		"coins":   config.Coins.Redis,
 		"antiBot": config.AntiBot.Redis, "gamemaster": config.Gamemaster.Redis, "clips": config.Clips.Redis,
 		"alerts": config.Alerts.Redis, "vandalSquad": config.VandalSquad.Redis, "flags": config.Flags.Redis,
-		"promo": config.Promo.Redis,
+		"promo": config.Promo.Redis, "clashes": config.Clashes.Redis,
 	} {
 		assert.Equal(t, config.Planet.Redis, redis, "%s.redis is the planet's block", name)
 	}
@@ -748,6 +748,24 @@ func TestTheVandalSquadPatrolsProduction(t *testing.T) {
 	require.True(t, config.VandalSquad.Enabled)
 	require.NoError(t, config.VandalSquad.Validate())
 	assert.Equal(t, "vandalsquad", config.VandalSquad.Database.Schema)
+}
+
+func TestTheClashesWaitOffInProduction(t *testing.T) {
+	config := productionConfig(t)
+
+	assert.False(t, config.Clashes.Enabled)
+	assert.Equal(t, "clashes", config.Clashes.Database.Schema)
+	config.Clashes.Enabled = true
+	require.NoError(t, config.Clashes.Validate())
+}
+
+func TestTheExampleConfigOpensTheClashes(t *testing.T) {
+	var config Config
+	require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile("example.yaml")))
+
+	assert.True(t, config.Clashes.Enabled)
+	assert.Equal(t, "clashes", config.Clashes.Database.Schema)
+	require.NoError(t, config.Clashes.Validate())
 }
 
 func TestTheExampleConfigReachesTheVandalSquadOff(t *testing.T) {

@@ -168,3 +168,77 @@ export class InternalGetDaysPlayedResponse extends Message<InternalGetDaysPlayed
   }
 }
 
+/**
+ * @generated from message progression.v1.InternalGetLevelRequest
+ */
+export class InternalGetLevelRequest extends Message<InternalGetLevelRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<InternalGetLevelRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalGetLevelRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalGetLevelRequest {
+    return new InternalGetLevelRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalGetLevelRequest {
+    return new InternalGetLevelRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalGetLevelRequest {
+    return new InternalGetLevelRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalGetLevelRequest | PlainMessage<InternalGetLevelRequest> | undefined, b: InternalGetLevelRequest | PlainMessage<InternalGetLevelRequest> | undefined): boolean {
+    return proto3.util.equals(InternalGetLevelRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.InternalGetLevelResponse
+ */
+export class InternalGetLevelResponse extends Message<InternalGetLevelResponse> {
+  /**
+   * @generated from field: uint32 level = 1;
+   */
+  level = 0;
+
+  constructor(data?: PartialMessage<InternalGetLevelResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalGetLevelResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalGetLevelResponse {
+    return new InternalGetLevelResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalGetLevelResponse {
+    return new InternalGetLevelResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalGetLevelResponse {
+    return new InternalGetLevelResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalGetLevelResponse | PlainMessage<InternalGetLevelResponse> | undefined, b: InternalGetLevelResponse | PlainMessage<InternalGetLevelResponse> | undefined): boolean {
+    return proto3.util.equals(InternalGetLevelResponse, a, b);
+  }
+}
+

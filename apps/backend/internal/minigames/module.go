@@ -10,15 +10,19 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1/minigamesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/booked"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame/log_minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/get_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/join_practice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/leave_practice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/listen_for_events_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/play_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_inputs_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/stop_match_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches/rpc_planet_ground"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
@@ -73,6 +77,20 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		props.Logger.Error("a practice match failed", slog.Any("error", err))
 	})))
 
+	bookings := booked.New(log_minigame.New(matches, string(records.Planes), props.Logger), records.Planes,
+		records.NewPostgresStore(db), booked.Pilots{Matches: matches, Practice: room}, clock)
+	props.Runners.Add(bookings.Runner(func(err error) {
+		props.Logger.Error("a booked match failed", slog.Any("error", err))
+	}))
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return minigamesv1connect.NewInternalServiceHandler(minigamesv1controller.InternalService{
+			PlayMatchHandler: play_match_handler.New(bookings),
+			GetMatchHandler:  get_match_handler.New(bookings),
+			StopMatchHandler: stop_match_handler.New(bookings),
+		}, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount minigames.v1.InternalService: %w", err)
+	}
 	inputs := cpratelimit.New("minigames-input-limiter", config.Inputs, clock)
 	seats := cpratelimit.New("minigames-seat-limiter", config.Seats, clock)
 	props.Runners.Add(inputs)

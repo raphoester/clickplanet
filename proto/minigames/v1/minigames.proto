@@ -54,6 +54,7 @@ message MinigameEvent {
     PlaneMatch plane_match = 3;
     PlaneTick plane_tick = 4;
     MatchOver match_over = 5;
+    MatchCalledOff match_called_off = 6;
   }
 }
 
@@ -259,6 +260,10 @@ message PlaneShell {
 message MatchOver {
   string match_id = 1;
   repeated Standing standings = 2;
+}
+
+message MatchCalledOff {
+  string match_id = 1;
 }
 
 message Standing {

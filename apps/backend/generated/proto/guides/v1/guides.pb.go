@@ -43,6 +43,7 @@ const (
 	Guide_GUIDE_VIDEO_LOSS      Guide = 15
 	Guide_GUIDE_FLAG_SUBMISSION Guide = 16
 	Guide_GUIDE_FLAG_ROW        Guide = 17
+	Guide_GUIDE_CLASH           Guide = 18
 )
 
 // Enum value maps for Guide.
@@ -66,6 +67,7 @@ var (
 		15: "GUIDE_VIDEO_LOSS",
 		16: "GUIDE_FLAG_SUBMISSION",
 		17: "GUIDE_FLAG_ROW",
+		18: "GUIDE_CLASH",
 	}
 	Guide_value = map[string]int32{
 		"GUIDE_UNSPECIFIED":       0,
@@ -86,6 +88,7 @@ var (
 		"GUIDE_VIDEO_LOSS":        15,
 		"GUIDE_FLAG_SUBMISSION":   16,
 		"GUIDE_FLAG_ROW":          17,
+		"GUIDE_CLASH":             18,
 	}
 )
 
@@ -352,7 +355,7 @@ const file_guides_v1_guides_proto_rawDesc = "" +
 	"\x05marks\x18\x01 \x03(\v2\x0f.guides.v1.MarkR\x05marks\":\n" +
 	"\x11MarkGuidesRequest\x12%\n" +
 	"\x05marks\x18\x01 \x03(\v2\x0f.guides.v1.MarkR\x05marks\"\x14\n" +
-	"\x12MarkGuidesResponse*\x8c\x03\n" +
+	"\x12MarkGuidesResponse*\x9d\x03\n" +
 	"\x05Guide\x12\x15\n" +
 	"\x11GUIDE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11GUIDE_LEADERBOARD\x10\x01\x12\x11\n" +
@@ -373,7 +376,8 @@ const file_guides_v1_guides_proto_rawDesc = "" +
 	"\x11GUIDE_FLAG_PLAYED\x10\x0e\x12\x14\n" +
 	"\x10GUIDE_VIDEO_LOSS\x10\x0f\x12\x19\n" +
 	"\x15GUIDE_FLAG_SUBMISSION\x10\x10\x12\x12\n" +
-	"\x0eGUIDE_FLAG_ROW\x10\x112\xa6\x01\n" +
+	"\x0eGUIDE_FLAG_ROW\x10\x11\x12\x0f\n" +
+	"\vGUIDE_CLASH\x10\x122\xa6\x01\n" +
 	"\fGuideService\x12K\n" +
 	"\tGetGuides\x12\x1b.guides.v1.GetGuidesRequest\x1a\x1c.guides.v1.GetGuidesResponse\"\x03\x90\x02\x01\x12I\n" +
 	"\n" +

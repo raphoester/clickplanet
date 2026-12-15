@@ -1,0 +1,387 @@
+syntax = "proto3";
+
+package clashes.v1;
+
+import "clashes/v1/rules.proto";
+import "google/protobuf/timestamp.proto";
+
+service ClashService {
+  rpc ListCurrentClashes(ListCurrentClashesRequest) returns (ListCurrentClashesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  rpc GetClashRules(GetClashRulesRequest) returns (GetClashRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  rpc GetMyClash(GetMyClashRequest) returns (GetMyClashResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  rpc ListMyEndedClashes(ListMyEndedClashesRequest) returns (ListMyEndedClashesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  rpc MarkResultSeen(MarkResultSeenRequest) returns (MarkResultSeenResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  rpc GetMyAllowance(GetMyAllowanceRequest) returns (GetMyAllowanceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  rpc CreateClash(CreateClashRequest) returns (CreateClashResponse);
+
+  rpc JoinClash(JoinClashRequest) returns (JoinClashResponse);
+
+  rpc LeaveClash(LeaveClashRequest) returns (LeaveClashResponse);
+
+  rpc SetBet(SetBetRequest) returns (SetBetResponse);
+
+  rpc MarkReady(MarkReadyRequest) returns (MarkReadyResponse);
+
+  rpc KickPlayer(KickPlayerRequest) returns (KickPlayerResponse);
+
+  rpc LockClash(LockClashRequest) returns (LockClashResponse);
+
+  rpc ListenForEvents(ListenForEventsRequest) returns (stream ClashEvent);
+}
+
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+  PHASE_OPEN = 1;
+  PHASE_LOCKING = 2;
+  PHASE_REOPENING = 3;
+  PHASE_LOCKED = 4;
+  PHASE_PLAYING = 5;
+  PHASE_SETTLING = 6;
+  PHASE_FINISHED = 7;
+  PHASE_CANCELLING = 8;
+  PHASE_CANCELLED = 9;
+}
+
+message Clash {
+  string clash_id = 1;
+  uint64 version = 2;
+  string organiser_account_id = 3;
+  string board = 4;
+  uint32 province_id = 5;
+  uint32 centre_tile_id = 6;
+  uint32 team_size = 7;
+  Phase phase = 8;
+  repeated Player players = 9;
+  int64 opened_at_unix_ms = 10;
+  optional int64 starts_at_unix_ms = 11;
+  repeated string kicked_account_ids = 12;
+}
+
+message Player {
+  string account_id = 1;
+  string country_id = 2;
+  Bet bet = 3;
+  bool ready = 4;
+  bool short = 5;
+  repeated uint32 stake_tile_ids = 6;
+  uint32 level = 7;
+}
+
+message Bet {
+  uint32 epicentre_tile_id = 1;
+  uint32 count = 2;
+}
+
+message GetClashRulesRequest {}
+
+message GetClashRulesResponse {
+  Rules rules = 1;
+}
+
+message ListCurrentClashesRequest {}
+
+message ListCurrentClashesResponse {
+  repeated Clash clashes = 1;
+}
+
+message GetMyClashRequest {}
+
+message GetMyClashResponse {
+  optional Clash clash = 1;
+}
+
+message ListMyEndedClashesRequest {}
+
+message ListMyEndedClashesResponse {
+  repeated EndedClash clashes = 1;
+}
+
+message EndedClash {
+  Clash clash = 1;
+  repeated string ranking = 2;
+  repeated Gift gifts = 3;
+  CancelReason cancel_reason = 4;
+  google.protobuf.Timestamp ended_at = 5;
+  repeated Outcome outcomes = 6;
+  repeated Award awards = 7;
+}
+
+message Award {
+  string account_id = 1;
+  repeated uint32 tile_ids = 2;
+}
+
+message MarkResultSeenRequest {
+  string clash_id = 1;
+}
+
+message MarkResultSeenResponse {}
+
+message GetMyAllowanceRequest {}
+
+message GetMyAllowanceResponse {
+  uint32 organised = 1;
+  uint32 joined = 2;
+  int64 day_ends_at_unix_ms = 3;
+}
+
+message CreateClashRequest {
+  uint32 province_id = 1;
+  uint32 team_size = 2;
+  uint32 count = 3;
+}
+
+message CreateClashResponse {
+  string clash_id = 1;
+}
+
+message JoinClashRequest {
+  string clash_id = 1;
+}
+
+message JoinClashResponse {}
+
+message LeaveClashRequest {
+  string clash_id = 1;
+}
+
+message LeaveClashResponse {}
+
+message SetBetRequest {
+  string clash_id = 1;
+  Bet bet = 2;
+}
+
+message SetBetResponse {}
+
+message MarkReadyRequest {
+  string clash_id = 1;
+}
+
+message MarkReadyResponse {}
+
+message KickPlayerRequest {
+  string clash_id = 1;
+  string account_id = 2;
+}
+
+message KickPlayerResponse {}
+
+message LockClashRequest {
+  string clash_id = 1;
+}
+
+message LockClashResponse {}
+
+message ListenForEventsRequest {}
+
+message ClashEvent {
+  oneof event {
+    Heartbeat heartbeat = 1;
+    NewClash opened = 2;
+    PlayerJoined joined = 3;
+    PlayerLeft left = 4;
+    PlayerKicked kicked = 5;
+    BetChanged bet_changed = 6;
+    ReadyMarked ready_marked = 7;
+    ReadyCleared ready_cleared = 8;
+    ClashLocking locking = 9;
+    ClashLocked locked = 10;
+    BetShort short_bet = 11;
+    MatchStarted match_started = 12;
+    ClashFinished finished = 13;
+    ClashCancelled cancelled = 14;
+    LockingStopped locking_stopped = 15;
+    ClashReopened reopened = 16;
+    ClashSettling settling = 17;
+    ClashCancelling cancelling = 18;
+  }
+}
+
+message Heartbeat {}
+
+message NewClash {
+  Clash clash = 1;
+}
+
+message PlayerJoined {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  string country_id = 4;
+  uint32 level = 5;
+}
+
+message PlayerLeft {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  LeaveReason reason = 4;
+}
+
+enum LeaveReason {
+  LEAVE_REASON_UNSPECIFIED = 0;
+  LEAVE_REASON_CHOSE = 1;
+  LEAVE_REASON_ALLEGIANCE_CHANGED = 2;
+}
+
+message PlayerKicked {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+}
+
+message BetChanged {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  Bet bet = 4;
+  repeated uint32 stake_tile_ids = 5;
+  bool short = 6;
+}
+
+message ReadyMarked {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+}
+
+message ReadyCleared {
+  string clash_id = 1;
+  uint64 version = 2;
+}
+
+message ClashLocking {
+  string clash_id = 1;
+  uint64 version = 2;
+}
+
+message ClashLocked {
+  string clash_id = 1;
+  uint64 version = 2;
+  int64 starts_at_unix_ms = 3;
+  repeated Stake stakes = 4;
+}
+
+message Stake {
+  string account_id = 1;
+  repeated uint32 tile_ids = 2;
+}
+
+message BetShort {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  uint32 count = 4;
+  uint32 held = 5;
+  repeated uint32 stake_tile_ids = 6;
+}
+
+message LockingStopped {
+  string clash_id = 1;
+  uint64 version = 2;
+  StopReason reason = 3;
+}
+
+enum StopReason {
+  STOP_REASON_UNSPECIFIED = 0;
+  STOP_REASON_ALLEGIANCE_CHANGED = 1;
+  STOP_REASON_MAP_BUSY = 2;
+}
+
+message ClashReopened {
+  string clash_id = 1;
+  uint64 version = 2;
+}
+
+message MatchStarted {
+  string clash_id = 1;
+  uint64 version = 2;
+  string match_id = 3;
+}
+
+message ClashFinished {
+  string clash_id = 1;
+  uint64 version = 2;
+  repeated string ranking = 3;
+  repeated Outcome outcomes = 4;
+  repeated Gift gifts = 5;
+}
+
+message ClashSettling {
+  string clash_id = 1;
+  uint64 version = 2;
+  repeated string ranking = 3;
+}
+
+message Outcome {
+  string account_id = 1;
+  uint32 won = 2;
+  uint32 lost = 3;
+}
+
+message Gift {
+  string from_account_id = 1;
+  string to_account_id = 2;
+  uint32 tiles = 3;
+}
+
+enum CancelReason {
+  CANCEL_REASON_UNSPECIFIED = 0;
+  CANCEL_REASON_ORGANISER_LEFT = 1;
+  CANCEL_REASON_MATCH_LOST = 2;
+  CANCEL_REASON_PLANET_REFUSED = 3;
+  CANCEL_REASON_OPERATOR = 4;
+  CANCEL_REASON_SWITCHED_OFF = 5;
+}
+
+message ClashCancelling {
+  string clash_id = 1;
+  uint64 version = 2;
+  CancelReason reason = 3;
+}
+
+message ClashCancelled {
+  string clash_id = 1;
+  uint64 version = 2;
+  CancelReason reason = 3;
+}
+
+enum ClashRefusalReason {
+  CLASH_REFUSAL_REASON_UNSPECIFIED = 0;
+  CLASH_REFUSAL_REASON_DAILY_LIMIT = 1;
+  CLASH_REFUSAL_REASON_FULL = 2;
+  CLASH_REFUSAL_REASON_TOO_FAST = 3;
+  CLASH_REFUSAL_REASON_KICKED = 4;
+  CLASH_REFUSAL_REASON_SIGNED_OUT = 5;
+  CLASH_REFUSAL_REASON_NOT_OPEN = 6;
+  CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE = 7;
+  CLASH_REFUSAL_REASON_NO_FLAG = 8;
+  CLASH_REFUSAL_REASON_BUSY = 9;
+  CLASH_REFUSAL_REASON_MAP_CHANGED = 10;
+  CLASH_REFUSAL_REASON_SHORT_BET = 11;
+  CLASH_REFUSAL_REASON_NOT_READY = 12;
+  CLASH_REFUSAL_REASON_TEAMS_NOT_FULL = 13;
+}
+
+message ClashRefusal {
+  ClashRefusalReason reason = 1;
+}

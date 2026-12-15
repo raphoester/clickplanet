@@ -56,6 +56,14 @@ export const useMinigames = create<MinigamesState>()((set, get) => ({
                 forget()
                 if (get().match?.matchId === event.over.matchId) set({over: event.over})
                 return
+            case "calledOff":
+                if (get().match?.matchId !== event.matchId) return
+                clearTimeout(cutTimer)
+                cutTimer = undefined
+                forget()
+                backlog = []
+                set({cut: true})
+                return
         }
     },
     refuse: (reason) => set({refused: reason}),

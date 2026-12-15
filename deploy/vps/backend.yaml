@@ -714,6 +714,22 @@ minigames:
     province: 173
     startDelay: 5s
 
+clashes:
+  enabled: false
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: clashes
+    pool:
+      maxOpenConns: 2
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
 # A battle's teaser: each rule set's cards, over the backgrounds the operator uploads on the backoffice's Promo page.
 # Same bucket and key as the support files, under promo/backgrounds/; Cloudflare serves that prefix alone on
 # media.clickplanet.lol. See deploy/vps/README.md, "Battle teasers". And the marketing mails, which send themselves

@@ -15,6 +15,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `alerts → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `alerts → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerLeaving`, `PlayerNamed`, `PlayerReturned` |
 | `announcements → chat` | call (sync Connect) | `InternalService/PostAnnouncement` |
+| `announcements → clashes` | event (Redis Streams) | `ClashEnded`, `ClashOpened` |
 | `announcements → flagmissions` | event (Redis Streams) | `FlagMissionDone` |
 | `announcements → gamemaster` | event (Redis Streams) | `BattleEnded`, `DayEnded`, `SeasonEnded` |
 | `announcements → planet` | event (Redis Streams) | `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |
@@ -39,6 +40,9 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
 | `chat → support` | call (sync Connect) | `InternalService/DecideReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
+| `clashes → minigames` | call (sync Connect) | `InternalService/GetMatch`, `InternalService/PlayMatch`, `InternalService/StopMatch` |
+| `clashes → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetHeldTilesOf`, `InternalService/GetProvinceGround`, `InternalService/GetProvinceHolders`, `InternalService/GetTiles`, `InternalService/LockTiles`, `InternalService/TransferTiles`, `InternalService/UnlockTiles` |
+| `clashes → progression` | call (sync Connect) | `InternalService/GetLevel` |
 | `clips → planet` | call (sync Connect) | `InternalService/GetLedger` |
 | `clips → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `clips → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerNamed` |

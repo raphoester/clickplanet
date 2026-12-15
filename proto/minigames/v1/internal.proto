@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package minigames.v1;
+
+import "minigames/v1/minigames.proto";
+
+service InternalService {
+  rpc PlayMatch(PlayMatchRequest) returns (PlayMatchResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  rpc GetMatch(GetMatchRequest) returns (GetMatchResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  rpc StopMatch(StopMatchRequest) returns (StopMatchResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message PlayMatchRequest {
+  string match_id = 1;
+  string board = 2;
+  uint32 province_id = 3;
+  repeated MatchTeam teams = 4;
+}
+
+message MatchTeam {
+  string country_id = 1;
+  repeated string account_ids = 2;
+}
+
+message PlayMatchResponse {}
+
+message GetMatchRequest {
+  string match_id = 1;
+}
+
+message GetMatchResponse {
+  bool ended = 1;
+  repeated Standing standings = 2;
+}
+
+message StopMatchRequest {
+  string match_id = 1;
+}
+
+message StopMatchResponse {}

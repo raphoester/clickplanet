@@ -143,6 +143,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_fortresses_handler/fortresses_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_freeze_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_held_tiles_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_held_tiles_of_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_holdings_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_holdings_handler/holdings_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_landmass_handler"
@@ -604,6 +605,7 @@ func NewModule(config Config) cpbootstrap.Module {
 					transfer_tiles_usecase.UseCase{Desk: lockDesk, Tiles: tilesStorage, Events: takings, Tx: lockStore, Flags: flagCatalog},
 					props.Logger)),
 				GetProvinceHoldersHandler: get_province_holders_handler.New(tilesStorage, grounds),
+				GetHeldTilesOfHandler:     get_held_tiles_of_handler.New(tilesStorage, grounds),
 				OpenArenaHandler: open_arena_handler.New(
 					log_open_arena.New(open_arena_usecase.New(tilesStorage, setups, arenaStore, eraStore, inPlay, clock), props.Logger)),
 				CloseArenaHandler: close_arena_handler.New(

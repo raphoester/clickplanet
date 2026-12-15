@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package clashes.v1;
+
+import "clashes/v1/clashes.proto";
+import "google/protobuf/timestamp.proto";
+
+message ClashOpened {
+  string clash_id = 1;
+  string organiser_account_id = 2;
+  string country_id = 3;
+  string board = 4;
+  uint32 province_id = 5;
+  uint32 count = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ClashEnded {
+  string clash_id = 1;
+  string board = 2;
+  uint32 province_id = 3;
+  repeated string ranking = 4;
+  repeated Gift gifts = 5;
+  google.protobuf.Timestamp ended_at = 6;
+}

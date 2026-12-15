@@ -39,6 +39,9 @@ const (
 	// InternalServiceGetDaysPlayedProcedure is the fully-qualified name of the InternalService's
 	// GetDaysPlayed RPC.
 	InternalServiceGetDaysPlayedProcedure = "/progression.v1.InternalService/GetDaysPlayed"
+	// InternalServiceGetLevelProcedure is the fully-qualified name of the InternalService's GetLevel
+	// RPC.
+	InternalServiceGetLevelProcedure = "/progression.v1.InternalService/GetLevel"
 )
 
 // InternalServiceClient is a client for the progression.v1.InternalService service.
@@ -50,6 +53,7 @@ type InternalServiceClient interface {
 	// The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
 	// InvalidArgument for a bad id.
 	GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error)
+	GetLevel(context.Context, *connect.Request[v1.InternalGetLevelRequest]) (*connect.Response[v1.InternalGetLevelResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the progression.v1.InternalService service. By
@@ -77,6 +81,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getLevel: connect.NewClient[v1.InternalGetLevelRequest, v1.InternalGetLevelResponse](
+			httpClient,
+			baseURL+InternalServiceGetLevelProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetLevel")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -84,6 +95,7 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 type internalServiceClient struct {
 	grantFreezes  *connect.Client[v1.InternalGrantFreezesRequest, v1.InternalGrantFreezesResponse]
 	getDaysPlayed *connect.Client[v1.InternalGetDaysPlayedRequest, v1.InternalGetDaysPlayedResponse]
+	getLevel      *connect.Client[v1.InternalGetLevelRequest, v1.InternalGetLevelResponse]
 }
 
 // GrantFreezes calls progression.v1.InternalService.GrantFreezes.
@@ -96,6 +108,11 @@ func (c *internalServiceClient) GetDaysPlayed(ctx context.Context, req *connect.
 	return c.getDaysPlayed.CallUnary(ctx, req)
 }
 
+// GetLevel calls progression.v1.InternalService.GetLevel.
+func (c *internalServiceClient) GetLevel(ctx context.Context, req *connect.Request[v1.InternalGetLevelRequest]) (*connect.Response[v1.InternalGetLevelResponse], error) {
+	return c.getLevel.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the progression.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Gives an account streak freezes, once per grant_id, and answers how many it kept: all of them, or none when the
@@ -105,6 +122,7 @@ type InternalServiceHandler interface {
 	// The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
 	// InvalidArgument for a bad id.
 	GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error)
+	GetLevel(context.Context, *connect.Request[v1.InternalGetLevelRequest]) (*connect.Response[v1.InternalGetLevelResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -128,12 +146,21 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetLevelHandler := connect.NewUnaryHandler(
+		InternalServiceGetLevelProcedure,
+		svc.GetLevel,
+		connect.WithSchema(internalServiceMethods.ByName("GetLevel")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/progression.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGrantFreezesProcedure:
 			internalServiceGrantFreezesHandler.ServeHTTP(w, r)
 		case InternalServiceGetDaysPlayedProcedure:
 			internalServiceGetDaysPlayedHandler.ServeHTTP(w, r)
+		case InternalServiceGetLevelProcedure:
+			internalServiceGetLevelHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -149,4 +176,8 @@ func (UnimplementedInternalServiceHandler) GrantFreezes(context.Context, *connec
 
 func (UnimplementedInternalServiceHandler) GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.InternalService.GetDaysPlayed is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetLevel(context.Context, *connect.Request[v1.InternalGetLevelRequest]) (*connect.Response[v1.InternalGetLevelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.InternalService.GetLevel is not implemented"))
 }

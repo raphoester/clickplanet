@@ -43,18 +43,19 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	if err := locks.CheckTransfer(in.Locks, in.Items); err != nil {
 		return 0, err //nolint:wrapcheck // the rule names it.
 	}
-	if err := u.checkFlags(ctx, in.Items); err != nil {
-		return 0, err
+	if moved, found, err := u.kept(ctx, in.Transfer); err != nil || found {
+		return moved, err
 	}
 	moved := 0
 	err := u.Desk.Hold(func() error {
-		done, found, err := u.Desk.Store.Transfer(ctx, in.Transfer)
-		if err != nil {
-			return fmt.Errorf("could not read transfer %s: %w", in.Transfer, err)
+		done, found, err := u.kept(ctx, in.Transfer)
+		if err != nil || found {
+			moved = done
+			return err
 		}
-		if found {
-			moved = done.TakeSnapshot().Moved
-			return nil
+		// Under the desk: a retry whose first try still commits must read its kept transfer, not a flag closed since.
+		if err := u.checkFlags(ctx, in.Items); err != nil {
+			return err
 		}
 		held, err := u.open(ctx, in.Locks)
 		if err != nil {
@@ -70,6 +71,17 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 		return 0, err //nolint:wrapcheck // the steps name it.
 	}
 	return moved, nil
+}
+
+func (u UseCase) kept(ctx context.Context, transfer locks.TransferID) (int, bool, error) {
+	done, found, err := u.Desk.Store.Transfer(ctx, transfer)
+	if err != nil {
+		return 0, false, fmt.Errorf("could not read transfer %s: %w", transfer, err)
+	}
+	if !found {
+		return 0, false, nil
+	}
+	return done.TakeSnapshot().Moved, true, nil
 }
 
 func (u UseCase) checkFlags(ctx context.Context, items []clicks.Handover) error {
@@ -111,18 +123,18 @@ func (u UseCase) transfer(ctx context.Context, in In, held []locks.Lock) (int, e
 	moved := 0
 	commit := func(ctx context.Context, on clicks.Stage, given []clicks.Given, save func(context.Context) error) error {
 		return u.Events.AppendWith(ctx, on, u.Tx, func(ctx context.Context) ([]ledger.Event, error) {
-			if err := save(ctx); err != nil {
-				return nil, err
-			}
-			events := transferringOf(in.Transfer, given, at)
 			moved = 0
 			for _, gift := range given {
 				moved += len(gift.Tiles)
 			}
+			// Before save takes the world lock: these rows must not run under it.
 			if err := u.keep(ctx, in.Transfer, held, moved, at); err != nil {
 				return nil, err
 			}
-			return events, nil
+			if err := save(ctx); err != nil {
+				return nil, err
+			}
+			return transferringOf(in.Transfer, given, at), nil
 		})
 	}
 	if _, err := u.Tiles.Transfer(ctx, in.Transfer, in.Locks, in.Board, in.Items, commit); err != nil {

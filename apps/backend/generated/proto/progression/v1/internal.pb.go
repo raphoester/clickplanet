@@ -214,6 +214,94 @@ func (x *InternalGetDaysPlayedResponse) GetDaysPlayed() uint64 {
 	return 0
 }
 
+type InternalGetLevelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InternalGetLevelRequest) Reset() {
+	*x = InternalGetLevelRequest{}
+	mi := &file_progression_v1_internal_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InternalGetLevelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InternalGetLevelRequest) ProtoMessage() {}
+
+func (x *InternalGetLevelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_internal_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InternalGetLevelRequest.ProtoReflect.Descriptor instead.
+func (*InternalGetLevelRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *InternalGetLevelRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type InternalGetLevelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Level         uint32                 `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InternalGetLevelResponse) Reset() {
+	*x = InternalGetLevelResponse{}
+	mi := &file_progression_v1_internal_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InternalGetLevelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InternalGetLevelResponse) ProtoMessage() {}
+
+func (x *InternalGetLevelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_internal_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InternalGetLevelResponse.ProtoReflect.Descriptor instead.
+func (*InternalGetLevelResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *InternalGetLevelResponse) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
 var File_progression_v1_internal_proto protoreflect.FileDescriptor
 
 const file_progression_v1_internal_proto_rawDesc = "" +
@@ -231,10 +319,16 @@ const file_progression_v1_internal_proto_rawDesc = "" +
 	"account_id\x18\x01 \x01(\tR\taccountId\"@\n" +
 	"\x1dInternalGetDaysPlayedResponse\x12\x1f\n" +
 	"\vdays_played\x18\x01 \x01(\x04R\n" +
-	"daysPlayed2\xf4\x01\n" +
+	"daysPlayed\"8\n" +
+	"\x17InternalGetLevelRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"0\n" +
+	"\x18InternalGetLevelResponse\x12\x14\n" +
+	"\x05level\x18\x01 \x01(\rR\x05level2\xd8\x02\n" +
 	"\x0fInternalService\x12n\n" +
 	"\fGrantFreezes\x12+.progression.v1.InternalGrantFreezesRequest\x1a,.progression.v1.InternalGrantFreezesResponse\"\x03\x90\x02\x02\x12q\n" +
-	"\rGetDaysPlayed\x12,.progression.v1.InternalGetDaysPlayedRequest\x1a-.progression.v1.InternalGetDaysPlayedResponse\"\x03\x90\x02\x01B\xd8\x01\n" +
+	"\rGetDaysPlayed\x12,.progression.v1.InternalGetDaysPlayedRequest\x1a-.progression.v1.InternalGetDaysPlayedResponse\"\x03\x90\x02\x01\x12b\n" +
+	"\bGetLevel\x12'.progression.v1.InternalGetLevelRequest\x1a(.progression.v1.InternalGetLevelResponse\"\x03\x90\x02\x01B\xd8\x01\n" +
 	"\x12com.progression.v1B\rInternalProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1;progressionv1\xa2\x02\x03PXX\xaa\x02\x0eProgression.V1\xca\x02\x0eProgression\\V1\xe2\x02\x1aProgression\\V1\\GPBMetadata\xea\x02\x0fProgression::V1b\x06proto3"
 
 var (
@@ -249,20 +343,24 @@ func file_progression_v1_internal_proto_rawDescGZIP() []byte {
 	return file_progression_v1_internal_proto_rawDescData
 }
 
-var file_progression_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_progression_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_progression_v1_internal_proto_goTypes = []any{
 	(*InternalGrantFreezesRequest)(nil),   // 0: progression.v1.InternalGrantFreezesRequest
 	(*InternalGrantFreezesResponse)(nil),  // 1: progression.v1.InternalGrantFreezesResponse
 	(*InternalGetDaysPlayedRequest)(nil),  // 2: progression.v1.InternalGetDaysPlayedRequest
 	(*InternalGetDaysPlayedResponse)(nil), // 3: progression.v1.InternalGetDaysPlayedResponse
+	(*InternalGetLevelRequest)(nil),       // 4: progression.v1.InternalGetLevelRequest
+	(*InternalGetLevelResponse)(nil),      // 5: progression.v1.InternalGetLevelResponse
 }
 var file_progression_v1_internal_proto_depIdxs = []int32{
 	0, // 0: progression.v1.InternalService.GrantFreezes:input_type -> progression.v1.InternalGrantFreezesRequest
 	2, // 1: progression.v1.InternalService.GetDaysPlayed:input_type -> progression.v1.InternalGetDaysPlayedRequest
-	1, // 2: progression.v1.InternalService.GrantFreezes:output_type -> progression.v1.InternalGrantFreezesResponse
-	3, // 3: progression.v1.InternalService.GetDaysPlayed:output_type -> progression.v1.InternalGetDaysPlayedResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	4, // 2: progression.v1.InternalService.GetLevel:input_type -> progression.v1.InternalGetLevelRequest
+	1, // 3: progression.v1.InternalService.GrantFreezes:output_type -> progression.v1.InternalGrantFreezesResponse
+	3, // 4: progression.v1.InternalService.GetDaysPlayed:output_type -> progression.v1.InternalGetDaysPlayedResponse
+	5, // 5: progression.v1.InternalService.GetLevel:output_type -> progression.v1.InternalGetLevelResponse
+	3, // [3:6] is the sub-list for method output_type
+	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -279,7 +377,7 @@ func file_progression_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_progression_v1_internal_proto_rawDesc), len(file_progression_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -7,10 +7,10 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 ## The contract
 
 - **A minigame is a Go interface (`minigame.Minigame`): `Play(ctx, Setup)` runs one match to its end and returns a
-  strict ranking of its teams.** The caller (today the practice room, later a lobby) seats the players, the minigame
-  plays them. A second game is a second implementation, not a change to the room.
+  strict ranking of its teams.** The caller (the practice room or a clash) seats the players, the minigame plays
+  them. A second game is a second implementation, not a change to the room.
 - **The ranking is strict, never a tie**: land held at the end, then kills, then fewer deaths, then the match's seed.
-  A lobby that pays by rank must never split a pot.
+  A clash that pays by rank must never split a pot.
 - **No forfeit: a match ends only at its time**, the owner's rule ("let's not punish bad connections"). A pilot whose
   page goes silent keeps the seat, and the plane flies on with its last command. The page can come back at any time
   before the end: `JoinPractice` hands it the same match, and `heard` (the last command the server played from it) is
@@ -25,6 +25,10 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   its stream come back with no match and says the match ended (see the frontend's doc).
 - **The result is the record (`records`, the module's own schema)**: one row per match with its teams and ranking.
   Nothing else is kept.
+- **A played result is never dropped while the process runs.** A booked match's write that fails is made again, the
+  wait doubling up to a minute, until it lands; meanwhile the result answers `GetMatch` from memory, and the players
+  are free. Only a restart in that window loses it, as it loses a running match. Without this, one failed write
+  cancelled a clash that was played.
 
 ## The wire
 
@@ -41,7 +45,14 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   flags' upload limit): `SendInputs` about 20 calls a second (burst 10), join and leave about 1 a second (burst 3).
   A refusal is `ResourceExhausted`. The page sends 15 a second; the burst covers a phone that sends late calls at once.
 - **No new case was added to an old envelope.** Old tabs never hear a minigame event: only a page that opens this
-  service's stream does.
+  service's stream does. `MatchCalledOff` came after the first release: an older page skips it as an unknown field.
+- **A match that stops before its end tells its pilots `MatchCalledOff`**, never `MatchOver`: its clash was cancelled,
+  the server stopped, or the match panicked. It counts for nothing.
+- **The largest clash fits a weak phone link.** A 4-country 5v5 (20 pilots, about 38,600 cells) sends each pilot a
+  156 KB `MatchStarted`, then about 73 KB/s (590 kbit/s) of ticks, every plane in every tick. The hub closes a listener
+  90 events (3 s) behind; the page then reconnects and gets the match as it is. A 1 Mbit/s link with a 1.5 s stall
+  keeps its stream to the end (`TestAPhoneOnASlowLinkKeepsItsStreamThroughA5v5`), so a normal 4G link (5 Mbit/s and
+  more) is far from the limit. Measure again with `MINIGAMES_MEASURE=1` before a match grows.
 
 ## The plane match (`planes`, `planematches`)
 
@@ -55,15 +66,52 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   turn showed 2 to 5 frames late.
 - **The ground comes from planet** (`planet.v1.InternalService/GetProvinceGround`, over loopback): a province's tiles on
   the board it names, resampled to the match's density. The match never reads planet's map: no tile is at stake.
+- **Every country starts with the same number of cells, at most one apart** (`planes/split.go`). A match pays by rank
+  and land ranks first, so the start must be fair: a plain k-means split gave Brokopondo 65/35, and each tested match
+  ended in its start order. The split:
+  - lays one seed per country on a ring round the ground's middle, along its long axis, so the parts meet there;
+  - gives each cell to the seed fewest steps away over the ground less the seed's weight, and moves the weights until
+    the counts match. A part is then one piece, even round a lake: the cells on a cell's way to its seed share its seed.
+    Straight-line distance split parts across lakes and fjords;
+  - moves the last cells across the borders, each one whose loss keeps its part in one piece, until no two parts are
+    more than one cell apart;
+  - tries three turns of the ring and keeps the one where most countries border each other, then the most compact;
+  - draws which country takes which part from the match's seed, never from the seats. The practice duel splits the
+    same way.
+- **The shape decides the rest.** Ground the match's density cuts off (an island) goes whole to the nearest part, so
+  that country holds two pieces. On a long province (Sakhalin, Debub) three or four countries form a chain: compact
+  parts cannot all touch. Every country touches the ground's edge: none is shut in. The tests run on 13 real `earth-2`
+  provinces in `planes/testdata` (long, with lakes, fjords and islands), copied once from planet's answer, at 2 to 4
+  countries of 1 to 5 pilots. `MINIGAMES_MEASURE=1` flies pilots that play to win through whole matches and logs how
+  much land changes hands.
 - **Each match runs its own goroutine**; planet's click path shares no lock with it. One match costs under a percent
   of a core (see the measure test in `minigamemessage`).
+
+## Booked matches (`booked`)
+
+- **Another module books a match by its id** (`minigames.v1.InternalService/PlayMatch`, today the
+  [clashes](clashes.md)) and reads its end with `GetMatch`. A booking runs as the practice's matches do, in memory, so
+  a restart loses it and `GetMatch` answers `NotFound`: the caller cancels. The ranking is read from the records once
+  the match ended.
+- **Booking is idempotent by the match id**: a match running or recorded answers as booked. A player already in a
+  booked match is refused (`FailedPrecondition`).
+- **`StopMatch` stops a booked match** (a clash cancelled while it plays): its players are free at once, its pilots
+  hear `MatchCalledOff`, and it is never recorded, so `GetMatch` then answers `NotFound`. A match not running here
+  changes nothing. Without it, a cancelled clash's match flew on to a Victory that gave nothing, and kept its players
+  booked: their next clash was refused and cancelled.
+- **A panic in a booked or a practice match is recovered**: the match ends as a failure (logged), its players are
+  free, and its clash learns it is lost. It never takes the process down.
+- **A booked match takes its players out of practice** (`Practice.Withdraw`): their seats are freed, and a practice
+  match one of them flies stops, unrecorded and not logged as a failure. Practice must never void a match that
+  counts. The booked match waits up to 5 s for those matches to stop before it starts.
 
 ## The practice room (`practice`)
 
 - **The testers' entry, off by default** (`minigames.practice.enabled`; off on the droplet). Two pilots, one country
-  each, start a match `startDelay` (5 s) later over one fixed province (`board`, `province`). No lobby, no bets, no
+  each, start a match `startDelay` (5 s) later over one fixed province (`board`, `province`). No clash, no bets, no
   tiles at stake.
-- **Two seats only, one per country**: the page draws a duel. A third pilot is refused (`ResourceExhausted`), and so is
-  a second pilot for a country already seated (`AlreadyExists`). The Go dogfight itself plays teams.
+- **Two seats only, one per country**: practice is a duel. A third pilot is refused (`ResourceExhausted`), and so is
+  a second pilot for a country already seated (`AlreadyExists`). The plane match itself plays teams: a clash books up
+  to four countries of five pilots, and the page draws them.
 - **A seat's country is a flag planet lets players play now** (`InvalidArgument` if not). The pilot still chooses it.
   Planet owns that rule, so the room asks it at each join (`GetFlagPlayable`) and keeps no flag list of its own.

@@ -196,3 +196,28 @@ func TestSendRefusesWhatAPageNeverSends(t *testing.T) {
 	defer found.mu.Unlock()
 	assert.Len(t, found.seats[0].queue, 3)
 }
+
+func TestAMatchStoppedBeforeItsEndIsCalledOffForItsPilots(t *testing.T) {
+	hub := &heard{events: map[minigame.AccountID][]live.Event{}}
+	m := New(square{}, hub, planes.DefaultRules(), cptime.SystemClock{})
+	setup := setupOf()
+	ctx, cancel := context.WithCancel(t.Context())
+	go func() {
+		assert.Eventually(t, func() bool { return m.Playing(ada) }, time.Second, time.Millisecond)
+		cancel()
+	}()
+
+	_, err := m.Play(ctx, setup)
+
+	require.ErrorIs(t, err, context.Canceled)
+	for _, pilot := range []minigame.AccountID{ada, bob} {
+		events := hub.of(pilot)
+		require.NotEmpty(t, events)
+		assert.Equal(t, live.Event(live.MatchCalledOff{Match: setup.Match}), events[len(events)-1])
+		for _, event := range events {
+			_, over := event.(live.MatchOver)
+			assert.False(t, over, "a called-off match has no result")
+		}
+	}
+	assert.False(t, m.Playing(ada), "its players are free")
+}

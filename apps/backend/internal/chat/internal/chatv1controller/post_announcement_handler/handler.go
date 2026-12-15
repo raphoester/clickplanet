@@ -35,6 +35,8 @@ var kinds = map[chatv1.AnnouncementKind]announcements.Kind{
 	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_BOARD_SWITCHED: announcements.KindBoardSwitched,
 	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_TSUNAMI:        announcements.KindTsunami,
 	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_MOVE:           announcements.KindMove,
+	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_OPENED:   announcements.KindClashOpened,
+	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_ENDED:    announcements.KindClashEnded,
 }
 
 func (h PostAnnouncementHandler) PostAnnouncement(

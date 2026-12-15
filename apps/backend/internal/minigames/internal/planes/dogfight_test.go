@@ -70,6 +70,7 @@ func TestSteadyFireFromATailDownsARival(t *testing.T) {
 		h := random.Float64() * 2 * math.Pi
 		place(target, cx+math.Cos(h)*20, cy+math.Sin(h)*20, h+math.Pi)
 		place(gun, target.X+math.Cos(h)*5, target.Y+math.Sin(h)*5+random.Float64()-0.5, h+math.Pi)
+		gun.ShieldUntil = math.Inf(1)
 		firstShot := -1.0
 		for t := 0.0; t < 15 && target.Alive; t += step {
 			if firstShot < 0 && gun.GunAt > 0 {
@@ -309,4 +310,29 @@ func TestABombTakesTheTilesWithinItsRadius(t *testing.T) {
 		assert.LessOrEqual(t, math.Hypot(b.ground.Xs[tile]-enemy.X, b.ground.Ys[tile]-enemy.Y), 4+1e-9)
 	}
 	assert.Equal(t, 1, b.holderOf(enemy))
+}
+
+func TestASplitOfNoTileHasNoMiddle(t *testing.T) {
+	random := rand.New(rand.NewPCG(1, 1)) //nolint:gosec // a test's dice.
+	part, middles := testGround(t).splitTiles([]int{}, 3, random)
+
+	assert.Empty(t, part)
+	assert.Equal(t, []int{-1, -1, -1}, middles)
+}
+
+func TestAFactionWithNoTileGetsNoFort(t *testing.T) {
+	ground := testGround(t)
+	owner := make([]uint8, ground.Count())
+	for i := range owner {
+		owner[i] = 1
+	}
+	random := rand.New(rand.NewPCG(1, 1)) //nolint:gosec // a test's dice.
+	_, middles := ground.split(1, random)
+
+	forts := fortsOf(ground, owner, []int{middles[0], -1}, 3, random)
+
+	require.NotEmpty(t, forts)
+	for _, fort := range forts {
+		assert.Equal(t, 1, fort.Home, "faction 2 holds no tile: no capital, no fort")
+	}
 }

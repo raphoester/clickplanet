@@ -660,6 +660,22 @@ minigames:
     province: 173
     startDelay: 5s
 
+clashes:
+  enabled: true
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: clashes
+    pool:
+      maxOpenConns: 2
+  redis:
+    address: localhost:6379
+    password: ""
+
 # Who each clip names: `clips fetch` makes a run's cast, `clips schedule` keeps who each post names.
 clips:
   database:

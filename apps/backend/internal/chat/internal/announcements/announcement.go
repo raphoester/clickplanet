@@ -41,7 +41,9 @@ const (
 	KindBoardSwitched Kind = "board_switched"
 	KindTsunami       Kind = "tsunami"
 	// A player moved every tile it held to the flag it paid for (planet's TilesMoved).
-	KindMove Kind = "move"
+	KindMove        Kind = "move"
+	KindClashOpened Kind = "clash_opened"
+	KindClashEnded  Kind = "clash_ended"
 )
 
 var (
@@ -52,7 +54,7 @@ var (
 func Kinds() []Kind {
 	return []Kind{
 		KindBomb, KindMute, KindRound, KindFortify, KindChampion, KindFlagMission, KindKnockOut, KindRally, KindBoardSwitched,
-		KindTsunami, KindMove,
+		KindTsunami, KindMove, KindClashOpened, KindClashEnded,
 	}
 }
 

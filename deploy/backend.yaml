@@ -304,3 +304,16 @@ minigames:
     board: earth-2
     province: 173
     startDelay: 5s
+
+clashes:
+  enabled: true
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: clashes
+  redis:
+    address: redis:6379

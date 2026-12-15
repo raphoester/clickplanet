@@ -27,6 +27,9 @@ service InternalService {
   rpc GetProvinceHolders(GetProvinceHoldersRequest) returns (GetProvinceHoldersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  rpc GetHeldTilesOf(GetHeldTilesOfRequest) returns (GetHeldTilesOfResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
   // newer one, changes nothing. A name it keeps no set of plays default,
@@ -553,4 +556,14 @@ message GetProvinceHoldersRequest {
 message GetProvinceHoldersResponse {
   string board = 1;
   repeated LandmassHolder holders = 2;
+}
+
+message GetHeldTilesOfRequest {
+  string holder_account_id = 1;
+  uint32 near_tile_id = 2;
+}
+
+message GetHeldTilesOfResponse {
+  string board = 1;
+  repeated uint32 tile_ids = 2;
 }

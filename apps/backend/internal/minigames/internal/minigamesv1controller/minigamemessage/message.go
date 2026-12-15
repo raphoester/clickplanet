@@ -3,6 +3,7 @@ package minigamemessage
 import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
 )
 
@@ -16,6 +17,10 @@ func Event(event live.Event) *minigamesv1.MinigameEvent {
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_PlaneTick{PlaneTick: tick(e)}}
 	case live.MatchOver:
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_MatchOver{MatchOver: over(e)}}
+	case live.MatchCalledOff:
+		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_MatchCalledOff{
+			MatchCalledOff: &minigamesv1.MatchCalledOff{MatchId: e.Match.String()},
+		}}
 	}
 	return nil
 }
@@ -153,9 +158,13 @@ func planeEvent(event planes.Event) *minigamesv1.PlaneEvent {
 }
 
 func over(e live.MatchOver) *minigamesv1.MatchOver {
-	out := &minigamesv1.MatchOver{MatchId: e.Match.String()}
-	for _, standing := range e.Ranking {
-		out.Standings = append(out.Standings, &minigamesv1.Standing{
+	return &minigamesv1.MatchOver{MatchId: e.Match.String(), Standings: Standings(e.Ranking)}
+}
+
+func Standings(ranking minigame.Ranking) []*minigamesv1.Standing {
+	out := make([]*minigamesv1.Standing, 0, len(ranking))
+	for _, standing := range ranking {
+		out = append(out, &minigamesv1.Standing{
 			CountryId: string(standing.Country), Tiles: uint32(standing.Tiles), Kills: uint32(standing.Kills), //nolint:gosec // counts.
 			Deaths: uint32(standing.Deaths), //nolint:gosec // counts.
 		})

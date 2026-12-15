@@ -30,6 +30,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
@@ -68,6 +69,7 @@ const (
 
 type gameStack struct {
 	baseURL      string
+	internalURL  string
 	consoleURL   string
 	adminURL     string
 	fakes        auth.FakeProviders
@@ -181,6 +183,10 @@ func startGame(t *testing.T) gameStack {
 		Enabled: true, Board: "earth-2", Province: practiceProvince, StartDelay: time.Second,
 	}}
 
+	clashesConfig := clashes.Config{Enabled: true, Database: postgres.ConfigFor("clashes"), Redis: redis}
+	clashesConfig.Calls.PerSecond = 100
+	clashesConfig.Calls.Burst = 100
+
 	authModule, fakes := auth.NewModuleWithFakeProviders(authConfig)
 
 	logger := slog.New(slog.DiscardHandler)
@@ -203,7 +209,7 @@ func startGame(t *testing.T) gameStack {
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
-				shop.NewModule(shopConfig), minigames.NewModule(minigamesConfig),
+				shop.NewModule(shopConfig), minigames.NewModule(minigamesConfig), clashes.NewModule(clashesConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,
@@ -217,12 +223,13 @@ func startGame(t *testing.T) gameStack {
 	waitUntilServed(t, server.BindAddress)
 
 	stack := gameStack{
-		baseURL:    "http://" + server.BindAddress,
-		consoleURL: "http://" + server.ConsoleBindAddress,
-		adminURL:   "http://" + server.AdminBindAddress,
-		fakes:      fakes,
-		postgres:   postgres,
-		redis:      redis,
+		baseURL:     "http://" + server.BindAddress,
+		internalURL: "http://" + server.InternalBindAddress,
+		consoleURL:  "http://" + server.ConsoleBindAddress,
+		adminURL:    "http://" + server.AdminBindAddress,
+		fakes:       fakes,
+		postgres:    postgres,
+		redis:       redis,
 	}
 	stack.flagMissions = stack.schema(t, "flagmissions")
 	stack.openEveryMission(t)
@@ -245,6 +252,10 @@ func clickAtWill(t *testing.T, database cppg.Config) {
 		SET rules = jsonb_set(rules, '{clicks}', rules->'clicks' ||
 			'{"perSecond": 100, "burst": 1000, "scopeMultiplier": 1, "newAccountClicks": 1000}')
 		WHERE name = 'default'
+	`)
+	require.NoError(t, err)
+	_, err = db.On(t.Context()).ExecContext(t.Context(), `
+		INSERT INTO eras (map, board, started_at) SELECT 'world', id, now() FROM boards WHERE name = 'earth-2'
 	`)
 	require.NoError(t, err)
 }

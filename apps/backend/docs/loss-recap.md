@@ -7,7 +7,8 @@ page asks it once when a player comes back (see the page's [loss recap](../../fr
   ledger's rows from `since` by the primary key: a tile's owner at `since` is the previous owner of its first change
   after it.
 - **A loss is the flag's, not the player's own tiles.** A tile taken back since, left blank (a bomb, a knock-out, a
-  cut-off) or moved by its holder to a flag it paid for is no loss.
+  cut-off) or moved by its holder to a flag it paid for is no loss. Nor is a clash's bet given to the winner: every
+  transfer's tiles are moves, and the player chose that fight.
 - **It answers nothing across a change of map**: an arena now or opened or closed since, a reset, or a switch of the
   world's board. The map now is not the one the player left. Nor when the caller plays another flag now, or changed its
   flag since.
