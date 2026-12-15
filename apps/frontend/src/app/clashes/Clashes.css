@@ -723,7 +723,7 @@
 .clash-game-clip {
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 7;
     object-fit: cover;
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
