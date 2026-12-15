@@ -144,17 +144,22 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **Every player whose page has the clashes on sees a pin for each clash of the board it draws** (`ClashPins.tsx`,
   `clashPins.ts`), from the list and the stream the page already has: no read of its own. The pin stands on the clash's
   `centre`, the region's centre tile the server names. The player's own clash has none: its room and the stage show it.
+- **The pin is a map marker, not a badge** (`ClashPinMarker.tsx`): a round head on a pointed tip whose point is the
+  region's centre, over a shadow on the ground, drawn in the bonus icons' recipe (thick dark outline, gradient, white
+  gloss). The head holds the Clash tab's crossed swords. A teardrop won over a shield (it reads as defence, the shields
+  bonus) and a medallion (its thin tail reads less as a pin): everyone reads a teardrop as "a place on the map". It is
+  40 px tall, 44 px for a finger, and keeps that size from orbit, so it reads from far out.
 - **One colour per state** (`lookOf`): gold while it waits for players, with its seats taken of `teamSize ×
-  mostCountries`; red (`--threat`, its only use) with a slow beat from the lock to the result; the winner's flag once
-  the result is known. A called-off clash's pin just goes.
+  mostCountries` in a badge beside the head, never over the swords; red (`--threat`, its only use) with a pulse ring on
+  the ground from the lock to the result; the winner's flag filling the head, round, once the result is known. A
+  called-off clash's pin just goes.
 - **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. The
   count is the gifts' sum, as the chat line counts it. No toast, no sound. The store keeps each clash whose winner is
   known (`endings`), since a finished clash that is not the player's leaves `clashes` at once.
 - **A pin is DOM, drawn by the page and placed by the globe on each tick it runs** (`viewer/clashPins.ts`, the rally
-  pin's way): it asks for no frame, and its beat and burst are CSS animations the loop never sees. The page makes each
-  pin's element and draws into it with a portal; the globe only moves it. A pin behind the globe hides; in orbit it is
-  drawn at 72 %, its card and burst at full size. It stays in the globe's layer, so every panel covers it, and the
-  pins hide while the player plays a match.
+  pin's way): it asks for no frame, and its pulse ring and burst are CSS animations the loop never sees. The page makes
+  each pin's element and draws into it with a portal; the globe only moves it. A pin behind the globe hides. It stays
+  in the globe's layer, so every panel covers it, and the pins hide while the player plays a match.
 - **The card over a pin**: a mouse's hover opens it and a click keeps it; a tap opens it on a phone, and a tap outside
   closes it. Its Join shows only when the server would take it (`joinable`): the day's joins must be read, which a card
   asks when it opens, where the list shows Join until its read. A Join opens the place on the room, or on the refusal.
