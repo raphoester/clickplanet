@@ -210,8 +210,7 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   a correction. Rivals are drawn from interpolated ticks, a p90 lateness plus one tick behind (0.05 to 0.3 s).
 - **A head at a wall remembers the way it first turned** (`slide`, the server's rule: the backend's
   [Minigames](../../backend/docs/minigames.md)). That memory is the pilot's state too: a rebuild from the server's state
-  without it may turn the other way at the wall and correct. Ticks carry it as `side`; a tick without it gets the side
-  the prediction had after the acknowledged command.
+  without it would turn the other way at the wall and correct, so every tick carries it (`side`).
 - **A tick at or before the world's time is dropped, and a trail tile is never laid twice.** The stream subscribes
   before it sends the snapshot, so a tick from that gap can arrive after `LoopMatch` and repeat tiles already in it.
 - **Captures, cuts and comebacks are drawn from the server's events**, the own captures from the prediction at once

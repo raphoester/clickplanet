@@ -199,7 +199,7 @@ export function applyTick(world: World, tick: LoopTick) {
         p.tile = state.tile
         p.kills = state.kills
         p.deaths = state.deaths
-        if (state.side !== undefined) p.side = state.side
+        p.side = state.side
     })
     world.time = tick.time
 }
@@ -300,7 +300,6 @@ export class LiveBattle implements Round {
     private readonly snapshots: Snapshot[][]
     private readonly lateness: number[] = []
     private pending: LoopCommand[] = []
-    private readonly sides = new Map<number, number>()
     private seq: number
     private ack = 0
     private heard = false
@@ -399,11 +398,8 @@ export class LiveBattle implements Round {
                 this.heard = true
             }
             this.pending = this.pending.filter((c) => c.seq > this.ack)
-            const me = this.match.pilot
-            if (tick.pilots[me]?.side === undefined) this.server.pilots[me].side = this.sides.get(this.ack) ?? this.server.pilots[me].side
-            for (const seq of this.sides.keys()) if (seq <= this.ack) this.sides.delete(seq)
             this.rebuild()
-            const mine = this.predicted.pilots[me]
+            const mine = this.predicted.pilots[this.match.pilot]
             if (oldMe && oldMe.alive && mine.alive) {
                 this.err.x += oldMe.x - mine.x
                 this.err.y += oldMe.y - mine.y
@@ -464,7 +460,6 @@ export class LiveBattle implements Round {
         this.server.time = match.time
         this.seq = Math.max(this.seq, match.heard)
         this.pending = []
-        this.sides.clear()
         this.heard = false
         this.predictedCaptures = 0
         this.predicted = cloneWorld(this.server)
@@ -511,7 +506,6 @@ export class LiveBattle implements Round {
         this.predicted.pilots[me].want = command.want
         const trailBefore = this.predicted.pilots[me].trail.length
         const happened = this.mirror.step(this.predicted, me, TICK)
-        this.sides.set(command.seq, this.predicted.pilots[me].side)
         this.stats.steps++
         if (happened.left && trailBefore === 0) this.events.push({kind: "leave", player: 1})
         if (happened.captured) {

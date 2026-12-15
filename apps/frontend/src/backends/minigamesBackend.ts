@@ -318,7 +318,7 @@ function loopTickOf(t: LoopTickPb): LoopTick {
 function loopPilotOf(p: LoopPilotStatePb): LoopPilotState {
     return {
         x: p.x, y: p.y, heading: p.heading, want: p.want, alive: p.alive, respawnAt: p.respawnAt, tile: p.tile,
-        kills: p.kills, deaths: p.deaths, cmd: p.cmd, trail: p.trail,
+        kills: p.kills, deaths: p.deaths, cmd: p.cmd, trail: p.trail, side: p.side,
     }
 }
 
