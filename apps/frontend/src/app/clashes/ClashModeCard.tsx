@@ -5,14 +5,14 @@ import clip from "./clash-dogfight.mp4"
 import {DragIcon, GunsIcon, WinnerIcon} from "./ClashIcons.tsx"
 import "./ClashModeCard.css"
 
-export type ClashModeCardProps = {onClose: () => void}
+export type ClashModeCardProps = {onClose: () => void, onGotIt: () => void}
 
-export default function ClashModeCard({onClose}: ClashModeCardProps) {
+export default function ClashModeCard({onClose, onGotIt}: ClashModeCardProps) {
     return <Modal title={<span className="clash-mode-title">{t("clashes.name")}</span>}
                   className="clash-mode"
                   closeLabel={t("common.close")}
                   onClose={onClose}
-                  footer={<button type="button" className="button button-action display" onClick={onClose}>{t("clashes.modeGotIt")}</button>}>
+                  footer={<button type="button" className="button button-action display" onClick={onGotIt}>{t("clashes.modeGotIt")}</button>}>
         <video className="clash-mode-clip" src={clip} autoPlay muted loop playsInline preload="auto" aria-hidden="true"/>
         <ol className="clash-mode-steps">
             <li><span className="clash-mode-icon"><span className="clash-tile clash-tile--big"/></span>{t("clashes.modeStepBet")}</li>

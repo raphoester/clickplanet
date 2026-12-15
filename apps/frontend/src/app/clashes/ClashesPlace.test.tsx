@@ -9,6 +9,9 @@ import ClashesPlace from "./ClashesPlace.tsx"
 import {flashKey, useClashes} from "./clashesStore.ts"
 import {useClashDoor} from "./clashDoor.ts"
 import {useScreen} from "../hud/screenStore.ts"
+import type {BoardGround} from "../viewer/globe.ts"
+
+vi.mock("./BetPicker.tsx", () => ({default: () => null}))
 
 const player = (accountId: string, country: string, ready = true, count = 10): ClashPlayer =>
     ({accountId, country, bet: {epicentre: count ? 5 : 0, count}, ready, short: false, stake: []})
@@ -106,18 +109,74 @@ describe("the mode card", () => {
     const backend = Promise.resolve(BACKEND)
     const place = () => <ClashesPlace backend={backend} accountId="a-1" country="fr"/>
 
-    it("shows before the account's first clash, once, and again only when asked", async () => {
-        useClashes.setState({rules})
+    const ground = {
+        board: "earth-2", positions: new Float32Array(60).fill(1), province: new Array(20).fill(7),
+        provinceTiles: {7: 20}, provinceLandmass: [], landmassCodes: [],
+    } as unknown as BoardGround
+    const opener = (join = vi.fn(() => Promise.resolve())) => ({
+        ...BACKEND, join, mine: () => Promise.resolve(undefined),
+        heldTiles: () => Promise.resolve({board: "earth-2", tiles: Array.from({length: 20}, (_, i) => i + 1)}),
+    }) as unknown as ClashesBackend
+    const fresh = (clashes = {}) => {
+        useClashes.setState({rules, clashes})
         useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
-        const {rerender} = render(place())
+        useClashDoor.getState().serve(true, () => ground)
+    }
+    const at = (backend: ClashesBackend) => <ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr" level={12}/>
 
-        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
-        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
-        rerender(place())
+    afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined}))
+
+    it("stands in front of a first Open a clash, which opens the form after Got it", async () => {
+        fresh()
+        render(at(opener()))
         expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
 
+        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+        expect(useClashDoor.getState().draft).toBeUndefined()
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+
+        expect(useClashDoor.getState().draft).toMatchObject({seats: 1, count: 0})
+        expect(screen.getByRole("radiogroup", {name: "Region"})).toBeTruthy()
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+    })
+
+    it("stands in front of a first Join, which joins after Got it", async () => {
+        const join = vi.fn(() => Promise.resolve())
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        fresh({[open.id]: open})
+        render(at(opener(join)))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Join"}))
+        expect(join).not.toHaveBeenCalled()
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+
+        expect(join).toHaveBeenCalledWith("l-4")
+    })
+
+    it("closed another way, carries on with nothing, and lets the next tap through", async () => {
+        const join = vi.fn(() => Promise.resolve())
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        fresh({[open.id]: open})
+        render(at(opener(join)))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+        fireEvent.click(await screen.findByRole("button", {name: "Close"}))
+        expect(useClashDoor.getState().draft).toBeUndefined()
+        expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
+
         fireEvent.click(screen.getByRole("button", {name: "How a clash works"}))
-        expect(await screen.findByRole("button", {name: "Got it"})).toBeTruthy()
+        await screen.findByRole("button", {name: "Got it"})
+        fireEvent.keyDown(document, {key: "Escape"})
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        fireEvent.click(screen.getByRole("button", {name: "How a clash works"}))
+        fireEvent.click(document.querySelector(".modal")!)
+        expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
+        expect(join).not.toHaveBeenCalled()
+        expect(useClashDoor.getState().draft).toBeUndefined()
+
+        fireEvent.click(screen.getByRole("button", {name: "Join"}))
+        expect(join).toHaveBeenCalledWith("l-4")
     })
 
     it("waits for the account's marks", async () => {
