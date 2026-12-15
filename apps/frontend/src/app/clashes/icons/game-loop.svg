@@ -20,18 +20,18 @@
       <stop offset="0.75" stop-color="#5f86e8" />
       <stop offset="1" stop-color="#a9c4ff" />
     </linearGradient>
-    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-      <rect width="10" height="10" fill="#2f7a2c" />
-      <rect width="4.5" height="10" fill="#6caf43" />
+    <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="12" height="12" fill="#2f7a2c" />
+      <rect width="6" height="12" fill="#9fdc5a" />
     </pattern>
   </defs>
-  <path d="M60 46C68 10 124 2 128 40C131 66 112 80 92 78L70 70Z" fill="url(#hatch)" />
-  <path d="M40 34 66 49 66 79 40 94 14 79 14 49Z" fill="url(#land)" stroke="#090e26" stroke-width="6" />
-  <path d="M60 46C68 10 124 2 128 40C131 66 116 78 100 77" fill="none" stroke="#090e26" stroke-width="20" />
-  <path d="M60 46C68 10 124 2 128 40C131 66 116 78 100 77" fill="none" stroke="url(#gold)" stroke-width="10" />
-  <path d="M80 20C92 13 106 13 114 20" fill="none" stroke="white" stroke-width="3.5" />
-  <ellipse cx="30" cy="51" rx="8" ry="3" fill="white" transform="rotate(-28 30 51)" />
-  <g transform="translate(92 77) rotate(184) scale(0.56)">
-    <path d="M40 0C40 -5 34 -7 26 -7H8L-4 -30H-15L-12 -7H-28L-35 -16H-44L-40 -4V4L-44 16H-35L-28 7H-12L-15 30H-4L8 7H26C34 7 40 5 40 0Z" fill="url(#hull)" stroke="#090e26" stroke-width="10" />
+  <path d="M46 48C50 14 118 2 128 36C136 62 116 82 84 80H58Z" fill="url(#hatch)" />
+  <path d="M14 46C14 38 20 34 28 34H50C58 34 62 40 62 48V80C62 88 56 94 48 94H24C16 94 12 88 12 80Z" fill="url(#land)" stroke="#090e26" stroke-width="6" />
+  <path d="M46 46C50 14 118 2 128 36C136 62 118 80 92 80" fill="none" stroke="#090e26" stroke-width="20" />
+  <path d="M46 46C50 14 118 2 128 36C136 62 118 80 92 80" fill="none" stroke="url(#gold)" stroke-width="10" />
+  <path d="M70 18C84 10 102 10 112 16" fill="none" stroke="white" stroke-width="3.5" />
+  <ellipse cx="26" cy="44" rx="8" ry="3" fill="white" transform="rotate(-20 26 44)" />
+  <g transform="translate(86 80) rotate(180) scale(0.66)">
+    <path d="M40 0C40 -5 34 -7 26 -7H8L-4 -30H-15L-12 -7H-28L-35 -16H-44L-40 -4V4L-44 16H-35L-28 7H-12L-15 30H-4L8 7H26C34 7 40 5 40 0Z" fill="url(#hull)" stroke="#090e26" stroke-width="9" />
   </g>
 </svg>
