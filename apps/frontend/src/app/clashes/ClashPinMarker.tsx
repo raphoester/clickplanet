@@ -1,12 +1,15 @@
 import {useId} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
 
-// The Clash tab's crossed swords (SwordsIcon), drawn in the bonus icons' recipe: a thick dark outline under white.
-const SWORDS = "M14.5 17.5L4 7 3 3l4 1 10.5 10.5M13 19l6-6M16 16l4 4M19 21l2-2M12 9l5-5 4-1-1 4-5 5M9 12l-2.5 2.5M12 15l-2.5 2.5M5 13l6 6M8 16l-4 4M3 19l2 2"
+function Sword({angle}: {angle: number}) {
+    return <g transform={`translate(50 47) rotate(${angle})`}>
+        <path d="M0 -44.5 4.75 -35.5V15H-4.75V-35.5Z"/>
+        <rect x="-3.25" y="20" width="6.5" height="11" rx="1.5"/>
+        <circle cy="34.5" r="5"/>
+        <rect x="-12.5" y="14.5" width="25" height="7" rx="3.5"/>
+    </g>
+}
 
-// A clash's marker, in the bonus icons' recipe (packages/ui/src/bonus): a round head on a pointed tip, whose point is
-// the region's centre, with a thick dark outline, a gradient and a white gloss. The head holds the crossed swords, or
-// the winner's flag once the clash is won. The state's colours come from the pin (ClashPins.css).
 export default function ClashPinMarker({winner}: {winner?: string}) {
     const id = useId().replace(/[^a-zA-Z0-9]/g, "")
     return <span className="clash-pin-marker">
@@ -23,11 +26,11 @@ export default function ClashPinMarker({winner}: {winner?: string}) {
                 </radialGradient>
             </defs>
             <path className="clash-pin-outline" d="M50 122C40 102 7 79 7 47A43 43 0 1 1 93 47C93 79 60 102 50 122Z" fill={`url(#${id}f)`}/>
-            <circle className="clash-pin-core" cx="50" cy="47" r="30" fill={`url(#${id}c)`}/>
+            {winner !== undefined && <circle className="clash-pin-core" cx="50" cy="47" r="30" fill={`url(#${id}c)`}/>}
             <path className="clash-pin-gloss" d="M15 44Q17 13 47 9Q27 20 24 45Z"/>
-            {winner === undefined && <g transform="translate(50 47) scale(2.15) translate(-12 -12)">
-                <path className="clash-pin-swords-edge" d={SWORDS}/>
-                <path className="clash-pin-swords" d={SWORDS}/>
+            {winner === undefined && <g className="clash-pin-swords">
+                <Sword angle={50}/>
+                <Sword angle={-50}/>
             </g>}
         </svg>
         {winner !== undefined && <span className="clash-pin-flag"><CountryFlag code={winner}/></span>}

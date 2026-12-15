@@ -146,7 +146,7 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   `centre`, the region's centre tile the server names. The player's own clash has none: its room and the stage show it.
 - **The pin is a map marker, not a badge** (`ClashPinMarker.tsx`): a round head on a pointed tip whose point is the
   region's centre, over a shadow on the ground, drawn in the bonus icons' recipe (thick dark outline, gradient, white
-  gloss). The head holds the Clash tab's crossed swords. A teardrop won over a shield (it reads as defence, the shields
+  gloss). The head holds two filled crossed swords as wide as the head: thin swords in a ring read as a close sign. A teardrop won over a shield (it reads as defence, the shields
   bonus) and a medallion (its thin tail reads less as a pin): everyone reads a teardrop as "a place on the map". It is
   40 px tall, 44 px for a finger, and keeps that size from orbit, so it reads from far out.
 - **One colour per state** (`lookOf`): gold while it waits for players, with its seats taken of `teamSize ×

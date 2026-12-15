@@ -121,21 +121,12 @@
     opacity: 0.55;
 }
 
-.clash-pin-swords-edge,
 .clash-pin-swords {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.clash-pin-swords-edge {
+    fill: var(--text);
     stroke: var(--ink);
-    stroke-width: 5.4;
-}
-
-.clash-pin-swords {
-    stroke: var(--text);
-    stroke-width: 2.9;
+    stroke-width: 6;
+    stroke-linejoin: round;
+    paint-order: stroke;
 }
 
 .clash-pin-flag {
