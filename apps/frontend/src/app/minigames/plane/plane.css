@@ -406,7 +406,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) minmax(48px, auto) minmax(64px, auto);
+    grid-template-columns: auto minmax(0, 1fr) minmax(48px, auto) minmax(64px, auto);
     gap: var(--space-2);
 }
 
@@ -423,6 +423,16 @@
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     box-shadow: var(--depth-box);
+}
+
+/* The flag's ink outline stays inside its column, or it runs under the bar. */
+.plane-standing .country-flag {
+    justify-self: end;
+    margin-inline: var(--outline-thin);
+}
+
+.plane-standing .country-flag-sprite {
+    margin-inline-end: 0;
 }
 
 /* The player's own row: a lime ring inside the ink, as the moment's list draws it. */
