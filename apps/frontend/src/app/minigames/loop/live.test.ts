@@ -101,6 +101,39 @@ describe("the loop predictor against the Go sim's run", () => {
         expect(battle.players.filter((p) => p.human)).toEqual([battle.human])
     })
 
+    it("keeps its own pilot where it flies when the stream comes back with the match", () => {
+        const match = matchOf()
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)
+        const gap = 12
+        const at = 200
+        let widest = 0
+        let before = {x: 0, y: 0}
+        const watch = () => {
+            const p = battle.predictedPilot()!
+            if (p.alive && before.x !== 0) widest = Math.max(widest, Math.hypot(p.x - before.x, p.y - before.y))
+            before = {x: p.x, y: p.y}
+        }
+        for (let k = 0; k < LAG; k++) {
+            battle.players[0].want = ticks[k].Wants[0]
+            battle.step(TICK)
+        }
+        for (let k = 0; k + LAG < ticks.length && k < at + gap + 30; k++) {
+            battle.players[0].want = ticks[k + LAG].Wants[0]
+            battle.step(TICK)
+            watch()
+            if (k >= at && k < at + gap) continue
+            if (k === at + gap) {
+                const trails = ticks[k - 1].Pilots.map((p) => p.Trail ?? [])
+                battle.resync({...match, time: ticks[k - 1].Time, heard: k + LAG, trails})
+                watch()
+            }
+            battle.receive(tickOf(ticks[k], k), k * TICK)
+            watch()
+        }
+        expect(ticks.slice(at, at + gap + 30).every((t) => t.Pilots[0].Alive)).toBe(true)
+        expect(widest).toBeLessThan(0.5)
+    })
+
     it("counts no correction for ticks heard while the page predicts nothing, as after a reload", () => {
         const match = matchOf()
         const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)

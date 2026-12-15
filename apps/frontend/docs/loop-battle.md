@@ -222,6 +222,10 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   without it would turn the other way at the wall and correct, so every tick carries it (`side`).
 - **A tick at or before the world's time is dropped, and a trail tile is never laid twice.** The stream subscribes
   before it sends the snapshot, so a tick from that gap can arrive after `LoopMatch` and repeat tiles already in it.
+- **A stream that comes back keeps the own pilot's prediction** (`resync`). The `LoopMatch` it sends carries no
+  pilot's position, and the server still holds the commands sent during the gap: dropping them, or rebuilding from
+  the last tick before the gap, put the pilot back where it was then (10 tiles after a 1 s gap) and forward again at
+  the next tick. The next tick corrects the prediction as any tick does.
 - **Captures, cuts and comebacks are drawn from the server's events**, the own captures from the prediction at once
   (the server's then matched, never drawn twice). The server sends no trail line and no wave timings: the trail is
   rebuilt from the trail tiles' centres, and the waves take the lab's numbers (fill 0.45 s at 14 tiles a second or

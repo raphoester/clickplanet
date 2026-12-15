@@ -476,10 +476,17 @@ export class LiveBattle implements Round {
         })
         this.server.time = match.time
         this.seq = Math.max(this.seq, match.heard)
-        this.pending = []
         this.heard = false
         this.predictedCaptures = 0
+        const kept = this.predicted
         this.predicted = cloneWorld(this.server)
+        if (!this.watching) {
+            const me = this.match.pilot
+            const mine = kept.pilots[me]
+            this.predicted.pilots[me] = {...mine, trail: mine.trail.slice()}
+            for (const c of mine.trail) this.predicted.trailOf[c] = me + 1
+            this.predicted.time = kept.time
+        }
         this.show()
     }
 
