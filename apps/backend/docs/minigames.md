@@ -163,7 +163,9 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **The grid is the plane's** (`planes.NewGround` over planet's `GetProvinceGround`): north up, not turned to the
   world lattice as the lab's, so the page draws both games' ground with one code.
 - **Inputs are a heading** (`SendLoopInputs`, the same rate limit as `SendInputs`): one command a tick, at most 16 a
-  call; the server plays one a tick and catches up past 3 queued. No lag compensation: no shot to aim.
+  call; the server plays one a tick and catches up past 3 queued. No lag compensation: no shot to aim. Commands sent
+  in the intro wait in the queue for time 0, and an empty call is accepted: the page times empty calls in the intro to
+  start its pilot early by the round trip (the page's [Loop battle](../../frontend/docs/loop-battle.md)).
 
 ## Booked matches (`booked`)
 

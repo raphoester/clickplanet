@@ -35,6 +35,8 @@ type Running = {view: BattleView, battle: LiveBattle, sender?: InputSender<LoopC
 
 type Elsewhere = "tab" | "device"
 
+const PING_APART_MS = 100
+
 const TIE_LINES = {kills: "loopTest.tieCuts", deaths: "loopTest.tieCutsTaken", lot: "battleTest.tieLot"} as const
 
 export default function LoopLive({match, over, board, backend, stakes, title, cut, onDone}: LoopLiveProps) {
@@ -103,6 +105,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                 }
             })
             view.start()
+            if (sender) void measureRoundTrip(backend, match.matchId, battle, controller.signal)
             setLoaded(true)
             if (probed()) (window as unknown as {__loopLive: Running}).__loopLive = started
         }
@@ -265,6 +268,19 @@ function FollowButton({code, accountId, on, share, onClick}: {code: string, acco
         <CountryFlag code={code}/>
         <span>{percentOf(share)}</span>
     </button>
+}
+
+async function measureRoundTrip(backend: MinigamesBackend, matchId: string, battle: LiveBattle, signal: AbortSignal) {
+    while (!signal.aborted && !battle.started) {
+        const at = performance.now()
+        try {
+            await backend.sendLoopInputs(matchId, [])
+        } catch {
+            return
+        }
+        battle.heardBack((performance.now() - at) / 1000)
+        await new Promise((resolve) => setTimeout(resolve, PING_APART_MS))
+    }
 }
 
 function probed(): boolean {

@@ -11,6 +11,7 @@ const JITTER_SAMPLES = 60
 const DELAY_LEAST = 0.05
 const DELAY_MOST = 0.3
 const PATH_GAP = 0.25
+const LEAD_MARGIN = 2 * TICK
 
 export type Pilot = {
     x: number
@@ -312,6 +313,8 @@ export class LiveBattle implements Round {
     private asked = false
     private askedHeading = 0
     private lastWant = NaN
+    private roundTrip = Infinity
+    private leading = false
 
     constructor(readonly province: Province, readonly match: LoopMatch, private readonly send: (command: LoopCommand) => void) {
         this.mirror = new Mirror(province, match)
@@ -361,7 +364,11 @@ export class LiveBattle implements Round {
     }
 
     get started(): boolean {
-        return this.server.time >= 0
+        return this.server.time >= 0 || this.leading
+    }
+
+    heardBack(seconds: number) {
+        this.roundTrip = Math.min(this.roundTrip, seconds)
     }
 
     speedOf(): number {
@@ -422,6 +429,10 @@ export class LiveBattle implements Round {
     step(dt: number) {
         const now = performance.now() / 1000
         this.clock = now
+        if (!this.watching && !this.started && Number.isFinite(this.roundTrip) && now + this.offset >= -(this.roundTrip + LEAD_MARGIN)) {
+            this.leading = true
+            this.accumulator = 0
+        }
         if (!this.watching && this.started && !this.ended) {
             this.accumulator += dt
             while (this.accumulator >= TICK) {
@@ -506,6 +517,7 @@ export class LiveBattle implements Round {
         this.pending.push(command)
         this.stats.commands++
         this.send(command)
+        this.predicted.time = Math.max(0, this.predicted.time)
         this.predicted.pilots[me].want = command.want
         const trailBefore = this.predicted.pilots[me].trail.length
         const happened = this.mirror.step(this.predicted, me, TICK)
@@ -525,6 +537,7 @@ export class LiveBattle implements Round {
     private rebuild() {
         const me = this.match.pilot
         this.predicted = cloneWorld(this.server)
+        if (this.pending.length > 0) this.predicted.time = Math.max(0, this.predicted.time)
         for (const command of this.pending) {
             this.predicted.pilots[me].want = command.want
             this.mirror.step(this.predicted, me, TICK)
