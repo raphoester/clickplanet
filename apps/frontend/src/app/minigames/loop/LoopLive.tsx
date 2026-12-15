@@ -178,7 +178,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     const mine = shares[0] ?? 0
     const leader = shares.length > 0 && mine >= Math.max(...shares)
     const own = watching ? undefined : match.teams[match.pilots[match.pilot]?.team ?? 0]
-    const won = over !== undefined && own !== undefined && over.standings[0]?.country === own
+    const won = over !== undefined && own !== undefined && over.standings[0]?.country === own && (over.standings[1]?.tiles ?? -1) < over.standings[0].tiles
     const total = Math.max(1, match.grid.cells.length)
     const most = Math.max(1, ...(over?.standings.map((s) => s.tiles) ?? [1]))
     return <div className="loop-app">
