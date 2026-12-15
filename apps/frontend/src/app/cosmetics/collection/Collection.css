@@ -475,6 +475,16 @@
 
     .collection-details .button {
         padding-inline: var(--space-2);
+        white-space: normal;
+        text-wrap: balance;
+    }
+}
+
+/* Half of a 320px phone holds neither "Sonnenflügel" nor "Zum Kaufen anmelden" at the larger size. */
+@media (max-width: 360px) and (max-height: 760px) {
+    .collection-caption h3,
+    .collection-action .button {
+        font-size: var(--display-s);
     }
 }
 
