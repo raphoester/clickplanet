@@ -31,7 +31,6 @@ export type PlaneScreenProps = {
     onDone: () => void
 }
 
-// A watcher sends nothing and claims no plane.
 type Running = {game: Game, province: Province, link: Link, sender?: InputSender, claim?: MatchClaim}
 
 const SILENT: Link = {
@@ -51,7 +50,6 @@ const TIE_LINES = {kills: "battleTest.tieKills", deaths: "battleTest.tieDeaths",
 
 export default function PlaneScreen({match, over, board, backend, stakes, title, cut, onDone}: PlaneScreenProps) {
     const watching = match.watching
-    // The pilot a watcher follows, a server seat: at the start a pilot of the leading country.
     const [seat, setSeat] = useState(() => watching ? leaderOf(match) : match.plane)
     const seatNow = useRef(seat)
     seatNow.current = seat
@@ -162,7 +160,6 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         setElsewhere(undefined)
     }
 
-    // A tap on a country in the bar follows the next of its pilots.
     const followTeam = (country: string) => {
         const team = match.teams.indexOf(country)
         const pilots = match.pilots.flatMap((pilot, k) => pilot.team === team ? [k] : [])

@@ -27,8 +27,6 @@ export default function ClashStakes() {
     </div>
 }
 
-// The land of a clash the player only watched: each player's share, none its own, or the settling line until the server
-// tells. A clash the player does not sit in leaves the store once over: the card keeps the last one it saw.
 export function WatchedStakes({clashId}: {clashId: string}) {
     const listed = useClashes((state) => state.clashes[clashId])
     const result = useClashes((state) => state.results[clashId])

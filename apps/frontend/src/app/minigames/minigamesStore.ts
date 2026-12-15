@@ -43,7 +43,6 @@ export const useMinigames = create<MinigamesState>()((set, get) => ({
             case "match":
                 clearTimeout(cutTimer)
                 cutTimer = undefined
-                // A watcher flies nothing: a reload owes it no word of a match it lost.
                 if (!event.match.watching) remember(event.match.matchId)
                 backlog = []
                 set({match: event.match, over: undefined, refused: undefined, cut: false})

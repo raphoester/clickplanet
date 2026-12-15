@@ -17,22 +17,17 @@ var (
 )
 
 type Caps struct {
-	PerMatch int
-	Total    int
-	// PerAccount: past it, an account's newest watch ends its oldest one, so a page that reopens after a network change
-	// is never refused by the watch its old connection still holds.
+	PerMatch   int
+	Total      int
 	PerAccount int
-	// PerScope: the watches one address holds, an IPv4 address or an IPv6 /64; past it a new one is refused.
-	PerScope int
+	PerScope   int
 }
 
-// Watcher: who holds a watch, by account and by address scope.
 type Watcher struct {
 	Account minigame.AccountID
 	Scope   string
 }
 
-// Frame is one event every watcher of a match hears: encoded once, by the first stream that sends it.
 type Frame struct {
 	Event Event
 
@@ -51,7 +46,6 @@ type watch struct {
 	replaced bool
 }
 
-// Watching is one open watch: its frames until they close, then whether a newer watch of its account closed them.
 type Watching struct {
 	Frames <-chan *Frame
 
@@ -115,7 +109,6 @@ func (h *Hub) Watch(match minigame.MatchID, watcher Watcher, caps Caps) (*Watchi
 	return &Watching{Frames: frames, hub: h, match: match, l: l, held: added}, nil
 }
 
-// oldestOf lists the account's watches a new one ends: its oldest, past the cap with the new one counted.
 func (h *Hub) oldestOf(account minigame.AccountID, most int) []held {
 	var mine []held
 	for match, watches := range h.watchers {
@@ -147,8 +140,6 @@ func (h *Hub) Watchers(match minigame.MatchID) int {
 	return len(h.watchers[match])
 }
 
-// Show hands every watcher of a match the same frame. A watcher a whole backlog behind is dropped: its page opens the
-// watch again and gets the match as it is.
 func (h *Hub) Show(match minigame.MatchID, event Event) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -165,7 +156,6 @@ func (h *Hub) Show(match minigame.MatchID, event Event) {
 	}
 }
 
-// EndWatch closes every watch of a match that ended: each stream sends what it holds, then closes.
 func (h *Hub) EndWatch(match minigame.MatchID) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

@@ -627,7 +627,6 @@ export default function PlayScreen(props: PlayScreenProps) {
     const clashesOn = useClashDoor((door) => door.on)
     const clashSeated = useClashDoor((door) => door.seated)
     const matchEnd = useClashDoor((door) => door.matchEnd)
-    // A clash's match the player watches: a seat in a clash comes first.
     const watching = useClashDoor((door) => door.watching)
     const watched = clashSeated ? undefined : watching
     // In a clash's room the globe is the stage: on a phone the sheet leaves it the top of the screen.

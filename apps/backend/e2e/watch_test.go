@@ -12,8 +12,6 @@ import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 )
 
-// A guest watches a clash's match from its start to its end: the match as it is, each tick, then the end the pilots
-// hear, and the stream closes.
 func (s *testSuite) TestAGuestWatchesAClashsMatchToItsEnd() {
 	t := s.T()
 	s.game.openClashesToAnyone(t)

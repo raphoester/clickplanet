@@ -27,8 +27,7 @@ func Event(event live.Event) *minigamesv1.MinigameEvent {
 	return nil
 }
 
-// Shared is a watcher's frame, encoded once for every watcher of its match: each stream then copies the same bytes,
-// held as the message's unknown fields, and builds or encodes nothing of its own.
+// The event rides in the message's unknown fields: its own fields read empty, and the JSON codec drops it.
 func Shared(frame *live.Frame) *minigamesv1.MinigameEvent {
 	out, _ := frame.Encoded(func(event live.Event) any {
 		full := Event(event)

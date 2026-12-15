@@ -52,7 +52,6 @@ type heard struct {
 	events []*minigamesv1.MinigameEvent
 }
 
-// Send reads each event back from its bytes, as a page does: a shared frame holds only its encoding.
 func (h *heard) Send(event *minigamesv1.MinigameEvent) error {
 	wire, err := proto.Marshal(event)
 	if err != nil {
@@ -94,7 +93,6 @@ func worldOf(t *testing.T, seconds float64) world {
 	}
 }
 
-// play starts the match and waits until it runs; the returned channel gives its end.
 func (w world) play(ctx context.Context, t *testing.T) <-chan error {
 	t.Helper()
 	ended := make(chan error, 1)

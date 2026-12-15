@@ -17,17 +17,12 @@ type Config struct {
 	Watch    WatchConfig
 }
 
-// WatchConfig caps the watchers, from the measure in docs/minigames.md: a watcher costs the server about what a pilot
-// costs it, in bytes and CPU.
 type WatchConfig struct {
-	PerMatch int
-	Total    int
-	// The watches one account holds at once: its newest ends its oldest.
+	PerMatch   int
+	Total      int
 	PerAccount int
-	// The watches one address holds at once, an IPv4 address or an IPv6 /64: past it a new one is refused.
 	PerAddress int
-	// The watches one account or one address opens.
-	Opens cpratelimit.Config
+	Opens      cpratelimit.Config
 }
 
 const (

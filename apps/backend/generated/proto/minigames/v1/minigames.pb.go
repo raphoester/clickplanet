@@ -742,9 +742,8 @@ type PlaneMatch struct {
 	// The match's time now: below 0 before it starts.
 	Time float64 `protobuf:"fixed64,12,opt,name=time,proto3" json:"time,omitempty"`
 	// The last command the server heard from the caller: a page numbers its next command after it.
-	Heard uint32 `protobuf:"varint,13,opt,name=heard,proto3" json:"heard,omitempty"`
-	// The caller watches the match and flies no plane: plane names no seat of its own.
-	Watching      bool `protobuf:"varint,14,opt,name=watching,proto3" json:"watching,omitempty"`
+	Heard         uint32 `protobuf:"varint,13,opt,name=heard,proto3" json:"heard,omitempty"`
+	Watching      bool   `protobuf:"varint,14,opt,name=watching,proto3" json:"watching,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1319,11 +1318,10 @@ type PlaneTick struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Time  float64                `protobuf:"fixed64,1,opt,name=time,proto3" json:"time,omitempty"`
 	// The caller's last command the server applied.
-	Ack    uint32        `protobuf:"varint,2,opt,name=ack,proto3" json:"ack,omitempty"`
-	Planes []*PlaneState `protobuf:"bytes,3,rep,name=planes,proto3" json:"planes,omitempty"`
-	Events []*PlaneEvent `protobuf:"bytes,4,rep,name=events,proto3" json:"events,omitempty"`
-	// How many watch the match now.
-	Watchers      uint32 `protobuf:"varint,5,opt,name=watchers,proto3" json:"watchers,omitempty"`
+	Ack           uint32        `protobuf:"varint,2,opt,name=ack,proto3" json:"ack,omitempty"`
+	Planes        []*PlaneState `protobuf:"bytes,3,rep,name=planes,proto3" json:"planes,omitempty"`
+	Events        []*PlaneEvent `protobuf:"bytes,4,rep,name=events,proto3" json:"events,omitempty"`
+	Watchers      uint32        `protobuf:"varint,5,opt,name=watchers,proto3" json:"watchers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

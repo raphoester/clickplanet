@@ -41,7 +41,6 @@ export type PlaneMatch = {
     pads: {x: number, y: number}[]
     time: number
     heard: number
-    // The caller watches the match: plane names no seat of its own.
     watching: boolean
 }
 
@@ -82,7 +81,6 @@ export type PlaneEvent =
     | {kind: "landing", plane: number, cmd: number, x: number, y: number, team: number, at: number, tiles: number[]}
     | {kind: "shell", x0: number, y0: number, x: number, y: number, at: number, bursts: number, team: number, target: number}
 
-// watchers: how many watch the match now.
 export type PlaneTick = {time: number, ack: number, planes: PlaneState[], events: PlaneEvent[], watchers: number}
 
 export type Standing = {country: string, tiles: number, kills: number, deaths: number}
@@ -107,7 +105,6 @@ export interface MinigamesBackend {
 
     sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void>
 
-    // Watches a match the caller does not fly, until its end or a refusal; the stream reopens on a drop.
     watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void
 }
 
@@ -126,8 +123,6 @@ export class PracticeRefused extends Error {
     }
 }
 
-// over: the match is not running (it ended, or a restart lost it). full: the match has as many watchers as it takes.
-// busy: the server has, or the caller opened too many watches. pilot: the caller flies this match.
 export class WatchRefused extends Error {
     constructor(readonly reason: "over" | "full" | "busy" | "network" | "elsewhere" | "pilot") {
         super(`the server refused the watch: ${reason}`)

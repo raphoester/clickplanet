@@ -49,7 +49,6 @@ const OVER_TILT = 35
 const STEER_PX = 14
 const TAP_MS = 260
 const TAP_PX = 12
-// How near a plane a watcher's tap must land to follow it, in CSS pixels.
 const PICK_PX = 48
 const FIGHT_IN = 0.5
 const FIGHT_OUT = 0.75
@@ -106,7 +105,6 @@ export class Game {
     net: NetPlay | undefined
     private tuning: Tuning
     private readonly handlers: ReturnType<Game["events"]>
-    // A watcher steers nothing: a tap on a plane asks to follow its pilot (picked, a server seat).
     private readonly watching: boolean
     private netArgs: {match: PlaneMatch, province: Province, link: Link} | undefined
     picked: (seat: number) => void = () => {
@@ -198,7 +196,6 @@ export class Game {
         this.net?.receive(tick)
     }
 
-    // A watcher follows another pilot: the match starts again around its plane, from the land and the clock as they are.
     follow(seat: number) {
         const net = this.net, args = this.netArgs
         if (!net || !args || seat === net.seat || this.phase === "over" || this.phase === "loading") return
@@ -212,7 +209,7 @@ export class Game {
         }
     }
 
-    // The pilot whose plane is drawn nearest a tap, if one is near enough: a server seat.
+    // A server seat, not a plane's index here.
     private pick(clientX: number, clientY: number): number | undefined {
         const net = this.net, dogfight = this.dogfight
         if (!net || !dogfight) return undefined
@@ -238,7 +235,6 @@ export class Game {
         const total = dogfight.province.count
         const standings = over.standings
         const {percents, digits} = shownShares(standings.map((standing) => standing.tiles), total)
-        // A watcher has no country of its own in the match: no row is its, and it neither won nor lost.
         const rows = standings.map((standing, k) => {
             const player = !this.watching && standing.country === dogfight.flags[0]
             const next = standings[k + 1]

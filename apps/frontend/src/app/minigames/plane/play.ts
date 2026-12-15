@@ -92,8 +92,6 @@ export class NetPlay {
     readonly log: NetLog = {frames: [], inputs: [], corrections: [], shown: {}, jumps: 0}
     private inputs: {at: number, h: number, frames: number, heading: number}[] = []
     playing = false
-    // A watcher flies nothing: the plane it follows is drawn as every other one, from the ticks, and no plane here is
-    // its own (you is -1). A pilot's own plane is 0.
     readonly watching: boolean
     private readonly you: number
 
@@ -163,20 +161,17 @@ export class NetPlay {
         return {owner, forts, pads: match.pads}
     }
 
-    // The server's seat of a plane here.
     seatOf(plane: number): number {
         return this.seats[plane] ?? -1
     }
 
-    // Each tile's team as the server counts them (0 for nobody, else a team's index plus one): a watcher who follows
-    // another pilot starts again from the land as it is now.
+    // As the server counts them: 0 for nobody, else a team's index plus one.
     serverOwners(): number[] {
         const teamOf: number[] = []
         this.factions.forEach((local, server) => teamOf[local] = server)
         return Array.from(this.serverOwner, (local) => teamOf[local] ?? 0)
     }
 
-    // A watcher who follows another pilot keeps the clock and the ticks heard, in the new order of the planes.
     adopt(previous: NetPlay) {
         this.offset = previous.offset
         this.samples = previous.samples

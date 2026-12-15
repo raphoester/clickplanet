@@ -119,7 +119,6 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
     }
 }
 
-// The stream reopens after 0.5 s, then 1 s: a match is seated within milliseconds of its clash playing.
 const UNSEATED_MISSES = 3
 
 function watchRefusalOf(e: unknown): WatchRefused | undefined {

@@ -61,10 +61,6 @@ type MinigameServiceClient interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
-	// A match the caller watches and does not fly: a heartbeat at once, the match as it is now, each of its ticks, then
-	// its end, and the stream closes. A guest may watch. NotFound for a match not running here, FailedPrecondition for one
-	// of the match's own pilots, ResourceExhausted when the match or the server has as many watchers as it takes, or the
-	// caller opened too many watches in a second.
 	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
 }
 
@@ -157,10 +153,6 @@ type MinigameServiceHandler interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MinigameEvent]) error
-	// A match the caller watches and does not fly: a heartbeat at once, the match as it is now, each of its ticks, then
-	// its end, and the stream closes. A guest may watch. NotFound for a match not running here, FailedPrecondition for one
-	// of the match's own pilots, ResourceExhausted when the match or the server has as many watchers as it takes, or the
-	// caller opened too many watches in a second.
 	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest], *connect.ServerStream[v1.MinigameEvent]) error
 }
 

@@ -161,7 +161,6 @@ func (m *Matches) Current(account minigame.AccountID) (live.MatchStarted, bool) 
 	return found.started(account), true
 }
 
-// Watch is the match as a watcher sees it now: every pilot, and no plane of its own.
 func (m *Matches) Watch(id minigame.MatchID, account minigame.AccountID) (live.MatchStarted, error) {
 	m.mu.Lock()
 	found, ok := m.byID[id]

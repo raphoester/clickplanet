@@ -73,9 +73,6 @@ func steer(ctx context.Context, m *planematches.Matches, match minigame.MatchID,
 	}
 }
 
-// TestMeasureWatchersOfAFourCountryFiveAFiveMatch serves a real Connect handler over HTTP and reads its streams from
-// another process, so the CPU it counts is the server's alone: the match, then its 20 pilots' streams, then 1, 10 and
-// 50 watchers.
 func TestMeasureWatchersOfAFourCountryFiveAFiveMatch(t *testing.T) {
 	if os.Getenv("MINIGAMES_MEASURE") == "" {
 		t.Skip("set MINIGAMES_MEASURE=1 to measure watchers of a 4-country 5v5")
@@ -114,8 +111,6 @@ func TestMeasureWatchersOfAFourCountryFiveAFiveMatch(t *testing.T) {
 	}
 	time.Sleep(time.Duration(planematches.IntroSeconds * float64(time.Second)))
 
-	// measure opens the streams in another process and gives the server's CPU over the window, as a share of a core,
-	// and the bytes each kind of stream read a second.
 	measure := func(streams []string) (float64, map[string]float64) {
 		child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestMeasureReader$", "-test.v") //nolint:gosec // the test binary itself.
 		child.Env = append(os.Environ(), "MEASURE_READER=1", "MEASURE_URL="+server.URL, "MEASURE_MATCH="+setup.Match.String(),
@@ -180,7 +175,6 @@ func pilotsOf(setup minigame.Setup) []minigame.AccountID {
 	return pilots
 }
 
-// TestMeasureReader is the other process: it opens the streams, reads their bytes and decodes nothing.
 func TestMeasureReader(t *testing.T) {
 	if os.Getenv("MEASURE_READER") == "" {
 		t.Skip("run by TestMeasureWatchersOfAFourCountryFiveAFiveMatch")
