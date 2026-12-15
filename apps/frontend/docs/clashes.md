@@ -178,9 +178,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The globe does not spin while a pin's card is open** (`clashPins.opened`): zoomed out, the idle spin carried the
   pin and its card away at about 45 px a second, and a finger aimed at Join missed it.
 - **The card opens in the map's free area** (`placeCard`, `freeArea`): above the pin, else below, right or left, always
-  whole on screen and never over its own pin: its head, its seats badge and the card's drop shadow all keep clear.
-  The free area is read from the page each frame: the nearest `.panel` over each screen edge pushes it in, so a bar
-  or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less
+  whole on screen and, where a side has room, never over its own pin: its head, its seats badge and the card's drop
+  shadow all keep clear. With no room on any side (a 360x640 phone) it takes the side with the most and may cover the
+  seats badge: whole on screen comes first, since a Join under a bar cannot be tapped.
+  The free area is read from the page each frame: the `.panel`s stacked over each screen edge push it in, up to three
+  deep. Only the nearest was read, and on a phone the click bar sits on the tab bar: the card opened under the click
+  bar and hid its Join. A bar or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less
   `startDelayMs`), on a clock of the card's own: the pins' clock ticks only every 30 s.
 - **The card says when a fight started, not the time left**: the clashes do not know the match's length, a rule of the
   plane match (`planes/rules.go`'s round).
