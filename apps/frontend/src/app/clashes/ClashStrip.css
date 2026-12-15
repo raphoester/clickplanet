@@ -30,9 +30,9 @@
     height: calc(var(--strip-flag) * 0.716);
     border: var(--outline-thin) dashed var(--text-faint);
     border-radius: var(--radius-s);
-    font-family: var(--font-display);
-    font-size: var(--display-m);
-    color: var(--text-faint);
+    background:
+        linear-gradient(var(--text-faint) 0 0) center / 32% 3px no-repeat,
+        linear-gradient(var(--text-faint) 0 0) center / 3px 44% no-repeat;
 }
 
 .clash-strip-seats {
