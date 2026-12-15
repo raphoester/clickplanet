@@ -1,5 +1,6 @@
 import {ShareAddress, ShareStats} from "../../domain/shareCard.ts";
-import {CameraIcon} from "@clickplanet/ui/icons.tsx";
+import Art from "../art/Art.tsx"
+;
 import VideoTile, {VideoTileProps} from "../video/VideoTile.tsx";
 import RecruitLink from "./RecruitLink.tsx";
 import {t} from "../../i18n/page.ts";
@@ -24,7 +25,7 @@ export default function SharePlace({stats, address, onTakePicture, taking, video
                                       aria-busy={taking}
                                       disabled={taking}
                                       onClick={onTakePicture}>
-                <CameraIcon size={22}/>
+                <Art name="camera" size={28}/>
                 <span>{t("share.takePicture")}</span>
             </button>}
         </div>}

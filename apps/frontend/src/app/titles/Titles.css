@@ -5,9 +5,41 @@
 }
 
 .title-emblem {
+    position: relative;
     display: block;
     flex-shrink: 0;
-    overflow: visible;
+    width: var(--emblem);
+    height: var(--emblem);
+}
+
+.title-emblem-picture,
+.title-emblem-word {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+}
+
+.title-emblem-word {
+    fill: var(--text);
+    stroke: var(--ink);
+    stroke-width: 7;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-family: var(--font-display);
+}
+
+.title-emblem-locked :is(.title-emblem-picture, .title-emblem-word) {
+    filter: grayscale(1) brightness(0.62) sepia(1) hue-rotate(190deg) saturate(1.7);
+}
+
+.title-emblem-padlock {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    width: 46%;
+    height: 46%;
 }
 
 .title-badge {

@@ -17,14 +17,12 @@ type GroundTile struct {
 	Inside bool
 }
 
-// A province of the board in play, and how much of it the organiser holds.
 type Region struct {
 	Board    string
 	Province uint32
 	Tiles    uint32
 	Held     uint32
-	// The tile of the province nearest its middle: the organiser's bet is around it.
-	Centre TileID
+	Centre   TileID
 }
 
 func RegionOf(board string, province uint32, ground []GroundTile, held uint32) (Region, error) {

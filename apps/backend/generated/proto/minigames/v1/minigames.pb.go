@@ -2329,7 +2329,6 @@ func (x *MatchOver) GetStandings() []*Standing {
 	return nil
 }
 
-// The match stopped before its end and counts for nothing: its clash was cancelled, or the server stopped it.
 type MatchCalledOff struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`

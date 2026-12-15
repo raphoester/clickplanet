@@ -8,8 +8,6 @@ import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Gift } from "./clashes_pb.js";
 
 /**
- * A player opened a clash over a region, with its own bet.
- *
  * @generated from message clashes.v1.ClashOpened
  */
 export class ClashOpened extends Message<ClashOpened> {
@@ -83,8 +81,6 @@ export class ClashOpened extends Message<ClashOpened> {
 }
 
 /**
- * A clash ended and its tiles moved: the first country of the ranking took every bet.
- *
  * @generated from message clashes.v1.ClashEnded
  */
 export class ClashEnded extends Message<ClashEnded> {
@@ -104,8 +100,6 @@ export class ClashEnded extends Message<ClashEnded> {
   provinceId = 0;
 
   /**
-   * The countries from first to last.
-   *
    * @generated from field: repeated string ranking = 4;
    */
   ranking: string[] = [];

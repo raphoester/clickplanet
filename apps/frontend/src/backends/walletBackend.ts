@@ -3,10 +3,10 @@ import {outcomeOf} from "@clickplanet/net/connection.ts"
 import {pause} from "@clickplanet/net/pause.ts"
 import {retrying} from "@clickplanet/net/transport.ts"
 import type {WalletService} from "../gen/grpc/shop/v1/wallet_connect.ts"
-import {WalletPaymentMethod as Method, WalletState as State, type WalletSpend as SpendPb, type WalletTopUp as TopUpPb} from "../gen/grpc/shop/v1/wallet_pb.ts"
+import {ShekelSaleName as SaleName, WalletPaymentMethod as Method, WalletState as State, type WalletSpend as SpendPb, type WalletTopUp as TopUpPb} from "../gen/grpc/shop/v1/wallet_pb.ts"
 import type {CheckoutTarget} from "../domain/shop.ts"
 import {sameTarget} from "../domain/shopReturn.ts"
-import {samePack, validSelection, WALLET_GOODS, WALLET_ID, type TopUp, type WalletBalance, type WalletCatalog,
+import {samePack, validSelection, WALLET_GOODS, WALLET_ID, type ShekelSaleName, type TopUp, type WalletBalance, type WalletCatalog,
     type WalletSpend, type WalletState, type WalletPaymentMethod} from "../domain/wallet.ts"
 import {absent} from "./clientTransport.ts"
 import {SESSION_HEADER, type SessionProvider} from "./session.ts"
@@ -32,6 +32,11 @@ const METHODS: Partial<Record<Method, WalletPaymentMethod>> = {
 }
 const ENUM_METHODS: Record<WalletPaymentMethod, Method> = {
     card: Method.CARD, paysafecard: Method.PAYSAFECARD, phoneCredit: Method.PHONE_CREDIT, epin: Method.EPIN,
+}
+
+const SALE_NAMES: Partial<Record<SaleName, ShekelSaleName>> = {
+    [SaleName.SALE]: "sale", [SaleName.BLACK_FRIDAY]: "blackFriday", [SaleName.CHRISTMAS]: "christmas",
+    [SaleName.NEW_YEAR]: "newYear", [SaleName.SEASON_START]: "seasonStart",
 }
 
 function methodOf(method: Method): WalletPaymentMethod | undefined {
@@ -74,19 +79,29 @@ export class ConnectWallet implements Wallet {
         try {
             const result = await retrying(() => this.client.getWalletCatalog({}), "GetWalletCatalog")
             // Even a disabled store can have receipts. Keep its mode, but expose no offers.
-            const {enabled, liveMode, topUpsPaused, referenceUnitCents} = result
-            if (!enabled) return {enabled, liveMode, topUpsPaused, referenceUnitCents, packs: [], prices: {}}
-            const packs = result.packs.map(({quantity, cents, methods}) => {
+            const {enabled, liveMode, topUpsPaused, referenceUnitCents, smallestTopUp} = result
+            if (!enabled) return {enabled, liveMode, topUpsPaused, referenceUnitCents, smallestTopUp, packs: [], prices: {}}
+            const sale = result.sale && {
+                name: SALE_NAMES[result.sale.name] ?? "sale", percentOff: result.sale.percentOff,
+                endsAt: result.sale.endsAt?.toDate().getTime() ?? 0,
+            }
+            const packs = result.packs.map(({quantity, cents, methods, listCents}) => {
                 const known = [...new Set((methods ?? []).map(m => METHODS[m]).filter(m => m !== undefined))]
                 // A choice needs the card and one more method. Anything else is a card-only pack.
-                return {quantity, cents, methods: known.includes("card") && known.length > 1 ? known : ["card" as const]}
+                return {quantity, cents, listCents, methods: known.includes("card") && known.length > 1 ? known : ["card" as const]}
             }).sort((a, b) => a.quantity - b.quantity)
             // A missing tier changes the shortfall interpolation. Check new offers only.
             // A receipt retains its original terms, even after a pack leaves the catalog.
             const sizes = [50, 125, 350, 1000, 3000]
-            if (packs.length !== sizes.length || packs[0].cents !== referenceUnitCents * packs[0].quantity ||
+            if (packs.length !== sizes.length || (packs[0].listCents ?? packs[0].cents) !== referenceUnitCents * packs[0].quantity ||
                 packs.some(({quantity, cents}, i) => quantity !== sizes[i] || cents <= (packs[i - 1]?.cents ?? 0))) {
                 throw new Error("invalid pack tiers")
+            }
+            // A struck price shows only beside a sale, and only above the price paid.
+            if (packs.some(({cents, listCents}) => sale ? listCents === undefined || listCents <= cents : listCents !== undefined)
+                || (sale && (!(sale.percentOff > 0 && sale.percentOff < 100) || !sale.endsAt))
+                || !Number.isSafeInteger(smallestTopUp) || smallestTopUp < 15 || smallestTopUp % 5 !== 0 || smallestTopUp > 3000) {
+                throw new Error("invalid wallet sale")
             }
             const prices: Record<string, number> = Object.create(null)
             for (const {sku, cost} of result.offers) {
@@ -94,7 +109,7 @@ export class ConnectWallet implements Wallet {
                 if (!cost || sku in prices) throw new Error("invalid wallet offer")
                 prices[sku] = cost
             }
-            return {enabled, liveMode, topUpsPaused, referenceUnitCents, packs, prices}
+            return {enabled, liveMode, topUpsPaused, referenceUnitCents, smallestTopUp, packs, prices, ...sale && {sale}}
         } catch (e) {
             if (absent(e)) return
             throw e

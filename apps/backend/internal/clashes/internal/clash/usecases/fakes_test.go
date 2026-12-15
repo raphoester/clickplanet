@@ -21,28 +21,21 @@ type planetLock struct {
 	freed   bool
 }
 
-// planet holds tiles on one board, locks and moves them as the planet module does: each call idempotent by its id.
 type planet struct {
-	mu        sync.Mutex
-	board     string
-	holders   map[clash.TileID]clash.AccountID
-	countries map[clash.TileID]clash.Country
-	locks     map[clash.LockID]*planetLock
-	freed     *cpcolls.Set[clash.LockID]
-	moved     *cpcolls.Set[clash.ID]
-	// The next calls of each kind fail with no answer; lostLock makes the lock, then loses its answer.
+	mu                                           sync.Mutex
+	board                                        string
+	holders                                      map[clash.TileID]clash.AccountID
+	countries                                    map[clash.TileID]clash.Country
+	locks                                        map[clash.LockID]*planetLock
+	freed                                        *cpcolls.Set[clash.LockID]
+	moved                                        *cpcolls.Set[clash.ID]
 	failLock, failUnlock, failTransfer, lostLock int
-	// The next calls of each kind never answer: they wait for their caller to give up.
-	hangLock, hangTransfer int
-	// A tile of this account's next lock is taken by someone else between the pick and the lock.
-	stealFrom clash.AccountID
-	// The map takes no lock: an arena plays, or a reset runs.
-	busy bool
-	// A flag closed: planet moves no tile to it.
-	closed clash.Country
+	hangLock, hangTransfer                       int
+	stealFrom                                    clash.AccountID
+	busy                                         bool
+	closed                                       clash.Country
 }
 
-// tiles is the board's size: a tile past it is on no board.
 const tiles = 100_000
 
 func newPlanet() *planet {
@@ -79,7 +72,6 @@ func (p *planet) countryOf(tile clash.TileID) clash.Country {
 	return p.countries[tile]
 }
 
-// held are the locks planet still holds.
 func (p *planet) held() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -92,7 +84,6 @@ func (p *planet) held() int {
 	return count
 }
 
-// reset is a season's reset: every lock freed.
 func (p *planet) reset() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -258,14 +249,12 @@ func (equator) Position(tile clash.TileID) (clash.Vec3, bool) {
 	return clash.Vec3{X: math.Cos(angle), Y: math.Sin(angle)}, true
 }
 
-// matches plays a clash's match in memory, as the minigames module does: a restart forgets them.
 type matches struct {
 	mu       sync.Mutex
 	booked   map[clash.ID][]clash.Team
 	rankings map[clash.ID][]clash.Country
 	stopped  *cpcolls.Set[clash.ID]
 	refuse   bool
-	// The next stops fail with no answer.
 	failStop int
 }
 
@@ -346,7 +335,6 @@ func (a allegiances) CountryOf(_ context.Context, account clash.AccountID) (clas
 	return a[account], nil
 }
 
-// regions: province 173 is 400 tiles; the organiser holds what the map says.
 type regions map[clash.AccountID]uint32
 
 func (r regions) RegionOf(_ context.Context, organiser clash.AccountID, province uint32) (clash.Region, error) {

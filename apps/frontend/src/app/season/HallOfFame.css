@@ -8,6 +8,7 @@
 .hall-of-fame-icon {
     display: flex;
     color: var(--gold);
+    translate: 0 calc(-1 * var(--icon-rise));
 }
 
 .modal-content.hall-of-fame {

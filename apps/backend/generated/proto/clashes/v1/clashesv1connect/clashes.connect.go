@@ -72,41 +72,19 @@ const (
 
 // ClashServiceClient is a client for the clashes.v1.ClashService service.
 type ClashServiceClient interface {
-	// Every clash not over, the newest first.
 	ListCurrentClashes(context.Context, *connect.Request[v1.ListCurrentClashesRequest]) (*connect.Response[v1.ListCurrentClashesResponse], error)
-	// The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
-	// delay.
 	GetClashRules(context.Context, *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error)
-	// The clash the caller is in and not over, if any: for a page that comes back.
 	GetMyClash(context.Context, *connect.Request[v1.GetMyClashRequest]) (*connect.Response[v1.GetMyClashResponse], error)
-	// The caller's ended clashes, finished or cancelled, whose result it has not seen, the newest 10: for a page that
-	// was away at the end, on any device. A clash the caller left or was kicked from before its end is not one.
 	ListMyEndedClashes(context.Context, *connect.Request[v1.ListMyEndedClashesRequest]) (*connect.Response[v1.ListMyEndedClashesResponse], error)
-	// The caller saw how its ended clash came out: ListMyEndedClashes answers it no more. FailedPrecondition for a clash
-	// not over, or one the caller has no seat in.
 	MarkResultSeen(context.Context, *connect.Request[v1.MarkResultSeenRequest]) (*connect.Response[v1.MarkResultSeenResponse], error)
-	// The clashes the caller organised and joined in this game day, as the daily limits count them.
 	GetMyAllowance(context.Context, *connect.Request[v1.GetMyAllowanceRequest]) (*connect.Response[v1.GetMyAllowanceResponse], error)
-	// Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
-	// region's centre. A caller waiting in another clash leaves it. FailedPrecondition for a rule the caller does not
-	// meet, ResourceExhausted past the day's free clashes.
 	CreateClash(context.Context, *connect.Request[v1.CreateClashRequest]) (*connect.Response[v1.CreateClashResponse], error)
-	// Seats the caller for its flag, with a bet of 0. A caller waiting in another clash leaves it. Clears every ready mark.
 	JoinClash(context.Context, *connect.Request[v1.JoinClashRequest]) (*connect.Response[v1.JoinClashResponse], error)
-	// Leaves an open clash. The organiser leaving cancels it.
 	LeaveClash(context.Context, *connect.Request[v1.LeaveClashRequest]) (*connect.Response[v1.LeaveClashResponse], error)
-	// Sets the caller's bet: its tiles nearest the epicentre, count of them. The organiser's epicentre is its region's
-	// centre. Clears every ready mark.
 	SetBet(context.Context, *connect.Request[v1.SetBetRequest]) (*connect.Response[v1.SetBetResponse], error)
-	// Picks the bet's tiles again, from the tiles the caller holds now; FailedPrecondition while it holds fewer than its
-	// bet.
 	MarkReady(context.Context, *connect.Request[v1.MarkReadyRequest]) (*connect.Response[v1.MarkReadyResponse], error)
-	// The organiser sends a player out for good: it never comes back into this clash.
 	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
-	// The organiser locks a clash whose countries are full and whose players are all ready: no more joins or leaves,
-	// and each bet's tiles are locked. The clash starts a few seconds after.
 	LockClash(context.Context, *connect.Request[v1.LockClashRequest]) (*connect.Response[v1.LockClashResponse], error)
-	// A heartbeat at once, then every clash's facts as they happen.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.ClashEvent], error)
 }
 
@@ -304,41 +282,19 @@ func (c *clashServiceClient) ListenForEvents(ctx context.Context, req *connect.R
 
 // ClashServiceHandler is an implementation of the clashes.v1.ClashService service.
 type ClashServiceHandler interface {
-	// Every clash not over, the newest first.
 	ListCurrentClashes(context.Context, *connect.Request[v1.ListCurrentClashesRequest]) (*connect.Response[v1.ListCurrentClashesResponse], error)
-	// The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
-	// delay.
 	GetClashRules(context.Context, *connect.Request[v1.GetClashRulesRequest]) (*connect.Response[v1.GetClashRulesResponse], error)
-	// The clash the caller is in and not over, if any: for a page that comes back.
 	GetMyClash(context.Context, *connect.Request[v1.GetMyClashRequest]) (*connect.Response[v1.GetMyClashResponse], error)
-	// The caller's ended clashes, finished or cancelled, whose result it has not seen, the newest 10: for a page that
-	// was away at the end, on any device. A clash the caller left or was kicked from before its end is not one.
 	ListMyEndedClashes(context.Context, *connect.Request[v1.ListMyEndedClashesRequest]) (*connect.Response[v1.ListMyEndedClashesResponse], error)
-	// The caller saw how its ended clash came out: ListMyEndedClashes answers it no more. FailedPrecondition for a clash
-	// not over, or one the caller has no seat in.
 	MarkResultSeen(context.Context, *connect.Request[v1.MarkResultSeenRequest]) (*connect.Response[v1.MarkResultSeenResponse], error)
-	// The clashes the caller organised and joined in this game day, as the daily limits count them.
 	GetMyAllowance(context.Context, *connect.Request[v1.GetMyAllowanceRequest]) (*connect.Response[v1.GetMyAllowanceResponse], error)
-	// Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
-	// region's centre. A caller waiting in another clash leaves it. FailedPrecondition for a rule the caller does not
-	// meet, ResourceExhausted past the day's free clashes.
 	CreateClash(context.Context, *connect.Request[v1.CreateClashRequest]) (*connect.Response[v1.CreateClashResponse], error)
-	// Seats the caller for its flag, with a bet of 0. A caller waiting in another clash leaves it. Clears every ready mark.
 	JoinClash(context.Context, *connect.Request[v1.JoinClashRequest]) (*connect.Response[v1.JoinClashResponse], error)
-	// Leaves an open clash. The organiser leaving cancels it.
 	LeaveClash(context.Context, *connect.Request[v1.LeaveClashRequest]) (*connect.Response[v1.LeaveClashResponse], error)
-	// Sets the caller's bet: its tiles nearest the epicentre, count of them. The organiser's epicentre is its region's
-	// centre. Clears every ready mark.
 	SetBet(context.Context, *connect.Request[v1.SetBetRequest]) (*connect.Response[v1.SetBetResponse], error)
-	// Picks the bet's tiles again, from the tiles the caller holds now; FailedPrecondition while it holds fewer than its
-	// bet.
 	MarkReady(context.Context, *connect.Request[v1.MarkReadyRequest]) (*connect.Response[v1.MarkReadyResponse], error)
-	// The organiser sends a player out for good: it never comes back into this clash.
 	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
-	// The organiser locks a clash whose countries are full and whose players are all ready: no more joins or leaves,
-	// and each bet's tiles are locked. The clash starts a few seconds after.
 	LockClash(context.Context, *connect.Request[v1.LockClashRequest]) (*connect.Response[v1.LockClashResponse], error)
-	// A heartbeat at once, then every clash's facts as they happen.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.ClashEvent]) error
 }
 

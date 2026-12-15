@@ -18,12 +18,10 @@ func New(db cppg.Conn) *Store {
 	return &Store{db: db}
 }
 
-// A clash across six tables: written whole at each save, its rows replaced.
 type Store struct {
 	db cppg.Conn
 }
 
-// Clash reads the clash and locks its row until the transaction ends.
 func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 	q := s.db.On(ctx)
 	var (
@@ -216,7 +214,6 @@ func (s *Store) Save(ctx context.Context, l *clash.Clash) error {
 	})
 }
 
-// Waiting is the clash the account waits or plays in.
 func (s *Store) Waiting(ctx context.Context, account clash.AccountID) (clash.ID, bool, error) {
 	var id uuid.UUID
 	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT clash_id FROM players WHERE account_id = $1 AND waiting`,
@@ -230,8 +227,7 @@ func (s *Store) Waiting(ctx context.Context, account clash.AccountID) (clash.ID,
 	return clash.ID(id), true, nil
 }
 
-// Hold locks the rows of the clashes, in the order of their ids, until the transaction ends: two calls that each lock
-// two clashes never wait on each other.
+// In id order: two calls that each lock two clashes never wait on each other.
 func (s *Store) Hold(ctx context.Context, ids ...clash.ID) error {
 	values := make([]uuid.UUID, 0, len(ids))
 	for _, id := range ids {
@@ -245,7 +241,6 @@ func (s *Store) Hold(ctx context.Context, ids ...clash.ID) error {
 	return nil
 }
 
-// Serialize holds the account's turn until the transaction ends: one call at a time moves it between clashes.
 func (s *Store) Serialize(ctx context.Context, account clash.AccountID) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 		account.String()); err != nil {
@@ -254,7 +249,6 @@ func (s *Store) Serialize(ctx context.Context, account clash.AccountID) error {
 	return nil
 }
 
-// Driven are the clashes the reconciler moves on, the oldest first.
 func (s *Store) Driven(ctx context.Context) ([]clash.Moving, error) {
 	var moving []clash.Moving
 	err := scanAll(ctx, s.db.On(ctx), `
@@ -272,7 +266,6 @@ func (s *Store) Driven(ctx context.Context) ([]clash.Moving, error) {
 	return moving, err
 }
 
-// Cancellable are the clashes a cancel ends: none over, none cancelling, none whose tiles are moving.
 func (s *Store) Cancellable(ctx context.Context) ([]clash.ID, error) {
 	return s.ids(ctx, `
 		SELECT clash_id FROM clashes
@@ -293,7 +286,6 @@ func (s *Store) ids(ctx context.Context, query string) ([]clash.ID, error) {
 	return ids, err
 }
 
-// Allowance counts the account's clashes locked in the game day of now, a cancelled one not counted.
 func (s *Store) Allowance(ctx context.Context, account clash.AccountID, now time.Time) (clash.Allowance, error) {
 	start, end := clash.GameDay(now)
 	var organised, joined int64

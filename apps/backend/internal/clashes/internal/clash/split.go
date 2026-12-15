@@ -11,7 +11,6 @@ import (
 
 var ErrNoPlace = errors.New("a tile has no place on the globe")
 
-// Where each tile is on the globe.
 type Positions interface {
 	Position(tile TileID) (Vec3, bool)
 }
@@ -22,8 +21,6 @@ type receiver struct {
 	epicentre TileID
 }
 
-// Copied from planet's stakes settlement (commit 60a2446b1): each receiver's quota by its share, the tiles left over to
-// the largest remainders, then each takes the tiles nearest its epicentre, the largest share first.
 type split struct {
 	receivers []receiver
 }

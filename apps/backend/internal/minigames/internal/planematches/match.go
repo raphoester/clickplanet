@@ -185,7 +185,6 @@ func (mt *match) finish() {
 	mt.done <- ranking
 }
 
-// callOff tells the pilots of a match that stops before its end that it counts for nothing.
 func (mt *match) callOff() {
 	mt.mu.Lock()
 	defer mt.mu.Unlock()

@@ -16,7 +16,6 @@ func New(db cppg.Conn) *Store {
 	return &Store{db: db}
 }
 
-// The one document of the rules table, which migration 20261213200000_clashes seeds.
 type Store struct {
 	db cppg.Conn
 }

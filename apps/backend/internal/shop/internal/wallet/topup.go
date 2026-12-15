@@ -35,6 +35,9 @@ type TopUp struct {
 	Buyer         orders.AccountID
 	RequestID     string
 	Quote         Quote
+	// A sale's order keeps the list price it was cut from and the cut. Both zero at the list price.
+	ListCents     uint32
+	PercentOff    uint32
 	SKU           string
 	AgreedAt      time.Time
 	Source        orders.Source
@@ -71,15 +74,16 @@ func (o TopUp) NetCredited() uint32 {
 
 // Validate is only for a new or still payable order. A historical receipt can
 // outlive its SKU, and a repeated request must first match the persisted terms.
-func (o TopUp) Validate(offer Offer) error {
-	price, err := Price(o.Quote.Quantity)
+func (o TopUp) Validate(offer Offer, tariff Tariff) error {
+	price, err := tariff.Price(o.Quote.Quantity)
 	if err != nil {
 		return err
 	}
-	if o.SKU == "" && !slices.Contains(Packs(), price) {
+	if o.SKU == "" && !tariff.offers(price) {
 		return ErrInvalid
 	}
-	if o.Quote != price || (o.SKU != "" && o.SKU != offer.SKU) {
+	listCents, percentOff := tariff.terms(o.Quote.Quantity)
+	if o.Quote != price || o.ListCents != listCents || o.PercentOff != percentOff || (o.SKU != "" && o.SKU != offer.SKU) {
 		return ErrUnavailable
 	}
 	if o.Method.Provider() == Xsolla && (o.SKU != "" || !o.Country.Known() || !slices.Contains(CardFreePacks(), o.Quote)) {
@@ -173,8 +177,10 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	if _, err := orders.ParseSource(in.Source.String()); err != nil {
 		return Page{}, ErrInvalid
 	}
+	tariff := s.Tariff()
+	order.ListCents, order.PercentOff = tariff.terms(in.Quote.Quantity)
 	offer := s.offer(in.SKU)
-	order, err := s.store.Reserve(ctx, order, offer)
+	order, err := s.store.Reserve(ctx, order, offer, tariff)
 	if err != nil {
 		return Page{}, fmt.Errorf("reserve top-up: %w", err)
 	}
@@ -185,7 +191,7 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	answer := page.(Page)
 	if answer.URL != "" && order.SKU != "" {
 		offer = s.offer(order.SKU)
-		latest, err := s.store.Reserve(ctx, order, offer)
+		latest, err := s.store.Reserve(ctx, order, offer, tariff)
 		if err != nil {
 			return Page{}, fmt.Errorf("recheck shortfall: %w", err)
 		}

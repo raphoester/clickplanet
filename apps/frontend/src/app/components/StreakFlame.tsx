@@ -1,16 +1,13 @@
-import {CSSProperties, useCallback, useEffect, useRef, useState} from "react"
-import {Reaction} from "../../backends/chat.ts"
+import {useCallback, useEffect, useRef, useState} from "react"
 import {streakShown} from "../../domain/streak.ts"
-import {REACTION_IMAGES} from "../chat/reactionsAsset.ts"
+import Art from "../art/Art.tsx"
 import Bubble, {BUBBLE_MS} from "@clickplanet/ui/Bubble.tsx"
 import {t} from "../../i18n/page.ts"
 import "./StreakFlame.css"
 
-const FIRE = REACTION_IMAGES.get(Reaction.FIRE)?.url
-
 type Shown = "pressed" | "hovered"
 
-export default function StreakFlame({days, size = 13}: {days: number, size?: number}) {
+export default function StreakFlame({days, size = 16}: {days: number, size?: number}) {
     const button = useRef<HTMLButtonElement>(null)
     const [shown, setShown] = useState<Shown | undefined>()
     const hide = useCallback(() => setShown(undefined), [])
@@ -30,9 +27,7 @@ export default function StreakFlame({days, size = 13}: {days: number, size?: num
                    onPointerEnter={(event) => event.pointerType === "mouse" && setShown((now) => now ?? "hovered")}
                    onPointerLeave={(event) => event.pointerType === "mouse" && setShown((now) => now === "hovered" ? undefined : now)}>
         <span className="streak-flame" role="img" aria-label={t("board.streak", {days})}>
-            {FIRE && <span className="streak-flame-fire" style={{"--fire": `url("${FIRE}")`} as CSSProperties}>
-                <img src={FIRE} alt="" width={size} height={size} draggable={false}/>
-            </span>}
+            <Art name="flame" size={size}/>
             <span className="streak-flame-days">{days}</span>
         </span>
         {shown && <Bubble anchor={button} onLost={hide}>{t("board.streakBubble", {days})}</Bubble>}

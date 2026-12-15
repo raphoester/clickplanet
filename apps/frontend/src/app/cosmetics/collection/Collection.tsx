@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react"
 import EuroPrice from "../../components/EuroPrice.tsx"
-import {UserIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../../art/Art.tsx"
 import {t} from "../../../i18n/page.ts"
 import {ShekelAmount} from "../../wallet/ShekelAmount.tsx"
 import {useWallet} from "../../wallet/walletStore.ts"
@@ -95,7 +95,7 @@ function Gallery(props: GalleryProps) {
                 setPiece(owned ? itemId : ownedItemIds.find(id => equippedItemIds.includes(id)))
                 setInventory({from: selectedProductId})
             }}>
-                <UserIcon size={16}/>{t("collection.mine")}
+                <Art name="person" size={20}/>{t("collection.mine")}
             </button>
         </div>
 

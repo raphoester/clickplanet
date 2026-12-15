@@ -41,9 +41,9 @@
     margin: 0;
 }
 
-.collection-insignia .title-badge svg {
-    block-size: .92em;
-    inline-size: .92em;
+.collection-insignia .title-badge .title-emblem {
+    width: 1.1em;
+    height: 1.1em;
 }
 
 .collection-wearer[data-length="medium"] {

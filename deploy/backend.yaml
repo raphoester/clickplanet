@@ -305,7 +305,6 @@ minigames:
     province: 173
     startDelay: 5s
 
-# The clashes are on in the local stack: see apps/backend/docs/clashes.md.
 clashes:
   enabled: true
   database:

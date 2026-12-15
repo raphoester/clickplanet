@@ -2,7 +2,8 @@ import {CSSProperties, useEffect, useId, useRef, useState} from "react"
 import {Appearance, Platform} from "../../backends/clips.ts"
 import {watchLinksOf} from "../../domain/clipAppearances.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
-import {FilmIcon, PlayIcon, TikTokIcon, YouTubeIcon} from "@clickplanet/ui/icons.tsx"
+import {PlayIcon, TikTokIcon, YouTubeIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import {Key} from "../../i18n/translator.ts"
@@ -65,7 +66,7 @@ export default function ClipNotice({appearance, play, onMakeVideo, onClose}: Cli
                            onClose()
                            onMakeVideo()
                        }}>
-                           <FilmIcon size={22}/>
+                           <Art name="video" size={26}/>
                            {t("clip.makeYours")}
                        </button>}
                        <button type="button" className="button button-secondary" onClick={onClose}>{t("common.close")}</button>

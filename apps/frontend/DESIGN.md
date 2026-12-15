@@ -46,7 +46,7 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--streak`, `--freeze` (`-light`, `-shade`) | The streak flame, a streak freeze |
 | `--war`, `--tape` | A battle, the Final Battle to come, a battle's teaser. Nowhere else |
 | `--refill`, `--spread`, `--bomb`, `--enclose`, `--shield`, `--virus`, `--mine`, `--rally`, `--trap` (and `-light`) | A bonus kind: its box, its slot, its reward line. `--rally` is also its halo and marks on the globe |
-| `--bronze` … `--pumpkin-glow`, `--conquest` … `--halloween-enamel` | Medals only |
+| `--bronze` … `--pumpkin`, `--conquest` … `--halloween` | A title's metal and its track's colour, beside its medal: a frame, sparks. The medals are pictures with colours of their own |
 
 - **`--war` and `--trap` are orange hues, not orange's job**: a battle's mood and a bonus kind. They do not break the
   rule that orange on its own means a loss.
@@ -155,7 +155,7 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `halftone` | A card that holds artwork: a halftone of dots fading across it. `--halftone-ink` picks the dots' colour |
 | `prism` + `prism-in` | The one hero card of a screen: a striped frame round it |
 | `burst` | A spiky star behind a bonus number or a discount. `--burst-fill`, `--burst-size`, `--burst-turn` |
-| `coin`, `coin-1`…`coin-3`, `coin-you` | A rank coin: the podium, and the reader's own place |
+| `coin`, `coin-1`…`coin-3`, `coin-you` | A rank coin: the podium, and the reader's own place. `--coin` is its size and `--coin-text` its digit's, never a padding of its own: the piece centres the digit |
 | `menu-label`, `leaderboard-rank` | The small label over a group in a menu; a rank number in a list |
 | `Moment` (`src/app/moment/`) | Every full-screen moment: an opaque ground (moods default, `battle`, `quiet`), the title at the top in one size (a step down when it does not fit), the hero and its lines in the middle, one row of 68px buttons at the bottom ([Moments](docs/moments.md)) |
 | `MomentMedal` | A moment's hero that lands: its rays, a ring going out, sparks, then a float |
@@ -166,14 +166,25 @@ One piece, one name. Use these before writing a new one; a component adds only w
 Components in `packages/ui/src` (Modal, Tabs, Choices, Switch, ClickMeter, Bubble, SelectWithSearch, StatTiles,
 HoldButton, ConnectionLost, the chat parts) are built from these pieces.
 
-## Medals
+## Drawn symbols and medals
 
-- **Flat metal, no gradient**: one hard light edge at the top left, one hard shadow edge at the bottom right.
-- **Ink**: an outline on the ring, the center and the icon, and a hard drop under the whole medal.
-- **The track names the center and the ribbon colors**; a standalone title (Halloween) may have a look of its own.
-- **A season's title is the one medal with a frame**: a laurel wreath and a scroll with the season. Nothing else gets
-  one, so a season medal stands out even at chat size.
-- **A locked medal** is a grey ring, a sunk center and a padlock.
+**One hand draws every symbol: the bonus icons, the coin, the dock, the battle's swords, the streak's flame, the title
+medals, the logo.** The owner rejected the flat medals with a thin line glyph and the line icons in the dock as "AI
+generated". A new symbol is drawn like these, never taken from an icon set.
+
+- **A whole object, not a glyph**: an axe, a helmet, a bomb with a face. Chunky, a little tilted, and it may break out of
+  its plate. No object is used for two titles.
+- **The same paint everywhere**: a thick ink outline (`#150932`, 4 to 6 units of 100), a 4 to 5 stop gradient lit from the
+  top left, one white highlight, one darker side. Copy the gradients of an existing file.
+- **It must read at 20px**: look at it there before you ship it. A detail that is lost at 20px is not worth drawing.
+- **The places to put one**: [`src/app/art`](src/app/art) through `<Art name="…"/>`, the bonuses in `packages/ui`, the
+  medals in [`src/app/titles/art`](src/app/titles/art). Each `src/app/art` drawing is centred in a square box, so a row
+  centres the box and never nudges the picture.
+- **Line icons stay for what acts on the page**: close, back, search, copy, reply, play. They are never a logo.
+- **A medal's frame tells its rank**: bronze is a coin, silver a hexagon, gold an octagon, platinum a shield, and the last
+  rank a rainbow star. **Its centre tells its track**, in one colour a track.
+- **A season's title is the one medal with a wreath and a banner.** Nothing else gets them, so it stands out at chat size.
+- **A locked medal** is the same medal in grey-blue with a gold padlock: a player sees what they chase.
 
 ## Layout
 

@@ -10,8 +10,6 @@ import (
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 )
 
-// QA's clash: four countries of two seats, bets of 150, 10, 40, 0, 30, 0, 35 and 12, and an Italian seat that bet
-// nothing and never connects. The winning country's bets stay, the others' go to its seats, and no lock is left.
 func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
 	t := s.T()
 	s.game.openClashesToAnyone(t)

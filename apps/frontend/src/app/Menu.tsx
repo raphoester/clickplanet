@@ -16,7 +16,9 @@ import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
-import {HideIcon, LockIcon, SettingsIcon, ShareIcon, ShopIcon, SwapIcon, SwordsIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx";
+import {HideIcon, LockIcon, SwapIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "./art/Art.tsx"
+;
 import SettingsPlace, {SettingsPlaceProps} from "./settings/SettingsPlace.tsx";
 import {AccountStore} from "./account/accountStore.ts";
 import {useAccount} from "./account/useAccount.ts";
@@ -81,6 +83,8 @@ export const MENU_RIGHT = "--menu-right"
 
 type Place = {id: MenuTab, label: string, title: string, icon: ReactNode, news?: number, newsName?: string, dot?: boolean, under?: MenuTab}
 
+const RAIL_ICON = 32
+
 export default function Menu(props: MenuProps) {
     const tab = useScreen((screen) => screen.menuTab)
     const setTab = useScreen((screen) => screen.setMenuTab)
@@ -103,18 +107,18 @@ export default function Menu(props: MenuProps) {
     useEdge(shell, MENU_RIGHT, "right")
 
     const places: Place[] = [
-        {id: "board", label: t("menu.board"), title: t("board.leaderboard"), icon: <TrophyIcon/>},
+        {id: "board", label: t("menu.board"), title: t("board.leaderboard"), icon: <Art name="trophy" size={RAIL_ICON}/>},
         ...props.missions ? [{
             id: "missions" as const,
             label: t("menu.missions"),
             title: t("menu.missions"),
-            icon: <TargetIcon/>,
+            icon: <Art name="target" size={RAIL_ICON}/>,
             news: props.missionsNews,
             newsName: props.missionsNews ? t("menu.missionsNews", {count: props.missionsNews}) : undefined,
         }] : [],
-        ...props.clashes ? [{id: "clashes" as const, label: t("clashes.name"), title: t("clashes.name"), icon: <SwordsIcon size={22}/>}] : [],
-        {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <ShareIcon size={22}/>, under: "settings"},
-        {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <SettingsIcon/>, dot: props.video?.dot},
+        ...props.clashes ? [{id: "clashes" as const, label: t("clashes.name"), title: t("clashes.name"), icon: <Art name="swords" size={RAIL_ICON}/>}] : [],
+        {id: "share", label: t("menu.share"), title: t("menu.share"), icon: <Art name="share" size={RAIL_ICON}/>, under: "settings"},
+        {id: "settings", label: t("menu.settings"), title: t("menu.settings"), icon: <Art name="gear" size={RAIL_ICON}/>, dot: props.video?.dot},
     ]
     const shown = places.find((p) => p.id === tab) ?? places[0]
     const railed = shown.under ?? shown.id
@@ -161,7 +165,7 @@ export default function Menu(props: MenuProps) {
                             className="menu-rail-item menu-rail-shop"
                             aria-haspopup="dialog"
                             onClick={openShopDoor}>
-                        <span className="icon-button icon-button-gold menu-rail-shop-door shop-shine" aria-hidden="true"><ShopIcon/></span>
+                        <span className="icon-button icon-button-gold menu-rail-shop-door shop-shine" aria-hidden="true"><Art name="shop" size={28}/></span>
                         <span className="menu-rail-label">{t("menu.shop")}</span>
                     </button>
                     <SaleTag/>
@@ -170,7 +174,7 @@ export default function Menu(props: MenuProps) {
                                                      className="menu-rail-item"
                                                      aria-haspopup="dialog"
                                                      onClick={() => setProfileOpen(true)}>
-                    <UserIcon/>
+                    <Art name="person" size={RAIL_ICON}/>
                     <span className="menu-rail-label">{youLabel(linked)}</span>
                 </button>}
             </div>}

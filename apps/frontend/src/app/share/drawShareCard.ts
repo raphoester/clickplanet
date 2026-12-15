@@ -15,7 +15,7 @@ import {translator} from "../../i18n/page.ts";
 import {TITLE_CAP_HEIGHT} from "@clickplanet/ui/titleFont.ts";
 import {statsLine} from "./shareLines.ts";
 
-const LOGO_URL = "/static/logo.svg"
+const LOGO_URL = "/static/logo-planet.svg"
 
 const WORDMARK = "ClickPlanet"
 

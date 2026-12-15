@@ -12,7 +12,6 @@ func New(clashes clashtx.Runner, clock cptime.Clock) *UseCase {
 	return &UseCase{clashes: clashes, clock: clock}
 }
 
-// UseCase: the operator cancels a clash. The reconciler gives its locks back; a clash over is answered as it is.
 type UseCase struct {
 	clashes clashtx.Runner
 	clock   cptime.Clock

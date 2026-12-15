@@ -22,22 +22,16 @@ export enum Phase {
   OPEN = 1,
 
   /**
-   * The bets' tiles are being locked.
-   *
    * @generated from enum value: PHASE_LOCKING = 2;
    */
   LOCKING = 2,
 
   /**
-   * A bet fell short: the locks are given back, then the clash opens again.
-   *
    * @generated from enum value: PHASE_REOPENING = 3;
    */
   REOPENING = 3,
 
   /**
-   * Every bet is locked; the clash starts at starts_at.
-   *
    * @generated from enum value: PHASE_LOCKED = 4;
    */
   LOCKED = 4,
@@ -48,8 +42,6 @@ export enum Phase {
   PLAYING = 5,
 
   /**
-   * The clash ended; the tiles are moving.
-   *
    * @generated from enum value: PHASE_SETTLING = 6;
    */
   SETTLING = 6,
@@ -60,8 +52,6 @@ export enum Phase {
   FINISHED = 7,
 
   /**
-   * The clash is cancelled; the locks are being given back.
-   *
    * @generated from enum value: PHASE_CANCELLING = 8;
    */
   CANCELLING = 8,
@@ -100,8 +90,6 @@ export enum LeaveReason {
   CHOSE = 1,
 
   /**
-   * The player pledged another flag before the bets were locked: a player plays for its flag.
-   *
    * @generated from enum value: LEAVE_REASON_ALLEGIANCE_CHANGED = 2;
    */
   ALLEGIANCE_CHANGED = 2,
@@ -128,8 +116,6 @@ export enum StopReason {
   ALLEGIANCE_CHANGED = 1,
 
   /**
-   * The map takes no lock for now: an arena plays, or a reset runs. No bet is short.
-   *
    * @generated from enum value: STOP_REASON_MAP_BUSY = 2;
    */
   MAP_BUSY = 2,
@@ -156,16 +142,11 @@ export enum CancelReason {
   ORGANISER_LEFT = 1,
 
   /**
-   * The minigame refused the match or ended without a result: a failure or a server restart.
-   *
    * @generated from enum value: CANCEL_REASON_MATCH_LOST = 2;
    */
   MATCH_LOST = 2,
 
   /**
-   * Planet refused a lock or the transfer for good: a season reset or a new board freed the locks, or the winner's flag
-   * closed during the match.
-   *
    * @generated from enum value: CANCEL_REASON_PLANET_REFUSED = 3;
    */
   PLANET_REFUSED = 3,
@@ -176,8 +157,6 @@ export enum CancelReason {
   OPERATOR = 4,
 
   /**
-   * The switch was turned off.
-   *
    * @generated from enum value: CANCEL_REASON_SWITCHED_OFF = 5;
    */
   SWITCHED_OFF = 5,
@@ -193,9 +172,6 @@ proto3.util.setEnumType(CancelReason, "clashes.v1.CancelReason", [
 ]);
 
 /**
- * Why a call was refused, for the page to say it in its own words: a detail of the Connect error, whose code does not
- * change. A refusal its code says alone (Unauthenticated, NotFound) or that the page never meets carries none.
- *
  * @generated from enum clashes.v1.ClashRefusalReason
  */
 export enum ClashRefusalReason {
@@ -205,92 +181,66 @@ export enum ClashRefusalReason {
   UNSPECIFIED = 0,
 
   /**
-   * The free clashes of the game day are used (ResourceExhausted).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_DAILY_LIMIT = 1;
    */
   DAILY_LIMIT = 1,
 
   /**
-   * The country's seats, or the clash's countries, are all taken (ResourceExhausted).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_FULL = 2;
    */
   FULL = 2,
 
   /**
-   * Too many calls; wait a moment (ResourceExhausted).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_TOO_FAST = 3;
    */
   TOO_FAST = 3,
 
   /**
-   * The organiser sent the player out of this clash for good (PermissionDenied).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_KICKED = 4;
    */
   KICKED = 4,
 
   /**
-   * A guest: a clash is for a signed-in player (PermissionDenied).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_SIGNED_OUT = 5;
    */
   SIGNED_OUT = 5,
 
   /**
-   * The clash is locked, playing or over (FailedPrecondition).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_NOT_OPEN = 6;
    */
   NOT_OPEN = 6,
 
   /**
-   * The caller's level or its share of the region is too low to organise (FailedPrecondition).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_MAY_NOT_ORGANISE = 7;
    */
   MAY_NOT_ORGANISE = 7,
 
   /**
-   * The caller plays for no flag (FailedPrecondition).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_NO_FLAG = 8;
    */
   NO_FLAG = 8,
 
   /**
-   * The caller is in a clash that is locked or plays (FailedPrecondition).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_BUSY = 9;
    */
   BUSY = 9,
 
   /**
-   * The bet's tile is not on the clash's board: the world switched board (InvalidArgument).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_MAP_CHANGED = 10;
    */
   MAP_CHANGED = 10,
 
   /**
-   * The caller holds fewer tiles than its bet: it bets less or takes tiles first (FailedPrecondition).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_SHORT_BET = 11;
    */
   SHORT_BET = 11,
 
   /**
-   * A player is not ready (FailedPrecondition).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_NOT_READY = 12;
    */
   NOT_READY = 12,
 
   /**
-   * A country has fewer players than the team size, or only one country sits (FailedPrecondition).
-   *
    * @generated from enum value: CLASH_REFUSAL_REASON_TEAMS_NOT_FULL = 13;
    */
   TEAMS_NOT_FULL = 13,
@@ -323,8 +273,6 @@ export class Clash extends Message<Clash> {
   clashId = "";
 
   /**
-   * Counts every change of the clash: a fact carries the version it made.
-   *
    * @generated from field: uint64 version = 2;
    */
   version = protoInt64.zero;
@@ -375,8 +323,6 @@ export class Clash extends Message<Clash> {
   startsAtUnixMs?: bigint;
 
   /**
-   * The players the organiser sent out: none of them comes back into this clash.
-   *
    * @generated from field: repeated string kicked_account_ids = 12;
    */
   kickedAccountIds: string[] = [];
@@ -445,24 +391,16 @@ export class Player extends Message<Player> {
   ready = false;
 
   /**
-   * It held fewer tiles than its bet's count, when the bet was set, at its last ready mark or at the last lock.
-   *
    * @generated from field: bool short = 5;
    */
   short = false;
 
   /**
-   * The tiles its bet would lock, for the page to paint and count: picked when the bet was set and at each ready mark,
-   * the locked ones once locked. Fewer than the count for a short bet. The lock picks them again, so they can differ
-   * from the ones locked.
-   *
    * @generated from field: repeated uint32 stake_tile_ids = 6;
    */
   stakeTileIds: number[] = [];
 
   /**
-   * Its level when it sat, from progression.
-   *
    * @generated from field: uint32 level = 7;
    */
   level = 0;
@@ -506,8 +444,6 @@ export class Player extends Message<Player> {
  */
 export class Bet extends Message<Bet> {
   /**
-   * 0 for none: a bet of 0 needs none.
-   *
    * @generated from field: uint32 epicentre_tile_id = 1;
    */
   epicentreTileId = 0;
@@ -823,15 +759,11 @@ export class ListMyEndedClashesResponse extends Message<ListMyEndedClashesRespon
  */
 export class EndedClash extends Message<EndedClash> {
   /**
-   * Its players and their stakes as they were at the end.
-   *
    * @generated from field: clashes.v1.Clash clash = 1;
    */
   clash?: Clash;
 
   /**
-   * The countries from first to last: none for a cancelled clash.
-   *
    * @generated from field: repeated string ranking = 2;
    */
   ranking: string[] = [];
@@ -842,8 +774,6 @@ export class EndedClash extends Message<EndedClash> {
   gifts: Gift[] = [];
 
   /**
-   * Unset for a finished clash.
-   *
    * @generated from field: clashes.v1.CancelReason cancel_reason = 4;
    */
   cancelReason = CancelReason.UNSPECIFIED;
@@ -854,15 +784,11 @@ export class EndedClash extends Message<EndedClash> {
   endedAt?: Timestamp;
 
   /**
-   * Each player's tiles won and lost: none for a cancelled clash.
-   *
    * @generated from field: repeated clashes.v1.Outcome outcomes = 6;
    */
   outcomes: Outcome[] = [];
 
   /**
-   * The tiles each winner took: none for a cancelled clash.
-   *
    * @generated from field: repeated clashes.v1.Award awards = 7;
    */
   awards: Award[] = [];
@@ -1048,8 +974,6 @@ export class GetMyAllowanceRequest extends Message<GetMyAllowanceRequest> {
  */
 export class GetMyAllowanceResponse extends Message<GetMyAllowanceResponse> {
   /**
-   * Clashes locked in this game day and not cancelled: the rules' free_organised and free_joined less these are left.
-   *
    * @generated from field: uint32 organised = 1;
    */
   organised = 0;
@@ -1060,8 +984,6 @@ export class GetMyAllowanceResponse extends Message<GetMyAllowanceResponse> {
   joined = 0;
 
   /**
-   * When the game day ends and both counts go back to 0.
-   *
    * @generated from field: int64 day_ends_at_unix_ms = 3;
    */
   dayEndsAtUnixMs = protoInt64.zero;
@@ -1634,9 +1556,6 @@ export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
 }
 
 /**
- * A clash's events come in the order of its versions, and each version tells at least one: a page that misses a
- * version reads the clash again.
- *
  * @generated from message clashes.v1.ClashEvent
  */
 export class ClashEvent extends Message<ClashEvent> {
@@ -1891,8 +1810,6 @@ export class PlayerJoined extends Message<PlayerJoined> {
   countryId = "";
 
   /**
-   * As the player's.
-   *
    * @generated from field: uint32 level = 5;
    */
   level = 0;
@@ -2058,8 +1975,6 @@ export class BetChanged extends Message<BetChanged> {
   bet?: Bet;
 
   /**
-   * As the player's.
-   *
    * @generated from field: repeated uint32 stake_tile_ids = 5;
    */
   stakeTileIds: number[] = [];
@@ -2152,8 +2067,6 @@ export class ReadyMarked extends Message<ReadyMarked> {
 }
 
 /**
- * Every ready mark of the clash is gone.
- *
  * @generated from message clashes.v1.ReadyCleared
  */
 export class ReadyCleared extends Message<ReadyCleared> {
@@ -2259,8 +2172,6 @@ export class ClashLocked extends Message<ClashLocked> {
   startsAtUnixMs = protoInt64.zero;
 
   /**
-   * Each player's locked tiles: the ones that move. No bet is short.
-   *
    * @generated from field: repeated clashes.v1.Stake stakes = 4;
    */
   stakes: Stake[] = [];
@@ -2340,8 +2251,6 @@ export class Stake extends Message<Stake> {
 }
 
 /**
- * A bet whose tiles could not be locked: its player held held of them. The clash opens again.
- *
  * @generated from message clashes.v1.BetShort
  */
 export class BetShort extends Message<BetShort> {
@@ -2371,8 +2280,6 @@ export class BetShort extends Message<BetShort> {
   held = 0;
 
   /**
-   * The tiles it held, as the player's.
-   *
    * @generated from field: repeated uint32 stake_tile_ids = 6;
    */
   stakeTileIds: number[] = [];
@@ -2411,8 +2318,6 @@ export class BetShort extends Message<BetShort> {
 }
 
 /**
- * The locking stopped: its locks are given back, then the clash opens again.
- *
  * @generated from message clashes.v1.LockingStopped
  */
 export class LockingStopped extends Message<LockingStopped> {
@@ -2462,8 +2367,6 @@ export class LockingStopped extends Message<LockingStopped> {
 }
 
 /**
- * Every lock is given back: the clash is open, and every ready mark is gone.
- *
  * @generated from message clashes.v1.ClashReopened
  */
 export class ClashReopened extends Message<ClashReopened> {
@@ -2507,8 +2410,6 @@ export class ClashReopened extends Message<ClashReopened> {
 }
 
 /**
- * The minigame plays: its stream tells the match, whose id is the clash's.
- *
  * @generated from message clashes.v1.MatchStarted
  */
 export class MatchStarted extends Message<MatchStarted> {
@@ -2572,8 +2473,6 @@ export class ClashFinished extends Message<ClashFinished> {
   version = protoInt64.zero;
 
   /**
-   * The countries from first to last.
-   *
    * @generated from field: repeated string ranking = 3;
    */
   ranking: string[] = [];
@@ -2621,8 +2520,6 @@ export class ClashFinished extends Message<ClashFinished> {
 }
 
 /**
- * The clash ended with this ranking, the countries from first to last; the tiles are moving.
- *
  * @generated from message clashes.v1.ClashSettling
  */
 export class ClashSettling extends Message<ClashSettling> {
@@ -2770,8 +2667,6 @@ export class Gift extends Message<Gift> {
 }
 
 /**
- * The clash is cancelled: its locks are being given back, and nothing moves.
- *
  * @generated from message clashes.v1.ClashCancelling
  */
 export class ClashCancelling extends Message<ClashCancelling> {

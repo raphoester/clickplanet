@@ -60,7 +60,7 @@ export default function TrackPath({track}: {track: TitleTrack}) {
                             className={`track-path-step${step.earned ? " track-path-step-earned" : ""}${i === next ? " track-path-step-next" : ""}`}
                             aria-current={i === next ? "step" : undefined}>
                             <span className={i === next ? "track-path-medal title-pulse" : "track-path-medal"}>
-                                <TitleEmblem title={step.title} size={56} locked={!step.earned} ribbon/>
+                                <TitleEmblem title={step.title} size={56} locked={!step.earned}/>
                             </span>
                             <span className="track-path-step-name">{step.title.name}</span>
                             <span className="track-path-step-threshold">{stepLabel(track.id, step.threshold)}</span>

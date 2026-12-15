@@ -35,12 +35,10 @@ func New(planet Planet) Tiles {
 	return Tiles{planet: planet}
 }
 
-// Tiles asks planet to read, lock, give back and move a player's tiles. Each call is idempotent by its id.
 type Tiles struct {
 	planet Planet
 }
 
-// HeldNear is every tile the account holds and no lock holds, the nearest the epicentre first, and the board they are on.
 func (t Tiles) HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error) {
 	res, err := t.planet.GetHeldTilesOf(ctx, connect.NewRequest(&planetv1.GetHeldTilesOfRequest{
 		HolderAccountId: account.String(), NearTileId: uint32(epicentre),
@@ -111,7 +109,6 @@ func (t Tiles) Transfer(
 	return nil
 }
 
-// Positions are where the tiles are on the board in play, and the board's name.
 func (t Tiles) Positions(ctx context.Context, tiles []clash.TileID) (string, clash.Positions, error) {
 	positions := Positions{}
 	board := ""
@@ -143,7 +140,6 @@ func (p Positions) Position(tile clash.TileID) (clash.Vec3, bool) {
 	return at, ok
 }
 
-// Planet answers a call it will never take as FailedPrecondition or InvalidArgument; any other error may pass next time.
 func refused(err error) bool {
 	code := connect.CodeOf(err)
 	return err != nil && (code == connect.CodeFailedPrecondition || code == connect.CodeInvalidArgument)

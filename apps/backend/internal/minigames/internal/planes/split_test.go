@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// realProvince is a province of earth-2 as planet's GetProvinceGround answers it: latitude and longitude pairs.
 type realProvince struct {
 	ID      int       `json:"id"`
 	Name    string    `json:"name"`

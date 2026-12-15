@@ -35,7 +35,6 @@ enum Guide {
   GUIDE_VIDEO_LOSS = 15;
   GUIDE_FLAG_SUBMISSION = 16;
   GUIDE_FLAG_ROW = 17;
-  // The clash's mode card, shown on the first visit to the Clash tab.
   GUIDE_CLASH = 18;
 }
 

@@ -1,9 +1,13 @@
 package wallet
 
 import (
+	"fmt"
 	"slices"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/margins"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/packsale"
 )
 
 type Quote struct {
@@ -11,7 +15,10 @@ type Quote struct {
 	Cents    uint32
 }
 
-const maxQuantity = 3000
+const (
+	maxQuantity      = 3000
+	smallestQuantity = 15
+)
 
 func Packs() []Quote {
 	return []Quote{{50, 200}, {125, 400}, {350, 980}, {1000, 2400}, {maxQuantity, 6000}}
@@ -19,11 +26,87 @@ func Packs() []Quote {
 
 // Price interpolates within one tier and rounds the total up once, to a whole cent.
 func Price(quantity uint32) (Quote, error) {
-	if quantity < 15 || quantity%5 != 0 {
+	return Tariff{}.Price(quantity)
+}
+
+type Pricing struct {
+	sale packsale.Sale
+	rule margins.Rule
+}
+
+func NewPricing(sale packsale.Sale, rule margins.Rule) (Pricing, error) {
+	p := Pricing{sale: sale, rule: rule}
+	tariffs := []Tariff{p.tariff(packsale.Sale{})}
+	if sale.On() {
+		tariffs = append(tariffs, p.tariff(sale))
+	}
+	for _, t := range tariffs {
+		charges := []Quote{}
+		for _, pack := range t.Packs() {
+			charges = append(charges, pack.Quote)
+		}
+		smallest, err := t.Price(t.Smallest())
+		if err != nil {
+			return Pricing{}, err
+		}
+		for _, charge := range append(charges, smallest) {
+			if !rule.Allows(charge.Cents) {
+				return Pricing{}, fmt.Errorf("%w: %d Shekels for %d cents at %d%% off leave no money after VAT and fees",
+					ErrInvalid, charge.Quantity, charge.Cents, t.sale.PercentOff())
+			}
+		}
+	}
+	return p, nil
+}
+
+func (p Pricing) tariff(sale packsale.Sale) Tariff {
+	return Tariff{sale: sale, floor: p.rule.Floor()}
+}
+
+func (p Pricing) At(now time.Time) Tariff {
+	return p.tariff(p.sale.At(now))
+}
+
+type Tariff struct {
+	sale  packsale.Sale
+	floor uint32
+}
+
+type Pack struct {
+	Quote
+	ListCents uint32
+}
+
+func (t Tariff) Sale() packsale.Sale { return t.sale }
+
+func (t Tariff) Packs() []Pack {
+	list := Packs()
+	packs := make([]Pack, 0, len(list))
+	for _, list := range list {
+		pack := Pack{Quote: Quote{list.Quantity, t.sale.Price(list.Cents)}}
+		if t.sale.On() {
+			pack.ListCents = list.Cents
+		}
+		packs = append(packs, pack)
+	}
+	return packs
+}
+
+func (t Tariff) quotes() []Quote {
+	packs := t.Packs()
+	quotes := make([]Quote, 0, len(packs))
+	for _, pack := range packs {
+		quotes = append(quotes, pack.Quote)
+	}
+	return quotes
+}
+
+func (t Tariff) Price(quantity uint32) (Quote, error) {
+	if quantity < smallestQuantity || quantity%5 != 0 {
 		return Quote{}, ErrInvalid
 	}
 	var low Quote
-	for _, high := range Packs() {
+	for _, high := range t.quotes() {
 		if quantity <= high.Quantity {
 			width := high.Quantity - low.Quantity
 			cents := low.Cents + ((quantity-low.Quantity)*(high.Cents-low.Cents)+width-1)/width
@@ -34,13 +117,37 @@ func Price(quantity uint32) (Quote, error) {
 	return Quote{}, ErrInvalid
 }
 
+func (t Tariff) Smallest() uint32 {
+	for quantity := uint32(smallestQuantity); quantity < maxQuantity; quantity += 5 {
+		if price, err := t.Price(quantity); err == nil && price.Cents >= t.floor {
+			return quantity
+		}
+	}
+	return maxQuantity
+}
+
 // Covers checks an exact shortfall while holding the buyer lock. Reversals can
 // leave an odd or negative balance, so round up to the next five units.
-func (q Quote) Covers(cost uint32, balance int64) bool {
+func (t Tariff) Covers(q Quote, cost uint32, balance int64) bool {
 	if balance >= int64(cost) || balance < int64(cost)-maxQuantity {
 		return false
 	}
-	return q.Quantity == max(15, (uint32(int64(cost)-balance)+4)/5*5)
+	return q.Quantity == max(t.Smallest(), (uint32(int64(cost)-balance)+4)/5*5)
+}
+
+func (t Tariff) terms(quantity uint32) (listCents, percentOff uint32) {
+	if !t.sale.On() {
+		return 0, 0
+	}
+	list, err := Price(quantity)
+	if err != nil {
+		return 0, 0
+	}
+	return list.Cents, t.sale.PercentOff()
+}
+
+func (t Tariff) offers(q Quote) bool {
+	return slices.Contains(t.quotes(), q)
 }
 
 type Offer struct {
@@ -84,4 +191,8 @@ func (s *Service) offer(sku string) Offer {
 		}
 	}
 	return Offer{}
+}
+
+func (s *Service) Tariff() Tariff {
+	return s.pricing.At(s.clock.Now())
 }

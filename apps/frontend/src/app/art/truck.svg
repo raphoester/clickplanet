@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 6 103 103" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<radialGradient id="gel-orange" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffe9b8"/>
+<stop offset=".33" stop-color="#ffa23a"/>
+<stop offset=".67" stop-color="#f9600c"/>
+<stop offset="1" stop-color="#9c1d3a"/>
+</radialGradient>
+<radialGradient id="gel-sky" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#d5ffff"/>
+<stop offset=".33" stop-color="#4fe0ff"/>
+<stop offset=".67" stop-color="#1299f0"/>
+<stop offset="1" stop-color="#1b41b8"/>
+</radialGradient>
+<radialGradient id="gel-white" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".33" stop-color="#ffffff"/>
+<stop offset=".67" stop-color="#dbe8ff"/>
+<stop offset="1" stop-color="#93a8e0"/>
+</radialGradient>
+<radialGradient id="gel-night" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#969cff"/>
+<stop offset=".33" stop-color="#474b9a"/>
+<stop offset=".67" stop-color="#161739"/>
+<stop offset="1" stop-color="#080920"/>
+</radialGradient>
+</defs>
+<path d="M2 22H62V78H2Z" fill="url(#gel-orange)" stroke="#150932" stroke-width="5"/>
+<path d="M10 32H40" fill="none" stroke="#ffffffcc" stroke-width="5"/>
+<path d="M62 38H82L98 58V78H62Z" fill="url(#gel-sky)" stroke="#150932" stroke-width="5"/>
+<path d="M70 46H79L88 58H70Z" fill="url(#gel-white)" stroke="#150932" stroke-width="3.5"/>
+<circle cx="24" cy="80" r="13" fill="url(#gel-night)" stroke="#150932" stroke-width="5"/>
+<circle cx="24" cy="80" r="5" fill="url(#gel-white)" stroke="#150932" stroke-width="2.5"/>
+<circle cx="76" cy="80" r="13" fill="url(#gel-night)" stroke="#150932" stroke-width="5"/>
+<circle cx="76" cy="80" r="5" fill="url(#gel-white)" stroke="#150932" stroke-width="2.5"/>
+</svg>

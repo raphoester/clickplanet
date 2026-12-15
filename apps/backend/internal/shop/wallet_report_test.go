@@ -130,7 +130,7 @@ func checkWalletReports(t *testing.T, live bool) {
 		if quantity == 15 { // An exact shortfall agreed yesterday, paid today.
 			o.SKU, o.Source, o.AgreedAt = "freeze", fundingMail, start.Add(-time.Minute)
 		}
-		o, err = store.Reserve(ctx, o, wallet.Offer{SKU: "freeze", Cost: 5})
+		o, err = store.Reserve(ctx, o, wallet.Offer{SKU: "freeze", Cost: 5}, wallet.Tariff{})
 		require.NoError(t, err)
 		if state == wallet.Pending {
 			return "" // A reservation with no hosted session.
@@ -263,7 +263,7 @@ func fundReportWallet(t *testing.T, store postgres_wallet.Store, order wallet.To
 	if order.LiveMode {
 		order.TaxCode = "txcd_12345678"
 	}
-	o, err := store.Reserve(ctx, order, wallet.Offer{})
+	o, err := store.Reserve(ctx, order, wallet.Offer{}, wallet.Tariff{})
 	require.NoError(t, err)
 	o.Session = checkouts.SessionID("cs_" + string(o.ID))
 	require.NoError(t, store.Bind(ctx, o, o.AgreedAt))

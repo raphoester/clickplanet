@@ -168,7 +168,7 @@ function CollectionBody({account, country, signIn, onSignIn}: BodyProps) {
         <Collection key={profile?.accountId ?? collection} state={read} player={{
             displayName: profile?.username || t("menu.you"),
             flag: <CountryFlag code={country}/>,
-            earnedTitle: profile?.accountId && <WornTitle accountId={profile.accountId} size={14}/>,
+            earnedTitle: profile?.accountId && <WornTitle accountId={profile.accountId} size={18}/>,
             nameStyle: authorStyle({color: profile?.color, guest: !buyer}),
         }} catalog={catalog} renderArt={renderArt} signInUnavailable={!profile?.offered.length}
                     mapBackdrop={<img src="/static/home/globe-close.jpg" alt=""/>}

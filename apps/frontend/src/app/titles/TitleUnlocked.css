@@ -1,7 +1,7 @@
 /* The title unlocked's own hero: the emblem at the medal's size, its name in yellow. */
 .title-unlocked .moment-spin .title-emblem {
     width: var(--medal);
-    height: auto;
+    height: var(--medal);
 }
 
 .title-unlocked .moment-wave {

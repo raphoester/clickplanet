@@ -23,7 +23,6 @@ func New(planet Planet) Regions {
 	return Regions{planet: planet}
 }
 
-// Regions reads a province of the board in play, and how much of it the organiser holds under every flag.
 type Regions struct {
 	planet Planet
 }

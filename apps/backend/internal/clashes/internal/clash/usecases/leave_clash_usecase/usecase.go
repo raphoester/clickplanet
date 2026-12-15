@@ -12,7 +12,6 @@ func New(clashes clashtx.Runner, clock cptime.Clock) *UseCase {
 	return &UseCase{clashes: clashes, clock: clock}
 }
 
-// UseCase: the player leaves an open clash. The organiser leaving cancels it.
 type UseCase struct {
 	clashes clashtx.Runner
 	clock   cptime.Clock

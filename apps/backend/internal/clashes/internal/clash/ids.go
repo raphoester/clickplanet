@@ -35,7 +35,7 @@ func AccountIDOf(value string) (AccountID, error) {
 
 func (a AccountID) String() string { return uuid.UUID(a).String() }
 
-// A lock planet holds a bet's tiles under: one per bet and lock round, so a round given back never blocks the next.
+// One per bet and lock round: a round given back never blocks the next.
 type LockID uuid.UUID
 
 func NewLockID() LockID { return LockID(uuid.Must(uuid.NewV7())) }

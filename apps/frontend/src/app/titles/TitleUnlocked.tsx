@@ -6,7 +6,7 @@ import {PlaySound} from "../sound/soundPlayer.ts"
 import Moment from "../moment/Moment.tsx"
 import MomentMedal from "../moment/MomentMedal.tsx"
 import TitleEmblem from "./TitleEmblem.tsx"
-import {METALS, metalOf, rankLine, ribbonOf} from "./titleArt.ts"
+import {colorOf, METALS, metalOf, rankLine} from "./titleArt.ts"
 import {t} from "../../i18n/page.ts"
 import "./Titles.css"
 import "./TitleUnlocked.css"
@@ -22,7 +22,7 @@ export default function TitleUnlocked({title, play, onWear, onClose}: TitleUnloc
     const dialog = useRef<HTMLDivElement>(null)
     const headId = useId()
     const nameId = useId()
-    const [sparks] = useState(() => ["var(--gold)", "var(--gold-light)", "var(--cream)", METALS[metalOf(title)], ribbonOf(title)])
+    const [sparks] = useState(() => ["var(--gold)", "var(--gold-light)", "var(--cream)", METALS[metalOf(title)], colorOf(title)])
     const [ready, setReady] = useState(false)
     const [wearing, setWearing] = useState(false)
     const line = rankLine(title)
@@ -60,7 +60,7 @@ export default function TitleUnlocked({title, play, onWear, onClose}: TitleUnloc
                        </button>
                    </>}
                    over={<div className="moment-flash" aria-hidden="true"/>}>
-        <MomentMedal sparks={sparks}><TitleEmblem title={title} size={200} ribbon/></MomentMedal>
+        <MomentMedal sparks={sparks}><TitleEmblem title={title} size={200}/></MomentMedal>
         <p id={nameId} className="moment-name title-unlocked-name">{title.name}</p>
         {line && <p className="moment-line">{line}</p>}
     </Moment>

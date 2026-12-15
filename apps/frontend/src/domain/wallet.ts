@@ -2,7 +2,11 @@ import type {CheckoutTarget} from "./shop.ts"
 
 export type WalletPaymentMethod = "card" | "paysafecard" | "phoneCredit" | "epin"
 export type Pack = {quantity: number, cents: number}
-export type WalletPack = Pack & {methods?: WalletPaymentMethod[]}
+// listCents only while a sale runs: the server's price before the cut.
+export type WalletPack = Pack & {methods?: WalletPaymentMethod[], listCents?: number}
+// The name picks the title only. A name this tab does not know reads as a plain sale.
+export type ShekelSaleName = "sale" | "blackFriday" | "christmas" | "newYear" | "seasonStart"
+export type ShekelSale = {name: ShekelSaleName, percentOff: number, endsAt: number}
 export type WalletCatalog = {
     enabled: boolean
     liveMode: boolean
@@ -10,6 +14,9 @@ export type WalletCatalog = {
     referenceUnitCents: number
     packs: WalletPack[]
     prices: Record<string, number>
+    // The fewest Shekels a shortfall buys: a smaller charge would cost more in fees than it brings.
+    smallestTopUp: number
+    sale?: ShekelSale
 }
 export type WalletState = "pending" | "processing" | "paid" | "expired" | "failed" | "reversed" | "delivered" | "refunded" | "unknown"
 type Operation = {id: string, operationId: string, sku: string, state: WalletState}
@@ -46,11 +53,12 @@ export function methodsForQuote(catalog: WalletCatalog, quote: Pack, exact: bool
     return methods?.length ? methods : ["card"]
 }
 
-// The first tier starts at zero. Round the shortfall up to a multiple of five and the interpolated
-// charge up to a whole cent. A debt can make the shortfall larger than any single top-up.
-export function shortfall({enabled, topUpsPaused, packs}: WalletCatalog, cost: number, balance: number): Pack | undefined {
+// The server's quote, repeated: the first tier starts at zero, the shortfall rounds up to a multiple of five and
+// to the server's smallest top-up, and the charge interpolated between the packs' current prices rounds up to a
+// whole cent. The server refuses any other amount. A debt can make the shortfall larger than any single top-up.
+export function shortfall({enabled, topUpsPaused, packs, smallestTopUp}: WalletCatalog, cost: number, balance: number): Pack | undefined {
     if (!enabled || topUpsPaused || !Number.isSafeInteger(cost) || !Number.isSafeInteger(balance) || cost <= 0 || balance >= cost) return
-    const quantity = Math.max(15, Math.ceil((cost - balance) / 5) * 5)
+    const quantity = Math.max(smallestTopUp, Math.ceil((cost - balance) / 5) * 5)
     let low = {quantity: 0, cents: 0}
     for (const high of packs) {
         if (quantity <= high.quantity) {
