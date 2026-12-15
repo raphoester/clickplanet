@@ -716,9 +716,10 @@ export class BattleView {
         const dpr = this.dpr
         const w = this.width, h = this.height
         const margin = 24
-        const top = 96
         const box = this.map.getBoundingClientRect()
         const host = this.host.getBoundingClientRect()
+        const hud = this.host.querySelector(".loop-hud")?.getBoundingClientRect()
+        const top = hud ? hud.bottom - host.top + 8 : 0
         const mapRight = box.right - host.left + 8, mapBottom = box.bottom - host.top + 8
         for (const p of this.battle.players) {
             if (p.human || !p.alive) continue
