@@ -62,7 +62,7 @@ func (s *testSuite) TestAGuestWatchesAClashsMatchToItsEnd() {
 	require.NotNil(t, started)
 	assert.True(t, started.GetWatching())
 	assert.Len(t, started.GetPilots(), 2)
-	assert.Greater(t, ticks, 30*100, "every tick of a 2:00 round")
+	assert.Greater(t, ticks, int(matchRound.Seconds())*30-30, "every tick of the round, less a second")
 	assert.Equal(t, 2, sent)
 	require.NotNil(t, over, "the watcher hears the end")
 	pilots := nextOf(t, adaHears.overs, 5*time.Second, "the pilots hear the end")
