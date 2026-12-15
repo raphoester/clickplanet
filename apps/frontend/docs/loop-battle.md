@@ -1,6 +1,6 @@
 # The loop battle (`src/app/minigames/loop/`)
 
-**A paper.io-like match, for testers only, played in the browser alone.** It is the lab `apps/battle-lab-loop` (round
+**A paper.io-like match, for testers only: a bot round played in the browser alone, and a server match.** It is the lab `apps/battle-lab-loop` (round
 5.1) moved into `/play`, with its numbers unchanged. How it is entered and what it shares with the page:
 [Minigames](minigames.md#the-loop-battle-testers-only-browser-only).
 
@@ -193,6 +193,31 @@ whites blending (the owner: "impossible to see where each territory starts and f
   is kept too (`battle-lab-loop:round`): the owner's test is whether "Play again" gets pressed.
 - A capture's "+%" joins the one still on screen (never two stacked) and never shows "+0.0%"; "Drag to steer" sits low,
   away from the small map.
+
+## A server match
+
+The server plays the loop too (the backend's [Minigames](../../backend/docs/minigames.md)); the page draws it with the
+lab's view (`BattleView.startLive`) and decides no rule of it.
+
+- **Its tiles are the server's, not a battle grid.** The server plays on the plane's offset-row hex grid: tile `i`, row
+  `j` sits at `x0 + i + ½(j & 1)`, `y0 + j·√3/2`. That is the lab's lattice at angle 0 with its origin at `(x0, y0)`, so
+  `provinceOfGrid` builds the same `Province` from it. Tiles are numbered in the order of the grid's `cells`, as the
+  server numbers them (`rank`): the wire's tile numbers index them directly.
+- **Only the own pilot is predicted, as the plane's** (`LiveBattle`, a copy of `NetPlay`/`Dogfight`): `Mirror` is the Go
+  sim's step for one pilot, tick for tick (sub-steps of 0.1 tile, slide, capture flood, cut, respawn), on a clone of
+  the last server world with the unacknowledged commands replayed. The rules it shares with the lab's sim are one code
+  (`turned`, `slideHeading`, `flood` in `sim.ts`). A difference is smoothed out over 0.12 s; one over 0.3 tile counts as
+  a correction. Rivals are drawn from interpolated ticks, a p90 lateness plus one tick behind (0.05 to 0.3 s).
+- **Captures, cuts and comebacks are drawn from the server's events**, the own captures from the prediction at once
+  (the server's then matched, never drawn twice). The server sends no trail line and no wave timings: the trail is
+  rebuilt from the trail tiles' centres, and the waves take the lab's numbers (fill 0.45 s at 14 tiles a second or
+  more; loss after 0.25 s, over 1.3 s, at 12 tiles a second or more).
+- **The view's player 1 is always the own pilot** (or the followed one when watching): the lab's view code reads
+  "mine" as player 1, so the page maps the server's pilots and teams to view numbers, and not the other way round.
+- **A test plays a recorded Go run** (`live.test.ts`, `goRun.json`, 600 ticks with captures, cuts and comebacks): the
+  same captured tiles and positions within 0.01 tile. A change of the Go sim's rules needs a new recording.
+- **Under `?loopTest=1` the running match is on `window.__loopLive`** (its stats: corrections, turns drawn on the next
+  frame), for the live checks on a phone.
 
 ## What the game gave it
 

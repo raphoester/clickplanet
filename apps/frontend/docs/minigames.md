@@ -6,12 +6,17 @@ the page sends what the player pressed and draws what it hears. The backend's si
 
 ## Testers only, and out of the main bundle
 
-- **The entry is behind `?planeTest=1`**, as `?xsollaDemo=1` is. Without it the page builds no minigames backend and
-  opens no stream: a normal player holds the same streams as before.
+- **The entry is behind `?planeTest=1`**, as `?xsollaDemo=1` is, and the loop's online room behind `?loopTest=1`.
+  Without one of them the page builds no minigames backend and opens no stream: a normal player holds the same streams
+  as before.
+- **Each game has its own practice room, and each entry shows only its own** (`rooms` in the store, keyed by
+  `Practice.game`; unset is the plane's). The stream tells both rooms' states: an entry that read the other room's
+  showed a player waiting in the wrong game.
 - **The clashes use the same layer** ([Clashes](clashes.md)): with `?clashes=1` the layer mounts only while
   the player sits in a clash, and `practice={false}` hides the practice room's entry.
 - **Everything of it loads lazily**: `main.tsx` imports the backend with `import()`, and `PlayScreen` loads
-  `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The main bundle carries only that stub, the
+  `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The layer loads the loop's match (`LoopLive`)
+  with `lazy()` too, only when a loop match starts: a plane tester never downloads it. The main bundle carries only that stub, the
   `minigames` field of `Backends`, and the globe's `sleep` and `flyToPoint`.
 - **One cost is not lazy: Three.js is one module**, so the bundler keeps it in one chunk, the one `/play` loads first.
   A Three.js class that only the match uses lands there too, so `plane/shapes.ts` builds the match's cylinders,
@@ -65,6 +70,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **The match's board must be the board the page draws.** A match on another board does not load and says so: its
   ground is read from the page's own terrain and lattice.
 
+- **A loop match predicts the same way** (`loop/live.ts`, `LiveBattle`): see [The loop battle](loop-battle.md#a-server-match).
+
 ## A lost connection is not a lost match
 
 - **A pilot who drops keeps the seat until the round ends**: there is no forfeit. When the stream comes back,
@@ -87,8 +94,12 @@ the page sends what the player pressed and draws what it hears. The backend's si
   restarted. This also holds after a reload.
 - **A match the server calls off (`MatchCalledOff`) ends the same way at once**: its clash was cancelled, or the
   server stopped it. The page never waits the 1.5 s, and shows no result: the match counts for nothing.
-- **A match cut short stops under its card** (`Game.halt`): its clock, its commands and its frames. The timer ran on
-  behind "Called off".
+- **A match stops under its card, cut short or over** (`Game.halt`, the loop's `BattleView.halt`): its clock, its
+  commands and its frames, one last frame kept. The timer ran on behind "Called off", and a finished loop round drew
+  every frame behind its card.
+- **These rules hold for the loop's server match as for the plane's**: the seat kept on a drop, the next command
+  numbered after `heard`, a restart and `MatchCalledOff` told, one tab flies (`claimMatch`, `InputSender`), the GPU
+  freed, no three.js object at module level in `loop/`.
 
 ## One sender per account
 
@@ -145,8 +156,10 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **`?loopTest=1` shows a "Loop battle" button under the top bar**, as `?planeTest=1` shows the plane's. Without it,
   `PlayScreen` renders nothing of it and loads no code of it: `LoopLayer` is a `lazy()` chunk, and a test
   (`loop/lazy.test.ts`) refuses any other import of `loop/`.
-- **It plays in the browser alone, against bots.** No RPC, no stream, no record, no tile, no chat line: nobody else
-  sees it, and the server knows nothing of it. Its rules and numbers are the lab's: [The loop battle](loop-battle.md).
+- **The "Loop battle" round plays in the browser alone, against bots.** No RPC, no stream, no record, no tile, no chat
+  line: nobody else sees it, and the server knows nothing of it. Its rules and numbers are the lab's:
+  [The loop battle](loop-battle.md). The server's loop match (the online room, a clash, a watch) is another thing:
+  it opens in the minigame layer as the plane's does, with the flight to the province.
 - **The globe sleeps under it**, as under the plane match: the main UI fades, `#root` turns inert, the globe's loop
   stops, and "Back to the map" (or the close button) wakes it where it was. There is no flight to a province: the
   match's provinces are `earth-2`'s, whatever board the globe plays.
