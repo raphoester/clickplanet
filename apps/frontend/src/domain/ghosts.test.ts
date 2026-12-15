@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {ghostTakesOf, Ghosts} from "./ghosts.ts"
+import {ghostTakesOf, Ghosts, QUIET_AFTER_CLASH_MS, QuietProvinces, quietProvincesOf} from "./ghosts.ts"
 
 describe("Ghosts", () => {
     it("keeps the saved takes that have not run out", () => {
@@ -79,5 +79,51 @@ describe("ghostTakesOf", () => {
 
     it("reads nothing from what is not a list", () => {
         expect(ghostTakesOf({tile: 1}, 10)).toEqual([])
+    })
+})
+
+describe("QuietProvinces", () => {
+    it("keeps a pinned province quiet while its pin is on the map", () => {
+        const quiet = new QuietProvinces([], 0)
+
+        quiet.pin([12], 0)
+
+        expect(quiet.has(12, 10 * QUIET_AFTER_CLASH_MS)).toBe(true)
+        expect(quiet.has(13, 0)).toBe(false)
+    })
+
+    it("keeps a province quiet for an hour after its pin leaves the map", () => {
+        const quiet = new QuietProvinces([], 0)
+        quiet.pin([12, 30], 0)
+
+        quiet.pin([30], 5_000)
+
+        expect(quiet.has(12, 5_000 + QUIET_AFTER_CLASH_MS - 1)).toBe(true)
+        expect(quiet.has(12, 5_000 + QUIET_AFTER_CLASH_MS)).toBe(false)
+        expect(quiet.snapshot(5_000)).toEqual([{province: 12, until: 5_000 + QUIET_AFTER_CLASH_MS}])
+    })
+
+    it("keeps the provinces of a payoff quiet for an hour", () => {
+        const quiet = new QuietProvinces([], 0)
+
+        quiet.end([12, 0, 7], 1_000)
+
+        expect(quiet.has(12, 1_000 + QUIET_AFTER_CLASH_MS - 1)).toBe(true)
+        expect(quiet.has(7, 1_000 + QUIET_AFTER_CLASH_MS - 1)).toBe(true)
+        expect(quiet.has(0, 1_000)).toBe(false)
+    })
+
+    it("gives a reload the hour that is left", () => {
+        const quiet = new QuietProvinces([{province: 12, until: 9_000}, {province: 13, until: 2_000}], 2_000)
+
+        expect(quiet.has(12, 8_999)).toBe(true)
+        expect(quiet.has(13, 2_000)).toBe(false)
+        expect(quiet.snapshot(2_000)).toEqual([{province: 12, until: 9_000}])
+    })
+
+    it("reads only well-formed saved provinces", () => {
+        expect(quietProvincesOf([{province: 3, until: 5}, {province: 0, until: 5}, {province: 2.5, until: 5}, {province: 4}, "x"]))
+            .toEqual([{province: 3, until: 5}])
+        expect(quietProvincesOf({})).toEqual([])
     })
 })

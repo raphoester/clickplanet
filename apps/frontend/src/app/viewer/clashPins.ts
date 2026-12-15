@@ -8,6 +8,7 @@ export type ClashPins = {
     show(spots: readonly {element: HTMLElement, centre: THREE.Vector3}[]): void
     update(camera: THREE.OrthographicCamera, far: boolean): void
     holds(target: EventTarget | null): boolean
+    opened(): boolean
     dispose(): void
 }
 
@@ -65,6 +66,11 @@ export function createClashPins(container: HTMLElement): ClashPins {
         holds(target) {
             if (!(target instanceof Node)) return false
             for (const element of placed.keys()) if (element.contains(target)) return true
+            return false
+        },
+
+        opened() {
+            for (const element of placed.keys()) if (!element.hidden && element.querySelector(".clash-pin--open")) return true
             return false
         },
 
