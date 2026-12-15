@@ -110,7 +110,7 @@ import {useSignInNudge} from "../account/useSignInNudge.ts";
 import {useSignInRefill} from "../account/useSignInRefill.ts";
 import {LeaderboardEntry, rankOf} from "../../domain/leaderboard.ts";
 import {HallOfFameSeasons} from "../season/HallOfFame.tsx";
-import {useCompact, useLandscape} from "../compact.ts";
+import {useCompact, useLandscape, useStageTall} from "../compact.ts";
 import Sheet from "../hud/Sheet.tsx";
 import {useMomentsEdge} from "../hud/useMomentsEdge.ts";
 import StatusBar from "../hud/StatusBar.tsx";
@@ -628,7 +628,8 @@ export default function PlayScreen(props: PlayScreenProps) {
     const clashStage = useClashDoor((door) => door.stage)
     const landscape = useLandscape()
     const picking = useClashDoor((door) => door.picking)
-    const onStage = compact && !landscape && sheet === "clashes" && clashSeated && !picking
+    const tall = useStageTall()
+    const onStage = compact && !landscape && tall && sheet === "clashes" && clashSeated && !picking
     useEffect(() => {
         setClashStage(clashStage, onStage ? STAGE_COVER : 0)
     }, [clashStage, onStage, setClashStage])

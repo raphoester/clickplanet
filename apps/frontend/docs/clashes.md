@@ -120,9 +120,10 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   (`sheet--stage`), so a room of two countries of two seats fits whole at 390x844, and the camera is lifted
   (`STAGE_COVER`) so the region sits between the status bar and the sheet. It zooms in until the
   tiles show rather than the painted flags: a stake on a painted flag cannot be seen.
-- **The room is no stage while a bet picker shows, nor on a phone held sideways** (`clashDoor.picking`,
-  `useLandscape`). The picker needs its planet, its hint and its foot, more than half a phone's screen; sideways the
-  sheet is a drawer beside the globe, and half its height left 127 px for the room.
+- **The room is no stage while a bet picker shows, nor on a phone held sideways, nor on a phone under 820 px high**
+  (`clashDoor.picking`, `useLandscape`, `STAGE_TALL`). The picker needs its planet, its hint and its foot, more than
+  half a phone's screen; sideways the sheet is a drawer beside the globe, and half its height left 127 px for the
+  room. A 2v2 room needs about 470 px: 58% of 664 px hid its seat cards under the buttons.
 - **The globe paints the server's stake tiles, never a guess of its own** (`stake_tile_ids` on each player, on
   `BetChanged` and `BetShort`; `ClashLocked.stakes` once locked). Only the player's own bet, while its picker shows,
   is the page's: the tiles the picker counted. A short bet's stake holds only the tiles the player still has.
