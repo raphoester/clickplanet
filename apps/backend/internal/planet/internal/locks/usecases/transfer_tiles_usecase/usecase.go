@@ -47,14 +47,15 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	if moved, found, err := u.kept(ctx, in.Transfer); err != nil || found {
 		return moved, err
 	}
-	if err := u.checkFlags(ctx, in.Items); err != nil {
-		return 0, err
-	}
 	moved := 0
 	err := u.Desk.Hold(func() error {
 		done, found, err := u.kept(ctx, in.Transfer)
 		if err != nil || found {
 			moved = done
+			return err
+		}
+		// Under the desk: a retry whose first try still commits must read its kept transfer, not a flag closed since.
+		if err := u.checkFlags(ctx, in.Items); err != nil {
 			return err
 		}
 		held, err := u.open(ctx, in.Locks)
