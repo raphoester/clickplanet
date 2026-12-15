@@ -181,6 +181,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     const won = over !== undefined && own !== undefined && over.standings[0]?.country === own && (over.standings[1]?.tiles ?? -1) < over.standings[0].tiles
     const total = Math.max(1, match.grid.cells.length)
     const most = Math.max(1, ...(over?.standings.map((s) => s.tiles) ?? [1]))
+    const endShares = over ? apartPercents(over.standings.map((s) => s.tiles), total) : []
     return <div className="loop-app">
         <div className="loop-round" ref={host}>
             <canvas className="loop-layer loop-layer-top" ref={top}/>
@@ -229,12 +230,12 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                         {title ?? (watching ? t("battleTest.matchOver") : won ? t("battleTest.victory") : t("battleTest.defeat"))}
                     </h2>
                     <ol className="loop-end-list">
-                        {over.standings.map((standing) => {
+                        {over.standings.map((standing, rank) => {
                             const at = codes.indexOf(standing.country)
                             return <li key={standing.country} className={standing.country === own ? "loop-end-row loop-end-row--me" : "loop-end-row"}>
                                 <span className="loop-end-flag"><CountryFlag code={standing.country}/> <span>{translator().country(standing.country)}</span></span>
                                 <span className="loop-end-bar"><span style={{width: `${Math.max(2, standing.tiles / most * 100)}%`, background: colours[at] ?? colours[0]}}/></span>
-                                <span className="loop-end-share">{percentOf(standing.tiles / total)}</span>
+                                <span className="loop-end-share">{endShares[rank]}</span>
                                 <span className="loop-end-cuts">{t("loopTest.cutsCount", {count: standing.kills})}</span>
                             </li>
                         })}
@@ -251,8 +252,16 @@ function probed(): boolean {
     return import.meta.env.DEV || new URLSearchParams(window.location.search).get("loopTest") === "1"
 }
 
-function percentOf(share: number): string {
-    return translator().number(share, {style: "percent", maximumFractionDigits: share < 0.1 ? 1 : 0})
+function percentOf(share: number, least = 0): string {
+    const digits = Math.max(least, share < 0.1 ? 1 : 0)
+    return translator().number(share, {style: "percent", minimumFractionDigits: least, maximumFractionDigits: digits})
+}
+
+function apartPercents(tiles: number[], total: number): string[] {
+    for (let least = 0; ; least++) {
+        const shown = tiles.map((n) => percentOf(n / total, least))
+        if (least >= 3 || tiles.every((a, i) => tiles.every((b, j) => a === b || shown[i] !== shown[j]))) return shown
+    }
 }
 
 function clockOf(seconds: number): string {
