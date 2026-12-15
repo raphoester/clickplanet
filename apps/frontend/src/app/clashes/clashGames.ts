@@ -4,10 +4,12 @@ import planeClip from "./clash-dogfight.mp4"
 import planeStill from "./clash-dogfight.jpg"
 import loopClip from "./clash-loop.mp4"
 import loopStill from "./clash-loop.jpg"
+import planeIcon from "./icons/game-plane.svg"
+import loopIcon from "./icons/game-loop.svg"
 
-export type GameLook = {name: Key, clip: string, still: string}
+export type GameLook = {name: Key, clip: string, still: string, icon: string}
 
 export const GAME_LOOKS: Record<ClashGame, GameLook> = {
-    plane: {name: "clashes.game.plane", clip: planeClip, still: planeStill},
-    loop: {name: "clashes.game.loop", clip: loopClip, still: loopStill},
+    plane: {name: "clashes.game.plane", clip: planeClip, still: planeStill, icon: planeIcon},
+    loop: {name: "clashes.game.loop", clip: loopClip, still: loopStill, icon: loopIcon},
 }

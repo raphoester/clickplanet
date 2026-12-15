@@ -52,7 +52,7 @@ function GameSwitch({games, picked, onPick}: {games: readonly ClashGame[], picke
                                      aria-checked={game === picked}
                                      className="segment clash-mode-choice"
                                      onClick={() => onPick(game)}>
-            <img className="clash-game-tag-still" src={GAME_LOOKS[game].still} alt="" aria-hidden="true"/>
+            <img className="clash-game-tag-icon" src={GAME_LOOKS[game].icon} draggable={false} alt="" aria-hidden="true"/>
             <span className="clash-mode-choice-name">{t(GAME_LOOKS[game].name)}</span>
         </button>)}
     </span>

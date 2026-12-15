@@ -87,6 +87,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   at 1280 × 800 and 353 px at 1280 × 720, and stacked the form needs 600. The open form's planet is fixed (no tile is
   picked on it), so the 220 px floor does not hold for it. The buttons take the whole width under them, stuck to the
   bottom: "Open the clash" does not fit beside Back in the narrow column.
+- **On a phone held sideways the open form takes the full width, as the room does**: the game, the region and the seats
+  on the left, the planet, the bet and Open on the right. In the drawer beside the globe the form stacked to about 510 px
+  on a 324 px body at 844x390, and the planet and Open started below the fold. The planet takes what the buttons leave
+  (about 120 px at 667x375), as the open form's planet picks no tile. The game names sit under their clips there: a
+  name that wraps over a 4:1 clip stuck out above its card.
 - **The open form lives in `clashDoor`** (`draft`): a phone turned sideways moves the place from the sheet to the menu,
   and the form goes with it.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
@@ -178,9 +183,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The globe does not spin while a pin's card is open** (`clashPins.opened`): zoomed out, the idle spin carried the
   pin and its card away at about 45 px a second, and a finger aimed at Join missed it.
 - **The card opens in the map's free area** (`placeCard`, `freeArea`): above the pin, else below, right or left, always
-  whole on screen and never over its own pin: its head, its seats badge and the card's drop shadow all keep clear.
-  The free area is read from the page each frame: the nearest `.panel` over each screen edge pushes it in, so a bar
-  or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less
+  whole on screen and, where a side has room, never over its own pin: its head, its seats badge and the card's drop
+  shadow all keep clear. With no room on any side (a 360x640 phone) it takes the side with the most and may cover the
+  seats badge: whole on screen comes first, since a Join under a bar cannot be tapped.
+  The free area is read from the page each frame: the `.panel`s stacked over each screen edge push it in, up to three
+  deep. Only the nearest was read, and on a phone the click bar sits on the tab bar: the card opened under the click
+  bar and hid its Join. A bar or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less
   `startDelayMs`), on a clock of the card's own: the pins' clock ticks only every 30 s.
 - **The card says when a fight started, not the time left**: the clashes do not know the match's length, a rule of the
   plane match (`planes/rules.go`'s round).
@@ -284,6 +292,12 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **Every place that names a clash names its game** (`ClashGameTag`: the list's poster, the pin card, the room, the
   splash), so a joiner sees the fight before betting. A game this page does not know shows as the plane's, the game
   of every clash opened before the pick.
+- **The tag's picture is an icon in the bonus bar's recipe, not a frame of the clip** (`icons/game-plane.svg`,
+  `icons/game-loop.svg`, one file for every size): at 28x20 px a frame of the loop clip read as a plain green pill.
+  The dogfight is a plane firing gold tracers; the loop is a gold trail closing on green land round hatched ground,
+  a plane at its tip, the io games' sign. Both carry the blue plane, so the pair reads as one set. Their viewBox has
+  the tag's 1.4 ratio, not the bonus icons' square, and leaves room past the outline at every edge: an `<img>` cuts
+  what is outside it, and a box drawn tight to the art cut a tracer and a wing tip.
 
 ## The mode card
 

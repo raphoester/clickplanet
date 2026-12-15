@@ -241,6 +241,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
+    align-content: start;
     column-gap: var(--space-2);
     row-gap: var(--space-1);
     min-height: 56px;
@@ -260,6 +261,7 @@
     display: grid;
     font-weight: var(--weight-text);
     place-items: center;
+    align-content: center;
     grid-template-columns: 1fr;
     background: none;
     border-style: dashed;
