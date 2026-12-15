@@ -11,7 +11,6 @@ import ScrollArea from "@clickplanet/ui/ScrollArea.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
 import {ChevronIcon, TrendIcon} from "@clickplanet/ui/icons.tsx"
 import Art from "./art/Art.tsx"
-;
 import RankCoin from "@clickplanet/ui/RankCoin.tsx";
 import {useBoardGuide} from "./boardGuideStore.ts";
 import {useCompact} from "./compact.ts";
@@ -162,8 +161,10 @@ export default function Leaderboard(props: LeaderboardProps) {
                             </span>
                         </td>
                         <td className={tilesClass(delta?.net)}>
-                            <TileCount tiles={line.tiles} delta={delta} short={short}/> <MapShare tiles={line.tiles} tilesCount={props.tilesCount}/>
-                            {explained && line.ranks && <RankNote rank={line.ranks.tiles} on="tiles"/>}
+                            <TileCount tiles={line.tiles} delta={delta} short={short}/>{" "}
+                            {explained && line.ranks
+                                ? <RankNote rank={line.ranks.tiles} on="tiles"/>
+                                : <MapShare tiles={line.tiles} tilesCount={props.tilesCount}/>}
                         </td>
                         {line.gain !== undefined && <td className="leaderboard-table-number leaderboard-table-gain">
                             <span className={gainClass(line.gain)}>{gainOf(line.gain, short)}</span>

@@ -18,6 +18,8 @@
     color: var(--text-muted);
     white-space: nowrap;
     padding: var(--space-1) 0 var(--space-1) 0;
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
 }
 
 /* Each row is a raised box of its own: the cells share its plate, the first and last close its ends. The spacing under
@@ -197,8 +199,6 @@
 }
 
 .leaderboard-table-head .leaderboard-hint {
-    -webkit-text-stroke-width: 0;
-    text-shadow: none;
     text-decoration: underline dotted;
     text-underline-offset: 3px;
 }
@@ -279,8 +279,8 @@
     padding-block: calc(4px + var(--digits-drop)) calc(var(--lip-s) + 1px - var(--digits-drop));
 }
 
-/* The share under the count is in the text face, which sits lower: the stack drops less. */
-.leaderboard-entry .leaderboard-table-tiles {
+/* The second line of a cell is in the text face, which sits lower: the stack drops less. */
+.leaderboard-entry :is(.leaderboard-table-tiles, .leaderboard-table-gain:has(.leaderboard-rank-note)) {
     --digits-drop: max(0em, 0.075em - var(--display-sink-digits));
     line-height: 1;
 }
@@ -321,12 +321,13 @@
     min-width: 0;
 }
 
-/* Under the number it ranks, so it needs no word. */
+/* Under the number it ranks, so it needs no word. Under the tiles it takes the share's place: a cell has two lines at
+   most. */
 .leaderboard-rank-note {
     display: block;
     margin-top: 1px;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     line-height: 1;
     color: var(--text-muted);
@@ -721,36 +722,35 @@
         width: 2em;
     }
 
-    /* A head may be wider than its column: centred on it, it runs over the columns beside, whose heads are on the other
-       line. */
-    .leaderboard-table-head {
-        vertical-align: bottom;
-    }
-
-    .leaderboard-table-head:is(.leaderboard-table-rank, .leaderboard-table-tiles, .leaderboard-table-points, :nth-child(2)) {
-        padding-bottom: calc(var(--space-1) + 1.35em);
-    }
-
+    /* All heads on one line, each as wide as its word, so none runs over the next: no chevron, and the order picked is
+       told by the head's color. */
     .leaderboard-table-head .leaderboard-hint {
-        display: inline-block;
-        margin-inline: -52px;
-        white-space: nowrap;
+        margin-inline: -1px;
+        padding-inline: 0;
+    }
+
+    .leaderboard-sort {
+        display: none;
+    }
+
+    .leaderboard-table-head[aria-sort] .leaderboard-hint {
+        color: var(--gold);
+    }
+}
+
+/* A 360 phone: the names need each pixel the columns can give. */
+@container board-table (max-width: 335px) {
+    .leaderboard-table-number,
+    .leaderboard-table-today {
+        padding-inline: 3px;
     }
 }
 
 /* Under 300px (a 320 phone) the name had 45px in the Cyrillic face: the gain, the smallest news of a row, gives its
-   column to the name. Points then take the lower line of heads, between Tiles and Today on the upper one. */
+   column to the name. */
 @container board-table (max-width: 300px) {
     .leaderboard-table-gain {
         display: none;
-    }
-
-    .leaderboard-table-head.leaderboard-table-points {
-        padding-bottom: var(--space-1);
-    }
-
-    .leaderboard-table-head.leaderboard-table-today {
-        padding-bottom: calc(var(--space-1) + 1.35em);
     }
 }
 
