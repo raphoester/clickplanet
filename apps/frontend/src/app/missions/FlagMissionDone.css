@@ -1,19 +1,8 @@
-.flag-mission-done .title-reveal-stage {
-    container-type: inline-size;
-}
-
-.flag-mission-done-head {
-    max-width: 100%;
-    font-size: clamp(var(--display-l), min(9.5vw, 9vh, 10cqi), var(--display-hero));
-    white-space: normal;
-    text-wrap: balance;
-}
-
 .flag-mission-done-flag {
     position: relative;
     display: flex;
     justify-content: center;
-    margin: var(--space-6) 0 var(--space-4);
+    margin-bottom: var(--space-5);
 }
 
 .flag-mission-done-rays {
@@ -24,56 +13,43 @@
 .flag-mission-done-art {
     position: relative;
     z-index: 1;
-    font-size: clamp(96px, 20vh, 150px);
+    font-size: clamp(96px, 18vh, 150px);
     line-height: 1;
-    animation: title-reveal-slam 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--impact) - 200ms) both;
+    animation: moment-slam 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--impact) - 200ms) both;
 }
 
 .flag-mission-done-art .country-flag {
     display: block;
     margin: 0;
-    filter: drop-shadow(0 4px 0 var(--ink));
 }
 
-.flag-mission-done-country {
-    position: relative;
-    z-index: 1;
-    max-width: 100%;
-    margin: 0;
-    padding-top: 0.1em;
-    font-family: var(--font-display);
-    font-size: clamp(var(--display-l), min(10vw, 8vh), calc(var(--display-hero) * 0.6));
-    line-height: 1;
-    color: var(--text);
-    text-shadow: var(--text-outline-l);
-    overflow-wrap: anywhere;
-    animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--impact) + 250ms) both;
+.flag-mission-done-art .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 calc(var(--outline) + 5px) 0 var(--ink);
 }
 
+/* The points won: yellow, the reward's colour, tilted like a tag. */
 .flag-mission-done-points {
     position: relative;
-    z-index: 1;
     margin: var(--space-2) 0 0;
     font-family: var(--font-display);
-    font-size: var(--display-l);
+    font-size: var(--display-xl);
     line-height: 1;
-    color: var(--gain);
-    text-shadow: var(--text-outline);
-    animation: title-reveal-pop 380ms cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--impact) + 400ms) both;
-}
-
-.flag-mission-done-actions {
-    justify-content: center;
-}
-
-.flag-mission-done-actions .button {
-    flex: 0 1 220px;
+    color: var(--gold);
+    rotate: -3deg;
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
+    animation: moment-pop 380ms cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--impact) + 400ms) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .flag-mission-done-art,
-    .flag-mission-done-country,
     .flag-mission-done-points {
-        animation: title-reveal-appear 300ms ease-out both;
+        animation: moment-appear 300ms ease-out both;
     }
+}
+
+/* The shared flag keeps a gap after it; in the sentence the spaces around it are the gaps, equal on both sides. */
+.flag-mission-done .moment-line .country-flag {
+    margin: 0;
 }

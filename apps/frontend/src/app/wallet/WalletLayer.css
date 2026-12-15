@@ -4,7 +4,7 @@
 }
 
 .modal-content.wallet-panel {
-    container-type: inline-size;
+    container: wallet / inline-size;
     max-width: 424px;
     padding: 0;
     overflow: hidden;
@@ -26,15 +26,21 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: var(--outline) solid var(--ink);
+    padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+/* Back and Close sit in the frame's top corners, at the same gap from its top as from its side. */
+.wallet-header > .icon-button {
+    align-self: flex-start;
 }
 
 .wallet-heading {
+    --wallet-coin: 64px;
     flex: 1;
     min-width: 0;
 }
 
+/* A place's title: yellow and upright. The store's own is cyan, the Shekels' colour, beside the face. */
 .wallet-heading h2 {
     display: flex;
     align-items: center;
@@ -43,60 +49,94 @@
     padding-top: var(--space-1);
     color: var(--gold);
     line-height: 1.1;
-    text-shadow: var(--text-outline);
+}
+
+.wallet-panel--shop .wallet-heading h2 {
+    color: var(--xp);
+    font-size: var(--display-xxl);
+    line-height: 1;
+}
+
+.wallet-panel--shop .wallet-heading h2 > span {
+    padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
+}
+
+/* The title takes the room the face and the balance leave, and gets smaller before a word would break. */
+.wallet-heading h2 > .name-fit {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .wallet-heading .shekel-icon {
-    margin-top: -4px;
+    width: var(--wallet-coin);
+    height: var(--wallet-coin);
+    margin-block: -14px -6px;
+    margin-inline: -6px -2px;
+    transform: rotate(-12deg);
 }
 
 .wallet-mode {
     display: block;
-    margin-top: var(--space-1);
+    margin-top: var(--space-2);
     font-size: var(--text-s);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     color: var(--gold-light);
 }
 
+/* Beside the store's coin, the notice starts under the word, clear of the coin that hangs below the title. */
+.wallet-heading:has(.shekel-icon) .wallet-mode {
+    margin-inline-start: calc(var(--wallet-coin) - 8px + var(--space-2));
+}
+
+/* The balance: the Shekel pill. */
 .wallet-total {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-    background: var(--panel-sunk);
-    font-size: var(--text-s);
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 var(--space-3) 0 var(--space-2);
     color: var(--text-soft);
+    background: var(--panel-shade);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--drop-s);
+    font: var(--weight-text) var(--text-s)/1.1 var(--font-text);
 }
 
 .wallet-total-value {
     display: flex;
     align-items: center;
     min-block-size: 1lh;
-    font-size: var(--display-m);
+    font: var(--display-m)/1 var(--font-display);
 }
 
 .wallet-total-value [role="status"] {
-    font-size: var(--text-s);
+    font: var(--weight-text) var(--text-s)/1.1 var(--font-text);
 }
 
 .wallet-total .shekel-amount {
-    font-weight: 700;
-    color: var(--prism-1);
+    color: var(--xp);
 }
 
-.wallet-back:dir(rtl) svg {
-    transform: scaleX(-1);
+.wallet-total .shekel-amount bdi {
+    padding-top: 0.31em;
+    translate: var(--display-lift-digits);
+}
+
+.wallet-total .shekel-icon {
+    width: 28px;
+    height: 28px;
 }
 
 .wallet-scroll {
     overscroll-behavior: contain;
 }
 
+/* Sentences in Rubik 700, labels in the label weight. */
 .wallet-body {
+    font-weight: var(--weight-body);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -134,8 +174,9 @@
 
 .wallet-foot p {
     margin: 0;
-    color: var(--text-soft);
+    color: var(--text-muted);
     font-size: var(--text-s);
+    font-weight: var(--weight-body);
     text-wrap: balance;
 }
 
@@ -147,7 +188,7 @@
     border: none;
     color: var(--text);
     background: transparent;
-    font: 600 var(--text-m)/1.2 var(--font-text);
+    font: var(--weight-text) var(--text-m)/1.2 var(--font-text);
     cursor: pointer;
 }
 
@@ -155,15 +196,20 @@
     text-decoration: underline;
 }
 
+/* A receipt's outcome: the amount big, cyan, in the display face. */
 .wallet-status {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: var(--space-2);
     margin: 0;
-    color: var(--prism-1);
+    color: var(--xp);
+    font-family: var(--font-display);
     font-size: var(--display-l);
     line-height: 1.15;
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .wallet-receipt-id {
@@ -185,6 +231,7 @@
 
 .wallet-log li {
     display: grid;
+    position: relative;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2);
@@ -194,6 +241,10 @@
 .wallet-log li > div {
     display: grid;
     gap: var(--space-1);
+}
+
+.wallet-log strong {
+    font-weight: var(--weight-text);
 }
 
 .wallet-log time {
@@ -207,12 +258,20 @@
 }
 
 .wallet-log-amount .shekel-amount {
-    color: var(--prism-1);
-    font-size: var(--text-l);
+    color: var(--xp);
+    font: var(--display-m)/1 var(--font-display);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+}
+
+.wallet-log-amount .shekel-amount bdi {
+    padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .wallet-net {
-    font: 600 var(--text-s)/1.2 var(--font-text);
+    font: 700 var(--text-s)/1.2 var(--font-text);
     color: var(--text-soft);
 }
 
@@ -228,6 +287,11 @@
     font: 700 var(--text-m)/1.25 var(--font-text);
     overflow-wrap: anywhere;
     padding-block: var(--space-1);
+}
+
+/* The item's name is the game's or a player's words, in the text face: its price takes the same face and line. */
+.wallet-review-item .shekel-amount bdi {
+    font: var(--weight-text) var(--text-l)/1.25 var(--font-text);
 }
 
 .wallet-log button {
@@ -248,26 +312,38 @@
     margin-inline-end: auto;
 }
 
-@container (max-width: 624px) {
+@container wallet (max-width: 624px) {
     .wallet-foot {
         justify-content: center;
         row-gap: 0;
     }
 }
 
-@container (max-width: 400px) {
+@container wallet (max-width: 400px) {
     .wallet-header {
         gap: var(--space-2);
-        padding: var(--space-2) var(--space-3);
+        padding: var(--space-3) var(--space-3) var(--space-2);
     }
 
     .wallet-total {
         padding-inline: var(--space-2);
     }
 
-    .wallet-total > span:first-child,
-    .wallet-heading .shekel-icon {
+    .wallet-total > span:first-child {
         display: none;
+    }
+
+    .wallet-panel--shop .wallet-heading h2 {
+        font-size: var(--display-xl);
+    }
+
+    .wallet-heading {
+        --wallet-coin: 52px;
+    }
+
+    /* The phone's smaller coin ends above the notice, which keeps the whole width for one line. */
+    .wallet-heading:has(.shekel-icon) .wallet-mode {
+        margin-inline-start: 0;
     }
 
     .wallet-mode {
@@ -289,7 +365,7 @@
         padding: var(--space-2);
     }
 
-    .wallet-heading h2 {
+    .wallet-panel:not(.wallet-panel--shop) .wallet-heading h2 {
         font-size: var(--display-m);
     }
 
@@ -326,4 +402,15 @@
     .wallet-foot .wallet-history-button {
         flex-shrink: 0;
     }
+}
+
+/* A top-up for what a buy lacks: blue, so its price in euros is on it after the Shekels it brings. */
+.wallet-top-up {
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.wallet-top-up-price {
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--outline) solid var(--euros-shade);
 }

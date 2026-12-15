@@ -15,5 +15,5 @@ const WORDS: Record<ChipState, Key> = {
 }
 
 export function SubmissionStateChip({state}: {state: ChipState}) {
-    return <span className={`chip flag-state flag-state--${state}`}>{t(WORDS[state])}</span>
+    return <span className={`chip chip-display flag-state flag-state--${state}`}>{t(WORDS[state])}</span>
 }

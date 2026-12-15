@@ -158,22 +158,25 @@
     display: grid;
     place-items: center;
     border-radius: var(--radius-m);
-    border: var(--outline-thin) solid var(--ink);
-    box-shadow: var(--drop-xs), inset 0 2px var(--sheen);
+    border: var(--outline) solid var(--ink);
+    box-shadow: var(--depth-box);
     background: var(--panel-raised);
-    padding: var(--space-1);
+    padding: var(--space-1) var(--space-1) var(--space-2);
     min-inline-size: 44px;
     min-block-size: 44px;
     cursor: pointer;
 }
 
+/* The reaction on show stands on a yellow plate, as a picked segment. */
 .collection-reactions button[aria-pressed="true"] {
-    border-color: var(--gold);
-    background: var(--secondary);
+    background: var(--gold);
+    box-shadow: inset 0 var(--edge-s) 0 var(--gold-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), 0 4px 0 var(--ink);
 }
 
-.collection-reactions button:hover {
-    background: var(--secondary-light);
+@media (hover: hover) {
+    .collection-reactions button[aria-pressed="false"]:hover {
+        background: var(--secondary-light);
+    }
 }
 
 .collection-reactions .cosmetic-emote {

@@ -50,7 +50,7 @@ function PingButton({name, connect}: {name: string, connect: () => Promise<void>
     const label = ping.failure ? pingFailureOf(ping.failure) : t("alerts.getPinged")
 
     return <button type="button"
-                   className="button button-mini under-attack-ping"
+                   className="button button-mini button-discord under-attack-ping"
                    aria-label={ping.failure ? label : pingNameOf(name)}
                    aria-busy={ping.busy}
                    disabled={ping.busy}

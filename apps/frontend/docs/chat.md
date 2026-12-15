@@ -170,3 +170,12 @@ sheet; a key took up to 200 ms to show.
 - **It is sent at most every 2 s, and at once on `pagehide`** with the token in hand: it never mints or resumes one,
   since it also goes out as the page closes.
 - **A first visit counts nothing** and sends the newest line as its mark, so the next visit has one.
+
+## Look
+
+- **A balloon's tail and its flat corner are on the author's side, in logical sides**: the right in Arabic. The shared
+  balloon (`packages/ui/src/chat/chat.css`) still draws them on the physical left; `ChatPanel.css` lays logical sides
+  over it until the package does the same.
+- **The composer's row is one height**: the field, Emotes, GIF and Send are all as tall as a one-line field, so their
+  centres meet; a longer draft grows the field and the buttons stay on its last line.
+- **The desktop resize grip shows only under the pointer**: at rest its light arc read as the panel's top edge cut short.

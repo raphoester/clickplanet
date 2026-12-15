@@ -9,7 +9,7 @@ import "./TabBar.css"
 export type Tab = "board" | "missions" | "chat" | "you" | "share" | "settings"
 
 const UNREAD_CAP = 99
-const ICON = 26
+const ICON = 36
 
 export type TabBarProps = {
     you?: "guest" | "player"
@@ -18,6 +18,7 @@ export type TabBarProps = {
     videoDot?: boolean
 }
 
+// A tab is its symbol alone: the owner wants no words in the dock. The place's name is for a screen reader and a mouse.
 export default function TabBar({you, missions, videoDot}: TabBarProps) {
     const unread = useChat((state) => state.unread)
     const open = useScreen((screen) => screen.sheet)
@@ -30,12 +31,12 @@ export default function TabBar({you, missions, videoDot}: TabBarProps) {
                 aria-label={name ?? label}
                 title={label}
                 onClick={() => toggleSheet(id)}>
-            {icon}
-            {extra}
+            <span className="tab-bar-plate">
+                {icon}
+                {extra}
+            </span>
         </button>
 
-    // The tabs are icons alone, each as wide as the others: a label made each tab as wide as its word, and the six of
-    // them uneven ("Classement" beside "Chat"). The label is the tab's name, and its tooltip in a small desktop frame.
     return <nav className="tab-bar panel" aria-label={t("hud.game")}>
         {tab("board", t("menu.board"), <TrophyIcon size={ICON}/>)}
         {missions !== undefined && tab("missions", t("menu.missions"), <TargetIcon size={ICON}/>,

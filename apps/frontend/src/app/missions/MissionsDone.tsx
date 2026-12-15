@@ -26,18 +26,18 @@ type CardProps = {
 function Card({missions, rates, onDone}: CardProps) {
     usePassingAward(onDone, missions)
 
-    return <div className="bonus-award" role="status" aria-live="polite">
-        <div className="bonus-award-card panel">
-            <strong className="bonus-award-title">
+    return <div className="bonus-award missions-done-award" role="status" aria-live="polite">
+        <div className="bonus-award-card panel missions-done-card">
+            <strong className="bonus-award-title display-m missions-done-title">
                 {t("mission.missionsDone", {count: missions.length})}
             </strong>
             <ul className="missions-done">
                 {missions.map((mission) => {
                     const xp = xpOf(mission.order, rates)
-                    return <li key={mission.id} className="missions-done-row">
+                    return <li key={mission.id} className="panel-box missions-done-row">
                         <span className="missions-done-order">{partsOf(mission.order).line}</span>
                         <span className="mission-rewards">
-                            {xp !== undefined && <span className="mission-reward mission-points">{t("mission.xp", {xp})}</span>}
+                            {xp !== undefined && <span className="chip chip-display chip-xp mission-reward">{t("mission.xp", {xp})}</span>}
                             <MissionCoins order={mission.order}/>
                         </span>
                     </li>

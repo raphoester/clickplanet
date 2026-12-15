@@ -1,4 +1,5 @@
-import {useEffect, useState} from "react"
+import {useEffect, useRef, useState} from "react"
+import EuroPrice from "../../components/EuroPrice.tsx"
 import {UserIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../../i18n/page.ts"
 import {ShekelAmount} from "../../wallet/ShekelAmount.tsx"
@@ -9,6 +10,7 @@ import type {CollectionProps} from "./collectionTypes.ts"
 import {DisplayCase, Tray} from "./DisplayCase.tsx"
 import {Details, Retry} from "./Details.tsx"
 import {SetPicker} from "./SetPicker.tsx"
+import {useRowFit} from "./rowFit.ts"
 import "./Collection.css"
 
 export function Collection(props: CollectionProps) {
@@ -46,6 +48,8 @@ function Gallery(props: GalleryProps) {
     const equipped = owned && equippedItemIds.includes(itemId)
     const collected = selected?.order === "confirmed" && pieces.every(id => ownedItemIds.includes(id))
     const art = {player, renderArt}
+    const row = useRef<HTMLDivElement>(null)
+    useRowFit(row)
 
     // The wallet refreshes its ledger when opening a review. Another tab may already have bought
     // this item. Leave explicit retries of the original operation to the wallet.
@@ -76,17 +80,18 @@ function Gallery(props: GalleryProps) {
     }
 
     return <div className="collection">
-        <div className="collection-categories" role="group" aria-label={t("collection.categories")}>
+        <div className="collection-categories segments segments-quiet" role="group" aria-label={t("collection.categories")}
+             ref={row}>
             {Object.entries(categories).map(([key, label]) => {
                 const first = products.find(p => categoryOf(p.offer.productId) === key)
                 if (!first) return null
-                return <button key={key} type="button" aria-pressed={category === key}
+                return <button key={key} type="button" className="segment" aria-pressed={category === key}
                                onClick={() => select(product && categoryOf(product.offer.productId) === key
                                    ? product.offer.productId : first.offer.productId)}>
                     {t(label)}
                 </button>
             })}
-            <button type="button" aria-pressed={mine} onClick={() => {
+            <button type="button" className="segment" aria-pressed={mine} onClick={() => {
                 setPiece(owned ? itemId : ownedItemIds.find(id => equippedItemIds.includes(id)))
                 setInventory({from: selectedProductId})
             }}>
@@ -149,5 +154,5 @@ function shelfDetail(product: Product, owned: readonly string[], equipped: reado
     }
     const price = product.price
     if (order || !price) return
-    return "cash" in price ? price.cash : <ShekelAmount amount={price.shekels}/>
+    return "cash" in price ? <EuroPrice text={price.cash}/> : <ShekelAmount amount={price.shekels}/>
 }

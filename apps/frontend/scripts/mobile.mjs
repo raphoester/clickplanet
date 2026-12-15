@@ -20,7 +20,9 @@ if (!url || url.startsWith("--") || has("help")) {
   --w --h --dpr   viewport, default iPhone 14 (390 x 844 @3)
   --full          capture the whole page rather than the viewport
   --settle <ms>   wait after load before acting, default 1500
-  --headed        show the window
+  --headed        show the window (muted, as always)
+  --local <k=v>   set a localStorage item before the page loads, as clickplanet-language=ru
+  --lang <tag>    the browser's language, default en-US (the Mac's own is not used)
 
 CHROME_PATH overrides the browser binary.`);
     process.exit(1);
@@ -42,17 +44,36 @@ const chrome = spawn(CHROME, [
     "--no-default-browser-check",
     "--enable-unsafe-swiftshader",
     "--hide-scrollbars",
+    // The game plays anthems: no Chrome this script starts ever makes a sound.
+    "--mute-audio",
+    `--lang=${flag("lang", "en-US")}`,
     "about:blank",
 ], {stdio: "ignore"});
 
+// Chrome is stopped however this process ends: a Chrome left behind keeps a core busy and its profile on disk. Only
+// SIGKILL cannot be caught.
+const stopChrome = () => {
+    if (chrome.exitCode === null && !chrome.killed) chrome.kill();
+};
 const done = (code) => {
-    chrome.kill();
+    stopChrome();
     try {
         rmSync(PROFILE, {recursive: true, force: true, maxRetries: 20, retryDelay: 100});
     } catch {}
     process.exit(code);
 };
+process.on("exit", stopChrome);
 process.on("SIGINT", () => done(130));
+process.on("SIGTERM", () => done(143));
+process.on("SIGHUP", () => done(129));
+process.on("uncaughtException", (error) => {
+    console.error(error.message);
+    done(1);
+});
+process.on("unhandledRejection", (error) => {
+    console.error(error instanceof Error ? error.message : error);
+    done(1);
+});
 
 async function debuggerUrl() {
     for (let i = 0; i < 80; i++) {
@@ -114,6 +135,14 @@ try {
             "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
         platform: "iPhone",
     });
+
+    const stored = flag("local", null);
+    if (stored) {
+        const at = stored.indexOf("=");
+        await send("Page.addScriptToEvaluateOnNewDocument", {
+            source: `localStorage.setItem(${JSON.stringify(stored.slice(0, at))}, ${JSON.stringify(stored.slice(at + 1))})`,
+        });
+    }
 
     await send("Page.navigate", {url});
     for (let i = 0; i < 60 && !seen.has("Page.loadEventFired"); i++) await sleep(150);

@@ -1,4 +1,5 @@
 import {useLayoutEffect, useRef, useState} from "react"
+import EuroPrice from "../../components/EuroPrice.tsx"
 import {t} from "../../../i18n/page.ts"
 import {rich} from "../../../i18n/rich.tsx"
 import {FinePrint} from "../../shop/PayTerms.tsx"
@@ -21,7 +22,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
     const [agreed, setAgreed] = useState(false)
     const purchase = useRef<HTMLDivElement>(null)
     const consent = useRef<HTMLInputElement>(null)
-    const money = <bdi className="shop-currency">{price}</bdi>
+    const money = <bdi className="collection-price"><EuroPrice text={price}/></bdi>
     useLayoutEffect(() => {
         if (!review) return
         consent.current?.focus({preventScroll: true})
@@ -30,21 +31,21 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
 
     return <div className="collection-purchase" ref={purchase}>
         {review && <label className="shop-consent">
-            <input type="checkbox" ref={consent} checked={agreed} disabled={busy}
+            <input type="checkbox" className="check" ref={consent} checked={agreed} disabled={busy}
                    onChange={event => setAgreed(event.target.checked)}/>
             <span>{t(liveMode ? "collection.liveConsent" : "collection.consent")}</span>
         </label>}
         <div className="collection-actions">
             <button type="button" disabled={busy}
-                    className={review ? "button button-secondary" : "button button-action"}
+                    className={review ? "button button-secondary" : "button button-euros"}
                     onClick={() => {
                         if (!review) onIntent?.(productId)
                         setReview(!review)
                         setAgreed(false)
                     }}>
-                {review ? t("common.back") : resume ? t("shop.resumeCheckout") : rich("collection.buy", {price: money})}
+                <span>{review ? t("common.back") : resume ? t("shop.resumeCheckout") : rich("collection.buy", {price: money})}</span>
             </button>
-            {review && <button type="button" className="button button-action" disabled={!agreed || busy}
+            {review && <button type="button" className="button button-euros" disabled={!agreed || busy}
                                onClick={() => {
                                    const reviewed = consent.current
                                    if (!reviewed?.checked) return
@@ -52,7 +53,7 @@ function Review({offer, price, busy, onBuy, onIntent, resume}: PurchaseProps) {
                                    onBuy({productId, liveMode, amount, currency, startsNow: true},
                                        () => consent.current === reviewed)
                                }}>
-                {busy ? t("common.loading") : rich("shop.payPrice", {price: money})}
+                <span>{busy ? t("common.loading") : rich("shop.payPrice", {price: money})}</span>
             </button>}
         </div>
         {review && <FinePrint renews={false} cosmetics/>}

@@ -12,37 +12,21 @@
 }
 
 .race-switch {
-    display: flex;
-    padding: 3px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    background: var(--panel-sunk);
-}
-
-.race-choice {
-    white-space: nowrap;
-    padding: 5px var(--space-3) 3px;
-    border: none;
-    border-radius: var(--radius-pill);
-    background: none;
-    font-family: var(--font-display);
-    font-size: var(--display-s);
-    color: var(--text-soft);
-    cursor: pointer;
-}
-
-.race-choice--on {
-    color: var(--text);
-    background: var(--secondary);
+    flex: 0 1 auto;
 }
 
 .race-day {
     flex-grow: 1;
+    padding-top: 0.12em;
     white-space: nowrap;
     text-align: end;
     font-family: var(--font-display);
-    font-size: var(--display-s);
+    font-size: var(--display-m);
     color: var(--gold);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .race-plot {
@@ -54,8 +38,10 @@
     width: 100%;
     height: auto;
     overflow: visible;
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     background: var(--panel-sunk);
+    box-shadow: var(--depth-well);
 }
 
 .race-grid {
@@ -126,11 +112,13 @@ g.race-line {
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    height: 30px;
+    height: 34px;
     padding: 0 var(--space-2);
-    border-left: 4px solid hsl(var(--author-hue) var(--author-saturation) var(--author-name-lightness));
+    border: var(--outline-thin) solid var(--ink);
+    border-inline-start: 6px solid hsl(var(--author-hue) var(--author-saturation) var(--author-name-lightness));
     border-radius: var(--radius-s);
     background: var(--panel-raised);
+    box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), var(--drop-xs);
     transition: opacity 0.12s ease;
     cursor: default;
 }
@@ -144,7 +132,7 @@ g.race-line {
     width: 1.2em;
     text-align: end;
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-muted);
 }
@@ -159,23 +147,31 @@ g.race-line {
     margin: 0;
 }
 
+/* A country's name and its number in the display face, as on the other slides' rows. */
+.race-key-name,
+.race-key-value {
+    padding-top: 0.14em;
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    line-height: 1;
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
+}
+
 .race-key-name {
     flex-grow: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-text);
-    font-weight: 700;
-    font-size: var(--text-s);
-    color: var(--text);
 }
 
 .race-key-value {
     flex: none;
-    font-family: var(--font-text);
-    font-weight: 700;
-    font-size: var(--text-s);
     color: var(--gold);
 }
 
@@ -190,7 +186,7 @@ g.race-line {
     display: flex;
     align-items: baseline;
     gap: var(--space-1);
-    font-weight: 700;
+    font-weight: var(--weight-text);
 }
 
 .race-bubble-who .country-flag {
@@ -198,7 +194,7 @@ g.race-line {
 }
 
 .race-bubble-value {
-    font-weight: 700;
+    font-weight: var(--weight-text);
 }
 
 .race-head {

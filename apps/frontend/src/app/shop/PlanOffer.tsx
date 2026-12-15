@@ -212,7 +212,7 @@ function Offer({shop, plans, target, starts, toCheckout, onBack, onRefused, resu
             {t("common.back")}
         </button>}
         <button type="button"
-                className="button button-action shop-pay"
+                className="button button-euros shop-pay"
                 disabled={!agreed || !!opening || applying}
                 onClick={() => void pay()}>
             {paying ? t("common.loading")

@@ -732,8 +732,7 @@ func NewModule(config Config) cpbootstrap.Module {
 	}
 }
 
-// A move takes the stage exclusively before checking standing, freeze and
-// allegiance lock. A rule change cannot split those reads across two sets.
+// A rule change waits out a change of stage: a load, a board switch, a reset or an arena.
 type stagedRules struct {
 	tiles *inmemory_tile_storage.Storage
 	rules *cprules.InForce[*planetv1.Rules]

@@ -12,21 +12,25 @@
     cursor: pointer;
 }
 
-.heading-select-button > :not(svg) {
+.heading-select-button > :not(.heading-select-chevron) {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.heading-select-button svg {
+.heading-select-chevron {
     flex: none;
-    filter: drop-shadow(var(--text-drop));
     transition: transform 0.12s ease;
 }
 
-.heading-select-button[aria-expanded="true"] svg {
+.heading-select-button[aria-expanded="true"] .heading-select-chevron {
     transform: rotate(180deg);
+}
+
+/* Turned over, the chevron's drop stays under it. */
+.heading-select-button[aria-expanded="true"] .heading-select-chevron > :first-child {
+    transform: translateY(calc(-1 * var(--rise-xs)));
 }
 
 .heading-select-list {
@@ -65,11 +69,11 @@
 }
 
 .heading-select-option[aria-selected="true"] {
-    background: var(--secondary);
+    background: var(--secondary-light);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .heading-select-button svg,
+    .heading-select-chevron,
     .heading-select-option {
         transition: none;
     }

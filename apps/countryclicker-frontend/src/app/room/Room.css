@@ -47,9 +47,6 @@
 
 .lobby-link-copy {
     flex: none;
-    height: 44px;
-    padding: 3px 14px 0;
-    font-size: var(--display-s);
 }
 
 .lobby-pick {
@@ -125,11 +122,13 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    --player-row: 30px;
     min-width: 0;
-    height: 30px;
+    height: var(--player-row);
     padding: 0 var(--space-2);
     box-sizing: border-box;
     font-size: var(--text-m);
+    font-weight: var(--weight-text);
 }
 
 .player-empty {
@@ -166,10 +165,8 @@
 }
 
 .player-crown {
-    display: inline-flex;
     flex: none;
     color: var(--gold);
-    filter: drop-shadow(0 2px 0 var(--ink));
 }
 
 .player-crown svg {
@@ -185,8 +182,19 @@
     font-size: var(--text-s);
 }
 
+/* The shared mini button, square, drawn inside its row with its drop (the row is shorter than a mini button): its colour
+   is the piece's, as every button's, and its finger box is still --tap. */
 .player .seat-kick {
     flex: none;
+    height: calc(var(--player-row) - var(--button-drop) - var(--edge-s));
+    aspect-ratio: 1;
+    margin-block-end: var(--button-drop);
+    padding: 0 0 var(--button-lip);
+}
+
+/* An icon alone has no gloss, as the icon button: on a square this small the streak touched the cross. */
+.player .seat-kick::after {
+    display: none;
 }
 
 .picks {
@@ -212,8 +220,9 @@
 
 .pick:disabled {
     cursor: default;
-    opacity: 0.45;
-    filter: grayscale(1);
+    background: var(--panel-off);
+    box-shadow: none;
+    opacity: 0.5;
 }
 
 .pick.nation-yours {
@@ -253,8 +262,13 @@
     gap: var(--space-3);
 }
 
-.lobby-sheet .room-actions .button {
-    height: 44px;
-    padding: 3px 14px 0;
-    font-size: var(--display-s);
+/* The room's actions stay in sight at the sheet's foot while the settings above them scroll, as ClickPlanet's
+   Settings keep their foot: scrolled with the settings, they were cut by the sheet's bottom edge. */
+.lobby-sheet > .room-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--space-3));
+    z-index: 1;
+    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    background: var(--panel);
 }

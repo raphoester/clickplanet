@@ -15,6 +15,14 @@ decides (outcomes, links, the mailbox rule, deletion) is the backend's [Auth](..
 - **The buttons come from `GetSignInOptions`. Never probe with `StartSignIn`**: it spends the mint budget that
   `CreateSession` needs. Any failure of that read shows no button: a sign-in that cannot say what it offers is better
   absent. A signed-in account still shows when nothing is offered, so the player can sign out.
+- **The Google and Discord buttons follow their brands' rules, not the game's look**: the brands' colours and a plain
+  sentence-case label in the text face. They never become candy buttons or take the display face.
+- **A guest's Sign in is sold like an offer**: the sentence's fact (the click multiplier, the same `factor` the sentence
+  shows, through the existing `clicks.factor` words) on a burst, the sentence big and heavy beside it. No new text: the
+  sentence carries the meaning in 18 languages, the burst only repeats its number.
+- **A guest's Sign in sheet is only as tall as its content**, unlike the other places that fill the space between the
+  bars. Its few lines left an empty navy field that made the screen that turns a guest into a player the flattest one.
+  The rule lives in `Account.css` (`.sheet:has(.account-panel-guest)`), not in the sheet: only this place opts out.
 - **Sign-in shares the mint budget** (one every 30 s, ten in hand): `StartSignIn` and `CompleteSignIn` each spend one.
 - **The provider's code must not leak.** On `/auth/callback`, an inline script at the top of `play.html` adds
   `no-referrer` before any other request, `public/_headers` sends the same `Referrer-Policy`, and `main.tsx` takes the
@@ -52,6 +60,11 @@ the click that ends its fast start (the backend's [Rate limiting](../../backend/
 - **It never covers a quiz.** A young account's first dry click brings its welcome quiz within about a second, so the
   ask waits 1.5 s and gives up if a quiz is up. The next dry tap tries again.
 - **Once a page for each moment.** A page loaded after the fast start never saw it, and is not asked.
+
+**A guest's own player card ends on the sign-in door**, the one thing to press on it; another guest's card offers none.
+The page holds no account id for a guest (the profile is read only once signed in), so the card cannot tell it is the
+viewer's by comparing ids: the chat, which knows the guest's own messages, says so when it opens the card. A card
+opened from anywhere else is not known as the guest's own and shows no door.
 
 ## The marketing emails
 

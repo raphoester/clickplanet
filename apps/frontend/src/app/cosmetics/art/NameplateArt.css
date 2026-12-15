@@ -23,8 +23,8 @@
 
 .cosmetic-trim.cosmetic-aurora {
     --trim-rim: var(--freeze);
-    --art-sky: color-mix(in srgb, var(--secondary-light) 50%, var(--ground));
-    --trim-top: repeating-linear-gradient(130deg, var(--art-lit) 0 6px, var(--trim-rim) 6px 11px, var(--secondary-light) 11px 16px);
+    --art-sky: color-mix(in srgb, color-mix(in srgb, var(--euros) 55%, var(--euros-light)) 50%, var(--ground));
+    --trim-top: repeating-linear-gradient(130deg, var(--art-lit) 0 6px, var(--trim-rim) 6px 11px, color-mix(in srgb, var(--euros) 55%, var(--euros-light)) 11px 16px);
     --trim-bottom: linear-gradient(var(--art-deep) 50%, var(--trim-rim) 50%);
 }
 
@@ -41,7 +41,7 @@
 }
 
 .cosmetic-trim.cosmetic-orbit {
-    --trim-rim: color-mix(in srgb, var(--secondary-light) 60%, var(--art-flash));
+    --trim-rim: color-mix(in srgb, color-mix(in srgb, var(--euros) 55%, var(--euros-light)) 60%, var(--art-flash));
     --trim-top: repeating-linear-gradient(90deg, var(--art-lit) 0 3px, var(--art-edge) 3px 6px);
     --trim-bottom: linear-gradient(90deg, var(--art-deep), var(--art-flash) 42% 58%, var(--art-deep));
 }

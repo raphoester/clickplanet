@@ -1,0 +1,30 @@
+/* An announcement's icon: one square on the line's centre line, drawn or art, the same size on every line. */
+.chat-announcement-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+}
+
+.chat-announcement-icon > svg,
+.chat-announcement-icon > img {
+    display: block;
+    width: 1.5em;
+    height: 1.5em;
+}
+
+.chat-announcement-champion .chat-announcement-icon,
+.chat-round-head .chat-announcement-icon {
+    color: var(--gold);
+}
+
+/* An announcement is quieter than a player's balloon (smaller, muted) but not a weak grey note: the sentence a step under
+   the labels' weight, the names at it. No 700 token exists yet; it is derived from the labels' one. */
+.chat-log .chat-announcement {
+    font-weight: var(--weight-body);
+    font-size: var(--text-s);
+}
+
+.chat-log .chat-announcement-text strong {
+    font-weight: var(--weight-text);
+}

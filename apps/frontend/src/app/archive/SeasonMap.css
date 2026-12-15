@@ -9,8 +9,7 @@
     position: absolute;
     z-index: 2;
     top: var(--space-3);
-    right: var(--space-3);
-    left: var(--space-3);
+    inset-inline: var(--space-3);
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -24,34 +23,19 @@
 
 .season-map-title {
     margin: 0;
-    padding-top: 3px;
-    font-size: var(--display-l);
+    padding-top: 0.12em;
+    font-size: var(--display-xl);
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    translate: var(--display-lift);
 }
 
 .season-map-switch {
-    display: flex;
-    padding: 3px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    background: var(--panel-sunk);
+    flex: 0 1 auto;
 }
 
-.season-map-choice {
-    padding: 6px var(--space-3) 4px;
-    border: none;
-    border-radius: var(--radius-pill);
-    background: none;
-    font-family: var(--font-display);
-    font-size: var(--display-s);
-    color: var(--text-soft);
-    cursor: pointer;
-}
-
-.season-map-choice--on {
-    color: var(--text);
-    background: var(--secondary);
+/* Shared out by equal parts, "Final battle" ran past its segment's edge. */
+.season-map-switch > .segment {
+    flex: 1 0 auto;
 }
 
 .season-map-stage {
@@ -102,10 +86,10 @@
     position: absolute;
     z-index: 2;
     top: 50%;
-    left: var(--space-3);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    inset-inline-start: var(--space-3);
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: var(--space-1) 0;
     min-width: 220px;
     margin: 0;
     padding: var(--space-3);
@@ -113,10 +97,13 @@
     transform: translateY(-50%);
 }
 
+/* The leaders share their columns, so the ranks and the tiles each have one centre line. */
 .season-map-leader {
-    display: flex;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: baseline;
-    gap: var(--space-2);
+    column-gap: var(--space-2);
 }
 
 .season-map-leader .country-flag {
@@ -124,21 +111,33 @@
 }
 
 .season-map-rank {
-    width: 1.2em;
+    min-width: 1.2em;
+    text-align: center;
     font-family: var(--font-display);
     color: var(--gold);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
 }
 
 .season-map-leader-name {
-    flex-grow: 1;
+    min-width: 0;
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
+}
+
+.season-map-leader .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
 }
 
 .season-map-leader-tiles {
+    justify-self: center;
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
 }
@@ -157,17 +156,52 @@
     transform: translateX(-50%);
 }
 
+/* The scrubber: a sunk track and a fat gold knob, as wide as the mark's --thumb. */
 .season-map-cursor {
     flex-grow: 1;
-    accent-color: var(--gold);
+    width: 0;
+    min-width: 0;
+    height: 16px;
+    margin: 0;
+    appearance: none;
+    background: var(--panel-sunk);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 3px 0 var(--well-shadow);
+    cursor: pointer;
+}
+
+.season-map-cursor::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    appearance: none;
+    background: var(--gold);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    box-shadow: inset 0 -3px 0 var(--gold-shade), inset 0 2px 0 var(--gold-light), var(--drop-xs);
+}
+
+.season-map-cursor::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: var(--gold);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    box-shadow: inset 0 -3px 0 var(--gold-shade), inset 0 2px 0 var(--gold-light), var(--drop-xs);
 }
 
 .season-map-time {
     min-width: 128px;
+    white-space: nowrap;
+    padding-top: 0.12em;
     font-family: var(--font-display);
-    font-size: var(--display-s);
+    font-size: var(--display-m);
     color: var(--gold);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     text-align: end;
+    translate: var(--display-lift);
 }
 
 @media (max-width: 768px), (max-height: 600px) {
@@ -182,17 +216,33 @@
     .season-map-leader:nth-child(n + 4) {
         display: none;
     }
+
+    .season-map-head {
+        width: auto;
+    }
+
+    .season-map-switch {
+        flex-basis: 100%;
+    }
+
+    /* The date never wraps or spills: the track gives up the width a long date needs (Arabic's is the longest). */
+    .season-map-time {
+        flex: none;
+        min-width: 0;
+        font-size: var(--display-s);
+    }
 }
 
 .season-map-track {
     position: relative;
     display: flex;
     flex-grow: 1;
+    min-width: 0;
 }
 
 /* Where the world moved to a new map: the thumb's centre runs from half a thumb in to half a thumb short of the end. */
 .season-map-mark {
-    --thumb: 16px;
+    --thumb: 24px;
     position: absolute;
     top: 50%;
     left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
@@ -214,10 +264,12 @@
     margin: 0;
     padding: var(--space-2) var(--space-4) var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--display-m);
+    font-size: var(--display-l);
     color: var(--gold);
     text-align: center;
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     transform: translate(-50%, -50%);
     width: max-content;
     max-width: calc(100% - 2 * var(--space-3));

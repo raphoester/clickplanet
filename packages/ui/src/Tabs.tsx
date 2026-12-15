@@ -19,14 +19,14 @@ export function TabPanel({id, picked, className, children}: {id: string, picked:
 }
 
 export default function Tabs<Value extends string>({label, id, tabs, picked, onPick}: TabsProps<Value>) {
-    return <div className="tabs" role="tablist" aria-label={label}>
+    return <div className="tabs segments" role="tablist" aria-label={label}>
         {tabs.map((tab) => <button key={tab.value}
                                    type="button"
                                    role="tab"
                                    id={`${id}-${tab.value}`}
                                    aria-selected={picked === tab.value}
                                    aria-controls={`${id}-panel`}
-                                   className={`button button-mini tab${picked === tab.value ? " button-secondary" : ""}`}
+                                   className="segment tab"
                                    onClick={() => onPick(tab.value)}>
             {tab.label}
         </button>)}

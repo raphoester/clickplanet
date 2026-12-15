@@ -8,19 +8,21 @@
     gap: 6px;
     min-width: 0;
     margin: 0;
-    padding-right: var(--space-3);
+    padding-inline-end: var(--space-3);
     text-align: start;
     font-family: var(--font-display);
     font-weight: normal;
-    font-size: var(--display-m);
-    line-height: 1.2;
+    font-size: var(--display-l);
+    line-height: 1.1;
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .territory-card-name .country-flag {
     flex-shrink: 0;
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 /* A long name ("Bretagne et Pays de la Loire") goes on a second line, never cut. */
@@ -54,7 +56,9 @@
     font-size: var(--display-s);
     line-height: 1.2;
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .territory-card-line .leaderboard-rank {
@@ -65,7 +69,7 @@
 
 .territory-card-line .country-flag {
     flex-shrink: 0;
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .territory-card-country {
@@ -88,31 +92,19 @@
     align-items: center;
     gap: var(--space-2);
     margin-top: 4px;
-    padding-left: 30px;
+    padding-inline-start: 30px;
 }
 
 .territory-card-bar {
-    display: block;
     flex: 1;
-    height: 8px;
-    overflow: hidden;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
-    background: var(--panel-sunk);
-}
-
-.territory-card-bar-filled {
-    display: block;
-    min-width: 2px;
-    height: 100%;
-    background: var(--gold);
+    height: 12px;
 }
 
 .territory-card-percent {
     flex-shrink: 0;
     min-width: 3.5em;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     text-align: end;
     font-variant-numeric: tabular-nums;
     color: var(--text-soft);
@@ -156,7 +148,7 @@
 }
 
 .territory-card-target {
-    padding-left: 28px;
+    padding-inline-start: 28px;
     color: var(--gold);
 }
 
@@ -168,7 +160,7 @@
     margin: 0 0 var(--space-1);
     text-align: start;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }
@@ -192,7 +184,7 @@
 
 .territory-card-player .country-flag {
     flex-shrink: 0;
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .territory-card-player-name {
@@ -230,11 +222,13 @@ button.territory-card-player-name-text:hover {
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .territory-card-fortifier {
-    padding-left: 28px;
+    padding-inline-start: 28px;
 }
 
 .territory-card-fortifier .territory-card-player-name {

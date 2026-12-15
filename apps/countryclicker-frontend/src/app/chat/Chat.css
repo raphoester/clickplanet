@@ -2,20 +2,6 @@
    (packages/ui/src/chat/chat.css). Docked bottom left on a wide screen, a bar at the bottom of a phone that unfolds
    into a sheet. */
 
-/* The tokens the shared chat reads and this page's copy of the tokens lacks, at ClickPlanet's values. */
-.chat,
-.chat-toast {
-    --author-saturation: 80%;
-    --author-name-lightness: 78%;
-    --author-balloon-lightness: 87%;
-    --author-ink-lightness: 15%;
-    --radius-xs: 6px;
-    --drop-xs: 0 2px 0 var(--ink);
-    --text-faint: #7F89B0;
-    --action-light: #FF6B5B;
-    --secondary-light: #6B8FFF;
-}
-
 .chat {
     position: fixed;
     left: var(--space-4);
@@ -63,7 +49,7 @@
     padding: 2px 6px 0;
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
-    background: var(--action);
+    background: var(--alert);
     font-size: var(--text-s);
     text-align: center;
 }
@@ -95,12 +81,12 @@
 
 .chat-action:hover {
     color: var(--text);
-    background: var(--panel-raised);
+    background: var(--secondary-light);
 }
 
 .chat-action-danger {
-    color: var(--text);
-    background: var(--action);
+    color: var(--ink);
+    background: var(--danger);
     border: var(--outline-thin) solid var(--ink);
 }
 

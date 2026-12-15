@@ -17,7 +17,7 @@ export default function DeleteAccountModal(props: DeleteAccountModalProps) {
                   stayOnBackdropClick={props.busy}
                   footer={<div className="account-confirm">
                       <button type="button"
-                              className="button"
+                              className="button button-secondary"
                               disabled={props.busy}
                               onClick={props.onClose}>
                           {t("common.cancel")}

@@ -14,6 +14,22 @@
     border-radius: var(--radius-l);
 }
 
+/* A narrow phone: the chip drops its icon and its side room, so the player's country name shows whole beside it. */
+@media (max-width: 340px) {
+    .season-chip.season-chip--compact > svg {
+        display: none;
+    }
+
+    .season-chip.season-chip--compact {
+        padding-inline: 8px;
+    }
+}
+
+/* Open, it reaches down beside the chat, which stands on the same level and came later: the chat cut its lines. */
+.season-chip:has(.season-chip-head[aria-expanded="true"]) {
+    z-index: 129;
+}
+
 .season-chip--compact {
     position: static;
     transform: none;
@@ -22,10 +38,9 @@
     gap: 6px;
     width: auto;
     flex-shrink: 0;
-    height: 44px;
-    padding: 0 var(--space-3);
-    box-shadow: var(--drop-s);
-    color: var(--gold);
+    height: 46px;
+    padding: 0 10px var(--lip-s) 8px;
+    color: var(--xp);
     cursor: pointer;
 }
 
@@ -49,7 +64,7 @@
 
 .season-chip-label {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--text-soft);
     white-space: nowrap;
@@ -64,10 +79,16 @@
     color: var(--gold);
     text-shadow: var(--text-drop);
     white-space: nowrap;
+    translate: var(--display-lift-digits);
 }
 
 .season-chip--compact .season-chip-left {
+    padding-top: 0.15em;
     font-size: var(--display-s);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .season-chip--champion .season-chip-head {
@@ -123,18 +144,26 @@
     animation: none;
 }
 
+/* A new face slides up from below: it shows only inside the chip, never over the map under it. The room around the text
+   keeps its outline and drop; the chip itself is not clipped, as the battle chip's glow lies outside it. */
+.season-chip--compact .season-chip-faces {
+    overflow: hidden;
+    padding: 4px 3px;
+    margin: -4px -3px;
+}
+
 .season-chip--compact .season-chip-face {
     flex-direction: column;
     justify-content: center;
-    gap: 0;
+    gap: calc(2px + var(--display-stack-room));
 }
 
 .season-chip-tag {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     line-height: 1;
-    color: var(--text-soft);
+    color: var(--text-muted);
     white-space: nowrap;
 }
 
@@ -155,10 +184,14 @@
     border-top: var(--outline-thin) solid var(--ink);
 }
 
+.season-chip-body > .item-link {
+    margin-top: var(--space-3);
+}
+
 .season-details-countdowns {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: var(--space-3);
 }
 
@@ -168,14 +201,43 @@
     gap: var(--space-1);
 }
 
-/* A long countdown ("3 dias 04 h 57 min 29 s") goes on a second line between its units. */
+.season-details-countdown + .season-details-countdown {
+    padding-top: var(--space-2);
+    border-top: var(--outline-thin) solid var(--ink);
+}
+
+/* The first clock is the screen's big number; the others are white and smaller under it. A long countdown
+   ("3 dias 04 h 57 min 29 s") goes on a second line between its units. */
 .season-details-countdown .season-chip-left {
-    font-size: var(--display-xl);
+    font-size: var(--display-l);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     white-space: normal;
+}
+
+.season-details-countdown:first-child .season-chip-left {
+    font-size: var(--display-xl);
+    color: var(--gold);
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+}
+
+.season-details-countdown.season-chip-face--final .season-chip-left,
+.season-details-countdown .season-chip-left.battle-chip-left {
+    color: var(--war);
 }
 
 .season-details-facts {
     padding: var(--space-3);
+}
+
+/* A battle to come wears the battle's tape along its top. */
+.season-details-battle {
+    --tape-corner: var(--radius-m);
+    position: relative;
+    padding-top: calc(var(--space-3) + 6px);
 }
 
 .season-facts {
@@ -224,7 +286,10 @@
     font-size: var(--display-s);
     line-height: 1.1;
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
 }
 
 .season-fact-text {
@@ -295,18 +360,6 @@
     box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen), 0 0 18px color-mix(in srgb, var(--war) 35%, transparent);
 }
 
-.season-chip--final.panel::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 6px;
-    background: var(--tape);
-    border-bottom: var(--outline-thin) solid var(--ink);
-    pointer-events: none;
-}
-
 .season-chip--compact.season-chip--final {
     box-shadow: var(--drop-s), 0 0 14px color-mix(in srgb, var(--war) 45%, transparent);
 }
@@ -345,7 +398,14 @@
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1.1;
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+    translate: var(--display-lift);
+}
+
+.finale-details-disc {
+    --disc: 36px;
 }
 
 .finale-details-when {

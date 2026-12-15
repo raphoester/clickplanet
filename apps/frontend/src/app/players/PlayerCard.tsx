@@ -20,6 +20,7 @@ import TitleEmblem from "../titles/TitleEmblem.tsx"
 import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
 import {daysSince, sinceSeen} from "../../domain/lastActive.ts"
+import GuestMedal from "./GuestMedal.tsx"
 import PlayerTakesByCountry from "./PlayerTakesByCountry.tsx"
 import {rosterEntries, useRoster} from "./rosterStore.ts"
 import {usePlayerInfo} from "./usePlayerInfo.ts"
@@ -35,10 +36,12 @@ export type PlayerCardProps = {
     backend: PlayerInfoBackend
     // With it the card offers to report the player.
     reporter?: PlayerReporter
+    // Given on the viewer's own card while it plays as a guest: the card ends on the sign-in door.
+    onSignIn?: () => void
     onClose: () => void
 }
 
-export default function PlayerCard({player, entry, backend, reporter, onClose}: PlayerCardProps) {
+export default function PlayerCard({player, entry, backend, reporter, onSignIn, onClose}: PlayerCardProps) {
     const [reporting, setReporting] = useState(false)
     const state = usePlayerInfo(backend, player)
     const badge = useBadge(player.accountId)
@@ -69,13 +72,19 @@ export default function PlayerCard({player, entry, backend, reporter, onClose}: 
                                   onClose={() => setReporting(false)}/>
     }
 
+    const guest = state.kind === "guest"
+    const signIn = guest && onSignIn && <button type="button"
+                                                className="button button-action player-card-sign-in"
+                                                onClick={onSignIn}>
+        {t("common.signIn")}
+    </button>
     const report = reporter && player.accountId !== "" && <button type="button"
-                                                                  className="player-card-report"
+                                                                  className="button button-secondary button-mini player-card-report"
                                                                   onClick={() => setReporting(true)}>
         {t("player.report")}
     </button>
 
-    return <Modal title={title} className={`player-card${frame}`} footer={report} onClose={onClose}>
+    return <Modal title={title} className={`player-card${frame}`} footer={signIn || report} onClose={onClose}>
         <div className="player-card-who">
             <span className="player-card-country" role="img" aria-label={country} title={country}>
                 <CountryFlag code={player.countryCode}/>
@@ -91,11 +100,29 @@ export default function PlayerCard({player, entry, backend, reporter, onClose}: 
         {state.kind === "loading" && <p className="player-card-note" role="status">{t("common.loading")}</p>}
         {state.kind === "missing" && <p className="player-card-note">{t("player.gone")}</p>}
         {state.kind === "failed" && <p className="player-card-note">{t("player.statsFailed")}</p>}
+        {guest && <GuestRank/>}
         {worn && <TitleBanner title={worn}/>}
         {info && <PlayerTitles titles={info.titles}/>}
         {info && <PlayerStats info={info}/>}
         {info && <PlayerTakesByCountry playsFor={info.playsFor} playsAgainst={info.playsAgainst}/>}
     </Modal>
+}
+
+// A guest has no titles yet: the plate a title would wear, locked, and an empty rack for the medals to come.
+const RACK = 3
+
+function GuestRank() {
+    return <>
+        <div className="panel-box title-banner player-card-guest-rank">
+            <GuestMedal size={72}/>
+            <div className="title-banner-text">
+                <div className="title-banner-name">{t("player.guest")}</div>
+            </div>
+        </div>
+        <ul className="player-card-titles player-card-rack" aria-hidden="true">
+            {Array.from({length: RACK}, (_, i) => <li key={i}><GuestMedal size={48}/></li>)}
+        </ul>
+    </>
 }
 
 // The names the player went by before, so the others know who it was.

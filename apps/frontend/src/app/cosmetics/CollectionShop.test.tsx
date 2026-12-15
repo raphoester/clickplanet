@@ -117,8 +117,10 @@ describe("collection purchases with Shekels", () => {
         act(() => { discover("effect.pw", "profile") })
         click("Buy Palau set for 125 Shekels")
         await settle()
-        expect(document.querySelector(".wallet-panel")?.textContent).not.toMatch(/€|EUR/)
-        click("Top up 125 Shekels")
+        const topUp = document.querySelector(".wallet-top-up")?.textContent ?? ""
+        expect(topUp).toMatch(/€|EUR/)
+        expect(document.querySelector(".wallet-panel")?.textContent?.replace(topUp, "")).not.toMatch(/€|EUR/)
+        click("Top up 125 Shekels €4.00")
         fireEvent.click(screen.getByRole("checkbox"))
         click(/^Pay €/)
         await settle()

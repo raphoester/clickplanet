@@ -126,7 +126,7 @@ describe("BattleTeaser", () => {
         render(<BattleTeaser battle={battle} cards={cards} asked play={play} onClose={onClose}/>)
 
         expect(play).not.toHaveBeenCalled()
-        expect(document.querySelector(".title-reveal-flash")).toBeNull()
+        expect(document.querySelector(".moment-flash")).toBeNull()
         await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("button", {name: "To the globe"}))
         expect(onClose).toHaveBeenCalledOnce()
     })

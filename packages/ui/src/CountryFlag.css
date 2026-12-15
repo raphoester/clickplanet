@@ -1,7 +1,7 @@
 .country-flag {
     /* Not inline-flex: with no text inside, the baseline must be the box's bottom edge. */
     display: inline-block;
-    margin-right: 0.4em;
+    margin-inline-end: 0.4em;
     flex: none;
 }
 
@@ -10,8 +10,10 @@
     margin-inline-start: auto;
     margin-inline-end: auto;
     background-repeat: no-repeat;
-    border-radius: 1px;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+    border-radius: 2px;
+    /* The ink outline of every piece, thin so a flag 16px high keeps its colours. It also reaches a pixel inside: the atlas
+       is blurred as it is drawn smaller, and the flag's outer pixel took a tint of the next flag (CountryFlag.tsx). */
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink), inset 0 0 0 calc(var(--outline-thin) / 2) var(--ink);
 }
 
 .country-flag-blank {

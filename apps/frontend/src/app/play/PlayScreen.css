@@ -1,3 +1,16 @@
+/* Where a line that is not a moment (connection lost, the pin's aim) starts: under the status bar with its rank chip,
+   the quiz's banner, the battle's line and the moment lines, whichever ends lowest (docs/screen.md, "The lines under
+   the status bar are one stack"). Not in the moments box, so it does not push an open sheet down. */
+:root {
+    --under-lines: calc(max(var(--status-bottom, 8px), var(--quiz-bottom, 0px), var(--battle-over-bottom, 0px), var(--moments-bottom, 0px)) + var(--space-2));
+    --connection-lost-top: var(--under-lines);
+}
+
+/* The moment lines under the status bar, each fixed where it shows: the box only lets useMomentsEdge find them. */
+.moments {
+    display: contents;
+}
+
 .viewer-status {
     position: absolute;
     inset: 0;

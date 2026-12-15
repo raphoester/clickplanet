@@ -8,11 +8,22 @@ The shop keeps the same frame and header across tabs. The active tab scrolls bel
 the top on each switch. Check the frame, tab row and close button against the same screen coordinates when
 switching between a short inventory, a long offer and the flag preview.
 
+**In the header the pills win and the title gives way** (`TITLE_STEPS` in `ShopPanel.tsx`, on the shared
+`useFitSteps`). A long title (Russian "Магазин" at 360 px) first drops its logo, then takes a smaller size; it keeps
+at least 8 px from the coin pill. The fit measures, because CSS knows the column's width but not the word's. **Under
+340 px of panel the two balances take a row of their own under the title**, and the three tabs size to the panel's
+width: the title was hidden there, and the tabs went two and one.
+
 ## Testing Shekels
 
 With the [fake backend](commands.md), open `/play?shekelsDemo=1`. The usual `/play` exercises direct
 purchases. Use the same signed-in account across all tabs. The Shekel balance opens the five packs and
 recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels).
+
+**The store is a grid of pack cards and one hero.** The biggest pack is the hero: the prism frame, the turning rays
+and a yellow burst; every other discount is a pink burst. The hero is the last pack of the catalog, whatever it is, so
+a catalog with a new top tier moves the hero with it. The Shekel amounts and their bursts are the game's only italic
+text: they are an offer. The euro sign on a price is set in the text face, as the display face's euro reads as a "c".
 
 The pack list comes from the public catalog. Show it as soon as the player opens the wallet, even
 when the private balance read is slow or fails. Wait for a verified balance before accepting a linked

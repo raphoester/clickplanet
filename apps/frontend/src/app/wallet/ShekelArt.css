@@ -1,7 +1,7 @@
 .shekel-art {
     --shekel-face: color-mix(in srgb, var(--prism-1) 32%, var(--chatter));
     --shekel-glint: color-mix(in srgb, var(--prism-1) 68%, var(--chatter));
-    --shekel-edge: color-mix(in srgb, var(--rally) 75%, var(--secondary));
+    --shekel-edge: color-mix(in srgb, var(--rally) 75%, var(--euros));
     --shekel-sea: color-mix(in srgb, var(--ground) 74%, var(--rally));
 
     display: block;

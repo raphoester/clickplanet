@@ -25,11 +25,20 @@ afterEach(() => {
 describe("TabBar", () => {
     const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))
 
-    it("shows icons alone, each named by its label", () => {
-        render(<TabBar you="player"/>)
-        const board = screen.getByRole("button", {name: "Board"})
-        expect(board.textContent).toBe("")
-        expect(board.getAttribute("title")).toBe("Board")
+    it("shows each place's symbol alone, and names the tab by the place for a reader and a mouse", () => {
+        useChat.setState({unread: 0})
+        render(<TabBar you="player" missions={0}/>)
+        for (const tab of screen.getAllByRole("button")) {
+            expect(tab.textContent).toBe("")
+            expect(tab.querySelector("svg")).not.toBeNull()
+        }
+        expect(screen.getByRole("button", {name: "Board"}).getAttribute("title")).toBe("Board")
+    })
+
+    it("caps the chat's count, the only text a tab shows", () => {
+        useChat.setState({unread: 150})
+        render(<TabBar/>)
+        expect(screen.getByRole("button", {name: "Chat, 150 new messages"}).textContent).toBe("99+")
     })
 
     it("offers the board, the chat, the account, Share and the settings, in that order", () => {
@@ -50,12 +59,12 @@ describe("TabBar", () => {
     it("counts what the chat missed", () => {
         useChat.setState({unread: 3})
         render(<TabBar/>)
-        expect(screen.getByRole("button", {name: "Chat, 3 new messages"}).textContent).toBe("3")
+        expect(screen.getByRole("button", {name: "Chat, 3 new messages"}).querySelector(".tab-bar-badge")?.textContent).toBe("3")
     })
 
     it("counts the missions not seen yet", () => {
         render(<TabBar missions={3}/>)
-        expect(screen.getByRole("button", {name: "Missions, 3 new"}).textContent).toBe("3")
+        expect(screen.getByRole("button", {name: "Missions, 3 new"}).querySelector(".tab-bar-badge")?.textContent).toBe("3")
     })
 
     it("says which sheet is open, and opens the one pressed", () => {
@@ -135,9 +144,10 @@ describe("StatusBar", () => {
         expect(useScreen.getState().sheet).toBe("board")
     })
 
-    it("says when the country has no rank yet", () => {
-        render(<StatusBar rank={null}/>)
+    it("says when the country has no rank yet, and shows no rank tag", () => {
+        const {container} = render(<StatusBar rank={null}/>)
         expect(screen.getByRole("button", {name: "France, no rank yet. Leaderboard"})).toBeDefined()
+        expect(container.querySelector(".status-bar-rank")).toBeNull()
     })
 
     it("opens the flag preview from the shop while it sells, and shows no door to it while it is off", () => {
