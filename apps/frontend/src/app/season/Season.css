@@ -63,7 +63,7 @@
     color: var(--gold);
     text-shadow: var(--text-drop);
     white-space: nowrap;
-    translate: var(--display-lift);
+    translate: var(--display-lift-digits);
 }
 
 .season-chip--compact .season-chip-left {
@@ -139,7 +139,7 @@
 .season-chip--compact .season-chip-face {
     flex-direction: column;
     justify-content: center;
-    gap: 0;
+    gap: 2px;
 }
 
 .season-chip-tag {

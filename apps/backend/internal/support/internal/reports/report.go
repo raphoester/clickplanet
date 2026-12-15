@@ -32,7 +32,7 @@ var (
 	ErrInvalidReport   = errors.New("the report is invalid")
 	ErrUnknownReason   = errors.New("not a reason to report a player")
 	ErrOwnAccount      = errors.New("a player cannot report itself")
-	ErrReportedAlready = errors.New("this account already reported this player today")
+	ErrReportedAlready = errors.New("this incident was already reported recently")
 )
 
 type Reason string
@@ -116,8 +116,7 @@ type Report struct {
 	forgotten bool
 }
 
-// One account reports one player once a UTC day: earlier is what the reporter already filed, and a report of
-// the same player the same day among them is ErrReportedAlready.
+// Distinct messages can be reported immediately. Repeated player-level complaints wait five minutes.
 func NewReport(
 	id ReportID, reporter AccountID, reported AccountID, complaint Complaint, at time.Time, earlier []Report,
 ) (Report, error) {
@@ -133,12 +132,14 @@ func NewReport(
 }
 
 func (r Report) repeats(earlier Report) bool {
-	return earlier.reporter == r.reporter && earlier.reported == r.reported && dayOf(earlier.at).Equal(dayOf(r.at))
-}
-
-func dayOf(at time.Time) time.Time {
-	year, month, day := at.UTC().Date()
-	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+	if earlier.reporter != r.reporter || earlier.reported != r.reported {
+		return false
+	}
+	if r.complaint.Message != NoMessage || earlier.complaint.Message != NoMessage {
+		return r.complaint.Message != NoMessage && r.complaint.Message == earlier.complaint.Message
+	}
+	elapsed := r.at.Sub(earlier.at)
+	return r.complaint.Reason == earlier.complaint.Reason && elapsed >= 0 && elapsed < 5*time.Minute
 }
 
 // A report the deletion of an account it names took away: a storage keeps it no more.

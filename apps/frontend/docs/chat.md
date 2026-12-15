@@ -18,6 +18,35 @@ Clicker (`packages/ui/src/chat/`, see [Shared packages](../../../docs/packages.m
 - **A resumed stream reads the history again**: it adds what it missed and the reactions that moved meanwhile. A
   removal missed while the stream was down shows until the next load: a catch-up only adds.
 
+## Drawing the log
+
+Players on 2021 Android phones found the chat laggy. Measured on a phone's screen at a quarter of the CPU, the open
+chat drew its whole log 5 times a second, about 960 lines a second, and the globe drew 40 frames a second under the
+sheet; a key took up to 200 ms to show.
+
+- **A line draws again only when it changes.** The shared log's lines are memoized: a line takes its message, its
+  author's object and its own marks (flashing, picked, reported), and one object of the words and render props every
+  line draws with. The page around the chat draws many times a second, and each of those drew every line.
+- **So the game passes stable props**: words made once, render props that are module functions or `useCallback`s, and
+  an `author` that returns the same object while the nameplate is the same (`authorOf` keeps one per nameplate). A new
+  render prop draws every line again, which Country Clicker's inline ones still do: its room holds a few lines.
+- **What a line shows of its author's nameplate it reads itself**: the guest's plain name, the crown, the emote are
+  small components on the nameplate store. A render prop that read the nameplates would change with each of them.
+- **The log reads only its authors' nameplates** (`useShallow`): a name read for a tag on the globe draws nothing in
+  it.
+- **The log asks for its authors' names, badges and looks as it opens and as each message lands.** A line asked for
+  them each time it drew, and it no longer draws. Not on a timer, which reads on its own beside the page's other asks
+  and splits their batches: in a quiet chat, a stale one waits for the next message, or for a tag that reads it.
+- **A line names what may come after it draws**, the board's places and a flag opened or renamed since the build: an
+  announcement and a line's flag read them through `useNamed` and the flags store, so they draw again as they come.
+- **A new line restyles and repaints only itself.** The balloon that the next line goes on from has no tail, and the
+  log marks it with a class (`chat-message-runs-on`), not `:has(+ .chat-message-cont)`: a rule on the next sibling made
+  each new line restyle the whole log, 35–60 ms on that phone. The light on a new or spotlit line is a layer under the
+  balloon that fades by its opacity, which the compositor plays: an animated `box-shadow` repainted the log in each
+  frame of its 1.6 s.
+- **On a phone held upright the globe draws nothing under the chat's sheet**, which hides it (see
+  [Render on demand](render-on-demand.md#under-the-chats-sheet)).
+
 ## Sending
 
 - **`MAX_TEXT_LENGTH` mirrors `chat.service.maxTextLength`**, counted in code points as the server counts runes. It

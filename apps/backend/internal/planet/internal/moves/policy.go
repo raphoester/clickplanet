@@ -41,6 +41,7 @@ type Status struct {
 
 type Holdings interface {
 	HeldFor(account AccountID) (tiles int, allHeldFor string, world bool)
+	Movable(account AccountID, flag string) (tiles int, world bool)
 	Stands(flag string) bool
 }
 
@@ -62,9 +63,18 @@ type Policy struct {
 	Clock       cptime.Clock
 }
 
-// Decide is also run inside the write, with the locked allegiance and only the tiles that would change.
 func (p Policy) Decide(w Window, a allegiances.Allegiance, usage Usage, world bool, tiles int) Status {
 	return p.account(w, a, usage).withTiles(tiles, world)
+}
+
+// Decision is the one that spends: run under the allegiance's lock, on the tiles the move would change now.
+func (p Policy) Decision(ctx context.Context, account AccountID, w Window, a allegiances.Allegiance, flag string) (Status, error) {
+	usage, err := p.Store.Usage(ctx, account, w)
+	if err != nil {
+		return Status{}, fmt.Errorf("could not read move usage: %w", err)
+	}
+	tiles, world := p.Map.Movable(account, flag)
+	return p.Decide(w, a, usage, world, tiles), nil
 }
 
 func (s Status) withTiles(tiles int, world bool) Status {
@@ -103,8 +113,6 @@ func (w Window) active(now time.Time) bool {
 	return w.Season != "" && !w.StartedAt.IsZero() && !now.Before(w.StartedAt) && now.Before(w.ExpiresAt)
 }
 
-// Preflight keeps spent or paused requests off the world lock. Only the
-// authoritative check in the transaction needs the actual selection.
 func (p Policy) Preflight(ctx context.Context, account AccountID, w Window) (Status, error) {
 	if w.Season == "" {
 		return Status{State: Paused}, nil

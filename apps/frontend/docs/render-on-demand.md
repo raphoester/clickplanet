@@ -67,6 +67,26 @@ cost most of what drawing 60 empty frames a second does. `invalidate()`, every i
 - **The click bank's meter asks for frames only while the bank fills** (`refilling`); a full bank sets a timer for its
   next change.
 
+## Under the chat's sheet
+
+**On a phone held upright the globe draws nothing while the chat's sheet is open** (`cover`, set by the play screen).
+The sheet hides all of the globe but a thin strip under the status bar, and a player reads and types there for minutes:
+each touch and key counted as input, so the globe went on spinning and drawing 30 to 40 frames a second under it, with
+the chat's own work on the same main thread (see [Live chat](chat.md#drawing-the-log)).
+
+- **A covered tick runs the globe's clock and draws nothing**: no spin and no frame. The step before a frame still runs,
+  since game time lives in it: a bomb lands and clangs, a ghost goes back one by one (all at once as the sheet closed, a
+  newcomer saw them for what they are). What changed meanwhile is drawn on the first tick after the sheet closes.
+- **Under the sheet the clock runs at the idle tick's pace, even while a blast moves.** Each display frame asked for
+  wakes the main thread, drawn or not, and the chat shares that thread. A clang is then up to 200 ms late, and two of one
+  wave can sound as one. Measured with the chat open on an emulated phone: 180 ms of main thread a second, against 211
+  at the display's pace and 149 with no clock.
+- **A frame something waits for is still drawn**: a capture, a flag's preview, the first frame of the whole map.
+- **Not sideways**: there the sheet is a drawer and the globe stays in view beside it. **Not the other sheets**, for
+  now: the chat is the one a player keeps open.
+- **Apart from the minigame's `sleep`**, which stops the loop: each is undone on its own, so a sheet closed during a
+  match does not wake the globe under it. A globe built again under the sheet starts covered.
+
 ## Traps
 
 - **Only a drawn frame culls the tiles** (`TileField.cull` runs after `drawsFrame` said yes, with the camera as it is

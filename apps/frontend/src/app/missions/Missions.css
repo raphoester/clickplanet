@@ -275,6 +275,10 @@
     flex-shrink: 0;
 }
 
+.mission-done {
+    padding-block: calc(5px - var(--display-sink) + var(--display-stack)) calc(var(--display-sink) + var(--display-stack));
+}
+
 .button.mission-go.button-mini {
     min-width: 60px;
     height: 46px;

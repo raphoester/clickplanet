@@ -106,7 +106,7 @@ import {useSignInNudge} from "../account/useSignInNudge.ts";
 import {useSignInRefill} from "../account/useSignInRefill.ts";
 import {LeaderboardEntry, rankOf} from "../../domain/leaderboard.ts";
 import {HallOfFameSeasons} from "../season/HallOfFame.tsx";
-import {useCompact} from "../compact.ts";
+import {useCompact, useLandscape} from "../compact.ts";
 import Sheet from "../hud/Sheet.tsx";
 import {useMomentsEdge} from "../hud/useMomentsEdge.ts";
 import StatusBar from "../hud/StatusBar.tsx";
@@ -435,6 +435,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToTile,
         flyToPoint,
         sleep,
+        cover,
     } = useGlobe({
         container,
         board: backends.board,
@@ -464,6 +465,11 @@ export default function PlayScreen(props: PlayScreenProps) {
         rendering,
         ownAccountId,
     })
+
+    // An upright phone's chat sheet hides the whole globe: it draws nothing under it while the player reads and types.
+    const sideways = useLandscape()
+    const chatCovers = compact && !sideways && sheet === "chat"
+    useEffect(() => cover(chatCovers), [cover, chatCovers])
 
     const territoryCard = useTerritoryCard(pointingTerritory, territoryOf, showTerritory)
     const charges = useBonus((bonus) => bonus.charges)

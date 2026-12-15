@@ -3,7 +3,10 @@ package inmemory_tile_storage
 import (
 	"context"
 	"fmt"
+	"maps"
+	"os"
 	"slices"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -152,6 +155,62 @@ func (s *Storage) Transfer(
 	}
 	s.publishTransferredLocked(transfer, plan, changes.provinces)
 	return plan.given, nil
+}
+
+// Leave room after cancellation for the one-second commit check and publication.
+const (
+	worldLockTimeout = 500 * time.Millisecond
+	worldLockLimit   = 2 * time.Second
+)
+
+func (s *Storage) tryLockWorld(cancel context.CancelFunc) func() {
+	if !s.staging.TryLock() {
+		return nil
+	}
+	if !s.flushing.TryLock() {
+		s.staging.Unlock()
+		return nil
+	}
+	if !s.mu.TryLock() {
+		s.flushing.Unlock()
+		s.staging.Unlock()
+		return nil
+	}
+	started := time.Now()
+	timer := time.AfterFunc(worldLockTimeout, cancel)
+	// COMMIT and even the check of its outcome can ignore cancellation: never unlock or flush stale memory then.
+	stop := func() { os.Exit(1) }
+	watchdog := time.AfterFunc(worldLockLimit, stop)
+	return func() {
+		if !watchdog.Stop() {
+			stop()
+		}
+		timer.Stop()
+		s.mu.Unlock()
+		s.flushing.Unlock()
+		s.staging.Unlock()
+		if s.ObserveWorldLock != nil {
+			s.ObserveWorldLock(time.Since(started).Seconds())
+		}
+	}
+}
+
+// The same changes putLocked will make, leaving live state alone until commit.
+func (s *Storage) recoloredLocked(repaints []repaint) unsaved {
+	var changes unsaved
+	viruses := virusBook{live: maps.Clone(s.viruses.live), infected: maps.Clone(s.viruses.infected)}
+	for _, repaint := range repaints {
+		if s.mines.has(repaint.tile) {
+			changes.mines.Gone = append(changes.mines.Gone, repaint.tile)
+		}
+		if s.traps.has(repaint.tile) {
+			changes.traps.Gone = append(changes.traps.Gone, repaint.tile)
+		}
+		viruses.cure(repaint.tile)
+	}
+	changes.viruses = viruses.drainUnsaved()
+	changes.provinces = s.madeWholeLocked(repaints)
+	return changes
 }
 
 type transferring struct {

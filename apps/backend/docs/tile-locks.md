@@ -55,14 +55,15 @@ risk to every click. Code: `internal/planet/internal/locks/` and the lock field 
   a reset, an arena or a board switch never comes between the map's change and its record.
 - **A lock writes the map, then the rows, then the lock row.** A crash between them leaves tiles that carry the lock's
   mark, and the retried call adopts them as its own.
-- **A transfer commits as the [seasonal move](move-offer.md) does: one transaction** for the tile rows, the `transfer`
-  events, the freed lock rows and the transfer row (`AppendWith` and `Storage.Transfer`, a copy of `Recolor`). It plans
-  under the read lock, stages the rows, then takes the world lock (`tryLockWorld`: 500 ms, a 2 s watchdog that exits)
-  and plans again. A change, an arena or a new epoch in between refuses it as busy (`Unavailable`, the caller
-  retries). Memory changes only after the commit.
-- **A lost COMMIT reply is resolved by the transaction's id** (`postgres_lock_store.InTx`, a copy of the move
-  store's): committed is kept, aborted is refused, unknown stops the process. The boot waits on `tile_locks`
-  (`AwaitTransfers`), as on `season_moves`, so it never loads the map under a commit still in flight.
+- **A transfer commits in one transaction** for the tile rows, the `transfer` events, the freed lock rows and the
+  transfer row (`AppendWith` and `Storage.Transfer`). It plans under the read lock, stages the rows, then takes the
+  world lock (`tryLockWorld`: 500 ms, a 2 s watchdog that exits) and plans again. A change, an arena or a new epoch in
+  between refuses it as busy (`Unavailable`, the caller retries). Memory changes only after the commit.
+- **A transfer of thousands of tiles can fail every time**: each statement has 500 ms. The
+  [seasonal move](move-offer.md#the-answer-then-the-repaint) failed so with 10,000 tiles, and now repaints in a runner.
+- **A lost COMMIT reply is resolved by the transaction's id** (`postgres_lock_store.InTx`): committed is kept, aborted
+  is refused, unknown stops the process. The boot waits on `tile_locks` (`AwaitTransfers`), so it never loads the map
+  under a commit still in flight.
 
 ## Arenas, resets and the switch
 

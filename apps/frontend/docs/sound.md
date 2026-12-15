@@ -67,3 +67,13 @@ a loop, with a player in the leader's frame. So the frame and the music always n
   hidden tab fades out and pauses rather than streaming silence.
 - **The player is built once**, so a tick or a toggle never restarts the music. Play and volume write
   `SoundSettings.anthem`, so the frame and Settings never disagree.
+
+## A local page is silent
+
+**A page on a local host starts with every sound off** (see [Silent local pages](../../../docs/local-sound.md)). Turn
+sound on in Settings to hear it there.
+
+- **A local page keeps its settings under its own key** (`…-local`), so what the live key holds on that origin never
+  turns the sound on there. Sound turned on there is saved under that key and stays on in that browser.
+- **A recording the player asks for plays muted there until sound is on** (`previewMuted`): the anthem preview of the
+  flag forms, and the video preview's own volume button. The live site plays them whatever the switch says.

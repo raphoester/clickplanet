@@ -19,7 +19,7 @@
     gap: 6px;
     flex-shrink: 0;
     padding-top: 0.15em;
-    translate: var(--display-lift);
+    translate: 0 calc(-1.5 * var(--display-sink-digits));
     font-family: var(--font-display);
     line-height: 1;
     -webkit-text-stroke: var(--stroke-m) var(--ink);

@@ -80,7 +80,8 @@
     justify-content: center;
     min-width: 22px;
     min-height: 22px;
-    padding: 4px 4px 0;
+    --display-sink: var(--display-sink-digits);
+    padding: calc(4px - var(--display-sink)) 4px var(--display-sink);
     border-radius: var(--radius-pill);
     background: var(--alert);
     font-family: var(--font-display);

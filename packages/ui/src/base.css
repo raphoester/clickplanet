@@ -490,8 +490,8 @@ th {
 }
 
 .pill-number {
-    padding-top: 0.18em;
-    translate: var(--display-lift);
+    padding-top: 0.31em;
+    translate: var(--display-lift-digits);
 }
 
 .pill-coins {

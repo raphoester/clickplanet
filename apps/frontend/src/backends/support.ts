@@ -87,7 +87,7 @@ export class SupportNoSessionError extends Error {
 
 export class SupportReportedAlreadyError extends Error {
     constructor(options?: {cause?: unknown}) {
-        super("this player was already reported today", options)
+        super("this incident was already reported recently", options)
         this.name = "SupportReportedAlreadyError"
     }
 }
