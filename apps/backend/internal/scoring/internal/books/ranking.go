@@ -42,6 +42,10 @@ func (HeldAndGainRanking) Name() string { return "held_and_gain" }
 
 func (HeldAndGainRanking) places(start Start, end Snapshot) map[Country]place {
 	held, gains := holdingsOf(start, end)
+	// A transfer changes what each flag holds, but neither side gained or lost ground by play.
+	for country := range gains {
+		gains[country] -= end.NetTransfers[country]
+	}
 	heldRanks, gainRanks := ranksOf(held), ranksOf(gains)
 	places := make(map[Country]place, len(held))
 	for country := range held {

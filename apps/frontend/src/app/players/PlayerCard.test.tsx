@@ -145,7 +145,7 @@ describe("PlayerCard", () => {
         expect(document.querySelector(".player-card.title-frame-gold")).not.toBeNull()
     })
 
-    it("says how a title was earned in a bubble over its medal, on a hover or a press", async () => {
+    it("shows one title bubble at a time on hover or tap", async () => {
         const user = userEvent.setup()
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
@@ -160,15 +160,26 @@ describe("PlayerCard", () => {
                            onClose={() => {}}/>)
 
         const raider = await screen.findByRole("button", {name: /Raider/, description: "Took 1,000 tiles"})
-        expect(screen.queryByText("Took 1,000 tiles", {selector: ".bubble"})).toBeNull()
+        const halloween = screen.getByRole("button", {name: /Halloween 2026/})
+        expect(screen.queryByRole("status")).toBeNull()
 
         await user.hover(raider)
-        expect(screen.getByText("Took 1,000 tiles", {selector: ".bubble"})).toBeDefined()
+        expect(screen.getByRole("status").textContent).toBe("Took 1,000 tiles")
         await user.unhover(raider)
-        expect(screen.queryByText("Took 1,000 tiles", {selector: ".bubble"})).toBeNull()
+        expect(screen.queryByRole("status")).toBeNull()
 
-        await user.pointer({keys: "[TouchA]", target: screen.getByRole("button", {name: /Halloween 2026/})})
-        expect(screen.getByText("Played on Halloween 2026", {selector: ".bubble"})).toBeDefined()
+        await user.pointer({keys: "[TouchA]", target: halloween})
+        expect(screen.getByRole("status").textContent).toBe("Played on Halloween 2026")
+        await user.pointer({keys: "[TouchA]", target: raider})
+        expect(screen.getByRole("status").textContent).toBe("Took 1,000 tiles")
+        await user.pointer({keys: "[TouchA]", target: raider})
+        expect(screen.queryByRole("status")).toBeNull()
+
+        await user.click(raider)
+        await user.hover(halloween)
+        expect(screen.getByRole("status").textContent).toBe("Played on Halloween 2026")
+        await user.unhover(halloween)
+        expect(screen.queryByRole("status")).toBeNull()
 
         expect(screen.queryByRole("button", {name: /New title/})).toBeNull()
     })

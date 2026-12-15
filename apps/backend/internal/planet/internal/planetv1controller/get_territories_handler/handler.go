@@ -2,6 +2,7 @@ package get_territories_handler
 
 import (
 	"context"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -12,17 +13,26 @@ type Query interface {
 	Territories() *planetv1.GetTerritoriesResponse
 }
 
-func New(query Query) GetTerritoriesHandler {
-	return GetTerritoriesHandler{query: query}
+type Transfers interface {
+	NetTransfers(since time.Time) map[string]int64
+}
+
+func New(query Query, transfers Transfers) GetTerritoriesHandler {
+	return GetTerritoriesHandler{query: query, transfers: transfers}
 }
 
 type GetTerritoriesHandler struct {
-	query Query
+	query     Query
+	transfers Transfers
 }
 
 func (h GetTerritoriesHandler) GetTerritories(
 	_ context.Context,
-	_ *connect.Request[planetv1.GetTerritoriesRequest],
+	req *connect.Request[planetv1.GetTerritoriesRequest],
 ) (*connect.Response[planetv1.GetTerritoriesResponse], error) {
-	return connect.NewResponse(h.query.Territories()), nil
+	answer := h.query.Territories()
+	if since := req.Msg.GetTransfersSince(); since != nil {
+		answer.NetTransfers = h.transfers.NetTransfers(since.AsTime())
+	}
+	return connect.NewResponse(answer), nil
 }

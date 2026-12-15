@@ -24,7 +24,7 @@ type Rounds interface {
 }
 
 type Territory interface {
-	Snapshot(ctx context.Context) (books.Snapshot, error)
+	Snapshot(ctx context.Context, transfersSince time.Time) (books.Snapshot, error)
 }
 
 var ErrBookNotOpen = errors.New("the round's book is not open")
@@ -121,7 +121,7 @@ func (u *UseCase) startOf(ctx context.Context, round books.Round, fromNothing bo
 	if books.CountsFromNothing(fromNothing, before) {
 		return books.Start{}, nil
 	}
-	snapshot, err := u.territory.Snapshot(ctx)
+	snapshot, err := u.territory.Snapshot(ctx, time.Time{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the map to open round %s: %w", round.ID, err)
 	}

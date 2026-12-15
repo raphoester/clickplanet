@@ -88,6 +88,7 @@ type chunk struct {
 	kinds     []string
 	stages    []clicks.Stage
 	payloads  []payload
+	transfers []transfer
 
 	callerIDs  map[string]uint32
 	countryIDs map[string]uint16
@@ -174,14 +175,15 @@ func (s *Storage) Append(on clicks.Stage, event ledger.Event) {
 		return
 	}
 	entry.Stage = on
+	net := transferOf(event)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.appendLocked(entry)
+	s.appendLocked(entry, net)
 }
 
-func (s *Storage) appendLocked(entry ledger.Entry) {
+func (s *Storage) appendLocked(entry ledger.Entry, net map[string]int64) {
 	open := s.openChunkLocked()
 
 	country, fits := open.internCountry(entry.Country)
@@ -199,6 +201,9 @@ func (s *Storage) appendLocked(entry ledger.Entry) {
 
 	if entry.Payload != nil {
 		open.payloads = append(open.payloads, payload{position: s.next, bytes: entry.Payload})
+	}
+	if len(net) != 0 && entry.Stage.Map == clicks.World {
+		open.transfers = append(open.transfers, transfer{Stored: Stored{Position: s.next, Entry: entry}, net: net})
 	}
 	open.records = append(open.records, record{
 		at:       seconds(entry.At),
