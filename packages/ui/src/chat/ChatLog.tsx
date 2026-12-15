@@ -1,4 +1,4 @@
-import {CSSProperties, Fragment, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {CSSProperties, Fragment, memo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {ChevronIcon, ReplyIcon, ReportIcon} from "../icons.tsx";
 import {truncate} from "../truncate.ts";
 import {ChatLogAnnouncement, ChatLogEntry, ChatLogMessage, ChatQuote, fitted, interleave, newestAt, startsGroup} from "./chatLog.ts";
@@ -43,6 +43,7 @@ export type ChatLogProps<M extends ChatLogMessage, A extends ChatLogAnnouncement
     announcements?: A[]
     loading: boolean
     words: ChatLogWords
+    // The same object while the author stays the same: a line draws again when its author's object changes.
     author: (accountId: string) => ChatAuthor
     flashing?: ReadonlySet<string>
     onReply?: (message: M) => void
@@ -84,6 +85,9 @@ const SPOTLIGHT_MS = 1600
 
 const NOTHING_REPORTED: ReadonlySet<string> = new Set()
 
+// A line draws again only when one of its own props changes: its message, its author's object, its marks, or one of the
+// words and render props every line draws with. A game passes those stable (a constant, a useCallback), or each render
+// of the log draws all its lines.
 export default function ChatLog<M extends ChatLogMessage, A extends ChatLogAnnouncement = never>(props: ChatLogProps<M, A>) {
     const scroll = useRef<HTMLDivElement>(null)
     const pinned = useRef(true)
@@ -170,11 +174,11 @@ export default function ChatLog<M extends ChatLogMessage, A extends ChatLogAnnou
         look()
     }
 
-    const pick = (id: string) => (open: boolean) => setPicking(open ? id : undefined)
+    const pick = useCallback((id: string, open: boolean) => setPicking(open ? id : undefined), [])
 
     useEffect(() => () => window.clearTimeout(dimming.current), [])
 
-    const jumpTo = (id: string) => {
+    const jumpTo = useCallback((id: string) => {
         const lines = scroll.current?.querySelectorAll<HTMLElement>("[data-message]") ?? []
         const line = [...lines].find(line => line.dataset.message === id)
         if (!line) return
@@ -183,7 +187,12 @@ export default function ChatLog<M extends ChatLogMessage, A extends ChatLogAnnou
         setSpotlit(id)
         window.clearTimeout(dimming.current)
         dimming.current = window.setTimeout(() => setSpotlit(undefined), SPOTLIGHT_MS)
-    }
+    }, [])
+
+    const {onReply, onReport, onOpenAuthor, lead, renderAuthor, badges, renderText, actions, under} = props
+    const tools = useMemo<LineTools<M>>(
+        () => ({words, onReply, onReport, onOpenAuthor, lead, renderAuthor, badges, renderText, actions, under, pick, jumpTo}),
+        [words, onReply, onReport, onOpenAuthor, lead, renderAuthor, badges, renderText, actions, under, pick, jumpTo])
 
     const jumpToLatest = () => {
         const element = scroll.current
@@ -209,21 +218,23 @@ export default function ChatLog<M extends ChatLogMessage, A extends ChatLogAnnou
         <div className="chat-log" ref={scroll} onScroll={onScroll}>
             <ul className="chat-messages" aria-live="polite">
                 {interleave(props.messages, announcements).map((entry, index, entries) => {
-                    const unseen = unseenAfter != null && atOf(entry) > unseenAfter
-                        && (index === 0 || atOf(entries[index - 1]) <= unseenAfter)
+                    const unseen = unseenBefore(entries, index, unseenAfter)
                     return <Fragment key={entry.kind === "message" ? entry.message.id : entry.announcement.id}>
                         {unseen && <li className="chat-unseen" role="separator">{words.unread}</li>}
                         {entry.kind === "announcement"
                             ? props.announcement?.(entry.announcement)
                             : <MessageLine message={entry.message}
-                                           previous={entries[index - 1]}
-                                           log={props}
+                                           opens={opensRun(entries, index)}
+                                           runsOn={!unseenBefore(entries, index + 1, unseenAfter) && continuesRun(entries, index + 1)}
+                                           author={props.author(entry.message.authorAccountId)}
+                                           quoted={entry.message.replyTo && props.author(entry.message.replyTo.authorAccountId)}
+                                           flashing={props.flashing?.has(entry.message.id) ?? false}
                                            spotlit={spotlit === entry.message.id}
-                                           picking={{open: picking === entry.message.id, set: pick(entry.message.id)}}
-                                           jumpTo={shown.has(entry.message.replyTo?.messageId ?? "") ? jumpTo : undefined}
-                                           onReply={entry.message.removed ? undefined : props.onReply}
-                                           onReport={props.own?.(entry.message) ? undefined : props.onReport}
-                                           reported={reportedIds.has(entry.message.id)}/>}
+                                           picking={picking === entry.message.id}
+                                           jumps={shown.has(entry.message.replyTo?.messageId ?? "")}
+                                           own={props.own?.(entry.message) ?? false}
+                                           reported={reportedIds.has(entry.message.id)}
+                                           tools={tools}/>}
                     </Fragment>
                 })}
             </ul>
@@ -236,57 +247,72 @@ export default function ChatLog<M extends ChatLogMessage, A extends ChatLogAnnou
     </div>
 }
 
-type MessageLineProps<M extends ChatLogMessage, A extends ChatLogAnnouncement> = {
-    message: M
-    previous: ChatLogEntry<M, A> | undefined
-    log: ChatLogProps<M, A>
-    spotlit: boolean
-    picking: LinePicking
-    jumpTo?: (id: string) => void
-    onReply?: (message: M) => void
-    onReport?: (message: M) => void
-    reported: boolean
+// What every line draws with. A new one draws every line again.
+type LineTools<M extends ChatLogMessage> = Pick<ChatLogProps<M, never>,
+    "words" | "onReply" | "onReport" | "onOpenAuthor" | "lead" | "renderAuthor" | "badges" | "renderText" | "actions" | "under"> & {
+    pick: (id: string, open: boolean) => void
+    jumpTo: (id: string) => void
 }
 
-function MessageLine<M extends ChatLogMessage, A extends ChatLogAnnouncement>(
-    {message, previous, log, spotlit, picking, jumpTo, ...props}: MessageLineProps<M, A>,
-) {
-    const {words, onOpenAuthor} = log
-    const author = log.author(message.authorAccountId)
-    const opens = startsGroup(previous?.kind === "message" ? previous.message : undefined, message)
-    const name = opens ? truncate(author.name, AUTHOR_MAX_LENGTH, words.locale) : ""
-    // Nobody to report once the account is gone.
-    const onReport = !author.gone && !message.removed ? props.onReport : undefined
+type MessageLineProps<M extends ChatLogMessage> = {
+    message: M
+    // The first line of a run by one author: it shows the name.
+    opens: boolean
+    // The next line goes on with the run: this balloon has no tail. A class, not :has(+ …): with a rule on the next
+    // sibling, each line added made the browser restyle the whole log.
+    runsOn: boolean
+    author: ChatAuthor
+    quoted: ChatAuthor | undefined
+    flashing: boolean
+    spotlit: boolean
+    picking: boolean
+    // The quoted message is in the log: a press on the quote goes to it.
+    jumps: boolean
+    own: boolean
+    reported: boolean
+    tools: LineTools<M>
+}
 
-    return <li className={messageClass(log.flashing, message.id, opens, spotlit)}
+function MessageLineOf<M extends ChatLogMessage>(
+    {message, opens, runsOn, author, quoted, flashing, spotlit, picking, jumps, own, reported, tools}: MessageLineProps<M>,
+) {
+    const {words, onOpenAuthor} = tools
+    const name = opens ? truncate(author.name, AUTHOR_MAX_LENGTH, words.locale) : ""
+    const onReply = message.removed ? undefined : tools.onReply
+    // Nobody to report once the account is gone.
+    const onReport = !own && !author.gone && !message.removed ? tools.onReport : undefined
+    const linePicking: LinePicking = {open: picking, set: (open) => tools.pick(message.id, open)}
+    const glow = (flashing || spotlit) && <span className="chat-message-glow" aria-hidden="true"/>
+
+    return <li className={messageClass(opens, runsOn, flashing, spotlit)}
                style={author.style}
                data-message={message.id}
                data-at={message.sentAt}>
         {opens && <div className="chat-message-head">
-            {log.lead?.(message)}
+            {tools.lead?.(message)}
             {onOpenAuthor && !author.gone
                 ? <button type="button"
                           className="chat-message-author player-name-button"
                           title={author.name}
                           onClick={() => onOpenAuthor(message)}>
-                    {log.renderAuthor?.(message, name) ?? name}
+                    {tools.renderAuthor?.(message, name) ?? name}
                 </button>
                 : <span className="chat-message-author">{name}</span>}
-            {log.badges?.(message)}
+            {tools.badges?.(message)}
             <time className="chat-message-time"
                   dateTime={new Date(message.sentAt).toISOString()}>
                 {words.clock(message.sentAt)}
             </time>
         </div>}
 
-        {message.replyTo && <Quote quote={message.replyTo}
-                                   author={log.author(message.replyTo.authorAccountId)}
-                                   words={words}
-                                   jumpTo={jumpTo}/>}
+        {message.replyTo && quoted && <Quote quote={message.replyTo}
+                                             author={quoted}
+                                             words={words}
+                                             jumpTo={jumps ? tools.jumpTo : undefined}/>}
 
         <div className="chat-message-line">
             {message.removed
-                ? <p className="chat-message-text chat-removed">{words.removed}</p>
+                ? <p className="chat-message-text chat-removed">{glow}{words.removed}</p>
                 : message.gif
                 ? <img className="chat-message-gif"
                        src={message.gif.url}
@@ -295,19 +321,20 @@ function MessageLine<M extends ChatLogMessage, A extends ChatLogAnnouncement>(
                        loading="lazy"
                        decoding="async"/>
                 : <p className="chat-message-text">
-                    {log.renderText?.(message) ?? messageParts(message, !author.links).map((part, index) => part.kind === "link"
+                    {glow}
+                    {tools.renderText?.(message) ?? messageParts(message, !author.links).map((part, index) => part.kind === "link"
                         ? <a key={index} href={part.href} target="_blank" rel="noopener noreferrer nofollow ugc">{part.text}</a>
                         : <Fragment key={index}>{part.text}</Fragment>)}
                 </p>}
-            {log.actions?.(message, picking)}
-            {props.onReply && <button type="button"
-                                      className="chat-reply-add"
-                                      aria-label={words.replyTo(author.name)}
-                                      title={words.reply}
-                                      onClick={() => props.onReply?.(message)}>
+            {tools.actions?.(message, linePicking)}
+            {onReply && <button type="button"
+                                className="chat-reply-add"
+                                aria-label={words.replyTo(author.name)}
+                                title={words.reply}
+                                onClick={() => onReply(message)}>
                 <ReplyIcon/>
             </button>}
-            {onReport && (props.reported
+            {onReport && (reported
                 ? <span className="chat-report-add chat-report-done" role="img" aria-label={words.reported} title={words.reported}>
                     <ReportIcon/>
                 </span>
@@ -320,9 +347,12 @@ function MessageLine<M extends ChatLogMessage, A extends ChatLogAnnouncement>(
                 </button>)}
         </div>
 
-        {log.under?.(message, picking)}
+        {tools.under?.(message, linePicking)}
     </li>
 }
+
+// A chat shows up to 200 lines, and the page around it draws many times a second.
+const MessageLine = memo(MessageLineOf) as typeof MessageLineOf
 
 type QuoteProps = {
     quote: ChatQuote
@@ -344,22 +374,37 @@ function Quote({quote, author, words, jumpTo}: QuoteProps) {
         : <p className="chat-quote" style={author.quoteStyle}>{line}</p>
 }
 
-function messageClass(
-    flashing: ReadonlySet<string> | undefined,
-    id: string,
-    opens: boolean,
-    spotlit: boolean,
-): string {
+function messageClass(opens: boolean, runsOn: boolean, flashing: boolean, spotlit: boolean): string {
     return [
         "chat-message",
         opens ? "chat-message-opens" : "chat-message-cont",
-        flashing?.has(id) && "chat-message-new",
+        runsOn && "chat-message-runs-on",
+        flashing && "chat-message-new",
         spotlit && "chat-message-spotlit",
     ].filter(Boolean).join(" ")
 }
 
 function atOf(entry: ChatLogEntry<ChatLogMessage, ChatLogAnnouncement>): number {
     return entry.kind === "message" ? entry.message.sentAt : entry.announcement.announcedAt
+}
+
+type Entries = readonly ChatLogEntry<ChatLogMessage, ChatLogAnnouncement>[]
+
+// The Unread line goes before this entry.
+function unseenBefore(entries: Entries, index: number, unseenAfter: number | null | undefined): boolean {
+    const entry = entries[index]
+    if (unseenAfter == null || entry === undefined) return false
+    return atOf(entry) > unseenAfter && (index === 0 || atOf(entries[index - 1]) <= unseenAfter)
+}
+
+function opensRun(entries: Entries, index: number): boolean {
+    const entry = entries[index]
+    const previous = entries[index - 1]
+    return entry.kind !== "message" || startsGroup(previous?.kind === "message" ? previous.message : undefined, entry.message)
+}
+
+function continuesRun(entries: Entries, index: number): boolean {
+    return entries[index]?.kind === "message" && !opensRun(entries, index)
 }
 
 function offsetIn(element: HTMLElement, child: HTMLElement): number {

@@ -19,6 +19,7 @@ import {BoardChanges} from "./backends/boards.ts"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
 import {landmassNamesOf, provinceNamesOf} from "./i18n/load.ts"
+import {named} from "./i18n/named.ts"
 import {chatterNamed, chatterNameplateOf, FakeChatBackend, OWN_GUEST_NAME} from "./backends/fakeChatBackend.ts"
 import {FAKE_YOU} from "./backends/fakeAccounts.ts"
 import {FakeGifs} from "./backends/fakeGifs.ts"
@@ -194,9 +195,11 @@ const boards = new BoardChanges({reload: () => window.location.reload(), carries
 function nameLandmasses(board: Promise<BoardAsset>) {
     void Promise.all([board, speaking]).then(async ([drawn, spoken]) => {
         spoken.nameLandmasses(await landmassNamesOf(drawn, spoken.language))
+        named()
     }).catch((e) => console.error("could not read the names of the board's landmasses: they read as their countries", e))
     void Promise.all([board, speaking]).then(async ([drawn, spoken]) => {
         spoken.nameProvinces(await provinceNamesOf(drawn, spoken.language))
+        named()
     }).catch((e) => console.error("could not read the names of the board's provinces: they read as their landmasses", e))
 }
 

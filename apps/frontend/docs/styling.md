@@ -33,6 +33,15 @@ for days. Measured: a held bomb cost 21–23% of a core and 122 repaints a secon
 - **`endlessAnimations.test.ts` enforces it**, with the waits above and the marching dashes of an armed bonus (shown
   only while the player aims) as the only exceptions.
 
+## Lists that grow
+
+- **No rule reads the next sibling (`:has(+ …)`, `:has(~ …)`) in a list that grows**: each item added makes the
+  browser restyle every item. The chat's balloon tails did, 35–60 ms for each new message on a 2021 Android phone; the
+  log now sets a class (see [Chat](chat.md#drawing-the-log)).
+- **The animation each new item plays moves only `opacity` or `transform`**, as an endless one does: a busy chat plays
+  one every few seconds. The chat's light on a new line animated a `box-shadow`, and that was most of what an open chat
+  cost a phone.
+
 ## A panel that scrolls
 
 - **`@clickplanet/ui/ScrollArea.tsx` is the one scrolling body of every panel, and it fades its bottom edge only while

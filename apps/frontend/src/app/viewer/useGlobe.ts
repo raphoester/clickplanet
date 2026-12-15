@@ -124,6 +124,7 @@ export function useGlobe(options: UseGlobeOptions) {
     const latestMapView = useRef(mapView)
     const latestHalo = useRef(halo)
     const latestMissions = useRef(missions)
+    const latestCovered = useRef(false)
 
     useEffect(() => {
         const element = container.current
@@ -216,6 +217,7 @@ export function useGlobe(options: UseGlobeOptions) {
             globe.setMapView(latestMapView.current)
             globe.setHalo(latestHalo.current)
             globe.setMissions(latestMissions.current)
+            globe.cover(latestCovered.current)
             globe.setPinAimed(useFlagForm.getState().aiming)
             if (import.meta.env.DEV) Object.assign(window, {clickplanetGlobe: globe})
             setTilesCount(globe.tilesCount)
@@ -303,6 +305,10 @@ export function useGlobe(options: UseGlobeOptions) {
     const flyToTile = useCallback((tile: number) => globeRef.current?.flyToTile(tile), [])
     const flyToPoint = useCallback((direction: GlobePoint) => globeRef.current?.flyToPoint(direction) ?? 0, [])
     const sleep = useCallback((asleep: boolean) => globeRef.current?.sleep(asleep), [])
+    const cover = useCallback((covered: boolean) => {
+        latestCovered.current = covered
+        globeRef.current?.cover(covered)
+    }, [])
 
     const toggleBomb = useCallback(() => globeRef.current?.setArmed(!useBonus.getState().bombArmed), [])
     const toggleVirus = useCallback(() => globeRef.current?.setVirusAimed(!useBonus.getState().virusAimed), [])
@@ -335,5 +341,6 @@ export function useGlobe(options: UseGlobeOptions) {
         flyToTile,
         flyToPoint,
         sleep,
+        cover,
     }
 }
