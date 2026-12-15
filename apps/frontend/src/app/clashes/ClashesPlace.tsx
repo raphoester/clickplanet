@@ -41,7 +41,7 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const mine = useClashes(myClash)
     const refused = useClashes((state) => state.refused)
     const creating = useClashDoor((door) => door.draft !== undefined)
-    const [asked, setAsked] = useState(false)
+    const [mode, setMode] = useState<{then?: () => void}>()
     const [limit, setLimit] = useState<Key>()
     const unseen = useGuides((guides) => guides.known && !marked(guides.marks, "clash", MODE_CARD))
     const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
@@ -49,10 +49,14 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     useAllowance(backend, props.accountId, asks)
 
     if (!backend || !rules) return null
-    const moding = asked || (unseen && !mine)
-    const closeMode = () => {
-        setAsked(false)
+    const closeMode = (carryOn: boolean) => {
+        setMode(undefined)
         if (unseen) useGuides.getState().mark("clash", MODE_CARD)
+        if (carryOn) mode?.then?.()
+    }
+    const first = (then: () => void) => {
+        if (unseen) setMode({then})
+        else then()
     }
 
     const act = (call: () => Promise<unknown>, limited?: Key) => {
@@ -70,7 +74,7 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const reread = () => backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the clash", e))
 
     return <div className="clashes">
-        {moding && <Suspense fallback={null}><ClashModeCard onClose={closeMode}/></Suspense>}
+        {mode && <Suspense fallback={null}><ClashModeCard onClose={() => closeMode(false)} onGotIt={() => closeMode(true)}/></Suspense>}
         {refused && <p className="clashes-refused panel-box" role="alert">
             <span>{t(refused === "dailyLimit" && limit ? limit : `clashes.refused.${refused}`)}</span>
             <button type="button" className="icon-button" aria-label={t("common.close")}
@@ -80,8 +84,8 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
             ? <Seated {...props} clash={mine} backend={backend} ground={ground} mostBet={rules.mostBet} act={act} reread={reread}/>
             : creating && ground
                 ? <Create {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread} onBack={() => useClashDoor.getState().draw(undefined)}/>
-                : <List {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread} onCreate={() => useClashDoor.getState().draw({seats: 1, count: 0})}
-                        onMode={() => setAsked(true)}/>}
+                : <List {...props} backend={backend} ground={ground} regions={regions} act={act} reread={reread} first={first}
+                        onCreate={() => useClashDoor.getState().draw({seats: 1, count: 0})} onMode={() => setMode({})}/>}
     </div>
 }
 
@@ -96,8 +100,8 @@ type Act = (call: () => Promise<unknown>, limited?: Key) => Promise<boolean>
 
 type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act: Act, reread: () => void}
 
-function List({backend, ground, regions, accountId, country, act, reread, onCreate, onMode}: Shared & {
-    ground?: BoardGround, regions?: readonly Region[], onCreate: () => void, onMode: () => void
+function List({backend, ground, regions, accountId, country, act, reread, first, onCreate, onMode}: Shared & {
+    ground?: BoardGround, regions?: readonly Region[], first: (then: () => void) => void, onCreate: () => void, onMode: () => void
 }) {
     const clashes = useClashes(useShallow(openClashes))
     const rules = useClashes((state) => state.rules)!
@@ -122,7 +126,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
         <div className="clashes-head">
             {mayOpen && opensLeft
                 ? <>
-                    <button type="button" className="button button-action display clashes-open" onClick={onCreate}>{t("clashes.open")}</button>
+                    <button type="button" className="button button-action display clashes-open" onClick={() => first(onCreate)}>{t("clashes.open")}</button>
                     <button type="button" className="icon-button clashes-mode" aria-label={t("clashes.modeHelp")} onClick={onMode}>?</button>
                 </>
                 : <button type="button" className="button button-secondary display clashes-how" onClick={onMode}>{t("clashes.modeHelp")}</button>}
@@ -139,11 +143,11 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                  mostCountries={rules.mostCountries}
                                                  shown={clash.id === shown}
                                                  kicked={accountId !== undefined && clash.kicked.includes(accountId)}
-                                                 onJoin={accountId === undefined || !joinsLeft ? undefined : () => {
+                                                 onJoin={accountId === undefined || !joinsLeft ? undefined : () => first(() => {
                                                      void act(() => backend.join(clash.id), "clashes.joinsUsed").then((joined) => {
                                                          if (joined) reread()
                                                      })
-                                                 }}/>)}
+                                                 })}/>)}
             </ul>}
     </>
 }
