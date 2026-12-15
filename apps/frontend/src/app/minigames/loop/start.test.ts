@@ -96,10 +96,11 @@ describe("the start of a server match", () => {
 
     it("never starts its lead from one slow sample", () => {
         const match = matchOf()
+        vi.spyOn(performance, "now").mockReturnValue(10_000)
         const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)
         battle.heardBack(0.45)
         battle.heardBack(2)
-        battle.receive(new Server(match).tick(), 0)
+        battle.receive(new Server(match).tick(), 9.5)
         battle.step(FRAME)
         expect(battle.started).toBe(false)
         battle.heardBack(3)
