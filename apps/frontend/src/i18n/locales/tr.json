@@ -485,6 +485,8 @@
   "battleTest.watchOver": "Bu maç bitti.",
   "battleTest.watchFull": "Bu maçı çok kişi izliyor.",
   "battleTest.watchBusy": "Çok kişi izliyor. Biraz sonra tekrar dene.",
+  "battleTest.watchNetwork": "Ağınızda izleyen çok fazla kişi var.",
+  "battleTest.watchElsewhere": "Başka bir ekranda izliyorsun.",
   "battleTest.watchPilot": "Bu maçta sen uçuyorsun.",
   "battleTest.watchSoon": "Maç birazdan başlıyor.",
   "battleTest.watchCalledOff": "Maç iptal edildi.",

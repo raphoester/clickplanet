@@ -485,6 +485,8 @@
   "battleTest.watchOver": "انتهت هذه المواجهة.",
   "battleTest.watchFull": "عدد المشاهدين كبير جدًا لهذه المواجهة.",
   "battleTest.watchBusy": "عدد المشاهدين كبير. حاول مجددًا بعد قليل.",
+  "battleTest.watchNetwork": "يشاهد الكثير من الأشخاص على شبكتك.",
+  "battleTest.watchElsewhere": "أنت تشاهد على شاشة أخرى.",
   "battleTest.watchPilot": "أنت تطير في هذه المواجهة.",
   "battleTest.watchSoon": "تبدأ المواجهة بعد لحظة.",
   "battleTest.watchCalledOff": "أُلغيت المواجهة.",

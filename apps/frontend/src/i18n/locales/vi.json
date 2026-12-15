@@ -485,6 +485,8 @@
   "battleTest.watchOver": "Trận này đã kết thúc.",
   "battleTest.watchFull": "Quá nhiều người đang xem trận này.",
   "battleTest.watchBusy": "Quá nhiều người đang xem. Thử lại sau nhé.",
+  "battleTest.watchNetwork": "Mạng của bạn đang có quá nhiều người xem.",
+  "battleTest.watchElsewhere": "Bạn đang xem trên màn hình khác.",
   "battleTest.watchPilot": "Bạn bay trong trận này.",
   "battleTest.watchSoon": "Trận sắp bắt đầu.",
   "battleTest.watchCalledOff": "Trận đã bị hủy.",

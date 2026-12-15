@@ -485,6 +485,8 @@
   "battleTest.watchOver": "A meccs véget ért.",
   "battleTest.watchFull": "Túl sokan nézik ezt a meccset.",
   "battleTest.watchBusy": "Túl sokan nézik. Próbáld meg hamarosan.",
+  "battleTest.watchNetwork": "Túl sokan néznek a hálózatodon.",
+  "battleTest.watchElsewhere": "Másik képernyőn nézed.",
   "battleTest.watchPilot": "Te repülsz ebben a meccsben.",
   "battleTest.watchSoon": "A meccs hamarosan kezdődik.",
   "battleTest.watchCalledOff": "A meccset lefújták.",

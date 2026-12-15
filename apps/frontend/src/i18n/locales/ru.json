@@ -485,6 +485,8 @@
   "battleTest.watchOver": "Матч окончен.",
   "battleTest.watchFull": "Слишком много зрителей на матче.",
   "battleTest.watchBusy": "Слишком много зрителей. Попробуй позже.",
+  "battleTest.watchNetwork": "Слишком много людей в вашей сети смотрят.",
+  "battleTest.watchElsewhere": "Вы смотрите на другом экране.",
   "battleTest.watchPilot": "Ты летишь в этом матче.",
   "battleTest.watchSoon": "Матч скоро начнётся.",
   "battleTest.watchCalledOff": "Матч отменили.",

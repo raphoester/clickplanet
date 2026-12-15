@@ -485,6 +485,8 @@
   "battleTest.watchOver": "この試合は終了しました。",
   "battleTest.watchFull": "観戦者が多すぎます。",
   "battleTest.watchBusy": "観戦者が多すぎます。少ししてからまた試してね。",
+  "battleTest.watchNetwork": "同じネット回線で観戦している人が多すぎる。",
+  "battleTest.watchElsewhere": "別の画面で観戦中。",
   "battleTest.watchPilot": "この試合では自分が飛ぶ。",
   "battleTest.watchSoon": "もうすぐ試合が始まる。",
   "battleTest.watchCalledOff": "試合は中止になりました。",

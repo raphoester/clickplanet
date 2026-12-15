@@ -485,6 +485,8 @@
   "battleTest.watchOver": "Perlawanan ini sudah tamat.",
   "battleTest.watchFull": "Terlalu ramai yang menonton perlawanan ini.",
   "battleTest.watchBusy": "Terlalu ramai yang menonton. Cuba lagi sebentar.",
+  "battleTest.watchNetwork": "Terlalu ramai orang di rangkaian kamu sedang menonton.",
+  "battleTest.watchElsewhere": "Kamu sedang menonton di skrin lain.",
   "battleTest.watchPilot": "Kamu terbang dalam perlawanan ini.",
   "battleTest.watchSoon": "Perlawanan akan bermula sebentar lagi.",
   "battleTest.watchCalledOff": "Perlawanan telah dibatalkan.",

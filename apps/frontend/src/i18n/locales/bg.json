@@ -485,6 +485,8 @@
   "battleTest.watchOver": "Мачът свърши.",
   "battleTest.watchFull": "Твърде много хора гледат този мач.",
   "battleTest.watchBusy": "Твърде много гледат. Опитай пак скоро.",
+  "battleTest.watchNetwork": "Твърде много хора в мрежата ти гледат.",
+  "battleTest.watchElsewhere": "Гледаш на друг екран.",
   "battleTest.watchPilot": "Ти летиш в този мач.",
   "battleTest.watchSoon": "Мачът започва всеки момент.",
   "battleTest.watchCalledOff": "Мачът е отменен.",

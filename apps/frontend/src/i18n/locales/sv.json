@@ -485,6 +485,8 @@
   "battleTest.watchOver": "Matchen är över.",
   "battleTest.watchFull": "För många tittar på matchen.",
   "battleTest.watchBusy": "För många tittar. Försök igen snart.",
+  "battleTest.watchNetwork": "För många på ditt nätverk tittar.",
+  "battleTest.watchElsewhere": "Du tittar på en annan skärm.",
   "battleTest.watchPilot": "Du flyger i matchen.",
   "battleTest.watchSoon": "Matchen startar strax.",
   "battleTest.watchCalledOff": "Matchen ställdes in.",
