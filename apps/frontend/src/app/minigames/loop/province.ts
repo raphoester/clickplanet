@@ -24,21 +24,137 @@ export type Ground = {
     points: Int32Array
 }
 
+export type GridSource = {
+    centre: {x: number, y: number, z: number}
+    unit: number
+    cols: number
+    rows: number
+    x0: number
+    y0: number
+    cells: readonly number[]
+}
+
+type Lattice = {
+    angle: number
+    originX: number
+    originY: number
+    aMin: number
+    aMax: number
+    bMin: number
+    bMax: number
+    sample: (a: number, b: number, x: number, y: number) => {kind: number, inside: boolean} | undefined
+    largestOnly: boolean
+    rank?: (a: number, b: number) => number
+}
+
 export function provinceFor(world: World, choice: Choice, players: number, tilesPerPlayer: number): Province {
     const target = players * tilesPerPlayer
     let density = Math.sqrt(target / choice.tiles)
-    let province = new Province(world, choice, density)
+    let province = new Province(worldLattice(world, choice, density))
     for (let k = 0; k < 2 && Math.abs(province.count / target - 1) > COUNT_SLACK; k++) {
         density *= Math.sqrt(target / province.count)
-        province = new Province(world, choice, density)
+        province = new Province(worldLattice(world, choice, density))
     }
     return province
 }
 
+export function provinceOfGrid(grid: GridSource, kindAt: (x: number, y: number, z: number) => number): Province {
+    const centre = new THREE.Vector3(grid.centre.x, grid.centre.y, grid.centre.z).normalize()
+    const {north, east} = frameOf(centre)
+    const tiles = new Map(grid.cells.map((cell, k) => [cell, k]))
+    const sphere = new THREE.Vector3()
+    return new Province({
+        angle: 0,
+        originX: grid.x0,
+        originY: grid.y0,
+        aMin: -Math.floor((grid.rows - 1) / 2),
+        aMax: grid.cols - 1,
+        bMin: 0,
+        bMax: grid.rows - 1,
+        sample: (a, b, x, y) => {
+            const i = a + Math.floor(b / 2)
+            if (i < 0 || i >= grid.cols) return undefined
+            sphere.copy(centre).addScaledVector(east, x * grid.unit).addScaledVector(north, y * grid.unit).normalize()
+            return {kind: kindAt(sphere.x, sphere.y, sphere.z), inside: tiles.has(b * grid.cols + i)}
+        },
+        largestOnly: false,
+        rank: (a, b) => tiles.get(b * grid.cols + a + Math.floor(b / 2)) ?? 0,
+    })
+}
+
+function frameOf(centre: THREE.Vector3): {north: THREE.Vector3, east: THREE.Vector3} {
+    const pole = new THREE.Vector3(0, 1, 0)
+    const north = pole.clone().addScaledVector(centre, -pole.dot(centre)).normalize()
+    const east = new THREE.Vector3().crossVectors(north, centre).normalize()
+    return {north, east}
+}
+
+function worldLattice(world: World, choice: Choice, density: number): Lattice {
+    const named = world.names[String(choice.id)]
+    if (named !== choice.name) throw new Error(`province ${choice.id} is "${named}", not "${choice.name}"`)
+    const {province, frames} = world.provinces
+    const centre = new THREE.Vector3(frames[choice.id * 5], frames[choice.id * 5 + 1], frames[choice.id * 5 + 2]).normalize()
+    const {north, east} = frameOf(centre)
+    const spacing = world.spacing
+
+    const all: number[] = []
+    for (let t = 0; t < province.length; t++) if (province[t] === choice.id) all.push(t + 1)
+    const p = new THREE.Vector3()
+    const flat = all.map((id) => {
+        const at = (id - 1) * 3
+        p.set(world.positions[at], world.positions[at + 1], world.positions[at + 2]).normalize()
+        const d = p.dot(centre)
+        return {id, x: p.dot(east) / d / spacing, y: p.dot(north) / d / spacing}
+    })
+    const kept = largestPiece(flat)
+    const keptIds = new Set(kept.map((t) => t.id))
+    const angle = latticeAngleOf(kept)
+    const axes = axesOf(angle)
+    let wMinX = Infinity, wMaxX = -Infinity, wMinY = Infinity, wMaxY = -Infinity
+    for (const t of kept) {
+        wMinX = Math.min(wMinX, t.x * density)
+        wMaxX = Math.max(wMaxX, t.x * density)
+        wMinY = Math.min(wMinY, t.y * density)
+        wMaxY = Math.max(wMaxY, t.y * density)
+    }
+    const lowX = wMinX - MARGIN, highX = wMaxX + MARGIN, lowY = wMinY - MARGIN, highY = wMaxY + MARGIN
+    let aMin = Infinity, aMax = -Infinity, bMin = Infinity, bMax = -Infinity
+    for (const [x, y] of [[lowX, lowY], [lowX, highY], [highX, lowY], [highX, highY]]) {
+        const [a, b] = axialOf(axes, x, y)
+        aMin = Math.min(aMin, Math.floor(a))
+        aMax = Math.max(aMax, Math.ceil(a))
+        bMin = Math.min(bMin, Math.floor(b))
+        bMax = Math.max(bMax, Math.ceil(b))
+    }
+    const sphere = new THREE.Vector3()
+    return {
+        angle, originX: 0, originY: 0, aMin, aMax, bMin, bMax, largestOnly: true,
+        sample: (_a, _b, x, y) => {
+            if (x < lowX || x > highX || y < lowY || y > highY) return undefined
+            sphere.copy(centre)
+                .addScaledVector(east, x / density * spacing)
+                .addScaledVector(north, y / density * spacing)
+                .normalize()
+            return {kind: world.kindAt(sphere.x, sphere.y, sphere.z), inside: keptIds.has(world.tileAt(sphere.x, sphere.y, sphere.z))}
+        },
+    }
+}
+
+type Axes = {ax: number, ay: number, bx: number, by: number}
+
+function axesOf(angle: number): Axes {
+    return {ax: Math.cos(angle), ay: Math.sin(angle), bx: Math.cos(angle + Math.PI / 3), by: Math.sin(angle + Math.PI / 3)}
+}
+
+function axialOf({ax, ay, bx, by}: Axes, x: number, y: number): [number, number] {
+    const det = ax * by - bx * ay
+    return [(x * by - y * bx) / det, (ax * y - ay * x) / det]
+}
+
 export class Province {
     readonly count: number
-    readonly xs: Float32Array
-    readonly ys: Float32Array
+    readonly xs: Float64Array
+    readonly ys: Float64Array
     readonly minX: number
     readonly maxX: number
     readonly minY: number
@@ -49,103 +165,61 @@ export class Province {
     readonly depth: Int32Array
     readonly latticeAngle: number
     readonly ground: Ground
-    readonly worldTiles: number
     readonly spanA: number
     readonly spanB: number
     readonly pointOf: Int32Array
-    private readonly ax: number
-    private readonly ay: number
-    private readonly bx: number
-    private readonly by: number
+    private readonly axes: Axes
+    private readonly originX: number
+    private readonly originY: number
     private readonly aMin: number
     private readonly bMin: number
     private readonly tileOfPoint: Int32Array
 
-    constructor(world: World, readonly choice: Choice, readonly density: number) {
-        const named = world.names[String(choice.id)]
-        if (named !== choice.name) throw new Error(`province ${choice.id} is "${named}", not "${choice.name}"`)
-        const {province, frames} = world.provinces
-        const centre = new THREE.Vector3(frames[choice.id * 5], frames[choice.id * 5 + 1], frames[choice.id * 5 + 2]).normalize()
-        const pole = new THREE.Vector3(0, 1, 0)
-        const north = pole.clone().addScaledVector(centre, -pole.dot(centre)).normalize()
-        const east = new THREE.Vector3().crossVectors(north, centre).normalize()
-        const spacing = world.spacing
-
-        const all: number[] = []
-        for (let t = 0; t < province.length; t++) if (province[t] === choice.id) all.push(t + 1)
-        const p = new THREE.Vector3()
-        const flat = all.map((id) => {
-            const at = (id - 1) * 3
-            p.set(world.positions[at], world.positions[at + 1], world.positions[at + 2]).normalize()
-            const d = p.dot(centre)
-            return {id, x: p.dot(east) / d / spacing, y: p.dot(north) / d / spacing}
-        })
-        const kept = largestPiece(flat)
-        this.worldTiles = kept.length
-        const keptIds = new Set(kept.map((t) => t.id))
-        const angle = latticeAngleOf(kept)
+    constructor(lattice: Lattice) {
+        const {angle, aMin, aMax, bMin, bMax} = lattice
         this.latticeAngle = angle
-
-        this.ax = Math.cos(angle)
-        this.ay = Math.sin(angle)
-        this.bx = Math.cos(angle + Math.PI / 3)
-        this.by = Math.sin(angle + Math.PI / 3)
-        let wMinX = Infinity, wMaxX = -Infinity, wMinY = Infinity, wMaxY = -Infinity
-        for (const t of kept) {
-            wMinX = Math.min(wMinX, t.x * density)
-            wMaxX = Math.max(wMaxX, t.x * density)
-            wMinY = Math.min(wMinY, t.y * density)
-            wMaxY = Math.max(wMaxY, t.y * density)
-        }
-        const lowX = wMinX - MARGIN, highX = wMaxX + MARGIN, lowY = wMinY - MARGIN, highY = wMaxY + MARGIN
-        let aMin = Infinity, aMax = -Infinity, bMin = Infinity, bMax = -Infinity
-        for (const [x, y] of [[lowX, lowY], [lowX, highY], [highX, lowY], [highX, highY]]) {
-            const [a, b] = this.axial(x, y)
-            aMin = Math.min(aMin, Math.floor(a))
-            aMax = Math.max(aMax, Math.ceil(a))
-            bMin = Math.min(bMin, Math.floor(b))
-            bMax = Math.max(bMax, Math.ceil(b))
-        }
+        this.axes = axesOf(angle)
+        this.originX = lattice.originX
+        this.originY = lattice.originY
         this.aMin = aMin
         this.bMin = bMin
         this.spanA = aMax - aMin + 1
         this.spanB = bMax - bMin + 1
+        const {ax, ay, bx, by} = this.axes
 
         const pointCount = this.spanA * this.spanB
         const groundOf = new Int32Array(pointCount).fill(-1)
         const inside = new Uint8Array(pointCount)
         const gx: number[] = [], gy: number[] = [], gk: number[] = [], gp: number[] = []
-        const sphere = new THREE.Vector3()
         for (let a = aMin; a <= aMax; a++) {
             for (let b = bMin; b <= bMax; b++) {
-                const x = a * this.ax + b * this.bx, y = a * this.ay + b * this.by
-                if (x < lowX || x > highX || y < lowY || y > highY) continue
-                sphere.copy(centre)
-                    .addScaledVector(east, x / density * spacing)
-                    .addScaledVector(north, y / density * spacing)
-                    .normalize()
+                const x = this.originX + a * ax + b * bx, y = this.originY + a * ay + b * by
+                const sampled = lattice.sample(a, b, x, y)
+                if (!sampled) continue
                 const point = (a - aMin) * this.spanB + (b - bMin)
                 groundOf[point] = gx.length
                 gx.push(x)
                 gy.push(y)
-                gk.push(world.kindAt(sphere.x, sphere.y, sphere.z))
+                gk.push(sampled.kind)
                 gp.push(point)
-                if (keptIds.has(world.tileAt(sphere.x, sphere.y, sphere.z))) inside[point] = 1
+                if (sampled.inside) inside[point] = 1
             }
         }
 
-        const piece = this.largestPointPiece(inside)
+        const piece = lattice.largestOnly ? this.largestPointPiece(inside) : inside
         this.tileOfPoint = new Int32Array(pointCount).fill(-1)
         const tilePoints: number[] = []
-        for (let point = 0; point < pointCount; point++) {
-            if (!piece[point]) continue
-            this.tileOfPoint[point] = tilePoints.length
-            tilePoints.push(point)
+        for (let point = 0; point < pointCount; point++) if (piece[point]) tilePoints.push(point)
+        if (lattice.rank) {
+            const rank = lattice.rank
+            const ranks = new Map(tilePoints.map((point) => [point, rank(aMin + Math.floor(point / this.spanB), bMin + point % this.spanB)]))
+            tilePoints.sort((a, b) => ranks.get(a)! - ranks.get(b)!)
         }
+        tilePoints.forEach((point, k) => this.tileOfPoint[point] = k)
         this.count = tilePoints.length
         this.pointOf = Int32Array.from(tilePoints)
-        this.xs = new Float32Array(this.count)
-        this.ys = new Float32Array(this.count)
+        this.xs = new Float64Array(this.count)
+        this.ys = new Float64Array(this.count)
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
         tilePoints.forEach((point, i) => {
             const g = groundOf[point]
@@ -221,8 +295,7 @@ export class Province {
     }
 
     private axial(x: number, y: number): [number, number] {
-        const det = this.ax * this.by - this.bx * this.ay
-        return [(x * this.by - y * this.bx) / det, (this.ax * y - this.ay * x) / det]
+        return axialOf(this.axes, x - this.originX, y - this.originY)
     }
 
     private tileOfCell(a: number, b: number): number {

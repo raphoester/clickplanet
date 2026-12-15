@@ -21,7 +21,7 @@ const LOSS_LEAST_SPEED = 12
 const STEAL_WEIGHT = 0.4
 const ROUTE_LAND_COST = 2
 const FRONT_PULL = 2
-const DANGER_SECONDS = 0.9
+export const DANGER_SECONDS = 0.9
 const ENCOUNTER_NEAR = 8
 const ENCOUNTER_END = 14
 const PRESSURE_RANGE = [0.25, 2.5] as const
@@ -86,7 +86,23 @@ export type BattleEvent =
     | {kind: "leave", player: number}
     | {kind: "respawn", player: number}
 
-export class Battle {
+export interface Round {
+    readonly players: Player[]
+    readonly owner: Uint8Array
+    readonly trailOf: Uint8Array
+    readonly events: BattleEvent[]
+    readonly t: number
+    readonly encounters: number
+    readonly human: Player
+    readonly dangerReach: number
+    readonly ended: boolean | undefined
+    step(dt: number): void
+    shares(): number[]
+    threatTo(p: Player): number
+    speedOf(p: Player): number
+}
+
+export class Battle implements Round {
     readonly owner: Uint8Array
     readonly trailOf: Uint8Array
     readonly players: Player[] = []
@@ -165,8 +181,7 @@ export class Battle {
                 continue
             }
             if (p.brain) this.think(p, dt)
-            const turn = (p.human ? HUMAN_TURN : DUMMY_TURN) * this.knobs.speed * dt
-            p.heading = wrap(p.heading + clamp(wrap(p.want - p.heading), -turn, turn))
+            p.heading = turned(p.heading, p.want, (p.human ? HUMAN_TURN : DUMMY_TURN) * this.knobs.speed * dt)
             this.move(p, this.speedOf(p) * dt)
         }
         this.keepPace(dt)
@@ -247,6 +262,8 @@ export class Battle {
         return DANGER_SECONDS * this.knobs.speed
     }
 
+    readonly ended = undefined
+
     shares(): number[] {
         return this.players.map((p) => p.tiles / this.province.count)
     }
@@ -292,23 +309,8 @@ export class Battle {
     }
 
     private slide(p: Player, step: number): number {
-        let best = NaN
-        let bestCost = Infinity
-        for (let k = 1; k <= 24; k++) {
-            for (const sign of [1, -1]) {
-                const heading = p.heading + sign * k * 0.13
-                const cos = Math.cos(heading), sin = Math.sin(heading)
-                const next = this.province.tileAt(p.x + cos * step, p.y + sin * step)
-                if (next < 0) continue
-                const clear = this.province.tileAt(p.x + cos * 1.2, p.y + sin * 1.2) >= 0
-                const own = p.brain && this.ownTrailBehind(p, this.province.tileAt(p.x + cos * 0.8, p.y + sin * 0.8)) ? 6 : 0
-                const cost = Math.abs(wrap(heading - p.want)) + (clear ? 0 : 2) + own
-                if (cost < bestCost) {
-                    bestCost = cost
-                    best = heading
-                }
-            }
-        }
+        const own = (cos: number, sin: number) => p.brain && this.ownTrailBehind(p, this.province.tileAt(p.x + cos * 0.8, p.y + sin * 0.8)) ? 6 : 0
+        const best = slideHeading(this.province, p.x, p.y, p.heading, p.want, step, own)
         if (Number.isNaN(best)) {
             p.x = this.province.xs[p.tile]
             p.y = this.province.ys[p.tile]
@@ -343,7 +345,7 @@ export class Battle {
     }
 
     private capture(p: Player, x: number, y: number) {
-        const {count, first, neighbours, edge} = this.province
+        const {count} = this.province
         const owner = this.owner
         const trail = p.trail.slice()
         for (const c of trail) this.trailOf[c] = 0
@@ -351,40 +353,19 @@ export class Battle {
         for (const c of trail) owner[c] = p.index
 
         const seen = this.seen
-        seen.fill(0)
-        const queue = this.queue
-        let head = 0, tail = 0
-        for (let c = 0; c < count; c++) {
-            if (edge[c] && owner[c] !== p.index) {
-                seen[c] = 1
-                queue[tail++] = c
-            }
-        }
-        while (head < tail) {
-            const c = queue[head++]
-            for (let k = first[c]; k < first[c + 1]; k++) {
-                const n = neighbours[k]
-                if (seen[n] || owner[n] === p.index) continue
-                seen[n] = 1
-                queue[tail++] = n
-            }
-        }
+        flood(this.province, (c) => owner[c] === p.index, seen, this.queue)
         trail.forEach((c, i) => owner[c] = before[i])
         const taken: number[] = []
         for (let c = 0; c < count; c++) {
             if (!seen[c] && owner[c] !== p.index) taken.push(c)
         }
 
-        let far = 0
-        for (const c of taken) far = Math.max(far, this.province.distance(c, x, y))
-        const speed = Math.max(FILL_LEAST_SPEED, far / FILL_SECONDS)
         let stolen = 0
-        const at: number[] = []
+        const at = fillTimes(this.province, taken, x, y)
         const enclosed = new Set<number>()
         for (const c of taken) {
             if (owner[c] !== 0 && owner[c] !== p.index) stolen++
             this.setOwner(c, p.index)
-            at.push(this.province.distance(c, x, y) / speed)
             enclosed.add(c)
         }
         p.trail.length = 0
@@ -418,22 +399,16 @@ export class Battle {
         if (killer !== victim) killer.kills++
 
         const lost: number[] = []
-        const at: number[] = []
         const share = victim.tiles / this.province.count
         if (this.knobs.cutCost !== "trail") {
             const {home} = victim
-            let far = 0
             for (let c = 0; c < this.owner.length; c++) {
                 if (this.owner[c] !== victim.index || this.province.distance(c, home.x, home.y) <= HOME_RADIUS) continue
                 lost.push(c)
-                far = Math.max(far, this.province.distance(c, victim.x, victim.y))
             }
-            const speed = Math.max(LOSS_LEAST_SPEED, far / LOSS_SECONDS)
-            for (const c of lost) {
-                this.setOwner(c, 0)
-                at.push(LOSS_DELAY + this.province.distance(c, victim.x, victim.y) / speed)
-            }
+            for (const c of lost) this.setOwner(c, 0)
         }
+        const at = lossTimes(this.province, lost, victim.x, victim.y)
         if (killer !== victim) this.events.push({kind: "cut", killer: killer.index, victim: victim.index, x: victim.x, y: victim.y, path})
         this.events.push({
             kind: "death", victim: victim.index, killer: killer.index, x: victim.x, y: victim.y, heading: victim.heading, path, lost, at,
@@ -795,6 +770,67 @@ export function centroidOf(province: Province): {x: number, y: number} {
         y += province.ys[c]
     }
     return {x: x / province.count, y: y / province.count}
+}
+
+export function turned(heading: number, want: number, turn: number): number {
+    return wrap(heading + clamp(wrap(want - heading), -turn, turn))
+}
+
+export function slideHeading(
+    province: Province, x: number, y: number, heading: number, want: number, step: number,
+    extra: (cos: number, sin: number) => number = () => 0,
+): number {
+    let best = NaN
+    let bestCost = Infinity
+    for (let k = 1; k <= 24; k++) {
+        for (const sign of [1, -1]) {
+            const next = heading + sign * k * 0.13
+            const cos = Math.cos(next), sin = Math.sin(next)
+            if (province.tileAt(x + cos * step, y + sin * step) < 0) continue
+            const clear = province.tileAt(x + cos * 1.2, y + sin * 1.2) >= 0
+            const cost = Math.abs(wrap(next - want)) + (clear ? 0 : 2) + extra(cos, sin)
+            if (cost < bestCost) {
+                bestCost = cost
+                best = next
+            }
+        }
+    }
+    return best
+}
+
+export function flood(province: Province, wall: (tile: number) => boolean, seen: Uint8Array, queue: Int32Array) {
+    const {count, first, neighbours, edge} = province
+    seen.fill(0)
+    let head = 0, tail = 0
+    for (let c = 0; c < count; c++) {
+        if (edge[c] && !wall(c)) {
+            seen[c] = 1
+            queue[tail++] = c
+        }
+    }
+    while (head < tail) {
+        const c = queue[head++]
+        for (let k = first[c]; k < first[c + 1]; k++) {
+            const n = neighbours[k]
+            if (seen[n] || wall(n)) continue
+            seen[n] = 1
+            queue[tail++] = n
+        }
+    }
+}
+
+export function fillTimes(province: Province, tiles: number[], x: number, y: number): number[] {
+    let far = 0
+    for (const c of tiles) far = Math.max(far, province.distance(c, x, y))
+    const speed = Math.max(FILL_LEAST_SPEED, far / FILL_SECONDS)
+    return tiles.map((c) => province.distance(c, x, y) / speed)
+}
+
+export function lossTimes(province: Province, tiles: number[], x: number, y: number): number[] {
+    let far = 0
+    for (const c of tiles) far = Math.max(far, province.distance(c, x, y))
+    const speed = Math.max(LOSS_LEAST_SPEED, far / LOSS_SECONDS)
+    return tiles.map((c) => LOSS_DELAY + province.distance(c, x, y) / speed)
 }
 
 export function wrap(angle: number): number {

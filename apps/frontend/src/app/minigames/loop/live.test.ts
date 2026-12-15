@@ -1,0 +1,75 @@
+import {describe, expect, it} from "vitest"
+import type {LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
+import {LiveBattle, TICK} from "./live.ts"
+import {provinceOfGrid} from "./province.ts"
+import run from "./goRun.json"
+
+type Recorded = {
+    Time: number
+    Wants: number[]
+    Pilots: {X: number, Y: number, Heading: number, Want: number, Alive: boolean, RespawnAt: number, Tile: number, Kills: number, Deaths: number, Trail: number[] | null}[]
+    Events: {Kind: string, Pilot: number, Team: number, By: number, X: number, Y: number, At: number, Heading: number, RespawnAt: number, Tiles: number[] | null, Stolen: number}[] | null
+}
+
+const LAG = 4
+const ticks = run.ticks as Recorded[]
+
+function matchOf(): LoopMatch {
+    const {start} = run
+    return {
+        game: "loop", matchId: "m", board: "earth-2", provinceId: 1, grid: start.grid, teams: ["fr", "de"],
+        pilots: [{accountId: "a", team: 0}, {accountId: "b", team: 1}], pilot: 0,
+        rules: {speed: start.rules.Speed, turnPerSpeed: start.rules.TurnPerSpeed, roundSeconds: start.rules.RoundSeconds, respawnSeconds: start.rules.RespawnSeconds, selfGrace: start.rules.SelfGrace},
+        owners: start.owners, homes: start.homes.map((h) => ({x: h.X, y: h.Y, radius: h.Radius, tile: h.Tile})),
+        trails: [[], []], time: 0, heard: 0, watching: false,
+    }
+}
+
+function tickOf(recorded: Recorded, k: number): LoopTick {
+    const events: LoopEvent[] = (recorded.Events ?? []).map((e) => {
+        const tiles = e.Tiles ?? []
+        if (e.Kind === "capture") return {kind: "capture", pilot: e.Pilot, team: e.Team, x: e.X, y: e.Y, at: e.At, tiles, stolen: e.Stolen}
+        if (e.Kind === "cut") return {kind: "cut", pilot: e.Pilot, by: e.By, x: e.X, y: e.Y, at: e.At, respawnAt: e.RespawnAt, lost: tiles}
+        return {kind: "respawn", pilot: e.Pilot, x: e.X, y: e.Y, heading: e.Heading, at: e.At, tiles}
+    })
+    return {
+        game: "loop", time: recorded.Time, ack: k + 1, watchers: 0, events,
+        pilots: recorded.Pilots.map((p) => ({
+            x: p.X, y: p.Y, heading: p.Heading, want: p.Want, alive: p.Alive, respawnAt: p.RespawnAt, tile: p.Tile,
+            kills: p.Kills, deaths: p.Deaths, cmd: k + 1, trail: p.Trail ?? [],
+        })),
+    }
+}
+
+describe("the loop predictor against the Go sim's run", () => {
+    it("predicts the own pilot's captures and flight as the server played them", () => {
+        const match = matchOf()
+        const province = provinceOfGrid(match.grid, () => 0)
+        expect(province.count).toBe(match.grid.cells.length)
+        const battle = new LiveBattle(province, match, () => undefined)
+        const errors: number[] = []
+        let aliveMismatch = 0
+        for (let k = 0; k < LAG; k++) {
+            battle.players[0].want = ticks[k].Wants[0]
+            battle.step(TICK)
+        }
+        for (let k = 0; k + LAG < ticks.length; k++) {
+            battle.players[0].want = ticks[k + LAG].Wants[0]
+            battle.step(TICK)
+            battle.receive(tickOf(ticks[k], k), k * TICK)
+            const predicted = battle.predictedPilot()!
+            const truth = ticks[k + LAG].Pilots[0]
+            if (predicted.alive !== truth.Alive) aliveMismatch++
+            else if (truth.Alive) errors.push(Math.hypot(predicted.x - truth.X, predicted.y - truth.Y))
+        }
+        const serverCaptures = ticks.flatMap((t) => (t.Events ?? []).filter((e) => e.Kind === "capture" && e.Pilot === 0).map((e) => [...(e.Tiles ?? [])].sort((a, b) => a - b)))
+        const predictedCaptures = battle.events.filter((e) => e.kind === "capture" && e.player === 1).map((e) => e.kind === "capture" ? [...e.tiles].sort((a, b) => a - b) : [])
+
+        expect(serverCaptures.length).toBe(2)
+        expect(battle.stats.captures).toBe(serverCaptures.length)
+        expect(predictedCaptures).toEqual(serverCaptures)
+        expect(Math.max(...errors)).toBeLessThan(0.01)
+        expect(aliveMismatch).toBeLessThanOrEqual(2 * LAG)
+        expect(battle.stats.corrections).toBe(0)
+    })
+})
