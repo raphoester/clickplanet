@@ -54,7 +54,7 @@ export default function PlayerCard({player, entry, backend, reporter, onSignIn, 
     const title = <span className="player-card-title" style={authorStyle({...player, color})}>
         {info?.level && <LevelChip level={info.level.level}/>}
         <bdi>{truncate(player.name, NAME_MAX_LENGTH)}</bdi>
-        {admin && <AdminCrown size={20}/>}
+        {admin && <AdminCrown size={26}/>}
         {info?.titles.some((held) => held.id === OG) && <OgStamp/>}
     </span>
     // The card reads the player afresh, and its badge with it, so the title worn agrees with the titles held.
@@ -158,7 +158,7 @@ function HeldTitle({title}: {title: PlayerTitle}) {
     }, [shown, hide])
 
     const medal = <>
-        <TitleEmblem title={title} size={48} ribbon/>
+        <TitleEmblem title={title} size={48}/>
         <span className="player-card-held-name">{title.name}</span>
     </>
     if (!title.feat) return <div className="player-card-held">{medal}</div>

@@ -41,7 +41,7 @@ export default function WornLook({accountId, name, color, countryId, entry = "pr
         displayName: name,
         nameStyle: authorStyle({color, guest: false}),
         flag: <CountryFlag code={countryId}/>,
-        earnedTitle: <WornTitle accountId={accountId} size={20}/>,
+        earnedTitle: <WornTitle accountId={accountId} size={24}/>,
     }
 
     return <>

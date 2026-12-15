@@ -5,7 +5,8 @@ import {creditsByPeriod} from "../../domain/flagSubmissions.ts"
 import {onlyPayTarget, Plan, PlanPrice, salePriceOf} from "../../domain/shop.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
-import {FlagIcon, LockIcon} from "@clickplanet/ui/icons.tsx"
+import {LockIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {CoinAmount} from "../coins/Coins.tsx"
@@ -118,7 +119,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
     return <div className="shop-panel-flag-time">
         {held.length > 0 && <div className="shop-panel-held">
             {held.map(({period, count}) => <div key={period} className="shop-panel-stub">
-                <span className="shop-panel-stub-flag" aria-hidden="true"><FlagIcon size={18}/></span>
+                <span className="shop-panel-stub-flag" aria-hidden="true"><Art name="flag" size={22}/></span>
                 <span className="shop-panel-stub-name">{t("credit.held", {count, time: t(`shop.plan.${period}`)})}</span>
                 <button type="button" className="button button-mini button-gold" aria-haspopup="dialog" onClick={use}>
                     {t("shop.useFlagTime")}
@@ -152,7 +153,7 @@ export default function FlagTimeTab({backend, onUse, name = "", coinOffers = tru
                 const euros = plans.find(({plan}) => plan === period)
                 const paid = tokens ?? (euros && euroSale ? salePriceOf(euros, euroSale) : euros)
                 return <li key={period} className={["panel-box", ...classes].filter(Boolean).join(" ")}>
-                    <span className="shop-ticket-flag" aria-hidden="true"><FlagIcon size={20}/></span>
+                    <span className="shop-ticket-flag" aria-hidden="true"><Art name="flag" size={26}/></span>
                     <span className="shop-ticket-name">
                         {time}
                         {period === best && <span className="shop-ticket-best">{t("shop.bestValue")}</span>}

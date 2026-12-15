@@ -15,7 +15,8 @@ import {
 import {t, translator} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
 import Modal from "../components/Modal.tsx"
-import {CrownIcon, PictureIcon} from "@clickplanet/ui/icons.tsx"
+import {PictureIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useScreen} from "../hud/screenStore.ts"
 import {sizeLine} from "../support/attachmentLines.ts"
 import {capitalOf, coordinatesOf} from "./coordinates.ts"
@@ -267,7 +268,7 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
             <span className="menu-label">{t("flagSubmission.capital")}</span>
             {draft.pinned
                 ? <div className="panel-box flag-form-pin">
-                    <CrownIcon size={18}/>
+                    <Art name="crown" size={24}/>
                     <span className="flag-form-pin-where">
                         {draft.pinned.place && <span className="flag-form-pin-place">{draft.pinned.place}</span>}
                         <span className="flag-form-pin-coordinates">{coordinatesOf(draft.pinned.pin)}</span>
@@ -278,7 +279,7 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                 </div>
                 : <div>
                     <button type="button" className="button button-mini button-secondary" disabled={busy} onClick={aimPin}>
-                        <CrownIcon size={18}/>
+                        <Art name="crown" size={24}/>
                         {t("flagSubmission.pinIt")}
                     </button>
                 </div>}

@@ -8,6 +8,9 @@ name would be served stale. A new kind of hash-named file needs its own `_header
 that holds its current URL (`boardsAsset.ts`, `atlasAsset.ts`, `reactionsAsset.ts`, `anthemsAsset.ts`): never edit
 these by hand, and never add a `?ts=` cache-buster, which defeats the cache.
 
+**A redrawn `/static` file gets a new name**, the logo too (`logo-planet.svg`): under its old name a returning player keeps
+the old picture for a week. `favicon.png` keeps its name, since an installed service worker shows it in notifications.
+
 ## The boards
 
 - **`static/boards/<board>/` is a generated copy of `/map`**, as `src/gen/grpc/` is a copy of the proto contract. The

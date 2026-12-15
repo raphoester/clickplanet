@@ -30,7 +30,7 @@ describe("TabBar", () => {
         render(<TabBar you="player" missions={0}/>)
         for (const tab of screen.getAllByRole("button")) {
             expect(tab.textContent).toBe("")
-            expect(tab.querySelector("svg")).not.toBeNull()
+            expect(tab.querySelector("img.art")).not.toBeNull()
         }
         expect(screen.getByRole("button", {name: "Board"}).getAttribute("title")).toBe("Board")
     })

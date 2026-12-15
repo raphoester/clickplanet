@@ -4,7 +4,8 @@ import {Battle, battleLeft} from "../../domain/battle.ts"
 import {playingOf} from "../../domain/battleTeaser.ts"
 import {countdownsOf} from "../../domain/seasonClock.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {ChevronIcon, SwordsIcon} from "@clickplanet/ui/icons.tsx"
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {useEdge} from "../components/useEdge.ts"
 import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {STATUS_BOTTOM} from "../hud/StatusBar.tsx"
@@ -51,7 +52,7 @@ export default function BattleChip({battle, season, compact}: BattleChipProps) {
                        aria-label={name}
                        aria-expanded={open}
                        onClick={toggle}>
-            <SwordsIcon/>
+            <Art name="swords" size={24}/>
             <span className="season-chip-faces" aria-hidden="true">
                 <span className="season-chip-face">
                     <span className="season-chip-tag">{t(battle.endsSeason ? "finale.tag" : "battle.tag")}</span>
@@ -73,7 +74,7 @@ export default function BattleChip({battle, season, compact}: BattleChipProps) {
                 aria-label={name}
                 aria-expanded={shown}
                 onClick={toggle}>
-            <SwordsIcon/>
+            <Art name="swords" size={24}/>
             <span className="season-chip-faces" aria-hidden="true">
                 <span className="season-chip-face">
                     <span className="season-chip-label">{labelOf(battle)}</span>

@@ -1,11 +1,10 @@
-import {CrownIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {t} from "../../i18n/page.ts"
 import "./AdminCrown.css"
 
-export default function AdminCrown({size = 14}: {size?: number}) {
+export default function AdminCrown({size = 18}: {size?: number}) {
     const admin = t("board.admin")
-    return <span className="admin-crown ink-drop" role="img" aria-label={admin} title={admin}>
-        <CrownIcon size={size}/>
-        <CrownIcon size={size}/>
+    return <span className="admin-crown" role="img" aria-label={admin} title={admin}>
+        <Art name="crown" size={size}/>
     </span>
 }

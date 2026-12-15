@@ -244,7 +244,7 @@
     z-index: 1;
 }
 
-/* Over .season-art's 28px, whichever sheet loads last. */
+/* The champion's trophy fills the moment. */
 .round-reveal .round-reveal-trophy {
     width: clamp(120px, 26vh, 200px);
     height: clamp(120px, 26vh, 200px);

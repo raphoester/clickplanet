@@ -2,10 +2,4 @@
     display: inline-flex;
     flex-shrink: 0;
     align-self: center;
-    color: var(--gold);
-    translate: 0 -2px;
-}
-
-.admin-crown svg {
-    stroke: var(--ink);
 }

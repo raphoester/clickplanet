@@ -45,12 +45,6 @@ export const METALS: Record<Metal, string> = {
     pumpkin: "var(--pumpkin)",
 }
 
-export const BANDS: Partial<Record<Metal, readonly string[]>> = {
-    prism: ["var(--prism-1)", "var(--prism-2)", "var(--prism-3)", "var(--prism-4)"],
-    holo: ["var(--holo-1)", "var(--holo-2)", "var(--holo-3)", "var(--holo-4)"],
-    pumpkin: Array.from({length: 8}, (_, i) => i % 2 === 0 ? "var(--pumpkin)" : "var(--pumpkin-shade)"),
-}
-
 const TITLE_METALS: Partial<Record<string, Metal>> = {
     og: "holo",
     halloween_2026: "pumpkin",
@@ -92,6 +86,16 @@ const TITLE_METALS: Partial<Record<string, Metal>> = {
     sushi_boss: "prism",
 }
 
+const PICTURES = import.meta.glob<string>("./art/*.svg", {eager: true, query: "?url", import: "default"})
+
+const UNKNOWN = "unknown"
+
+export function pictureOf(title: PlayerTitle): {url: string, known: boolean} {
+    const kind = seasonKindOf(title)
+    const url = PICTURES[`./art/${kind ? `season_${kind}` : title.id}.svg`]
+    return title.id !== UNKNOWN && url ? {url, known: true} : {url: PICTURES[`./art/${UNKNOWN}.svg`], known: false}
+}
+
 export function metalOf(title: PlayerTitle): Metal {
     const kind = seasonKindOf(title)
     return kind ? SEASON_METALS[kind] : TITLE_METALS[title.id] ?? "silver"
@@ -110,11 +114,7 @@ function trackOf(title: PlayerTitle): Track {
     return TRACKS.find((track) => track === title.rank?.trackId) ?? "conquest"
 }
 
-export function enamelOf(title: PlayerTitle): string {
-    return `var(--${trackOf(title)}-enamel)`
-}
-
-export function ribbonOf(title: PlayerTitle): string {
+export function colorOf(title: PlayerTitle): string {
     return `var(--${trackOf(title)})`
 }
 

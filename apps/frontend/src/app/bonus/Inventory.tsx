@@ -21,6 +21,7 @@ import {useBonus} from './bonusStore.ts'
 import {useLevel} from '../level/levelStore.ts'
 import {useScreen} from '../hud/screenStore.ts'
 import {useCompact, useNarrowPhone} from '../compact.ts'
+import Art from "../art/Art.tsx"
 import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
 import Bubble, {BUBBLE_MS} from '@clickplanet/ui/Bubble.tsx'
 import {LockIcon} from '@clickplanet/ui/icons.tsx'
@@ -389,22 +390,13 @@ function Bag({button, open, trayId, tucked, guide, said, onPress}: BagProps) {
                    aria-expanded={open}
                    aria-controls={open ? trayId : undefined}
                    onClick={onPress}>
-        <span className="inventory-box"><AllIcon/></span>
+        <span className="inventory-box"><Art name="bag" className="bonus-icon"/></span>
         {fresh && !busy && <span className="inventory-new-dot" aria-hidden="true"/>}
         {tucked.length > 0 && <span className="inventory-count" aria-hidden="true">
             {t("inventory.more", {count: translator().number(tucked.length)})}
         </span>}
         {said && <Bubble anchor={button} gap={STATE_CLEARANCE_PX}>{said.text}</Bubble>}
     </button>
-}
-
-function AllIcon() {
-    return <svg className="bonus-icon" viewBox="0 0 48 48" aria-hidden="true">
-        <rect className="inventory-all inventory-all--refill" x="5" y="5" width="17" height="17" rx="4"/>
-        <rect className="inventory-all inventory-all--spread" x="26" y="5" width="17" height="17" rx="4"/>
-        <rect className="inventory-all inventory-all--enclose" x="5" y="26" width="17" height="17" rx="4"/>
-        <rect className="inventory-all inventory-all--shield" x="26" y="26" width="17" height="17" rx="4"/>
-    </svg>
 }
 
 function noticeSaid(notice: BonusNotice, rules: BonusRules | undefined): Omit<Said, "kind"> {

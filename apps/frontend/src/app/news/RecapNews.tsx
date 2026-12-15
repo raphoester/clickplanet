@@ -1,6 +1,7 @@
 import {LossRecap} from "../../backends/lossRecaps.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {CloseIcon, TargetIcon} from "@clickplanet/ui/icons.tsx"
+import {CloseIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import "./BombNews.css"
@@ -45,7 +46,7 @@ export default function RecapNews({recap, flag, strikeBack, onDone}: RecapNewsPr
             </ul>
             <button type="button" className="button button-action recap-news-strike"
                     onClick={() => go(recap.takers[0].tile)}>
-                <TargetIcon size={20}/>
+                <Art name="target" size={26}/>
                 {t("news.recap.strikeBack")}
             </button>
         </div>

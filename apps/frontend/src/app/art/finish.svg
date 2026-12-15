@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.2 -6.8 108.2 108.2" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2=".2" y2="1">
+<stop offset="0" stop-color="#ffffed"/>
+<stop offset=".25" stop-color="#fff47e"/>
+<stop offset=".5" stop-color="#ffc010"/>
+<stop offset=".75" stop-color="#ff7a00"/>
+<stop offset="1" stop-color="#ffee45"/>
+</linearGradient>
+<radialGradient id="gel-white" cx="32%" cy="20%" r="83%">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".33" stop-color="#ffffff"/>
+<stop offset=".67" stop-color="#dbe8ff"/>
+<stop offset="1" stop-color="#93a8e0"/>
+</radialGradient>
+</defs>
+<path d="M18 4H30V98H18Z" fill="url(#gold)" stroke="#150932" stroke-width="5"/>
+<path d="M30 11H92V52H30Z" fill="url(#gel-white)" stroke="#150932" stroke-width="5"/>
+<path d="M31 12h15v13h-15z" fill="#150932"/>
+<path d="M61 12h15v13h-15z" fill="#150932"/>
+<path d="M46 25h15v13h-15z" fill="#150932"/>
+<path d="M76 25h15v13h-15z" fill="#150932"/>
+<path d="M31 38h15v13h-15z" fill="#150932"/>
+<path d="M61 38h15v13h-15z" fill="#150932"/>
+<path d="M30 11H92V52H30Z" fill="none" stroke="#150932" stroke-width="5"/>
+<circle cx="24" cy="5" r="8.5" fill="url(#gold)" stroke="#150932" stroke-width="4.5"/>
+</svg>
