@@ -10,7 +10,7 @@ import {PLANE_SPAN, Stage} from "./stage.ts"
 import {type Tuning, tuningOf} from "./tuning.ts"
 import {type Link, NetPlay} from "./play.ts"
 import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames.ts"
-import {shareDigits, type TieBreak, tieBreakOf} from "./standings.ts"
+import {shareDigits, type TieBreak, tieBreakOf, wholePercents} from "./standings.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
@@ -959,12 +959,13 @@ export class Game {
         this.hud.timer.classList.toggle("hurry", left < 10 && this.phase === "play")
         const total = dogfight.province.count
         const segments = this.hud.shares.children
+        const percents = wholePercents(dogfight.held.slice(1), total)
         dogfight.flags.forEach((_, k) => {
             const el = segments[k] as HTMLElement | undefined
             if (el) {
                 el.style.flexGrow = String(dogfight.held[k + 1] / total)
                 const label = el.querySelector(".plane-share-pct")
-                if (label) label.textContent = this.hud.share(dogfight.held[k + 1] / total)
+                if (label) label.textContent = this.hud.share(percents[k] / 100)
             }
         })
         this.hud.kills.textContent = String(dogfight.player.kills)

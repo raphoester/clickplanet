@@ -1,5 +1,27 @@
 import {describe, expect, it} from "vitest"
-import {shareDigits, tieBreakOf} from "./standings.ts"
+import {shareDigits, tieBreakOf, wholePercents} from "./standings.ts"
+
+describe("wholePercents", () => {
+    it("adds up to the whole when every share rounds down", () => {
+        expect(wholePercents([3205, 3843, 3843], 10891)).toEqual([30, 35, 35])
+        expect(wholePercents([3630, 3631, 3630], 10891)).toEqual([33, 34, 33])
+    })
+
+    it("keeps the land's order", () => {
+        const shown = wholePercents([339, 340, 321], 1000)
+        expect(shown).toEqual([34, 34, 32])
+        expect(wholePercents([5001, 4999], 10000)).toEqual([50, 50])
+    })
+
+    it("never reads equal land apart", () => {
+        expect(wholePercents([1, 1, 1], 3)).toEqual([33, 33, 33])
+        expect(wholePercents([3335, 3335, 3330], 10000)).toEqual([33, 33, 33])
+    })
+
+    it("leaves out the land nobody holds", () => {
+        expect(wholePercents([25, 25], 100)).toEqual([25, 25])
+    })
+})
 
 describe("tieBreakOf", () => {
     it("says nothing when the land differs", () => {
