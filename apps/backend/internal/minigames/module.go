@@ -105,7 +105,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		SendInputsHandler:      send_inputs_handler.New(matches),
 		ListenForEventsHandler: listen_for_events_handler.New(hub, room, matches, props.Server.StreamHeartbeat),
 		WatchMatchHandler: watch_match_handler.New(hub, matches,
-			live.Caps{PerMatch: config.Watch.PerMatch, Total: config.Watch.Total}, props.Server.StreamHeartbeat),
+			live.Caps{
+				PerMatch: config.Watch.PerMatch, Total: config.Watch.Total,
+				PerAccount: config.Watch.PerAccount, PerScope: config.Watch.PerAddress,
+			}, props.Server.StreamHeartbeat),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return minigamesv1connect.NewMinigameServiceHandler(service, options...)

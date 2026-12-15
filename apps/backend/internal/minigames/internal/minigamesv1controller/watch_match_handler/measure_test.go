@@ -86,7 +86,7 @@ func TestMeasureWatchersOfAFourCountryFiveAFiveMatch(t *testing.T) {
 	matches := planematches.New(square{}, hub, rules, cptime.SystemClock{})
 	service := minigamesv1controller.MinigameService{
 		ListenForEventsHandler: listen_for_events_handler.New(hub, noRoom{}, matches, time.Minute),
-		WatchMatchHandler:      watch_match_handler.New(hub, matches, live.Caps{PerMatch: 50, Total: 200}, time.Minute),
+		WatchMatchHandler:      watch_match_handler.New(hub, matches, live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 200}, time.Minute),
 	}
 	path, handler := minigamesv1connect.NewMinigameServiceHandler(service, connect.WithInterceptors(accountFrom{}))
 	mux := http.NewServeMux()

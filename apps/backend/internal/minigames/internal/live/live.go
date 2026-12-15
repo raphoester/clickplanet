@@ -75,14 +75,14 @@ type Hub struct {
 	mu        sync.Mutex
 	joined    int
 	listeners map[minigame.AccountID]map[int]chan Event
-	watchers  map[minigame.MatchID]map[int]chan *Frame
+	watchers  map[minigame.MatchID]map[int]*watch
 	watched   int
 }
 
 func NewHub() *Hub {
 	return &Hub{
 		listeners: map[minigame.AccountID]map[int]chan Event{},
-		watchers:  map[minigame.MatchID]map[int]chan *Frame{},
+		watchers:  map[minigame.MatchID]map[int]*watch{},
 	}
 }
 

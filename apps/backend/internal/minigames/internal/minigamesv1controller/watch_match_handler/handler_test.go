@@ -110,7 +110,7 @@ func handlerOf(w world, caps live.Caps) watch_match_handler.WatchMatchHandler {
 	return watch_match_handler.New(w.hub, w.matches, caps, time.Minute)
 }
 
-var roomy = live.Caps{PerMatch: 50, Total: 200}
+var roomy = live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 200}
 
 func TestAWatcherGetsTheMatchAsItIsEachTickAndTheEndThenTheStreamCloses(t *testing.T) {
 	w := worldOf(t, 1)
@@ -222,7 +222,7 @@ func TestAFullMatchRefusesTheNextWatcherAndALeaverFreesItsPlace(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	w.play(ctx, t)
-	handler := handlerOf(w, live.Caps{PerMatch: 1, Total: 10})
+	handler := handlerOf(w, live.Caps{PerMatch: 1, Total: 10, PerAccount: 1, PerScope: 10})
 	first, leave := context.WithCancel(ctx)
 	left := make(chan error, 1)
 	go func() { left <- handler.Watch(first, eve, w.setup.Match, &heard{}) }()
@@ -241,11 +241,12 @@ func TestAFullMatchRefusesTheNextWatcherAndALeaverFreesItsPlace(t *testing.T) {
 
 func TestTheServerRefusesAWatcherOverItsTotal(t *testing.T) {
 	hub := live.NewHub()
-	_, stop, err := hub.Watch(minigame.NewMatchID(), live.Caps{PerMatch: 5, Total: 1})
+	caps := live.Caps{PerMatch: 5, Total: 1, PerAccount: 1, PerScope: 5}
+	watching, err := hub.Watch(minigame.NewMatchID(), live.Watcher{Account: eve}, caps)
 	require.NoError(t, err)
-	defer stop()
+	defer watching.Stop()
 
-	_, _, err = hub.Watch(minigame.NewMatchID(), live.Caps{PerMatch: 5, Total: 1})
+	_, err = hub.Watch(minigame.NewMatchID(), live.Watcher{Account: sam}, caps)
 
 	assert.ErrorIs(t, err, live.ErrServerFull)
 }
@@ -301,15 +302,85 @@ func TestAMatchCalledOffTellsItsWatchersAndEndsTheirStreams(t *testing.T) {
 func TestEveryWatcherHearsTheSameBytes(t *testing.T) {
 	hub := live.NewHub()
 	match := minigame.NewMatchID()
-	one, stopOne, err := hub.Watch(match, roomy)
+	one, err := hub.Watch(match, live.Watcher{Account: eve}, roomy)
 	require.NoError(t, err)
-	defer stopOne()
-	two, stopTwo, err := hub.Watch(match, roomy)
+	defer one.Stop()
+	two, err := hub.Watch(match, live.Watcher{Account: sam}, roomy)
 	require.NoError(t, err)
-	defer stopTwo()
+	defer two.Stop()
 
 	hub.Show(match, live.MatchTick{Match: match, Time: 1.5, Planes: make([]planes.Plane, 3)})
 
-	first, second := <-one, <-two
+	first, second := <-one.Frames, <-two.Frames
 	assert.Same(t, first, second)
+}
+
+func TestAnAccountsNewWatchEndsItsOlderOneWhichHearsWhy(t *testing.T) {
+	w := worldOf(t, 3)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	w.play(ctx, t)
+	handler := handlerOf(w, roomy)
+	older := make(chan error, 1)
+	go func() { older <- handler.Watch(ctx, eve, w.setup.Match, &heard{}) }()
+	require.Eventually(t, func() bool { return w.hub.Watchers(w.setup.Match) == 1 }, time.Second, time.Millisecond)
+
+	go func() { _ = handler.Watch(ctx, eve, w.setup.Match, &heard{}) }()
+
+	select {
+	case err := <-older:
+		assert.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+		assert.ErrorIs(t, err, live.ErrReplaced)
+	case <-time.After(2 * time.Second):
+		t.Fatal("the account's older watch stayed open")
+	}
+	assert.Equal(t, 1, w.hub.Watchers(w.setup.Match))
+}
+
+func TestAnAddressHoldsAtMostItsWatchesAndAnotherAddressStillWatches(t *testing.T) {
+	hub := live.NewHub()
+	match := minigame.NewMatchID()
+	caps := live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 3}
+	for k := range 3 {
+		watching, err := hub.Watch(match, live.Watcher{Account: minigame.AccountID{14: 7, 15: byte(k)}, Scope: "203.0.113.7"}, caps)
+		require.NoError(t, err)
+		t.Cleanup(watching.Stop)
+	}
+
+	_, err := hub.Watch(match, live.Watcher{Account: eve, Scope: "203.0.113.7"}, caps)
+
+	assert.ErrorIs(t, err, live.ErrAddressFull)
+	elsewhere, err := hub.Watch(match, live.Watcher{Account: eve, Scope: "2001:db8:1::/64"}, caps)
+	require.NoError(t, err)
+	defer elsewhere.Stop()
+	assert.Equal(t, 4, hub.Watchers(match))
+}
+
+func TestAnAccountReopeningFromAFullAddressReplacesItsOwnWatch(t *testing.T) {
+	hub := live.NewHub()
+	match := minigame.NewMatchID()
+	caps := live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 1}
+	older, err := hub.Watch(match, live.Watcher{Account: eve, Scope: "203.0.113.7"}, caps)
+	require.NoError(t, err)
+
+	newer, err := hub.Watch(match, live.Watcher{Account: eve, Scope: "203.0.113.7"}, caps)
+
+	require.NoError(t, err)
+	defer newer.Stop()
+	_, open := <-older.Frames
+	assert.False(t, open)
+	assert.True(t, older.Replaced())
+	assert.False(t, newer.Replaced())
+	assert.Equal(t, 1, hub.Watchers(match))
+}
+
+func TestAJSONClientIsToldAWatchIsBinary(t *testing.T) {
+	w := worldOf(t, 3)
+	req := connect.NewRequest(&minigamesv1.WatchMatchRequest{MatchId: w.setup.Match.String()})
+	req.Header().Set("Content-Type", "application/connect+json")
+
+	err := handlerOf(w, roomy).WatchMatch(t.Context(), req, nil)
+
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	assert.ErrorIs(t, err, watch_match_handler.ErrJSON)
 }

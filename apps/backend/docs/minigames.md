@@ -65,7 +65,8 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   it marshals the tick, and every stream then sends the same bytes, held as the message's unknown fields. A watcher's
   stream builds and encodes nothing of its own; a pilot's stream encodes its own tick, which carries its own `ack`.
   This holds because the page reads binary protobuf (`useBinaryFormat`) and does not ask Connect for compression:
-  JSON would drop unknown fields, and compression would run once per stream.
+  JSON would drop unknown fields, and compression would run once per stream. So a JSON call of `WatchMatch` is
+  refused (`InvalidArgument`, `ErrJSON`) and never gets empty frames.
 - **The watchers live in the hub by match** (`Hub.Watch`, `Show`, `EndWatch`): the match shows each frame once, and
   a match's end, or its call-off, closes every watch of it. A watcher a whole backlog (3 s) behind is dropped, as a
   pilot's listener is; its page opens the watch again and gets the match as it is.
@@ -74,6 +75,12 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   server (`total`), both `ResourceExhausted` with the reason in the message; and the watches an account or an address
   (its /64) opens, about 1 a second with a burst of 5 (`opens`), in `NewLimitInterceptor` as the other limits. A
   reconnect is a new watch, so the burst covers a few drops.
+- **What one caller holds at once is capped too, or one address fills the server's 200 in minutes.** An address (an
+  IPv4 address or an IPv6 /64, `cpipscope`) holds 3 watches (`perAddress`); a fourth is refused, `ResourceExhausted`.
+  An account holds 1 (`perAccount`), but its newest watch ends its oldest rather than being refused: a page that
+  reopens after a network change would otherwise be refused by its own old stream, which the server holds until a
+  send fails, a minute or more. The ended stream gets `Aborted` (`ErrReplaced`), which the page shows and does not
+  reopen, so two tabs of one account do not take the watch from each other in a loop.
 - **The measure** (`MINIGAMES_MEASURE=1`, `TestMeasureWatchersOfAFourCountryFiveAFiveMatch`): a 4-country 5v5 on a
   real Connect server over HTTP, its streams read by another process so the CPU counted is the server's alone, on the
   owner's 12-core Mac. The match alone takes about 1.7% of a core and its 20 pilots' streams 0.13% each. A watcher

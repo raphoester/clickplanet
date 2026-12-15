@@ -3,6 +3,7 @@ package watch_match_handler
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -13,12 +14,17 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/caller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/minigamemessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planematches"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipscope"
 )
 
 const DefaultHeartbeat = 30 * time.Second
 
+// ErrJSON: a watch sends each frame as the bytes every watcher shares, which only the binary codec carries.
+var ErrJSON = errors.New("a watch streams binary frames only; call WatchMatch with application/connect+proto")
+
 type Hub interface {
-	Watch(match minigame.MatchID, caps live.Caps) (<-chan *live.Frame, func(), error)
+	Watch(match minigame.MatchID, watcher live.Watcher, caps live.Caps) (*live.Watching, error)
 }
 
 type Matches interface {
@@ -48,6 +54,9 @@ func (h WatchMatchHandler) WatchMatch(
 	req *connect.Request[minigamesv1.WatchMatchRequest],
 	stream *connect.ServerStream[minigamesv1.MinigameEvent],
 ) error {
+	if strings.HasSuffix(req.Header().Get("Content-Type"), "json") {
+		return connect.NewError(connect.CodeInvalidArgument, ErrJSON)
+	}
 	watcher, err := caller.WatcherOf(ctx)
 	if err != nil {
 		return err //nolint:wrapcheck // already the connect error the caller reads.
@@ -60,11 +69,11 @@ func (h WatchMatchHandler) WatchMatch(
 }
 
 func (h WatchMatchHandler) Watch(ctx context.Context, watcher minigame.AccountID, match minigame.MatchID, stream EventStream) error {
-	frames, stop, err := h.hub.Watch(match, h.caps)
+	watching, err := h.hub.Watch(match, live.Watcher{Account: watcher, Scope: cpipscope.Of(cpctx.GetSourceIP(ctx))}, h.caps)
 	if err != nil {
 		return connect.NewError(connect.CodeResourceExhausted, err)
 	}
-	defer stop()
+	defer watching.Stop()
 	started, err := h.matches.Watch(match, watcher)
 	switch {
 	case errors.Is(err, planematches.ErrNoSuchMatch):
@@ -91,7 +100,10 @@ func (h WatchMatchHandler) Watch(ctx context.Context, watcher minigame.AccountID
 			if err := stream.Send(minigamemessage.Heartbeat()); err != nil {
 				return err //nolint:wrapcheck // the stream's own error.
 			}
-		case frame, open := <-frames:
+		case frame, open := <-watching.Frames:
+			if !open && watching.Replaced() {
+				return connect.NewError(connect.CodeAborted, live.ErrReplaced)
+			}
 			if !open {
 				return nil
 			}
