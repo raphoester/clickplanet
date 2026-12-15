@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from "react"
 import {BATTLE_OVER_MS} from "../../domain/battle.ts"
 import {t} from "../../i18n/page.ts"
 import {useEdge} from "../components/useEdge.ts"
-import SwordsArt from "../components/SwordsArt.tsx"
+import Art from "../art/Art.tsx"
 import "./Battle.css"
 import "./War.css"
 
@@ -34,7 +34,7 @@ export default function BattleOver({awaiting, onDone}: BattleOverProps) {
     const className = ["battle-over", awaiting && "battle-over--awaiting"].filter(Boolean).join(" ")
     return <div ref={setLine} className={className} role="status" aria-live="polite">
         <div className="battle-over-line panel war-tape">
-            <span className="war-disc" aria-hidden="true"><SwordsArt/></span>
+            <Art name="battle" size={52}/>
             <span className="battle-over-text">
                 <strong className="display">{t("battle.overNotice")}</strong>
                 {awaiting && <span className="battle-over-coming">{t("battle.resultsComing")}</span>}

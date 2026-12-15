@@ -18,13 +18,9 @@ export type ClashSplashProps = {
     play?: PlaySound
 }
 
-// "Clash!" stays this long after the start, while the globe dives into the region.
 export const GO_MS = 1_400
-// The count shows its last numbers only.
 const COUNT_FROM = 3
 
-// The lock's tease, as BattleReveal opens a battle: the flags slam in face to face, the region and the pot, a count
-// to the start, then "Clash!" while the globe dives. It holds no button and catches no pointer: it is a moment.
 export default function ClashSplash({clash, ground, accountId, play}: ClashSplashProps) {
     const [now, setNow] = useState(() => Date.now())
     const left = clash.startsAt - now
@@ -80,7 +76,6 @@ export default function ClashSplash({clash, ground, accountId, play}: ClashSplas
     )
 }
 
-// A thump as the flags land, a tick on each number, and the start's own sound.
 function useSplashSounds(number: number | undefined, play: PlaySound | undefined) {
     const was = useRef<number>()
     useEffect(() => {

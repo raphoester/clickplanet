@@ -4,7 +4,8 @@ import {flagRenewal, flagTimeOf, payable} from "../../domain/shop.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import Modal from "../components/Modal.tsx"
-import {ChevronIcon, CloseIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
+import {ChevronIcon, CloseIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {flagTimeLine} from "../shop/flagTime.ts"
 import {useFlagOffers, useFlagPayments} from "../shop/flagOffers.ts"
 import {useShop} from "../shop/shopStore.ts"
@@ -56,7 +57,7 @@ export default function FlagHub() {
         const notice = payable(submission) && paymentFor({kind: "submission", id: submission.id}).notice
         return {
             name: submission.name,
-            picture: submission.picture ? <img src={submission.picture.url} alt=""/> : <FlagIcon size={18}/>,
+            picture: submission.picture ? <img src={submission.picture.url} alt=""/> : <Art name="flag" size={24}/>,
             line: notice ? t(notice) : <SubmissionLine shown={submission} selling={selling}/>,
             open: () => showPaywall(submission),
         }
@@ -88,13 +89,13 @@ export default function FlagHub() {
                   onClose={close}
                   className="flag-hub-modal"
                   footer={<button type="button" className="button button-action support-wide" aria-haspopup="dialog" onClick={addNew}>
-                      <FlagIcon size={20}/>
+                      <Art name="flag" size={24}/>
                       {t("flagSubmission.addNew")}
                   </button>}>
         <ul className="flag-rows">
             {rows.map(rowOf)}
             {creditsByPeriod(credits).map(({period, count}) => <li key={`credit-${period}`} className="panel-box flag-row flag-credit">
-                <span className="flag-row-thumb"><FlagIcon size={18}/></span>
+                <span className="flag-row-thumb"><Art name="flag" size={24}/></span>
                 <span className="flag-row-name">{t("credit.held", {count, time: t(`shop.plan.${period}`)})}</span>
             </li>)}
         </ul>

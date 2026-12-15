@@ -22,6 +22,9 @@ so nothing is drawn over anything.
 
 - **Due on the first visit while a sale runs, then once a day at most, and once more in its last 6 hours.** A sale is
   known by its end. Closing it and its button both count as seen; a sale that ends while it shows closes it.
-- **It says the cut is off the first payment, and that a month or a year then renews at its full price**: the coupon is
-  off the first payment only ([The shop](shop.md#a-sale)).
-- **In fake mode**, `startSale(5)` shows it at once on a page past its guided visit.
+- **It shows the sale of the shop's mode.** In wallet mode: the Shekel packs' sale, its title from the sale's name (an
+  unknown name reads as a plain "Shekel Sale"), three packs at their struck list price and their price now, and a
+  button that opens the wallet. In direct mode: the flag's plans, and a line that the cut is off the first payment and
+  a month or a year then renews at its full price, as the coupon is ([The shop](shop.md#a-sale)).
+- **In fake mode**, `startSale(5)` shows it at once on a page past its guided visit; `startSale(5, 30, "christmas")`
+  names it.

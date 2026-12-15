@@ -43,11 +43,9 @@ const (
 	KindBoardSwitched Kind = "board_switched"
 	KindTsunami       Kind = "tsunami"
 	// A player moved every tile it held to the flag it paid for (planet's TilesMoved).
-	KindMove Kind = "move"
-	// A player opened a clash over a region (clashes' ClashOpened).
+	KindMove        Kind = "move"
 	KindClashOpened Kind = "clash_opened"
-	// A clash ended and its winners took the bets (clashes' ClashEnded).
-	KindClashEnded Kind = "clash_ended"
+	KindClashEnded  Kind = "clash_ended"
 )
 
 // A line is told in the world, and in a flag's room too when it names one. The world shows every one.
@@ -333,7 +331,6 @@ func (m Move) Line(at time.Time) (Line, error) {
 	return NewLine(toldOnce(fmt.Sprintf("ledger/%d/move", m.position)), KindMove, at, payload), nil
 }
 
-// ClashOpened is a clash a player opened over a region: told in the world, so others can join it.
 type ClashOpened struct {
 	id       string
 	name     string
@@ -366,7 +363,6 @@ func (l ClashOpened) Line(at time.Time) (Line, error) {
 	return NewLine(toldOnce("clashes/"+l.id+"/opened"), KindClashOpened, at, payload), nil
 }
 
-// ClashEnded is a clash that ended: the country that won, and the tiles the bets moved.
 type ClashEnded struct {
 	id       string
 	winner   string

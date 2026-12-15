@@ -1,4 +1,4 @@
-import {FlagIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {matchesSearch} from "../components/visibleOptions.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {useShopDisplay} from "../shop/useShopDisplay.ts"
@@ -38,7 +38,7 @@ export default function FlagSubmissionEntry({search = "", unmatched = false}: Fl
                        className="button button-gold flag-entry flag-entry--claim shop-shine"
                        aria-haspopup="dialog"
                        onClick={() => claimPickerFlag(free.code)}>
-            <FlagIcon size={20}/>
+            <Art name="flag" size={24}/>
             <span className="flag-entry-name">{t("flagSubmission.claimable", {flag: free.name})}</span>
         </button>
     }
@@ -47,7 +47,7 @@ export default function FlagSubmissionEntry({search = "", unmatched = false}: Fl
                    className={typed === undefined ? "button button-gold flag-entry shop-shine" : "button button-gold flag-entry flag-entry--typed shop-shine"}
                    aria-haspopup="dialog"
                    onClick={() => makeFlag(typed ?? "", undefined, "country")}>
-        <FlagIcon size={20}/>
+        <Art name="flag" size={24}/>
         <span className="flag-entry-name">
             {typed === undefined ? t("flagSubmission.add") : t("flagSubmission.addTyped", {name: typed.trim()})}
         </span>

@@ -257,7 +257,6 @@ describe("the clashes store", () => {
         take({kind: "kicked", clashId: "l1", version: 3, accountId: ME})
         expect(useClashes.getState().closed.l1).toBe("kicked")
 
-        // The server seats the caller nowhere now: the card stays until it is seen.
         setMine(undefined)
         expect(useClashes.getState().mine).toBe("l1")
 

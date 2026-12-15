@@ -6,11 +6,9 @@ const QUEUED_AT_MOST = 64
 const IN_FLIGHT_AT_MOST = 8
 const RTT_WEIGHT = 0.2
 const CALLS_APART_MS = 66
-// One tab sends at most 15 calls a second, under the server's 20: refusals this close together mean another sender.
+// One tab sends at most 15 calls a second, under the server's 20: refusals this close mean another sender.
 const REFUSALS_ELSEWHERE = 3
 const REFUSALS_WITHIN_MS = 3_000
-// For this long after "Play here", the tab counts none of its refusals, so the other sender, which still counts them,
-// stands down. The tab's calls go closer together meanwhile (docs/minigames.md, "One sender per account").
 const CLAIM_MS = 3_000
 const CLAIM_CALLS_APART_MS = 45
 
@@ -27,7 +25,6 @@ export class InputSender implements Link {
     private claimedUntil = -Infinity
     private refusedAt: number[] = []
 
-    // elsewhere: another device sends the account's commands too; this tab has stood down.
     constructor(private readonly backend: MinigamesBackend, private readonly matchId: string, private readonly elsewhere: () => void = () => undefined) {
     }
 
@@ -42,14 +39,12 @@ export class InputSender implements Link {
         return this.measured
     }
 
-    // Another tab or device flies the plane: this one sends nothing until it claims the plane back.
     standDown() {
         this.held = true
         this.queue = []
         this.refusedAt = []
     }
 
-    // The player flies from this tab: it sends again, and the other sender stands down.
     claim() {
         this.held = false
         this.refusedAt = []
@@ -91,7 +86,6 @@ export class InputSender implements Link {
         })
     }
 
-    // A call sent before or during a claim, or answered once this tab stood down, says nothing of the other sender now.
     private refused(sentAt: number) {
         if (this.held || sentAt < this.claimedUntil) return
         const now = performance.now()

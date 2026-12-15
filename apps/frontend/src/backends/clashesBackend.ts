@@ -139,8 +139,6 @@ export class ConnectClashesBackend implements ClashesBackend {
         await this.refusing((headers) => this.clients.clashes.lockClash({clashId}, {headers}))
     }
 
-    // The server reads a player's tiles held once a second, two at once at most: a read it refuses waits, longer each
-    // time, and asks again, as the transport's reads do after a miss (net/transport.ts READS).
     public async heldTiles(near: number, signal?: AbortSignal): Promise<HeldTiles> {
         return this.paced(async () => {
             const {board, tileIds} = await this.clients.clicks.getHeldTiles({nearTileId: near}, {headers: await this.headers(), signal})
@@ -176,8 +174,6 @@ export class ConnectClashesBackend implements ClashesBackend {
     }
 }
 
-// The server's refusals share their codes, so each one the page names carries a ClashRefusal detail. Copied from
-// supportBackend's NoteRefusal. Only the codes that say it alone carry none.
 const REFUSALS: Partial<Record<ClashRefusalReasonPb, ClashRefusal>> = {
     [ClashRefusalReasonPb.DAILY_LIMIT]: "dailyLimit",
     [ClashRefusalReasonPb.FULL]: "full",
@@ -289,7 +285,6 @@ export function clashOf(l: ClashPb): Clash {
     }
 }
 
-// A clash in neither end phase is one this build cannot tell: it is left out.
 export function endedOf(ended: EndedClashPb): EndedClash | undefined {
     if (!ended.clash) return undefined
     const clash = clashOf(ended.clash)

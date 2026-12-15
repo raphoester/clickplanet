@@ -7,6 +7,52 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 
 /**
+ * A page must show a value it does not know as a plain sale.
+ *
+ * @generated from enum shop.v1.ShekelSaleName
+ */
+export enum ShekelSaleName {
+  /**
+   * @generated from enum value: SHEKEL_SALE_NAME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SHEKEL_SALE_NAME_SALE = 1;
+   */
+  SALE = 1,
+
+  /**
+   * @generated from enum value: SHEKEL_SALE_NAME_BLACK_FRIDAY = 2;
+   */
+  BLACK_FRIDAY = 2,
+
+  /**
+   * @generated from enum value: SHEKEL_SALE_NAME_CHRISTMAS = 3;
+   */
+  CHRISTMAS = 3,
+
+  /**
+   * @generated from enum value: SHEKEL_SALE_NAME_NEW_YEAR = 4;
+   */
+  NEW_YEAR = 4,
+
+  /**
+   * @generated from enum value: SHEKEL_SALE_NAME_SEASON_START = 5;
+   */
+  SEASON_START = 5,
+}
+// Retrieve enum metadata with: proto3.getEnumType(ShekelSaleName)
+proto3.util.setEnumType(ShekelSaleName, "shop.v1.ShekelSaleName", [
+  { no: 0, name: "SHEKEL_SALE_NAME_UNSPECIFIED" },
+  { no: 1, name: "SHEKEL_SALE_NAME_SALE" },
+  { no: 2, name: "SHEKEL_SALE_NAME_BLACK_FRIDAY" },
+  { no: 3, name: "SHEKEL_SALE_NAME_CHRISTMAS" },
+  { no: 4, name: "SHEKEL_SALE_NAME_NEW_YEAR" },
+  { no: 5, name: "SHEKEL_SALE_NAME_SEASON_START" },
+]);
+
+/**
  * A page must treat a value it does not know as a method it cannot offer.
  *
  * @generated from enum shop.v1.WalletPaymentMethod
@@ -177,6 +223,20 @@ export class GetWalletCatalogResponse extends Message<GetWalletCatalogResponse> 
    */
   topUpsPaused = false;
 
+  /**
+   * While a sale runs, by the server's clock. Each pack's cents are then its sale price.
+   *
+   * @generated from field: optional shop.v1.ShekelSale sale = 7;
+   */
+  sale?: ShekelSale;
+
+  /**
+   * The fewest Shekels an exact shortfall buys now: a smaller charge would cost more in fees than it brings.
+   *
+   * @generated from field: uint32 smallest_top_up = 8;
+   */
+  smallestTopUp = 0;
+
   constructor(data?: PartialMessage<GetWalletCatalogResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -191,6 +251,8 @@ export class GetWalletCatalogResponse extends Message<GetWalletCatalogResponse> 
     { no: 4, name: "offers", kind: "message", T: ShekelOffer, repeated: true },
     { no: 5, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 6, name: "top_ups_paused", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "sale", kind: "message", T: ShekelSale, opt: true },
+    { no: 8, name: "smallest_top_up", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWalletCatalogResponse {
@@ -220,7 +282,7 @@ export class ShekelPack extends Message<ShekelPack> {
   quantity = 0;
 
   /**
-   * EUR cents.
+   * EUR cents, what the pack costs now.
    *
    * @generated from field: uint32 cents = 2;
    */
@@ -233,6 +295,13 @@ export class ShekelPack extends Message<ShekelPack> {
    */
   methods: WalletPaymentMethod[] = [];
 
+  /**
+   * Only while a sale runs: the price before the sale, in EUR cents.
+   *
+   * @generated from field: optional uint32 list_cents = 4;
+   */
+  listCents?: number;
+
   constructor(data?: PartialMessage<ShekelPack>) {
     super();
     proto3.util.initPartial(data, this);
@@ -244,6 +313,7 @@ export class ShekelPack extends Message<ShekelPack> {
     { no: 1, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "cents", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "methods", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod), repeated: true },
+    { no: 4, name: "list_cents", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ShekelPack {
@@ -260,6 +330,61 @@ export class ShekelPack extends Message<ShekelPack> {
 
   static equals(a: ShekelPack | PlainMessage<ShekelPack> | undefined, b: ShekelPack | PlainMessage<ShekelPack> | undefined): boolean {
     return proto3.util.equals(ShekelPack, a, b);
+  }
+}
+
+/**
+ * A cut off the euro price of every pack, from one moment until another. Item prices in Shekels do not change.
+ *
+ * @generated from message shop.v1.ShekelSale
+ */
+export class ShekelSale extends Message<ShekelSale> {
+  /**
+   * @generated from field: shop.v1.ShekelSaleName name = 1;
+   */
+  name = ShekelSaleName.UNSPECIFIED;
+
+  /**
+   * 30 is 30% off.
+   *
+   * @generated from field: uint32 percent_off = 2;
+   */
+  percentOff = 0;
+
+  /**
+   * The sale's end, excluded: a top-up agreed from then on pays the list price.
+   *
+   * @generated from field: google.protobuf.Timestamp ends_at = 3;
+   */
+  endsAt?: Timestamp;
+
+  constructor(data?: PartialMessage<ShekelSale>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.ShekelSale";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "name", kind: "enum", T: proto3.getEnumType(ShekelSaleName) },
+    { no: 2, name: "percent_off", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "ends_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ShekelSale {
+    return new ShekelSale().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ShekelSale {
+    return new ShekelSale().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ShekelSale {
+    return new ShekelSale().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ShekelSale | PlainMessage<ShekelSale> | undefined, b: ShekelSale | PlainMessage<ShekelSale> | undefined): boolean {
+    return proto3.util.equals(ShekelSale, a, b);
   }
 }
 

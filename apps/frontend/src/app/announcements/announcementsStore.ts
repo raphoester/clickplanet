@@ -5,8 +5,6 @@ type AnnouncementsStore = {
     queue: readonly Announcement[]
     dismissed?: Announcement
     closedElsewhere: ReadonlySet<string>
-    // What plays full screen outside the queue, by key (a clash's payoff on the globe): while any holds it, the queue is
-    // busy as when a moment shows, so no moment and no nudge comes over it.
     holds: ReadonlySet<string>
     announce: (announcement: Announcement) => void
     hold: (key: string) => void

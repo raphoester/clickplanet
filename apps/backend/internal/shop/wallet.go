@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -16,6 +17,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/margins"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/packsale"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
@@ -30,6 +33,74 @@ type WalletConfig struct {
 	PauseTopUps   bool
 	LocalPayments bool
 	Xsolla        XsollaConfig
+	// None: no sale.
+	Sale PackSaleConfig
+	Fees FeesConfig
+}
+
+// PackSaleConfig takes the same percent off the euro price of every pack, from one moment until another.
+type PackSaleConfig struct {
+	// sale, black_friday, christmas, new_year or season_start: the page's title.
+	Name       string
+	PercentOff uint32
+	From       time.Time
+	// The end, excluded.
+	Until time.Time
+}
+
+// FeesConfig is the worst case a charge must survive. A field left at zero takes the default from Stripe's price
+// list for an account in Bulgaria (stripe.com/en-bg/pricing).
+type FeesConfig struct {
+	// Stripe's fixed fee per charge: €0.26 for BLIK and MB WAY, €0.25 for cards.
+	FixedCents uint32
+	// The dearest percent: an international card 3.15%, its conversion 2%, Stripe Tax 0.5%.
+	PercentBasisPoints uint32
+	// The highest VAT in the EU: Hungary's 27%.
+	VATPercent uint32
+	// Stripe's smallest EUR charge.
+	MinimumCents uint32
+}
+
+func (f FeesConfig) rule() (margins.Rule, error) {
+	pick := func(value, fallback uint32) uint32 {
+		if value == 0 {
+			return fallback
+		}
+		return value
+	}
+	return margins.Snapshot{ //nolint:wrapcheck // the caller names the config block.
+		FixedCents: pick(f.FixedCents, 26), PercentBasisPoints: pick(f.PercentBasisPoints, 565),
+		VATPercent: pick(f.VATPercent, 27), MinimumCents: pick(f.MinimumCents, 50),
+	}.Restore()
+}
+
+func (c PackSaleConfig) sale() (packsale.Sale, error) {
+	if c == (PackSaleConfig{}) {
+		return packsale.Sale{}, nil
+	}
+	return packsale.Snapshot{ //nolint:wrapcheck // the sale names what is wrong.
+		Name: packsale.Name(c.Name), PercentOff: c.PercentOff, From: c.From, Until: c.Until,
+	}.Restore()
+}
+
+// Xsolla sells at fixed item prices, so a sale would make the euro price differ by method.
+func (c WalletConfig) pricing() (wallet.Pricing, error) {
+	sale, err := c.Sale.sale()
+	if err != nil {
+		return wallet.Pricing{}, fmt.Errorf("sale: %w", err)
+	}
+	if sale.On() && c.Xsolla.Enabled {
+		return wallet.Pricing{}, errors.New("sale: a sale needs xsolla.enabled false")
+	}
+	rule, err := c.Fees.rule()
+	if err != nil {
+		return wallet.Pricing{}, fmt.Errorf("fees: %w", err)
+	}
+	pricing, err := wallet.NewPricing(sale, rule)
+	if err != nil {
+		return wallet.Pricing{}, fmt.Errorf("prices: %w", err)
+	}
+	return pricing, nil
 }
 
 // XsollaConfig sells fixed packs for card-free methods. Xsolla is the seller: it collects, refunds and pays out.

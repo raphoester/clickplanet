@@ -94,8 +94,24 @@
     font-size: min(var(--price-size), calc((100cqi - 2 * var(--space-3)) / (var(--price-chars, 6) * 0.62)));
 }
 
+/* During a sale the list price stands struck on its own line over the button, as on the sale screen's cards. */
+.wallet-pack-was {
+    margin-bottom: calc(-1 * var(--space-1));
+    font-family: var(--font-display);
+    font-size: var(--display-m);
+    line-height: 1;
+    color: var(--text-soft);
+    white-space: nowrap;
+    translate: var(--display-lift-digits);
+}
+
+.wallet-pack-was .shop-currency {
+    font-size: 0.8em;
+}
+
+/* The sign comes first or last by language: its room is the same on both sides, so the price stays centred. */
 .wallet-pack-price .shop-currency {
-    margin-inline-end: 0.04em;
+    margin-inline: 0.02em;
     font-weight: 900;
     font-size: 0.92em;
 }
@@ -123,11 +139,13 @@
     opacity: 0.7;
 }
 
-/* The hero: the biggest pack in the prism, yellow rays turning behind its pile, a yellow burst. */
+/* The hero: the biggest pack in the prism, yellow rays turning behind its pile, a yellow burst. In a row with the
+   others the frame stands out of the row by its own thickness, so the card's lines stay level with theirs. */
 .wallet-pack-prism {
     position: relative;
     min-width: 0;
     display: flex;
+    margin-block: calc(-6px - var(--outline));
 }
 
 .wallet-pack--hero {
@@ -146,6 +164,13 @@
     font-size: var(--display-m);
 }
 
+/* A sale's cut is pink on every card, the hero's too: one percent per card, the sale's. */
+.wallet-pack--hero .wallet-pack-saving.wallet-pack-sale.burst {
+    --burst-fill: var(--alert);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+}
+
 /* The rays are clipped to the card; the burst is not. */
 .wallet-pack-rays {
     position: absolute;
@@ -159,7 +184,7 @@
 .wallet-pack-rays::before {
     content: "";
     position: absolute;
-    top: 50%;
+    top: calc(var(--space-2) + 42px);
     inset-inline-start: 50%;
     width: 300px;
     aspect-ratio: 1;
@@ -178,8 +203,9 @@
     }
 }
 
-.wallet-pack--hero .wallet-pack-count {
-    --count-size: var(--display-xxl);
+/* Over the rays the small lines need the stronger text. */
+.wallet-pack--hero .wallet-pack-rate {
+    color: var(--text);
 }
 
 /* The order under review: a well, the amount big and cyan in the display face. */
@@ -297,9 +323,21 @@
     translate: 0 calc(-1 * var(--display-sink));
 }
 
-/* A top-up under review is an offer: its amount leans like the store's. */
+/* A top-up under review is an offer: its amount leans like the store's. The slant leans the digits' ink right of
+   their box: pulled back, the amount shares the price's centre line. */
 .wallet-panel[data-view="topUp"] .wallet-order-price > .shekel-amount bdi {
+    position: relative;
+    left: -0.13em;
     font-style: italic;
+}
+
+/* Right to left the coin ends the row on the other side, and the slant moves the row's ink half as far. */
+.wallet-panel[data-view="topUp"]:dir(rtl) .wallet-order-price > .shekel-amount bdi {
+    left: -0.065em;
+}
+
+.wallet-order .shekel-amount > .shekel-icon {
+    translate: 0 -0.08em;
 }
 
 .wallet-order-price > bdi {
@@ -364,7 +402,7 @@
 
     .wallet-pack-prism {
         grid-column: 1 / -1;
-        margin-top: var(--space-5);
+        margin-block: var(--space-5) 0;
     }
 
     .wallet-pack--hero {
@@ -401,7 +439,12 @@
         height: 52px;
     }
 
+    .wallet-pack--hero .wallet-pack-count {
+        --count-size: var(--display-xxl);
+    }
+
     .wallet-pack-rays::before {
+        top: 50%;
         inset-inline-start: 25%;
     }
 }
@@ -488,4 +531,43 @@
 .wallet-order > .shop-currency {
     color: var(--text);
     font: var(--weight-text) var(--text-l)/1.2 var(--font-text);
+}
+
+.wallet-order-was {
+    color: var(--text-soft);
+}
+
+/* The sale's lines over the packs: its name and cut, then the time it has left on a line of its own, as wide as the
+   widest it has been, so the countdown never moves the words. */
+.wallet-sale {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 0 0 var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    color: var(--text);
+    background: var(--panel-sunk);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--depth-well);
+    font-weight: var(--weight-text);
+    text-align: center;
+}
+
+.wallet-sale p {
+    margin: 0;
+    text-wrap: balance;
+}
+
+.wallet-sale-clock span {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wallet-sale-cut {
+    color: var(--alert);
+    font-style: italic;
+    font-weight: 900;
 }

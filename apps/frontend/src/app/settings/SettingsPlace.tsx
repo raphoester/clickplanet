@@ -9,7 +9,8 @@ import AttackAlertsSwitch from "../alerts/AttackAlertsSwitch.tsx";
 import {WebPush} from "../alerts/webPush.ts";
 import BuyMeACoffee from "../components/BuyMeACoffee.tsx";
 import Choices from "@clickplanet/ui/Choices.tsx";
-import {InfoIcon, MailIcon, ShareIcon} from "@clickplanet/ui/icons.tsx";
+import Art from "../art/Art.tsx"
+;
 import Modal from "../components/Modal.tsx";
 import Switch from "@clickplanet/ui/Switch.tsx";
 import SoundSettingsPanel, {SoundSettingsPanelProps} from "../sound/SoundSettingsPanel.tsx";
@@ -30,12 +31,10 @@ export type SettingsPlaceProps = {
     pageContext?: () => PageContext,
     discord?: DiscordOffer,
     push?: WebPush,
-    // The share screen, reached from here: it left the dock to give its spot to the clashes.
     share?: SettingsShare,
 }
 
 export type SettingsShare = {
-    // The video of the flag's day is worth making: the dot the share tab wore.
     dot?: boolean,
     onOpen: () => void,
 }
@@ -56,7 +55,7 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
 
     return <div className="settings">
         {share && <button type="button" className="panel-box menu-tile settings-share" onClick={share.onOpen}>
-            <ShareIcon size={22}/>
+            <Art name="share" size={28}/>
             <span>{t("menu.share")}</span>
             {share.dot && <VideoDot/>}
         </button>}
@@ -93,13 +92,13 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
             <button type="button"
                     className="button button-secondary settings-foot-button"
                     onClick={() => setOpen("feedback")}>
-                <MailIcon size={22}/>
+                <Art name="mail" size={28}/>
                 <span>{t("settings.feedback")}</span>
             </button>
             <button type="button"
                     className="button button-secondary settings-foot-button"
                     onClick={() => setOpen("about")}>
-                <InfoIcon size={22}/>
+                <Art name="info" size={26}/>
                 <span>{t("settings.about")}</span>
             </button>
         </div>

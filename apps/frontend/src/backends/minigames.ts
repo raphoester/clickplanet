@@ -108,7 +108,6 @@ export interface MinigamesBackend {
     watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void
 }
 
-// The server took no more of the account's plane commands this second: another tab or device flies its plane too.
 export class InputsRefused extends Error {
     constructor() {
         super("the server refused the plane's commands: too many this second")

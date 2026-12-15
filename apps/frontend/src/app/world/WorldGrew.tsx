@@ -42,7 +42,7 @@ export default function WorldGrew({grew, play, onClose}: WorldGrewProps) {
                    over={<div className="moment-flash" aria-hidden="true"/>}>
         <div className="world-grew-globe">
             <div className="moment-rays world-grew-rays" aria-hidden="true"/>
-            <img className="world-grew-art" src="/static/logo.svg" alt="" width={150} height={150}/>
+            <img className="world-grew-art" src="/static/logo-planet.svg" alt="" width={150} height={150}/>
         </div>
         <p id={timesId} className="moment-name world-grew-times">{t("world.grew.times", {times: grew.times})}</p>
         <p className="moment-line">{t("world.grew.kept")}</p>

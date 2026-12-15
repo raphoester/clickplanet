@@ -1,4 +1,3 @@
-// Package clashmessage writes the clashes' snapshots and facts as clashes.v1 messages, and their errors as Connect codes.
 package clashmessage
 
 import (
@@ -211,7 +210,6 @@ func countries(ranking []clash.Country) []string {
 	return out
 }
 
-// ToConnect answers a clash's refusal with its Connect code and its reason; any other error goes to the error net.
 func ToConnect(err error) error {
 	switch {
 	case err == nil:
@@ -234,8 +232,6 @@ func ToConnect(err error) error {
 	return err
 }
 
-// Refused is a refusal with its code and, when the page names it, a ClashRefusal detail. Copied from chat's
-// chatmute.Refusal.
 func Refused(code connect.Code, err error, reason clashesv1.ClashRefusalReason) *connect.Error {
 	refused := connect.NewError(code, err)
 	if reason == clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED {

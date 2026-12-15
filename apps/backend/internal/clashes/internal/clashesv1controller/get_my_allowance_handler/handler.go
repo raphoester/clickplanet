@@ -20,7 +20,6 @@ func New(query Query, clock cptime.Clock) GetMyAllowanceHandler {
 	return GetMyAllowanceHandler{query: query, clock: clock}
 }
 
-// Copied from get_my_clash_handler.
 type GetMyAllowanceHandler struct {
 	query Query
 	clock cptime.Clock

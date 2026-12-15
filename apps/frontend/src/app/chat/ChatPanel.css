@@ -226,11 +226,10 @@
     color: var(--text);
 }
 
-/* The count sits on the capitals' line: the segment's text is set low for Luckiest Guy, the chip is centred. */
 .chat-tab .chat-badge {
     min-height: 22px;
-    margin-top: -4px;
     font-size: var(--text-s);
+    translate: 0 calc(-1 * var(--icon-rise));
 }
 
 .chat-tab--flag {
@@ -243,7 +242,6 @@
 }
 
 .chat-tab--flag .country-flag {
-    margin-top: -4px;
     margin-inline-end: 0;
 }
 
@@ -497,10 +495,8 @@
     grid-column: 1 / -1;
 }
 
-/* The label is set 3px low for Luckiest Guy's capitals; the logo is centred on the button, not on the label. */
 .chat-discord-join svg {
     flex-shrink: 0;
-    margin-top: -3px;
 }
 
 .chat-discord-label {
@@ -809,7 +805,6 @@
     }
 }
 
-/* An open clash's line opens it: a button that still reads as the line. */
 .chat-announcement-door {
     padding: 0;
     border: 0;

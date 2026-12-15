@@ -129,10 +129,6 @@
     cursor: text;
 }
 
-.world-mark > svg {
-    flex-shrink: 0;
-}
-
 .world-mark:focus-within {
     box-shadow: var(--depth-well), var(--drop-m), 0 0 0 3px var(--gold);
 }
@@ -191,13 +187,8 @@
     max-width: 100%;
     min-height: 54px;
     height: auto;
-    padding-block: var(--space-3) var(--space-2);
+    padding-block: calc(var(--space-2) - var(--display-sink)) calc(var(--space-2) + var(--display-sink));
     font-size: clamp(var(--display-m), 3cqi, var(--display-l));
-}
-
-.world-make svg {
-    flex-shrink: 0;
-    margin-top: calc(-1 * var(--space-1));
 }
 
 .world-policy {
@@ -234,10 +225,6 @@
     gap: var(--space-1);
     padding-inline: var(--space-4);
     scroll-margin-top: var(--space-4);
-}
-
-.world-toggle svg {
-    margin-top: -3px;
 }
 
 .world-toggle[aria-expanded="true"] svg {
@@ -354,7 +341,6 @@
     .world-make {
         font-size: var(--display-m);
         min-height: 44px;
-        padding-block: var(--space-2);
     }
 
     .world-policy {

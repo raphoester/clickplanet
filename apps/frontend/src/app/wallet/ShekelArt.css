@@ -17,6 +17,10 @@
     min-height: 18px;
 }
 
+.button .shekel-icon {
+    translate: 0 calc(-1 * var(--icon-rise));
+}
+
 .shekel-pile {
     width: 100%;
     max-width: 160px;

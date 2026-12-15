@@ -276,7 +276,6 @@ export type Backends = {
     // Goes to Stripe's page.
     toCheckout: (url: string) => void
     minigames?: Promise<MinigamesBackend>
-    // The clashes, played over the minigames: their place replaces the testers' practice room.
     clashes?: Promise<ClashesBackend>
 }
 
@@ -629,23 +628,19 @@ export default function PlayScreen(props: PlayScreenProps) {
     const matchEnd = useClashDoor((door) => door.matchEnd)
     const watching = useClashDoor((door) => door.watching)
     const watched = clashSeated ? undefined : watching
-    // In a clash's room the globe is the stage: on a phone the sheet leaves it the top of the screen.
     const clashStage = useClashDoor((door) => door.stage)
-    // Held sideways the sheet is a drawer beside the globe, and a bet picker needs the whole sheet: no stage then.
     const landscape = useLandscape()
     const picking = useClashDoor((door) => door.picking)
     const onStage = compact && !landscape && sheet === "clashes" && clashSeated && !picking
     useEffect(() => {
         setClashStage(clashStage, onStage ? STAGE_COVER : 0)
     }, [clashStage, onStage, setClashStage])
-    // The clash's end plays on the globe, the sheet out of its way.
     const payoff = useClashDoor((door) => door.payoff)
     useEffect(() => {
         if (!payoff) return
         closeSheet()
         const seconds = playPayoff(payoff)
         if (seconds <= 0) return
-        // A moment or a nudge over the payoff hid its tiles turning: the queue waits until the last stop has turned.
         const {hold, release} = useAnnouncements.getState()
         hold(PAYOFF_HOLD)
         const timer = setTimeout(() => release(PAYOFF_HOLD), seconds * 1000)
@@ -658,7 +653,6 @@ export default function PlayScreen(props: PlayScreenProps) {
     useEffect(() => {
         setClashPins(clashPins)
     }, [clashPins, setClashPins])
-    // A tap on a seat shows that player's stake.
     const stakePeek = useClashDoor((door) => door.peek)
     useEffect(() => {
         if (stakePeek) peekStake(stakePeek.accountId)
@@ -889,9 +883,7 @@ function watchClash(clashId: string) {
     useClashDoor.getState().watch({clashId, live: false})
 }
 
-// The share of a phone's screen a clash's room covers at the bottom, its sheet and the tabs under it.
 const STAGE_COVER = 0.6
-// The payoff's hold on the announcements queue.
 const PAYOFF_HOLD = "clash-payoff"
 
 const ClashesPlace = lazy<ComponentType<ClashesPlaceProps>>(() => import("../clashes/ClashesPlace.tsx").catch((e: unknown) => {

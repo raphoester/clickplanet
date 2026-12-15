@@ -507,6 +507,10 @@ shop:
     pauseTopUps: false
     # Enable eligible local payment methods on newly reserved Stripe Checkout orders.
     localPayments: false
+    # One percent off every pack's euro price, from one moment until another. Runbook in docs/wallet.md.
+    # sale: {name: christmas, percentOff: 30, from: 2026-12-20T09:00:00Z, until: 2026-12-27T23:00:00Z}
+    # The worst case a charge must survive. Zero takes Stripe's Bulgarian list: €0.26, 5.65%, 27% VAT, €0.50.
+    fees: {fixedCents: 0, percentBasisPoints: 0, vatPercent: 0, minimumCents: 0}
     # Card-free top-ups sold by Xsolla, the merchant of record. Off: no method choice and no new Xsolla order.
     # With credentials and enabled false, notices and recovery of earlier orders still work.
     # Its mode follows liveMode. The runbook is in docs/wallet.md.
@@ -656,8 +660,6 @@ minigames:
     province: 173
     startDelay: 5s
 
-# Clashes players organise over a province, with bets of their own tiles, played as a minigame. Off unless enabled;
-# see apps/backend/docs/clashes.md.
 clashes:
   enabled: true
   database:

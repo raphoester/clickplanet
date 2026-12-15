@@ -1,6 +1,3 @@
-// Package advance_clashes_usecase moves every clash between its lock and its end one step a tick, like the
-// gamemaster's reconciler: each step asks planet or the minigames module, idempotently by an id it kept first, and
-// keeps the answer. A step that gets no answer runs again at the next tick.
 package advance_clashes_usecase
 
 import (
@@ -45,7 +42,6 @@ type Stores struct {
 	Outbox  Outbox
 }
 
-// Planet locks, gives back and moves the bets' tiles.
 type Planet interface {
 	HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error)
 	Lock(ctx context.Context, board string, held clash.BetLock) error
@@ -54,14 +50,12 @@ type Planet interface {
 	Positions(ctx context.Context, tiles []clash.TileID) (string, clash.Positions, error)
 }
 
-// Matches plays a clash's match under its id.
 type Matches interface {
 	Play(ctx context.Context, id clash.ID, board string, province uint32, teams []clash.Team) error
 	Ranking(ctx context.Context, id clash.ID) ([]clash.Country, bool, error)
 	Stop(ctx context.Context, id clash.ID) error
 }
 
-// Allegiances says the flag each player plays for now.
 type Allegiances interface {
 	CountryOf(ctx context.Context, account clash.AccountID) (clash.Country, error)
 }
@@ -72,8 +66,6 @@ type Ports struct {
 	Allegiances Allegiances
 }
 
-// Limits: Step bounds each clash's step, as no call it makes has a deadline of its own; Patience is how long a tick
-// waits for its steps before the next, so a clash whose step hangs holds no other back.
 type Limits struct {
 	Step     time.Duration
 	Patience time.Duration
@@ -100,21 +92,17 @@ type UseCase struct {
 	steps   sync.WaitGroup
 }
 
-// A clash's step fails this many times in a row before the reconciler waits between tries, at most longestWait: a
-// cancel's tiles and a finished clash's bets stay locked while it waits.
 const (
 	freeRetries = 3
 	longestWait = 15 * time.Second
 )
 
-// retry counts a clash's failures in one phase; a new phase starts again from none.
 type retry struct {
 	phase    clash.Phase
 	failures int
 	next     time.Time
 }
 
-// StepFailed: a clash's step failed, and how many times in a row; the reconciler tries it again at Next.
 type StepFailed struct {
 	Clash    clash.ID
 	Phase    clash.Phase
@@ -131,9 +119,6 @@ func (e StepFailed) Unwrap() error { return e.Err }
 
 var _ Executor = (*UseCase)(nil)
 
-// Execute starts each clash's step in its own goroutine, one at a time per clash, and waits for them at most
-// Patience. It returns every step that failed since the last call, as a StepFailed. Called with a context done, it
-// waits for the steps still running, so the process stops with none.
 func (u *UseCase) Execute(ctx context.Context) error {
 	if ctx.Err() != nil {
 		u.steps.Wait()
@@ -182,8 +167,6 @@ func (u *UseCase) launch(ctx context.Context, moving []clash.Moving) <-chan stru
 	return done
 }
 
-// step moves one clash on; a failure's wait counts from its end, so a step cut after Step waits its whole wait. A
-// step that could not read its clash counts its failure in the phase the tick read, or the next tick clears its wait.
 func (u *UseCase) step(ctx context.Context, one clash.Moving) {
 	id := one.Clash
 	step, cancel := context.WithTimeout(ctx, u.limits.Step)
@@ -246,9 +229,6 @@ func (u *UseCase) advance(ctx context.Context, id clash.ID) (clash.Phase, error)
 	return phase, nil
 }
 
-// lock locks each bet's tiles: its holder's tiles nearest its epicentre, as many as its count. A bet whose holder holds
-// fewer falls short, and the clash opens again once its locks are given back. A player who pledged another flag since
-// it sat leaves first.
 func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {
 	snapshot := l.Snapshot()
 	rules, err := u.stores.Rules.Rules(ctx)
@@ -306,9 +286,6 @@ func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {
 	})
 }
 
-// refused: planet refused a bet's lock. A holder who holds fewer tiles than its bet falls short. Tiles that changed
-// hands since the pick are picked again, for the next tick. The same tiles refused again mean the map takes no lock for
-// now (an arena plays, a reset runs): the clash opens again, and no bet is short.
 func (u *UseCase) refused(ctx context.Context, snapshot clash.Snapshot, player clash.Player, held clash.BetLock) error {
 	board, tiles, err := u.ports.Planet.HeldNear(ctx, player.Account, player.Bet.Epicentre)
 	if errors.Is(err, clash.ErrPlanetRefused) || (err == nil && board != snapshot.Board) {
@@ -350,8 +327,6 @@ func sameTiles(a, b []clash.TileID) bool {
 	return slices.Equal(a, b)
 }
 
-// release stops the match of a clash cancelled while it might play, gives every lock kept back, then opens the clash
-// again or ends its cancel: no bet unlocks while its match flies on.
 func (u *UseCase) release(ctx context.Context, l *clash.Clash) error {
 	snapshot := l.Snapshot()
 	id := snapshot.ID
@@ -383,7 +358,6 @@ func (u *UseCase) release(ctx context.Context, l *clash.Clash) error {
 	})
 }
 
-// start books the clash with the minigames module once its time came. A refused match cancels the clash.
 func (u *UseCase) start(ctx context.Context, l *clash.Clash) error {
 	if !l.Due(u.clock.Now()) {
 		return nil
@@ -399,8 +373,6 @@ func (u *UseCase) start(ctx context.Context, l *clash.Clash) error {
 	return u.change(ctx, snapshot.ID, func(l *clash.Clash) error { return l.Start() })
 }
 
-// plan reads the clash's ranking once it ended, and plans who takes which tile. A match the minigames module lost, or
-// a ranking that does not name the clash's countries, cancels the clash.
 func (u *UseCase) plan(ctx context.Context, l *clash.Clash) error {
 	snapshot := l.Snapshot()
 	ranking, ended, err := u.ports.Matches.Ranking(ctx, snapshot.ID)
@@ -424,8 +396,6 @@ func (u *UseCase) plan(ctx context.Context, l *clash.Clash) error {
 	return err
 }
 
-// settle asks planet to move the losers' tiles to the winners in one transfer, which frees every lock. Planet refusing
-// it, its locks freed by a season reset or a new board, cancels the clash: nothing moved.
 func (u *UseCase) settle(ctx context.Context, l *clash.Clash) error {
 	snapshot := l.Snapshot()
 	locks, awards, winner := l.Transfer()

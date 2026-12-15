@@ -38,7 +38,7 @@ Only the top-up adds cash revenue. Spending draws down that balance. A source on
 not establish what prompted a later spend. Test reports remain separate.
 
 **Switching modes closes new and resumed direct checkouts** while the wallet is enabled. `ListPlans`
-and `GetSale` return no plans or sale. Older clients format every plan as a cash price and require a
+and `GetSale` return no plans or sale: the wallet's catalog tells the [packs' sale](wallet.md#a-sale-on-the-packs). Older clients format every plan as a cash price and require a
 currency. `GetWalletCatalog` lists all three flag durations as one-time purchases in Shekels. Cosmetic
 previews keep the configured item metadata. Previously published Stripe pages can still settle. Their
 reservations, delivery, refunds and subscription cancellation remain in force. Earned Coins and flag
@@ -208,6 +208,9 @@ the buyer's credits before another deliberate choice. A later request carries no
 saw, so a stale tab acting after settlement can still buy an extension.
 
 ## A sale
+
+In wallet mode a sale is a cut off the Shekel packs' euro prices, with no coupon: see
+[A sale on the packs](wallet.md#a-sale-on-the-packs). What follows is the direct sale, for direct mode only.
 
 **A sale takes a Stripe coupon off every plan's first payment, from one moment until another** (`shop.stripe.sale`: the
 coupon, its percent off, `from` and `until`; a sale given in part refuses the boot).

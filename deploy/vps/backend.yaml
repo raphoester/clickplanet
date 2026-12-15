@@ -714,8 +714,6 @@ minigames:
     province: 173
     startDelay: 5s
 
-# Clashes players organise over a province, with bets of their own tiles. Off: see apps/backend/docs/clashes.md
-# before turning it on.
 clashes:
   enabled: false
   database:

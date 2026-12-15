@@ -149,7 +149,6 @@ export type MoveAnnouncement = {
     tiles: number
 }
 
-// A player opened a clash for a battle over a region, betting tiles.
 export type ClashOpenedAnnouncement = {
     kind: "clash_opened"
     id: string
@@ -162,7 +161,6 @@ export type ClashOpenedAnnouncement = {
     count: number
 }
 
-// A clash's battle ended: the country that won, and the tiles the bets moved.
 export type ClashEndedAnnouncement = {
     kind: "clash_ended"
     id: string

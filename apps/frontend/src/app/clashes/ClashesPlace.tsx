@@ -29,7 +29,6 @@ import "./Clashes.css"
 export type ClashesPlaceProps = {
     backend: Promise<ClashesBackend>
     accountId?: string
-    // The flag the player plays for: its seat's country.
     country: string
     level?: number
     play?: PlaySound
@@ -43,12 +42,9 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const refused = useClashes((state) => state.refused)
     const creating = useClashDoor((door) => door.draft !== undefined)
     const [asked, setAsked] = useState(false)
-    // The line a refusal for the day's limit shows: the limit of the action refused, as the list names it.
     const [limit, setLimit] = useState<Key>()
     const unseen = useGuides((guides) => guides.known && !marked(guides.marks, "clash", MODE_CARD))
-    // Read once while the list or the form shows, for both: the server reads a player's tiles once a second.
     const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
-    // The day's clashes left: read when the place opens and after each of the player's own clash actions.
     const [asks, setAsks] = useState(0)
     useAllowance(backend, props.accountId, asks)
 
@@ -71,7 +67,6 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
             return false
         }).finally(() => setAsks((was) => was + 1))
     }
-    // A change the stream may tell late: the caller's clash is read again at once.
     const reread = () => backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the clash", e))
 
     return <div className="clashes">
@@ -90,11 +85,8 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     </div>
 }
 
-// The stamp over a closed room: the player sent out, the player gone to another flag, or the clash called off.
-// The mode card's mark: the card shows before a player's first clash, then only when asked.
 const MODE_CARD = "mode"
 
-// The card holds the clip: its chunk and its video load only when it shows.
 const ClashModeCard = lazy<ComponentType<ClashModeCardProps>>(() => import("./ClashModeCard.tsx").catch((e: unknown) => {
     console.error("could not load the clash's mode card", e)
     return {default: () => null}
@@ -109,7 +101,6 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
 }) {
     const clashes = useClashes(useShallow(listedClashes))
     const rules = useClashes((state) => state.rules)!
-    // Until the allowance is read, the server's refusal says it.
     const allowance = useClashes((state) => state.allowance)
     const opensLeft = allowance === undefined || allowance.organised < rules.freeOrganised
     const joinsLeft = allowance === undefined || allowance.joined < rules.freeJoined
@@ -117,11 +108,9 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     const used = !joinsLeft && !opensLeft ? "clashes.refused.dailyLimit"
         : !joinsLeft ? "clashes.joinsUsed"
             : !opensLeft && mayOpen ? "clashes.opensUsed" : undefined
-    // Near the day's limit the list says what is left, so the last free clash is no surprise.
     const left = allowance === undefined || used ? undefined
         : rules.freeJoined - allowance.joined <= FEW_LEFT ? t("clashes.joinsLeft", {count: rules.freeJoined - allowance.joined})
             : mayOpen && rules.freeOrganised - allowance.organised === 1 ? t("clashes.opensLeft", {count: 1}) : undefined
-    // A refusal for the day's limit already says it, in the banner over the list.
     const told = useClashes((state) => state.refused === "dailyLimit")
     const shown = useClashDoor((door) => door.shown)
     const ordered = useMemo(() => shown === undefined ? clashes : [
@@ -130,7 +119,6 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     ], [clashes, shown])
 
     return <>
-        {/* With no clash to open, the mode's button says its name rather than stand alone as a "?" over the list. */}
         <div className="clashes-head">
             {mayOpen && opensLeft
                 ? <>
@@ -163,25 +151,20 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     </>
 }
 
-// Joins left in the day before the list says how many.
 const FEW_LEFT = 3
 
-// When the day's clashes come back: the game day ends at 21:00 UTC, not at the player's midnight.
+// The game day ends at 21:00 UTC, not at the player's midnight.
 function DayEnd({at}: {at: number}) {
     const now = useNow()
     return at > now ? <>{t("clashes.moreIn", {time: translator().countdown(timeLeftTo(at, now))})}</> : null
 }
 
-// A clash as a poster, as its room's head is drawn (ClashRoom): the region and the pot on top, every country in one strip,
-// the organiser and the way in at the foot. A place no country took yet waits for one.
 function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, onWatch}: {
     clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void,
     onWatch?: () => void
 }) {
     const teams = teamsOf(clash, country)
     const bet = potOf(clash)
-    // The viewer can join only for its own flag: its country's seats all taken, it sees them; no place left for its
-    // country, it sees no way in.
     const own = teams.find((team) => team.country === country)
     const ownFull = own !== undefined && own.players.length >= clash.teamSize
     const noPlace = own === undefined && teams.length >= mostCountries
@@ -212,15 +195,12 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
 
 function Create({backend, ground, regions, act, reread, onBack}: Shared & {ground: BoardGround, regions?: readonly Region[], onBack: () => void}) {
     const rules = useClashes((state) => state.rules)!
-    // The form lives in the door: a phone turned sideways moves the place, and the form goes with it.
     const draft = useClashDoor((door) => door.draft) ?? {seats: 1, count: 0}
     const draw = (change: Partial<typeof draft>) => useClashDoor.getState().draw({...draft, ...change})
     const seats = draft.seats
     const [busy, setBusy] = useState(false)
     const region = regions?.find((r) => r.province === draft.province) ?? regions?.[0]
     const centre = useMemo(() => region && regionCentre(ground.positions, ground.province, region.province), [ground, region])
-    // The region the form shows is the draft's, picked or not: the globe frames the draft's region, and with none it
-    // kept its idle spin under a form that already showed one.
     const shown = region?.province
     useEffect(() => {
         const door = useClashDoor.getState()
@@ -271,7 +251,6 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
     const closed = useClashes((state) => state.closed[clash.id])
     const [betting, setBetting] = useState(false)
     const [busy, setBusy] = useState(false)
-    // The globe plays the end once the player is done with the card.
     const done = () => {
         const payoff = result && payoffOf(clash, result, accountId)
         useClashes.getState().dismiss()
@@ -280,11 +259,9 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
 
     if (result) return <Result clash={clash} result={result} ground={ground} accountId={accountId} onDone={done}/>
     const own = clash.players.find((player) => player.accountId === accountId)
-    // A closed room is its poster stamped with what happened, then why, then the list back.
     if (closed) return <div className="clash-closed panel-box" role="status">
         <p className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
         <div className="clash-closed-art">
-            {/* The room as it is now: a player sent out of it is no longer in it, and its flags would be the others'. */}
             {own && <ClashStrip clash={clash} own={own.country} spots={0}/>}
             <p className="clash-closed-stamp display">{t(closedHead(closed))}</p>
         </div>
@@ -344,15 +321,12 @@ export function Result({clash, result, ground, accountId, onDone}: {
     </div>
 }
 
-// The regions the player may open a clash over as cards in a row, as the shop's plans are picked (shop/PlanCards.tsx),
-// each with the share the player holds as the titles' track bar (titles/Titles.css).
 function RegionCards({regions, picked, ground, onPick}: {
     regions: readonly Region[], picked: number, ground: BoardGround, onPick: (province: number) => void
 }) {
     const label = useId()
     const row = useRef<HTMLDivElement>(null)
-    // The picked card is brought into view by scrolling the row only, once per pick: scrollIntoView on each render also
-    // scrolled the panel, and undid the bet picker's scroll that shows its whole planet.
+    // Scroll the row only: scrollIntoView also scrolled the panel and undid the bet picker's scroll.
     useEffect(() => {
         const card = row.current?.querySelector<HTMLElement>("[aria-checked=true]")
         if (!row.current || !card) return
@@ -382,8 +356,6 @@ function RegionCards({regions, picked, ground, onPick}: {
     </div>
 }
 
-// The clashes the player organised and joined today, into the store. A read the server refuses for its pace waits and
-// asks again (ClashesBackend.allowance); when the game day ends, both counts go back to 0 and it is read again.
 function useAllowance(backend: ClashesBackend | undefined, accountId: string | undefined, asks: number) {
     useEffect(() => {
         if (!backend || accountId === undefined) return
@@ -405,12 +377,10 @@ function useAllowance(backend: ClashesBackend | undefined, accountId: string | u
     }, [backend, accountId, asks])
 }
 
-// setTimeout's longest wait, and a second past the day's end so the server's new day has begun.
+// setTimeout's longest wait.
 const MOST_TIMER_MS = 2 ** 31 - 1
 const DAY_END_SLACK_MS = 1_000
 
-// The regions the player may open a clash over, from the tiles it holds now: undefined until read. Read once each time
-// the list or the form shows (`reading`), whatever renders: the board's ground is one object (globe.ts ground()).
 function useRegions(backend: ClashesBackend | undefined, ground: BoardGround | undefined, level: number | undefined, accountId: string | undefined, reading: boolean): Region[] | undefined {
     const rules = useClashes((state) => state.rules)
     const [regions, setRegions] = useState<Region[]>()

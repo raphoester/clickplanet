@@ -18,7 +18,6 @@ type PostgresQuery struct {
 	db cppg.Conn
 }
 
-// The document as postgres_rules_store keeps it.
 func (q *PostgresQuery) Rules(ctx context.Context) (*clashesv1.GetRulesResponse, error) {
 	var kept []byte
 	if err := q.db.On(ctx).QueryRowContext(ctx, `SELECT rules FROM rules`).Scan(&kept); err != nil {

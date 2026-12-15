@@ -53,9 +53,6 @@ const TRAP_MARK = 64
 // Must match marked(128.0) in shaders/display.
 const OUTLINE_MARK = 128
 
-// A clash's marks, in the stake slot (shaders/display's marked(256.0) and marked(512.0)): the tile is at stake, the tile
-// is a bet's epicentre. The compact layout has a free byte for them; the plain layout's pulse slot is a float, so they go
-// there as the two bits over its eight.
 const STAKE_MARK = 1
 const EPICENTRE_MARK = 2
 const STAKE_OVER_PULSE = 256
@@ -73,7 +70,6 @@ type Slot = {attribute: THREE.BufferAttribute, offset: number, width: number}
 
 type Slots = {flag: Slot, province: Slot, hover: Slot, shield: Slot, pulse: Slot, stake: Slot}
 
-// stakeBit: what a clash's mark is multiplied by in its slot.
 type Layout = {slots: Slots, stakeBit: number, attributes: Record<string, THREE.BufferAttribute>}
 
 export type TileUniforms = {
@@ -253,12 +249,10 @@ export class TileField {
         this.mark(tiles, INFECTED_MARK, on)
     }
 
-    // A clash's tiles at stake: they keep their flags, with a beating gold ring and a light that sweeps over them.
     setStakeMarks(tiles: readonly number[], on: boolean) {
         this.stakeMark(tiles, STAKE_MARK, on)
     }
 
-    // Where a clash's bet starts: a target at the tile's centre.
     setEpicentreMarks(tiles: readonly number[], on: boolean) {
         this.stakeMark(tiles, EPICENTRE_MARK, on)
     }

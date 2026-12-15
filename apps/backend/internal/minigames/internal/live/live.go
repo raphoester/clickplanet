@@ -60,7 +60,6 @@ type MatchOver struct {
 	Ranking minigame.Ranking
 }
 
-// MatchCalledOff: the match stopped before its end, and counts for nothing.
 type MatchCalledOff struct {
 	Match minigame.MatchID
 }

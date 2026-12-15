@@ -4,23 +4,15 @@ package minigames.v1;
 
 import "minigames/v1/minigames.proto";
 
-// What another backend module asks of the minigames. Never the public router.
 service InternalService {
-  // Plays a plane match between these teams over a province. It answers once the match is seated; the match runs in
-  // this process until it ends. Called again for a match it plays or recorded, it changes nothing. InvalidArgument for
-  // teams no match can play, FailedPrecondition when a player plays another match.
   rpc PlayMatch(PlayMatchRequest) returns (PlayMatchResponse) {
     option idempotency_level = IDEMPOTENT;
   }
 
-  // Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-  // recorded: one that failed, one stopped, or one a restart lost.
   rpc GetMatch(GetMatchRequest) returns (GetMatchResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
-  // off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
   rpc StopMatch(StopMatchRequest) returns (StopMatchResponse) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -46,7 +38,6 @@ message GetMatchRequest {
 
 message GetMatchResponse {
   bool ended = 1;
-  // The teams from first to last, once ended.
   repeated Standing standings = 2;
 }
 

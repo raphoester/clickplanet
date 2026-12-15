@@ -7,17 +7,12 @@ import { ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesReque
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * Clashes where players bet their own tiles on a minigame: the winning country takes every bet. Every call but the
- * rules, the list and the stream needs a signed-in player.
- *
  * @generated from service clashes.v1.ClashService
  */
 export const ClashService = {
   typeName: "clashes.v1.ClashService",
   methods: {
     /**
-     * Every clash not over, the newest first.
-     *
      * @generated from rpc clashes.v1.ClashService.ListCurrentClashes
      */
     listCurrentClashes: {
@@ -28,9 +23,6 @@ export const ClashService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The numbers the clashes play by now: who may organise, the bets, the teams, the free clashes a day and the start
-     * delay.
-     *
      * @generated from rpc clashes.v1.ClashService.GetClashRules
      */
     getClashRules: {
@@ -41,8 +33,6 @@ export const ClashService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The clash the caller is in and not over, if any: for a page that comes back.
-     *
      * @generated from rpc clashes.v1.ClashService.GetMyClash
      */
     getMyClash: {
@@ -53,9 +43,6 @@ export const ClashService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The caller's ended clashes, finished or cancelled, whose result it has not seen, the newest 10: for a page that
-     * was away at the end, on any device. A clash the caller left or was kicked from before its end is not one.
-     *
      * @generated from rpc clashes.v1.ClashService.ListMyEndedClashes
      */
     listMyEndedClashes: {
@@ -66,9 +53,6 @@ export const ClashService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The caller saw how its ended clash came out: ListMyEndedClashes answers it no more. FailedPrecondition for a clash
-     * not over, or one the caller has no seat in.
-     *
      * @generated from rpc clashes.v1.ClashService.MarkResultSeen
      */
     markResultSeen: {
@@ -79,8 +63,6 @@ export const ClashService = {
       idempotency: MethodIdempotency.Idempotent,
     },
     /**
-     * The clashes the caller organised and joined in this game day, as the daily limits count them.
-     *
      * @generated from rpc clashes.v1.ClashService.GetMyAllowance
      */
     getMyAllowance: {
@@ -91,10 +73,6 @@ export const ClashService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Opens a clash over a region the caller holds most of, with the caller as its organiser and its bet around the
-     * region's centre. A caller waiting in another clash leaves it. FailedPrecondition for a rule the caller does not
-     * meet, ResourceExhausted past the day's free clashes.
-     *
      * @generated from rpc clashes.v1.ClashService.CreateClash
      */
     createClash: {
@@ -104,8 +82,6 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Seats the caller for its flag, with a bet of 0. A caller waiting in another clash leaves it. Clears every ready mark.
-     *
      * @generated from rpc clashes.v1.ClashService.JoinClash
      */
     joinClash: {
@@ -115,8 +91,6 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Leaves an open clash. The organiser leaving cancels it.
-     *
      * @generated from rpc clashes.v1.ClashService.LeaveClash
      */
     leaveClash: {
@@ -126,9 +100,6 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Sets the caller's bet: its tiles nearest the epicentre, count of them. The organiser's epicentre is its region's
-     * centre. Clears every ready mark.
-     *
      * @generated from rpc clashes.v1.ClashService.SetBet
      */
     setBet: {
@@ -138,9 +109,6 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Picks the bet's tiles again, from the tiles the caller holds now; FailedPrecondition while it holds fewer than its
-     * bet.
-     *
      * @generated from rpc clashes.v1.ClashService.MarkReady
      */
     markReady: {
@@ -150,8 +118,6 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
-     * The organiser sends a player out for good: it never comes back into this clash.
-     *
      * @generated from rpc clashes.v1.ClashService.KickPlayer
      */
     kickPlayer: {
@@ -161,9 +127,6 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
-     * The organiser locks a clash whose countries are full and whose players are all ready: no more joins or leaves,
-     * and each bet's tiles are locked. The clash starts a few seconds after.
-     *
      * @generated from rpc clashes.v1.ClashService.LockClash
      */
     lockClash: {
@@ -173,8 +136,6 @@ export const ClashService = {
       kind: MethodKind.Unary,
     },
     /**
-     * A heartbeat at once, then every clash's facts as they happen.
-     *
      * @generated from rpc clashes.v1.ClashService.ListenForEvents
      */
     listenForEvents: {

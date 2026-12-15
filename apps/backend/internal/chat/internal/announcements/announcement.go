@@ -41,11 +41,9 @@ const (
 	KindBoardSwitched Kind = "board_switched"
 	KindTsunami       Kind = "tsunami"
 	// A player moved every tile it held to the flag it paid for (planet's TilesMoved).
-	KindMove Kind = "move"
-	// A player opened a clash (clashes' ClashOpened).
+	KindMove        Kind = "move"
 	KindClashOpened Kind = "clash_opened"
-	// A clash ended and its tiles moved (clashes' ClashEnded).
-	KindClashEnded Kind = "clash_ended"
+	KindClashEnded  Kind = "clash_ended"
 )
 
 var (

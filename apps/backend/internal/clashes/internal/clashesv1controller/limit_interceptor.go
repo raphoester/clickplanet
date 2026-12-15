@@ -30,8 +30,6 @@ var limited = map[string]bool{
 	clashesv1connect.ClashServiceMarkResultSeenProcedure: true,
 }
 
-// Every call that changes a clash, for the account and for its address together: each one is room in the bucket.
-// Copied from flagsv1controller.NewUploadLimitInterceptor. Inside the session check.
 func NewLimitInterceptor(limiter Limiter) connect.Interceptor {
 	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {

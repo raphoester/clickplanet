@@ -7,8 +7,9 @@ import "../shop/Shop.css"
 import {ShekelAmount} from "./ShekelAmount.tsx"
 import {ShekelPile} from "./ShekelArt.tsx"
 import {useWallet, type WalletStore} from "./walletStore.ts"
-import {euros} from "./walletLabels.ts"
+import {euros, eurosAlone} from "./walletLabels.ts"
 import EuroPrice from "../components/EuroPrice.tsx"
+import WasEuros from "./WasEuros.tsx"
 import "./WalletReview.css"
 
 type CatalogProps = {catalog: WalletCatalog}
@@ -36,14 +37,17 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
             const {quantity, cents} = pack
             const count = translator().number(quantity)
             const {unitPrice, comparison, saving} = packRates(pack, catalog)
+            const cut = catalog.sale ? translator().number(-catalog.sale.percentOff / 100, {style: "percent"})
+                : comparison && translator().number(-saving, {style: "percent"})
             const rateId = id + tier
             const comparisonId = rateId + "-comparison"
             const hero = last > 0 && tier === last
+            const price = eurosAlone(cents)
             const card = <button type="button" key={quantity}
                                  className={hero ? "prism-in wallet-pack wallet-pack--hero" : "panel-box halftone wallet-pack"}
                                  disabled={disabled || busy || loading}
                                  aria-label={t("wallet.add", {amount: t("wallet.count", {count: quantity}), price: euros(cents)})}
-                                 aria-describedby={comparison ? `${rateId} ${comparisonId}` : rateId}
+                                 aria-describedby={comparison && !catalog.sale ? `${rateId} ${comparisonId}` : rateId}
                                  onClick={() => choose(pack)}>
                 {hero && <span className="wallet-pack-rays" aria-hidden="true"/>}
                 <ShekelPile tier={tier}/>
@@ -54,16 +58,14 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
                     </span>
                     <span className="wallet-pack-rate">
                         <span id={rateId}>{unitPrice}</span>
-                        {comparison && <>
-                            <bdi className="burst wallet-pack-saving" aria-hidden="true">
-                                {translator().number(-saving, {style: "percent"})}
-                            </bdi>
-                            <span id={comparisonId} className="sr-only">{comparison}</span>
-                        </>}
+                        {cut && <bdi className={catalog.sale ? "burst wallet-pack-saving wallet-pack-sale" : "burst wallet-pack-saving"}
+                                     aria-hidden="true">{cut}</bdi>}
+                        {comparison && !catalog.sale && <span id={comparisonId} className="sr-only">{comparison}</span>}
                     </span>
-                    <bdi className="button button-euros wallet-pack-price"
-                         style={{"--price-chars": euros(cents).length} as CSSProperties}>
-                        <span><EuroPrice text={euros(cents)}/></span>
+                    {pack.listCents !== undefined && <WasEuros cents={pack.listCents} className="wallet-pack-was"/>}
+                    <bdi className="button button-euros wallet-pack-price" dir={price.dir}
+                         style={{"--price-chars": price.text.length} as CSSProperties}>
+                        <span><EuroPrice text={price.text}/></span>
                     </bdi>
                 </span>
             </button>
@@ -90,18 +92,19 @@ export function WalletReview() {
         const after = balance + quote.quantity
         const tier = catalog.packs.filter(pack => pack.quantity < quote.quantity).length
         const rates = exact ? undefined : packRates(quote, catalog)
+        const listCents = exact ? undefined : catalog.packs.find(pack => samePack(pack, quote))?.listCents
         const offered = methodsForQuote(catalog, quote, exact)
         return <>
             <div className="wallet-order">
                 <ShekelPile tier={tier}/>
                 <strong className="wallet-order-price">
                     <ShekelAmount amount={quote.quantity} signed/>
-                    <bdi>{euros(quote.cents)}</bdi>
+                    <bdi>{listCents !== undefined && <><WasEuros cents={listCents} className="wallet-order-was"/> </>}{euros(quote.cents)}</bdi>
                     {rates && <span className="wallet-pack-rate">{rates.unitPrice}</span>}
                 </strong>
             </div>
             <Balance now={balance} after={after}/>
-            {rates?.comparison && <p>{rates.comparison}</p>}
+            {rates?.comparison && !catalog.sale && <p>{rates.comparison}</p>}
             {offered.length > 1 && <fieldset className="wallet-methods">
                 <legend>{t("wallet.paymentMethod")}</legend>
                 {offered.map(method => <label key={method} className={review.method === method ? "is-selected" : ""}>

@@ -1,7 +1,3 @@
-/* A clash's room as a stake screen: the pot on top, the countries face to face across a VS. Gold is the stake, as it is
-   the reward it becomes; --war stays the world battles'. */
-
-/* The room keeps a margin inside its box for the frame below, which a scrolling panel would cut outside it. */
 .clash-room {
     position: relative;
     display: flex;
@@ -10,8 +6,6 @@
     padding: var(--space-2);
 }
 
-/* Everyone is ready: the room glows, as a clock running out does, inside the room's own box. Over the sticky actions
-   (.clash-actions), whose panel would hide the frame's foot. */
 .clash-room--set::before {
     content: "";
     position: absolute;
@@ -150,8 +144,6 @@
     font-size: var(--text-s);
 }
 
-/* The strip above says who fights whom; under it each country is a column of its seats. Two countries face each
-   other; three or four stack one under another (.clash-sides--four), so that no two of them read as a team. */
 .clash-sides {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -207,7 +199,6 @@
     list-style: none;
 }
 
-/* A slot: the ready light and the name on top, the level and the bet under them. */
 .clash-slot {
     position: relative;
     display: grid;
@@ -224,7 +215,6 @@
     font-size: var(--text-s);
 }
 
-/* The player's own seat: a gold ring around it, so its border stays free to say ready. */
 .clash-slot--mine {
     box-shadow: var(--drop-s), 0 0 0 var(--outline-thin) var(--gold);
 }
@@ -249,7 +239,6 @@
     background: var(--panel-sunk);
 }
 
-/* Ready: the light is the color of a player playing now, and it glows. */
 .clash-slot--ready .clash-slot-light {
     background: var(--online);
     box-shadow: 0 0 8px 2px color-mix(in srgb, var(--online) 70%, transparent);
@@ -296,7 +285,6 @@
     justify-self: start;
 }
 
-/* The whole slot is a tap that shows the player's stake on the globe; the kick stays over it. */
 .clash-slot-peek {
     position: absolute;
     inset: 0;
@@ -321,7 +309,6 @@
     height: 28px;
 }
 
-/* The kick's hit area is 44 px however small it is drawn, centred on it whatever its border. */
 .clash-kick::before {
     content: "";
     position: absolute;
@@ -332,7 +319,6 @@
     translate: -50% -50%;
 }
 
-/* A bet that changed: a gold flash over the slot, once. */
 .clash-slot--flash::after {
     content: "";
     position: absolute;
@@ -362,8 +348,6 @@
     }
 }
 
-/* Tiles at stake: three land tiles of the globe in the bonus icons' look (icons/tiles.svg), never gold: gold read as
-   coins. */
 .clash-tile {
     display: inline-block;
     flex-shrink: 0;
@@ -377,7 +361,6 @@
     height: 32px;
 }
 
-/* A tile flying from a slot to the pot: over everything, moved by transform alone. */
 .clash-tile--flying {
     position: fixed;
     z-index: 1000;
@@ -385,8 +368,6 @@
     pointer-events: none;
 }
 
-/* The actions stay in sight under the seats, as the picker's foot does (Clashes.css .clash-picker-foot): one row of
-   buttons, as wide as their words, that goes on a second row when they do not fit. A word never breaks. */
 .clash-actions {
     position: sticky;
     bottom: 0;
@@ -431,7 +412,6 @@
     white-space: nowrap;
 }
 
-/* Everyone is ready: the organiser's start beats. */
 .clash-start--set {
     animation: clash-beat 0.9s ease-in-out infinite var(--endless, running);
 }
@@ -459,7 +439,6 @@
     }
 }
 
-/* Three or four countries: one country under another, its seats compact and side by side. */
 .clash-sides--four {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
@@ -511,7 +490,6 @@
 }
 
 
-/* A kick's question: two buttons side by side, as deleting the account asks (account/Account.css .account-confirm). */
 .clash-confirm {
     display: flex;
     gap: var(--space-2);

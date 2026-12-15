@@ -132,7 +132,6 @@ func TestAnAccountWaitsInOneClashAtATime(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// A clash of ada against bob, locked at at, cancelled or not.
 func (f fixture) clash(t *testing.T, at time.Time, cancelled bool) {
 	t.Helper()
 	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, 1, 0, []clash.TileID{}, rules(t), at)

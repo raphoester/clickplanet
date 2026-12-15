@@ -1,13 +1,10 @@
-// What the page needs of the clashes' rules to find the regions a player may organise over.
 export type RegionRules = {organiserLevel: number, regionSharePercent: number, leastRegionTiles: number}
 
-// The board's provinces as the globe read them: a tile's index is its id minus 1.
+// A tile's index is its id minus 1.
 export type ProvinceGround = {province: ArrayLike<number>, provinceTiles: ArrayLike<number>}
 
 export type Region = {province: number, held: number, tiles: number}
 
-// The provinces the player holds more than the rules' share of, among those big enough, most held first. The server
-// checks again: its count leaves out no tile, the page's leaves out the tiles a clash already locked.
 export function organisableRegions(held: readonly number[], ground: ProvinceGround, rules: RegionRules, level: number): Region[] {
     if (level < rules.organiserLevel) return []
     const counts = new Map<number, number>()
@@ -26,13 +23,11 @@ export function organisableRegions(held: readonly number[], ground: ProvinceGrou
     return regions.sort((a, b) => b.held - a.held || a.province - b.province)
 }
 
-// A bet's count goes from 0 to the rules' most, and never past the tiles the player holds.
 export function mostBetOf(mostBet: number, held: number): number {
     return Math.max(0, Math.min(mostBet, held))
 }
 
-// The player's tiles nearest the epicentre, nearest first: the server's order (planet's NearestFirst). A tie goes to the
-// lower id. The page shows it at once; the server's own answer replaces it.
+// Must match the server's order (planet's NearestFirst): a tie goes to the lower id.
 export function nearestFirst(positions: ArrayLike<number>, epicentre: number, tiles: readonly number[]): number[] {
     const at = (epicentre - 1) * 3
     const cx = positions[at], cy = positions[at + 1], cz = positions[at + 2]
@@ -44,13 +39,11 @@ export function nearestFirst(positions: ArrayLike<number>, epicentre: number, ti
     return [...tiles].sort((a, b) => along.get(b)! - along.get(a)! || a - b)
 }
 
-// The tiles a bet of count takes, from the player's tiles nearest its epicentre.
 export function betTiles(nearest: readonly number[], count: number): readonly number[] {
     return nearest.slice(0, Math.max(0, count))
 }
 
-// The tile of a province nearest its middle, as the server picks the organiser's epicentre (clash.RegionOf): the most
-// along the sum of its tiles' points, a tie going to the lower id.
+// Must match the server's epicentre (clash.RegionOf): a tie goes to the lower id.
 export function regionCentre(positions: ArrayLike<number>, province: ArrayLike<number>, region: number): number | undefined {
     let sx = 0, sy = 0, sz = 0
     for (let i = 0; i < province.length; i++) {

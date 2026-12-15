@@ -8,6 +8,9 @@ name would be served stale. A new kind of hash-named file needs its own `_header
 that holds its current URL (`boardsAsset.ts`, `atlasAsset.ts`, `reactionsAsset.ts`, `anthemsAsset.ts`): never edit
 these by hand, and never add a `?ts=` cache-buster, which defeats the cache.
 
+**A redrawn `/static` file gets a new name**, the logo too (`logo-planet.svg`): under its old name a returning player keeps
+the old picture for a week. `favicon.png` keeps its name, since an installed service worker shows it in notifications.
+
 ## The boards
 
 - **`static/boards/<board>/` is a generated copy of `/map`**, as `src/gen/grpc/` is a copy of the proto contract. The
@@ -79,7 +82,8 @@ chat, which holds players' own words.
 - **The home page sells the game, not its mechanics**: country against country on one live planet. What only makes
   sense once playing (sign-in, bonus boxes) stays in the game. Its hero counts are written by hand (plain HTML cannot
   read them): the tiles from `earth-2`'s manifest, the flags from `static/countries/countries.json`. Its screenshots
-  (`static/home/*.jpg`) are taken with a fresh profile and the chat folded. They have fixed names under a week of cache,
+  (`static/home/*.jpg`) are taken with a fresh profile, the chat
+  folded and no player's name. They have fixed names under a week of cache,
   so a retake takes a new name.
 - **The privacy policy states retention periods, so it goes stale when the backend's do**: `ledger.retention`,
   `antiBot.evidence.retention`, `chat.storage.retention`, `support.retention` and `auth.sessions.guestTTL` in

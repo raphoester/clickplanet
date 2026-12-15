@@ -1,5 +1,3 @@
-// Package clashtx runs a command over clashes in one transaction: it reads each under its row lock, keeps it, and tells
-// its facts once the transaction committed.
 package clashtx
 
 import (
@@ -33,7 +31,6 @@ type Runner struct {
 	feed  Feed
 }
 
-// Tx is one transaction: keep saves a clash changed in it.
 type Tx struct {
 	store Store
 	facts []clash.Fact
@@ -51,9 +48,6 @@ func (t *Tx) Keep(ctx context.Context, l *clash.Clash) error {
 	return nil
 }
 
-// Seat holds the account's turn, locks the clash it waits in and the clash to in the order of their ids, then takes it
-// out of the one it waits in. Copied from Country Clicker's rooms: a player waits in one clash at a time, and one who
-// plays stays where it plays.
 func (t *Tx) Seat(ctx context.Context, account clash.AccountID, to clash.ID, now time.Time) error {
 	if err := t.store.Serialize(ctx, account); err != nil {
 		return err //nolint:wrapcheck // the store names the account.
@@ -84,7 +78,6 @@ func (t *Tx) Seat(ctx context.Context, account clash.AccountID, to clash.ID, now
 	return t.Keep(ctx, before)
 }
 
-// Run runs do in one transaction, and tells the facts of every clash it kept once it committed.
 func (r Runner) Run(ctx context.Context, do func(ctx context.Context, tx *Tx) error) error {
 	tx := &Tx{store: r.store}
 	if err := r.db.InTx(ctx, func(ctx context.Context) error { return do(ctx, tx) }); err != nil {
@@ -94,7 +87,6 @@ func (r Runner) Run(ctx context.Context, do func(ctx context.Context, tx *Tx) er
 	return nil
 }
 
-// Change reads the clash under its lock, changes it and keeps it. A change that fails keeps nothing.
 func (r Runner) Change(ctx context.Context, id clash.ID, change func(l *clash.Clash) error) error {
 	return r.Run(ctx, func(ctx context.Context, tx *Tx) error {
 		l, err := tx.Clash(ctx, id)

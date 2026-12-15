@@ -22,7 +22,6 @@ type Allowances interface {
 	Allowance(ctx context.Context, account clash.AccountID, now time.Time) (clash.Allowance, error)
 }
 
-// What the use case asks other modules: the organiser's level and flag, and the region's ground.
 type Ports struct {
 	Levels interface {
 		LevelOf(ctx context.Context, account clash.AccountID) (uint32, error)
@@ -59,7 +58,6 @@ func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock)
 	return &UseCase{clashes: clashes, stores: stores, ports: ports, clock: clock}
 }
 
-// UseCase opens a clash over a region the organiser holds most of. The organiser leaves the open clash it waited in.
 type UseCase struct {
 	clashes clashtx.Runner
 	stores  Stores
@@ -124,7 +122,6 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 	return id, nil
 }
 
-// held is the organiser's tiles the nearest the region's centre first, as the lock reads them: its bet's stake.
 func (u *UseCase) held(ctx context.Context, in Request, region clash.Region) ([]clash.TileID, error) {
 	if in.Count == 0 {
 		return nil, nil

@@ -2,7 +2,6 @@ package clash
 
 import "time"
 
-// Fact is one change of a clash; every version tells at least one, so a missing version is a gap.
 type Fact interface{ Stamp() Stamp }
 
 type Stamp struct {
@@ -76,8 +75,7 @@ type LockingDone struct {
 	Clash    ID
 	Version  uint64
 	StartsAt time.Time
-	// Each player's locked tiles, in seat order.
-	Stakes []Stake
+	Stakes   []Stake
 }
 
 type Stake struct {

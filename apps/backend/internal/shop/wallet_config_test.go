@@ -151,3 +151,34 @@ func TestWalletSwitchPreservesBrowsingButRefusesNewAndResumedDirectCheckouts(t *
 	assert.True(t, runs)
 	assert.Len(t, c.directCosmetics(art).Offers(now), 7)
 }
+
+func TestAPackSaleIsWholeLeavesMoneyAndKeepsXsollaOff(t *testing.T) {
+	from := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
+	sale := PackSaleConfig{Name: "christmas", PercentOff: 30, From: from, Until: from.Add(7 * 24 * time.Hour)}
+	c := walletConfig()
+	c.Wallet.Sale = sale
+	require.NoError(t, c.Validate())
+
+	for name, change := range map[string]func(*PackSaleConfig){
+		"no end":           func(s *PackSaleConfig) { s.Until = time.Time{} },
+		"no percent":       func(s *PackSaleConfig) { s.PercentOff = 0 },
+		"no known name":    func(s *PackSaleConfig) { s.Name = "halloween" },
+		"a loss on a pack": func(s *PackSaleConfig) { s.PercentOff = 80 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := walletConfig()
+			c.Wallet.Sale = sale
+			change(&c.Wallet.Sale)
+			require.ErrorContains(t, c.Validate(), "shop.wallet: ")
+		})
+	}
+
+	withXsolla := walletConfig()
+	withXsolla.Wallet.Sale = sale
+	withXsolla.Wallet.Xsolla.Enabled = true
+	require.ErrorContains(t, withXsolla.Validate(), "a sale needs xsolla.enabled false")
+
+	dear := walletConfig()
+	dear.Wallet.Fees.FixedCents = 160
+	require.ErrorContains(t, dear.Validate(), "leave no money", "the 50 pack's €2 would leave nothing")
+}

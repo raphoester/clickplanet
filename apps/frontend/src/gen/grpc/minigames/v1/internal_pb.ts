@@ -183,8 +183,6 @@ export class GetMatchResponse extends Message<GetMatchResponse> {
   ended = false;
 
   /**
-   * The teams from first to last, once ended.
-   *
    * @generated from field: repeated minigames.v1.Standing standings = 2;
    */
   standings: Standing[] = [];

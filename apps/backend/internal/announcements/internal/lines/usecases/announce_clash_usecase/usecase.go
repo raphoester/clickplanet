@@ -35,7 +35,6 @@ type UseCase struct {
 	poster Poster
 }
 
-// Execute tells the world of a clash opened, under the name its organiser has now.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
 	name, err := u.names.Name(ctx, in.Organiser)
 	if err != nil {

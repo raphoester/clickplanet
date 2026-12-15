@@ -4,12 +4,13 @@
 [Progression](../../backend/docs/progression.md)). Only the highest rank of each track is ever sent, shown or worn, so
 the client never filters, and one take that jumps two ranks is one unlock.
 
-- **A title this build does not know still shows**: an unknown track in Conquest's colors with its steps as bare
-  numbers, and an id with no picture as its name's first letter in silver. So a new title shows before its art ships.
-- **A season's title is read from its id** (`season_<n>_<kind>`), so a season to come needs no build. Its scroll's
-  zero is drawn narrower than the S: Luckiest Guy's round 0 read as "SO".
-- **Each medal names its SVG masks with `useId`**: two medals on one page cannot share one. **Its colors are set
-  through `style`**: an SVG presentation attribute does not resolve `var()`.
+- **A title this build does not know still shows**: an unknown track with its steps as bare numbers, and an id with no
+  picture as its name's first letter on a blank silver medal. So a new title shows before its art ships.
+- **A medal is a picture file, `src/app/titles/art/<title id>.svg`, not SVG drawn in the page**: a chat shows hundreds of
+  them, and drawn in the page each one was 40 elements. To add a title's art, copy a file of the same rank, so its plate
+  stays the same, and redraw the object on it. `TitleEmblem.test.tsx` lists every title: add the new one.
+- **A season's title is read from its id** (`season_<n>_<kind>`), and one picture serves every season: only the number on
+  its banner is written by the page, so a season to come needs no build.
 - **The unlock comes live on progression's stream, opened only for a signed-in account, and only with a token the page
   holds, never a mint.** The server reads the token as the stream opens, so the page checks it every second and opens
   the stream again when it changes. `Unauthenticated` stops the stream until a new token comes.

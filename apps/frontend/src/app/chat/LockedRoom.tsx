@@ -2,7 +2,7 @@ import {Country} from "../../domain/countries.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {LockIcon} from "@clickplanet/ui/icons.tsx"
+import Art from "../art/Art.tsx"
 import {newMessages} from "./newMessages.ts"
 
 export type LockedRoomProps = {
@@ -20,7 +20,7 @@ export default function LockedRoom({country, unread, onSignIn}: LockedRoomProps)
         </div>
 
         <div className="chat-locked-card panel">
-            <span className="chat-locked-lock"><LockIcon size={24}/></span>
+            <span className="chat-locked-lock"><Art name="padlock" size={36}/></span>
             <p className="chat-locked-title">
                 {rich("chat.lockedRoom.title", {country: <><CountryFlag code={country.code}/> {translator().country(country.code)}</>})}
             </p>

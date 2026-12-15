@@ -72,8 +72,6 @@ export const InternalService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * GetHeldTiles for any holder: its tiles nearest the tile asked, locked ones left out.
-     *
      * @generated from rpc planet.v1.InternalService.GetHeldTilesOf
      */
     getHeldTilesOf: {

@@ -7,18 +7,12 @@ import { GetMatchRequest, GetMatchResponse, PlayMatchRequest, PlayMatchResponse,
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * What another backend module asks of the minigames. Never the public router.
- *
  * @generated from service minigames.v1.InternalService
  */
 export const InternalService = {
   typeName: "minigames.v1.InternalService",
   methods: {
     /**
-     * Plays a plane match between these teams over a province. It answers once the match is seated; the match runs in
-     * this process until it ends. Called again for a match it plays or recorded, it changes nothing. InvalidArgument for
-     * teams no match can play, FailedPrecondition when a player plays another match.
-     *
      * @generated from rpc minigames.v1.InternalService.PlayMatch
      */
     playMatch: {
@@ -29,9 +23,6 @@ export const InternalService = {
       idempotency: MethodIdempotency.Idempotent,
     },
     /**
-     * Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-     * recorded: one that failed, one stopped, or one a restart lost.
-     *
      * @generated from rpc minigames.v1.InternalService.GetMatch
      */
     getMatch: {
@@ -42,9 +33,6 @@ export const InternalService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
-     * off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
-     *
      * @generated from rpc minigames.v1.InternalService.StopMatch
      */
     stopMatch: {

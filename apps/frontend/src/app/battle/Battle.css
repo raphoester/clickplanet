@@ -71,23 +71,10 @@
     translate: var(--display-lift);
 }
 
+/* The battle's badge, drawn with its own ink and drop. */
 .battle-reveal-disc {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: var(--medal);
     height: var(--medal);
-    box-sizing: border-box;
-    border: var(--outline) solid var(--ink);
-    border-radius: 50%;
-    color: var(--cream);
-    background: var(--war);
-    box-shadow: var(--drop-l), inset 0 0 0 10px var(--coins), inset 0 0 0 13px var(--ink), inset 0 -18px 0 13px color-mix(in srgb, var(--ink) 25%, var(--war));
-}
-
-.battle-reveal-disc .swords-art {
-    width: 58%;
-    height: 58%;
 }
 
 .battle-reveal-text {

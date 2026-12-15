@@ -270,7 +270,6 @@ message MatchOver {
   repeated Standing standings = 2;
 }
 
-// The match stopped before its end and counts for nothing: its clash was cancelled, or the server stopped it.
 message MatchCalledOff {
   string match_id = 1;
 }

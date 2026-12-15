@@ -85,7 +85,6 @@ func newGame(t *testing.T) *game {
 	return g
 }
 
-// boot builds the module's use cases on the database as a new process does: what was in memory is gone.
 func (g *game) boot() {
 	feed := inprocess_clash_feed.New()
 	heard, stop := feed.Listen()
@@ -110,7 +109,6 @@ func (g *game) boot() {
 	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout)
 }
 
-// restart loses what the process held in memory: the minigame's matches and the listeners.
 func (g *game) restart() {
 	g.matches.forget()
 	g.boot()
@@ -147,9 +145,6 @@ func (g *game) clash(id clash.ID) clash.Snapshot {
 	return l.Snapshot()
 }
 
-// tick runs the reconciler as many times as a clash needs steps.
-// stepTimeout is short for a hung call's test, long enough for a loaded machine's postgres. A tick waits for every
-// step it started, unless a test asks for less patience.
 const stepTimeout = 2 * time.Second
 
 func (g *game) tick() error {
@@ -165,7 +160,6 @@ func (g *game) phase(id clash.ID) clash.Phase {
 	return g.clash(id).Phase
 }
 
-// duel is ada (fr) betting 3 against bob (de) betting 2, locked and started.
 func (g *game) duel() clash.ID {
 	g.t.Helper()
 	id := g.open(ada, 1, 3)
@@ -260,8 +254,6 @@ func TestAFullClashGivesTheLosersBetsToTheWinners(t *testing.T) {
 	}), facts[len(facts)-1])
 }
 
-// QA's clash: four countries of two seats, bets of 150, 10, 40, 0, 30, 0, 35 and 12; the lock and the transfer each
-// hang once, as on a machine whose postgres stalled. Every step is cut, tried again and lands.
 func TestAFourCountryClashWhoseCallsHangLocksAndSettles(t *testing.T) {
 	g := newGame(t)
 	seats := []struct {
@@ -1172,7 +1164,6 @@ func TestACancelledClashIsNotCounted(t *testing.T) {
 	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
 }
 
-// cleo2 makes cleo an organiser.
 func cleo2(g *game) clash.AccountID {
 	g.levels[cleo], g.held[cleo] = 12, 300
 	return cleo

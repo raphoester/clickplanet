@@ -68,7 +68,6 @@ describe("the catalogue", () => {
         for (const code of OWN_COUNTRY_NAMES) expect(ENGLISH).toHaveProperty(`country.${code}`)
     })
 
-    // Words the page sets under a number it shows big itself: the number written in them would show twice.
     it("keeps the number out of the words under a big number", () => {
         const problems = LANGUAGES.flatMap((language) => LABELS_UNDER_A_NUMBER
             .filter((key) => /#|\{count\}/.test(String(linesOf(language)[key])))

@@ -62,6 +62,15 @@ for this buyer and currency. The game never asks a player to choose a payment pr
 
 ## A sale
 
+**In wallet mode the server tells the sale as facts and the page does no money arithmetic.** The catalog gives each
+pack's price now, its list price while a sale runs, the sale's name, cut and end, and the smallest top-up
+([the backend's wallet](../../backend/docs/wallet.md#a-sale-on-the-packs)). A card shows one cut, the sale's, never a
+volume burst beside it. A price is struck only where the server sent a list price: never on a shortfall's top-up. At
+the sale's end the store reads the catalog again; an order agreed on a stale page is refused and its review says the
+price changed. The shop's door and the sale screen show the sale of the shop's mode.
+
+In direct mode:
+
 - **The page takes the cut off the prices itself, from the sale's raw facts** (`percent_off`, `ends_at`). A page of an
   older build ignores them, and Stripe's page lowers the price. The store drops the sale at its end by a timer, with no
   read.
@@ -119,8 +128,8 @@ for this buyer and currency. The game never asks a player to choose a payment pr
 
 A checkout comes back in the page with no load (a load would forget the fakes), and the webhook's work lands 2 s later.
 After `signIn()`, make a flag, press Next, pay on the paywall, then `approveSubmission()`. `shopOff()`,
-`refuseCheckouts(code)`, `renewingElsewhere(code)` and `startSale(minutes, percentOff)` play the server's refusals and a
-sale. To claim a flag: `endFlag("xb")`, then search "brit" in the flag picker.
+`refuseCheckouts(code)`, `renewingElsewhere(code)` and `startSale(minutes, percentOff, name)` play the server's refusals
+and a sale: the Shekel packs' sale, or with `?directShop=1` the flag plans'. `endSale()` ends it. To claim a flag: `endFlag("xb")`, then search "brit" in the flag picker.
 
 ## The legal pages
 

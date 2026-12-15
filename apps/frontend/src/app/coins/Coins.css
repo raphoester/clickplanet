@@ -6,6 +6,10 @@
     background: url("./coin.svg") center / contain no-repeat;
 }
 
+.button .coin-icon {
+    translate: 0 calc(-1 * var(--icon-rise));
+}
+
 .coin-amount {
     display: inline-flex;
     align-items: center;

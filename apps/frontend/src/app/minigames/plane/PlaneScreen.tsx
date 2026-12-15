@@ -23,10 +23,8 @@ export type PlaneScreenProps = {
     over: MatchOver | undefined
     board: Promise<BoardAsset>
     backend: MinigamesBackend
-    // What the match won or lost outside the plane, shown on the end card: a clash's land.
     stakes?: React.ReactNode
     title?: string
-    // The match was cut short: it stops where it is, under the card that says so.
     cut?: boolean
     onDone: () => void
 }
@@ -39,11 +37,8 @@ const SILENT: Link = {
     rtt: () => 0,
 }
 
-// Where else the account flies this match: another tab of this browser, or another device the server tells of.
 type Elsewhere = "tab" | "device"
 
-// The end card opens under a thumb still on the bomb or the loop, so Back takes no tap until the taps stop for this long,
-// as a pick's Confirm waits (knockout/OutModal.tsx, CONFIRM_ARM_MS).
 export const BACK_ARM_MS = 1000
 
 const TIE_LINES = {kills: "battleTest.tieKills", deaths: "battleTest.tieDeaths", lot: "battleTest.tieLot"} as const
@@ -152,7 +147,6 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         running.current?.game.follow(seat)
     }, [seat])
 
-    // This tab takes the plane: the other tabs stand down at once, another device once the server refuses its calls.
     const playHere = () => {
         const now = running.current
         now?.claim?.claim()
@@ -170,8 +164,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const ended = phase === "over" && result !== undefined
     useEffect(() => {
         if (!ended) return
-        // A thumb still tapping the bomb or the loop would close the card the moment Back arms, since Back lies under
-        // them on a phone: each tap before then starts the wait again, so Back takes a tap only once the taps stop.
+        // Back lies under the bomb and the loop on a phone: each tap restarts the wait.
         const listening = new AbortController()
         let timer = 0
         const wait = () => {

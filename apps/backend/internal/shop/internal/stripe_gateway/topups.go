@@ -86,6 +86,10 @@ func topUpMetadata(o wallet.TopUp) map[string]string {
 	if o.SKU != "" {
 		m["shortfall_for"] = o.SKU
 	}
+	if o.PercentOff != 0 {
+		m["list_eur_cents"] = strconv.FormatUint(uint64(o.ListCents), 10)
+		m["sale_percent_off"] = strconv.FormatUint(uint64(o.PercentOff), 10)
+	}
 	return m
 }
 

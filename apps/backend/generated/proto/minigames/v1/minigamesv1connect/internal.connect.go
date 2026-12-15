@@ -46,15 +46,8 @@ const (
 
 // InternalServiceClient is a client for the minigames.v1.InternalService service.
 type InternalServiceClient interface {
-	// Plays a plane match between these teams over a province. It answers once the match is seated; the match runs in
-	// this process until it ends. Called again for a match it plays or recorded, it changes nothing. InvalidArgument for
-	// teams no match can play, FailedPrecondition when a player plays another match.
 	PlayMatch(context.Context, *connect.Request[v1.PlayMatchRequest]) (*connect.Response[v1.PlayMatchResponse], error)
-	// Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-	// recorded: one that failed, one stopped, or one a restart lost.
 	GetMatch(context.Context, *connect.Request[v1.GetMatchRequest]) (*connect.Response[v1.GetMatchResponse], error)
-	// Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
-	// off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
 	StopMatch(context.Context, *connect.Request[v1.StopMatchRequest]) (*connect.Response[v1.StopMatchResponse], error)
 }
 
@@ -117,15 +110,8 @@ func (c *internalServiceClient) StopMatch(ctx context.Context, req *connect.Requ
 
 // InternalServiceHandler is an implementation of the minigames.v1.InternalService service.
 type InternalServiceHandler interface {
-	// Plays a plane match between these teams over a province. It answers once the match is seated; the match runs in
-	// this process until it ends. Called again for a match it plays or recorded, it changes nothing. InvalidArgument for
-	// teams no match can play, FailedPrecondition when a player plays another match.
 	PlayMatch(context.Context, *connect.Request[v1.PlayMatchRequest]) (*connect.Response[v1.PlayMatchResponse], error)
-	// Where a match is: running, or ended with its ranking. NotFound for a match this process does not play and never
-	// recorded: one that failed, one stopped, or one a restart lost.
 	GetMatch(context.Context, *connect.Request[v1.GetMatchRequest]) (*connect.Response[v1.GetMatchResponse], error)
-	// Stops a match booked or played in this process: its players are free at once, its pilots are told it was called
-	// off, and it is never recorded. A match it does not play, or played to its end, changes nothing.
 	StopMatch(context.Context, *connect.Request[v1.StopMatchRequest]) (*connect.Response[v1.StopMatchResponse], error)
 }
 

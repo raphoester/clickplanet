@@ -114,6 +114,7 @@ import {shopReporter} from "./backends/journeyBackend.ts"
 import {reportShopTo} from "./app/shop/journey.ts"
 import {ConnectShop} from "./backends/shopBackend.ts"
 import {FakeWallet} from "./backends/fakeWallet.ts"
+import type {ShekelSaleName} from "./domain/wallet.ts"
 import {ConnectWallet} from "./backends/walletBackend.ts"
 import {useWallet} from "./app/wallet/walletStore.ts"
 import {visitFromWallet, withoutWalletReturn} from "./app/wallet/walletReturn.ts"
@@ -147,7 +148,6 @@ if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
 const shot = linkedShot(page)
 const joinDiscord = discordJoinAsked(page)
-// The clashes, while only testers play them: no call and no stream without it.
 const clashes = page.searchParams.get("clashes") === "1"
 const browserTakes = enterFrontGuide()
 const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
@@ -309,7 +309,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakePresence = new FakePresenceBackend()
     const fakeCrowd = new FakeCrowd()
     const fakeAccount = new FakeAccountBackend(fakePresence)
-    const shekelsDemo = page.searchParams.get("shekelsDemo") === "1"
+    const shekelsDemo = page.searchParams.get("directShop") !== "1"
     const demoCountry = shekelsDemo ? page.searchParams.get("xsollaDemo") : null
     const xsollaDemo = demoCountry === "tr" ? "tr" : demoCountry === "1" ? "de" : undefined
     if (shekelsDemo) fakeAccount.offerSignIn(["google"])
@@ -447,12 +447,22 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shopOff: () => fakeShop.turn(false),
         shopOn: () => fakeShop.turn(true),
         refuseCheckouts: (refusal?: ShopRefusal) => fakeShop.refuse(refusal),
-        startSale: (minutes = 60, percentOff = 50) => {
+        startSale: (minutes = 60, percentOff = 50, name?: ShekelSaleName) => {
+            if (shekelsDemo) {
+                const said = fakeWallet.startSale(minutes, percentOff, name)
+                useWallet.getState().refreshCatalog()
+                return said
+            }
             const said = fakeShop.sell(minutes, percentOff)
             useShop.getState().refresh()
             return said
         },
         endSale: () => {
+            if (shekelsDemo) {
+                const said = fakeWallet.endSale()
+                useWallet.getState().refreshCatalog()
+                return said
+            }
             const said = fakeShop.endSale()
             useShop.getState().refresh()
             return said
