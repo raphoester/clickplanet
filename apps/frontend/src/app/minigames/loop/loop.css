@@ -193,7 +193,7 @@
     position: absolute;
     top: calc(env(safe-area-inset-top) + var(--space-3));
     left: var(--space-3);
-    right: calc(var(--space-3) + 104px);
+    right: calc(var(--space-3) + 3 * 44px + 3 * var(--space-2));
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -500,6 +500,21 @@
     background: var(--panel-raised);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-m);
+}
+
+@media (max-width: 380px) {
+    .loop-hud-row {
+        gap: var(--space-2);
+    }
+
+    .loop-mine,
+    .loop-clock {
+        font-size: var(--display-m);
+    }
+
+    .loop-mine {
+        padding: 4px 10px 0;
+    }
 }
 
 @media (max-height: 700px) {
