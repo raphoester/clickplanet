@@ -127,6 +127,50 @@ export function ring(inner: number, outer: number, segments: number): THREE.Buff
     return geometryOf(built)
 }
 
+export function box(width: number, height: number, depth: number): THREE.BufferGeometry {
+    const built: Built = {indices: [], positions: [], normals: [], uvs: []}
+    const groups: [number, number, number][] = []
+    const sizes = {x: width, y: height, z: depth}
+    const faces: [keyof typeof sizes, keyof typeof sizes, keyof typeof sizes, number, number, number][] = [
+        ["z", "y", "x", -1, -1, 1], ["z", "y", "x", 1, -1, -1], ["x", "z", "y", 1, 1, 1],
+        ["x", "z", "y", 1, -1, -1], ["x", "y", "z", 1, -1, 1], ["x", "y", "z", -1, -1, -1],
+    ]
+    faces.forEach(([u, v, w, uDir, vDir, side], material) => {
+        const start = built.positions.length / 3
+        for (let iy = 0; iy <= 1; iy++) {
+            for (let ix = 0; ix <= 1; ix++) {
+                const at = {x: 0, y: 0, z: 0}
+                at[u] = (ix - 0.5) * sizes[u] * uDir
+                at[v] = (iy - 0.5) * sizes[v] * vDir
+                at[w] = sizes[w] / 2 * side
+                built.positions.push(at.x, at.y, at.z)
+                const normal = {x: 0, y: 0, z: 0}
+                normal[w] = side
+                built.normals.push(normal.x, normal.y, normal.z)
+                built.uvs.push(ix, 1 - iy)
+            }
+        }
+        built.indices.push(start, start + 2, start + 1, start + 2, start + 3, start + 1)
+        groups.push([material * 6, 6, material])
+    })
+    const geometry = geometryOf(built)
+    for (const [start, count, material] of groups) geometry.addGroup(start, count, material)
+    return geometry
+}
+
+export function octahedron(radius: number): THREE.BufferGeometry {
+    const corners = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+    const faces = [0, 2, 4, 0, 4, 3, 0, 3, 5, 0, 5, 2, 1, 2, 5, 1, 5, 3, 1, 3, 4, 1, 4, 2]
+    const positions: number[] = []
+    for (let f = 0; f < faces.length; f += 3) {
+        for (const corner of [faces[f + 1], faces[f + 2], faces[f]]) positions.push(...corners[corner].map((c) => c * radius))
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3))
+    geometry.computeVertexNormals()
+    return geometry
+}
+
 export function polygon(points: [number, number][]): THREE.BufferGeometry {
     const area = points.reduce((sum, [x, y], k) => {
         const [nx, ny] = points[(k + 1) % points.length]

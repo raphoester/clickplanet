@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import {mergeGeometries, mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
 import {regionOf} from "@clickplanet/globe/atlas.ts"
+import {box, cone, cylinder, octahedron, ring} from "../plane/shapes.ts"
 import type {Province} from "./province.ts"
 import type {Player} from "./sim.ts"
 
@@ -54,7 +55,7 @@ export class Stage {
     private readonly scale = new THREE.Vector3()
     private readonly rotation = new THREE.Euler()
     private readonly white = new THREE.Color("#FFFFFF")
-    private readonly ringGeometry = new THREE.RingGeometry(0.86, 1, 48)
+    private readonly ringGeometry = ring(0.86, 1, 48)
     private readonly outline = {value: 0.05}
 
     constructor(
@@ -76,7 +77,7 @@ export class Stage {
         const ringTexture = inkedRing()
         codes.forEach((code, i) => this.planes.push(this.planeLook(code, colours[i], atlas, shadowTexture, ringTexture, i === 0)))
 
-        const hex = new THREE.CylinderGeometry(0.56, 0.56, 1, 6)
+        const hex = cylinder(0.56, 0.56, 1, 6)
         hex.translate(0, 0.5, 0)
         hex.rotateX(Math.PI / 2)
         hex.rotateZ(province.latticeAngle)
@@ -87,7 +88,7 @@ export class Stage {
         this.popMesh.frustumCulled = false
         this.root.add(this.popMesh)
 
-        const piece = new THREE.BoxGeometry(1, 1, 1)
+        const piece = box(1, 1, 1)
         this.debrisMesh = new THREE.InstancedMesh(piece, new THREE.MeshLambertMaterial({flatShading: true}), MOST_DEBRIS)
         this.debrisMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
         this.debrisMesh.setColorAt(0, this.white)
@@ -95,7 +96,7 @@ export class Stage {
         this.debrisMesh.frustumCulled = false
         this.root.add(this.debrisMesh)
 
-        const drop = new THREE.OctahedronGeometry(0.5, 0)
+        const drop = octahedron(0.5)
         this.sprayMesh = new THREE.InstancedMesh(drop, new THREE.MeshBasicMaterial(), MOST_SPRAY)
         this.sprayMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
         this.sprayMesh.setColorAt(0, this.white)
@@ -178,7 +179,7 @@ export class Stage {
         group.add(outlineOf(geometry, this.outline))
         const flag = new THREE.Mesh(flagGeometry(code, atlas), new THREE.MeshBasicMaterial({map: atlas}))
         group.add(flag)
-        const prop = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.62, 0.06), new THREE.MeshLambertMaterial({color: "#20242F"}))
+        const prop = new THREE.Mesh(box(0.025, 0.62, 0.06), new THREE.MeshLambertMaterial({color: "#20242F"}))
         prop.position.set(0.66, 0, 0)
         group.add(prop)
         this.root.add(group)
@@ -367,25 +368,25 @@ function planeGeometry(colour: string): THREE.BufferGeometry {
     const darker = body.clone().multiplyScalar(0.72)
     const glass = new THREE.Color("#DDEBFF")
     const parts: [THREE.BufferGeometry, THREE.Color][] = []
-    const fuselage = new THREE.CylinderGeometry(0.11, 0.06, 1.0, 6)
+    const fuselage = cylinder(0.11, 0.06, 1.0, 6)
     fuselage.rotateZ(-Math.PI / 2)
     fuselage.rotateX(Math.PI / 6)
     parts.push([fuselage, body])
-    const nose = new THREE.ConeGeometry(0.11, 0.2, 6)
+    const nose = cone(0.11, 0.2, 6)
     nose.rotateZ(-Math.PI / 2)
     nose.rotateX(Math.PI / 6)
     nose.translate(0.6, 0, 0)
     parts.push([nose, darker])
-    const wing = new THREE.BoxGeometry(0.34, 1.36, 0.05)
+    const wing = box(0.34, 1.36, 0.05)
     wing.translate(0.08, 0, -0.02)
     parts.push([wing, body])
-    const tail = new THREE.BoxGeometry(0.18, 0.52, 0.04)
+    const tail = box(0.18, 0.52, 0.04)
     tail.translate(-0.42, 0, 0.03)
     parts.push([tail, darker])
-    const fin = new THREE.BoxGeometry(0.22, 0.04, 0.28)
+    const fin = box(0.22, 0.04, 0.28)
     fin.translate(-0.42, 0, 0.16)
     parts.push([fin, body])
-    const cockpit = new THREE.BoxGeometry(0.2, 0.12, 0.09)
+    const cockpit = box(0.2, 0.12, 0.09)
     cockpit.translate(0.24, 0, 0.1)
     parts.push([cockpit, glass])
     const coloured = parts.map(([geometry, colour]) => {

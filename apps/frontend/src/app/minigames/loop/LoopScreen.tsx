@@ -164,7 +164,7 @@ function End({result, round, codes, onAgain, onMenu, onLeave}: {result: RoundRes
     const order = result.shares.map((share, i) => ({share, i})).sort((a, b) => b.share - a.share)
     return <div className="loop-end">
         <div className="loop-end-card panel">
-            <span className="loop-kicker">{t("loopTest.round", {round})}</span>
+            <span className="loop-kicker loop-end-kicker">{t("loopTest.round", {round})}</span>
             <h2 className={result.won ? "loop-end-title loop-end-title--won" : "loop-end-title loop-end-title--lost"}>{t(result.won ? "loopTest.won" : "loopTest.lost")}</h2>
             <ol className="loop-end-list">
                 {order.map(({share, i}) =>
@@ -175,7 +175,7 @@ function End({result, round, codes, onAgain, onMenu, onLeave}: {result: RoundRes
                     </li>)}
             </ol>
             <div className="loop-end-stats">{t("loopTest.stats", {cuts: result.kills, crashes: result.deaths})}</div>
-            <button className="button button-action loop-play" type="button" onClick={onAgain}>{t("loopTest.again")}</button>
+            <button className="button button-action loop-play loop-end-again" type="button" onClick={onAgain}>{t("loopTest.again")}</button>
             <div className="loop-end-more">
                 <button className="button button-secondary button-mini" type="button" onClick={onMenu}>{t("loopTest.maps")}</button>
                 <button className="button button-secondary button-mini" type="button" onClick={onLeave}>{t("battleTest.back")}</button>

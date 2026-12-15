@@ -340,7 +340,7 @@
 
 .loop-end-row {
     display: grid;
-    grid-template-columns: 120px 1fr 48px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(40px, 1fr) 3.2em;
     align-items: center;
     gap: var(--space-2);
     padding: 6px var(--space-2);
@@ -357,7 +357,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    white-space: nowrap;
+    line-height: 1.05;
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-display);
@@ -400,8 +400,8 @@
 }
 
 .loop-end-flag > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 
@@ -492,4 +492,92 @@
     background: var(--panel-raised);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-m);
+}
+
+@media (max-height: 700px) {
+    .loop-menu {
+        gap: var(--space-3);
+        padding-top: calc(env(safe-area-inset-top) + 64px);
+    }
+
+    .loop-title h1 {
+        font-size: var(--display-xl);
+    }
+
+    .loop-map {
+        min-height: 0;
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .loop-play {
+        height: 64px;
+    }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .loop-menu {
+        gap: var(--space-2);
+        padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-4)) calc(env(safe-area-inset-bottom) + var(--space-2)) calc(env(safe-area-inset-left) + var(--space-4));
+    }
+
+    .loop-maps {
+        flex-direction: row;
+        width: min(100%, 760px);
+    }
+
+    .loop-map {
+        flex: 1 1 0;
+        min-width: 0;
+        align-content: start;
+    }
+
+    .loop-map-name {
+        font-size: var(--display-m);
+    }
+
+    .loop-play {
+        height: 56px;
+        font-size: var(--display-l);
+    }
+
+    .loop-end {
+        padding: var(--space-2) var(--space-4);
+    }
+
+    .loop-end-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "kicker stats" "title again" "list more";
+        align-items: center;
+        justify-items: center;
+        gap: var(--space-2) var(--space-5);
+        width: min(100%, 720px);
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .loop-end-kicker {
+        grid-area: kicker;
+    }
+
+    .loop-end-title {
+        grid-area: title;
+        font-size: var(--display-xl);
+    }
+
+    .loop-end-list {
+        grid-area: list;
+    }
+
+    .loop-end-stats {
+        grid-area: stats;
+    }
+
+    .loop-end-again {
+        grid-area: again;
+    }
+
+    .loop-end-more {
+        grid-area: more;
+        align-self: start;
+    }
 }
