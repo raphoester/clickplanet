@@ -29,4 +29,20 @@ describe("createClashPins", () => {
 
         expect(pins.holds(element)).toBe(false)
     })
+
+    it("is opened while a shown pin's card is open, so the globe stops its spin under the card", () => {
+        const pins = createClashPins(document.createElement("div"))
+        const element = document.createElement("div")
+        const pin = document.createElement("div")
+        pin.className = "clash-pin"
+        element.append(pin)
+        pins.show([{element, centre: new THREE.Vector3(0, 0, 1)}])
+        element.hidden = false
+
+        expect(pins.opened()).toBe(false)
+        pin.classList.add("clash-pin--open")
+        expect(pins.opened()).toBe(true)
+        element.hidden = true
+        expect(pins.opened()).toBe(false)
+    })
 })
