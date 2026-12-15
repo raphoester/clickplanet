@@ -147,6 +147,15 @@
 @media (max-height: 640px) and (orientation: portrait) {
     .clash-room {
         gap: var(--space-1);
+        padding-top: 0;
+    }
+
+    .clash-room > .clash-actions {
+        padding-top: var(--space-1);
+    }
+
+    .sheet:has(.clash-room) .sheet-body {
+        padding-bottom: var(--space-2);
     }
 
     .clash-pot-count {
