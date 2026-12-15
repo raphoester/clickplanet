@@ -52,6 +52,10 @@ h6,
     text-shadow: var(--display-drop-s);
 }
 
+:is(h1, h2, h3, h4, h5, h6, .display, .chip-display):lang(tr) {
+    text-transform: uppercase;
+}
+
 .display-m,
 h1,
 h2 {
