@@ -744,7 +744,7 @@
     }
 
     .clash-game-clip {
-        aspect-ratio: 16 / 5;
+        aspect-ratio: 4;
     }
 
     .clash-game-name {
@@ -753,7 +753,19 @@
     }
 
     .clash-create:has(.clash-games) .clash-planet-frame {
-        min-height: 130px;
+        min-height: 96px;
+    }
+}
+
+@media (max-width: 480px) {
+    .clash-create:has(.clash-games) .clash-picker {
+        display: contents;
+    }
+}
+
+@media (max-width: 480px) and (max-height: 700px) {
+    .clash-create:has(.clash-games) .clash-planet-frame {
+        min-height: 160px;
     }
 }
 
