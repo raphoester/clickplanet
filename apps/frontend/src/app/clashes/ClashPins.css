@@ -121,14 +121,6 @@
     opacity: 0.55;
 }
 
-.clash-pin-swords {
-    fill: var(--text);
-    stroke: var(--ink);
-    stroke-width: 6;
-    stroke-linejoin: round;
-    paint-order: stroke;
-}
-
 .clash-pin-flag {
     position: absolute;
     left: 22.22%;

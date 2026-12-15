@@ -146,11 +146,13 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   `centre`, the region's centre tile the server names. The player's own clash has none: its room and the stage show it.
 - **The pin is a map marker, not a badge** (`ClashPinMarker.tsx`): a round head on a pointed tip whose point is the
   region's centre, over a shadow on the ground, drawn in the bonus icons' recipe (thick dark outline, gradient, white
-  gloss). The head holds two filled crossed swords as wide as the head: thin swords in a ring read as a close sign. A teardrop won over a shield (it reads as defence, the shields
-  bonus) and a medallion (its thin tail reads less as a pin): everyone reads a teardrop as "a place on the map". It is
-  40 px tall, 44 px for a finger, and keeps that size from orbit, so it reads from far out.
+  gloss). The head holds the Clash tab's own picture, `art/swords.svg`, as large as its inner area: one hand for the
+  tab, the pin and the bonus icons, and thin white swords in a ring read as a close sign. A teardrop won over a shield
+  (it reads as defence, the shields bonus) and a medallion (its thin tail reads less as a pin): everyone reads a
+  teardrop as "a place on the map". It is 40 px tall, 44 px for a finger, and keeps that size from orbit, so it reads
+  from far out.
 - **One colour per state** (`lookOf`): gold while it waits for players, with its seats taken of `teamSize ×
-  mostCountries` in a badge beside the head, never over the swords; red (`--threat`, its only use) with a pulse ring on
+  mostCountries` in a badge on the head's shoulder; red (`--threat`, its only use) with a pulse ring on
   the ground from the lock to the result; the winner's flag filling the head, round, once the result is known. A
   called-off clash's pin just goes.
 - **The end is a burst over the pin**: "{country} wins {count} tiles!" for 5 s (`BURST_MS`), then the pin goes. The
