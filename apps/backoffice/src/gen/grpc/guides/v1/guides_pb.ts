@@ -106,6 +106,13 @@ export enum Guide {
    * @generated from enum value: GUIDE_CLASH = 18;
    */
   CLASH = 18,
+
+  /**
+   * The loop clash's mode card; GUIDE_CLASH is the plane clash's.
+   *
+   * @generated from enum value: GUIDE_LOOP_CLASH = 19;
+   */
+  LOOP_CLASH = 19,
 }
 // Retrieve enum metadata with: proto3.getEnumType(Guide)
 proto3.util.setEnumType(Guide, "guides.v1.Guide", [
@@ -128,6 +135,7 @@ proto3.util.setEnumType(Guide, "guides.v1.Guide", [
   { no: 16, name: "GUIDE_FLAG_SUBMISSION" },
   { no: 17, name: "GUIDE_FLAG_ROW" },
   { no: 18, name: "GUIDE_CLASH" },
+  { no: 19, name: "GUIDE_LOOP_CLASH" },
 ]);
 
 /**
