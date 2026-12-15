@@ -182,16 +182,17 @@ func TestAMoveWhoseAccountPlaysLetsTheMovesAfterItGoFirst(t *testing.T) {
 	assert.Equal(t, ada, out.Move.TakeSnapshot().Account)
 }
 
-func TestOnlyAPlayBegunBeforeTheAnswerCommittedHoldsTheMoveBack(t *testing.T) {
+func TestOnlyAPlayBegunBeforeTheRunnerFirstReadTheMoveHoldsItBack(t *testing.T) {
 	f := newFixture(t)
-	stale := f.store.pending[0].StalePlaysBefore()
-	f.world.playing[ada] = stale.Add(-time.Nanosecond)
+	read := f.clock.Now()
+	f.world.playing[ada] = read.Add(-time.Nanosecond)
 
 	out, err := f.apply.Execute(t.Context())
 
 	require.NoError(t, err)
 	assert.Equal(t, apply_move_usecase.Waiting, out.Outcome, "that play may have read the old flag")
-	f.world.playing[ada] = stale
+	f.clock.Advance(time.Second)
+	f.world.playing[ada] = read
 	out, err = f.apply.Execute(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, apply_move_usecase.Applied, out.Outcome, "that play reads the new flag")

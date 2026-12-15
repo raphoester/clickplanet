@@ -1,6 +1,7 @@
 package apply_move_usecase
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -69,6 +70,17 @@ type UseCase struct {
 	clock  cptime.Clock
 
 	ending *Out
+	read   map[sighting]time.Time
+}
+
+type sighting struct {
+	account moves.AccountID
+	season  string
+}
+
+func sightingOf(move moves.Move) sighting {
+	kept := move.TakeSnapshot()
+	return sighting{account: kept.Account, season: kept.Season}
 }
 
 var _ Executor = (*UseCase)(nil)
@@ -79,6 +91,7 @@ func (u *UseCase) Execute(ctx context.Context) (Out, error) {
 		if err != nil {
 			return Out{}, fmt.Errorf("failed to read the pending moves: %w", err)
 		}
+		u.sight(pending)
 		if len(pending) == 0 {
 			return Out{Outcome: Idle}, nil
 		}
@@ -115,7 +128,18 @@ func (u *UseCase) end(ctx context.Context, out Out) (Out, error) {
 	return out, nil
 }
 
-// A move waits for the plays of its account begun before its answer, and the moves after it go first.
+// The read saw the answer's commit: a play begun after it reads the destination as its account's flag.
+func (u *UseCase) sight(pending []moves.Move) {
+	now := u.clock.Now()
+	read := make(map[sighting]time.Time, len(pending))
+	for _, move := range pending {
+		key := sightingOf(move)
+		read[key] = cmp.Or(u.read[key], now)
+	}
+	u.read = read
+}
+
+// A move waits for the plays of its account begun before the runner first read it, and the moves after it go first.
 func (u *UseCase) repaint(pending []moves.Move) (Out, error) {
 	out := Out{Move: pending[0], Outcome: Waiting}
 	var err error
@@ -132,7 +156,7 @@ func (u *UseCase) repaint(pending []moves.Move) (Out, error) {
 		}
 		for _, move := range pending {
 			kept := move.TakeSnapshot()
-			moved, moveErr := u.tiles.MoveHeld(kept.Account, kept.Flag, move.StalePlaysBefore())
+			moved, moveErr := u.tiles.MoveHeld(kept.Account, kept.Flag, u.read[sightingOf(move)])
 			if errors.Is(moveErr, clicks.ErrWorldBusy) {
 				continue
 			}

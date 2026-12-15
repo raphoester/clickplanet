@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
@@ -31,6 +32,8 @@ type UseCase struct {
 	Teller      moves.Teller
 }
 
+const spendTimeout = 4 * time.Second
+
 func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	if in.ExpectedSeason == "" || in.ExpectedSeason != in.Window.Season || in.Flag == "" {
 		return 0, moves.ErrUnavailable
@@ -54,7 +57,7 @@ func (u UseCase) Execute(ctx context.Context, in In) (int, error) {
 	if remaining <= 0 {
 		return 0, moves.ErrUnavailable
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), min(remaining, moves.AnswerTime))
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), min(remaining, spendTimeout))
 	defer cancel()
 	account := allegiances.Account(in.Account.String())
 	var (

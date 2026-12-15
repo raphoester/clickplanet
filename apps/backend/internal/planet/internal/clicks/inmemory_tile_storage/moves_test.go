@@ -124,7 +124,7 @@ func (s *testSuite) TestAMoveRepaintsEveryTileTheAccountHoldsToTheFlagWithItsShi
 	s.Equal(map[clicks.ProvinceID]string{1: "xb"}, restarted.Fortresses())
 }
 
-func (s *testSuite) TestAMoveWaitsOnlyForThePlaysOfItsAccountBegunBeforeItsAnswer() {
+func (s *testSuite) TestAMoveWaitsOnlyForThePlaysOfItsAccountBegunBeforeItWasRead() {
 	ana := cpsession.AccountID(uuid.New())
 	persistence := inmemory_tile_storage.NewMemoryPersistence(map[uint32]string{12: "de"})
 	persistence.Hold(12, ana)
@@ -135,18 +135,18 @@ func (s *testSuite) TestAMoveWaitsOnlyForThePlaysOfItsAccountBegunBeforeItsAnswe
 	s.Require().NoError(storage.Load(context.Background(), clicks.WorldStage))
 	stale := storage.BeginPlay(ana.String())
 	clock.Advance(time.Second)
-	answered := clock.Now()
+	read := clock.Now()
 	fresh := storage.BeginPlay(ana.String())
 	defer fresh()
 
-	moved, err := storage.MoveHeld(ana, "xb", answered)
+	moved, err := storage.MoveHeld(ana, "xb", read)
 
 	s.Require().ErrorIs(err, clicks.ErrWorldBusy)
 	s.Empty(moved)
 	owner, _ := storage.Owner(12)
 	s.Equal("de", owner)
 	stale()
-	moved, err = storage.MoveHeld(ana, "xb", answered)
-	s.Require().NoError(err, "a play begun after the answer reads the new flag")
+	moved, err = storage.MoveHeld(ana, "xb", read)
+	s.Require().NoError(err, "a play begun after the move was read reads the new flag")
 	s.Len(moved, 1)
 }

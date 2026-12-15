@@ -48,8 +48,8 @@ func TestAnOldFlagClickCannotRetakeThePlayersJustMovedTile(t *testing.T) {
 	writer := ledger.NewRecording(tiles, clicks.NewClaiming(tiles, func() int { return 1 }, nil), events, clock)
 	move := func(account cpsession.AccountID, want error) {
 		t.Helper()
-		answered := clock.Now().Add(time.Nanosecond)
-		_, err := tiles.MoveHeld(account, "de", answered)
+		read := clock.Now().Add(time.Nanosecond)
+		_, err := tiles.MoveHeld(account, "de", read)
 		require.ErrorIs(t, err, want)
 	}
 	flag := "fr"

@@ -31,11 +31,6 @@ type Move struct {
 // A move asked in the last seconds before the close still lands: the runner takes it within a second.
 const lateRepaint = time.Minute
 
-const (
-	AnswerTime = 4 * time.Second
-	lateCommit = time.Second
-)
-
 func (s Status) Spent(account AccountID, flag, scope string) (Move, error) {
 	if s.State != Available || s.ClosesAt.IsZero() {
 		return Move{}, ErrUnavailable
@@ -49,11 +44,6 @@ func (s Status) Spent(account AccountID, flag, scope string) (Move, error) {
 // The last hour before scoring takes no move, and a later repaint could land on the next season's map.
 func (m Move) Overdue(now time.Time) bool {
 	return !now.Before(m.until)
-}
-
-// A play begun before this may have read the old flag: the answer commits within AnswerTime, or just after it.
-func (m Move) StalePlaysBefore() time.Time {
-	return m.at.Add(AnswerTime + lateCommit)
 }
 
 func (m Move) Pledged(a allegiances.Allegiance) allegiances.Allegiance {
