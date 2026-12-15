@@ -83,6 +83,9 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
     public watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void {
         const {client, session} = this
         let refusal: WatchRefused | undefined
+        // A clash plays a moment before its match is seated: a match not found before any word of it is asked again.
+        let heard = false
+        let misses = 0
         return openStream(
             async function* (signal) {
                 // Watching only reads: the identity token, which the page resumes at load with no Turnstile check.
@@ -93,11 +96,13 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
                     yield* client.watchMatch({matchId}, {signal, timeoutMs: NO_TIMEOUT, headers})
                 } catch (e) {
                     if (!signal.aborted && e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate()
-                    refusal = watchRefusalOf(e)
+                    const refused = watchRefusalOf(e)
+                    if (refused?.reason !== "over" || heard || ++misses >= UNSEATED_MISSES) refusal = refused
                     throw e
                 }
             },
             (message: MinigameEventPb) => {
+                heard = true
                 const event = eventOf(message)
                 if (event) onEvent(event)
             },
@@ -113,6 +118,9 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
         return headers
     }
 }
+
+// The stream reopens after 0.5 s, then 1 s: a match is seated within milliseconds of its clash playing.
+const UNSEATED_MISSES = 3
 
 function watchRefusalOf(e: unknown): WatchRefused | undefined {
     if (!(e instanceof ConnectError)) return undefined
