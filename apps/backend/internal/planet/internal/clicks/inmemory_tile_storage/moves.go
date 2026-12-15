@@ -1,0 +1,148 @@
+package inmemory_tile_storage
+
+import (
+	"fmt"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+)
+
+// HeldFor also names the one destination that would change nothing, if any.
+func (s *Storage) HeldFor(account cpsession.AccountID) (int, string, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.stage.Map != clicks.World {
+		return 0, "", false
+	}
+	id, ok := s.board.holders.idOf(account)
+	if !ok {
+		return 0, "", true
+	}
+	held := 0
+	var all uint16
+	for _, state := range s.board.tiles {
+		if state.holder != id || state.owner == unownedCode {
+			continue
+		}
+		if held == 0 {
+			all = state.owner
+		} else if state.owner != all {
+			all = unownedCode
+		}
+		held++
+	}
+	return held, s.board.nameOf(all), true
+}
+
+// A move of the account waits for its plays in flight: each read the account's flag before the move changed it.
+func (s *Storage) BeginPlay(account string) func() {
+	s.mu.Lock()
+	s.playing[account]++
+	s.mu.Unlock()
+	return func() {
+		s.mu.Lock()
+		s.playing[account]--
+		if s.playing[account] == 0 {
+			delete(s.playing, account)
+		}
+		s.mu.Unlock()
+	}
+}
+
+func (s *Storage) Movable(account cpsession.AccountID, flag string) (int, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.selectedLocked(account, flag)), s.stage.Map == clicks.World
+}
+
+func (s *Storage) MoveHeld(account cpsession.AccountID, flag string) ([]clicks.Recolored, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.playing[account.String()] != 0 {
+		return nil, clicks.ErrWorldBusy
+	}
+	moved := s.selectedLocked(account, flag)
+	if len(moved) == 0 {
+		return nil, nil
+	}
+	to, err := s.board.intern(flag)
+	if err != nil {
+		return nil, fmt.Errorf("failed to move tiles to %q: %w", flag, err)
+	}
+	whole := s.madeWholeLocked(repaintsOf(flag, to, moved))
+	updates := make([]clicks.TileUpdate, len(moved))
+	for i, tile := range moved {
+		state := s.board.tiles[tile.Tile]
+		state.owner = to
+		s.putLocked(tile.Tile, state)
+		updates[i] = clicks.TileUpdate{Tile: tile.Tile, Value: flag, Previous: tile.Previous, Shields: tile.Shields}
+	}
+	for _, province := range whole {
+		s.provinces.lock(province.ID, to)
+	}
+	s.version.Seq += uint64(len(updates))
+	s.feed.publish(clicks.Change{Version: s.version, Updates: updates})
+	return moved, nil
+}
+
+func (s *Storage) selectedLocked(account cpsession.AccountID, flag string) []clicks.Recolored {
+	id, ok := s.board.holders.idOf(account)
+	if !ok || s.stage.Map != clicks.World || !s.capitals.Stands(flag, s.out.has(flag)) {
+		return nil
+	}
+	to, _ := s.board.codeOf(flag)
+	var moved []clicks.Recolored
+	for tile := uint32(1); tile <= s.board.last(); tile++ {
+		state := s.board.tiles[tile]
+		if state.holder == id && state.owner != unownedCode && state.owner != to && state.lock == noLock {
+			moved = append(moved, clicks.Recolored{Tile: tile, Previous: s.board.nameOf(state.owner), Shields: int(state.shields)})
+		}
+	}
+	return moved
+}
+
+// Read before the repaints: a province made whole changes its lock unless a flag that lost no tile holds it.
+func (s *Storage) madeWholeLocked(repaints []repaint) []Province {
+	type gain struct {
+		province clicks.ProvinceID
+		to       uint16
+		flag     string
+	}
+	gained := map[gain]int{}
+	leftLock := cpcolls.NewSet[gain]()
+	for _, repaint := range repaints {
+		province := s.provinces.of(repaint.tile)
+		if province == clicks.NoProvince {
+			continue
+		}
+		key := gain{province: province, to: repaint.to, flag: repaint.flag}
+		gained[key]++
+		locked := s.provinces.lockedTo(province)
+		if locked == unownedCode || locked == s.board.tiles[repaint.tile].owner {
+			leftLock.Add(key)
+		}
+	}
+	var whole []Province
+	for key, count := range gained {
+		if leftLock.Contains(key) && count+s.provinces.heldBy(key.province, key.to) == len(s.provinces.tilesOf(key.province)) {
+			whole = append(whole, Province{ID: key.province, Asset: s.provinces.asset(), FortifiedBy: key.flag})
+		}
+	}
+	return whole
+}
+
+type repaint struct {
+	tile uint32
+	to   uint16
+	flag string
+}
+
+func repaintsOf(flag string, to uint16, moved []clicks.Recolored) []repaint {
+	repaints := make([]repaint, len(moved))
+	for i, tile := range moved {
+		repaints[i] = repaint{tile: tile.Tile, to: to, flag: flag}
+	}
+	return repaints
+}

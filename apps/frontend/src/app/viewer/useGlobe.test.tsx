@@ -37,7 +37,7 @@ function fakeGlobe(): Globe & {
     graphics: ReturnType<typeof vi.fn>,
     dispose: ReturnType<typeof vi.fn>,
 } {
-    return {tilesCount: 257_948, tilesRead: Promise.resolve(), setCountry: vi.fn(), setCrowd: vi.fn(), setBattle: vi.fn(), takeReward: vi.fn(), setArmed: vi.fn(), setVirusAimed: vi.fn(), setMineAimed: vi.fn(), setTrapAimed: vi.fn(), setRallyAimed: vi.fn(), setPinAimed: vi.fn(), setSwitch: vi.fn(), setClickHue: vi.fn(), setMapView: vi.fn(), setHalo: vi.fn(), territoryOf: vi.fn(), showTerritory: vi.fn(), flyToLastLoss: vi.fn(), flyToTile: vi.fn(), flyToPoint: vi.fn(), sleep: vi.fn(), setMissions: vi.fn(), flyToMission: vi.fn(), capture: vi.fn(), previewFlag: vi.fn(), graphics: vi.fn(), dispose: vi.fn()}
+    return {tilesCount: 257_948, tilesRead: Promise.resolve(), setCountry: vi.fn(), setCrowd: vi.fn(), setBattle: vi.fn(), takeReward: vi.fn(), setArmed: vi.fn(), setVirusAimed: vi.fn(), setMineAimed: vi.fn(), setTrapAimed: vi.fn(), setRallyAimed: vi.fn(), setPinAimed: vi.fn(), setSwitch: vi.fn(), setClickHue: vi.fn(), setMapView: vi.fn(), setHalo: vi.fn(), territoryOf: vi.fn(), showTerritory: vi.fn(), flyToLastLoss: vi.fn(), flyToTile: vi.fn(), flyToPoint: vi.fn(), sleep: vi.fn(), cover: vi.fn(), setMissions: vi.fn(), flyToMission: vi.fn(), capture: vi.fn(), previewFlag: vi.fn(), graphics: vi.fn(), dispose: vi.fn()}
 }
 
 function Harness(props: {country: typeof FRANCE, backends: ReturnType<typeof backends>, onResult: (r: unknown) => void}) {
@@ -291,6 +291,24 @@ describe("useGlobe", () => {
 
         expect(createGlobe).toHaveBeenCalledTimes(2)
         expect(globe.dispose).toHaveBeenCalledTimes(1)
+    })
+
+    it("covers the running globe, and a globe built under the cover starts covered", async () => {
+        const first = fakeGlobe()
+        createGlobe.mockResolvedValueOnce(first)
+
+        const {rerenderWith} = renderHook(FRANCE)
+        await waitFor(() => expect(latest.status.state).toBe('ready'))
+        act(() => latest.cover(true))
+        expect(first.cover).toHaveBeenLastCalledWith(true)
+
+        const second = fakeGlobe()
+        createGlobe.mockResolvedValueOnce(second)
+        await act(async () => {rerenderWith(FRANCE, backends())})
+        await waitFor(() => expect(second.cover).toHaveBeenLastCalledWith(true))
+
+        act(() => latest.cover(false))
+        expect(second.cover).toHaveBeenLastCalledWith(false)
     })
 
     it("disposes the globe on unmount", async () => {

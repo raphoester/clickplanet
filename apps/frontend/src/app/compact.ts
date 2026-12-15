@@ -35,6 +35,8 @@ function useMatches(query: string): boolean {
 
 export const useCompact = () => useMatches(COMPACT)
 
+export const useLandscape = () => useMatches(LANDSCAPE)
+
 export const useSmallFrame = () => useMatches(SMALL_FRAME)
 
 export const useNarrowDock = () => useMatches(NARROW_DOCK)

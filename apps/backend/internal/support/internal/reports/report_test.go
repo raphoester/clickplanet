@@ -84,16 +84,29 @@ func again(at time.Time, earlier ...reports.Report) error {
 	return err //nolint:wrapcheck // the tests read the domain's own error.
 }
 
-func TestAnAccountReportsAPlayerOnceAUTCDay(t *testing.T) {
-	sofia := time.FixedZone("EEST", 3*3600)
-	morning := earlier(t, ada, bob, time.Date(2026, 10, 11, 0, 0, 0, 0, time.UTC))
+func TestPlayerReportsCanBeRepeatedAfterFiveMinutes(t *testing.T) {
+	previous := earlier(t, ada, bob, createdAt)
+	_, err := reports.NewReport(reports.ReportID{15: 1}, ada, bob,
+		reports.Complaint{Reason: reports.ReasonOther}, createdAt.Add(5*time.Minute-time.Second), []reports.Report{previous})
+	require.ErrorIs(t, err, reports.ErrReportedAlready)
+	_, err = reports.NewReport(reports.ReportID{15: 1}, ada, bob,
+		reports.Complaint{Reason: reports.ReasonOther}, createdAt.Add(5*time.Minute), []reports.Report{previous})
+	require.NoError(t, err)
+	require.NoError(t, again(createdAt, previous), "a different reason is a different incident")
+}
 
-	require.ErrorIs(t, again(time.Date(2026, 10, 11, 23, 59, 0, 0, time.UTC), morning), reports.ErrReportedAlready)
-	require.ErrorIs(t, again(time.Date(2026, 10, 12, 1, 30, 0, 0, sofia), morning), reports.ErrReportedAlready,
-		"the day is the UTC day, whatever the zone")
-
-	require.NoError(t, again(time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC), morning), "the next day")
-	require.NoError(t, again(time.Date(2026, 10, 10, 23, 59, 0, 0, time.UTC), morning), "the day before")
+func TestDistinctMessagesCanBeReportedImmediately(t *testing.T) {
+	previous, err := reports.NewReport(reports.ReportID{15: 9}, ada, bob,
+		reports.Complaint{Reason: reports.ReasonChatAbuse, Message: "message-1"}, createdAt, nil)
+	require.NoError(t, err)
+	for _, message := range []reports.MessageID{"message-2", reports.NoMessage} {
+		_, err = reports.NewReport(reports.ReportID{15: 1}, ada, bob,
+			reports.Complaint{Reason: reports.ReasonChatAbuse, Message: message}, createdAt, []reports.Report{previous})
+		require.NoError(t, err)
+	}
+	_, err = reports.NewReport(reports.ReportID{15: 1}, ada, bob,
+		reports.Complaint{Reason: reports.ReasonOther, Message: "message-1"}, createdAt.Add(24*time.Hour), []reports.Report{previous})
+	require.ErrorIs(t, err, reports.ErrReportedAlready, "changing reason or day does not duplicate a message report")
 }
 
 func TestAReportThatBreaksARuleIsRefusedBeforeItIsARepeat(t *testing.T) {

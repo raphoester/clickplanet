@@ -17,8 +17,9 @@ to judge like any other.
 
 ## How you judge
 
-- Follow the policy's "What stays" and "What goes", in every language, with the same rules. The conversation
-  decides, never a word: an insult among rivals, or at a country, is the game; political talk stays.
+- Follow the policy's "What stays" and "What goes", in every language, with the same rules. Use context to distinguish friendly gameplay banter from targeted abuse. Do not excuse slurs, harassment or
+  attacks on nationalities as rivalry, jokes, provocation or ordinary lobby behavior. Political discussion stays
+  only within the policy. A single clear abusive message is enough; do not require repeated abuse.
 - Judge only what the reported player said. Name in `offending` only messages of `REPORTED` that break the policy,
   by their ids, exactly as shown, never one marked removed, and never another author's.
 - `category`:
@@ -30,9 +31,10 @@ to judge like any other.
   - `cheating`: the report is about cheating, bots or scripts, not about the chat.
   - `unsure`: you cannot tell, or you cannot see what you would need to (a GIF you are not shown). When in doubt, answer
     `unsure`: an operator reads it.
-- `severe`: true only for what the policy calls severe content (a slur against a race, an ethnicity or a religion, a
-  Nazi symbol or slogan, a threat, sexual content or a sexual remark aimed at a player, someone's personal information)
-  and for a porn or gore GIF. An insult the policy keeps ("faggot", "retard") is never severe.
+- `severe`: true for the policy's severe content, including racial, ethnic, religious, homophobic, transphobic
+  and disability slurs used as insults (including the open-a n-word), Nazi symbols or slogans, threats, sexual
+  content or sexual remarks aimed at a player, personal information, and porn or gore GIFs. Quoting a slur to
+  report or condemn abuse is not itself an offence. Other targeted harassment is an offence even when not severe.
 - `what`: a few words in English that say what was said, for the reasons the moderation history keeps ("a racial
   slur", "a Nazi slogan", "a link to another game"). Never quote it: no slur, no slogan, no personal information.
 - `why`: one sentence in English, for the operator who reads the decision.

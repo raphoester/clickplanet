@@ -12,7 +12,8 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Commands](docs/commands.md) — dev cannot reach the production API; the fake backend, gated on DEV; a build that keeps it.
 - [Testing](docs/testing.md) — Vitest on node, jsdom only when asked, no WebGL; the `earth-1` and `fixture-1` boards.
 - [`DESIGN.md`](DESIGN.md) — the design contract: tokens only, one job per color, type, shape, zones, moods, motion.
-- [Styling](docs/styling.md) — endless animations move only opacity and transform; `ScrollArea`; iOS traps.
+- [Styling](docs/styling.md) — endless animations move only opacity and transform; no `:has(+ …)` in a list that
+  grows; `ScrollArea`; iOS traps.
 - [Protocol Buffers](docs/protobuf.md) — bindings in `src/gen/grpc`; convert int64 `bigint`s at the backend edge.
 - [Static assets](docs/static-assets.md) — content-addressed files and their caching; board copies; plain-page traps.
 - [Translation](docs/i18n.md) — no i18n library; whole sentences; facts from `domain/`; Claude-only translation; RTL.
@@ -38,7 +39,8 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 
 ## Features
 
-- [Chat](docs/chat.md) — no send retry, safe links, names by account, the locked guest room, seen marks.
+- [Chat](docs/chat.md) — no send retry, safe links, names by account, the locked guest room, seen marks, a line drawn
+  only when it changes.
 - [Charges](docs/charges.md) — switches one at a time, the inventory, each charge's aim, prediction and drawing.
 - [Capitals](docs/capitals.md) — the crown drawn last, a badge counting every shield, the out-window pick.
 - [The reach](docs/reach.md) — bridges drawn, takeable tiles ringed, a click out of reach stopped before it is sent.
@@ -84,14 +86,15 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Discord alerts](docs/discord-alerts.md) — no plain invite, a pledge before the trip, ping links.
 - [Web push](docs/web-push.md) — browser-owned state, the prompt inside the tap, service worker rules, no iPhone.
 - [Click juice](docs/click-juice.md) — the take puff, rising pitch, touch-only buzz; DOM so the globe sleeps.
-- [Sound](docs/sound.md) — synthesized sounds; the audio context only while audible; iOS volume.
+- [Sound](docs/sound.md) — synthesized sounds; the audio context only while audible; iOS volume; silent on a local page.
 
 ## The globe (`src/app/viewer/`)
 
 Its generic parts are the shared package [`packages/globe`](../../packages/globe/CLAUDE.md).
 
 - [Viewer](docs/viewer.md) — the `useGlobe` rebuild rule, iOS viewport and capture traps, effect choices.
-- [Render on demand](docs/render-on-demand.md) — frames drawn only on change; the loop sleeps after an idle minute.
+- [Render on demand](docs/render-on-demand.md) — frames drawn only on change; the loop sleeps after an idle minute; none
+  under the phone's chat sheet.
 - [Pixel ratio](docs/pixel-ratio.md) — the HD setting, `?gfx=` bisection, the ratio capped at 2, adaptive off and why.
 - [Far side](docs/far-side.md) — the CPU culls chunks out of sight; outline culling.
 - [Tile layout](docs/tile-layout.md) — compact vs plain layout, 4-byte strides, texture row limits, partial uploads.

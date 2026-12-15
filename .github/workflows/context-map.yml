@@ -62,7 +62,7 @@ jobs:
             sed 's/<svg /<svg class="dark" /' "$name.svg" > "$name-dark.svg"
             width=$(grep -o 'width="[0-9]*"' "$name.svg" | head -n 1 | tr -dc 0-9)
             height=$(grep -o 'height="[0-9]*"' "$name.svg" | head -n 1 | tr -dc 0-9)
-            google-chrome --headless --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=2 \
+            google-chrome --headless --mute-audio --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=2 \
               --window-size="$width,$height" --screenshot="$PWD/$name.png" "file://$PWD/$name-dark.svg"
           done
 
