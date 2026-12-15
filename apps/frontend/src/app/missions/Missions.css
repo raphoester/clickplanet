@@ -36,9 +36,10 @@
 
 /* ───── The flag mission: the one hero of the sheet, in the prism frame, its tag over the top edge ───── */
 
+/* The margin is the burst's room: the sheet's scroll area cuts what stands over it. */
 .mission-hero {
     position: relative;
-    margin: 20px 2px var(--space-2) 0;
+    margin: 30px 2px var(--space-2) 0;
     rotate: -1deg;
 }
 
@@ -71,11 +72,11 @@
 
 .mission-hero-points {
     --burst-fill: var(--gold);
-    --burst-size: 96px;
+    --burst-size: 92px;
     --burst-turn: 12deg;
     position: absolute;
     inset-inline-end: 22px;
-    top: -46px;
+    top: -26px;
     z-index: 2;
     padding: 18px 18px 10px;
     color: var(--gold-ink);

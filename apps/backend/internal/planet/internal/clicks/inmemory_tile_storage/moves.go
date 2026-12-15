@@ -2,6 +2,8 @@ package inmemory_tile_storage
 
 import (
 	"fmt"
+	"slices"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -35,18 +37,23 @@ func (s *Storage) HeldFor(account cpsession.AccountID) (int, string, bool) {
 	return held, s.board.nameOf(all), true
 }
 
-// A move of the account waits for its plays in flight: each read the account's flag before the move changed it.
 func (s *Storage) BeginPlay(account string) func() {
+	began := s.clock.Now()
 	s.mu.Lock()
-	s.playing[account]++
+	s.playing[account] = append(s.playing[account], began)
 	s.mu.Unlock()
 	return func() {
 		s.mu.Lock()
-		s.playing[account]--
-		if s.playing[account] == 0 {
-			delete(s.playing, account)
+		defer s.mu.Unlock()
+		plays := s.playing[account]
+		if i := slices.Index(plays, began); i >= 0 {
+			plays = slices.Delete(plays, i, i+1)
 		}
-		s.mu.Unlock()
+		if len(plays) == 0 {
+			delete(s.playing, account)
+			return
+		}
+		s.playing[account] = plays
 	}
 }
 
@@ -56,11 +63,12 @@ func (s *Storage) Movable(account cpsession.AccountID, flag string) (int, bool) 
 	return len(s.selectedLocked(account, flag)), s.stage.Map == clicks.World
 }
 
-func (s *Storage) MoveHeld(account cpsession.AccountID, flag string) ([]clicks.Recolored, error) {
+// A play of the account begun before stale may have read its old flag: the move waits for it, and its tile moves too.
+func (s *Storage) MoveHeld(account cpsession.AccountID, flag string, stale time.Time) ([]clicks.Recolored, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.playing[account.String()] != 0 {
+	if slices.ContainsFunc(s.playing[account.String()], func(began time.Time) bool { return began.Before(stale) }) {
 		return nil, clicks.ErrWorldBusy
 	}
 	moved := s.selectedLocked(account, flag)

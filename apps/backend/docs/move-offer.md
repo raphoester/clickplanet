@@ -41,16 +41,21 @@ failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms
   taken without waiting, the decision made again on the tiles the move would change now, the move spent as `pending`
   in `season_moves`, and the account pledged to the destination. That decision dates the spend and the one-hour wait.
   [Gamemaster protects the plan](gamemaster.md) through the decision.
-- **It ends before the plan expires or the moves close, and within four seconds.** Past that, or on a busy allegiance
-  lock, the move is refused and nothing is spent. Nothing in memory waits on its commit: a lost commit reply leaves a
-  spent move that the runner applies, or nothing.
+- **Its transaction must reach its commit before the plan expires or the moves close, and within four seconds.** Past
+  that, or on a busy allegiance lock, the move is refused and nothing is spent. A commit sent in time can land later
+  and still spend the move. Nothing in memory waits on its commit: a lost commit reply leaves a spent move that the
+  runner applies, or nothing.
 - **Every second, the runner (`planet-moves`) applies the oldest pending move it can.** Under the stage lock, it
   repaints every tile the account holds then and the move would change: one change on the streams and one `move`
   event, dated at the repaint. It writes the ledger, then the tiles, then marks the move `applied`. A destination
   closed in between keeps the land, as every closed flag does.
-- **It waits while the world's map does not play, and while the rules lock or freeze it.** A move also waits while a
-  play of its account is in flight, and the moves after it go first: one busy account holds back no other move. That
-  play read the old flag: its tile moves too, once it lands.
+- **It waits while the world's map does not play, and while the rules lock or freeze it.** A move also waits for the
+  plays of its account begun before the runner first read it, and the moves after it go first. Such a play may have
+  read the old flag: its tile moves too, once it lands. The read saw the answer's commit, so a play begun later reads
+  the new flag: an account that never stops playing holds its own move back only until those plays land. A play that
+  cannot read the flag still paints the one its page names, as [any play](allegiance.md) does. The answer's time
+  cannot replace the read, as its commit can land later. The runner keeps the read's time in memory: after a restart
+  it reads the move again, later, and waits for more plays, never fewer.
 - **The event enters the ledger just after the repaint, as a click's does.** Encoding thousands of tiles takes
   milliseconds: a click on a moved tile in that time comes before the move in the ledger, and a replay shows that tile
   wrong.
@@ -62,6 +67,9 @@ failed every move of a big holding: the upsert of 10,000 tiles passed its 500 ms
 - **A move not applied by a minute after the moves close is dropped, and stays spent.** The last hour before scoring
   takes no move, and a later repaint could land on the next season's map. The minute lets a move asked just before the
   close land. Only an outage or a lock until the close keeps a move waiting that long.
+- **A move that waits keeps what its answer decided.** An edit that ends the day sooner does not move its deadline,
+  and after the hour's wait, the move repaints land its account took for a newer pledge. Only an outage or a lock
+  makes a move wait that long.
 - **The caller's address stays only while the move waits**, for its `move` event. The ledger keeps it 72 hours.
 - **The down migration refuses while a move waits.**
 

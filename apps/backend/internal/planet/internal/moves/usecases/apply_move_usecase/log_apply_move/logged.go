@@ -37,7 +37,7 @@ func (l *Logged) Execute(ctx context.Context) (apply_move_usecase.Out, error) {
 	case apply_move_usecase.Applied:
 		l.logger.Info("applied a seasonal move", attrs...)
 	case apply_move_usecase.Dropped:
-		l.logger.Warn("dropped a seasonal move: its day ended before the map could take it", attrs...)
+		l.logger.Warn("dropped a seasonal move: the moves closed before the map could take it", attrs...)
 	case apply_move_usecase.Idle, apply_move_usecase.Waiting:
 	}
 	return out, nil
