@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {cleanup, render, screen, within} from "@testing-library/react"
+import {act, cleanup, render, screen, within} from "@testing-library/react"
+import {Profiler} from "react"
 import userEvent from "@testing-library/user-event"
 import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
 import {addAnnouncements, quoteOf} from "../../domain/chatLog.ts"
@@ -11,6 +12,13 @@ import {usePlayerCard} from "../players/playerCardStore.ts"
 import {useBadges} from "../badges/badgesStore.ts"
 import {useChat} from "./chatStore.ts"
 import {useNameplates} from "../nameplates/nameplatesStore.ts"
+import {useWorn} from "../cosmetics/wornStore.ts"
+import {useFlags} from "../flags/flagsStore.ts"
+import {FlagCatalog} from "../../domain/flags.ts"
+import {translator} from "../../i18n/page.ts"
+import {named as boardNamed} from "../../i18n/named.ts"
+import {NO_LANDMASS_NAMES} from "../../i18n/translator.ts"
+import * as streak from "../badges/Streak.tsx"
 
 // What the nameplates say of an author: a guest by its prefix, no color and no crown unless told.
 function named(name: string, plate: {color?: NameColor, admin?: boolean} = {}) {
@@ -72,6 +80,25 @@ describe("ChatLog's move line", () => {
         const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
         expect(line.textContent).toBe("Raph moved 1,240 tiles to Germany")
     })
+
+    it("names a flag opened since the build as the list names it now, renamed after the line drew too", () => {
+        const code = "r-a1b2c3d4e5"
+        const listed = (name: string) => FlagCatalog.BUILT_IN.withFlags([{code, name, closed: false}])
+        useFlags.setState({catalog: listed("Testland")})
+        try {
+            const moved: MoveAnnouncement = {kind: "move", id: "a1", announcedAt: Date.UTC(2026, 11, 1, 12), name: "Raph", country: code, tiles: 777}
+            render(<ChatLog loading={false} messages={[{...message("1", "Ana", "fr"), countryCode: code}]} announcements={[moved]}/>)
+            const line = () => screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false).textContent
+            expect(line()).toBe("Raph moved 777 tiles to Testland")
+
+            act(() => useFlags.setState({catalog: listed("Renamedland")}))
+
+            expect(line()).toBe("Raph moved 777 tiles to Renamedland")
+            expect(screen.getByRole("img", {name: "Renamedland"})).toBeDefined()
+        } finally {
+            useFlags.setState({catalog: FlagCatalog.BUILT_IN})
+        }
+    })
 })
 
 describe("ChatLog's line of the world's switch", () => {
@@ -130,6 +157,22 @@ describe("ChatLog's bomb line", () => {
     it("keeps its words from before for a bomb at sea told with no fish", () => {
         expect(lineOf({...bomb, tile: undefined, cleared: 0, name: "le professeur"})).toBe("France bombed the ocean")
     })
+
+    it("names the land once the board's names come, after the line drew", () => {
+        try {
+            expect(lineOf({...bomb, country: "jp", ground: "jp", landmass: 7})).toBe("Japan bombed Japan")
+
+            act(() => {
+                translator().nameLandmasses({english: {"7": "Hokkaido"}, own: {}})
+                boardNamed()
+            })
+
+            expect(screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false).textContent)
+                .toBe("Japan bombed Hokkaido")
+        } finally {
+            translator().nameLandmasses(NO_LANDMASS_NAMES)
+        }
+    })
 })
 
 describe("ChatLog", () => {
@@ -156,6 +199,63 @@ describe("ChatLog", () => {
         await userEvent.click(screen.getByRole("button", {name: "guest_Bo"}))
         expect(usePlayerCard.getState().player).toEqual(
             {accountId: "account-guest_Bo", name: "guest_Bo", countryCode: "de", guest: true, admin: false, color: NameColor.UNSPECIFIED})
+    })
+
+    it("draws nothing again for a name read for another account, and shows its own author's new name", () => {
+        const drawn = vi.fn()
+        render(<Profiler id="log" onRender={drawn}>
+            <ChatLog loading={false} messages={[message("1", "Ana", "fr"), message("2", "Bo", "de")]}/>
+        </Profiler>)
+        drawn.mockClear()
+
+        act(() => named("Zed"))
+        expect(drawn).not.toHaveBeenCalled()
+
+        act(() => named("Ana", {admin: true}))
+        expect(screen.getAllByRole("img", {name: "Admin"})).toHaveLength(1)
+        act(() => useNameplates.getState().learn([
+            {accountId: "account-Bo", name: "Bob", color: NameColor.UNSPECIFIED, admin: false, guest: false},
+        ]))
+        expect(screen.getByRole("button", {name: "Bob"})).toBeDefined()
+    })
+
+    it("draws only the new line when a message lands", () => {
+        const drawn = vi.spyOn(streak, "default")
+        const first = [message("1", "Ana", "fr"), message("2", "Bo", "de"), message("3", "Cy", "it")]
+        const {rerender} = render(<ChatLog loading={false} messages={first}/>)
+        drawn.mockClear()
+
+        rerender(<ChatLog loading={false} messages={[...first, message("4", "kiran_07", "in")]}/>)
+
+        expect(new Set(drawn.mock.calls.map(([props]) => props.accountId))).toEqual(new Set(["account-kiran_07"]))
+        drawn.mockRestore()
+    })
+
+    it("asks for its authors' names, badges and looks as it opens and as a message lands, so a stale one is read again", () => {
+        const kept = {plates: useNameplates.getState().ask, badges: useBadges.getState().ask, worn: useWorn.getState().ask}
+        const asks = {plates: vi.fn(), badges: vi.fn(), worn: vi.fn()}
+        useNameplates.setState({ask: asks.plates})
+        useBadges.setState({ask: asks.badges})
+        useWorn.setState({ask: asks.worn})
+        const asked = () => Object.values(asks).map((ask) => new Set(ask.mock.calls.map(([accountId]) => accountId)))
+        try {
+            const question = message("0", "Cy", "it")
+            const first = [message("1", "Ana", "fr"), {...message("2", "Bo", "de"), replyTo: quoteOf(question)}, message("3", "guest_a1b2c3", "pl")]
+            const {rerender} = render(<ChatLog loading={false} messages={first}/>)
+            // The quoted account shows only its name, and a guest wears nothing.
+            const authors = ["account-Ana", "account-Bo", "account-guest_a1b2c3"]
+            const wearers = ["account-Ana", "account-Bo"]
+            expect(asked()).toEqual([new Set([...authors, "account-Cy"]), new Set(authors), new Set(wearers)])
+
+            Object.values(asks).forEach((ask) => ask.mockClear())
+            rerender(<ChatLog loading={false} messages={[...first, message("4", "kiran_07", "in")]}/>)
+            const kiran = "account-kiran_07"
+            expect(asked()).toEqual([new Set([...authors, kiran, "account-Cy"]), new Set([...authors, kiran]), new Set([...wearers, kiran])])
+        } finally {
+            useNameplates.setState({ask: kept.plates})
+            useBadges.setState({ask: kept.badges})
+            useWorn.setState({ask: kept.worn})
+        }
     })
 
     it("crowns an admin's message, and keeps it on the player it opens", async () => {

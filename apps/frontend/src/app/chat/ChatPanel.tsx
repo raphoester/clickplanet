@@ -1,5 +1,5 @@
 import {ReactNode, useCallback, useEffect, useId, useRef, useState} from "react";
-import {ChatBackend, ChatMessage, Gif, OutgoingMessage} from "../../backends/chat.ts";
+import {ChatBackend, ChatMessage, Gif, OutgoingMessage, Reaction} from "../../backends/chat.ts";
 import {GifChoice, GifQuery, GifSearch} from "../../backends/gifs.ts";
 import {PlayerReporter} from "../../backends/support.ts";
 import {Country} from "../../domain/countries.ts";
@@ -117,6 +117,11 @@ export default function ChatPanel(props: ChatPanelProps) {
     // A copy each time: Reply pressed again on the same message puts the focus back in the box.
     const onReply = useCallback((message: ChatMessage) => setReplyingTo({...message}), [])
 
+    // The same function while the room is the same: a new one draws every line of the log again.
+    const {react} = shown === "flag" ? flag : world
+    const onReact = useCallback((messageId: string, reaction: Reaction, on: boolean) =>
+        react({messageId, reaction, on}), [react])
+
     const {reporter} = props
 
     if (world.status === 'unavailable') return null
@@ -181,8 +186,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                      onSeen={room.onSeen}
                      watching={visible}
                      flashing={room.flashing}
-                     onReact={(messageId, reaction, on) =>
-                         room.react({messageId, reaction, on})}
+                     onReact={onReact}
                      onReply={onReply}
                      onReport={setReporting}
                      own={room.own}/>
