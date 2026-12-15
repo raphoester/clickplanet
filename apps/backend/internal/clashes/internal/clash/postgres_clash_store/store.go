@@ -255,11 +255,21 @@ func (s *Store) Serialize(ctx context.Context, account clash.AccountID) error {
 }
 
 // Driven are the clashes the reconciler moves on, the oldest first.
-func (s *Store) Driven(ctx context.Context) ([]clash.ID, error) {
-	return s.ids(ctx, `
-		SELECT clash_id FROM clashes
+func (s *Store) Driven(ctx context.Context) ([]clash.Moving, error) {
+	var moving []clash.Moving
+	err := scanAll(ctx, s.db.On(ctx), `
+		SELECT clash_id, phase FROM clashes
 		WHERE phase IN ('locking', 'reopening', 'locked', 'playing', 'settling', 'cancelling') ORDER BY opened_at
-	`)
+	`, func(rows *sql.Rows) error {
+		var id uuid.UUID
+		var phase string
+		if err := rows.Scan(&id, &phase); err != nil {
+			return err //nolint:wrapcheck // wrapped by scanAll.
+		}
+		moving = append(moving, clash.Moving{Clash: clash.ID(id), Phase: clash.Phase(phase)})
+		return nil
+	})
+	return moving, err
 }
 
 // Cancellable are the clashes a cancel ends: none over, none cancelling, none whose tiles are moving.

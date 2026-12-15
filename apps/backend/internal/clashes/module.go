@@ -73,6 +73,8 @@ const (
 	advanceEvery = time.Second
 	// stepTimeout cuts a clash's step whose call hangs: planet's transfer gives up after 4 s, a lock sooner.
 	stepTimeout = 30 * time.Second
+	// patience is how long a tick waits for its clashes' steps: one that hangs goes on alone, and holds no other back.
+	patience = time.Second
 )
 
 func NewModule(config Config) cpbootstrap.Module {
@@ -120,9 +122,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	var advance advance_clashes_usecase.Executor = advance_clashes_usecase.New(clashes,
 		advance_clashes_usecase.Stores{Clashes: store, Rules: rulesStore, Outbox: outbox},
 		advance_clashes_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
-		clock, stepTimeout)
+		clock, advance_clashes_usecase.Limits{Step: stepTimeout, Patience: patience})
 	if !config.Enabled {
-		advance = drain_clashes_usecase.New(clashes, store, advance, clock)
+		advance = drain_clashes_usecase.New(clashes, store, advance, clock, stepTimeout)
 	}
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
 		advance_clashes_usecase.NewRunner(advanceEvery, log_advance_clashes.New(advance, props.Logger)),
