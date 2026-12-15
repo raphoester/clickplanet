@@ -22,8 +22,6 @@ export type SheetProps = {
 
 const TITLE_STEPS = ["sheet-title--l", "sheet-title--wrap"] as const
 
-// Where a sideways sheet ends, a drawer down the left: the globe's arrows keep clear of it, as of the desktop menu
-// (Menu's MENU_RIGHT). An upright sheet is at the bottom and publishes none.
 export const SHEET_RIGHT = "--sheet-right"
 
 export default function Sheet(props: SheetProps) {

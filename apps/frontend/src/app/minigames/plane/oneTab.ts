@@ -1,5 +1,3 @@
-// One tab of a browser flies a match: the last to claim it. The others stand down and may claim it back. The tabs talk
-// as the moments close in every tab (announcements/useMomentsAcrossTabs.ts).
 export const PLANE_CHANNEL = "clickplanet:plane"
 
 export type Claim = {matchId: string, at: number, tab: string}
@@ -10,7 +8,6 @@ function isClaim(data: unknown): data is Claim {
     return typeof claim.matchId === "string" && typeof claim.at === "number" && typeof claim.tab === "string"
 }
 
-// Two tabs that claim in the same millisecond: the tab ids decide.
 export function supersedes(theirs: Claim, mine: Claim): boolean {
     return theirs.matchId === mine.matchId && (theirs.at > mine.at || (theirs.at === mine.at && theirs.tab > mine.tab))
 }

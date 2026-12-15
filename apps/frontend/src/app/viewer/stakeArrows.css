@@ -1,5 +1,3 @@
-/* A stake off the stage: its flag at the point, the arrow out of it toward the stake, as the plane's arrows to rivals
-   and the bonus pointer's (bonusPointer.css). Over the tags, under the bonus pointer. Only its flags take the pointer. */
 .stake-arrow {
     position: absolute;
     top: 0;
@@ -14,12 +12,10 @@
     display: none;
 }
 
-/* Under the clash's splash, only the VS, the pot and the count stand over the globe (ClashSplash.css). */
 :root:has(.clash-splash) .stake-arrow {
     visibility: hidden;
 }
 
-/* The flags take a tap, as a rally pin's do (rallyMarks.css); the rest of the arrow lets the globe have it. */
 .stake-arrow-flags {
     position: absolute;
     top: -22px;
@@ -34,7 +30,6 @@
     cursor: pointer;
 }
 
-/* The group's first flag on top, the next ones stepping up and right behind it. */
 .stake-arrow-flag {
     position: absolute;
     top: calc(11.5px - var(--stake-arrow-depth, 0) * 4px);
@@ -43,14 +38,12 @@
     width: 30px;
     height: 21px;
     border: var(--outline-thin) solid var(--ink);
-    /* A third of the smallest radius: a 21 px flag takes the whole of it as a lozenge. */
     border-radius: calc(var(--radius-xs) / 3);
     background-color: var(--cream);
     background-repeat: no-repeat;
     box-shadow: var(--drop-xs);
 }
 
-/* How many stakes the arrow points at, on the flags' corner. */
 .stake-arrow-count {
     position: absolute;
     top: 0;
@@ -74,7 +67,6 @@
     display: none;
 }
 
-/* Its base on the flag's edge, its tip toward the stake. */
 .stake-arrow-tip {
     position: absolute;
     top: -11px;

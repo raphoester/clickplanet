@@ -147,7 +147,6 @@ if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
 const shot = linkedShot(page)
 const joinDiscord = discordJoinAsked(page)
-// The clashes, while only testers play them: no call and no stream without it.
 const clashes = page.searchParams.get("clashes") === "1"
 const browserTakes = enterFrontGuide()
 const NO_TAKES: TakesReader = {ownTakes: async () => undefined}

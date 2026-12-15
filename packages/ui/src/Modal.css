@@ -33,7 +33,6 @@
     margin-bottom: var(--space-4);
 }
 
-/* The close button is drawn 36 px on a phone; a finger's 44 px around it still closes. */
 .modal-header .icon-button {
     position: relative;
 }

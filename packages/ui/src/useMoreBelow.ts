@@ -1,6 +1,5 @@
 import {useEffect, useState} from "react";
 
-// Whether a scroller has more below what it shows: ScrollArea's own fade, and any scroller that draws its own.
 export function useMoreBelow(scroller: HTMLElement | null): boolean {
     const [more, setMore] = useState(false)
 

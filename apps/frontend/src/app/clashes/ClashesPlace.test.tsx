@@ -18,7 +18,6 @@ const clashOf = (players: ClashPlayer[]): Clash => ({
 
 const noop = () => undefined
 
-// A backend that tells nothing the tests ask about: no day's clash used yet.
 const BACKEND = {allowance: () => Promise.resolve({organised: 0, joined: 0, dayEndsAt: 0})} as unknown as ClashesBackend
 
 afterEach(() => {

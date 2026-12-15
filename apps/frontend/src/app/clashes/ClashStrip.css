@@ -1,4 +1,3 @@
-/* The poster's flags across a VS (Clashes.css, before the strip), in one row for any number of countries. */
 .clash-strip {
     --strip-flag: 36px;
     display: flex;
@@ -23,7 +22,6 @@
     font-size: var(--strip-flag);
 }
 
-/* A place any country may still take: a dashed box of a flag's size. */
 .clash-strip-open {
     display: grid;
     place-items: center;
@@ -43,7 +41,6 @@
     color: var(--text);
 }
 
-/* As tall as a flag's box, its word on the flags' middle line. */
 .clash-strip-vs {
     display: flex;
     align-items: center;

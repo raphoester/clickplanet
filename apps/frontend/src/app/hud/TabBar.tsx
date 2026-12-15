@@ -14,9 +14,7 @@ const ICON = 36
 export type TabBarProps = {
     you?: "guest" | "player"
     missions?: number
-    // The video of the flag's day is worth making: the dot rides the settings, where the share screen opens.
     videoDot?: boolean
-    // The clashes play.
     clashes?: boolean
 }
 
@@ -26,7 +24,6 @@ export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) 
     const open = useScreen((screen) => screen.sheet)
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
 
-    // Share opens from the settings, and wears their tab.
     const shown = open === "share" ? "settings" : open
     const tab = (id: Tab, label: string, icon: ReactNode, extra?: ReactNode, name?: string) =>
         <button type="button"

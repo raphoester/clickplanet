@@ -5,10 +5,6 @@ import {useMinigames} from "../minigames/minigamesStore.ts"
 import {lookingAtClashes} from "./clashDoor.ts"
 import {endShown, useClashes} from "./clashesStore.ts"
 
-// A clash's end is seen once its card is up where the player looks, the match's end card or the place's: the server
-// keeps the mark, so no device shows it again. The check waits for the task to end: the OK of one result shows the
-// next end and opens the place, then its payoff closes the place in the same tap, and that next end must wait until
-// the place opens on it. Each end is marked once; a mark that fails lets the end show again at the next open.
 export function markEndsSeen(backend: Pick<ClashesBackend, "markSeen">): () => void {
     const marked = new Set<string>()
     let check: ReturnType<typeof setTimeout> | undefined
@@ -20,6 +16,7 @@ export function markEndsSeen(backend: Pick<ClashesBackend, "markSeen">): () => v
         backend.markSeen(id).catch((e: unknown) => console.info("could not mark the clash's end seen", e))
     }
     const later = () => {
+        // After the task: one tap can open the place on the next end and close it again.
         if (check === undefined) check = setTimeout(mark)
     }
     later()

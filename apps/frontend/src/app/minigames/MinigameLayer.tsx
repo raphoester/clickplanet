@@ -15,11 +15,8 @@ export type MinigameLayerProps = {
     country: string
     flyToPoint: (direction: GlobePoint) => number
     sleep: (asleep: boolean) => void
-    // The testers' practice room: its entry and its seat. A clash's match has its own.
     practice?: boolean
-    // A clash's land, on the end card, and what closing the match also closes.
     stakes?: React.ReactNode
-    // Said on the end card in place of won or lost.
     title?: string
     onClosed?: () => void
 }
@@ -116,7 +113,6 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
 
     const dogfight = match && backend && (stage === "playing" || stage === "leaving")
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
-    // A match cut short says only that it ended; a clash's says what its end card says: called off, and the bets kept.
     const calledOff = stakes
         ? <>{title && <p className="display">{title}</p>}{stakes}</>
         : <p>{t("battleTest.ended")}</p>

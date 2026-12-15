@@ -30,12 +30,10 @@ export type SettingsPlaceProps = {
     pageContext?: () => PageContext,
     discord?: DiscordOffer,
     push?: WebPush,
-    // The share screen, reached from here: it left the dock to give its spot to the clashes.
     share?: SettingsShare,
 }
 
 export type SettingsShare = {
-    // The video of the flag's day is worth making: the dot the share tab wore.
     dot?: boolean,
     onOpen: () => void,
 }

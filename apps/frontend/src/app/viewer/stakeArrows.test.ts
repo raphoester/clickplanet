@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {edgeOf, groupArrows, stageBoxOf, stakeArrowAt} from "./stakeArrows.ts"
 
-// A 390 x 800 phone, the sheet over its bottom 60%: the stage is the top 320 pixels but the bar.
 const box = stageBoxOf({width: 390, height: 800}, 0.6)
 const disc = {x: 195, y: 400, radius: 2000}
 
