@@ -11,15 +11,15 @@ export function tieBreakOf(upper: Standing, lower: Standing): TieBreak | undefin
     return "lot"
 }
 
-const MOST_DIGITS = 2
-
 // The fewest decimals of a percent that keep apart two neighbours whose land differs, so two shares never read the same
-// when one country holds more.
+// when one country holds more. The most are those at which one tile is a whole unit of the last decimal: no two lands
+// round alike there, however large the region.
 export function shareDigits(tiles: number[], total: number): number {
-    for (let digits = 0; digits < MOST_DIGITS; digits++) {
+    const most = Math.max(0, Math.ceil(Math.log10(total)) - 2)
+    for (let digits = 0; digits < most; digits++) {
         const scale = 100 * 10 ** digits
         const shown = tiles.map((held) => Math.round(held / total * scale))
         if (tiles.every((held, k) => k === 0 || held === tiles[k - 1] || shown[k] !== shown[k - 1])) return digits
     }
-    return MOST_DIGITS
+    return most
 }

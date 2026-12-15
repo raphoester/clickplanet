@@ -23,6 +23,10 @@ describe("shareDigits", () => {
         expect(shareDigits([3001, 3000], 10000)).toBe(2)
     })
 
+    it("keeps one tile apart in a region of more than 10,000 tiles", () => {
+        expect(shareDigits([3586, 3586, 3585, 3585], 14342)).toBe(3)
+    })
+
     it("keeps whole percents for an exact tie", () => {
         expect(shareDigits([300, 300], 1000)).toBe(0)
     })
