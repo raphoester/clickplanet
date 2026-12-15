@@ -4,7 +4,7 @@ import type {ScreenBox} from "./stakeArrows.ts"
 import "./clashPayoff.css"
 
 // The "+40" rises this long: its animation's length in clashPayoff.css.
-const POP_MS = 1_600
+export const POP_MS = 1_600
 // The pop rises this far over its tile, in CSS pixels: its 56 px words end 1.7 times their height up
 // (clashPayoff.css). Its tile sits at least this far under the room's top, so the words never go under the top bar:
 // at 90 a rise to 3.2 times took them off a sideways phone's screen.

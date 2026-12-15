@@ -98,7 +98,7 @@ import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
 import {createStakeArrows, type ScreenBox} from "./stakeArrows.ts";
 import {screenRoomOf} from "./screenRoom.ts";
-import {createPayoffWave, type Payoff, payoffLegs} from "./clashPayoff.ts";
+import {createPayoffWave, type Payoff, payoffLegs, POP_MS} from "./clashPayoff.ts";
 import {FORTIFY_WAVE_SECONDS} from "@clickplanet/globe/domain/fortifyWave.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
@@ -2766,6 +2766,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             const now = performance.now() / 1000
             let after = PAYOFF_LEAD_SECONDS
             let ends = 0
+            let popped = 0
             for (const leg of legs) {
                 const go = () => {
                     // Clear of the menu, the bars and the dock: a stop under one turned unseen.
@@ -2777,9 +2778,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                     if (!taken) go()
                 }, after * 1000))
                 payoffWave.start(leg.tiles, leg.centre, now + after + flightSeconds, leg.delta)
+                popped = after + flightSeconds + POP_MS / 1000
                 ends = after + flightSeconds + FORTIFY_WAVE_SECONDS
                 after = ends + PAYOFF_REST_SECONDS
             }
+            // The last stop rests as the others do, and its pop is gone before the payoff ends: ended as its wave did,
+            // the hold let a nudge come over the tiles just turned and the number still rising over them.
+            ends = Math.max(ends + PAYOFF_REST_SECONDS, popped)
             // A stop framed wide is at the resting zoom, where the globe spins on its own: the tiles would turn out of
             // sight and the gain rise over empty land.
             payoffUntil = now + ends
