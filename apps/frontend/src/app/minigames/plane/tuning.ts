@@ -5,7 +5,6 @@ export type Rules = {
     bombs: number
     reload: number
     roundSeconds: number
-    loopAngle: number
     loopRecharge: number
     knockout: number
 }

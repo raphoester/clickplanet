@@ -463,7 +463,7 @@
   "battleTest.signIn": "Logga in för att flyga.",
   "battleTest.inMatch": "Du är redan i en strid.",
   "battleTest.closed": "Luftstriden är stängd.",
-  "battleTest.hint": "Dra för att styra, dra bakåt för en looping, tryck för att bomba",
+  "battleTest.hint": "Dra för att styra, tryck för att bomba, tryck på Looping för att vända",
   "battleTest.shotDown": "Nedskjuten",
   "battleTest.victory": "Seger",
   "battleTest.defeat": "Förlust",

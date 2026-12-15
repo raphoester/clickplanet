@@ -550,6 +550,10 @@ export class Game {
                 e.preventDefault()
                 this.bomb()
             }
+            if ((e.key === "ArrowDown" || e.key === "s") && this.phase === "play") {
+                e.preventDefault()
+                this.loopBack()
+            }
         }, {signal})
         window.addEventListener("keyup", (e) => this.keys.delete(e.key), {signal})
         window.addEventListener("blur", () => this.keys.clear(), {signal})
@@ -611,7 +615,6 @@ export class Game {
             const rate = this.tuning.turnRate
             if (this.keys.has("ArrowLeft") || this.keys.has("a")) dogfight.steer(dogfight.player.heading + rate * 0.2)
             if (this.keys.has("ArrowRight") || this.keys.has("d")) dogfight.steer(dogfight.player.heading - rate * 0.2)
-            if (this.keys.has("ArrowDown") || this.keys.has("s")) dogfight.steer(dogfight.player.heading + Math.PI)
             this.net?.frame()
             const me = dogfight.player
             if (!me.repairing || !me.alive) this.repairTick = me.hp

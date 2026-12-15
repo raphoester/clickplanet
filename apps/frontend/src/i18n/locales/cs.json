@@ -463,7 +463,7 @@
   "battleTest.signIn": "Přihlas se a leť.",
   "battleTest.inMatch": "Už jsi v souboji.",
   "battleTest.closed": "Letecký souboj je zavřený.",
-  "battleTest.hint": "Táhni pro zatáčení, dozadu pro přemet, klepni pro bombu",
+  "battleTest.hint": "Táhni pro zatáčení, klepni pro bombu, stiskni Přemet pro obrat",
   "battleTest.shotDown": "Sestřelen",
   "battleTest.victory": "Vítězství",
   "battleTest.defeat": "Porážka",

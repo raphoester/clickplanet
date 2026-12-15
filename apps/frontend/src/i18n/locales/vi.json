@@ -463,7 +463,7 @@
   "battleTest.signIn": "Đăng nhập để bay.",
   "battleTest.inMatch": "Bạn đang ở trong một trận rồi.",
   "battleTest.closed": "Trận không chiến đã đóng.",
-  "battleTest.hint": "Kéo để lái, kéo lùi để nhào lộn, chạm để thả bom",
+  "battleTest.hint": "Kéo để lái, chạm để thả bom, bấm Nhào lộn để quay đầu",
   "battleTest.shotDown": "Bị bắn hạ",
   "battleTest.victory": "Chiến thắng",
   "battleTest.defeat": "Thất bại",

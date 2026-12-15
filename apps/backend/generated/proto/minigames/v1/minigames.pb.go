@@ -1092,7 +1092,6 @@ type PlaneRules struct {
 	Bombs         uint32                 `protobuf:"varint,4,opt,name=bombs,proto3" json:"bombs,omitempty"`
 	Reload        float64                `protobuf:"fixed64,5,opt,name=reload,proto3" json:"reload,omitempty"`
 	RoundSeconds  float64                `protobuf:"fixed64,6,opt,name=round_seconds,json=roundSeconds,proto3" json:"round_seconds,omitempty"`
-	LoopAngle     float64                `protobuf:"fixed64,7,opt,name=loop_angle,json=loopAngle,proto3" json:"loop_angle,omitempty"`
 	LoopRecharge  float64                `protobuf:"fixed64,8,opt,name=loop_recharge,json=loopRecharge,proto3" json:"loop_recharge,omitempty"`
 	Knockout      float64                `protobuf:"fixed64,9,opt,name=knockout,proto3" json:"knockout,omitempty"`
 	Shield        float64                `protobuf:"fixed64,10,opt,name=shield,proto3" json:"shield,omitempty"`
@@ -1168,13 +1167,6 @@ func (x *PlaneRules) GetReload() float64 {
 func (x *PlaneRules) GetRoundSeconds() float64 {
 	if x != nil {
 		return x.RoundSeconds
-	}
-	return 0
-}
-
-func (x *PlaneRules) GetLoopAngle() float64 {
-	if x != nil {
-		return x.LoopAngle
 	}
 	return 0
 }
@@ -2583,7 +2575,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"PlanePilot\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x12\n" +
-	"\x04team\x18\x02 \x01(\rR\x04team\"\xab\x02\n" +
+	"\x04team\x18\x02 \x01(\rR\x04team\"\x9e\x02\n" +
 	"\n" +
 	"PlaneRules\x12\x14\n" +
 	"\x05speed\x18\x01 \x01(\x01R\x05speed\x12\x1b\n" +
@@ -2592,13 +2584,12 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"bombRadius\x12\x14\n" +
 	"\x05bombs\x18\x04 \x01(\rR\x05bombs\x12\x16\n" +
 	"\x06reload\x18\x05 \x01(\x01R\x06reload\x12#\n" +
-	"\rround_seconds\x18\x06 \x01(\x01R\froundSeconds\x12\x1d\n" +
-	"\n" +
-	"loop_angle\x18\a \x01(\x01R\tloopAngle\x12#\n" +
+	"\rround_seconds\x18\x06 \x01(\x01R\froundSeconds\x12#\n" +
 	"\rloop_recharge\x18\b \x01(\x01R\floopRecharge\x12\x1a\n" +
 	"\bknockout\x18\t \x01(\x01R\bknockout\x12\x16\n" +
 	"\x06shield\x18\n" +
-	" \x01(\x01R\x06shield\"M\n" +
+	" \x01(\x01R\x06shieldJ\x04\b\a\x10\bR\n" +
+	"loop_angle\"M\n" +
 	"\tPlaneFort\x12\x12\n" +
 	"\x04tile\x18\x01 \x01(\rR\x04tile\x12\x18\n" +
 	"\acapital\x18\x02 \x01(\bR\acapital\x12\x12\n" +

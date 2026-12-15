@@ -205,11 +205,6 @@ export class Dogfight {
     }
 
     steerPlane(p: Plane, heading: number) {
-        if (this.looping(p)) {
-            p.want = heading
-            return
-        }
-        if (Math.abs(angleDiff(heading, p.heading)) > this.tuning.loopAngle * Math.PI / 180 && this.loop(p, heading)) return
         p.want = heading
     }
 

@@ -463,7 +463,7 @@
   "battleTest.signIn": "Connecte-toi pour voler.",
   "battleTest.inMatch": "Tu es déjà dans un combat.",
   "battleTest.closed": "Le combat aérien est fermé.",
-  "battleTest.hint": "Glisse pour diriger, glisse en arrière pour un looping, touche pour bombarder",
+  "battleTest.hint": "Glisse pour diriger, touche pour bombarder, appuie sur Looping pour faire demi-tour",
   "battleTest.shotDown": "Abattu",
   "battleTest.victory": "Victoire",
   "battleTest.defeat": "Défaite",

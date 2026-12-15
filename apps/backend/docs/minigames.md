@@ -95,6 +95,8 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   and those tests, never the page.
 - **The server keeps an input buffer per pilot and plays each command at the time it was sent for** (lag compensation
   by the command's `view`), as the lab did. The page predicts only its own plane.
+- **Only the Loop command loops** (the page's Loop button, or Down or S on a keyboard). A steer, however sharp, turns
+  at the turn rate. The lab looped on a steer past 120°, and new players looped without knowing why.
 - **A steer made during a loop is flown when the loop ends**, on the server and on the page (the lab dropped it). The
   page draws a loop's end up to one tick before the command that ends it, so a thumb move in that gap was lost and the
   turn showed 2 to 5 frames late.

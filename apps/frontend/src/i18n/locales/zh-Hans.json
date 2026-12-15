@@ -463,7 +463,7 @@
   "battleTest.signIn": "登录后即可飞行。",
   "battleTest.inMatch": "你已经在战斗中。",
   "battleTest.closed": "空战已关闭。",
-  "battleTest.hint": "拖动转向，向后拖动翻筋斗，点击投弹",
+  "battleTest.hint": "拖动转向，点击投弹，按翻筋斗掉头",
   "battleTest.shotDown": "被击落",
   "battleTest.victory": "胜利",
   "battleTest.defeat": "失败",

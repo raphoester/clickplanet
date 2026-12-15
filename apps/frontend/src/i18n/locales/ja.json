@@ -463,7 +463,7 @@
   "battleTest.signIn": "飛ぶにはサインインしてください。",
   "battleTest.inMatch": "すでにバトル中です。",
   "battleTest.closed": "空中戦は閉じています。",
-  "battleTest.hint": "ドラッグで操縦、後ろに引いて宙返り、タップで爆撃",
+  "battleTest.hint": "ドラッグで操縦、タップで爆撃、宙返りボタンで反転",
   "battleTest.shotDown": "撃墜",
   "battleTest.victory": "勝利",
   "battleTest.defeat": "敗北",

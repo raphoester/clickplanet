@@ -463,7 +463,7 @@
   "battleTest.signIn": "उड़ने के लिए साइन इन करें।",
   "battleTest.inMatch": "आप पहले से एक लड़ाई में हैं।",
   "battleTest.closed": "हवाई लड़ाई बंद है।",
-  "battleTest.hint": "मोड़ने के लिए खींचें, लूप के लिए पीछे खींचें, बम के लिए टैप करें",
+  "battleTest.hint": "मोड़ने के लिए खींचें, बम के लिए टैप करें, पलटने के लिए लूप दबाएँ",
   "battleTest.shotDown": "मार गिराया",
   "battleTest.victory": "जीत",
   "battleTest.defeat": "हार",

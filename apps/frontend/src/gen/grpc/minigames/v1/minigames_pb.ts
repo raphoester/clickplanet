@@ -887,11 +887,6 @@ export class PlaneRules extends Message<PlaneRules> {
   roundSeconds = 0;
 
   /**
-   * @generated from field: double loop_angle = 7;
-   */
-  loopAngle = 0;
-
-  /**
    * @generated from field: double loop_recharge = 8;
    */
   loopRecharge = 0;
@@ -920,7 +915,6 @@ export class PlaneRules extends Message<PlaneRules> {
     { no: 4, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "reload", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 6, name: "round_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
-    { no: 7, name: "loop_angle", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 8, name: "loop_recharge", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 9, name: "knockout", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 10, name: "shield", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },

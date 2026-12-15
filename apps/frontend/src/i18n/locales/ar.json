@@ -463,7 +463,7 @@
   "battleTest.signIn": "سجّل الدخول لتطير.",
   "battleTest.inMatch": "أنت في معركة بالفعل.",
   "battleTest.closed": "المعركة الجوية مغلقة.",
-  "battleTest.hint": "اسحب للتوجيه، واسحب للخلف للحلقة، واضغط للقصف",
+  "battleTest.hint": "اسحب للتوجيه، واضغط للقصف، واضغط على حلقة للالتفاف",
   "battleTest.shotDown": "أُسقطت",
   "battleTest.victory": "نصر",
   "battleTest.defeat": "هزيمة",

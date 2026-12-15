@@ -227,6 +227,36 @@ func TestALoopDodgesHalfTheShells(t *testing.T) {
 	assert.InDelta(t, 0.54, fortHitRate(t, loopOut), 0.12)
 }
 
+func TestASharpSteerTurnsAndNeverLoops(t *testing.T) {
+	b := duel(t, 1)
+	me := b.planes[0]
+	x, y := centre(b)
+	place(me, x, y, 0)
+	require.True(t, b.loopReady(me))
+	want := 170 * math.Pi / 180
+	b.Command(0, Command{Seq: 1, Steers: []float64{want}, View: b.Time()})
+	b.Step(0.1)
+
+	assert.False(t, b.looping(me))
+	assert.InDelta(t, DefaultRules().TurnRate*0.1, me.Heading, 0.05)
+	for range 120 {
+		b.Step(step)
+	}
+	assert.False(t, b.looping(me))
+	assert.InDelta(t, want, me.Heading, 1e-6)
+}
+
+func TestTheLoopCommandLoops(t *testing.T) {
+	b := duel(t, 1)
+	me := b.planes[0]
+	x, y := centre(b)
+	place(me, x, y, 0)
+	b.Command(0, Command{Seq: 1, Loop: true, View: b.Time()})
+
+	assert.True(t, b.looping(me))
+	assert.InDelta(t, math.Pi, math.Abs(me.LoopTo), 1e-9)
+}
+
 func TestASteerDuringALoopIsFlownWhenTheLoopEnds(t *testing.T) {
 	b := duel(t, 1)
 	me := b.planes[0]

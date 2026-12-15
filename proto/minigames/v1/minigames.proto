@@ -133,7 +133,10 @@ message PlaneRules {
   uint32 bombs = 4;
   double reload = 5;
   double round_seconds = 6;
-  double loop_angle = 7;
+
+  reserved 7;
+  reserved "loop_angle";
+
   double loop_recharge = 8;
   double knockout = 9;
   double shield = 10;

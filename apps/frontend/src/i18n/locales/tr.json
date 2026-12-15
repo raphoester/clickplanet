@@ -463,7 +463,7 @@
   "battleTest.signIn": "Uçmak için giriş yap.",
   "battleTest.inMatch": "Zaten bir savaştasın.",
   "battleTest.closed": "Hava savaşı kapalı.",
-  "battleTest.hint": "Yön için sürükle, takla için geri sürükle, bomba için dokun",
+  "battleTest.hint": "Yön için sürükle, bomba için dokun, geri dönmek için Takla'ya bas",
   "battleTest.shotDown": "Düşürüldü",
   "battleTest.victory": "Zafer",
   "battleTest.defeat": "Yenilgi",

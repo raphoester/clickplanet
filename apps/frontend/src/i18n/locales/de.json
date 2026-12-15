@@ -463,7 +463,7 @@
   "battleTest.signIn": "Melde dich an, um zu fliegen.",
   "battleTest.inMatch": "Du bist schon in einem Kampf.",
   "battleTest.closed": "Der Luftkampf ist geschlossen.",
-  "battleTest.hint": "Ziehen zum Lenken, zurückziehen für einen Looping, tippen zum Bombardieren",
+  "battleTest.hint": "Ziehen zum Lenken, tippen zum Bombardieren, Looping drücken zum Wenden",
   "battleTest.shotDown": "Abgeschossen",
   "battleTest.victory": "Sieg",
   "battleTest.defeat": "Niederlage",

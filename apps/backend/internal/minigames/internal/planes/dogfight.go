@@ -248,13 +248,6 @@ func (b *Dogfight) ownerAt(x, y float64) int {
 }
 
 func (b *Dogfight) steer(p *Plane, heading float64) {
-	if b.looping(p) {
-		p.Want = heading
-		return
-	}
-	if math.Abs(angleDiff(heading, p.Heading)) > b.rules.LoopAngle*math.Pi/180 && b.loop(p, heading) {
-		return
-	}
 	p.Want = heading
 }
 
