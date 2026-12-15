@@ -9,7 +9,6 @@ type Rules struct {
 	AntiAir         float64
 	RoundSeconds    float64
 	TilesPerPlayer  float64
-	LoopAngle       float64
 	LoopRecharge    float64
 	Knockout        float64
 	Forts           int
@@ -31,7 +30,6 @@ func DefaultRules() Rules {
 		AntiAir:         1,
 		RoundSeconds:    120,
 		TilesPerPlayer:  1800,
-		LoopAngle:       120,
 		LoopRecharge:    5,
 		Knockout:        6,
 		Forts:           3,

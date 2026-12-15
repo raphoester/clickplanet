@@ -69,7 +69,7 @@ func started(e live.MatchStarted) *minigamesv1.PlaneMatch {
 		Plane: uint32(max(0, e.Plane)), //nolint:gosec // a seat's index.
 		Rules: &minigamesv1.PlaneRules{
 			Speed: e.Rules.Speed, TurnRate: e.Rules.TurnRate, BombRadius: e.Rules.BombRadius, Bombs: uint32(e.Rules.Bombs), //nolint:gosec // a few bombs.
-			Reload: e.Rules.Reload, RoundSeconds: e.Rules.RoundSeconds, LoopAngle: e.Rules.LoopAngle,
+			Reload: e.Rules.Reload, RoundSeconds: e.Rules.RoundSeconds,
 			LoopRecharge: e.Rules.LoopRecharge, Knockout: e.Rules.Knockout, Shield: e.Rules.Shield,
 		},
 		Owners:   make([]uint32, len(e.Owners)),

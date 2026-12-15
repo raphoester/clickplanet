@@ -200,7 +200,7 @@ function matchOf(m: PlaneMatchPb): PlaneMatch {
         plane: m.plane,
         rules: {
             speed: r?.speed ?? 0, turnRate: r?.turnRate ?? 0, bombRadius: r?.bombRadius ?? 0, bombs: r?.bombs ?? 0,
-            reload: r?.reload ?? 0, roundSeconds: r?.roundSeconds ?? 0, loopAngle: r?.loopAngle ?? 0,
+            reload: r?.reload ?? 0, roundSeconds: r?.roundSeconds ?? 0,
             loopRecharge: r?.loopRecharge ?? 0, knockout: r?.knockout ?? 0,
         },
         owners: m.owners,
