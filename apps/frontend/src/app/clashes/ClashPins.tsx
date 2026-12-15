@@ -10,7 +10,7 @@ import {useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {BURST_MS, burstPlays, type ClashPin, joinable, type PinLook, pinsOf} from "./clashPins.ts"
 import {teamsOf} from "./clashTeams.ts"
-import {placeCard, type Side, type When, whenOf} from "./pinCard.ts"
+import {type Box, type PinBoxes, placeCard, type Side, type When, whenOf} from "./pinCard.ts"
 import {freeArea} from "./freeArea.ts"
 import {WinnerIcon} from "./ClashIcons.tsx"
 import ClashPinMarker from "./ClashPinMarker.tsx"
@@ -242,7 +242,7 @@ function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
             const parent = element?.offsetParent
             if (!element || !pin || !parent) return
             const origin = parent.getBoundingClientRect()
-            const placed = placeCard(pin.getBoundingClientRect(), {width: element.offsetWidth, height: element.offsetHeight}, freeArea(element))
+            const placed = placeCard(pinBoxes(pin), {width: element.offsetWidth, height: element.offsetHeight}, freeArea(element))
             const left = Math.round(placed.x - origin.left)
             const top = Math.round(placed.y - origin.top)
             setSpot((was) => was?.left === left && was.top === top && was.side === placed.side ? was : {side: placed.side, left, top})
@@ -277,6 +277,19 @@ function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
             {onWatch && <button type="button" className="button button-secondary button-mini display" onClick={onWatch}>{t("clashes.pin.watch")}</button>}
         </span>}
     </div>
+}
+
+function pinBoxes(body: Element): PinBoxes {
+    const head = body.getBoundingClientRect()
+    const whole = [...body.querySelectorAll(".clash-pin-head > *")]
+        .map((part) => part.getBoundingClientRect())
+        .reduce<Box>((all, part) => ({
+            left: Math.min(all.left, part.left),
+            top: Math.min(all.top, part.top),
+            right: Math.max(all.right, part.right),
+            bottom: Math.max(all.bottom, part.bottom),
+        }), {left: head.left, top: head.top, right: head.right, bottom: head.bottom})
+    return {head, whole}
 }
 
 function whenLine(when: When, now: number): string {
