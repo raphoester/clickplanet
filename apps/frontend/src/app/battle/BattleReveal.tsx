@@ -1,13 +1,13 @@
 import {CSSProperties, useEffect, useId, useRef, useState} from "react"
-import {createPortal} from "react-dom"
 import {Battle} from "../../domain/battle.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
 import {t} from "../../i18n/page.ts"
 import SwordsArt from "../components/SwordsArt.tsx"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
+import Moment from "../moment/Moment.tsx"
+import MomentMedal from "../moment/MomentMedal.tsx"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import {battleEndsLine} from "./battleLines.ts"
-import "../titles/TitleUnlocked.css"
 import "./Battle.css"
 
 export type BattleRevealProps = {
@@ -34,31 +34,19 @@ export default function BattleReveal({battle, play, onClose}: BattleRevealProps)
 
     const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`} as CSSProperties
 
-    return createPortal(
-        <div ref={dialog}
-             className="title-reveal battle-reveal"
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby={headId}
-             tabIndex={-1}
-             style={timing}>
-            <div className="title-reveal-stage">
-                <h2 id={headId} className="title-reveal-head">{t(battle.endsSeason ? "finale.started" : "battle.started")}</h2>
-                <div className="title-reveal-medal">
-                    <div className="title-reveal-rays" aria-hidden="true"/>
-                    <div className="title-reveal-wave" aria-hidden="true"/>
-                    <span className="title-reveal-float">
-                        <span className="battle-reveal-disc" aria-hidden="true"><SwordsArt/></span>
-                    </span>
-                </div>
-                {battle.description && <p className="title-reveal-rank battle-reveal-text">{battle.description}</p>}
-                <p className="title-reveal-rank">{battleEndsLine(battle, openedAt)}</p>
-                <div className="title-reveal-actions">
-                    {ready && <button type="button" className="button" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
-                </div>
-            </div>
-            <div className="title-reveal-flash" aria-hidden="true"/>
-        </div>,
-        document.body,
-    )
+    return <Moment dialog={dialog}
+                   headId={headId}
+                   head={t(battle.endsSeason ? "finale.started" : "battle.started")}
+                   labelledBy={headId}
+                   mood="battle"
+                   className="battle-reveal"
+                   style={timing}
+                   actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
+                   over={<div className="moment-flash" aria-hidden="true"/>}>
+        <MomentMedal>
+            <span className="battle-reveal-disc" aria-hidden="true"><SwordsArt/></span>
+        </MomentMedal>
+        {battle.description && <p className="moment-line battle-reveal-text" dir="auto">{battle.description}</p>}
+        <p className="moment-line">{battleEndsLine(battle, openedAt)}</p>
+    </Moment>
 }

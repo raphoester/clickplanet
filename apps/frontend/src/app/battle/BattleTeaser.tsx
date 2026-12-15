@@ -1,15 +1,15 @@
 import {CSSProperties, useEffect, useId, useRef, useState} from "react"
-import {createPortal} from "react-dom"
 import {TeaserCard} from "../../backends/promo.ts"
 import {BattleToCome} from "../../backends/turn.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
 import {t} from "../../i18n/page.ts"
 import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
+import Moment from "../moment/Moment.tsx"
 import {useNow} from "../season/useNow.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import {battleName, battleWhenLine, teaserClockLine} from "./battleLines.ts"
+import {useSteadyWidth} from "./steadyWidth.ts"
 import TeaserCarousel from "./TeaserCarousel.tsx"
-import "../titles/TitleUnlocked.css"
 import "./Battle.css"
 
 export type BattleTeaserProps = {
@@ -28,6 +28,9 @@ export default function BattleTeaser({battle, cards, asked = false, play, onClos
     const headId = useId()
     const [ready, setReady] = useState(asked)
     const now = useNow()
+    const left = useRef<HTMLParagraphElement>(null)
+    const clockLine = teaserClockLine(battle, now)
+    useSteadyWidth(left, clockLine)
 
     useEffect(() => {
         if (asked) return
@@ -42,29 +45,20 @@ export default function BattleTeaser({battle, cards, asked = false, play, onClos
 
     const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`} as CSSProperties
 
-    return createPortal(
-        <div ref={dialog}
-             className={asked ? "title-reveal battle-reveal battle-teaser battle-teaser--asked" : "title-reveal battle-reveal battle-teaser"}
-             data-mood="battle"
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby={headId}
-             tabIndex={-1}
-             style={timing}>
-            <div className="title-reveal-stage">
-                <h2 id={headId} className="title-reveal-head">{battleName(battle)}</h2>
-                <p className="battle-brief-times battle-teaser-left" role="timer">
-                    <span>{teaserClockLine(battle, now)}</span>
-                </p>
-                <p className="title-reveal-rank battle-teaser-when">{battleWhenLine(battle, now)}</p>
-                {battle.description !== "" && <p className="battle-brief-text battle-teaser-words">{battle.description}</p>}
-                <TeaserCarousel cards={cards}/>
-                <div className="title-reveal-actions">
-                    {ready && <button type="button" className="button" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
-                </div>
-            </div>
-            {!asked && <div className="title-reveal-flash" aria-hidden="true"/>}
-        </div>,
-        document.body,
-    )
+    return <Moment dialog={dialog}
+                   headId={headId}
+                   head={battleName(battle)}
+                   labelledBy={headId}
+                   mood="battle"
+                   className={asked ? "battle-reveal battle-teaser battle-teaser--asked" : "battle-reveal battle-teaser"}
+                   style={timing}
+                   actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("battle.toTheGlobe")}</button>}
+                   over={!asked && <div className="moment-flash" aria-hidden="true"/>}>
+        <p ref={left} className="battle-brief-times battle-teaser-left" role="timer">
+            <span>{clockLine}</span>
+        </p>
+        <p className="moment-line battle-teaser-when">{battleWhenLine(battle, now)}</p>
+        {battle.description !== "" && <p className="battle-brief-text battle-teaser-words" dir="auto">{battle.description}</p>}
+        <TeaserCarousel cards={cards}/>
+    </Moment>
 }

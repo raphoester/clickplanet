@@ -95,7 +95,7 @@ function Search({offer, onPick, onClose}: GifPickerProps) {
 
 function Close({onClose}: {onClose: () => void}) {
     return <button type="button"
-                   className="gif-picker-close"
+                   className="icon-button gif-picker-close"
                    aria-label={t("gif.close")}
                    title={t("gif.close")}
                    onClick={onClose}>

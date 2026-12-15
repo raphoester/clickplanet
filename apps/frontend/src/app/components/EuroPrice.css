@@ -1,0 +1,8 @@
+/* A currency's sign beside display digits: the text face draws it as it is (the display face's euro reads as a "c").
+   It sits on the digits' baseline and adds no height: the text face's taller line made the price's box taller than the
+   word beside it on a button, and a button centres each box, so the price sat 3px lower. */
+.shop-currency {
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    line-height: 0;
+}

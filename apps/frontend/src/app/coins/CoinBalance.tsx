@@ -12,11 +12,11 @@ export default function CoinBalance() {
     if (balance === undefined) return null
 
     return <button type="button"
-            className="chip coin-balance"
+            className="pill pill-coins coin-balance"
             aria-haspopup="dialog"
             aria-label={t("coin.count", {count: balance})}
             onClick={() => show("items")}>
-        <span aria-hidden="true">{translator().number(balance)}</span>
         <CoinIcon/>
+        <span className="pill-number" aria-hidden="true">{translator().number(balance)}</span>
     </button>
 }

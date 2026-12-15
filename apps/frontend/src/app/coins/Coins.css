@@ -14,27 +14,10 @@
     font-variant-numeric: tabular-nums;
 }
 
-.coin-balance {
-    flex-shrink: 0;
-    height: 22px;
-    box-sizing: border-box;
-}
-
+/* The pill is the shop's door: a press shows it pressed (base.css). */
 .coin-balance .coin-icon {
-    width: 16px;
-    height: 16px;
-}
-
-/* The chip is the shop's door: a press shows it pressed, as a small button. */
-button.coin-balance {
-    cursor: pointer;
-    box-shadow: var(--drop-xs);
-    font-variant-numeric: tabular-nums;
-}
-
-button.coin-balance:active {
-    transform: translateY(1px);
-    box-shadow: none;
+    width: 26px;
+    height: 26px;
 }
 
 button.coin-balance:focus-visible {

@@ -17,7 +17,7 @@ import {
 } from "../../domain/seasonStats.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import RankCoin from "@clickplanet/ui/RankCoin.tsx"
-import {BackIcon} from "@clickplanet/ui/icons.tsx"
+import {BackIcon, NextIcon} from "@clickplanet/ui/icons.tsx"
 import WornTitle from "../badges/WornTitle.tsx"
 import RaceChart from "./RaceChart.tsx"
 import Podium from "./Podium.tsx"
@@ -104,7 +104,7 @@ export default function SeasonStats({season, standings, turn, onBack}: SeasonSta
                                                   onClick={() => go(i)}/>)}
             </span>
             <button type="button" className="icon-button season-stats-next" aria-label={t("common.next")} disabled={shown === slides.length - 1} onClick={() => go(shown + 1)}>
-                <BackIcon size={20}/>
+                <NextIcon size={20}/>
             </button>
         </div>
     </div>
@@ -128,28 +128,29 @@ function SlideOf({slide, season, table, board, finale, totals, history, active}:
                 {history && <RaceChart steps={history} active={active}/>}
             </Frame>
         case "table":
-            return <Frame kicker={t("hallOfFame.kickerSeason")} head={t("season.finalTable")} unit={t("standings.points")}>
+            return <Frame kicker={t("hallOfFame.kickerSeason")} head={t("season.finalTable")}>
                 {table && table.length > 0 && <Podium places={tablePodiumOf(table)}/>}
                 {table && <div className="season-stats-ranking">
                     <FlagRows rows={seasonFlagRowsOf(table)}
+                              unit={t("standings.points")}
                               value={(row) => row.points}
                               aside={(row) => row.roundsWon > 0 ? t("hallOfFame.daysWon", {count: row.roundsWon}) : ""}/>
                 </div>}
             </Frame>
         case "players":
-            return <Frame kicker={t("hallOfFame.kickerSeason")} head={t("standings.topPlayers")} unit={t("standings.tiles")}>
-                {board && <PlayerRows rows={playerRowsOf(board)}/>}
+            return <Frame kicker={t("hallOfFame.kickerSeason")} head={t("standings.topPlayers")}>
+                {board && <PlayerRows rows={playerRowsOf(board)} unit={t("standings.tiles")}/>}
             </Frame>
         case "battleFlags":
-            return <Frame kicker={t("finale.name")} battle head={t("hallOfFame.topFlags")}
-                          unit={finale && finale.times > 1 ? t("battle.pointsTimes", {times: finale.times}) : t("standings.points")}>
+            return <Frame kicker={t("finale.name")} battle head={t("hallOfFame.topFlags")}>
                 {finale && <FlagRows<BattleFlagRow> rows={battleFlagRowsOf(finale)}
+                                                    unit={finale.times > 1 ? t("battle.pointsTimes", {times: finale.times}) : t("standings.points")}
                                                     value={(row) => row.points}
                                                     aside={(row) => t("common.tiles", {count: row.tiles})}/>}
             </Frame>
         case "battlePlayers":
-            return <Frame kicker={t("finale.name")} battle head={t("standings.topPlayers")} unit={t("standings.tiles")}>
-                {finale && <PlayerRows rows={playerRowsOf(finale.players)}/>}
+            return <Frame kicker={t("finale.name")} battle head={t("standings.topPlayers")}>
+                {finale && <PlayerRows rows={playerRowsOf(finale.players)} unit={t("standings.tiles")}/>}
             </Frame>
         case "numbers":
             return <Frame kicker={t("hallOfFame.kickerSeason")} head={t("hallOfFame.inNumbers")}>
@@ -158,25 +159,25 @@ function SlideOf({slide, season, table, board, finale, totals, history, active}:
     }
 }
 
-function Frame({kicker, battle, head, unit, children}: {kicker: string, battle?: boolean, head: string, unit?: string, children: ReactNode}) {
+function Frame({kicker, battle, head, children}: {kicker: string, battle?: boolean, head: string, children: ReactNode}) {
     return <>
         <div className="season-stats-title">
             <span className={battle ? "season-stats-kicker season-stats-kicker--battle" : "season-stats-kicker"}>{kicker}</span>
             <h3 className="season-stats-head-line">{head}</h3>
-            {unit && <span className="season-stats-unit">{unit}</span>}
         </div>
         {children}
     </>
 }
 
-function FlagRows<T extends Barred<{rank: number, countryCode: string}>>({rows, value, aside}: {
+function FlagRows<T extends Barred<{rank: number, countryCode: string}>>({rows, unit, value, aside}: {
     rows: T[],
+    unit: string,
     value: (row: T) => number,
     aside: (row: T) => string,
 }) {
     if (rows.length === 0) return <p className="season-stats-none">{t("hallOfFame.nobodyScored")}</p>
 
-    return <ol className="season-stats-rows">
+    return <Table unit={unit}>
         {rows.map((row, i) => <li key={row.countryCode} className="season-stats-row" style={{"--share": row.width, "--enter": i} as CSSProperties}>
             <RankCoin rank={row.rank} you={false}/>
             <span className="season-stats-who">
@@ -186,13 +187,13 @@ function FlagRows<T extends Barred<{rank: number, countryCode: string}>>({rows, 
             </span>
             <span className="season-stats-value">{translator().number(value(row))}</span>
         </li>)}
-    </ol>
+    </Table>
 }
 
-function PlayerRows({rows}: {rows: Barred<Standing>[]}) {
+function PlayerRows({rows, unit}: {rows: Barred<Standing>[], unit: string}) {
     if (rows.length === 0) return <p className="season-stats-none">{t("hallOfFame.nobodyPlayed")}</p>
 
-    return <ol className="season-stats-rows">
+    return <Table unit={unit}>
         {rows.map((row, i) => <li key={row.accountId} className="season-stats-row" style={{"--share": row.width, "--enter": i} as CSSProperties}>
             <RankCoin rank={row.rank} you={false}/>
             <span className="season-stats-who">
@@ -204,7 +205,15 @@ function PlayerRows({rows}: {rows: Barred<Standing>[]}) {
             </span>
             <span className="season-stats-value">{translator().number(row.tiles)}</span>
         </li>)}
-    </ol>
+    </Table>
+}
+
+// The unit heads the values' column: on the rows' columns, so its word is on their centre line.
+function Table({unit, children}: {unit: string, children: ReactNode}) {
+    return <div className="season-stats-table">
+        <div className="season-stats-columns"><span className="season-stats-unit">{unit}</span></div>
+        <ol className="season-stats-rows">{children}</ol>
+    </div>
 }
 
 function Numbers({numbers}: {numbers: BigNumber[]}) {

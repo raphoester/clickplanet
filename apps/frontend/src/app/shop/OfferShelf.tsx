@@ -12,6 +12,7 @@ import FreezeIcon from "../streak/FreezeIcon.tsx"
 import FreezeOffer from "../streak/FreezeOffer.tsx"
 import {buyFreeze, fits, sellsFreeze, useFreezeControls, useShopFreezes} from "../streak/freezeStore.ts"
 import {useWallet} from "../wallet/walletStore.ts"
+import {nameFit} from "./nameFit.ts"
 import {REFUSALS} from "./refusals.ts"
 
 type Shelf = "bonuses" | "streakFreezes"
@@ -76,7 +77,7 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
             name: itemName(item), quantity: t("shop.quantity", {count: item.quantity}), price: t("coin.count", {count: price.coins}),
         })
         return <>
-            <button type="button" className="button button-mini button-action shop-card-buy" aria-label={label}
+            <button type="button" className="button button-coins shop-card-buy" aria-label={label}
                     disabled={blocked || buying !== undefined || balance === undefined || balance < price.coins}
                     onClick={() => void press(offer)}>
                 {wasBought(offer) ? t("shop.bought") : <CoinAmount count={price.coins}/>}
@@ -100,11 +101,11 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
             </button>
         </div> : <p className="shop-panel-loading" role="status">{t("common.loading")}</p>)}
         {bonuses.length > 0 && <section className="shop-panel-shelf" aria-label={t("shop.section.bonuses")}>
-            <ul className="shop-panel-grid">{bonuses.map(card)}</ul>
+            <ul className="shop-panel-grid" style={nameFit(bonuses.map(({item}) => itemName(item)))}>{bonuses.map(card)}</ul>
         </section>}
         {(freezes.length > 0 || walletFreeze) && <section className="shop-panel-shelf" aria-labelledby={freezesTitle}>
             <h3 className="menu-section-title shop-panel-shelf-title" id={freezesTitle}>{t("shop.section.streakFreezes")}</h3>
-            <ul className="shop-panel-grid">
+            <ul className="shop-panel-grid" style={nameFit(freezes.map(({item}) => itemName(item)))}>
                 {walletFreeze && <li className="shop-freeze-offer">
                     <FreezeOffer stock={stock} retry={retryStock}>{single && coinButton(single)}</FreezeOffer>
                 </li>}
@@ -159,7 +160,7 @@ type OfferCardProps = {
 }
 
 function OfferCard({item, lockedAt, bought, children}: OfferCardProps) {
-    const classes = ["panel-box", "shop-card", artClass(item), lockedAt !== undefined && "shop-card--locked",
+    const classes = ["panel-box", "shop-card", lockedAt === undefined && "halftone", artClass(item), lockedAt !== undefined && "shop-card--locked",
         bought && "shop-card--bought"]
 
     return <li className={classes.filter(Boolean).join(" ")}>
@@ -167,11 +168,12 @@ function OfferCard({item, lockedAt, bought, children}: OfferCardProps) {
             <ItemArt item={item}/>
             <span className="shop-card-quantity">{t("shop.quantity", {count: item.quantity})}</span>
         </span>
-        <span className="shop-card-name">{itemName(item)}</span>
+        <span className="display shop-card-name name-fit"><span>{itemName(item)}</span></span>
         {lockedAt === undefined
             ? children
-            : <span className="level-chip shop-card-lock" role="img" aria-label={t("inventory.locked", {level: lockedAt})}>
-                <LockIcon size={10}/>{translator().number(lockedAt)}
+            : <span className="shop-card-lock" role="img" aria-label={t("inventory.locked", {level: lockedAt})}>
+                <LockIcon size={18}/>
+                <span className="shop-card-lock-level">{t("level.short", {level: translator().number(lockedAt)})}</span>
             </span>}
     </li>
 }

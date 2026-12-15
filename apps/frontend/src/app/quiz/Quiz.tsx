@@ -80,16 +80,12 @@ function Banner({frame, working, onOpen}: {frame: Frame, working: boolean, onOpe
             disabled={working}
             aria-label={t("quiz.banner.label")}
         >
-            <span className="quiz-banner-shine" aria-hidden="true"/>
             <PrizeReel/>
             <span className="quiz-banner-words">
-                <strong className="quiz-banner-title">{t("quiz.banner.title")}</strong>
+                <strong className="display-m quiz-banner-title">{t("quiz.banner.title")}</strong>
                 <span className="quiz-banner-detail">{t("quiz.banner.detail")}</span>
             </span>
-            <span className="quiz-banner-go" aria-hidden="true"><PlayIcon size={16}/></span>
-            <Sparkle place={1}/>
-            <Sparkle place={2}/>
-            <Sparkle place={3}/>
+            <span className="quiz-banner-go" aria-hidden="true"><PlayIcon size={24}/></span>
         </button>
     </div>
 }
@@ -129,7 +125,7 @@ function Question({frame, question, sent, onAnswer, onLeave}: {
         answer.current(index)
     }
 
-    const card = ["quiz-card", "panel"]
+    const card = ["quiz-card", "panel", "halftone"]
     if (picked !== undefined) card.push("quiz-card--picked")
     else if (seconds <= HURRY_S) card.push("quiz-card--hurry")
 
@@ -143,7 +139,7 @@ function Question({frame, question, sent, onAnswer, onLeave}: {
                 <span key={seconds} className="quiz-seconds" aria-hidden="true">{translator().number(seconds)}</span>
             </div>
 
-            <p className="quiz-question">{question.text}</p>
+            <p className="quiz-question" dir="auto">{question.text}</p>
 
             <div className="quiz-choices">
                 {question.choices.map((choice, index) =>
@@ -156,7 +152,7 @@ function Question({frame, question, sent, onAnswer, onLeave}: {
                         onClick={() => pick(index)}
                     >
                         <span className="quiz-choice-key" aria-hidden="true">{KEYS[index]}</span>
-                        <span className="quiz-choice-text">{choice}</span>
+                        <span className="quiz-choice-text" dir="auto">{choice}</span>
                     </button>)}
             </div>
         </div>
@@ -176,7 +172,7 @@ function Result({frame, question, outcome, awaiting, chosen, left, onClose}: {
     const reward = won && describeReward(won)
 
     return <div ref={frame} className={`quiz quiz--result quiz--${outcome.correct ? "right" : "wrong"}`} role="status" aria-live="polite">
-        <div className="quiz-card panel">
+        <div className="quiz-card panel halftone">
             <div className="quiz-head quiz-head--verdict">
                 {won ? <PrizeWon kind={won.kind}/> : awaiting && <PrizeReel/>}
                 <div className="quiz-verdict-words">
@@ -191,7 +187,7 @@ function Result({frame, question, outcome, awaiting, chosen, left, onClose}: {
                 </button>
             </div>
 
-            <p className="quiz-question">{question.text}</p>
+            <p className="quiz-question" dir="auto">{question.text}</p>
 
             <ol className="quiz-choices">
                 {question.choices.map((choice, index) => {
@@ -233,7 +229,7 @@ function leaving(callback: () => void): () => void {
 }
 
 function choiceLine(mark: "right" | "wrong" | "other", choice: string): ReactNode {
-    const text = <span className="quiz-choice-text">{choice}</span>
+    const text = <span className="quiz-choice-text" dir="auto">{choice}</span>
     const hidden = (words: ReactNode[]) => <span className="sr-only">{words}</span>
     switch (mark) {
         case "right":
@@ -245,15 +241,16 @@ function choiceLine(mark: "right" | "wrong" | "other", choice: string): ReactNod
     }
 }
 
+// The charge a right answer wins, teased: a "?" then each kind in turn, in a tilted pink box.
 function PrizeReel() {
     return <span className="quiz-prize" aria-hidden="true">
         <span className="quiz-prize-window">
+            <span className="quiz-prize-face quiz-prize-ask" style={{"--face": 0} as CSSProperties}>?</span>
             {PRIZES.map((kind, index) =>
-                <span key={kind} className={`quiz-prize-face quiz-kind--${kind}`} style={{"--face": index} as CSSProperties}>
+                <span key={kind} className={`quiz-prize-face quiz-kind--${kind}`} style={{"--face": index + 1} as CSSProperties}>
                     <BonusIcon kind={kind}/>
                 </span>)}
         </span>
-        <span className="quiz-prize-tag">?</span>
     </span>
 }
 
@@ -267,12 +264,6 @@ function PrizeWon({kind}: {kind: BonusReward["kind"]}) {
             {CONFETTI.map((style, index) => <span key={index} style={style}/>)}
         </span>
     </span>
-}
-
-function Sparkle({place}: {place: number}) {
-    return <svg className={`quiz-sparkle quiz-sparkle--${place}`} viewBox="0 0 20 20" aria-hidden="true">
-        <polygon points="10,0 12.5,7.5 20,10 12.5,12.5 10,20 7.5,12.5 0,10 7.5,7.5"/>
-    </svg>
 }
 
 function CheckMark() {

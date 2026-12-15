@@ -6,6 +6,10 @@ for this buyer and currency. The game never asks a player to choose a payment pr
 
 ## Flag time with Shekels
 
+- **On a phone (under 481 px) each plan is a full-width row**: its name at the start, its price at the end, the
+  picked one on the picked plate with its check. Three columns under 100 px wide broke the names inside their words
+  ("semain / e"); the owner accepted rows for the same fault before. A desktop keeps the columns. In both, the three
+  names have one size.
 - **Each term is a single purchase.** Only entries for `flag.week`, `flag.month` and `flag.year` in the wallet
   catalog can appear. A cached direct catalog can still contain a sale and subscriptions. While the wallet mode
   is unknown, unavailable or enabled, hide those offers, including badges and queued sale announcements.
@@ -42,7 +46,9 @@ for this buyer and currency. The game never asks a player to choose a payment pr
 - **Compare durations by daily price.** Round each daily price up for display. Award Best value only for a unique
   lowest rate before daily rounding, using first charges after any sale. Only an active sale earns a percentage
   badge. A difference between the daily rates of two terms is easy to mistake for a discount on the bill.
-- **Colors keep their jobs**: blue for the plan picked, gold for value, red only for the one thing to press.
+- **Colors keep their jobs** ([`DESIGN.md`](../DESIGN.md)): the button's colour is the currency (red coins, blue
+  euros, and a Shekel price is blue too: Shekels are bought with euros), yellow marks the plan picked and the best
+  value, pink a discount. Nothing else in the shop is red or blue.
 - **One unchecked consent box: the EU's waiver of the right of withdrawal for digital content**, worded for when what
   is bought starts. The server refuses a checkout without `starts_now`, so Pay stays off until the box is checked. A
   flag that closes while its page shows changes the line and unticks the box.

@@ -1,8 +1,8 @@
 .capture-effect {
-    --capture-red: color-mix(in oklch, var(--action) 81%, var(--loot));
+    --capture-red: color-mix(in oklch, var(--coins) 81%, var(--loot));
     --capture-ruby: color-mix(in srgb, var(--capture-red) 78%, var(--ink));
     --capture-blue: color-mix(in srgb, var(--xp) 78%, var(--xp-shade));
-    --capture-deep: color-mix(in srgb, var(--xp-shade) 65%, var(--secondary));
+    --capture-deep: color-mix(in srgb, var(--xp-shade) 65%, var(--euros));
     display: block;
     overflow: visible;
     inline-size: 100%;

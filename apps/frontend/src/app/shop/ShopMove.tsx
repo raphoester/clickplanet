@@ -74,7 +74,7 @@ function MoveLine({status, now}: {status: MoveStatus, now: number}) {
 function TileStack() {
     return <svg width="28" height="32" viewBox="0 0 38 42">
         <g stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round">
-            <path d="M3 19 19 11 35 19V31L19 39 3 31Z" fill="var(--secondary)"/>
+            <path d="M3 19 19 11 35 19V31L19 39 3 31Z" fill="var(--euros)"/>
             <path d="M3 11 19 3 35 11V23L19 31 3 23Z" fill="currentColor"/>
             <path d="M3 11 19 20 35 11M19 20V31" fill="none"/>
         </g>

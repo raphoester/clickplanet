@@ -111,12 +111,15 @@
 
         .button-action {
             background: var(--action);
+            box-shadow: inset 0 var(--edge) 0 var(--action-light), inset 0 calc(-1 * var(--lip)) 0 var(--action-shade), var(--drop-m);
+            -webkit-text-stroke: var(--stroke-s) var(--ink);
+            paint-order: stroke fill;
         }
 
         .failure {
             margin: 12px 0 0;
             font-size: var(--text-m);
-            color: var(--action-light);
+            color: var(--danger);
         }
 
         @media only screen and (max-width: 600px) {

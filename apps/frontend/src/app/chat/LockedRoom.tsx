@@ -19,8 +19,8 @@ export default function LockedRoom({country, unread, onSignIn}: LockedRoomProps)
             {GHOST_WIDTHS.map((width, i) => <span key={i} className="chat-locked-ghost" style={{width: `${width}%`}}/>)}
         </div>
 
-        <div className="chat-locked-card panel-box">
-            <span className="chat-locked-lock"><LockIcon size={22}/></span>
+        <div className="chat-locked-card panel">
+            <span className="chat-locked-lock"><LockIcon size={24}/></span>
             <p className="chat-locked-title">
                 {rich("chat.lockedRoom.title", {country: <><CountryFlag code={country.code}/> {translator().country(country.code)}</>})}
             </p>

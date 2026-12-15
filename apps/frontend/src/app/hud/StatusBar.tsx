@@ -1,18 +1,20 @@
-import {ReactNode, useState} from "react"
+import {ReactNode, useEffect, useRef, useState} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
 import HomeLogo from "../components/HomeLogo.tsx"
 import {ShopIcon} from "@clickplanet/ui/icons.tsx"
-import {useEdge} from "../components/useEdge.ts"
 import {useCountry} from "../countryStore.ts"
 import SaleTag from "../shop/SaleTag.tsx"
 import {openShopDoor} from "../shop/shopPanelStore.ts"
 import {useShopDoor} from "../shop/flagOffers.ts"
 import {useShopDisplay} from "../shop/useShopDisplay.ts"
 import {useScreen} from "./screenStore.ts"
+import {useFitText} from "./useFitText.ts"
 import {t, translator} from "../../i18n/page.ts"
 import "./StatusBar.css"
 
 export const STATUS_BOTTOM = "--status-bottom"
+
+const NAME_STEPS = ["status-bar-name--s", "status-bar-name--xs", "status-bar-name--two"] as const
 
 export type StatusBarProps = {
     rank: number | null
@@ -22,7 +24,9 @@ export type StatusBarProps = {
 export default function StatusBar({rank, trailing}: StatusBarProps) {
     const country = useCountry((store) => store.country)
     const [bar, setBar] = useState<HTMLElement | null>(null)
-    useEdge(bar, STATUS_BOTTOM, "bottom")
+    useBarEdge(bar, rank)
+    const nameRef = useRef<HTMLSpanElement>(null)
+    useFitText(nameRef, NAME_STEPS, "status-bar-name--xs")
     const boardOpen = useScreen((screen) => screen.sheet === "board")
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
     const {selling, promo} = useShopDoor()
@@ -41,15 +45,16 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                     aria-expanded={boardOpen}
                     onClick={() => toggleSheet("board")}>
                 <CountryFlag code={country.code}/>
-                <span className="status-bar-name">{name}</span>
-                <span className="panel-box status-bar-rank" aria-hidden="true">{rank === null ? "—" : t("board.rankNumber", {rank})}</span>
+                <span ref={nameRef} className="display status-bar-name">{name}</span>
+                {rank !== null && <span className="chip chip-alert chip-display status-bar-rank" aria-hidden="true">{t("board.rankNumber", {rank})}</span>}
             </button>
             {selling && <span ref={shopDoor} className="shop-door">
                 <button type="button"
-                        className="icon-button status-bar-shop shop-shine"
+                        className="icon-button icon-button-gold status-bar-shop"
                         aria-label={t("menu.shop")}
                         aria-haspopup="dialog"
                         onClick={openShopDoor}>
+                    <span className="shop-shine status-bar-shop-shine" aria-hidden="true"/>
                     <ShopIcon/>
                 </button>
                 <SaleTag/>
@@ -58,4 +63,32 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
 
         {trailing}
     </header>
+}
+
+// Publishes where the bar's marks end: the bar, or the rank chip that hangs under its edge, so a line under the bar
+// starts under the chip and never covers it.
+function useBarEdge(bar: HTMLElement | null, rank: number | null) {
+    useEffect(() => {
+        if (!bar) return
+        const style = document.documentElement.style
+        const publish = () => {
+            const box = bar.getBoundingClientRect()
+            if (box.width === 0 || box.height === 0) {
+                style.removeProperty(STATUS_BOTTOM)
+                return
+            }
+            const marks = [...bar.querySelectorAll(".status-bar-rank")].map((chip) => chip.getBoundingClientRect().bottom)
+            style.setProperty(STATUS_BOTTOM, `${Math.ceil(Math.max(box.bottom, ...marks))}px`)
+        }
+        publish()
+
+        const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(publish)
+        sizes?.observe(bar)
+        for (const chip of bar.querySelectorAll(".status-bar-rank")) sizes?.observe(chip)
+
+        return () => {
+            sizes?.disconnect()
+            style.removeProperty(STATUS_BOTTOM)
+        }
+    }, [bar, rank])
 }

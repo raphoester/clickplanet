@@ -81,7 +81,7 @@ export default function CountryPicker(props: CountryPickerProps) {
     return <>
         <p className="country-picker-rule" role="status">{ruleLineOf(locked, now)}</p>
         {canMove && <label className="country-picker-move panel-box">
-            <input type="checkbox" checked={moving} onChange={event => setMoving(event.target.checked)}
+            <input type="checkbox" className="check" checked={moving} onChange={event => setMoving(event.target.checked)}
                    aria-labelledby={moveLabel} aria-describedby={moveLimit}/>
             <span>
                 <span id={moveLabel}>{status.allHeldFor ? t("moveOffer.choose", {tiles: status.tiles}) : t("moveOffer.chooseMixed")}</span>

@@ -50,7 +50,7 @@ export default function SignInCallback(props: SignInCallbackProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
-    const back = <button type="button" className="button" onClick={props.onDone}>
+    const back = <button type="button" className="button button-secondary" onClick={props.onDone}>
         {t("signIn.backToGame")}
     </button>
 

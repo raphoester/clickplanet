@@ -45,7 +45,8 @@
     border-radius: 50%;
 }
 
-/* The plans side by side; the room above them is the best value's ribbon. */
+/* The plans side by side; the room above them is the best value's ribbon. On a phone, three columns are too narrow
+   for a name and a price: each plan is a full-width row (below). */
 .shop-plans {
     display: grid;
     grid-auto-flow: column;
@@ -60,11 +61,9 @@
 
 .shop-plans--shekels .shop-plan {
     padding-block: var(--space-2);
-    overflow-wrap: anywhere;
 }
 
 .shop-plans--shekels .shekel-amount {
-    margin-top: auto;
     font-size: var(--display-m);
     font-weight: 700;
 }
@@ -73,13 +72,6 @@
     flex-grow: 1;
 }
 
-@media (max-width: 380px) {
-    /* Keep a localized four-digit price and the token together inside the narrowest card. */
-    .shop-plans--shekels .shekel-amount {
-        flex-direction: column;
-        font-size: var(--text-l);
-    }
-}
 
 .shop-plan {
     position: relative;
@@ -90,34 +82,28 @@
     min-width: 0;
     padding: var(--space-4) var(--space-1) var(--space-3);
     color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--drop-s);
     font-family: var(--font-text);
     text-align: center;
     cursor: pointer;
-    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease, filter 0.12s ease;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
 }
 
-.shop-plan:hover:not(:disabled) {
-    filter: brightness(1.1);
+@media (hover: hover) {
+    .shop-plan:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--panel-raised) 88%, var(--text));
+    }
 }
 
 .shop-plan:active:not(:disabled) {
-    transform: translateY(3px);
-    box-shadow: none;
+    transform: translateY(4px);
+    box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade);
 }
 
 .shop-plan:disabled {
     cursor: default;
 }
 
-.shop-plan--picked {
-    background: color-mix(in srgb, var(--secondary) 30%, var(--panel-raised));
-    box-shadow: var(--drop-m), inset 0 0 0 2px var(--secondary-light);
-    transform: translateY(-3px);
-}
+/* The plan picked is a panel-box-picked, level with the others; its check turns yellow. */
 
 .shop-plan-ribbon {
     position: absolute;
@@ -130,19 +116,34 @@
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
     box-shadow: var(--drop-xs), inset 0 -2px 0 var(--gold-shade);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     line-height: 1.15;
     white-space: nowrap;
 }
 
+/* One size for the three names (nameFit.ts): the one at which the longest word fits a card. */
 .shop-plan-name {
-    padding-top: 3px;
+    padding-top: 0.2em;
+    translate: 0 calc(-1 * var(--display-sink));
     font-family: var(--font-display);
-    font-size: var(--display-s);
+    font-size: var(--display-m);
     line-height: 1.1;
-    color: var(--text-soft);
-    text-shadow: var(--text-drop);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
+}
+
+.shop-plan-price {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.shop-plans--shekels .shop-plan-price {
+    margin-top: auto;
 }
 
 .shop-plan-amount {
@@ -154,13 +155,10 @@
     font-size: var(--display-xl);
     line-height: 1;
     color: var(--text);
-    text-shadow: var(--text-outline);
+    -webkit-text-stroke: var(--stroke-m) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-m);
     white-space: nowrap;
-}
-
-.shop-currency {
-    font-family: var(--font-text);
-    font-weight: 700;
 }
 
 .shop-plan-amount .shop-currency {
@@ -191,10 +189,11 @@
     padding-top: var(--space-2);
 }
 
+/* A discount asks for attention: pink. */
 .shop-plan-saving {
     padding: 1px 6px;
-    color: var(--gold-ink);
-    background: var(--gold);
+    color: var(--text);
+    background: var(--alert);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-s);
     font-weight: 700;
@@ -220,10 +219,13 @@
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
+    box-shadow: inset 0 2px 0 var(--well-shadow);
 }
 
 .shop-plan--picked .shop-plan-radio {
-    background: var(--secondary);
+    color: var(--gold-ink);
+    background: var(--gold);
+    box-shadow: inset 0 -2px 0 var(--gold-shade);
 }
 
 .shop-offer {
@@ -237,16 +239,8 @@
     align-items: flex-start;
     gap: var(--space-2);
     font-size: var(--text-m);
+    font-weight: 600;
     color: var(--text);
-    cursor: pointer;
-}
-
-.shop-consent input {
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    accent-color: var(--gold);
     cursor: pointer;
 }
 
@@ -298,9 +292,75 @@
         font-size: var(--display-l);
     }
 
-    /* No wider than its card: a phone's plan cards are under 100px wide. */
+    /* A plan is a full-width row: its name and how it is paid at the start, its price at the end, the check last. The
+       rows share their columns, so the three names have one box width, and one size. */
+    .shop-plans {
+        grid-auto-flow: row;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        padding-top: 0;
+    }
+
+    .shop-plans:has(.shop-plan-ribbon) {
+        padding-top: var(--space-2);
+    }
+
+    .shop-plan {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        grid-template-areas:
+            "name price check"
+            "cadence price check"
+            "deal deal check";
+        align-items: center;
+        column-gap: var(--space-3);
+        row-gap: 0;
+        padding: var(--space-2) var(--space-3);
+        text-align: start;
+    }
+
+    .shop-plan-name {
+        grid-area: name;
+    }
+
+    .shop-plan-cadence {
+        grid-area: cadence;
+    }
+
+    .shop-plan-price {
+        grid-area: price;
+        align-items: flex-end;
+    }
+
+    .shop-plan-deal {
+        grid-area: deal;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        padding-top: var(--space-1);
+    }
+
+    .shop-plan-deal:empty {
+        display: none;
+    }
+
+    .shop-plan-radio {
+        grid-area: check;
+        margin-top: 0;
+    }
+
+    .shop-plans--shekels .shop-plan {
+        padding-block: var(--space-2);
+    }
+
+    .shop-plans--shekels .shop-plan-price {
+        margin-top: 0;
+    }
+
     .shop-plan-ribbon {
-        padding-inline: var(--space-1);
+        left: auto;
+        inset-inline-start: var(--space-3);
+        transform: translateY(-60%);
     }
 }
 
@@ -321,16 +381,18 @@
     box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
 }
 
-/* Each door to the shop: a band of light crosses it every few seconds. */
+/* Each door to the shop: a band of light crosses it every few seconds. It is the ::before, so a button keeps its
+   gloss, which is the ::after. */
 .shop-shine {
     position: relative;
     overflow: hidden;
 }
 
-.shop-shine::after {
+.shop-shine::before {
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: linear-gradient(105deg, transparent 38%, var(--gold-light) 38% 50%, transparent 50%);
     pointer-events: none;
     transform: translateX(-100%);
@@ -347,7 +409,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .shop-shine::after {
+    .shop-shine::before {
         animation: none;
     }
 }
@@ -374,7 +436,6 @@
 
 .shop-plans--sale .shop-plan-amount {
     padding-top: 0;
-    color: var(--gold);
 }
 
 /* The sale's name and its clock, over the plans. */
@@ -386,7 +447,7 @@
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-m);
-    box-shadow: var(--drop-xs), inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent);
+    box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), var(--drop-xs);
     font-weight: 700;
     font-size: var(--text-s);
     font-variant-numeric: tabular-nums;
@@ -413,29 +474,30 @@
 .shop-sale-tag {
     position: absolute;
     top: -7px;
-    right: -9px;
+    inset-inline-end: -9px;
     z-index: 1;
     padding: 1px 4px;
-    color: var(--gold);
-    background: var(--panel-sunk);
+    color: var(--text);
+    background: var(--alert);
     border-radius: var(--radius-pill);
     box-shadow: var(--drop-xs);
     font-size: var(--text-xs);
     line-height: 1.1;
     white-space: nowrap;
     pointer-events: none;
-    rotate: 8deg;
+    rotate: 6deg;
 }
 
 .menu-rail .shop-sale-tag {
     top: -6px;
-    right: -4px;
+    inset-inline-end: -4px;
 }
 
-/* The status bar has no room over its buttons: the tag hangs from the bag's lower corner. */
+/* The status bar has no room over its buttons: the tag hangs from the bag's lower corner. The next chip starts
+   right after the door, so the tag ends at the door's own end and grows toward its start. */
 .status-bar .shop-sale-tag {
     top: auto;
     bottom: -8px;
-    right: -10px;
+    inset-inline-end: 0;
     rotate: -6deg;
 }

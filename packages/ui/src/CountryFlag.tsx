@@ -59,12 +59,20 @@ function frameOf(shape: Shape): CSSProperties {
     return {width: `${shape.width * scale}em`, height: `${height}em`, marginTop: `${(BOX.height - height) / 2}em`}
 }
 
+// The atlas's cells touch, and a flag drawn at a fractional size samples past its cell's edge: a row of the next flag
+// showed under it. The cut starts INSET source pixels inside the cell on each side and is stretched over the frame, so
+// the edge the browser samples is the flag's own (a 1% stretch no one sees). The atlas keeps its cells: a gutter would
+// move every flag and its cached file.
+const INSET = 1
+
 function cutOf(region: Region): CSSProperties {
     const scale = scaleOf(region)
+    const across = region.width * scale / (region.width - 2 * INSET)
+    const down = region.height * scale / (region.height - 2 * INSET)
     return {
         backgroundImage: `url("${ATLAS_URL}")`,
-        backgroundSize: `${ATLAS_SIZE.width * scale}em ${ATLAS_SIZE.height * scale}em`,
-        backgroundPosition: `${-region.x * scale}em ${-region.y * scale}em`,
+        backgroundSize: `${ATLAS_SIZE.width * across}em ${ATLAS_SIZE.height * down}em`,
+        backgroundPosition: `${-(region.x + INSET) * across}em ${-(region.y + INSET) * down}em`,
     }
 }
 

@@ -18,18 +18,19 @@ const sprite = (container: HTMLElement) =>
 const em = (value: string) => parseFloat(value)
 
 describe("CountryFlag", () => {
-    it("cuts the country's own region out of the atlas", () => {
+    it("cuts the country's own region out of the atlas, a source pixel inside its edges", () => {
         const {container} = render(<CountryFlag code="fr"/>)
 
         const fr = regions.get("fr")!
         const drawn = sprite(container)!.style
-        const scale = em(drawn.width) / fr.width
+        const across = em(drawn.width) / (fr.width - 2)
+        const down = em(drawn.height) / (fr.height - 2)
 
         expect(drawn.backgroundImage).toBe(`url("${ATLAS_URL}")`)
-        expect(drawn.backgroundSize)
-            .toBe(`${ATLAS_SIZE.width * scale}em ${ATLAS_SIZE.height * scale}em`)
-        expect(drawn.backgroundPosition)
-            .toBe(`${-fr.x * scale}em ${-fr.y * scale}em`)
+        expect(em(drawn.backgroundSize.split(" ")[0])).toBeCloseTo(ATLAS_SIZE.width * across, 6)
+        expect(em(drawn.backgroundSize.split(" ")[1])).toBeCloseTo(ATLAS_SIZE.height * down, 6)
+        expect(em(drawn.backgroundPosition.split(" ")[0])).toBeCloseTo(-(fr.x + 1) * across, 6)
+        expect(em(drawn.backgroundPosition.split(" ")[1])).toBeCloseTo(-(fr.y + 1) * down, 6)
     })
 
     it("stands in a box the height of the capitals beside it", () => {

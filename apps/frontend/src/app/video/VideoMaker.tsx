@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react"
+import {CSSProperties, useEffect, useState} from "react"
 import {ShownNamesBackend} from "../../backends/clips.ts"
 import {RecentHistorySource} from "../../backends/recentHistory.ts"
 import {shareAddress, shareLabel, shareUrl} from "../../domain/shareCard.ts"
@@ -96,8 +96,9 @@ function Body({making, onSignIn}: {making: Making, onSignIn?: () => void}) {
             const percent = making.kind === "making" ? Math.round(making.share * 100) : 0
             return <div className="video-making">
                 <p>{t("video.making")}</p>
-                <div className="video-progress" role="progressbar" aria-label={t("video.progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                    <div className="video-progress-fill" style={{width: `${percent}%`}}/>
+                <div className="bar video-progress" role="progressbar" aria-label={t("video.progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
+                     style={{"--bar-value": percent / 100} as CSSProperties}>
+                    <div className="bar-fill"/>
                 </div>
             </div>
         }

@@ -16,56 +16,77 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: var(--outline) solid var(--ink);
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
+/* The place's title: yellow and upright, like every place's; only the logo beside it tilts. */
 .shop-panel-head h2 {
     grid-area: title;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    min-width: 0;
     margin: 0;
     margin-inline-end: auto;
     padding-top: var(--space-1);
     color: var(--gold);
     font-size: var(--display-xl);
     line-height: 1;
-    text-shadow: var(--text-outline);
 }
 
 .shop-panel-head h2 img {
+    flex: none;
     margin-top: calc(-1 * var(--space-1));
-    filter: drop-shadow(0 3px 0 var(--ink));
+    transform: rotate(-6deg);
 }
 
-.shop-panel-head > .chip {
-    flex-shrink: 0;
-    min-height: 24px;
-    font-size: var(--text-m);
+.shop-panel-head h2 span {
+    padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .shop-panel-balance {
     grid-area: coins;
 }
 
-.shop-panel-balance .coin-icon,
-.shop-wallet .shekel-icon,
-.shop-wallet-plus {
-    width: 18px;
-    height: 18px;
+.shop-panel-balance > span {
+    --display-sink: var(--display-sink-digits);
+    padding-top: 0.31em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
-.chip.shop-wallet {
+.shop-panel-balance .coin-icon {
+    order: -1;
+    width: 26px;
+    height: 26px;
+}
+
+.pill.shop-wallet {
     grid-area: wallet;
     position: relative;
-    padding-inline: var(--space-1);
-    color: var(--prism-1);
-    cursor: pointer;
+    height: 40px;
+    padding-inline: 2px 3px;
 }
 
-/* Keep the whole wallet easy to tap without enlarging its visible chip or reaching sideways into Close. */
+.shop-wallet .shekel-amount {
+    gap: var(--space-1);
+}
+
+.shop-wallet .shekel-amount bdi {
+    --display-sink: var(--display-sink-digits);
+    padding-top: 0.31em;
+    translate: 0 calc(-1 * var(--display-sink));
+}
+
+.shop-wallet .shekel-icon {
+    width: 32px;
+    height: 32px;
+    margin-block: -4px;
+    transform: rotate(-10deg);
+}
+
+/* Keep the whole wallet easy to tap without enlarging its visible pill or reaching sideways into Close. */
 .shop-wallet::before {
     content: "";
     position: absolute;
@@ -75,19 +96,34 @@
     transform: translateY(-50%);
 }
 
+/* The plus is a euros piece: blue, a round candy. */
 .shop-wallet-plus {
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    background: var(--secondary);
+    width: 28px;
+    height: 28px;
     color: var(--text);
-    border-radius: var(--radius-xs);
-    box-shadow: inset 0 1px var(--secondary-light), inset 0 -2px var(--sheen);
-    font: 700 var(--display-m)/1 var(--font-text);
+    background: var(--euros);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    box-shadow: inset 0 2px 0 var(--euros-light), inset 0 -3px 0 var(--euros-shade);
 }
 
-.shop-wallet:hover:not(:disabled) .shop-wallet-plus {
-    filter: brightness(1.2);
+.shop-wallet-plus svg {
+    width: 16px;
+    height: 16px;
+    margin-top: -1px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+@media (hover: hover) {
+    .shop-wallet:hover:not(:disabled) .shop-wallet-plus {
+        background: var(--euros-light);
+    }
 }
 
 .shop-wallet:disabled {
@@ -101,8 +137,10 @@
     grid-template-areas: "title tabs coins wallet close";
 }
 
+/* Close sits in the frame's top end corner, at the same gap from its top as from its side. */
 .shop-panel-close {
     grid-area: close;
+    align-self: start;
 }
 
 .shop-panel-head:has(.shop-wallet) .shop-panel-tabs {
@@ -114,6 +152,15 @@
     .shop-panel-head:has(.shop-wallet) .shop-panel-tab {
         padding-inline: var(--space-2);
     }
+}
+
+.shop-panel-head--stacked:has(.shop-wallet) {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "title coins wallet close" "tabs tabs tabs tabs";
+}
+
+.shop-panel-head--stacked:has(.shop-wallet) .shop-panel-tabs {
+    width: 100%;
 }
 
 @container (max-width: 820px) {
@@ -129,80 +176,77 @@
 
 @container (max-width: 440px) {
     .shop-panel-head:has(.shop-wallet) {
-        gap: var(--space-1);
+        gap: var(--space-2) var(--space-1);
         padding-inline: var(--space-2);
+        padding-top: var(--space-2);
     }
 
     .shop-panel-head:has(.shop-wallet) h2 {
         container: shop-title / inline-size;
-        margin-inline-end: 0;
+        margin-inline-end: var(--space-2);
     }
 
     .shop-panel-head:has(.shop-wallet) h2 span {
-        font-size: clamp(var(--text-xs), 20cqi, var(--display-m));
+        font-size: clamp(var(--text-xs), 26cqi, var(--display-l));
     }
 
     .shop-panel-head:has(.shop-wallet) h2 img {
-        display: none;
+        width: 30px;
+        height: 30px;
+    }
+
+    .shop-panel-head .pill {
+        height: 36px;
+        font-size: var(--display-s);
     }
 }
 
-@container shop-title (max-width: 60px) {
-    .shop-panel-head:has(.shop-wallet) h2 img {
-        display: block;
-        max-width: 100%;
-    }
+/* A title too long for its column (TITLE_STEPS in ShopPanel.tsx) drops its logo, then gets smaller: the pills never give way. */
+.shop-panel-head h2[data-fit] img {
+    display: none;
+}
 
-    .shop-panel-head h2 span {
-        position: absolute;
-        clip-path: inset(50%);
+.shop-panel-head h2[data-fit="small"] span {
+    font-size: var(--display-m);
+}
+
+/* Where the title would have no room beside the two balances, they take a row of their own under it: the title
+   stays on Close's row, whole. */
+@container (max-width: 340px) {
+    .shop-panel-head:has(.shop-wallet) {
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "title title title close" "coins wallet . ." "tabs tabs tabs tabs";
     }
 }
 
-.shop-panel-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
+/* The segments: one font and one case for every tab; the picked one changes its plate only. They never wrap: where
+   they do not fit beside the title, the head stacks them on a row of their own (HEAD_STEPS in ShopPanel.tsx). */
+.segments.shop-panel-tabs {
+    flex-wrap: nowrap;
     min-width: 0;
-    padding: var(--space-1);
-    background: var(--panel-sunk);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
 }
 
-.shop-panel-tab {
+.segment.shop-panel-tab {
     position: relative;
     display: inline-flex;
     flex: 1 1 auto;
     justify-content: center;
     align-items: center;
     gap: var(--space-2);
-    min-height: 38px;
-    padding: var(--space-1) var(--space-4);
-    color: var(--text-soft);
-    background: none;
-    border: none;
-    border-radius: var(--radius-s);
-    font: 600 var(--text-m)/1.15 var(--font-text);
-    cursor: pointer;
-    transition: background 120ms;
+    padding-inline: var(--space-4);
+    font-size: var(--display-m);
 }
 
-.shop-panel-tab:hover {
-    color: var(--text);
-    background: var(--panel-raised);
-}
-
-.shop-panel-tab[aria-selected="true"] {
-    color: var(--text);
-    background: var(--secondary);
-    box-shadow: var(--drop-xs), inset 0 2px var(--secondary-light), inset 0 -3px color-mix(in srgb, var(--ink) 25%, transparent);
-    text-shadow: var(--text-drop);
+@media (hover: hover) {
+    .shop-panel-tab:hover:not([aria-selected="true"]) {
+        color: var(--text);
+    }
 }
 
 .shop-panel-tab-icon {
     display: inline-flex;
     flex-shrink: 0;
+    margin-top: -4px;
 }
 
 .shop-panel-tab-icon .bonus-icon {
@@ -219,21 +263,23 @@
     overflow-wrap: anywhere;
 }
 
+/* A count that asks to be looked at: pink. */
 .shop-panel-tab-badge {
     position: absolute;
-    top: -8px;
+    top: -10px;
     inset-inline-end: -6px;
-    min-width: 18px;
-    padding: 1px 4px 0;
-    color: var(--gold-ink);
-    background: var(--gold);
+    min-width: 22px;
+    padding: 4px 5px 0;
+    color: var(--text);
+    background: var(--alert);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
     box-shadow: var(--drop-xs);
-    font-family: var(--font-text);
-    font-size: var(--text-xs);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: var(--text-s);
+    line-height: 1;
     text-align: center;
+    -webkit-text-stroke: 0;
     text-shadow: none;
 }
 
@@ -258,11 +304,14 @@
 }
 
 .shop-supplies {
-    padding: var(--space-5);
+    padding: var(--space-2) var(--space-5) var(--space-5);
 }
 
-.shop-supplies > p:first-child {
-    margin: 0 0 var(--space-4);
+.shop-supplies > .shop-supplies-earn {
+    margin: 0 0 var(--space-3);
+    font-weight: var(--weight-text);
+    color: var(--text-muted);
+    text-align: center;
 }
 
 .shop-panel-scroll {
@@ -270,13 +319,13 @@
     scrollbar-gutter: stable;
 }
 
-/* The items: shelves of toy boxes, three across. The streak freezes under their own title. */
+/* The items: shelves of fat cards. The streak freezes under their own title. */
 .shop-panel-shelf + .shop-panel-shelf {
-    margin-top: var(--space-4);
+    margin-top: var(--space-5);
 }
 
 .shop-panel .shop-panel-shelf-title {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 var(--space-3);
 }
 
 .shop-panel-grid {
@@ -288,15 +337,15 @@
     list-style: none;
 }
 
+/* A card that holds artwork: the raised box, a pink halftone, the art, its count, its name, its price. */
 .shop-card {
+    --halftone-ink: color-mix(in srgb, var(--alert) 20%, transparent);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-3) var(--space-2);
-    background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--bonus-box) 42%, var(--panel-raised)),
-        var(--panel-raised) 78%);
+    padding: var(--space-2) var(--space-2) var(--space-3);
     text-align: center;
 }
 
@@ -305,81 +354,111 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 76px;
-    height: 76px;
+    width: 66px;
+    height: 66px;
     transition: transform 120ms;
 }
 
-.shop-card:hover .shop-card-art {
-    transform: translateY(-2px) rotate(-3deg);
+@media (hover: hover) {
+    .shop-card:hover .shop-card-art {
+        transform: translateY(-2px) rotate(-3deg);
+    }
 }
 
 .shop-card-art .bonus-icon,
 .shop-card-art .freeze-icon {
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 3px var(--ink)) drop-shadow(0 0 6px color-mix(in srgb, var(--bonus-box) 52%, transparent));
 }
 
-.shop-card--freeze {
-    --bonus-box: var(--freeze-light);
-}
-
+/* The count: an ink plate, tilted, at the art's top corner. */
 .shop-card-quantity {
     position: absolute;
-    bottom: -2px;
-    inset-inline-end: -6px;
-    padding: 2px 6px 0;
-    color: var(--ink);
-    background: var(--cream);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--drop-xs);
+    top: -2px;
+    inset-inline-start: calc(100% - 18px);
+    padding: calc(5px - var(--display-sink-digits)) 7px calc(1px + var(--display-sink-digits));
+    color: var(--text);
+    background: var(--ink);
+    border-radius: var(--radius-xs);
+    box-shadow: 0 0 0 var(--outline-thin) var(--panel-light);
     font-family: var(--font-display);
-    font-size: var(--text-s);
-    line-height: 1.2;
+    font-size: var(--display-s);
+    line-height: 1;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transform: rotate(6deg);
 }
 
+/* "×20" stays "×20" in Arabic: a line with no letter is set left to right, and the plate keeps its corner. */
+.shop-card-quantity:dir(rtl) {
+    unicode-bidi: plaintext;
+}
+
+/* One size for the shelf's names (nameFit.ts): a word never breaks while a smaller size can hold it. */
 .shop-card-name {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    padding-top: var(--space-1);
-    font-weight: 700;
-    color: var(--text);
+    margin-bottom: var(--space-1);
+    padding-top: 0.2em;
+    translate: 0 calc(-1 * var(--display-sink));
+    font-size: var(--display-m);
+    line-height: 1;
 }
 
 .shop-card-buy {
-    min-width: 76px;
-    justify-content: center;
+    --display-sink: var(--display-sink-digits);
+    width: 100%;
     margin-top: auto;
+    font-size: var(--display-l);
+}
+
+.shop-card-buy .coin-amount {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.shop-card-buy .coin-amount > span {
+    padding-top: 0.15em;
 }
 
 .shop-card-buy .coin-icon {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
 }
 
+/* A locked item: a dashed bar with its level, in place of a price. */
 .shop-card-lock {
-    gap: 2px;
-    min-width: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    width: 100%;
+    min-height: 44px;
     margin-top: auto;
+    color: var(--xp);
+    border: var(--outline) dashed var(--panel-light);
+    border-radius: var(--radius-m);
+    font-family: var(--font-display);
+    font-size: var(--display-m);
+    line-height: 1;
 }
 
 .shop-card-lock svg {
+    flex: none;
     margin-top: -2px;
+    color: var(--text-muted);
+}
+
+.shop-card-lock-level {
+    padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .shop-card--locked {
-    background: var(--panel-sunk);
+    background: color-mix(in srgb, var(--panel-raised) 45%, var(--panel-sunk));
 }
 
-.shop-card--locked .shop-card-art {
-    filter: saturate(0.3) brightness(0.6);
-}
-
-.shop-card--locked .shop-card-name {
-    color: var(--text-faint);
+.shop-card--locked .shop-card-art :is(.bonus-icon, .freeze-icon) {
+    opacity: 0.5;
 }
 
 .shop-card--bought .shop-card-art {
@@ -396,7 +475,7 @@
     margin: 0;
     font-size: var(--text-s);
     font-weight: 700;
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 /* Flag time: the time held as gold stubs, the gate while days are missing, then the tickets. */
@@ -412,6 +491,7 @@
     gap: var(--space-2);
 }
 
+/* A credit held is a reward: a yellow plate. */
 .shop-panel-stub {
     display: flex;
     align-items: center;
@@ -419,9 +499,9 @@
     padding: var(--space-2) var(--space-3);
     color: var(--gold-ink);
     background: var(--gold);
-    border: var(--outline-thin) dashed var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
-    box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
+    box-shadow: inset 0 var(--edge-s) 0 var(--gold-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), var(--drop-s);
 }
 
 .shop-panel-stub-flag {
@@ -432,7 +512,7 @@
 .shop-panel-stub-name {
     flex: 1;
     min-width: 0;
-    font-weight: 700;
+    font-weight: var(--weight-text);
 }
 
 .shop-panel-gate {
@@ -441,42 +521,24 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
     padding: var(--space-3);
-    background: var(--panel-sunk);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
 }
 
 .shop-panel-gate-lock {
     display: inline-flex;
     grid-row: span 2;
-    color: var(--text-soft);
+    color: var(--text-muted);
 }
 
 .shop-panel-gate-line {
     grid-column: 2 / -1;
-    font-weight: 700;
+    font-weight: var(--weight-text);
     color: var(--text-soft);
-}
-
-.shop-panel-gate-bar {
-    height: 10px;
-    overflow: hidden;
-    background: var(--panel);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-}
-
-.shop-panel-gate-bar > span {
-    display: block;
-    height: 100%;
-    background: var(--gold);
-    box-shadow: inset 0 -2px 0 var(--gold-shade);
 }
 
 .shop-panel-gate-count {
-    font-weight: 700;
-    font-size: var(--text-s);
-    color: var(--text-soft);
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    color: var(--gold);
     font-variant-numeric: tabular-nums;
 }
 
@@ -484,7 +546,7 @@
 .shop-panel-tickets {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -496,16 +558,12 @@
     grid-template-rows: auto auto;
     align-items: center;
     column-gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--drop-s);
+    padding: var(--space-3);
 }
 
+/* The best value: yellow, the reward's colour, as an edge of the box. */
 .shop-ticket--best {
-    background: color-mix(in srgb, var(--gold) 12%, var(--panel-raised));
-    box-shadow: var(--drop-s), inset 0 0 0 3px var(--gold);
+    box-shadow: var(--depth-box), inset 0 0 0 3px var(--gold);
 }
 
 .shop-ticket-flag {
@@ -514,13 +572,13 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     color: var(--gold-ink);
     background: var(--gold);
-    border: var(--outline-thin) solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: 50%;
-    box-shadow: var(--drop-xs), inset 0 -3px 0 var(--gold-shade);
+    box-shadow: var(--drop-xs), inset 0 -3px 0 var(--gold-shade), inset 0 2px 0 var(--gold-light);
 }
 
 .shop-ticket-name {
@@ -529,20 +587,26 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
     align-self: end;
+    padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
     font-family: var(--font-display);
-    font-size: var(--display-s);
+    font-size: var(--display-m);
     line-height: 1.1;
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .shop-ticket-best {
-    padding: 2px var(--space-2) 1px;
-    font-size: var(--text-xs);
+    padding: 4px var(--space-2) 0;
+    font-size: var(--text-s);
     color: var(--gold-ink);
     background: var(--gold);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
+    box-shadow: var(--drop-xs);
+    -webkit-text-stroke: 0;
     text-shadow: none;
     white-space: nowrap;
 }
@@ -550,15 +614,16 @@
 .shop-ticket-daily {
     grid-column: 2;
     align-self: start;
-    font-size: var(--text-xs);
-    color: var(--text-soft);
+    font-size: var(--text-s);
+    font-weight: var(--weight-text);
+    color: var(--text-muted);
     overflow-wrap: anywhere;
 }
 
 .shop-ticket-daily .coin-icon {
-    width: 12px;
-    height: 12px;
-    vertical-align: -1px;
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
 }
 
 .shop-ticket-daily .coin-amount {
@@ -572,9 +637,24 @@
     gap: var(--space-2);
 }
 
-.shop-ticket-coins .coin-icon {
-    width: 1em;
-    height: 1em;
+.shop-ticket-coins .coin-icon,
+.shop-ticket-euros .shekel-icon {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+.shop-ticket-coins .coin-amount,
+.shop-ticket-euros .shekel-amount {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.shop-ticket-coins .coin-amount > span,
+.shop-ticket-euros .shekel-amount bdi,
+.shop-ticket-money {
+    padding-top: 0.15em;
+    translate: 0 calc(-1 * var(--display-sink));
 }
 
 .shop-ticket-euros {
@@ -592,7 +672,9 @@
 }
 
 .shop-ticket--locked .shop-ticket-flag {
-    filter: saturate(0.3) brightness(0.7);
+    color: var(--text-faint);
+    background: var(--panel-off);
+    box-shadow: var(--drop-xs);
 }
 
 
@@ -607,7 +689,7 @@
 
     .shop-panel-head {
         gap: var(--space-2);
-        padding: var(--space-2) var(--space-3);
+        padding: var(--space-3) var(--space-3) var(--space-1);
     }
 }
 
@@ -621,9 +703,9 @@
         height: 28px;
     }
 
-    .shop-panel-tab {
-        padding-inline: var(--space-2);
-        font-size: var(--text-s);
+    .segment.shop-panel-tab {
+        padding-inline: var(--space-1);
+        font-size: var(--display-s);
     }
 
     .shop-panel-tab-icon {
@@ -635,36 +717,12 @@
         overflow-wrap: anywhere;
     }
 
-    .shop-panel-head > .chip {
-        font-size: var(--text-s);
-    }
-
     .shop-supplies {
-        padding: var(--space-3);
+        padding: var(--space-1) var(--space-3) var(--space-4);
     }
 
     .shop-panel-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: var(--space-2);
-    }
-
-    .shop-card {
-        padding: var(--space-3) var(--space-1) var(--space-2);
-    }
-
-    .shop-card-art {
-        width: 64px;
-        height: 64px;
-    }
-
-    .shop-card-name {
-        font-size: var(--text-s);
-    }
-
-    .shop-card-buy,
-    .shop-card-lock {
-        min-width: 0;
-        width: 100%;
     }
 }
 
@@ -700,10 +758,13 @@
     }
 }
 
-@container (max-width: 380px) {
+@container (max-width: 510px) {
     .shop-panel-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+@container (max-width: 380px) {
 
     .shop-ticket-buttons {
         grid-column: 1 / -1;
@@ -724,10 +785,10 @@
 
     .shop-panel-head {
         gap: var(--space-1);
-        padding: var(--space-1) var(--space-2);
+        padding: var(--space-2) var(--space-2) var(--space-1);
     }
 
-    .shop-panel-tab {
+    .segment.shop-panel-tab {
         min-height: 32px;
     }
 
@@ -755,5 +816,21 @@
 
     .shop-card:hover .shop-card-art {
         transform: none;
+    }
+
+    .shop-card-art {
+        transition: none;
+    }
+}
+
+/* At the narrowest, the three tabs stay one row: smaller, sized to the panel's width. */
+@container (max-width: 340px) {
+    .segments.shop-panel-tabs {
+        flex-wrap: nowrap;
+    }
+
+    .segment.shop-panel-tab {
+        padding-inline: var(--space-1);
+        font-size: clamp(var(--text-s), 4.8cqi, var(--display-s));
     }
 }

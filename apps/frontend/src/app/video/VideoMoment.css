@@ -1,25 +1,29 @@
-/* Smaller than a title's medal: the moment has two lines under it, and its two buttons stay on a phone's screen. */
-.video-moment {
-    --medal: min(220px, 24vh, 48vw);
+/* Smaller than a title's medal: the moment has two lines under it. */
+.moment-frame.video-moment {
+    --medal: min(200px, 22vh, 48vw);
 }
 
 .video-moment-flag {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: var(--medal);
-    font-size: calc(var(--medal) * 0.45);
+    font-size: calc(var(--medal) * 0.6);
+    line-height: 1;
+}
+
+.video-moment-flag .country-flag {
+    display: block;
+    margin: 0;
+}
+
+.video-moment-flag .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline) var(--ink), 0 calc(var(--outline) + 5px) 0 var(--ink);
 }
 
 .video-moment-line {
-    max-width: 100%;
-    font-size: clamp(var(--display-l), min(7vw, 5vh), var(--display-xxl));
     text-wrap: balance;
 }
 
 /* The phrase's own space stands after the flag. */
 .video-moment-line .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .video-moment-why {

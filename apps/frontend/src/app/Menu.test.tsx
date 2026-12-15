@@ -83,6 +83,12 @@ const countryPanel = () => screen.queryByRole("listbox", {name: "Country"})
 const aboutDialog = () => screen.queryByRole("dialog", {name: "About ClickPlanet"})
 const button = (name: string | RegExp) => screen.getByRole("button", {name})
 const tab = (name: string) => screen.getByRole("tab", {name})
+// The picker lists every country: a role query over all of them takes most of a second, so a test searches first, as
+// a player would, and queries a short list.
+const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.type(screen.getByPlaceholderText("Search a country"), name)
+    await user.click(screen.getByRole("option", {name: new RegExp(name)}))
+}
 
 describe("Menu", () => {
     it("keeps the frame and starts the next place at the top after scrolling", async () => {
@@ -233,11 +239,11 @@ describe("Menu", () => {
         render(<Menu {...backends()} country={france} setCountry={setCountry} leaderboard={[]} tilesCount={1000}/>)
 
         await user.click(button("Change"))
-        await user.click(screen.getByRole("option", {name: "Japan"}))
+        await pick(user, "Japan")
         expect(screen.queryByRole("alert")).toBeNull()
         expect(countryPanel()).not.toBeNull()
 
-        await user.click(screen.getByRole("option", {name: "Japan"}))
+        await pick(user, "Japan")
         expect(screen.getByRole("alert").textContent).toBe("Could not change country. Try again.")
         expect(countryPanel()).not.toBeNull()
         vi.mocked(console.error).mockRestore()
@@ -421,9 +427,22 @@ describe("Menu", () => {
             expect(within(head()).queryByRole("button", {name: /^Leaderboard:/})).toBeNull()
             expect(screen.getByRole("region", {name: "Change country"})).toBeDefined()
 
-            await user.click(screen.getByRole("option", {name: /Japan/}))
+            await pick(user, "Japan")
             expect(setCountry).toHaveBeenCalledWith(Countries.get("jp"))
             expect(within(head()).getByRole("button", {name: "Leaderboard: Countries"})).toBeDefined()
+        })
+
+        it("shows one title while picking, with Back beside Close, and walks back on Escape", async () => {
+            const {user} = sheet()
+
+            await user.click(button("Change"))
+            expect(screen.getAllByRole("heading", {level: 2}).map((h) => h.textContent)).toEqual(["Change country"])
+            expect(within(head()).getByRole("button", {name: "Back"})).toBeDefined()
+            expect(within(head()).getByRole("button", {name: "Close"})).toBeDefined()
+
+            await user.keyboard("{Escape}")
+            expect(screen.queryByRole("region", {name: "Change country"})).toBeNull()
+            expect(document.activeElement).toBe(button("Change"))
         })
     })
 
@@ -492,7 +511,7 @@ describe("Menu", () => {
             const {user, setCountry} = setup([entry("fr", 500)])
 
             await user.click(button("Change"))
-            await user.click(screen.getByRole("option", {name: "Japan"}))
+            await pick(user, "Japan")
 
             expect(setCountry).toHaveBeenCalledWith(Countries.get("jp"))
             expect(countryPanel()).toBeNull()

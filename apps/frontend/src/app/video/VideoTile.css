@@ -9,12 +9,12 @@
     height: 10px;
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
-    background: var(--action);
+    background: var(--alert);
 }
 
 .video-tile .video-dot {
-    top: 8px;
-    right: 8px;
+    top: 6px;
+    inset-inline-end: 6px;
 }
 
 .menu-rail-item .video-dot {

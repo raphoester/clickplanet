@@ -1,24 +1,21 @@
 .status-bar {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: var(--status-bar-top);
+    left: var(--space-2);
+    right: var(--space-2);
     z-index: 150;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     height: var(--status-bar-height);
-    padding: 0 var(--space-3);
-    border-top: none;
-    border-left: none;
-    border-right: none;
-    border-radius: 0 0 var(--radius-l) var(--radius-l);
+    padding: 0 6px var(--lip-s);
 }
 
+/* The gaps are small so the country's name has the room: "Bulgaria" shows whole at 360px in every language. */
 .status-bar-lead {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -27,14 +24,16 @@
     flex-shrink: 0;
 }
 
+/* The rank hangs under the name, a tilted pink tag over the bar's edge: it is a mark, not a line of the bar. */
 .status-bar-country {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     flex: 1 1 auto;
     min-width: 0;
     height: 44px;
-    padding: 0 var(--space-1);
+    padding: 0 2px;
     border: none;
     border-radius: var(--radius-m);
     background: none;
@@ -48,25 +47,63 @@
 
 .status-bar-name {
     min-width: 0;
-    padding-top: 4px;
-    font-family: var(--font-display);
+    padding: 0.2em 2px 0.05em;
+    translate: var(--display-lift);
     font-size: var(--display-m);
-    line-height: 1;
-    overflow: hidden;
+    line-height: var(--display-leading);
+    text-align: start;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-shadow: var(--text-drop);
+}
+
+/* An Arabic country name stands taller than the words the lift is measured on: unlifted, it is level with its flag. */
+.status-bar-name:lang(ar) {
+    translate: none;
+}
+
+/* A long name steps down before it is cut (useFitText): smaller, then on two lines broken between words. A name that
+   fits neither way, one long word, ends with an ellipsis on one line: it never breaks inside a word. "Vereinigtes
+   Königreich" and "Bosnien und Herzegowina" show whole. */
+.status-bar-name.status-bar-name--s {
+    font-size: var(--display-s);
+}
+
+.status-bar-name.status-bar-name--xs {
+    font-size: var(--display-xs);
+}
+
+.status-bar-name.status-bar-name--two {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: var(--display-xs);
+    line-height: calc(1.05 * var(--display-leading));
+    white-space: normal;
+    text-wrap: balance;
+    /* Japanese has no spaces: a line breaks between its phrases, never inside one (アラブ / 首長国連邦). */
+    word-break: auto-phrase;
 }
 
 .status-bar-rank {
-    flex-shrink: 0;
-    padding: 4px var(--space-2) 1px;
-    border-radius: var(--radius-s);
-    font-family: var(--font-display);
-    font-size: var(--display-s);
-    line-height: 1.2;
-    color: var(--gold);
-    text-shadow: var(--text-drop);
+    position: absolute;
+    inset-inline-start: 34px;
+    bottom: -21px;
+    z-index: 1;
+    transform: rotate(5deg);
+}
+
+/* A narrow phone: the name and the logo one step smaller. */
+@media (max-width: 374px) {
+    .status-bar-logo {
+        width: 28px;
+        height: 28px;
+    }
+
+    .status-bar-name {
+        font-size: var(--display-s);
+    }
 }
 
 /* Held sideways there is no bar across the top: the lead and the season's chip are two pills over the globe, right of
@@ -93,12 +130,12 @@
     .status-bar-lead {
         flex: 0 1 auto;
         gap: var(--space-1);
-        height: 44px;
-        padding: 0 3px 0 var(--space-1);
+        height: 48px;
+        padding: 0 3px var(--lip-s) var(--space-1);
         background: var(--panel);
-        border: var(--outline-thin) solid var(--ink);
+        border: var(--outline) solid var(--ink);
         border-radius: var(--radius-l);
-        box-shadow: var(--drop-s), inset 0 2px 0 var(--sheen);
+        box-shadow: var(--depth-box);
     }
 
     .status-bar-logo {
@@ -115,4 +152,18 @@
     .status-bar-name {
         font-size: var(--display-s);
     }
+
+    .status-bar-rank {
+        position: static;
+        transform: none;
+    }
+}
+
+/* The shop door's shine is a layer inside it, clipped there: the door clips nothing, so its 44px hit area, its own
+   ::before, reaches past its drawn edge. */
+.shop-shine.status-bar-shop-shine {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
 }

@@ -17,7 +17,7 @@
 .profile-modal-name {
     overflow-wrap: anywhere;
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--display-xl);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
@@ -51,16 +51,19 @@
 }
 
 .profile-hero-title {
-    padding-top: 3px;
+    padding-top: calc(3px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-xl);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .profile-hero-rank {
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-m);
     color: var(--text-soft);
 }
@@ -69,7 +72,7 @@
     display: flex;
     align-items: baseline;
     gap: var(--space-2);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     color: var(--text-soft);
 }
@@ -89,15 +92,16 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    background: var(--panel);
-    border: var(--outline-thin) solid var(--ink);
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--lip-s));
+    background: var(--panel-raised);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
+    box-shadow: var(--depth-box);
     text-align: center;
 }
 
 .profile-stat dt {
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
 }
@@ -107,13 +111,16 @@
     align-items: center;
     gap: var(--space-1);
     margin: 0;
-    padding-top: 3px;
+    padding-top: calc(3px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-l);
-    line-height: 1;
+    line-height: var(--display-leading);
     font-variant-numeric: tabular-nums;
     color: var(--text);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
     white-space: nowrap;
 }
 
@@ -155,13 +162,16 @@
 .profile-list-title {
     margin: 0;
     text-align: start;
-    padding-top: 3px;
+    padding-top: calc(3px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-weight: normal;
     font-size: var(--display-l);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--gold);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .profile-list-title {
@@ -189,7 +199,8 @@
 }
 
 .profile-medal[aria-checked="true"] {
-    box-shadow: inset 0 0 0 var(--outline) var(--gold);
+    background: color-mix(in srgb, var(--gold) 16%, var(--panel-raised));
+    box-shadow: inset 0 0 0 var(--outline) var(--gold), var(--drop-s);
 }
 
 .profile-medal:disabled {
@@ -197,10 +208,11 @@
 }
 
 .profile-medal-name {
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-s);
-    line-height: 1;
+    line-height: var(--display-leading);
 }
 
 .profile-medal[aria-checked="true"] .profile-medal-name {
@@ -256,11 +268,15 @@
 }
 
 .profile-track-rank {
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .profile-track-bar {
@@ -269,17 +285,19 @@
     overflow: hidden;
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-s);
+    box-shadow: inset 0 3px 0 var(--well-shadow);
 }
 
 .profile-track-bar-filled {
     display: block;
     height: 100%;
-    background: var(--gold);
+    background: repeating-linear-gradient(-55deg, var(--gold) 0 8px, var(--gold-shade) 8px 13px);
+    border-inline-end: var(--outline-thin) solid var(--ink);
 }
 
 .profile-track-left {
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     color: var(--gold-light);
 }
@@ -343,12 +361,15 @@
 .profile-rank-name {
     flex: 1;
     min-width: 0;
-    padding-top: 2px;
+    padding-top: calc(2px - var(--display-sink));
+    padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: var(--display-leading);
     color: var(--text-faint);
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-s);
 }
 
 .profile-rank--earned .profile-rank-name {
@@ -360,7 +381,7 @@
 }
 
 .profile-rank-threshold {
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
@@ -424,12 +445,13 @@
     align-items: center;
     gap: var(--space-1);
     padding: 6px var(--space-3);
-    background: var(--panel-sunk);
+    background: var(--panel-raised);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
+    box-shadow: var(--drop-xs);
     color: var(--text);
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
 }
 
@@ -457,7 +479,7 @@
     align-items: baseline;
     gap: var(--space-2) var(--space-4);
     padding-top: var(--space-3);
-    border-top: var(--outline-thin) solid var(--panel);
+    border-top: var(--outline-thin) solid var(--panel-shade);
 }
 
 .profile-account-legal {

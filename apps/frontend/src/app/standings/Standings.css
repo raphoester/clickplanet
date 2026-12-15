@@ -9,6 +9,7 @@
 }
 
 .board-heading .heading-select {
+    flex-shrink: 1;
     min-width: 0;
 }
 
@@ -16,13 +17,48 @@
     margin: 0;
 }
 
+/* In a sheet the heading is the place's title: as big as every sheet's title and centred on Close, with its chevron. A
+   long name steps down a size, then another, then wraps: it is never cut (useFitSteps in BoardViews). */
 .sheet-title-row > .board-heading {
+    min-height: 44px;
     margin-bottom: 0;
 }
 
 .sheet-title-row > .board-heading .heading-select-button {
-    padding-left: 0;
+    margin: 0;
+    padding: 0.12em 0 0;
+    font-size: var(--display-xl);
+    line-height: 1;
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+}
+
+/* As .sheet-title: the extra room on top centres Luckiest Guy's high capitals; these faces sit centred without it. */
+:lang(ru) .sheet-title-row > .board-heading .heading-select-button,
+:lang(bg) .sheet-title-row > .board-heading .heading-select-button,
+:lang(ja) .sheet-title-row > .board-heading .heading-select-button,
+:lang(zh) .sheet-title-row > .board-heading .heading-select-button {
+    padding-top: 0;
+}
+
+.sheet-title-row > .board-heading--l .heading-select-button {
+    font-size: var(--display-l);
+}
+
+.sheet-title-row > :is(.board-heading--m, .board-heading--wrap) .heading-select-button {
     font-size: var(--display-m);
+}
+
+.sheet-title-row > .board-heading--wrap .heading-select-button > :not(.heading-select-chevron) {
+    line-height: 1.1;
+    white-space: normal;
+    text-align: start;
+}
+
+/* Clipped sideways only: the marks over capitals ("Länder") rise above the line box. */
+.board-heading .heading-select-button > :not(.heading-select-chevron) {
+    overflow: visible;
+    overflow-x: clip;
 }
 
 .your-season {
@@ -59,13 +95,18 @@
     flex-shrink: 0;
 }
 
-.standings-table .leaderboard-table-rank,
-.standings-table .leaderboard-entry-index {
-    padding-inline: var(--space-1);
+.standings-table :is(.leaderboard-table-rank, .leaderboard-entry-index) {
+    padding-inline: var(--space-1) 6px;
+}
+
+/* The player's cell takes the free width, as a country's does. */
+.standings-player {
+    width: 100%;
+    max-width: 0;
 }
 
 .standings-table .leaderboard-table-number {
-    padding-right: var(--space-2);
+    padding-inline-end: var(--space-2);
 }
 
 .standings-who {
@@ -76,11 +117,11 @@
 
 .standings-flag {
     flex: none;
-    margin-right: 0.35em;
+    margin-inline-end: 0.35em;
 }
 
 .standings-flag .country-flag {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .standings-name {
@@ -89,14 +130,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--font-text);
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
-    text-shadow: none;
+    -webkit-text-stroke-width: 0;
+    text-shadow: var(--text-drop);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
 }
 
 .standings-who .title-badge {
-    margin-left: 0.35em;
+    margin-inline-start: 0.35em;
 }
 
 .leaderboard-entry-player .standings-name {

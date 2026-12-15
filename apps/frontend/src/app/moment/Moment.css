@@ -1,0 +1,616 @@
+/* Every full-screen moment's frame (docs/moments.md). One ground, one title, one button row: a moment adds only its
+   hero and its lines. */
+
+.moment-frame {
+    --moment-ray-a: var(--gold);
+    --moment-ray-b: var(--alert);
+    --moment-head: var(--gold);
+    --medal: min(240px, 30vh, 58vw);
+    --reach: min(44vmin, 340px);
+    /* Luckiest Guy rides high in its box: 6px more on top centres its capitals. Other faces take off their sink. */
+    --moment-lift: 6px;
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    isolation: isolate;
+    display: flex;
+    /* The stage grows with its content, not stretched to the screen: a taller moment scrolls, not clipped. */
+    align-items: flex-start;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    text-align: center;
+    /* Opaque: nothing of the game reads through a moment. */
+    background: radial-gradient(circle at 50% 42%, var(--ground-glow), var(--ground) 70%) var(--ground);
+}
+
+.moment-frame:focus {
+    outline: none;
+}
+
+.moment-frame[data-mood="battle"] {
+    --moment-ray-a: var(--war);
+    --moment-ray-b: var(--coins);
+}
+
+/* A battle's moment wears the battle's tape along the screen's top. */
+.moment-frame[data-mood="battle"]::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 10px;
+    background: var(--tape);
+    border-bottom: var(--outline) solid var(--ink);
+    pointer-events: none;
+}
+
+.moment-frame[data-mood="battle"] .moment-medal {
+    --medal-rays: var(--war);
+}
+
+.moment-frame[data-mood="quiet"] {
+    --moment-head: var(--text-soft);
+}
+
+/* The ground's layers: the rays turning on the compositor, the halftone at the top and the bottom. */
+.moment-frame-ground {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.moment-frame-ground::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 160vmax;
+    height: 160vmax;
+    margin: -80vmax 0 0 -80vmax;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--moment-ray-a) 62%, transparent) 0deg 8deg,
+        color-mix(in srgb, var(--moment-ray-b) 40%, transparent) 8deg 16deg,
+        transparent 16deg 24deg
+    );
+    -webkit-mask-image: radial-gradient(circle, var(--ink) 22%, transparent 70%);
+    mask-image: radial-gradient(circle, var(--ink) 22%, transparent 70%);
+    animation: moment-burst-in 600ms ease-out both, moment-turn 40s linear 600ms infinite var(--endless, running);
+}
+
+.moment-frame[data-mood="quiet"] .moment-frame-ground::before {
+    display: none;
+}
+
+.moment-frame-ground::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 55%, transparent) 1.7px, transparent 2.1px);
+    background-size: 9px 9px;
+    -webkit-mask-image: linear-gradient(180deg, var(--ink) 0, transparent 28%, transparent 72%, var(--ink) 100%);
+    mask-image: linear-gradient(180deg, var(--ink) 0, transparent 28%, transparent 72%, var(--ink) 100%);
+}
+
+/* Three zones: the title at the top, the body in the middle, the buttons at the bottom. */
+.moment-frame-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 560px;
+    min-height: 100%;
+    margin: 0 auto;
+    /* A hero's rays reach past the stage's bottom: they never make the moment scroll. Clip makes no scroller, so the
+       buttons still stick; sideways the sparks still fly past the stage, and the screen's edge clips them. */
+    overflow: visible clip;
+    padding: calc(var(--space-6) + env(safe-area-inset-top, 0px)) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+    animation: moment-thud 240ms ease-out 420ms, moment-shake 440ms linear var(--impact, 0ms);
+}
+
+.moment-frame[data-mood="quiet"] .moment-frame-stage {
+    animation: none;
+}
+
+/* The title: one size in every moment and every language, yellow, the ink stroke and drop, tilted. */
+.moment-frame-head {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding-top: 0.08em;
+    font-family: var(--font-display);
+    font-size: var(--display-xxl);
+    line-height: 1;
+    color: var(--moment-head);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
+    text-wrap: balance;
+    overflow-wrap: normal;
+    rotate: -5deg;
+    animation: moment-slam 440ms cubic-bezier(0.2, 0.8, 0.3, 1) 180ms both;
+    translate: var(--display-lift);
+}
+
+.moment-frame-head[data-step="down"] {
+    font-size: var(--display-xl);
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+    overflow-wrap: anywhere;
+}
+
+.moment-frame[data-mood="quiet"] .moment-frame-head {
+    animation: moment-appear 300ms ease-out 100ms both;
+}
+
+/* The hero and its lines, centred in the room between the title and the buttons. */
+.moment-frame-body {
+    position: relative;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding-block: var(--space-5);
+}
+
+/* The buttons: full width, one height, one text size; a navy second choice beside the main one, as wide. */
+.moment-frame-actions {
+    flex: none;
+    display: flex;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 68px;
+    /* A moment taller than the screen (the day's table on a laptop, any moment on a phone held sideways) scrolls under
+       its buttons: they stay on the screen. */
+    position: sticky;
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    z-index: 1;
+}
+
+.moment-frame-actions .button {
+    --button-lip: 8px;
+    --button-drop: 7px;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 68px;
+    /* More room on top centres the capitals of a face that rides high, and keeps them under the gloss. */
+    padding: calc(var(--edge) + 4px + var(--moment-lift) - var(--display-sink)) var(--space-3) calc(var(--button-lip) + var(--display-sink));
+    border-radius: var(--radius-l);
+    font-size: var(--display-xl);
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-m);
+    animation: moment-rise 260ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* More than two choices: one under the other, each full width, the main one on top. */
+.moment-frame-actions--stacked {
+    flex-direction: column;
+}
+
+.moment-frame-actions--stacked .button {
+    flex: none;
+}
+
+/* An icon beside a label is as tall as its capitals. */
+.moment-frame-actions .button svg {
+    flex: none;
+    width: 0.9em;
+    height: 0.9em;
+}
+
+.moment-frame-actions .button::after {
+    inset-inline-start: 10px;
+    top: 8px;
+    width: 18px;
+    height: 6px;
+}
+
+.moment-frame-actions[data-step="down"] .button {
+    font-size: var(--display-l);
+    -webkit-text-stroke-width: var(--stroke-s);
+    text-shadow: var(--display-drop-s);
+    white-space: normal;
+    text-wrap: balance;
+}
+
+/* A label that still takes two lines grows its button: the same room over and under its words as one line has. */
+.moment-frame-actions[data-wrap] .button {
+    height: auto;
+    min-height: 68px;
+    padding-block: calc(var(--edge) + 4px + var(--moment-lift) + var(--space-2) - var(--display-sink)) calc(var(--button-lip) + var(--space-2) + var(--display-sink));
+}
+
+.moment-frame-actions .button:disabled {
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+}
+
+/* The big line under the hero: what was won, a name, a count. */
+.moment-name {
+    position: relative;
+    max-width: 100%;
+    margin: 0;
+    padding-top: 0.1em;
+    font-family: var(--font-display);
+    font-size: var(--display-xl);
+    line-height: 1;
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--display-drop-l);
+    overflow-wrap: anywhere;
+    animation: moment-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--impact, 0ms) + 250ms) both;
+    translate: var(--display-lift);
+}
+
+/* A sentence under it. */
+.moment-line {
+    position: relative;
+    max-width: 100%;
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-l);
+    color: var(--text);
+    text-shadow: var(--text-drop);
+    text-wrap: balance;
+    animation: moment-rise 300ms ease-out calc(var(--impact, 0ms) + 450ms) both;
+}
+
+/* The hero that lands: its own rays, a ring going out, sparks, then a slow float. --medal is its size. */
+.moment-medal {
+    --medal-rays: var(--gold);
+    position: relative;
+    width: var(--medal);
+    height: var(--medal);
+    margin-bottom: var(--space-5);
+}
+
+.moment-rays {
+    position: absolute;
+    inset: -45%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--medal-rays, var(--gold)) 0deg 7deg, transparent 7deg 18deg);
+    -webkit-mask-image: radial-gradient(circle, var(--ink) 18%, transparent 66%);
+    mask-image: radial-gradient(circle, var(--ink) 18%, transparent 66%);
+    opacity: 0.5;
+    animation: moment-rays-in 600ms cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--impact, 0ms) both, moment-turn 28s linear var(--impact, 0ms) infinite var(--endless, running);
+}
+
+.moment-wave {
+    position: absolute;
+    inset: 0;
+    border: 6px solid var(--medal-rays, var(--gold));
+    border-radius: 50%;
+    box-shadow: 0 0 0 var(--outline) var(--ink), inset 0 0 0 var(--outline) var(--ink);
+    opacity: 0;
+    animation: moment-wave 700ms cubic-bezier(0.1, 0.6, 0.3, 1) var(--impact, 0ms) forwards;
+}
+
+.moment-sparks {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+}
+
+.moment-spark {
+    position: absolute;
+    left: -7px;
+    top: -5px;
+    width: 14px;
+    height: 10px;
+    box-sizing: border-box;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 3px;
+    background: var(--spark);
+    opacity: 0;
+    animation: moment-spark 1200ms cubic-bezier(0.05, 0.7, 0.3, 1) calc(var(--impact, 0ms) + var(--delay)) forwards;
+}
+
+.moment-spark-long {
+    left: -10px;
+    top: -4px;
+    width: 20px;
+    height: 8px;
+}
+
+.moment-spark-dot {
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.moment-float {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    animation: moment-float 3.2s ease-in-out calc(var(--impact, 0ms) + 400ms) infinite var(--endless, running);
+}
+
+.moment-spin {
+    display: grid;
+    place-items: center;
+    animation: moment-spin-in 750ms cubic-bezier(0.3, 0.6, 0.4, 1) calc(var(--impact, 0ms) - 600ms) both;
+}
+
+/* A white flash over everything as the hero lands. */
+.moment-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 45%, var(--cream), color-mix(in srgb, var(--gold-light) 70%, transparent) 25%, transparent 65%);
+    opacity: 0;
+    animation: moment-flash 520ms ease-out var(--impact, 0ms);
+}
+
+/* A result row of a moment's table: a raised box, the country or the player, the number at its end, big. */
+.moment-row {
+    --row-fill: var(--panel-raised);
+    --row-light: var(--panel-light);
+    --row-ring: transparent;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    padding: 0 var(--space-3) var(--lip-s) var(--space-2);
+    overflow: hidden;
+    background: var(--row-fill);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: inset 0 0 0 var(--outline) var(--row-ring), inset 0 var(--edge-s) 0 var(--row-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    color: var(--text);
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: var(--text-drop);
+}
+
+/* The player's own row: a pink ring inside the ink, on a pink-tinted plate. */
+.moment-row--mine {
+    --row-fill: color-mix(in srgb, var(--alert) 22%, var(--panel-raised));
+    --row-light: color-mix(in srgb, var(--alert) 45%, var(--panel-raised));
+    --row-ring: var(--alert);
+}
+
+.moment-row .country-flag {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.moment-row .country-flag-sprite {
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
+}
+
+/* The number at the row's end: big, lime for a gain. */
+.moment-row-value {
+    margin-inline-start: auto;
+    padding-top: 0.14em;
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    /* A number column has one centre line, never the row's end: as wide as its widest number, centred. */
+    flex: 0 0 auto;
+    min-width: 3.2em;
+    text-align: center;
+    -webkit-text-stroke-width: var(--stroke-m);
+    text-shadow: var(--display-drop-s);
+    translate: var(--display-lift-digits);
+}
+
+.moment-row-value--gain {
+    color: var(--gain);
+}
+
+/* The rank at a row's start: the first three are coins, the rest a number on the names' line. */
+.moment-row-rank {
+    display: flex;
+    justify-content: center;
+    flex: 0 0 30px;
+    color: var(--text-soft);
+}
+
+.moment-row .coin {
+    width: 30px;
+    height: 30px;
+    padding-top: calc(0.18em - var(--display-sink));
+    padding-bottom: var(--display-sink);
+    border-width: var(--outline);
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+}
+
+/* Luckiest Guy rides high in its box: the same room on top as the names', so the number sits on their line. */
+.moment-row .leaderboard-rank {
+    flex: 0 0 30px;
+    padding-top: 0.14em;
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: var(--display-s);
+    line-height: 1;
+    color: var(--text-soft);
+    text-align: center;
+    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    text-shadow: var(--text-drop);
+    translate: var(--display-lift-digits);
+}
+
+.moment-row-name {
+    flex: 1;
+    min-width: 0;
+    overflow-x: clip;
+    padding-top: 0.14em;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    translate: var(--display-lift);
+}
+
+/* A short screen (a phone held sideways): less room around the zones, the title one token down, the hero smaller. */
+@media (max-height: 500px) {
+    .moment-frame {
+        --medal: min(160px, 28vh, 58vw);
+    }
+
+    .moment-frame-stage {
+        padding-block: calc(var(--space-4) + env(safe-area-inset-top, 0px)) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .moment-frame-head {
+        font-size: var(--display-xl);
+        -webkit-text-stroke-width: var(--stroke-m);
+        text-shadow: var(--display-drop-m);
+    }
+
+    .moment-frame-head[data-step="down"] {
+        font-size: var(--display-l);
+    }
+
+    .moment-frame-body {
+        padding-block: var(--space-3);
+    }
+
+    .moment-medal {
+        margin-bottom: var(--space-3);
+    }
+
+    /* Stacked buttons would cover the moment: one row, the main one first, stepped down as any row. */
+    .moment-frame-actions--stacked {
+        flex-direction: row;
+        /* Wider than the stage, as the screen allows: three labels side by side keep one line. */
+        width: min(calc(100vw - 2 * var(--space-4)), 760px);
+    }
+
+    .moment-frame-actions--stacked .button {
+        flex: 1 1 0;
+    }
+}
+
+@keyframes moment-burst-in {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+@keyframes moment-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes moment-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes moment-slam {
+    0% { opacity: 0; scale: 3.2; }
+    55% { opacity: 1; scale: 0.88; }
+    78% { scale: 1.06; }
+    100% { opacity: 1; scale: 1; }
+}
+
+@keyframes moment-thud {
+    30% { translate: 0 10px; }
+    60% { translate: 0 -3px; }
+}
+
+@keyframes moment-shake {
+    10% { translate: -10px 6px; }
+    20% { translate: 9px -7px; }
+    30% { translate: -8px -3px; }
+    40% { translate: 7px 5px; }
+    55% { translate: -4px 2px; }
+    70% { translate: 3px -2px; }
+    85% { translate: -1px 1px; }
+}
+
+@keyframes moment-pop {
+    0% { opacity: 0; scale: 0.3; }
+    100% { opacity: 1; scale: 1; }
+}
+
+@keyframes moment-rise {
+    from { opacity: 0; translate: 0 16px; }
+}
+
+@keyframes moment-spin-in {
+    0% { opacity: 0; transform: perspective(800px) rotateY(-1080deg) scale(0.05); }
+    20% { opacity: 1; }
+    80% { transform: perspective(800px) rotateY(0deg) scale(1.22); }
+    100% { opacity: 1; transform: perspective(800px) rotateY(0deg) scale(1); }
+}
+
+@keyframes moment-float {
+    50% { translate: 0 -8px; }
+}
+
+@keyframes moment-rays-in {
+    from { opacity: 0; scale: 0.2; }
+}
+
+@keyframes moment-wave {
+    0% { opacity: 1; scale: 0.5; }
+    100% { opacity: 0; scale: 2.8; }
+}
+
+@keyframes moment-spark {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(var(--x) * var(--reach)), calc(var(--y) * var(--reach) + 70px)) rotate(var(--spin)) scale(1); }
+}
+
+@keyframes moment-row-enter {
+    from { opacity: 0; translate: -24px 0; }
+}
+
+@keyframes moment-flash {
+    0% { opacity: 0; }
+    10% { opacity: 0.95; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .moment-frame-ground::before {
+        animation: moment-appear 600ms ease-out both;
+    }
+
+    .moment-frame-stage,
+    .moment-float,
+    .moment-wave,
+    .moment-spark,
+    .moment-flash {
+        animation: none;
+    }
+
+    .moment-frame-head {
+        animation: moment-appear 300ms ease-out 180ms both;
+    }
+
+    .moment-rays,
+    .moment-spin {
+        animation: moment-appear 400ms ease-out calc(var(--impact, 0ms) - 300ms) both;
+    }
+
+    .moment-name,
+    .moment-line,
+    .moment-frame-actions .button {
+        animation: moment-appear 300ms ease-out both;
+    }
+}

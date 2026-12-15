@@ -1,37 +1,36 @@
-/* A door to the region's flag, gold as the shop's. */
-.flag-entry,
-.flag-entry:hover {
+/* A door to the region's flag: a gold candy button, the shop's door colour. */
+/* The door's words show whole: where they do not fit one line, the button grows to two. */
+.flag-entry {
     flex-shrink: 0;
     width: 100%;
-    min-height: 48px;
-    margin-top: var(--space-3);
-    color: var(--gold-ink);
-    background: var(--gold);
-    box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
+    height: auto;
+    min-block-size: 48px;
+    margin-block: var(--space-3) var(--space-2);
 }
 
 .flag-entry svg {
-    color: var(--gold-ink);
+    flex-shrink: 0;
 }
 
-/* The search found no country: the flag's door comes up under it. */
-.flag-entry--typed,
-.flag-entry--typed:hover {
-    min-height: 56px;
+/* The search found no country: the door names what was typed, a player's words, so it is set in the text face. */
+.flag-entry--typed {
+    color: var(--gold-ink);
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
 }
 
 .flag-entry-name {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding-block: 0.12em;
+    text-wrap: balance;
 }
 
 .flag-state {
     flex-shrink: 0;
-    white-space: nowrap;
 }
 
 .flag-state--approved,
@@ -59,7 +58,7 @@
 }
 
 .flag-form-counter--over {
-    color: var(--action-light);
+    color: var(--danger);
 }
 
 .flag-form .menu-label {
@@ -73,14 +72,17 @@
     gap: var(--space-3);
 }
 
+/* The picked picture whole, in a well: never cropped. */
 .flag-form-preview {
     position: relative;
     display: flex;
     flex-shrink: 0;
     overflow: hidden;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
+    padding: var(--space-1);
     background: var(--panel-sunk);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-s);
+    box-shadow: var(--depth-well);
 }
 
 .flag-form-preview img {
@@ -91,8 +93,7 @@
 
 .flag-form-track {
     position: absolute;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     bottom: 0;
     height: 6px;
     background: var(--panel-sunk);
@@ -109,7 +110,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3) var(--space-2);
 }
 
 .flag-form-pin > svg {
@@ -126,7 +128,7 @@
 
 .flag-form-pin-place {
     overflow: hidden;
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-m);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -161,7 +163,7 @@
 }
 
 .flag-pitch-line {
-    font-weight: 700;
+    font-weight: var(--weight-text);
     font-size: var(--text-l);
     color: var(--text);
 }
@@ -192,8 +194,9 @@
     overflow: hidden;
     aspect-ratio: 2 / 1;
     background: var(--panel-sunk);
-    border: var(--outline-thin) solid var(--ink);
+    border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
+    box-shadow: var(--drop-s);
 }
 
 .flag-card-shot {
@@ -251,9 +254,11 @@
 
 .flag-card-name {
     overflow-wrap: anywhere;
-    font-weight: 700;
-    font-size: var(--text-l);
+    font-weight: var(--weight-text);
+    font-size: var(--display-m);
+    line-height: 1.15;
     color: var(--text);
+    text-shadow: var(--text-drop);
 }
 
 .flag-card-name--empty {
@@ -281,6 +286,12 @@
     gap: var(--space-2);
     padding: 3px;
     text-align: start;
+}
+
+/* As wide as the footer's button under it: across the status's own padding, which keeps room for the card's drop. */
+.flag-status-appeal {
+    align-self: stretch;
+    margin-inline: -3px;
 }
 
 .flag-status-line {
@@ -338,7 +349,7 @@
     }
 
     .modal-content.shop-modal {
-        padding: var(--space-2) var(--space-4);
+        padding: var(--space-2);
     }
 
     .shop-modal .modal-header {
@@ -373,10 +384,6 @@
 
 .flag-status-note {
     margin: 0;
-}
-
-.flag-status-appeal {
-    align-self: flex-start;
 }
 
 .flag-sign-in {
@@ -434,28 +441,42 @@
     cursor: pointer;
 }
 
-.flag-row-open:hover .flag-row-chevron {
-    color: var(--text);
+/* A row is one fat button: it sinks onto its drop when pressed. */
+.flag-row:has(> .flag-row-open) {
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
+.flag-row:has(> .flag-row-open:active) {
+    transform: translateY(4px);
+    box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--panel-shade);
+}
+
+@media (hover: hover) {
+    .flag-row:has(> .flag-row-open:hover) {
+        background: var(--secondary-light);
+    }
+}
+
+/* The flag whole in a well: a picture of another shape gets bars, never a crop. */
 .flag-row-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 54px;
-    height: 36px;
+    height: 40px;
     overflow: hidden;
-    color: var(--text-muted);
+    color: var(--gold);
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-xs);
-    font-size: 54px;
+    box-shadow: var(--drop-xs);
+    font-size: 46px;
 }
 
 .flag-row-thumb img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .flag-row-text {
@@ -467,13 +488,15 @@
 
 .flag-row-name {
     overflow: hidden;
-    font-size: var(--text-m);
-    font-weight: 700;
+    font-size: var(--text-l);
+    font-weight: var(--weight-text);
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-shadow: var(--text-drop);
 }
 
 .flag-row-line {
+    font-weight: var(--weight-text);
     font-size: var(--text-s);
     line-height: 1.3;
     color: var(--text-soft);
@@ -486,8 +509,12 @@
 .flag-row-chevron {
     display: flex;
     grid-column: 4;
-    color: var(--text-muted);
+    color: var(--text);
     transform: rotate(-90deg);
+}
+
+[dir="rtl"] .flag-row-chevron {
+    transform: rotate(90deg);
 }
 
 .flag-row-slot {
@@ -497,7 +524,7 @@
 .flag-row-dismiss {
     position: absolute;
     top: 50%;
-    right: calc(var(--space-3) + 18px + var(--space-2));
+    inset-inline-end: calc(var(--space-3) + 18px + var(--space-2));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -541,7 +568,7 @@
 
 .pin-aim {
     position: fixed;
-    top: calc(var(--status-bottom, 8px) + 8px);
+    top: var(--under-lines);
     left: var(--top-centre, 50%);
     z-index: 150;
     transform: translateX(-50%);
@@ -576,8 +603,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .flag-form-track span {
+    .flag-form-track span,
+    .flag-row:has(> .flag-row-open) {
         transition: none;
+    }
+
+    .flag-row:has(> .flag-row-open:active) {
+        transform: none;
     }
 }
 
@@ -595,6 +627,8 @@
 
 .flag-form-anthem > .button {
     flex-shrink: 0;
+    align-self: stretch;
+    height: auto;
     white-space: nowrap;
 }
 
@@ -602,4 +636,10 @@
     margin: 0;
     font-size: var(--text-s);
     color: var(--text-soft);
+}
+
+/* A credit's line is a sentence: it wraps rather than cut. */
+.flag-credit > .flag-row-name {
+    white-space: normal;
+    text-align: start;
 }

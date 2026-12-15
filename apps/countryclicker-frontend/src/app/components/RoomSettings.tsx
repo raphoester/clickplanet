@@ -95,8 +95,8 @@ export function RoomSettings({match, view, note, onStop, onRestart}: RoomSetting
                 onPick={(knockOut) => pick({...settings, knockOut}, asked)}
             />
             {match.stopped
-                ? <button className="button settings-timer" ref={timer} onClick={onRestart}>Start timer</button>
-                : <button className="button settings-timer" ref={timer} onClick={onStop}>Stop timer</button>}
+                ? <button className="button button-secondary settings-timer" ref={timer} onClick={onRestart}>Start timer</button>
+                : <button className="button button-secondary settings-timer" ref={timer} onClick={onStop}>Stop timer</button>}
             <NoteLine text={note} anchor={timer}/>
         </div>
     )
@@ -143,9 +143,9 @@ export function StartNow({match, note, onStartNow}: StartNowProps) {
     return (
         <div className="start-now">
             <div className="start-now-bots">
-                <button className="button" aria-label="Fewer bots" disabled={picked <= 0} onClick={() => setBots(picked - 1)}>−</button>
+                <button className="button button-secondary" aria-label="Fewer bots" disabled={picked <= 0} onClick={() => setBots(picked - 1)}>−</button>
                 <span className="start-now-count" aria-label="Bots to add">{picked} {picked === 1 ? "bot" : "bots"}</span>
-                <button className="button" aria-label="More bots" disabled={picked >= free} onClick={() => setBots(picked + 1)}>+</button>
+                <button className="button button-secondary" aria-label="More bots" disabled={picked >= free} onClick={() => setBots(picked + 1)}>+</button>
             </div>
             <button className="button button-action" ref={start} onClick={() => onStartNow(picked)}>Start now</button>
             <NoteLine text={note} anchor={start}/>

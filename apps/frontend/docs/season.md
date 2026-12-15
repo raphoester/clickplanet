@@ -15,6 +15,9 @@ as no season.
   not a live region.
 - **All faces sit in one grid cell, and the desktop chip has a fixed width.** Luckiest Guy has no equal-width digits,
   so a chip as wide as its text moved every second, and wrapped the dropdown's rows again with it.
+- **A countdown starts at its first unit that is not zero, and pads only the units after it**: "28s", "3m 09s",
+  "1h 00m 05s". "00m 28s" read as a broken clock. A box that centres a countdown in Luckiest Guy keeps the widest width
+  its line had while the line keeps its form (`battle/steadyWidth.ts`), or it moves every second.
 - **While a battle plays, the chip is the battle's; after the season, the champion's**, until a newer season is
   current. On a phone the champion's chip is the trophy and the flag alone, so a long name never squeezes the player's
   own country out of the status bar.

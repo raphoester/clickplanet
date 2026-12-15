@@ -4,6 +4,20 @@
     gap: 10px;
 }
 
+/* Sound's switch is one more row of the switches over it: their face, open or closed. */
+.settings .switch--main {
+    font-family: var(--font-text);
+    font-weight: var(--weight-text);
+    font-size: var(--text-m);
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+}
+
+.settings .switch--main .switch-label {
+    padding-top: 0;
+    translate: none;
+}
+
 .settings-choices {
     padding: var(--space-2) var(--space-3);
 }
@@ -14,14 +28,28 @@
     gap: var(--space-1);
 }
 
-/* The list is longer than a phone's sheet: the foot stays in view while it scrolls. */
+/* The list is longer than a phone's sheet: the foot stays in view while it scrolls. A button never cuts its label:
+   when the two do not fit side by side, each takes a full row. */
 .settings-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-2);
     position: sticky;
     bottom: 0;
     padding: var(--space-2) 0 var(--space-1);
     background: var(--panel);
     /* A sheet's body has padding under the foot, and the list would show in it. */
     box-shadow: 0 var(--space-4) 0 var(--panel);
+}
+
+.settings-foot-button {
+    flex: 1 1 0;
+    min-width: max-content;
+}
+
+.settings-foot-button svg {
+    flex-shrink: 0;
+    margin-top: -3px;
 }
 
 .attack-alerts-blocked {

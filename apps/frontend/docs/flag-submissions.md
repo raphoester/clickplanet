@@ -19,6 +19,8 @@ payment is [the shop](shop.md).
   place. A provider return can restore the name and plan from [this tab](storefront.md#leaving-for-sign-in).
 - **The flag picker's row always reads "Add your region's flag" and never shows a submission.** When it showed the
   latest one, a founder lost its way to a new flag.
+- **The picker's door is a gold candy button with the shop doors' shine**, the shop's door colour. A door that holds
+  what the player typed is set in the text face: a player's words are never in the display face.
 - **A picker search that finds no country offers to put the typed name on the map.** A search that finds a flag whose
   time ended offers its claim. A removed flag is never offered: its name is free.
 
@@ -102,6 +104,7 @@ card.
   the account holds.
 - **A finished row can be hidden** (a flag removed, rejected, or approved and left unpaid), never one that waits. The
   hidden rows are `flagRow` [guide](guides.md) marks, so they stay hidden in every browser of the account. A removed flag that comes back shows again.
+- **A row's flag is shown whole**: a picture of another shape gets bars in its well, never a crop.
 - **Flag time held is one line per length, with no button**: it is spent on a flag's page.
 
 ## Flag time held

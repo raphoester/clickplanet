@@ -46,7 +46,7 @@ describe("BattleChip", () => {
         expect(screen.getByRole("button", {name: "Battle ends in 1h 23m 05s"})).toBeDefined()
 
         rerender(<BattleChip battle={{...battle, endsAt: now + 30 * SECOND}} compact={false}/>)
-        expect(screen.getByRole("button", {name: "Battle ends in 00m 30s"})).toBeDefined()
+        expect(screen.getByRole("button", {name: "Battle ends in 30s"})).toBeDefined()
     })
 
     it("names the season's finale the final battle", () => {
