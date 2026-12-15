@@ -41,13 +41,13 @@ type ClashDoor = {
     setPins: (pins: readonly ClashPinSpot[]) => void
     modeCard: ModeCard | undefined
     first: (door: ModeDoor, game: ClashGame, then: () => void) => void
-    explain: (game: ClashGame) => void
+    explain: (games: readonly ClashGame[]) => void
     closeModeCard: (carryOn: boolean) => void
 }
 
 export type ModeDoor = "place" | "pin"
 
-export type ModeCard = {door: ModeDoor, game: ClashGame, then?: () => void}
+export type ModeCard = {door: ModeDoor, game: ClashGame, games?: readonly ClashGame[], then?: () => void}
 
 const MODE_CARD = "mode"
 
@@ -95,7 +95,7 @@ export const useClashDoor = create<ClashDoor>()((set, get) => ({
         if (modeUnseen(game)) set({modeCard: {door, game, then}})
         else then()
     },
-    explain: (game) => set({modeCard: {door: "place", game}}),
+    explain: (games) => set({modeCard: {door: "place", game: games[0] ?? "plane", games}}),
     closeModeCard: (carryOn) => {
         const card = get().modeCard
         set({modeCard: undefined})

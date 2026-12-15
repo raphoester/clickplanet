@@ -15,6 +15,25 @@
     text-shadow: var(--display-drop-m);
 }
 
+.clash-mode-switch {
+    max-width: 100%;
+    padding: 2px;
+}
+
+.clash-mode-choice {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 34px;
+    padding-inline: 2px var(--space-2);
+}
+
+.clash-mode-choice-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .clash-mode .modal-body {
     display: flex;
     flex-direction: column;

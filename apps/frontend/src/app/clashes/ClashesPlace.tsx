@@ -89,7 +89,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     const first = (game: ClashGame, then: () => void) => useClashDoor.getState().first("place", game, then)
     const clashes = useClashes(useShallow(listedClashes))
     const rules = useClashes((state) => state.rules)!
-    const onMode = () => useClashDoor.getState().explain(rules.games[0] ?? "plane")
+    const onMode = () => useClashDoor.getState().explain(rules.games)
     const allowance = useClashes((state) => state.allowance)
     const opensLeft = allowance === undefined || allowance.organised < rules.freeOrganised
     const joinsLeft = allowance === undefined || allowance.joined < rules.freeJoined

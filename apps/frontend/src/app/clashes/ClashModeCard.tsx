@@ -1,3 +1,4 @@
+import {useState} from "react"
 import Modal from "@clickplanet/ui/Modal.tsx"
 import type {ClashGame} from "../../backends/clashes.ts"
 import {t} from "../../i18n/page.ts"
@@ -8,11 +9,13 @@ import {useClashes} from "./clashesStore.ts"
 import {GAME_LOOKS} from "./clashGames.ts"
 import "./ClashModeCard.css"
 
-export type ClashModeCardProps = {game: ClashGame, onClose: () => void, onGotIt: () => void}
+export type ClashModeCardProps = {game: ClashGame, games?: readonly ClashGame[], onClose: () => void, onGotIt: () => void}
 
-export default function ClashModeCard({game, onClose, onGotIt}: ClashModeCardProps) {
+export default function ClashModeCard({game: first, games, onClose, onGotIt}: ClashModeCardProps) {
     const rules = useClashes((state) => state.rules)
-    return <Modal title={<span className="clash-mode-head"><span className="clash-mode-title">{t("clashes.name")}</span><ClashGameTag game={game}/></span>}
+    const [game, setGame] = useState(first)
+    const tag = games && games.length > 1 ? <GameSwitch games={games} picked={game} onPick={setGame}/> : <ClashGameTag game={game}/>
+    return <Modal title={<span className="clash-mode-head"><span className="clash-mode-title">{t("clashes.name")}</span>{tag}</span>}
                   className="clash-mode"
                   closeLabel={t("common.close")}
                   onClose={onClose}
@@ -39,4 +42,18 @@ export default function ClashModeCard({game, onClose, onGotIt}: ClashModeCardPro
                 <li><span className="clash-mode-key clash-mode-key--loop"><LoopIcon className="clash-mode-svg"/></span>{t("clashes.modeLoop")}</li>
             </ul>}
     </Modal>
+}
+
+function GameSwitch({games, picked, onPick}: {games: readonly ClashGame[], picked: ClashGame, onPick: (game: ClashGame) => void}) {
+    return <span className="segments clash-mode-switch" role="radiogroup" aria-label={t("clashes.game.pick")}>
+        {games.map((game) => <button key={game}
+                                     type="button"
+                                     role="radio"
+                                     aria-checked={game === picked}
+                                     className="segment clash-mode-choice"
+                                     onClick={() => onPick(game)}>
+            <img className="clash-game-tag-still" src={GAME_LOOKS[game].still} alt="" aria-hidden="true"/>
+            <span className="clash-mode-choice-name">{t(GAME_LOOKS[game].name)}</span>
+        </button>)}
+    </span>
 }
