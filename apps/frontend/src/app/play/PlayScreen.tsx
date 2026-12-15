@@ -861,7 +861,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     </>
 }
 
-const STAGE_COVER = 0.6
+const STAGE_COVER = 0.67
 const PAYOFF_HOLD = "clash-payoff"
 
 const ClashesPlace = lazy<ComponentType<ClashesPlaceProps>>(() => import("../clashes/ClashesPlace.tsx").catch((e: unknown) => {
