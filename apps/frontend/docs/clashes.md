@@ -87,6 +87,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   at 1280 × 800 and 353 px at 1280 × 720, and stacked the form needs 600. The open form's planet is fixed (no tile is
   picked on it), so the 220 px floor does not hold for it. The buttons take the whole width under them, stuck to the
   bottom: "Open the clash" does not fit beside Back in the narrow column.
+- **On a phone held sideways the open form takes the full width, as the room does**: the game, the region and the seats
+  on the left, the planet, the bet and Open on the right. In the drawer beside the globe the form stacked to about 510 px
+  on a 324 px body at 844x390, and the planet and Open started below the fold. The planet takes what the buttons leave
+  (about 120 px at 667x375), as the open form's planet picks no tile. The game names sit under their clips there: a
+  name that wraps over a 4:1 clip stuck out above its card.
 - **The open form lives in `clashDoor`** (`draft`): a phone turned sideways moves the place from the sheet to the menu,
   and the form goes with it.
 - **The bet's tiles are the server's**: `GetHeldTiles{near_tile_id}` answers the player's free tiles nearest first. A
