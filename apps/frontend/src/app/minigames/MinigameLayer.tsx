@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from "react"
 import {createPortal} from "react-dom"
 import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {type MinigamesBackend, type PlaneMatch, PracticeRefused} from "../../backends/minigames.ts"
+import {type MinigamesBackend, type PlaneMatch, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
 import PlaneScreen from "./plane/PlaneScreen.tsx"
@@ -21,6 +21,8 @@ export type MinigameLayerProps = {
     stakes?: React.ReactNode
     // Said on the end card in place of won or lost.
     title?: string
+    // A clash's match the player watches, opened once it started: the player sits in no seat.
+    watch?: {matchId: string, live: boolean}
     onClosed?: () => void
 }
 
@@ -29,7 +31,7 @@ type Stage = "idle" | "flying" | "playing" | "leaving"
 const FADE_MS = 400
 const FLIGHT_AT_LEAST_MS = 300
 
-export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, stakes, title, onClosed}: MinigameLayerProps) {
+export default function MinigameLayer({backend: loading, board, country, flyToPoint, sleep, practice: room = true, stakes, title, watch, onClosed}: MinigameLayerProps) {
     const [backend, setBackend] = useState<MinigamesBackend>()
     const practice = useMinigames((store) => store.practice)
     const match = useMinigames((store) => store.match)
@@ -39,8 +41,12 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const [stage, setStage] = useState<Stage>("idle")
     const [shown, setShown] = useState(false)
     const [now, setNow] = useState(() => Date.now())
+    const [refusal, setRefusal] = useState<WatchRefused["reason"]>()
     const flown = useRef<string>()
+    const unwatch = useRef<() => void>()
+    const watching = watch !== undefined
 
+    // A watcher hears only the match it watches.
     useEffect(() => {
         let stopped = false
         let stop = () => {
@@ -48,13 +54,25 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         loading.then((ready) => {
             if (stopped) return
             setBackend(ready)
-            stop = ready.follow(useMinigames.getState().take)
+            if (!watching) stop = ready.follow(useMinigames.getState().take)
         }, (e: unknown) => console.error("could not open the minigames", e))
         return () => {
             stopped = true
             stop()
         }
-    }, [loading])
+    }, [loading, watching])
+
+    const watched = watch?.live ? watch.matchId : undefined
+    useEffect(() => {
+        if (!backend || watched === undefined) return
+        setRefusal(undefined)
+        const stop = backend.watch(watched, useMinigames.getState().take, (refused) => setRefusal(refused.reason))
+        unwatch.current = stop
+        return () => {
+            unwatch.current = undefined
+            stop()
+        }
+    }, [backend, watched])
 
     const globe = useRef({flyToPoint, sleep})
     globe.current = {flyToPoint, sleep}
@@ -86,6 +104,12 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     }, [practice?.startsAt])
 
     const leave = () => {
+        unwatch.current?.()
+        if (watching && stage === "idle") {
+            useMinigames.getState().close()
+            onClosed?.()
+            return
+        }
         if (stage === "idle" || stage === "leaving") {
             useMinigames.getState().close()
             return
@@ -117,9 +141,14 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const dogfight = match && backend && (stage === "playing" || stage === "leaving")
     const seconds = practice?.startsAt ? Math.max(0, Math.ceil((practice.startsAt - now) / 1000)) : undefined
     // A match cut short says only that it ended; a clash's says what its end card says: called off, and the bets kept.
-    const calledOff = stakes
+    // A watcher bet nothing.
+    const calledOff = watching
+        ? <p>{t("battleTest.watchCalledOff")}</p>
+        : stakes
         ? <>{title && <p className="display">{title}</p>}{stakes}</>
         : <p>{t("battleTest.ended")}</p>
+    // The stream closes on the match's end and is refused when it reopens: that refusal says nothing new.
+    const unwelcome = refusal === "over" && (over || cut) ? undefined : refusal
 
     return <>
         {room && stage === "idle" && !match && !cut && <div className="minigame-entry">
@@ -133,6 +162,13 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
                 : <button className="button button-secondary minigame-button" type="button" disabled={!backend || practice?.open === false}
                           onClick={join}>{t("battleTest.button")}</button>}
             {refused && <p className="panel minigame-refused" role="alert">{t(REFUSALS[refused])}</p>}
+        </div>}
+
+        {watch && stage === "idle" && !match && !cut && <div className="minigame-entry">
+            <div className="panel minigame-card" role={unwelcome ? "alert" : "status"}>
+                <p>{t(unwelcome ? WATCH_REFUSALS[unwelcome] : "battleTest.watchSoon")}</p>
+                <button className="button button-secondary button-mini" type="button" onClick={leave}>{t("common.close")}</button>
+            </div>
         </div>}
 
         {cut && stage === "idle" && <div className="minigame-entry">
@@ -153,6 +189,15 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         </div>, document.body)}
     </>
 }
+
+const WATCH_REFUSALS = {
+    over: "battleTest.watchOver",
+    full: "battleTest.watchFull",
+    busy: "battleTest.watchBusy",
+    network: "battleTest.watchNetwork",
+    elsewhere: "battleTest.watchElsewhere",
+    pilot: "battleTest.watchPilot",
+} as const
 
 const REFUSALS = {
     closed: "battleTest.closed",

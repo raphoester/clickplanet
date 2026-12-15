@@ -43,14 +43,16 @@ type MatchStarted struct {
 	Pads     []planes.Pad
 	Time     float64
 	Heard    uint32
+	Watching bool
 }
 
 type MatchTick struct {
-	Match  minigame.MatchID
-	Time   float64
-	Ack    uint32
-	Planes []planes.Plane
-	Events []planes.Event
+	Match    minigame.MatchID
+	Time     float64
+	Ack      uint32
+	Planes   []planes.Plane
+	Events   []planes.Event
+	Watchers int
 }
 
 type MatchOver struct {
@@ -73,10 +75,15 @@ type Hub struct {
 	mu        sync.Mutex
 	joined    int
 	listeners map[minigame.AccountID]map[int]chan Event
+	watchers  map[minigame.MatchID]map[int]*watch
+	watched   int
 }
 
 func NewHub() *Hub {
-	return &Hub{listeners: map[minigame.AccountID]map[int]chan Event{}}
+	return &Hub{
+		listeners: map[minigame.AccountID]map[int]chan Event{},
+		watchers:  map[minigame.MatchID]map[int]*watch{},
+	}
 }
 
 func (h *Hub) Listen(account minigame.AccountID) (<-chan Event, func()) {

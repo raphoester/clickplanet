@@ -40,6 +40,7 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--secondary` (navy) | Every other button |
 | `--loss` (orange) | A loss, and only a loss: tiles lost, a wrong answer, a defeat. A player reads orange as "I lost something", so a warning, an error or a clock does not borrow it |
 | `--danger` | An error line, a refused action |
+| `--threat` (red; `-light`, `-shade`) | A clash being fought: its pin on the map. Nowhere else |
 | `--gain-ink`, `--loss-ink`, `--gold-ink`, `--xp-ink` | Text on that fill |
 | `--online` | A player playing now |
 | `--mission` | A mission's place: its ring in a card, its ring and outline on the globe |

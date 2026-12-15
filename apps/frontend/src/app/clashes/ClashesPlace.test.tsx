@@ -7,6 +7,8 @@ import {useGuides} from "../guides/guidesStore.ts"
 import {Room} from "./ClashRoom.tsx"
 import ClashesPlace from "./ClashesPlace.tsx"
 import {flashKey, useClashes} from "./clashesStore.ts"
+import {useClashDoor} from "./clashDoor.ts"
+import {useScreen} from "../hud/screenStore.ts"
 
 const player = (accountId: string, country: string, ready = true, count = 10): ClashPlayer =>
     ({accountId, country, bet: {epicentre: count ? 5 : 0, count}, ready, short: false, stake: []})
@@ -156,6 +158,35 @@ describe("the list", () => {
 
         expect(await screen.findByText("Kicked out")).toBeTruthy()
         expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
+    })
+
+    it("offers Watch on a fighting clash to anyone outside it, the open ones first", async () => {
+        const open = {...clashOf([player("a-4", "de")]), id: "l-5", organiser: "a-4", openedAt: 1}
+        const locked = {...clashOf([player("a-2", "fr"), player("a-3", "de")]), id: "l-6", organiser: "a-2", phase: "locked" as const, openedAt: 3}
+        const playing = {...clashOf([player("a-5", "it"), player("a-6", "de")]), id: "l-7", organiser: "a-5", phase: "playing" as const, openedAt: 2}
+        useClashes.setState({rules, clashes: {[open.id]: open, [locked.id]: locked, [playing.id]: playing}})
+        render(<ClashesPlace backend={backend} accountId="a-1" country="fr"/>)
+
+        const watches = await screen.findAllByRole("button", {name: "Watch"})
+        expect(watches).toHaveLength(2)
+        expect(screen.getAllByRole("button", {name: /^(Join|Watch)$/}).map((button) => button.textContent)).toEqual(["Join", "Watch", "Watch"])
+        useScreen.getState().setMenuOpen(true)
+        fireEvent.click(watches[0])
+        expect(useClashDoor.getState().watching).toEqual({clashId: "l-6", live: false})
+        expect(useScreen.getState().menuOpen).toBe(false)
+        fireEvent.click(watches[1])
+        expect(useClashDoor.getState().watching).toEqual({clashId: "l-7", live: true})
+        useClashDoor.getState().watch(undefined)
+    })
+
+    it("offers Watch to a guest, whose account the page does not know, and none to a player of the clash", async () => {
+        const playing = {...clashOf([player("a-5", "it"), player("a-6", "de")]), id: "l-8", organiser: "a-5", phase: "playing" as const}
+        useClashes.setState({rules, clashes: {[playing.id]: playing}})
+        const {rerender} = render(<ClashesPlace backend={backend} country="fr"/>)
+
+        expect(await screen.findByRole("button", {name: "Watch"})).toBeTruthy()
+        rerender(<ClashesPlace backend={backend} accountId="a-6" country="de"/>)
+        expect(screen.queryByRole("button", {name: "Watch"})).toBeNull()
     })
 
     it("offers no Join once the day's joins are used, and says so", async () => {

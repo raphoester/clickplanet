@@ -105,6 +105,25 @@ the page sends what the player pressed and draws what it hears. The backend's si
   tab's, and if those are the claiming tab's, the other never stops. Alone, 22 calls a second take 4.5 s to drain the
   burst of 10, so a claim loses no command.
 
+## Watching a match
+
+- **A watcher runs the pilots' screen with no plane of its own** (`PlaneMatch.watching`, `NetPlay.watching`): no
+  prediction and no reconciling, every plane drawn from the snapshots as another pilot's is (`drawOther`), and no input,
+  bomb, loop or sender. The camera follows one pilot, at first one of the country with the most land (`leaderOf`); a
+  tap on a plane or on a country in the bar follows another (`Game.follow`). Following rebuilds the netcode on the same
+  match and keeps its clock, samples and snapshots (`NetPlay.adopt`), so the view does not jump.
+- **A watcher's stream is its own** (`MinigamesBackend.watch`, `WatchMatch`): the layer does not open the pilots'
+  stream, and the store keeps no word of a watched match in `sessionStorage`, so a reload never says a match was lost.
+  The stream reopens as the others do; a refusal stops it and the layer shows one line: over, full, too many on the
+  server or on the player's network, watched on another screen (a newer watch of the account ended this one), or a
+  pilot of the match. The stream closes on the match's end, so the refusal its reopen gets after the end is ignored.
+  A clash says it plays a moment before its match is seated (the minigames book it, then read its ground), so a match
+  not found before any word of it is asked again twice before the page says it is over.
+- **The pilots see how many watch** (`PlaneTick.watchers`), small in the top bar, and nothing when nobody watches.
+- **A watcher's end card has the ranking and the clash's land with no row of its own**, then "Back to the map". Its
+  top row (the timer, "Watching" and the close button) is part of the HUD, which hides while the end card shows, as
+  the pilots' timer and controls do.
+
 ## Colours and sound
 
 - **The match's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that

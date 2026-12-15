@@ -41,6 +41,8 @@ export type PlaneMatch = {
     pads: {x: number, y: number}[]
     time: number
     heard: number
+    // The caller watches the match: plane names no seat of its own.
+    watching: boolean
 }
 
 export type PlaneState = {
@@ -80,7 +82,8 @@ export type PlaneEvent =
     | {kind: "landing", plane: number, cmd: number, x: number, y: number, team: number, at: number, tiles: number[]}
     | {kind: "shell", x0: number, y0: number, x: number, y: number, at: number, bursts: number, team: number, target: number}
 
-export type PlaneTick = {time: number, ack: number, planes: PlaneState[], events: PlaneEvent[]}
+// watchers: how many watch the match now.
+export type PlaneTick = {time: number, ack: number, planes: PlaneState[], events: PlaneEvent[], watchers: number}
 
 export type Standing = {country: string, tiles: number, kills: number, deaths: number}
 
@@ -103,6 +106,9 @@ export interface MinigamesBackend {
     leavePractice(): Promise<void>
 
     sendInputs(matchId: string, commands: PlaneCommand[]): Promise<void>
+
+    // Watches a match the caller does not fly, until its end or a refusal; the stream reopens on a drop.
+    watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void
 }
 
 // The server took no more of the account's plane commands this second: another tab or device flies its plane too.
@@ -117,5 +123,14 @@ export class PracticeRefused extends Error {
     constructor(readonly reason: "closed" | "inMatch" | "full" | "countryTaken" | "signedOut") {
         super(`the practice room refused: ${reason}`)
         this.name = "PracticeRefused"
+    }
+}
+
+// over: the match is not running (it ended, or a restart lost it). full: the match has as many watchers as it takes.
+// busy: the server has, or the caller opened too many watches. pilot: the caller flies this match.
+export class WatchRefused extends Error {
+    constructor(readonly reason: "over" | "full" | "busy" | "network" | "elsewhere" | "pilot") {
+        super(`the server refused the watch: ${reason}`)
+        this.name = "WatchRefused"
     }
 }

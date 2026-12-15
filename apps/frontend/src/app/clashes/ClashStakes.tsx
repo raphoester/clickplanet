@@ -1,3 +1,4 @@
+import {useState} from "react"
 import type {Clash} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
@@ -23,6 +24,23 @@ export default function ClashStakes() {
             : result === undefined
                 ? <span className="clash-stakes-wait">{t("clashes.settling")}</span>
                 : <Takings clash={clash} result={result} accountId={me}/>}
+    </div>
+}
+
+// The land of a clash the player only watched: each player's share, none its own, or the settling line until the server
+// tells. A clash the player does not sit in leaves the store once over: the card keeps the last one it saw.
+export function WatchedStakes({clashId}: {clashId: string}) {
+    const listed = useClashes((state) => state.clashes[clashId])
+    const result = useClashes((state) => state.results[clashId])
+    const [kept, keep] = useState(listed)
+    if (listed && listed !== kept) keep(listed)
+    const clash = listed ?? kept
+    if (!clash) return null
+
+    return <div className="clash-stakes" role="status" aria-busy={result === undefined || undefined}>
+        {result === undefined
+            ? <span className="clash-stakes-wait">{t("clashes.settling")}</span>
+            : <Takings clash={clash} result={result}/>}
     </div>
 }
 

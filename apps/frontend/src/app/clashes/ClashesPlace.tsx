@@ -14,7 +14,7 @@ import {Takings} from "./ClashStakes.tsx"
 import {Room} from "./ClashRoom.tsx"
 import ClashStrip from "./ClashStrip.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
-import {type BattleResult, closedHead, myClash, openClashes, useClashes} from "./clashesStore.ts"
+import {type BattleResult, closedHead, isFighting, listedClashes, myClash, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import {teamsOf} from "./clashTeams.ts"
 import {payoffOf} from "./clashStage.ts"
@@ -107,7 +107,7 @@ type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act
 function List({backend, ground, regions, accountId, country, act, reread, onCreate, onMode}: Shared & {
     ground?: BoardGround, regions?: readonly Region[], onCreate: () => void, onMode: () => void
 }) {
-    const clashes = useClashes(useShallow(openClashes))
+    const clashes = useClashes(useShallow(listedClashes))
     const rules = useClashes((state) => state.rules)!
     // Until the allowance is read, the server's refusal says it.
     const allowance = useClashes((state) => state.allowance)
@@ -155,7 +155,10 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                      void act(() => backend.join(clash.id), "clashes.joinsUsed").then((joined) => {
                                                          if (joined) reread()
                                                      })
-                                                 }}/>)}
+                                                 }}
+                                                 onWatch={!isFighting(clash) || clash.players.some((player) => player.accountId === accountId)
+                                                     ? undefined
+                                                     : () => useClashDoor.getState().watch({clashId: clash.id, live: clash.phase !== "locked"})}/>)}
             </ul>}
     </>
 }
@@ -171,8 +174,9 @@ function DayEnd({at}: {at: number}) {
 
 // A clash as a poster, as its room's head is drawn (ClashRoom): the region and the pot on top, every country in one strip,
 // the organiser and the way in at the foot. A place no country took yet waits for one.
-function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin}: {
-    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void
+function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, onWatch}: {
+    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void,
+    onWatch?: () => void
 }) {
     const teams = teamsOf(clash, country)
     const bet = potOf(clash)
@@ -195,7 +199,9 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin}:
                 <CrownIcon/>
                 <PlayerName accountId={clash.organiser} className="clashes-name"/>
             </span>
-            {kicked
+            {!isOpen(clash)
+                ? onWatch && <button type="button" className="button button-secondary display clash-poster-join" onClick={onWatch}>{t("clashes.watch")}</button>
+                : kicked
                 ? <span className="chip clashes-full">{t("clashes.kickedOut")}</span>
                 : ownFull
                 ? <span className="chip clashes-full"><CountryFlag code={country}/>{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span>

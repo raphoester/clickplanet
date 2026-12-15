@@ -23,6 +23,7 @@ import {
     PlaneTick,
     Practice,
     PracticeRefused,
+    WatchRefused,
 } from "./minigames.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
@@ -79,11 +80,61 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
         }
     }
 
+    public watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void {
+        const {client, session} = this
+        let refusal: WatchRefused | undefined
+        // A clash plays a moment before its match is seated: a match not found before any word of it is asked again.
+        let heard = false
+        let misses = 0
+        return openStream(
+            async function* (signal) {
+                // Watching only reads: the identity token, which the page resumes at load with no Turnstile check.
+                const token = await session.identity()
+                if (signal.aborted) return
+                const headers = token ? {[SESSION_HEADER]: token} : undefined
+                try {
+                    yield* client.watchMatch({matchId}, {signal, timeoutMs: NO_TIMEOUT, headers})
+                } catch (e) {
+                    if (!signal.aborted && e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate()
+                    const refused = watchRefusalOf(e)
+                    if (refused?.reason !== "over" || heard || ++misses >= UNSEATED_MISSES) refusal = refused
+                    throw e
+                }
+            },
+            (message: MinigameEventPb) => {
+                heard = true
+                const event = eventOf(message)
+                if (event) onEvent(event)
+            },
+            "watch",
+            {stopsOn: () => refusal !== undefined, onStopped: () => refusal && onRefused(refusal)},
+        )
+    }
+
     private async headers(): Promise<Headers> {
         const token = await this.session.token()
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
         return headers
+    }
+}
+
+// The stream reopens after 0.5 s, then 1 s: a match is seated within milliseconds of its clash playing.
+const UNSEATED_MISSES = 3
+
+function watchRefusalOf(e: unknown): WatchRefused | undefined {
+    if (!(e instanceof ConnectError)) return undefined
+    switch (e.code) {
+        case Code.NotFound:
+            return new WatchRefused("over")
+        case Code.FailedPrecondition:
+            return new WatchRefused("pilot")
+        case Code.ResourceExhausted:
+            return new WatchRefused(e.rawMessage.includes("this match") ? "full" : e.rawMessage.includes("this address") ? "network" : "busy")
+        case Code.Aborted:
+            return new WatchRefused("elsewhere")
+        default:
+            return undefined
     }
 }
 
@@ -158,11 +209,12 @@ function matchOf(m: PlaneMatchPb): PlaneMatch {
         pads: m.pads.map((p) => ({x: p.x, y: p.y})),
         time: m.time,
         heard: m.heard,
+        watching: m.watching,
     }
 }
 
 function tickOf(t: PlaneTickPb): PlaneTick {
-    return {time: t.time, ack: t.ack, planes: t.planes.map(planeOf), events: t.events.flatMap((e) => planeEventOf(e) ?? [])}
+    return {time: t.time, ack: t.ack, planes: t.planes.map(planeOf), events: t.events.flatMap((e) => planeEventOf(e) ?? []), watchers: t.watchers}
 }
 
 function planeOf(p: PlaneStatePb): PlaneState {

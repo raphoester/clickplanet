@@ -1,17 +1,16 @@
 import {useEffect} from "react"
 import type {ClashesBackend} from "../../backends/clashes.ts"
-import {useCompact} from "../compact.ts"
-import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {closeBattle, closedHead, endedAs, myClash, useClashes} from "./clashesStore.ts"
 import {markEndsSeen} from "./endsSeen.ts"
-import {lookingAtClashes, useClashDoor} from "./clashDoor.ts"
+import {useClashDoor} from "./clashDoor.ts"
 import {useLoaded} from "./useLoaded.ts"
 import {useMinigames} from "../minigames/minigamesStore.ts"
-import ClashStakes from "./ClashStakes.tsx"
+import ClashStakes, {WatchedStakes} from "./ClashStakes.tsx"
 import {t} from "../../i18n/page.ts"
 import {payoffOf, sameStage, stageOf} from "./clashStage.ts"
 import ClashSplash from "./ClashSplash.tsx"
+import ClashPins from "./ClashPins.tsx"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 
 export type ClashesRuntimeProps = {
@@ -21,20 +20,21 @@ export type ClashesRuntimeProps = {
     country: string
     ground: () => BoardGround | undefined
     play?: PlaySound
+    // Opens the watch of a clash being fought, from its pin's card.
+    onWatch?: (clashId: string) => void
 }
 
-// The clashes' life behind the page: whether they play, the caller's own clash after a reload, and the stream, open
-// only while the player looks at the clashes or sits in one.
-export default function ClashesRuntime({backend: loading, accountId, country, ground, play}: ClashesRuntimeProps) {
+// The clashes' life behind the page: whether they play, the caller's own clash after a reload, the stream, open while
+// the clashes play (every clash has its pin on the map), and the pins.
+export default function ClashesRuntime({backend: loading, accountId, country, ground, play, onWatch}: ClashesRuntimeProps) {
     const backend = useLoaded(loading)
     const on = useClashDoor((door) => door.on)
-    const compact = useCompact()
-    const looking = useScreen(lookingAtClashes(compact))
     const seated = useClashes((state) => state.mine !== undefined)
     const rereads = useClashes((state) => state.rereads)
     const lives = useClashes((state) => state.lives)
     const mine = useClashes(myClash)
-    const following = on && (looking || seated)
+    // Every clash's pin needs every clash: the stream is open while the clashes play, not only while the place shows.
+    const following = on
 
     useEffect(() => {
         if (!backend) return
@@ -108,7 +108,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
 
     // The plane match's end card tells the clash's land, and closing it closes the clash's end.
     useEffect(() => {
-        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, close: () => {
+        useClashDoor.getState().endMatchesWith({Stakes: ClashStakes, Watched: WatchedStakes, close: () => {
             const state = useClashes.getState()
             const clash = myClash(state)
             const result = clash && state.results[clash.id]
@@ -150,6 +150,19 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         }
     }, [country])
 
+    // A watched clash's match is watched once it started: until then the page waits for it.
+    useEffect(() => {
+        const started = () => {
+            const door = useClashDoor.getState()
+            const watched = door.watching
+            if (!watched || watched.live) return
+            if (useClashes.getState().clashes[watched.clashId]?.phase !== "locked") door.watch({...watched, live: true})
+        }
+        started()
+        const unlisten = [useClashes.subscribe(started), useClashDoor.subscribe(started)]
+        return () => unlisten.forEach((stop) => stop())
+    }, [])
+
     // The count, the match's end and a closed room come to the player wherever it looks.
     useEffect(() => useClashes.subscribe((state, was) => {
         const clash = myClash(state)
@@ -161,7 +174,11 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         if (ended || (clash.phase === "locked" && before?.phase !== "locked")) useClashDoor.getState().show()
     }), [])
 
+    const pins = on && backend && <ClashPins backend={backend} accountId={accountId} country={country} ground={ground} onWatch={onWatch}/>
     // The lock's tease comes to the player wherever it looks, as the count does.
-    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return null
-    return <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
+    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return pins
+    return <>
+        {pins}
+        <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>
+    </>
 }
