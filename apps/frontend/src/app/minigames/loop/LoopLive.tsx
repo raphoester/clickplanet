@@ -188,13 +188,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             {hud && !shown && <div className="loop-hud">
                 <div className="loop-hud-row">
                     {watching
-                        ? <div className="loop-watch">
-                            {codes.map((code, k) => <button key={k} type="button" className={k === followed ? "loop-mine loop-mine--lead" : "loop-mine"}
-                                                            aria-label={t("battleTest.follow", {country: translator().country(code)})} onClick={() => follow(k)}>
-                                <CountryFlag code={code}/>
-                                <span>{percentOf(shares[k] ?? 0)}</span>
-                            </button>)}
-                        </div>
+                        ? <span className="chip">{t("battleTest.watchingLabel")}</span>
                         : <div className={leader ? "loop-mine loop-mine--lead" : "loop-mine"}>
                             <CountryFlag code={codes[0] ?? ""}/>
                             <span>{percentOf(mine)}</span>
@@ -204,13 +198,17 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                 <div className="loop-share-bar">
                     {shares.map((share, i) => <span key={i} style={{width: `${share * 100}%`, background: colours[i]}}/>)}
                 </div>
-                <div className="loop-live-row">
-                    {!watching && watchers > 0 && <span className="chip">{t("battleTest.watchers", {count: watchers})}</span>}
-                    {watching && <>
-                        <span className="chip">{t("battleTest.watchingLabel")}</span>
-                        <button type="button" className="icon-button" aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
-                    </>}
-                </div>
+            </div>}
+            {hud && !shown && <div className="loop-side">
+                {!watching && watchers > 0 && <span className="chip">{t("battleTest.watchers", {count: watchers})}</span>}
+                {watching && <>
+                    <button type="button" className="icon-button" aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
+                    {codes.map((code, k) => <button key={k} type="button" className={k === followed ? "loop-follow loop-follow--on" : "loop-follow"}
+                                                    aria-label={t("battleTest.follow", {country: translator().country(code)})} aria-pressed={k === followed} onClick={() => follow(k)}>
+                        <CountryFlag code={code}/>
+                        <span>{percentOf(shares[k] ?? 0)}</span>
+                    </button>)}
+                </>}
             </div>}
             {hud?.hint && !watching && !shown && <div className="loop-hint">{t("loopTest.hint")}</div>}
             {elsewhere && !over && !cut && <div className="loop-end">
