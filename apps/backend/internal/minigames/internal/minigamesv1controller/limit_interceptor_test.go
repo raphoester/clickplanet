@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -68,14 +69,19 @@ func TestEachAccountHasItsOwnAllowanceOfInputs(t *testing.T) {
 	assert.NoError(t, call(bob, interceptor, minigamesv1connect.MinigameServiceSendInputsProcedure))
 }
 
-func TestALoopsAndAPlanesInputsShareOneAllowance(t *testing.T) {
+func TestAllGamesShareOneAllowanceOfInputs(t *testing.T) {
 	interceptor := minigamesv1controller.NewLimitInterceptor(limiterOf(1), limiterOf(1), limiterOf(1))
 	ada := cpctx.AddAccountToContext(t.Context(), "ada")
 
 	require.NoError(t, call(ada, interceptor, minigamesv1connect.MinigameServiceSendInputsProcedure))
-	err := call(ada, interceptor, minigamesv1connect.MinigameServiceSendLoopInputsProcedure)
-
-	assert.ErrorIs(t, err, minigamesv1controller.ErrTooManyInputs)
+	for _, procedure := range []string{
+		minigamesv1connect.MinigameServiceSendLoopInputsProcedure,
+		minigamesv1connect.MinigameServiceSendFlagInputsProcedure,
+	} {
+		err := call(ada, interceptor, procedure)
+		assert.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(err))
+		assert.ErrorIs(t, err, minigamesv1controller.ErrTooManyInputs)
+	}
 }
 
 func TestJoinAndLeaveShareTheSeatsAllowanceAndSpendNoInputs(t *testing.T) {
@@ -132,4 +138,13 @@ func TestOneAddressSharesItsAllowanceOfWatchesAcrossAccounts(t *testing.T) {
 	err := open(bob, interceptor, minigamesv1connect.MinigameServiceWatchMatchProcedure)
 
 	assert.ErrorIs(t, err, minigamesv1controller.ErrTooManyWatches, "the same /64")
+}
+
+func TestFlagInputsPassThroughTheSessionCheck(t *testing.T) {
+	interceptor := minigamesv1controller.NewSessionInterceptor(nil, cptime.SystemClock{}, prometheus.NewRegistry())
+
+	err := call(t.Context(), interceptor, minigamesv1connect.MinigameServiceSendFlagInputsProcedure)
+
+	require.ErrorIs(t, err, minigamesv1controller.ErrNoSession)
+	assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 }

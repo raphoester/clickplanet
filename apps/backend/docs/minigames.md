@@ -1,20 +1,21 @@
 # Minigames (`internal/minigames/`)
 
-**A minigame is a short match a few players fight over one province: the plane match and the loop match.** The server
-decides everything; the page sends only what the player pressed and draws what it hears. The page's side: the
+**The plane match, the loop match and Flag Chase each play over one province.** The server runs the simulation.
+The page sends what the player pressed and draws what it hears. See also the
 frontend's [Minigames](../../frontend/docs/minigames.md).
 
 ## The contract
 
 - **A minigame is a Go interface (`minigame.Minigame`): `Play(ctx, Setup)` runs one match to its end and returns a
   strict ranking of its teams.** The caller (the practice room or a clash) seats the players, the minigame plays
-  them. A second game is a second implementation, not a change to the room.
-- **The ranking is strict, never a tie**: land held at the end, then kills, then fewer deaths, then the match's seed.
-  A clash that pays by rank must never split a pot.
+  them. Each game implements the same contract.
+- **A clash that pays by rank must never split a pot.** Plane and loop rank by land held at the end, then kills,
+  then fewer deaths. Flag Chase ranks by possession, longest run and interceptions. Each game uses the match seed
+  to break any remaining tie.
 - **No forfeit: a match ends only at its time**, the owner's rule ("let's not punish bad connections"). A pilot whose
   page goes silent keeps the seat, and the plane flies on with its last command. The page can come back at any time
-  before the end: `JoinPractice` hands it the same match, and `heard` (the last command the server played from it) is
-  where its next command's number starts, since the server drops a command numbered at or below it.
+  before the end by reopening `ListenForEvents`. The match snapshot's `heard` is the latest sequence the server
+  accepted, including queued commands. Number the next command above it. A tick's `ack` is the last sequence played.
 - **`log_minigame` is the only decorator**: logs, per the decorator rule.
 
 ## In memory, records in postgres
@@ -35,17 +36,19 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **One server stream (`ListenForEvents`) carries the room, the match start, every tick and the end**, in one envelope
   with heartbeats, as every other stream (see [Live streams](live-streams.md)). A tick is told only to its match's
   pilots.
-- **Inputs go up by unary calls (`SendInputs`)**, never a second stream: Connect on the browser has no client stream.
+- **Inputs go up by unary calls** (`SendInputs`, `SendLoopInputs` or `SendFlagInputs`). Connect on the browser has
+  no client stream.
   The page sends its 30 commands a second as one call every 66 ms, without waiting for the calls before it (as a
   click is sent), so the commands come at the same pace at any lag. The numbers keep the order: the server plays a
   command only above the last it played.
-- **Join, leave and inputs need a signed-in player** (`caller.PilotOf`): a guest is refused. The stream needs only a
-  session, so a guest page can listen and see the room closed.
+- **Joining, leaving, sending inputs and opening `ListenForEvents` need a signed-in player** (`caller.PilotOf`).
+  A guest with a session can use `WatchMatch`.
 - **A rate limit per account sits after the session check** (`minigamesv1controller.NewLimitInterceptor`, as the
-  flags' upload limit): `SendInputs` about 20 calls a second (burst 10), join and leave about 1 a second (burst 3).
+  flags' upload limit). All three input procedures share about 20 calls a second (burst 10). Join and leave share
+  about 1 a second (burst 3).
   A refusal is `ResourceExhausted`. The page sends 15 a second; the burst covers a phone that sends late calls at once.
-- **No new case was added to an old envelope.** Old tabs never hear a minigame event: only a page that opens this
-  service's stream does. `MatchCalledOff` came after the first release: an older page skips it as an unknown field.
+- **Existing message fields keep their numbers.** Clients that predate Flag Chase can skip its match and tick
+  events as unknown fields. The plane and loop messages retain their existing formats.
 - **A match that stops before its end tells its pilots `MatchCalledOff`**, never `MatchOver`: its clash was cancelled,
   the server stopped, or the match panicked. It counts for nothing.
 - **The largest clash fits a weak phone link.** A 4-country 5v5 (20 pilots, about 38,600 cells) sends each pilot a
@@ -58,9 +61,9 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 
 - **Anyone with a session watches a running match by its id, a guest too, except its own pilots** (they fly it:
   `FailedPrecondition`). A clash's match id is the clash's id, so the clashes give the page nothing new. The stream
-  sends a heartbeat, the match as it is now (`PlaneMatch` with `watching`, every pilot and no plane of the watcher's,
-  so a watcher who opens mid-match sees the land as it is), each tick, then `MatchOver` or `MatchCalledOff`, and
-  closes. A match not running here is `NotFound`. A watcher has no seat: `SendInputs` refuses it as any stranger.
+  sends a heartbeat, the current `PlaneMatch`, `LoopMatch` or `FlagMatch` with `watching` set, each tick, then
+  `MatchOver` or `MatchCalledOff`, and closes. A match not running here is `NotFound`. A watcher has no seat and
+  cannot send inputs.
 - **A frame is encoded once for every watcher** (`live.Frame`, `minigamemessage.Shared`): the first stream that sends
   it marshals the tick, and every stream then sends the same bytes, held as the message's unknown fields. A watcher's
   stream builds and encodes nothing of its own; a pilot's stream encodes its own tick, which carries its own `ack`.
@@ -70,7 +73,7 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **The watchers live in the hub by match** (`Hub.Watch`, `Show`, `EndWatch`): the match shows each frame once, and
   a match's end, or its call-off, closes every watch of it. A watcher a whole backlog (3 s) behind is dropped, as a
   pilot's listener is; its page opens the watch again and gets the match as it is.
-- **The pilots hear how many watch** (`PlaneTick.watchers`), read from the hub once a tick.
+- **The pilots hear how many watch** in each tick's `watchers` field, read from the hub once a tick.
 - **Caps and a rate limit, in the module's config** (`minigames.watch`): 50 watchers a match (`perMatch`), 200 on the
   server (`total`), both `ResourceExhausted` with the reason in the message; and the watches an account or an address
   (its /64) opens, about 1 a second with a burst of 5 (`opens`), in `NewLimitInterceptor` as the other limits. A
@@ -167,6 +170,26 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   in the intro wait in the queue for time 0, and an empty call is accepted: the page times empty calls in the intro to
   start its pilot early by the round trip (the page's [Loop battle](../../frontend/docs/loop-battle.md)).
 
+## Flag Chase (`flags`, `flagmatches`)
+
+- **The server runs one step every 1/30 s.** The 2.2 s countdown ends with a tick at zero. Only positive ticks
+  advance the aircraft, possession and ribbon. The default round lasts 120 s, or 3,600 scoring ticks.
+- **A pilot sends a heading in radians** using `SendFlagInputs` and the same `LoopCommand` as Loop. Each call
+  carries at most 16 finite headings. The server ignores a repeated or older sequence, keeps the newest 60 queued
+  commands and plays one per tick, catching up when more than three would remain. The server decides who carries
+  the flag, which pilots are boosted or spinning, and when the flag can change hands.
+- **A `FlagMatch` supplies the whole ribbon, oldest point first**, at the start, on reconnect and when a watch opens.
+  Each `FlagTick` supplies the current state and hook. On every positive tick with a carrier, append that hook once
+  and keep the newest `trail_count` points. A carrier of `-1` means the flag awaits pickup. Both streams subscribe
+  before reading their snapshot and skip queued ticks already in it, so the first new hook follows the last one
+  in the snapshot. All pilots and watchers share the same immutable state for a given tick.
+- **Scores follow team order.** Possession (`ticks`), the longest uninterrupted run (`best`) and the current
+  `streak` count 30 Hz ticks. Divide by 30 for seconds. Match time, `safe_until` and `spin_until` are already
+  in seconds. Rank by most possession, then longest run, then most interceptions, then the seed.
+- **The existing standing fields carry the three ranking values** in `MatchOver`, `GetMatch` and the database.
+  For a `flags` record, `tiles` holds possession ticks, `kills` holds best-run ticks and `deaths` holds the
+  interception count. All three sort descending. The recorded place preserves the seed's tie-break.
+
 ## Booked matches (`booked`)
 
 - **Another module books a match by its id** (`minigames.v1.InternalService/PlayMatch`, today the
@@ -174,8 +197,8 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   a restart loses it and `GetMatch` answers `NotFound`: the caller cancels. The ranking is read from the records once
   the match ended.
 - **The booking names its game** (`PlayMatchRequest.game`, the `Game` enum of the practice), and `booked` runs it
-  with that game's matches and records it under that game's kind. One `booked` for both games, not one per game: a
-  player may sit in only one match that counts, whatever its game, and one place answers it. A booking with no game
+  with that game's matches and records it under that game's kind. One `booked` covers all three games, so a player
+  may sit in only one match that counts, whatever its game. A booking with no game
   is refused (`InvalidArgument`): playing the plane by default would fight another game than the one bet on.
 - **Booking is idempotent by the match id**: a match running or recorded answers as booked. A player already in a
   booked match is refused (`FailedPrecondition`).
@@ -198,9 +221,11 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **Two seats only, one per country**: practice is a duel. A third pilot is refused (`ResourceExhausted`), and so is
   a second pilot for a country already seated (`AlreadyExists`). The plane match itself plays teams: a clash books up
   to four countries of five pilots, and the page draws them.
-- **A room for each game, behind the one switch**: the plane's and the loop's (`JoinPractice`'s `game`; unset is the
-  plane's, as old pages send it). Each room is the same duel on the same province. Joining one room leaves the other,
-  so no pilot holds a seat in both, and a pilot in a match of either game is refused a seat (`Aborted`). The stream
-  tells both rooms' state, each with its `game`.
+- **One switch opens three rooms.** Plane, Loop and Flag Chase each offer a duel on the same province.
+  `JoinPractice` and `LeavePractice` default to Plane when older pages omit `game`. The stream lists the three
+  rooms in that order, each with its `game`.
+- **A pilot holds at most one seat.** Changing rooms releases the other seats under the same locks, even if two
+  joins arrive together. A pilot in any game gets `Aborted` on join. A booking reserves its pilots before it
+  withdraws them from practice, closing the gap while the match fetches its ground.
 - **A seat's country is a flag planet lets players play now** (`InvalidArgument` if not). The pilot still chooses it.
   Planet owns that rule, so the room asks it at each join (`GetFlagPlayable`) and keeps no flag list of its own.

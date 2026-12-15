@@ -25,6 +25,8 @@ import (
 
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1/minigamesv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flagmatches"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loopmatches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loops"
@@ -84,10 +86,11 @@ func TestMeasureWatchersOfAFourCountryFiveAFiveMatch(t *testing.T) {
 	hub := live.NewHub()
 	matches := planematches.New(square{}, hub, rules, cptime.SystemClock{})
 	loopMatches := loopmatches.New(square{}, hub, loops.DefaultRules(), cptime.SystemClock{})
+	flagMatches := flagmatches.New(square{}, hub, flags.DefaultRules(), cptime.SystemClock{})
 	service := minigamesv1controller.MinigameService{
-		ListenForEventsHandler: listen_for_events_handler.New(hub, listen_for_events_handler.Rooms{Planes: noRoom{}, Loops: noRoom{}},
-			matches, loopMatches, time.Minute),
-		WatchMatchHandler: watch_match_handler.New(hub, matches, loopMatches,
+		ListenForEventsHandler: listen_for_events_handler.New(hub, listen_for_events_handler.Rooms{Planes: noRoom{}, Loops: noRoom{}, Flags: noRoom{}},
+			matches, loopMatches, flagMatches, time.Minute),
+		WatchMatchHandler: watch_match_handler.New(hub, matches, loopMatches, flagMatches,
 			live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 200}, time.Minute),
 	}
 	path, handler := minigamesv1connect.NewMinigameServiceHandler(service, connect.WithInterceptors(accountFrom{}))

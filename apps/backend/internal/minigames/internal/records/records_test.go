@@ -78,3 +78,18 @@ func (s *testSuite) TestALoopMatchIsRecordedAsALoopMatch() {
 	s.Require().NoError(err)
 	s.Equal(record.Ranking, ranking)
 }
+
+func (s *testSuite) TestFlagChaseKeepsItsPossessionAndTieBreaks() {
+	record := s.record()
+	record.Kind = records.Flags
+	record.Ranking = minigame.Ranking{
+		{Country: "fr", Tiles: 1800, Kills: 600, Deaths: 10},
+		{Country: "de", Tiles: 1800, Kills: 600, Deaths: 8},
+	}
+
+	s.Require().NoError(s.store.Record(s.T().Context(), record))
+
+	ranking, err := s.store.Ranking(s.T().Context(), record.Match)
+	s.Require().NoError(err)
+	s.Equal(record.Ranking, ranking)
+}

@@ -98,7 +98,14 @@ func New(
 	}
 }
 
-func (p *Practice) Join(ctx context.Context, account minigame.AccountID, country minigame.Country) error {
+type Rooms []*Practice
+
+func (r Rooms) Join(ctx context.Context, kind records.Kind, account minigame.AccountID, country minigame.Country) error {
+	index := slices.IndexFunc(r, func(room *Practice) bool { return room.kind == kind })
+	if index < 0 {
+		return ErrClosed
+	}
+	p := r[index]
 	if !p.config.Enabled {
 		return ErrClosed
 	}
@@ -112,14 +119,30 @@ func (p *Practice) Join(ctx context.Context, account minigame.AccountID, country
 	if !playable {
 		return ErrNotPlayable
 	}
-	if p.busy.Playing(account) {
+	// A move is one change across the rooms. Lock them in game order only
+	// after planet answers, so simultaneous joins cannot win two seats.
+	for _, room := range r {
+		room.mu.Lock()
+	}
+	defer r.unlock()
+	if p.busy.Playing(account) || slices.ContainsFunc(r, func(room *Practice) bool { return room.away.Contains(account) }) {
 		return ErrInMatch
 	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.away.Contains(account) {
-		return ErrInMatch
+	for _, room := range r {
+		if room != p {
+			room.leave(account)
+		}
 	}
+	return p.join(account, country)
+}
+
+func (r Rooms) unlock() {
+	for _, room := range r {
+		room.mu.Unlock()
+	}
+}
+
+func (p *Practice) join(account minigame.AccountID, country minigame.Country) error {
 	at := slices.IndexFunc(p.seats, func(s live.Seat) bool { return s.Account == account })
 	if slices.ContainsFunc(p.seats, func(s live.Seat) bool { return s.Account != account && s.Country == country }) {
 		return ErrCountryTaken
@@ -139,6 +162,10 @@ func (p *Practice) Join(ctx context.Context, account minigame.AccountID, country
 func (p *Practice) Leave(account minigame.AccountID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.leave(account)
+}
+
+func (p *Practice) leave(account minigame.AccountID) {
 	before := len(p.seats)
 	p.seats = slices.DeleteFunc(p.seats, func(s live.Seat) bool { return s.Account == account })
 	if len(p.seats) == before {
@@ -284,8 +311,6 @@ func (p *Practice) play(ctx context.Context, setup minigame.Setup) (err error) {
 	}
 	return nil
 }
-
-type Rooms []*Practice
 
 func (r Rooms) Withdraw(accounts ...minigame.AccountID) {
 	for _, room := range r {

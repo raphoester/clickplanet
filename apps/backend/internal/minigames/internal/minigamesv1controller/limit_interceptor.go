@@ -37,6 +37,7 @@ func NewLimitInterceptor(inputs Limiter, seats Limiter, watches Limiter) connect
 		unary: map[string]limit{
 			minigamesv1connect.MinigameServiceSendInputsProcedure:     {limiter: inputs, refusal: ErrTooManyInputs},
 			minigamesv1connect.MinigameServiceSendLoopInputsProcedure: {limiter: inputs, refusal: ErrTooManyInputs},
+			minigamesv1connect.MinigameServiceSendFlagInputsProcedure: {limiter: inputs, refusal: ErrTooManyInputs},
 			minigamesv1connect.MinigameServiceJoinPracticeProcedure:   {limiter: seats, refusal: ErrTooManySeats},
 			minigamesv1connect.MinigameServiceLeavePracticeProcedure:  {limiter: seats, refusal: ErrTooManySeats},
 		},

@@ -31,6 +31,10 @@ type LoopMatches interface {
 	Current(account minigame.AccountID) (live.LoopStarted, bool)
 }
 
+type FlagMatches interface {
+	Current(account minigame.AccountID) (live.FlagStarted, bool)
+}
+
 type EventStream interface {
 	Send(event *minigamesv1.MinigameEvent) error
 }
@@ -38,13 +42,14 @@ type EventStream interface {
 type Rooms struct {
 	Planes Practice
 	Loops  Practice
+	Flags  Practice
 }
 
-func New(hub Hub, rooms Rooms, matches Matches, loops LoopMatches, heartbeat time.Duration) ListenForEventsHandler {
+func New(hub Hub, rooms Rooms, matches Matches, loops LoopMatches, flags FlagMatches, heartbeat time.Duration) ListenForEventsHandler {
 	if heartbeat <= 0 {
 		heartbeat = DefaultHeartbeat
 	}
-	return ListenForEventsHandler{hub: hub, rooms: rooms, matches: matches, loops: loops, heartbeat: heartbeat}
+	return ListenForEventsHandler{hub: hub, rooms: rooms, matches: matches, loops: loops, flags: flags, heartbeat: heartbeat}
 }
 
 type ListenForEventsHandler struct {
@@ -52,6 +57,7 @@ type ListenForEventsHandler struct {
 	rooms     Rooms
 	matches   Matches
 	loops     LoopMatches
+	flags     FlagMatches
 	heartbeat time.Duration
 }
 
@@ -73,7 +79,11 @@ func (h ListenForEventsHandler) Listen(ctx context.Context, pilot minigame.Accou
 	if err := stream.Send(minigamemessage.Heartbeat()); err != nil {
 		return err //nolint:wrapcheck // the stream's own error.
 	}
+	var snapshot live.FlagSnapshot
 	for _, event := range h.now(pilot) {
+		if start, ok := event.(live.FlagStarted); ok {
+			snapshot = start.Snapshot()
+		}
 		if err := stream.Send(minigamemessage.Event(event)); err != nil {
 			return err //nolint:wrapcheck // the stream's own error.
 		}
@@ -93,6 +103,9 @@ func (h ListenForEventsHandler) Listen(ctx context.Context, pilot minigame.Accou
 			if !open {
 				return nil
 			}
+			if snapshot.Includes(event) {
+				continue
+			}
 			if err := stream.Send(minigamemessage.Event(event)); err != nil {
 				return err //nolint:wrapcheck // the stream's own error.
 			}
@@ -101,11 +114,14 @@ func (h ListenForEventsHandler) Listen(ctx context.Context, pilot minigame.Accou
 }
 
 func (h ListenForEventsHandler) now(pilot minigame.AccountID) []live.Event {
-	events := []live.Event{h.rooms.Planes.State(pilot), h.rooms.Loops.State(pilot)}
+	events := []live.Event{h.rooms.Planes.State(pilot), h.rooms.Loops.State(pilot), h.rooms.Flags.State(pilot)}
 	if started, ok := h.matches.Current(pilot); ok {
 		events = append(events, started)
 	}
 	if started, ok := h.loops.Current(pilot); ok {
+		events = append(events, started)
+	}
+	if started, ok := h.flags.Current(pilot); ok {
 		events = append(events, started)
 	}
 	return events
