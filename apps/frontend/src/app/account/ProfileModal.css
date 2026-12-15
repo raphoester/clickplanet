@@ -208,15 +208,13 @@
 }
 
 .profile-medal-name {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     padding-top: calc(2px - var(--display-sink));
     padding-bottom: var(--display-sink);
     font-family: var(--font-display);
     font-size: var(--display-s);
     line-height: var(--display-leading);
-}
-
-.profile-medal[aria-checked="true"] .profile-medal-name {
-    color: var(--gold);
 }
 
 .profile-medal-worn {
@@ -255,10 +253,6 @@
     box-shadow: inset 0 0 0 var(--outline) var(--gold);
 }
 
-.profile-track-tab[aria-selected="true"] .profile-track-rank {
-    color: var(--gold);
-}
-
 .profile-track-what {
     display: flex;
     flex-direction: column;
@@ -286,7 +280,7 @@
     background: var(--panel-sunk);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-s);
-    box-shadow: inset 0 3px 0 var(--well-shadow);
+    box-shadow: var(--depth-well);
 }
 
 .profile-track-bar-filled {
@@ -321,9 +315,9 @@
     position: absolute;
     top: calc(var(--rank-row) / 2);
     bottom: calc(var(--rank-row) / 2);
-    left: calc(var(--rank-medal) / 2 - 9px);
+    inset-inline-start: calc(var(--rank-medal) / 2 - 3px);
     box-sizing: border-box;
-    width: 18px;
+    width: 6px;
     overflow: hidden;
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-s);
@@ -333,7 +327,7 @@
 .profile-ranks-bar-filled {
     display: block;
     background: var(--gold);
-    box-shadow: inset -3px 0 0 var(--gold-shade);
+    box-shadow: inset -1px 0 0 var(--gold-shade);
 }
 
 .profile-ranks-list {
@@ -370,14 +364,6 @@
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;
     text-shadow: var(--display-drop-s);
-}
-
-.profile-rank--earned .profile-rank-name {
-    color: var(--text);
-}
-
-.profile-rank--next .profile-rank-name {
-    color: var(--gold);
 }
 
 .profile-rank-threshold {

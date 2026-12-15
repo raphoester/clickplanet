@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 106 108" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="crimson" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#ffaca3"/>
+<stop offset="0.25" stop-color="#ff5340"/>
+<stop offset="0.5" stop-color="#fa1929"/>
+<stop offset="0.75" stop-color="#d60432"/>
+<stop offset="1" stop-color="#810e23"/>
+</linearGradient>
+</defs>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="#ffd31c" stroke="#090b20" stroke-width="3"/>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="url(#crimson)" transform="translate(50 50) scale(0.817) translate(-50 -50)"/>
+<g transform="translate(50 47) scale(0.81)">
+<g transform="translate(-50 -50)">
+<g transform="rotate(32 50 50)">
+<path d="M37 33H63L57 96H43Z" fill="#fffcef" stroke="#090b20" stroke-width="6"/>
+<circle cx="50" cy="27" r="27" fill="#ffdd00" stroke="#291516" stroke-width="6"/>
+<path d="M31 19Q50 27 69 19M50 4V46" fill="none" stroke="#090b20" stroke-width="5"/>
+</g>
+</g>
+</g>
+</svg>

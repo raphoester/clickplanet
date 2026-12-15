@@ -32,7 +32,7 @@ export type SaleNudgeProps = {
 // The packs the poster shows: the small, the middle and the big one a player fills up with.
 const POSTER_PACKS = [125, 350, 1000]
 
-// The shop's sale, full screen: its cut on a pink tag, a few offers at their sale price, and the time it has left. In
+// The shop's sale, full screen: its cut on a gold tag, a few offers at their sale price, and the time it has left. In
 // direct mode the offers are the flag's plans; in wallet mode the Shekel packs.
 export default function SaleNudge({sale, onOpen, onClose}: SaleNudgeProps) {
     const headId = useId()

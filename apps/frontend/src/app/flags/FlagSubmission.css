@@ -433,7 +433,7 @@
 }
 
 .flag-row:has(> .flag-row-open:active) {
-    transform: translateY(4px);
+    transform: translateY(var(--rise-s));
     box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--panel-shade);
 }
 

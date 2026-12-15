@@ -174,7 +174,7 @@
 }
 
 .account-color-swatch[aria-pressed="true"] {
-    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 45%, transparent), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 25%, transparent), 0 0 0 3px var(--gold), 0 0 0 6px var(--ink);
+    box-shadow: inset 0 var(--edge) 0 color-mix(in srgb, var(--text) 45%, transparent), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--ink) 25%, transparent), 0 0 0 2px var(--gold), 0 0 0 3px var(--ink);
 }
 
 .account-color-swatch:focus-visible {
@@ -302,7 +302,7 @@
     border-radius: var(--radius-pill);
     background: var(--provider-background);
     color: var(--provider-text);
-    box-shadow: var(--drop-m), inset 0 0 0 2px var(--provider-border);
+    box-shadow: var(--drop-m), inset 0 0 0 var(--outline) var(--provider-border);
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-l);
@@ -344,8 +344,8 @@
 }
 
 .provider-button:active:not(:disabled) {
-    transform: translateY(5px);
-    box-shadow: inset 0 0 0 2px var(--provider-border);
+    transform: translateY(var(--rise-m));
+    box-shadow: inset 0 0 0 var(--outline) var(--provider-border);
 }
 
 .provider-button:focus-visible {
@@ -449,6 +449,8 @@
 }
 
 .account-wear-name {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     padding-top: calc(2px - var(--display-sink));
     padding-bottom: var(--display-sink);
     font-family: var(--font-display);

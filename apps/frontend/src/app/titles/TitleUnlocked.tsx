@@ -6,7 +6,7 @@ import {PlaySound} from "../sound/soundPlayer.ts"
 import Moment from "../moment/Moment.tsx"
 import MomentMedal from "../moment/MomentMedal.tsx"
 import TitleEmblem from "./TitleEmblem.tsx"
-import {colorOf, METALS, metalOf, rankLine} from "./titleArt.ts"
+import {colorOf, rankLine} from "./titleArt.ts"
 import {t} from "../../i18n/page.ts"
 import "./Titles.css"
 import "./TitleUnlocked.css"
@@ -22,7 +22,7 @@ export default function TitleUnlocked({title, play, onWear, onClose}: TitleUnloc
     const dialog = useRef<HTMLDivElement>(null)
     const headId = useId()
     const nameId = useId()
-    const [sparks] = useState(() => ["var(--gold)", "var(--gold-light)", "var(--cream)", METALS[metalOf(title)], colorOf(title)])
+    const [sparks] = useState(() => [colorOf(title), "var(--text)", colorOf(title)])
     const [ready, setReady] = useState(false)
     const [wearing, setWearing] = useState(false)
     const line = rankLine(title)
@@ -45,7 +45,7 @@ export default function TitleUnlocked({title, play, onWear, onClose}: TitleUnloc
         })
     }
 
-    const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`, "--metal": METALS[metalOf(title)]} as CSSProperties
+    const timing = {"--impact": `${TITLE_REVEAL.impact * 1000}ms`, "--metal": colorOf(title)} as CSSProperties
 
     return <Moment dialog={dialog}
                    headId={headId}

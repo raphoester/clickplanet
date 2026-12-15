@@ -12,7 +12,7 @@ import MomentMedal from "../moment/MomentMedal.tsx"
 import {useLevel} from "./levelStore.ts"
 import "./Level.css"
 
-// The sparks: the level's cyan, with yellow and cream.
+// The sparks: the level's pearl, with gold and cream.
 const SPARKS = ["var(--xp)", "var(--xp-light)", "var(--gold)", "var(--cream)"]
 
 export type LevelUpProps = {
@@ -23,7 +23,7 @@ export type LevelUpProps = {
     onClose: () => void
 }
 
-// The moment's frame, with the level's number on a cyan piece where the medal lands, the kinds of bonus the raise unlocked and the
+// The moment's frame, with the level's number on a pearl piece where the medal lands, the kinds of bonus the raise unlocked and the
 // next one. Nothing closes it before it has landed.
 export default function LevelUp({level, from, play, onClose}: LevelUpProps) {
     const dialog = useRef<HTMLDivElement>(null)

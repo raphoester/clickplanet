@@ -1,17 +1,15 @@
 # Design system
 
-ClickPlanet looks like **a box of candy-coloured toys on a navy night**: fat navy panels with a light top edge and a
-dark lip under them, buttons like boiled sweets (a gloss spot, a coloured lip, a hard ink drop), Luckiest Guy with a
-thick ink stroke for the game's own words, and a few loud accents that each have one job. Everything stands on a hard
-ink shadow, so the screen reads as solid things stacked over the globe. The look was picked from mockups by the owner
-over flatter ones because the players are teens who play io conquest games, and those games look like this; it keeps
-ClickPlanet's own navy, Luckiest Guy and medals so it stays ours.
+**Navy surfaces, white text, gold for status and turquoise for actions.** Unread chat counts use white on red.
+Use hierarchy, spacing and type to separate the other controls. Keep the globe, flags, illustrated rewards and
+gameplay feedback recognizable. A player should be able to read a list of titles and see the progression at a glance.
 
 ## Where it lives
 
-- **`packages/ui/src/tokens.css` holds every color, font, size, radius, outline, depth and stroke, and nothing else.**
-  A value that is not there is not part of the game's look.
-- **`packages/ui/src/base.css` builds the shared pieces from them** (listed below).
+- [Shared tokens](../../packages/ui/src/tokens.css) and [shared pieces](../../packages/ui/src/base.css) supply defaults
+  for both games. [ClickPlanet's tokens](src/tokens.css) import those defaults and set the palette and depth here.
+  [The game's stylesheet](src/index.css) adapts the shared controls. Keep ClickPlanet-specific changes in the app so
+  Country Clicker keeps its own appearance.
 - **A component's own CSS says only what makes that component itself, in tokens.** It never restates a shared piece's
   size, radius, depth or font (see [`docs/styling.md`](docs/styling.md)).
 - **A shade the tokens lack is a mix, not a new literal**: `color-mix(in srgb, var(--gold) 30%, transparent)`.
@@ -19,8 +17,9 @@ ClickPlanet's own navy, Luckiest Guy and medals so it stays ours.
 
 ## Color
 
-Each color has one job. Using one for another job is the noise this system exists to stop. Each fill has a `-light`
-(its top edge and gloss) and a `-shade` (its lip): never darken or lighten a fill by hand.
+Choose tokens by purpose even when their values match. For example, a quiz selection uses `--gold`, the correct answer
+uses `--gain` and an incorrect answer uses `--loss`. This keeps the result distinct from a choice awaiting a response.
+Use the fill's `-light` and `-shade` tokens for its edges where available.
 
 | Tokens | Job |
 |---|---|
@@ -29,38 +28,37 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--panel-raised` | A box inside a panel |
 | `--panel-sunk` | A well: a track, a meter, a field, a segment row |
 | `--panel-off` (`-light`, `-shade`) | A disabled button. The battle mood redefines it, or a disabled button stays navy on charcoal |
-| `--ink` | Every outline, every drop shadow, every text stroke. Never black, never a colour's own shade |
+| `--ink`, `--line`, `--shadow` | Dark text and control outlines, quiet separators, translucent drops |
 | `--text`, `--text-soft`, `--text-muted`, `--text-faint` | Text, from the main line down to what is locked or off |
-| `--action` (lime) | The one thing to press on a screen, and tiles won (`--gain` is the same lime) |
-| `--gold` (yellow) | Reward and progress: a sheet's title, title names, a progress fill, first place, the selected tab or segment, the shop's door |
-| `--alert` (pink) | An attention mark: unread, New, the rank tag, a discount burst, the player's own row. Also "running low": clicks almost gone, a quiz's last seconds |
-| `--xp` (cyan) | The level: its chip, its bar, an XP gain; and the Shekels, with a price in Shekels |
-| `--coins` (red) | A price in coins: the button that pays coins. Nowhere else |
-| `--euros` (blue) | A price in euros: the button that pays real money. Nowhere else |
+| `--gold` | Selected tabs and controls, progress, first place, rewards and the shop entry |
+| `--action` | Turquoise for the primary action |
+| `--alert` | Gold for featured rewards and offers |
+| `--chat-unread` | Vivid red for unread chat counts only. The mission count is pearl and the country rank is gold on navy |
+| `--xp` | Pearl for the level chip, XP bar, XP gains, Shekel amounts and Shekel prices |
+| `--coins` (red) | A button that pays in coins |
+| `--euros` (blue) | A button that pays real money |
 | `--secondary` (navy) | Every other button |
-| `--loss` (orange) | A loss, and only a loss: tiles lost, a wrong answer, a defeat. A player reads orange as "I lost something", so a warning, an error or a clock does not borrow it |
-| `--danger` | An error line, a refused action |
+| `--gain`, `--loss` | Green for gains and correct answers, orange-red for losses and wrong answers. The leaderboard uses more saturated shades for signed numbers |
+| `--danger` | Errors, refused actions, low or empty click budgets and a quiz's last seconds |
 | `--threat` (red; `-light`, `-shade`) | A clash being fought: its pin on the map. Nowhere else |
-| `--gain-ink`, `--loss-ink`, `--gold-ink`, `--xp-ink` | Text on that fill |
+| `--gain-ink`, `--loss-ink`, `--gold-ink`, `--alert-ink`, `--xp-ink` | Dark text on the corresponding fill |
 | `--online` | A player playing now |
 | `--mission` | A mission's place: its ring in a card, its ring and outline on the globe |
 | `--streak`, `--freeze` (`-light`, `-shade`) | The streak flame, a streak freeze |
 | `--war`, `--tape` | A battle, the Final Battle to come, a battle's teaser. Nowhere else |
 | `--refill`, `--spread`, `--bomb`, `--enclose`, `--shield`, `--virus`, `--mine`, `--rally`, `--trap` (and `-light`) | A bonus kind: its box, its slot, its reward line. `--rally` is also its halo and marks on the globe |
-| `--bronze` … `--pumpkin`, `--conquest` … `--halloween` | A title's metal and its track's colour, beside its medal: a frame, sparks. The medals are pictures with colours of their own |
+| `--bronze`, `--silver`, `--title-gold`, `--platinum`, `--title-max` | Title lettering by rank, with warm ivory for the maximum |
+| `--title-aura` | Static white glow behind the platinum shield |
 
-- **`--war` and `--trap` are orange hues, not orange's job**: a battle's mood and a bonus kind. They do not break the
-  rule that orange on its own means a loss.
-- **A moment's main button is lime**: it is the one thing to press, and it sends the player back to the game (OK,
-  Close, Play, an offer), whatever the moment paid. **Gold only when the press itself takes or wears something**
-  ("Wear it", a "Claim"). Its second choice is navy.
-- **One loudest thing per screen.** Lime is the one button to press; a second lime button on the same screen is a bug.
-  A screen has one hero (one `prism` card, one burst, one big title), not three. **The first row of tabs of a place is
-  `segments`; every row nested under it is `segments segments-quiet`**, so one yellow plate leads the place.
+- **Give the primary action priority.** Use a turquoise primary button and navy secondary choices. Use one focal element per
+  screen, such as a framed reward, a burst or a large title. Use `segments` for the first row of tabs and
+  `segments segments-quiet` for nested rows.
+- **Dark ink on bright fills.** Gold, turquoise and pearl controls keep dark lettering on hover. Leave strokes and shadows off
+  those labels. Disabled controls retain the subdued `--panel-off` treatment.
 - **A name's color is only a hue.** The saturation and the lightness are tokens (`--author-*`), so no pick can be
   unreadable on a panel. A guest, or a player with no pick, is grey.
-- **Other companies' colors follow their own rules**: the Google and Discord buttons keep their brand colors. Discord's
-  blurple has its own edge and lip (`--discord-light`, `--discord-shade`), so a door to Discord is a candy button too.
+- **Keep brand and artwork colors local.** Google and Discord keep their brand palettes. The `.cosmetic-enamel` and
+  `.capture-effect` rules preserve the colors of the player's items when a control changes color.
 - **The globe is not part of the system.** The earth, the flags, the tile effects and the bonus box in the sky keep
   their own colors. The system starts at the first DOM element over the canvas. **The plane match's field is outside it
   too** (`app/minigames/plane/*.ts`); its buttons and bars over the canvas are DOM, and take the tokens.
@@ -73,10 +71,9 @@ Each color has one job. Using one for another job is the noise this system exist
 | `--font-display` | Luckiest Guy | The game's own words: titles, buttons, country names, counts, title names, the big moments |
 | `--font-text` | Rubik: 800 for labels and names (`--weight-text`), 700 for sentences (`--weight-body`) | Everything a player writes (usernames, messages), and every small or long text: labels, captions, help, fields |
 
-- **Display text wears an ink stroke and an ink drop**: `--stroke-s/m/l` with `paint-order: stroke fill`, and
-  `--display-drop-s/m/l` under it. `h1`–`h6` and `.display`, `.display-m`, `.display-l` already do; a heading of a
-  component picks the size, not the stroke. Japanese, Chinese and Hindi get thinner strokes from the tokens, since
-  their faces are drawn thinner.
+- **Keep display text legible.** On dark surfaces, headings and `.display`, `.display-m` and `.display-l` use
+  `--stroke-s/m/l` with `paint-order: stroke fill` and a subtle `--display-drop-s/m/l`. Japanese, Chinese and Hindi
+  use thinner strokes to keep small shapes open.
 - **Two weights, no thinner.** A label, a name or a count is `--weight-text`; a sentence of help or body text is
   `--weight-body`. Rubik at 400 to 600 looked washed out on the navy beside the stroked display face.
 - **Sizes are tokens**: `--text-*` for Rubik, `--display-*` for Luckiest Guy (`s` 16 … `xxl` 48, `hero` 104). Nothing
@@ -96,27 +93,25 @@ Each color has one job. Using one for another job is the noise this system exist
 
 ## Shape and depth
 
-Every solid thing is built the same way, from the tokens:
+Use a 1px outline and reserve visible relief for controls and floating panels. Repeated heavy shadows make list rows
+look like a stack of buttons.
 
-1. **A fill** with an ink outline (`--outline` 3px, `--outline-thin` on small things). No white outlines.
-2. **A light top edge**: `inset 0 var(--edge) 0 <fill>-light`.
-3. **A lip**: `inset 0 calc(-1 * var(--lip)) 0 <fill>-shade`, the colour's dark underside.
-4. **A hard ink drop** straight down (`--drop-xs/s/m/l`). No blur. How far a thing stands over its drop is `--rise-xs/s/m`;
-   a pressed button moves down by its rise.
-
-`--depth-panel`, `--depth-box` and `--depth-well` are that recipe ready for the three surfaces. A button adds a gloss
-spot (`--gloss`, placed by the `--gloss-*` tokens; smaller on `button-mini`) at its top start corner, **painted under
-   the label**: kept clear of the words by its place alone, it still touched the first letter's stroke on a phone. **A pressed button moves down by its drop and loses half its lip.** A
-disabled one is `--panel-off`, faint text, no stroke, no gloss.
-
-- **A glow only says that something is happening** (a bonus switched on, a message arriving), and the shop uses a
-  static halo to separate glossy artwork from its card. No `filter`, `backdrop-filter` or SVG filter on live UI.
+- **Floating panels** use `--depth-panel` for a lit upper edge, shaded base and 2px drop.
+- **Lists and nested cards** use `.panel-box` for a quiet 1px border with no outer shadow. An interactive card can
+  take a light top edge and a 2px drop. Mark a picked card with a gold border and its name in gold. `--depth-box`
+  supplies a fine inset line where a component needs it. Fields and meters use `--depth-well`.
+- **Controls** use a 2px highlight and a 3–4px inset lower edge in the shade of their fill. Buttons travel
+  by their drop (`--rise-s/m`, 2–3px) on press. The small gloss sits beneath the label.
+  A disabled button loses its stroke and gloss.
+- **Glows** mark active states or separate artwork from a surface. The platinum aura is a static radial gradient
+  behind the medal, including at chat size. Keep filters off the scrolling log. Animate only opacity and transform
+  for persistent effects (see [Styling](docs/styling.md#endless-animations)).
 - **A small tilt makes a tag** (the rank tag, a toast's author): 3 to 6 degrees, never on body text and never on a
   place's title (see Layout, "A place's title is upright").
 - **A finger takes 44px** (`--tap`): `icon-button` and `button-mini` are drawn smaller on a phone, and an empty
   pseudo-element gives each a 44px box centred on it. A row of them keeps gaps wide enough that two boxes never overlap.
-- **One keyboard ring** (`--focus-ring`, `--focus-offset`): yellow, off the piece's edge, on every button, link, tab,
-  switch and field; never the browser's blue. A piece that draws its own ring draws the same yellow.
+- **Keep keyboard focus visible.** Use the gold `--focus-ring` and `--focus-offset` on controls. The 1px surface
+  border and the keyboard focus ring serve separate purposes.
 - **Radii**: `--radius-xs` 6, `-s` 10, `-m` 16, `-l` 22, `-pill`. **Spacing** is in 4px steps (`--space-*`).
 - **Bonus artwork** lives in `packages/ui/src/bonus/`, with streak ice in `src/app/streak/freeze.svg`. Render each SVG
   as an image so its gradient IDs stay local when the same reward appears in several places at once.
@@ -130,31 +125,31 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | Class | When |
 |---|---|
 | `panel` | A floating surface over the globe: a sheet, the status bar, the play bar, a modal, a card |
-| `panel-box` | A box inside a panel: a row, a card in a list, a slot |
-| `panel-box-picked` + `panel-box-name` | The picked card of a set of cards (a plan, a piece): a yellow plate inside the outline; the card's `panel-box-name` turns yellow. With `aria-pressed` or `aria-checked` on the card |
+| `panel-box` | A row, card or slot inside a panel |
+| `panel-box-picked` + `panel-box-name` | A gold border and name on the selected card, with `aria-pressed` or `aria-checked` on the control |
 | `well` | A sunk track inside a panel: a meter, a list's frame |
-| `bar` + `bar-fill` (`--bar-value` 0–1), `bar-xp`, `bar-action` | A progress bar in a well; gold by default, cyan for XP, lime for clicks |
-| `button` | The base of every text button; never alone |
-| `button-action` | The one thing to press on the screen (lime) |
-| `button-gold` | Take a reward, wear a title, close a moment that paid out |
+| `bar` + `bar-fill` (`--bar-value` 0–1), `bar-xp`, `bar-action` | A progress bar in a well. Gold by default, turquoise during an action and pearl for XP |
+| `button` | The base class paired with a button role |
+| `button-action` | The primary action, in turquoise |
+| `button-gold` | Take a reward or wear a title |
 | `button-secondary` | Every other button (navy) |
 | `button-coins` | Buy with coins; the price is on the button |
 | `button-euros` | Buy with real money; the price is on the button |
-| `button-shekels` | Buy with Shekels; the price is on the button. Cyan, with white stroked words like every candy button: one text style for every fill |
+| `button-shekels` | Buy with Shekels. Dark lettering on pearl shows the price |
 | `button-discord` | A door to Discord: Discord's blurple, so the brand reads before the words |
 | `button-mini` | With a colour above: a small button inside a row or card |
 | `icon-button`, `icon-button-gold` | A button that is only an icon: close, back, a chevron; gold for the shop's door. Where Close and a title sit: Layout |
 | `ink-drop` | An icon's hard drop without a filter: the icon twice, an ink copy under it (`--ink-rise`) |
-| `check` | A checkbox: a fat well with a lime tick, a yellow ring when focused by keyboard. On the `input` itself. The tick is not mirrored in Arabic |
+| `check` | A gold tick on a dark field with a gold focus ring. Apply to the input itself. The tick keeps its direction in Arabic |
 | `chip` | A small tag of text or a count. `chip-display` sets it in Luckiest Guy |
-| `chip-gain`, `chip-loss`, `chip-xp`, `chip-gold`, `chip-coins`, `chip-alert` | The chip's colour, by job: tiles won, lost, XP, reward, coins, attention |
+| `chip-gain`, `chip-loss`, `chip-xp`, `chip-gold`, `chip-coins`, `chip-unread` | Tiles won, lost, XP, reward, coins and missed chat messages, respectively |
 | `pill` + `pill-number`, `pill-coins`, `pill-shekels` | A balance: an icon and a big number on a dark pill; the number is `pill-number` |
-| `segments` + `segment` | A row of exclusive choices (tabs inside a sheet, filters). The selected one (`aria-selected`, `aria-pressed`, `aria-checked` or `segment--on`) is a yellow plate |
-| `segments segments-quiet` | A row nested inside a place that already has its tabs. Smaller; the selected one is a raised navy plate with yellow words |
-| `field` | A text field (a well, white text, a yellow ring when focused) |
+| `segments` + `segment` | A row of exclusive choices (tabs inside a sheet, filters). The selected one (`aria-selected`, `aria-pressed`, `aria-checked` or `segment--on`) is a gold plate |
+| `segments segments-quiet` | A row nested inside a place that already has its tabs. The selected tab has gold text on a raised navy plate |
+| `field` | A text field (a well, white text, a gold ring when focused) |
 | `display`, `display-m`, `display-l` | Display text with its stroke and drop, outside a heading |
 | `halftone` | A card that holds artwork: a halftone of dots fading across it. `--halftone-ink` picks the dots' colour |
-| `prism` + `prism-in` | The one hero card of a screen: a striped frame round it |
+| `prism` + `prism-in` | A thin gold gradient frame around a featured card |
 | `burst` | A spiky star behind a bonus number or a discount. `--burst-fill`, `--burst-size`, `--burst-turn` |
 | `coin`, `coin-1`…`coin-3`, `coin-you` | A rank coin: the podium, and the reader's own place. `--coin` is its size and `--coin-text` its digit's, never a padding of its own: the piece centres the digit |
 | `menu-label`, `leaderboard-rank` | The small label over a group in a menu; a rank number in a list |
@@ -169,23 +164,19 @@ HoldButton, ConnectionLost, the chat parts) are built from these pieces.
 
 ## Drawn symbols and medals
 
-**One hand draws every symbol: the bonus icons, the coin, the dock, the battle's swords, the streak's flame, the title
-medals, the logo.** The owner rejected the flat medals with a thin line glyph and the line icons in the dock as "AI
-generated". A new symbol is drawn like these, never taken from an icon set.
+Use illustrated objects for the dock, bonuses, coins and medals. Their silhouettes should be recognizable at small
+sizes. Keep the highlights, gradients and dark edges within each illustration independent of the UI's 1px outlines.
 
-- **A whole object, not a glyph**: an axe, a helmet, a bomb with a face. Chunky, a little tilted, and it may break out of
-  its plate. No object is used for two titles.
-- **The same paint everywhere**: a thick ink outline (`#150932`, 4 to 6 units of 100), a 4 to 5 stop gradient lit from the
-  top left, one white highlight, one darker side. Copy the gradients of an existing file.
-- **It must read at 20px**: look at it there before you ship it. A detail that is lost at 20px is not worth drawing.
-- **The places to put one**: [`src/app/art`](src/app/art) through `<Art name="…"/>`, the bonuses in `packages/ui`, the
-  medals in [`src/app/titles/art`](src/app/titles/art). Each `src/app/art` drawing is centred in a square box, so a row
-  centres the box and never nudges the picture.
+- **Keep the artwork grouped by purpose.** Load [game art](src/app/art) with `<Art name="…"/>`. Bonuses live in
+  `packages/ui` and medals in [the title art folder](src/app/titles/art). Centre each drawing in its square so the
+  row can align the boxes without adjusting each picture.
 - **Line icons stay for what acts on the page**: close, back, search, copy, reply, play. They are never a logo.
-- **A medal's frame tells its rank**: bronze is a coin, silver a hexagon, gold an octagon, platinum a shield, and the last
-  rank a rainbow star. **Its centre tells its track**, in one colour a track.
-- **A season's title is the one medal with a wreath and a banner.** Nothing else gets them, so it stands out at chat size.
-- **A locked medal** is the same medal in grey-blue with a gold padlock: a player sees what they chase.
+- **A medal's metal and shape show progression.** Bronze uses a round coin, silver a hexagon, gold an octagon and
+  platinum a white winged shield. Keep the picture and rim in the same metal. Only the highest title in each track
+  gets its own full-color emblem. Short tracks can skip metals.
+- **Test at 20px.** Up to 24px, track medals use compact artwork with a rank number or the track's full-color
+  top emblem. Locked medals retain their metal and show a padlock. Season awards keep their wreath and numbered
+  banner. See [Titles](docs/titles.md) for asset selection and fallbacks.
 
 ## Layout
 
@@ -198,7 +189,7 @@ phone and a desktop, and why: [The screen](docs/screen.md).
 | **Status** | Who you play for, its rank, the shop's door, the season's clock: read at a glance | Phone: a floating bar at the top. Desktop: the menu's head, the season at the top centre |
 | **Moments** | Something that just happened: the quiz, a bomb, a caught box. One at a time, then gone | Under the status zone |
 | **Play** | What every click needs: the clicks left, the slowdown, the bonuses held; under them the level, its XP and the coins | One bar, at the bottom |
-| **Places** | Everything read or set: the board, the chat, the account, sharing, the settings. One open at a time | Phone: a tab bar at the bottom (a symbol alone on a navy plate, every plate one size; the open tab's plate yellow and raised), each a sheet. Desktop: the menu's tabs on the left, the chat on the right |
+| **Places** | Everything read or set: the board, the chat, the account, sharing, the settings. One open at a time | Phone: a tab bar at the bottom (a symbol alone on a navy plate, every plate one size; the open tab's plate gold and raised), each a sheet. Desktop: the menu's tabs on the left, the chat on the right |
 
 - **The phone's tabs have no words.** The owner's decision: symbols are enough. Each place needs a symbol that reads
   alone, and its name stays for a screen reader and a mouse; in 19 languages a word made tabs of uneven widths and was cut.

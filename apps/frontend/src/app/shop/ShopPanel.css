@@ -108,7 +108,7 @@
     background: var(--euros);
     border: var(--outline-thin) solid var(--ink);
     border-radius: 50%;
-    box-shadow: inset 0 2px 0 var(--euros-light), inset 0 -3px 0 var(--euros-shade);
+    box-shadow: inset 0 var(--edge-s) 0 var(--euros-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--euros-shade);
 }
 
 .shop-wallet-plus svg {
@@ -264,14 +264,13 @@
     overflow-wrap: anywhere;
 }
 
-/* A count that asks to be looked at: pink. */
 .shop-panel-tab-badge {
     position: absolute;
     top: -10px;
     inset-inline-end: -6px;
     min-width: 22px;
     padding: 4px 5px 0;
-    color: var(--text);
+    color: var(--alert-ink);
     background: var(--alert);
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
@@ -338,7 +337,7 @@
     list-style: none;
 }
 
-/* A card that holds artwork: the raised box, a pink halftone, the art, its count, its name, its price. */
+/* A card that holds artwork: the raised box, a halftone, the art, its count, its name, its price. */
 .shop-card {
     --halftone-ink: color-mix(in srgb, var(--alert) 20%, transparent);
     display: flex;
@@ -563,7 +562,7 @@
 
 /* The best value: yellow, the reward's colour, as an edge of the box. */
 .shop-ticket--best {
-    box-shadow: var(--depth-box), inset 0 0 0 3px var(--gold);
+    box-shadow: inset 0 0 0 var(--outline) var(--gold), var(--depth-box);
 }
 
 .shop-ticket-flag {
@@ -578,7 +577,7 @@
     background: var(--gold);
     border: var(--outline) solid var(--ink);
     border-radius: 50%;
-    box-shadow: var(--drop-xs), inset 0 -3px 0 var(--gold-shade), inset 0 2px 0 var(--gold-light);
+    box-shadow: var(--drop-xs), inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), inset 0 var(--edge-s) 0 var(--gold-light);
 }
 
 .shop-ticket-name {

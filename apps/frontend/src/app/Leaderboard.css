@@ -10,39 +10,26 @@
     container: board-table / inline-size;
 }
 
-/* The gap under the line belongs to the head: on the first row it would widen the highlight. */
 .leaderboard-table-head {
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
-    padding: var(--space-1) 0 var(--space-1) 0;
+    padding: var(--space-2) 0;
     -webkit-text-stroke-width: 0;
     text-shadow: none;
 }
 
-/* Each row is a raised box of its own: the cells share its plate, the first and last close its ends. The spacing under
-   a row leaves room for its ink drop. The layout is automatic: the rank and number columns are as wide as what they
-   hold, and the name takes all the rest of the row. */
+/* The rank and number columns size to their contents. The name gets the rest of the row. */
 .leaderboard-table {
     width: 100%;
     table-layout: auto;
     border-collapse: separate;
-    border-spacing: 0 var(--space-2);
-    margin-top: calc(-1 * var(--space-1));
+    border-spacing: 0;
     font-family: var(--font-display);
     font-size: var(--display-m);
     color: var(--text);
-    -webkit-text-stroke: var(--stroke-s) var(--ink);
-    paint-order: stroke fill;
-    text-shadow: var(--text-drop);
-}
-
-.leaderboard-entry {
-    --row-fill: var(--panel-raised);
-    --row-light: var(--panel-light);
-    --row-ring: transparent;
 }
 
 .leaderboard-entry td {
@@ -50,22 +37,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     height: 46px;
-    padding-block: 4px calc(var(--lip-s) + 1px);
-    background: var(--row-fill);
-    border-block: var(--outline) solid var(--ink);
-    box-shadow: inset 0 var(--edge-s) 0 var(--row-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--panel-shade), 0 4px 0 var(--ink);
-}
-
-.leaderboard-entry td:first-child {
-    border-inline-start: var(--outline) solid var(--ink);
-    border-start-start-radius: var(--radius-m);
-    border-end-start-radius: var(--radius-m);
-}
-
-.leaderboard-entry td:last-child {
-    border-inline-end: var(--outline) solid var(--ink);
-    border-start-end-radius: var(--radius-m);
-    border-end-end-radius: var(--radius-m);
+    padding-block: var(--space-1);
+    border-block-start: 1px solid var(--line);
 }
 
 /* The heads stick as one band, not cell by cell: a head centred on its column runs over the cells beside it, and a
@@ -75,15 +48,6 @@
     top: 0;
     z-index: 1;
     background-color: var(--panel);
-}
-
-/* The same widths at the head's ends, unseen: the first and last columns' heads stay on their values' centre. */
-.leaderboard-table thead th:first-child {
-    border-inline-start: var(--outline) solid transparent;
-}
-
-.leaderboard-table thead th:last-child {
-    border-inline-end: var(--outline) solid transparent;
 }
 
 /* The name's cell takes the free width: max-width 0 keeps its text from widening it. */
@@ -150,8 +114,9 @@
     padding-block: 2px;
 }
 
-.leaderboard-table .country-flag-sprite {
-    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
+.leaderboard-table .country-flag-sprite,
+.leader-frame-flag .country-flag-sprite {
+    box-shadow: 0 0 0 1px var(--line);
 }
 
 /* A number column has one centre line: its head, its values and their second lines are centred on it. As wide as its
@@ -228,9 +193,8 @@
     font-family: var(--font-display);
     font-size: var(--display-s);
     color: var(--gain);
-    -webkit-text-stroke: var(--stroke-s) var(--ink);
-    paint-order: stroke fill;
-    text-shadow: var(--text-drop);
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
 }
 
 .leaderboard-gain-up {
@@ -251,7 +215,7 @@
 }
 
 .leaderboard-table-head[aria-sort] .leaderboard-hint {
-    color: var(--text);
+    color: var(--gold);
 }
 
 /* The word alone is centred on the column: the arrow hangs before it, out of the line, and still takes the head's tap. */
@@ -268,15 +232,12 @@
     color: inherit;
 }
 
-.leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today) {
-    font-size: var(--display-s);
-}
-
 /* A number's ink on the row's centre line. Luckiest Guy's digits ride 0.175em above the centre of their line box; the
    other faces' digits sit lower by their digits' sink. The cell moves its content down by the difference. */
 .leaderboard-entry :is(.leaderboard-table-number, .leaderboard-table-today) {
+    font-size: var(--display-s);
     --digits-drop: calc(0.175em - var(--display-sink-digits));
-    padding-block: calc(4px + var(--digits-drop)) calc(var(--lip-s) + 1px - var(--digits-drop));
+    padding-block: calc(var(--space-1) + var(--digits-drop)) calc(var(--space-1) - var(--digits-drop));
 }
 
 /* The second line of a cell is in the text face, which sits lower: the stack drops less. */
@@ -364,40 +325,25 @@
     font-weight: normal;
     font-size: var(--display-s);
     color: var(--text-soft);
-    -webkit-text-stroke: var(--stroke-s) var(--ink);
-    text-shadow: var(--text-drop);
 }
 
-/* The player's own row: a pink ring on a pink-tinted plate. */
+.leaderboard-entry-index .coin,
+.leader-frame-coin {
+    box-shadow: none;
+}
+
 .leaderboard-entry-player {
-    --row-fill: color-mix(in srgb, var(--alert) 22%, var(--panel-raised));
-    --row-light: color-mix(in srgb, var(--alert) 45%, var(--panel-raised));
+    background: color-mix(in srgb, var(--gold) 9%, transparent);
 }
 
-/* The ring is inset under the ink outline, top and bottom on every cell, and on the row's two ends. */
-.leaderboard-entry-player td {
-    --ring: inset 0 var(--outline) 0 var(--alert), inset 0 calc(-1 * var(--outline)) 0 var(--alert);
-    box-shadow: var(--ring), inset 0 calc(var(--outline) + var(--edge-s)) 0 var(--row-light), 0 4px 0 var(--ink);
+.leaderboard-entry-player .coin-you {
+    background: var(--text-soft);
+    color: var(--ink);
 }
 
-.leaderboard-entry-player td:first-child {
-    box-shadow: var(--ring), inset var(--ring-side, var(--outline)) 0 0 var(--alert), inset 0 calc(var(--outline) + var(--edge-s)) 0 var(--row-light), 0 4px 0 var(--ink);
-}
-
-.leaderboard-entry-player td:last-child {
-    box-shadow: var(--ring), inset calc(-1 * var(--ring-side, var(--outline))) 0 0 var(--alert), inset 0 calc(var(--outline) + var(--edge-s)) 0 var(--row-light), 0 4px 0 var(--ink);
-}
-
-.leaderboard-entry-player td:only-child {
-    box-shadow: var(--ring), inset 0 0 0 var(--outline) var(--alert), 0 4px 0 var(--ink);
-}
-
-.leaderboard-entry-player:dir(rtl) {
-    --ring-side: calc(-1 * var(--outline));
-}
-
-.leaderboard-entry-player :is(.leaderboard-table-gain, .leaderboard-map-share) {
-    color: var(--text);
+.leader-frame--you .coin-you {
+    background: var(--gold);
+    color: var(--gold-ink);
 }
 
 .leaderboard-entry .leaderboard-table-tiles {
@@ -489,8 +435,7 @@
 }
 
 .leader-frame--you {
-    background: color-mix(in srgb, var(--alert) 22%, var(--panel));
-    box-shadow: inset 0 0 0 var(--outline) var(--alert), inset 0 calc(var(--outline) + var(--edge)) 0 var(--panel-light), inset 0 calc(-1 * var(--lip)) 0 var(--panel-shade);
+    background: color-mix(in srgb, var(--gold) 9%, var(--panel));
 }
 
 /* The name and the points share the first line; the stats run under both: beside the points alone, each stat took
@@ -536,10 +481,6 @@
 
 .leader-frame-flag .country-flag {
     margin-inline-end: 0;
-}
-
-.leader-frame-flag .country-flag-sprite {
-    box-shadow: 0 0 0 var(--outline) var(--ink), 0 4px 0 var(--outline) var(--ink);
 }
 
 .leader-frame-line {
@@ -731,10 +672,6 @@
 
     .leaderboard-sort {
         display: none;
-    }
-
-    .leaderboard-table-head[aria-sort] .leaderboard-hint {
-        color: var(--gold);
     }
 }
 

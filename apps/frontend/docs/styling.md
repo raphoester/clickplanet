@@ -3,9 +3,11 @@
 **[`DESIGN.md`](../DESIGN.md) is the design system**: read it before touching a style. Plain CSS files beside their
 components; no preprocessor, no CSS-in-JS.
 
-- **Code that draws outside CSS reads the tokens too**: the share card with `getComputedStyle` at draw
-  time. The home page and the plain pages link `src/tokens.css` themselves. `designTokens.test.ts` reads the
-  shared packages' files as well.
+- **Load the app tokens.** `src/tokens.css` imports the shared defaults, then sets ClickPlanet's colors and depth.
+  The home page and the plain pages link it directly. The share card reads the computed values at draw time.
+  `designTokens.test.ts` checks the app and shared stylesheets.
+- **Keep static rows flat.** Use `.panel-box` for repeated rows and the picked state for selection. The app's
+  `index.css` supplies the fine border, light relief on interactive cards and dark text on bright controls.
 - **A component's CSS must not restate a shared box's height, padding, radius or font-size**, phone sizes included
   (`.button`, `.icon-button`, … in `@clickplanet/ui/base.css` and `index.css`). The old Discord button set its own
   height, and the phone rule it carried overrode the shared one: a 56px slab beside a 40px button. An anchor styled as a

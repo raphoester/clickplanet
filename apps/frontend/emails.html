@@ -100,7 +100,7 @@
         }
 
         .button:active {
-            transform: translateY(4px);
+            transform: translateY(var(--rise-m));
             box-shadow: none;
         }
 
@@ -109,11 +109,15 @@
             filter: saturate(0.4);
         }
 
-        .button-action {
+        .button-action, .button-action:hover, .button-action:focus-visible {
+            color: var(--gold-ink);
+            text-shadow: none;
             background: var(--action);
             box-shadow: inset 0 var(--edge) 0 var(--action-light), inset 0 calc(-1 * var(--lip)) 0 var(--action-shade), var(--drop-m);
-            -webkit-text-stroke: var(--stroke-s) var(--ink);
-            paint-order: stroke fill;
+        }
+
+        .button.button-action:active:enabled {
+            box-shadow: inset 0 var(--edge) 0 var(--action-light), inset 0 calc(-0.5 * var(--lip)) 0 var(--action-shade);
         }
 
         .failure {

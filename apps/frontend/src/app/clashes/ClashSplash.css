@@ -159,7 +159,7 @@
 .clash-splash-side .country-flag {
     margin: 0;
     font-size: var(--flag);
-    filter: drop-shadow(0 5px 0 var(--ink));
+    filter: drop-shadow(0 var(--rise-m) 0 var(--ink));
 }
 
 .clash-splash-side--home {

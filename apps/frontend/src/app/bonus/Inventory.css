@@ -31,7 +31,7 @@
 }
 
 .inventory-slot:active:not(:disabled, [aria-disabled="true"]) {
-    transform: translateY(4px);
+    transform: translateY(var(--rise-s));
     box-shadow: inset 0 var(--edge-s) 0 var(--panel-light), inset 0 calc(-0.5 * var(--lip-s)) 0 var(--panel-shade);
 }
 
@@ -54,7 +54,7 @@
 .inventory-slot--on {
     color: var(--text);
     background: color-mix(in srgb, var(--bonus-box) 35%, var(--panel-raised));
-    box-shadow: var(--depth-box), inset 0 0 0 2px var(--bonus-accent), 0 0 14px color-mix(in srgb, var(--bonus-box) 60%, transparent);
+    box-shadow: inset 0 0 0 var(--outline) var(--bonus-accent), var(--depth-box), 0 0 6px color-mix(in srgb, var(--bonus-box) 60%, transparent);
 }
 
 .inventory-loop {
@@ -107,17 +107,17 @@
 }
 
 .inventory-slot--on .inventory-box::before {
-    box-shadow: 0 0 10px var(--bonus-accent);
+    box-shadow: 0 0 5px var(--bonus-accent);
     animation: inventory-on 1.6s ease-in-out infinite var(--endless, running);
 }
 
 /* Its own drop on top, as the slot's: the ring stays under it. */
 .inventory-slot--new::before {
-    box-shadow: var(--drop-s), 0 0 0 2px var(--bonus-accent), 0 0 16px var(--bonus-box);
+    box-shadow: var(--drop-s), 0 0 0 var(--outline) var(--bonus-accent), 0 0 6px var(--bonus-box);
     animation: inventory-new 1.4s ease-in-out infinite var(--endless, running);
 }
 
-/* No word over a slot: two side by side ran over each other ("Nouveau", "Zapnuto"). New is a pink dot on the corner,
+/* No word over a slot: two side by side ran over each other ("Nouveau", "Zapnuto"). New is a dot on the corner,
    its word in the slot's label; On keeps the ring and the glow. */
 .inventory-new-dot {
     position: absolute;
@@ -140,7 +140,7 @@
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-xs);
     background: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--panel-light);
+    box-shadow: inset 0 0 0 var(--outline-thin) var(--panel-light);
     color: var(--text);
     font-family: var(--font-display);
     font-size: var(--text-m);
@@ -182,12 +182,12 @@
     color: var(--text-soft);
 }
 
-/* All the kinds: a cyan plate, the dock's loudest button. */
+/* The pearl plate opens the full inventory. */
 .inventory-bag {
     --bonus-box: var(--xp);
     --bonus-accent: var(--xp-light);
     background: var(--xp);
-    box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-1 * var(--lip)) 0 var(--xp-shade), 0 4px 0 var(--ink);
+    box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-1 * var(--lip)) 0 var(--xp-shade), var(--drop-s);
 }
 
 .inventory-bag .inventory-box {
@@ -203,6 +203,7 @@
 .inventory-bag .inventory-count {
     top: -10px;
     bottom: auto;
+    color: var(--alert-ink);
     background: var(--alert);
     box-shadow: var(--drop-xs);
     transform: rotate(5deg);
@@ -211,7 +212,7 @@
 .inventory-bag[aria-expanded="true"] {
     color: var(--text);
     box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-0.5 * var(--lip)) 0 var(--xp-shade);
-    transform: translateY(4px);
+    transform: translateY(var(--rise-s));
 }
 
 /* Its padding keeps the corners' dots and counts, and the glows, inside its scroll. */
@@ -311,7 +312,7 @@
     }
 
     .inventory-slot--new {
-        box-shadow: var(--drop-s), 0 0 0 2px var(--bonus-accent);
+        box-shadow: var(--drop-s), 0 0 0 var(--outline) var(--bonus-accent);
     }
 
     .inventory-slot:active:not(:disabled, [aria-disabled="true"]) {

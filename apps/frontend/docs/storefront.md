@@ -20,8 +20,8 @@ With the [fake backend](commands.md), `/play` sells through the wallet; `/play?d
 purchases. Use the same signed-in account across all tabs. The Shekel balance opens the five packs and
 recent activity. The gold coin chip still opens Bonuses. See the [funding and item prices](../../../docs/storefront.md#shekels).
 
-**The store is a grid of pack cards and one hero.** The biggest pack is the hero: the prism frame, the turning rays
-and a yellow burst; every other discount is a pink burst. The hero is the last pack of the catalog, whatever it is, so
+**The store is a grid of pack cards and one hero.** The biggest pack gets a thin gold frame and turning rays.
+Each discount appears in dark ink on a gold burst. The hero is the last pack of the catalog, whatever it is, so
 a catalog with a new top tier moves the hero with it. The Shekel amounts and their bursts are the game's only italic
 text: they are an offer. The euro sign on a price is set in the text face, as the display face's euro reads as a "c".
 

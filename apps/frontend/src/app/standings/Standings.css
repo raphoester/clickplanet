@@ -111,7 +111,7 @@
 
 .standings-who {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     min-width: 0;
 }
 
@@ -132,9 +132,18 @@
     font-family: var(--font-text);
     font-weight: var(--weight-text);
     font-size: var(--text-l);
-    -webkit-text-stroke-width: 0;
-    text-shadow: var(--text-drop);
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
+}
+
+/* The name spans the row for touch. Keep its focus ring inside the clipping table cell. */
+.standings-name.player-name-button {
+    min-height: var(--tap);
+    margin-block: calc(-1 * var(--space-1));
+    outline-offset: -2px;
+}
+
+.standings-name.player-name-button:active {
+    color: var(--gold);
 }
 
 .standings-who .title-badge {

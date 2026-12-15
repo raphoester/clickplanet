@@ -67,7 +67,7 @@
     color: var(--text-muted);
 }
 
-/* The discount: a pink burst on the card's top corner. */
+/* The discount: a burst on the card's top corner. */
 /* Digits alone: Luckiest Guy's ride 0.045em over the middle of the star, which the top padding takes back. */
 .wallet-pack-saving.burst {
     --display-sink: var(--display-sink-digits);
@@ -88,7 +88,7 @@
     --display-sink: var(--display-sink-digits);
     --price-size: var(--display-l);
     padding-top: calc(var(--edge) + 3px + 0.05em - var(--display-sink));
-    padding-bottom: calc(var(--button-lip) - 0.05em + var(--display-sink));
+    padding-bottom: max(0px, var(--button-lip) - 0.05em + var(--display-sink));
     width: 100%;
     margin-top: var(--space-2);
     font-size: min(var(--price-size), calc((100cqi - 2 * var(--space-3)) / (var(--price-chars, 6) * 0.62)));
@@ -145,7 +145,7 @@
     position: relative;
     min-width: 0;
     display: flex;
-    margin-block: calc(-6px - var(--outline));
+    margin-block: calc(-2 * var(--outline));
 }
 
 .wallet-pack--hero {
@@ -164,11 +164,9 @@
     font-size: var(--display-m);
 }
 
-/* A sale's cut is pink on every card, the hero's too: one percent per card, the sale's. */
 .wallet-pack--hero .wallet-pack-saving.wallet-pack-sale.burst {
     --burst-fill: var(--alert);
-    color: var(--text);
-    -webkit-text-stroke: var(--stroke-s) var(--ink);
+    color: var(--alert-ink);
 }
 
 /* The rays are clipped to the card; the burst is not. */
@@ -208,7 +206,7 @@
     color: var(--text);
 }
 
-/* The order under review: a well, the amount big and cyan in the display face. */
+/* The order under review: a well, the amount in the display face. */
 .wallet-order {
     display: flex;
     align-items: center;
@@ -258,7 +256,7 @@
 
 /* The method picked: a yellow edge, the selected colour. */
 .wallet-methods label.is-selected {
-    box-shadow: var(--depth-box), inset 0 0 0 3px var(--gold);
+    box-shadow: inset 0 0 0 var(--outline) var(--gold), var(--depth-box);
 }
 
 .wallet-method-icon {

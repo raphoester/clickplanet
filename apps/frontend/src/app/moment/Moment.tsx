@@ -3,7 +3,7 @@ import {createPortal} from "react-dom"
 import {buttonsOverflow, buttonsWrap, titleOverflows} from "./fit.ts"
 import "./Moment.css"
 
-// The default sunburst is yellow and pink, a battle's is orange, and a loss has none.
+// The sunburst is gold by default and orange in battle. A loss has none.
 export type MomentMood = "default" | "battle" | "quiet"
 
 export type MomentProps = {

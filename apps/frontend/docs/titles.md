@@ -6,9 +6,14 @@ the client never filters, and one take that jumps two ranks is one unlock.
 
 - **A title this build does not know still shows**: an unknown track with its steps as bare numbers, and an id with no
   picture as its name's first letter on a blank silver medal. So a new title shows before its art ships.
-- **A medal is a picture file, `src/app/titles/art/<title id>.svg`, not SVG drawn in the page**: a chat shows hundreds of
-  them, and drawn in the page each one was 40 elements. To add a title's art, copy a file of the same rank, so its plate
-  stays the same, and redraw the object on it. `TitleEmblem.test.tsx` lists every title: add the new one.
+- **Medals use external images** in `src/app/titles/art/<title id>.svg`. A busy chat can show hundreds of medals,
+  so the page keeps each one to an image instead of inserting all of its paths in the DOM.
+- **Rank determines the metal.** Bronze, silver and gold have different silhouettes. Platinum has white wings and a
+  glow. Only the last title in each progression track has a full-colour illustration. A lock marks an unearned medal
+  without hiding its metal. The worn title also shows stars and a localized rank line.
+- **At 24 px and below** the compact pictures in `art/small/` show the rank number or the track's final illustration.
+  The compact key includes both metal and number because Devotion awards gold at rank two. Seasonal, standalone
+  and missing compact pictures fall back to the full-size artwork. Keep `TitleEmblem.test.tsx` in sync with the art.
 - **A season's title is read from its id** (`season_<n>_<kind>`), and one picture serves every season: only the number on
   its banner is written by the page, so a season to come needs no build.
 - **The unlock comes live on progression's stream, opened only for a signed-in account, and only with a token the page
