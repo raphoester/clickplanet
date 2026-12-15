@@ -141,10 +141,11 @@
     margin: 0;
 }
 
+/* 90.8 is the swords image's end edge (x + width + 4) in the marker's 108-wide viewBox. */
 .clash-pin-seats {
     position: absolute;
     top: -6px;
-    left: 62%;
+    inset-inline-start: calc(100% * 90.8 / 108);
     padding: 2px 6px 0;
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-pill);
