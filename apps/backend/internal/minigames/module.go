@@ -46,12 +46,14 @@ func NewModule(config Config) cpbootstrap.Module {
 		Name:    moduleName,
 		Enabled: true,
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
-			return build(ctx, config, props)
+			return build(ctx, config, props, planes.DefaultRules(), loops.DefaultRules())
 		},
 	}
 }
 
-func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+func build(
+	ctx context.Context, config Config, props cpbootstrap.Props, planeRules planes.Rules, loopRules loops.Rules,
+) error {
 	config = config.withDefaults()
 	clock := cptime.SystemClock{}
 
@@ -71,8 +73,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	hub := live.NewHub()
-	matches := planematches.New(rpc_planet_ground.New(planet), hub, planes.DefaultRules(), clock)
-	loopMatches := loopmatches.New(rpc_planet_ground.New(planet), hub, loops.DefaultRules(), clock)
+	matches := planematches.New(rpc_planet_ground.New(planet), hub, planeRules, clock)
+	loopMatches := loopmatches.New(rpc_planet_ground.New(planet), hub, loopRules, clock)
 	roomConfig := practice.Config{
 		Enabled:    config.Practice.Enabled,
 		Province:   minigame.Province{Board: config.Practice.Board, ID: config.Practice.Province},

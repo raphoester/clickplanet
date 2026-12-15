@@ -35,7 +35,7 @@ func (s *testSuite) TestTwoPilotsPlayAPracticeLoopMatchToAStrictRanking() {
 	require.Eventually(t, func() bool { return adaHears.acked.Load() > 30 }, 10*time.Second, 50*time.Millisecond,
 		"the server applies the pilot's headings and acks them on its stream")
 
-	over := nextOf(t, adaHears.overs, 2*time.Minute+10*time.Second, "the round ends at 2:00")
+	over := nextOf(t, adaHears.overs, matchRound+10*time.Second, "the round ends at its time")
 	require.Len(t, over.GetStandings(), 2)
 	assert.ElementsMatch(t, []string{"fr", "de"},
 		[]string{over.GetStandings()[0].GetCountryId(), over.GetStandings()[1].GetCountryId()})

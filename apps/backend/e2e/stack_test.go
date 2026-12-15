@@ -209,7 +209,7 @@ func startGame(t *testing.T) gameStack {
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
-				shop.NewModule(shopConfig), minigames.NewModule(minigamesConfig), clashes.NewModule(clashesConfig),
+				shop.NewModule(shopConfig), minigames.NewModuleWithRound(minigamesConfig, matchRound), clashes.NewModule(clashesConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,
