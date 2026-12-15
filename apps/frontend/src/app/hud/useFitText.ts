@@ -10,8 +10,18 @@ export function useFitText(text: RefObject<HTMLElement | null>, steps: readonly 
     useFitSteps(text, all, {fits, fallback, watch: "parent"})
 }
 
-// A face may overflow its line box by its tall accents: only half a line more counts as a line cut off.
+// A face may overflow its line box by its tall accents: only half a line more counts as a line cut off. The width is the
+// words' own, to the fraction of a pixel: scrollWidth rounds, and a name 0.5px too wide passed and was drawn "FRANKREI…".
 function fits(element: HTMLElement): boolean {
-    return element.scrollWidth <= element.clientWidth + 1
-        && element.scrollHeight <= element.clientHeight + parseFloat(getComputedStyle(element).fontSize) / 2
+    const style = getComputedStyle(element)
+    const room = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    return element.scrollWidth <= element.clientWidth && wordsWidth(element) <= room
+        && element.scrollHeight <= element.clientHeight + parseFloat(style.fontSize) / 2
+}
+
+function wordsWidth(element: HTMLElement): number {
+    if (typeof document.createRange !== "function") return 0
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return range.getBoundingClientRect?.().width ?? 0
 }
