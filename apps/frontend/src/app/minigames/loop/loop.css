@@ -326,7 +326,7 @@
 }
 
 .loop-end-title--lost {
-    color: var(--action-light);
+    color: var(--loss);
 }
 
 .loop-end-list {
