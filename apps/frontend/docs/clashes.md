@@ -187,6 +187,9 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The room's buttons are a foot that sticks to the panel's bottom**, as the picker's foot does, in the display
   face: a room of four countries is taller than a phone's sheet, and Ready was under the dock. Each button is as wide
   as its words and a word never breaks: four buttons go on two rows ("READ / Y" was the price of one row).
+- **Held sideways the room is two columns in a drawer as wide as the screen beside the rail**: the region, the pot,
+  the rule and the strip on the left, pinned while the seats scroll; the seats on the right; the buttons in one row
+  across the foot. In the 400 px drawer a 2v2 room scrolled and its seats showed half drawn under the buttons.
 - **A kick asks first**: it is for good, the player cannot join that clash again.
 - **The pot's label never holds the number**: the number is drawn big above it, so a label with `#` or `{count}`
   showed it twice, and "no tiles" under a 0. `catalogue.test.ts` refuses such a line in any language.

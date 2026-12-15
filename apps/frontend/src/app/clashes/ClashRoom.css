@@ -115,6 +115,7 @@
 @media (max-width: 768px), (max-height: 600px) {
     .clash-room {
         gap: var(--space-2);
+        padding-bottom: 0;
     }
 
     .clash-sides .clash-slot {
@@ -513,4 +514,45 @@
 
 .clash-confirm-text {
     margin: 0;
+}
+
+@media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
+    .sheet:has(.clash-room) {
+        width: calc(100vw - var(--rail-room) - var(--space-2));
+    }
+
+    .clash-room {
+        display: grid;
+        grid-template-columns: minmax(230px, 2fr) minmax(0, 3fr);
+        grid-auto-flow: row dense;
+        align-items: start;
+        column-gap: var(--space-2);
+    }
+
+    .clash-room > * {
+        grid-column: 2;
+    }
+
+    .clash-room > .clash-pot {
+        grid-column: 1;
+        grid-row: span 2;
+        position: sticky;
+        top: 0;
+        align-self: start;
+    }
+
+    .clash-room > .clash-actions {
+        grid-column: 1 / -1;
+        flex-wrap: nowrap;
+    }
+
+    .clash-room .clash-strip {
+        --strip-flag: 32px;
+        flex-wrap: nowrap;
+        gap: var(--space-1);
+    }
+
+    .clash-room .clash-strip-vs {
+        font-size: var(--display-m);
+    }
 }
