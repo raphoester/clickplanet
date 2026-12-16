@@ -87,5 +87,8 @@ alone (so a turn keeps the open sheet):
   counts, and from 834 px wide the chip keeps its room right of the menu.
 - **Every place keeps the same frame**, up to 752 px tall with room left for the dock. A new place starts at the top
   of its own scrolling body. The cap keeps short places from covering the globe all the way down a tall screen.
+- **The menu's shell lets the pointer through; only the rail and what stands beside it take it.** The shell is the box
+  around both: with the menu folded, the empty corner between the rail and the flag's pill took every press, so the
+  globe could not be dragged there and a clash pin's card counted the corner as a bar and opened under its pin.
 - **You opens a modal on the desktop.** The signed-in player's card keeps its height across title tracks with different
   numbers of ranks. A guest's sign-in fits its contents. The phone keeps its You sheet with tabs and folds.

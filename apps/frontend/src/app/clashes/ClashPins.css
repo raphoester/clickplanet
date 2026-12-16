@@ -157,6 +157,10 @@
     pointer-events: none;
 }
 
+.clash-pin--open .clash-pin-seats {
+    visibility: hidden;
+}
+
 .clash-pin-ground {
     position: absolute;
     left: 0;

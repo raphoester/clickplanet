@@ -185,7 +185,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The card opens in the map's free area** (`placeCard`, `freeArea`): above the pin, else below, right or left, always
   whole on screen and, where a side has room, never over its own pin: its head, its seats badge and the card's drop
   shadow all keep clear. With no room on any side (a 360x640 phone) it takes the side with the most and may cover the
-  seats badge: whole on screen comes first, since a Join under a bar cannot be tapped.
+  seats badge: whole on screen comes first, since a Join under a bar cannot be tapped. The badge hides while its card is
+  open, as the card's state line names the same count: half covered, its digits peeked out under the card's edge.
   The free area is read from the page each frame: the `.panel`s stacked over each screen edge push it in, up to three
   deep. Only the nearest was read, and on a phone the click bar sits on the tab bar: the card opened under the click
   bar and hid its Join. A bar or side panel that is not a `.panel` is not avoided. A fight counts from the lock (`startsAt` less

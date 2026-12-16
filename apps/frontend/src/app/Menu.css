@@ -11,6 +11,11 @@
     gap: var(--space-2);
     max-height: var(--menu-room);
     min-height: 0;
+    pointer-events: none;
+}
+
+.menu-shell > * {
+    pointer-events: auto;
 }
 
 /* The zones keep their corners in Arabic too (docs/i18n.md): the shell stays on the left, so its row does not mirror,

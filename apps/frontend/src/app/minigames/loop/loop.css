@@ -599,7 +599,8 @@
         grid-area: again;
     }
 
-    .loop-end-more {
+    .loop-end-more,
+    .loop-end-card > .clash-stakes {
         grid-area: more;
         align-self: start;
     }
@@ -610,6 +611,14 @@
     grid-column: 1 / -1;
     font-size: var(--text-s);
     color: var(--text-muted);
+}
+
+.loop-end-cuts {
+    font-weight: var(--weight-text);
+}
+
+.loop-end-tie {
+    font-weight: var(--weight-body);
 }
 
 .loop-side {
