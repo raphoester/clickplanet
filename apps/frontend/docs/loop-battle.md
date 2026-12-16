@@ -215,8 +215,8 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   `SendLoopInputs` calls (the fastest of at least 3, at most 0.5 s: one slow first call, while the page compiles its
   shaders, would fill the queue past the drain) and starts its own pilot, and its "go", when the
   server's time it last heard is that round trip plus 2 ticks before 0: its first commands wait in the server's queue
-  at time 0. Not more: a queue over 4 is drained in one tick, a correction backwards. No round trip measured (a page
-  that loads late, a failed call): it starts at time 0, as before. The server's rule stays: an idle pilot flies.
+  at time 0. Not more: a queue over 4 is drained in one tick, a correction backwards. Fewer than 3 answers before
+  time 0 (a page that loads late; a failed call is tried again): it starts at time 0, as before. The server's rule stays: an idle pilot flies.
 - **A head at a wall remembers the way it first turned** (`slide`, the server's rule: the backend's
   [Minigames](../../backend/docs/minigames.md)). That memory is the pilot's state too: a rebuild from the server's state
   without it would turn the other way at the wall and correct, so every tick carries it (`side`).
