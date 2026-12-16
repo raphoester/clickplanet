@@ -23,6 +23,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase/log_advance_clashes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/cancel_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/change_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/create_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/drain_clashes_usecase"
@@ -35,6 +36,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/set_bet_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/cancel_clash_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/change_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/clashes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/create_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_clash_rules_handler"
@@ -157,6 +159,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(clashes, store, tiles)),
 		KickPlayerHandler:      kick_player_handler.New(kick_player_usecase.New(clashes)),
 		LockClashHandler:       lock_clash_handler.New(lock_clash_usecase.New(clashes)),
+		ChangeClashHandler:     change_clash_handler.New(change_clash_usecase.New(clashes, rulesStore)),
 		ListenForEventsHandler: listen_for_events_handler.New(feed, props.Server.StreamHeartbeat),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

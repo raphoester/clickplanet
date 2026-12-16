@@ -183,6 +183,11 @@ func Event(fact clash.Fact) *clashesv1.ClashEvent {
 			ClashId: f.Clash.String(), Version: f.Version, AccountId: f.Account.String(), Bet: Bet(f.Bet),
 			StakeTileIds: TileIDs(f.Stake), Short: f.Short,
 		}}}
+	case clash.Changed:
+		return &clashesv1.ClashEvent{Event: &clashesv1.ClashEvent_Changed{Changed: &clashesv1.ClashChanged{
+			ClashId: f.Clash.String(), Version: f.Version, Game: Game(f.Game), TeamSize: f.TeamSize,
+			WasGame: Game(f.WasGame), WasTeamSize: f.WasTeamSize,
+		}}}
 	case clash.ReadyMarked:
 		return &clashesv1.ClashEvent{Event: &clashesv1.ClashEvent_ReadyMarked{ReadyMarked: &clashesv1.ReadyMarked{
 			ClashId: f.Clash.String(), Version: f.Version, AccountId: f.Account.String(),
@@ -308,6 +313,8 @@ func reasonOf(err error) clashesv1.ClashRefusalReason {
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL
 	case errors.Is(err, clash.ErrGameRefused):
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_GAME_NOT_OFFERED
+	case errors.Is(err, clash.ErrSeatsTaken):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SEATS_TAKEN
 	}
 	return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED
 }

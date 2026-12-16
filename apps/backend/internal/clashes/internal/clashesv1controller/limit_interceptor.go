@@ -27,6 +27,7 @@ var limited = map[string]bool{
 	clashesv1connect.ClashServiceMarkReadyProcedure:      true,
 	clashesv1connect.ClashServiceKickPlayerProcedure:     true,
 	clashesv1connect.ClashServiceLockClashProcedure:      true,
+	clashesv1connect.ClashServiceChangeClashProcedure:    true,
 	clashesv1connect.ClashServiceMarkResultSeenProcedure: true,
 }
 

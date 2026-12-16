@@ -188,3 +188,17 @@ func TestTheReconcilerDrivesTheClashesBetweenTheLockAndTheEnd(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []clash.Moving{{Clash: locking.Snapshot().ID, Phase: clash.PhaseLocking}}, driven)
 }
+
+func TestAChangedGameAndTeamSizeAreKept(t *testing.T) {
+	f := newFixture(t)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	require.NoError(t, err)
+	f.save(t, l)
+
+	require.NoError(t, l.Change(ada, clash.GameLoop, 3, rules(t)))
+	f.save(t, l)
+
+	kept := f.read(t, l.Snapshot().ID).Snapshot()
+	assert.Equal(t, clash.GameLoop, kept.Game)
+	assert.Equal(t, uint32(3), kept.TeamSize)
+}

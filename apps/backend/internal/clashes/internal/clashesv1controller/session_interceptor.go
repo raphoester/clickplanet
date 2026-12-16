@@ -36,5 +36,6 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		cpconnect.Identified(clashesv1connect.ClashServiceMarkReadyProcedure),
 		cpconnect.Identified(clashesv1connect.ClashServiceKickPlayerProcedure),
 		cpconnect.Identified(clashesv1connect.ClashServiceLockClashProcedure),
+		cpconnect.Identified(clashesv1connect.ClashServiceChangeClashProcedure),
 	)
 }

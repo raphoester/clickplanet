@@ -160,6 +160,7 @@ func (s *Store) Save(ctx context.Context, l *clash.Clash) error {
 				opened_at, locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, game)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 			ON CONFLICT (clash_id) DO UPDATE SET version = EXCLUDED.version, phase = EXCLUDED.phase, round = EXCLUDED.round,
+				team_size = EXCLUDED.team_size, game = EXCLUDED.game,
 				locked_at = EXCLUDED.locked_at, starts_at = EXCLUDED.starts_at, ended_at = EXCLUDED.ended_at,
 				cancel_reason = EXCLUDED.cancel_reason, stop_match = EXCLUDED.stop_match, ranking = EXCLUDED.ranking
 		`, id, snapshot.Version, uuid.UUID(snapshot.Organiser), snapshot.Board, snapshot.Province, snapshot.Centre,

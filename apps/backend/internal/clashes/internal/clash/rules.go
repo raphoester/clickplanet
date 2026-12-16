@@ -108,6 +108,13 @@ func known(game Game) bool {
 	return false
 }
 
+func (r Rules) checkTeamSize(teamSize uint32) error {
+	if teamSize == 0 || teamSize > r.mostTeamSize {
+		return fmt.Errorf("%w: %d, 1 to %d", ErrTeamSize, teamSize, r.mostTeamSize)
+	}
+	return nil
+}
+
 func (r Rules) CheckGame(game Game) error {
 	if !slices.Contains(r.games, game) {
 		return fmt.Errorf("%w: %q", ErrGameRefused, game)

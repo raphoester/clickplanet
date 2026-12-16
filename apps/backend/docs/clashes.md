@@ -11,11 +11,16 @@ minigame only plays a match. The page's side comes with the next PR.
   of the board with at least 200 tiles, of which it holds more than half (exactly half is refused). Its bet's
   epicentre is the region's centre. These numbers are the rules document's: the migration seeds it, and
   `GetClashRules` answers it.
-- **The organiser picks the game at the open, and it never changes** (a `clash_game` enum column). A joiner bets on
-  a fight it has seen named: a game switched after the bets would be another fight than the one they bet on. The
-  rules' `games` lists what an organiser may pick (both today); a pick outside it is refused (`GAME_NOT_OFFERED`), so
-  the owner can take a game out of new clashes without touching the ones already open. Clashes opened before the
-  pick are the plane's: it was the only game.
+- **The organiser picks the game and the team size at the open, and may change both until the lock**
+  (`ChangeClash`): only while the clash is open, never while it locks, once locked, while it plays or after. Players
+  ask for a change in the clash's chat, and the organiser decides. The checks are the open's: the rules' `games`
+  lists what an organiser may pick, and a pick outside it is refused (`GAME_NOT_OFFERED`), so the owner can take a
+  game out of new clashes and changes without touching the clashes already open; the team size is 1 to the rules'
+  most. A team size smaller than the seats a country already holds is refused (`SEATS_TAKEN`): the organiser kicks
+  first, since the module never picks who leaves. The game is a `clash_game` enum column; clashes opened before the
+  pick are the plane's.
+- **The region never changes**: the organiser's bet epicentre is the region's centre, and every joiner's bet was
+  placed against that region. To move, the organiser cancels (which gives everything back) and opens again.
 - **Each country seats the same number of players**, set by the organiser; two to four countries, since the page
   draws four at most (`SaveRules` refuses more). A player plays for its own allegiance.
 - **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre, from every tile it holds,
@@ -23,8 +28,10 @@ minigame only plays a match. The page's side comes with the next PR.
   epicentre must be a tile of the clash's board (read from planet's `GetTiles` at each bet change), or the call is
   `InvalidArgument`: a tile planet does not know would void the clash at the end. The organiser's is the region's
   centre, from planet.
-- **Any join, leave, kick or bet change clears every ready mark**, and the stream says which bet changed: a yes is
-  for the clash as it was, so a clash of three that becomes a duel needs a new one. A kicked player never comes back
+- **Any join, leave, kick, bet change or change of the game or team size clears every ready mark**, and the stream
+  says what changed (`ClashChanged` carries the old and the new game and team size): a yes is for the clash as it
+  was, so nobody plays a fight it did not accept, and a clash of three that becomes a duel needs a new one. A change to
+  the same game and size changes nothing and tells nothing. A kicked player never comes back
   into that clash. A player waits in one open clash at a time.
 - **A player short of its bet cannot be ready.** `MarkReady` picks the stake again from the tiles held now, keeps it,
   then refuses while the stake is smaller than the bet (`SHORT_BET`). Without it, a short player marked ready, the
@@ -123,6 +130,8 @@ its schema created on a database that never had a clash.
   `StopMatch` stops it when the clash is cancelled (`minigames.v1.InternalService`). The booked matches run as the
   practice's do, in memory. The match's id is the clash's: a page that watches a clash's match asks the minigames
   for it by the clash's id (`WatchMatch`, see [Minigames](minigames.md)), so watching added nothing to this module.
+- **A clash's own chat line for a change** hooks on the `clash.Changed` fact: the use case's transaction tells it
+  through the feed after the commit, with the old and the new settings, as it tells the page's `ClashChanged`.
 - **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the
   [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line. `ClashOpened`'s count is
   the pot at the opening, as the page shows it, not the organiser's bet: a short organiser stakes fewer tiles.

@@ -20,6 +20,7 @@ var (
 	ErrInvalidBet       = errors.New("this bet cannot be placed")
 	ErrOtherBoard       = fmt.Errorf("%w: its tile is not on the clash's board", ErrInvalidBet)
 	ErrTeamSize         = errors.New("this team size cannot play")
+	ErrSeatsTaken       = fmt.Errorf("%w: a country already seats more players", ErrTeamSize)
 	ErrTooFewCountries  = errors.New("a clash needs at least two countries")
 	ErrUnevenTeams      = errors.New("every country needs the clash's team size")
 	ErrNotReady         = errors.New("every player must be ready")
@@ -131,8 +132,8 @@ func Open(
 	if err := rules.CheckGame(game); err != nil {
 		return nil, err
 	}
-	if teamSize == 0 || teamSize > rules.mostTeamSize {
-		return nil, fmt.Errorf("%w: %d, 1 to %d", ErrTeamSize, teamSize, rules.mostTeamSize)
+	if err := rules.checkTeamSize(teamSize); err != nil {
+		return nil, err
 	}
 	if count > rules.mostBet {
 		return nil, fmt.Errorf("%w: %d tiles, at most %d", ErrInvalidBet, count, rules.mostBet)
@@ -314,6 +315,37 @@ func (l *Clash) Kick(by, account AccountID) error {
 	l.state.Players = slices.Delete(l.state.Players, at, at+1)
 	l.state.Kicked = append(l.state.Kicked, account)
 	l.facts = append(l.facts, Kicked{Clash: l.state.ID, Version: l.state.Version, Account: account})
+	l.clearReady()
+	return nil
+}
+
+func (l *Clash) Change(by AccountID, game Game, teamSize uint32, rules Rules) error {
+	switch {
+	case l.state.Phase != PhaseOpen:
+		return ErrNotOpen
+	case by != l.state.Organiser:
+		return ErrNotOrganiser
+	}
+	if err := rules.CheckGame(game); err != nil {
+		return err
+	}
+	if err := rules.checkTeamSize(teamSize); err != nil {
+		return err
+	}
+	for _, country := range l.countries() {
+		if seats := l.seats(country); seats > teamSize {
+			return fmt.Errorf("%w: %s seats %d", ErrSeatsTaken, country, seats)
+		}
+	}
+	if game == l.state.Game && teamSize == l.state.TeamSize {
+		return nil
+	}
+	l.touch()
+	l.facts = append(l.facts, Changed{
+		Clash: l.state.ID, Version: l.state.Version, Game: game, TeamSize: teamSize,
+		WasGame: l.state.Game, WasTeamSize: l.state.TeamSize,
+	})
+	l.state.Game, l.state.TeamSize = game, teamSize
 	l.clearReady()
 	return nil
 }
