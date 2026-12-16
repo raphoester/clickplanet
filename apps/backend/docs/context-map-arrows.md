@@ -62,7 +62,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → missions` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
-| `gamemaster → planet` | call (sync Connect) | `InternalService/CloseArena`, `InternalService/GetLedgerTotals`, `InternalService/GetMapHistory`, `InternalService/GetMoveOffer`, `InternalService/GetRuleSet`, `InternalService/GetRuleSetNames`, `InternalService/MoveArenaEnd`, `InternalService/MoveTiles`, `InternalService/OpenArena`, `InternalService/PlayRuleSet`, `InternalService/ResetMap` |
+| `gamemaster → planet` | call (sync Connect) | `InternalService/CloseArena`, `InternalService/GetLedgerTotals`, `InternalService/GetMoveOffer`, `InternalService/GetRuleSet`, `InternalService/GetRuleSetNames`, `InternalService/MoveArenaEnd`, `InternalService/MoveTiles`, `InternalService/OpenArena`, `InternalService/PlayRuleSet`, `InternalService/ResetMap`, `InternalService/StreamMapHistory` |
 | `gamemaster → planet` | event (Redis Streams) | `ArenaFinished` |
 | `gamemaster → quizzes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → scoring` | call (sync Connect) | `InternalService/CloseBook`, `InternalService/CloseRound`, `InternalService/OpenBook`, `InternalService/OpenRound` |
