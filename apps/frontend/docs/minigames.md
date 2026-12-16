@@ -80,6 +80,34 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 
 - **A loop match predicts the same way** (`loop/live.ts`, `LiveBattle`): see [The loop battle](loop-battle.md#a-server-match).
 
+## The plane under lag: nothing jumps on screen
+
+Players come from everywhere, so the page plans for round trips of 40 to 250 ms, jitter, ticks that arrive in
+bursts, and stalls of 300 ms. The rules below are in `plane/play.ts` and `plane/smooth.ts`; the game rules and the hit
+judgment (the shooter's view wins) do not change.
+
+- **A correction moves the plane's state at once, never the plane on screen.** The page keeps the corrected state and
+  draws the difference as an error that settles (`settle`): exponential over 150 ms, but no faster than 40% of the
+  plane's speed plus 1.5 times the error each second. The cap is the point: under a stall the server flies ticks with
+  no command and the page gets several corrections of 0.4 to 6 tiles in one burst; an uncapped decay drew that as a
+  lurch at up to twice the plane's speed. Only an error over 8 tiles (`TELEPORT`), or a death or spawn, snaps.
+- **The own plane is drawn at display rate**: from the last tick's prediction plus the time owed since (`partial`), so a
+  120 Hz screen gets 120 positions a second, not 30.
+- **Other planes play from a buffer that survives bursts.** Its depth follows the p90 lateness of the ticks, but the
+  page keeps the highest depth of the last 5 s (`PeakHold`), so a burst every few seconds does not pull it up and down.
+  The depth changes the playback speed by at most 15% growing and 5% shrinking: at 50% (before) rivals visibly slowed
+  after each burst.
+- **Past the newest tick a rival is extrapolated on a soft cap** (`softAhead`): plain time for 0.1 s, then bending
+  toward 0.25 s. A hard cap froze the plane, then jumped it when the burst came.
+- **Every seam in a rival's path is smoothed**, not only the ones over 0.25 tiles: the page expects each rival to keep
+  its last drawn velocity, takes anything off that path over 0.05 tiles as an error, and settles it at most 60% of the
+  plane's speed. `NetLog.jumps` still counts seams over 0.25 tiles.
+- **`plane/lagsim.ts` measures it without a browser**: it runs `NetPlay` against a copy of the server's input buffer
+  (`planematches/match.go`: the queue, the depth, the freeze of up to 8 ticks) through a link with delay, ±30 ms jitter,
+  1% loss as a retransmit, a 300 ms stall every 10 s and tick bursts. `lagsim.test.ts` holds every setting (40, 150 and
+  250 ms, at 60 and 120 Hz) to no own-plane jump, no rival move over 0.2 tiles in a frame and at most one freeze a
+  minute. It shares the page's simulation, so it does not show the corrections that come from the Go server alone.
+
 ## A lost connection is not a lost match
 
 - **A pilot who drops keeps the seat until the round ends**: there is no forfeit. When the stream comes back,

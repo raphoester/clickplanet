@@ -3,20 +3,31 @@ import type {Province} from "./province.ts"
 import {IDENTITY} from "./draw.ts"
 import {TAKEOVER_SEQ} from "./oneTab.ts"
 import {tuningOf} from "./tuning.ts"
+import {PeakHold, settle, settleAngle, softAhead} from "./smooth.ts"
 import type {PlaneCommand, PlaneEvent, PlaneMatch, PlaneState, PlaneTick} from "../../../backends/minigames.ts"
 
 const BULLET_LIFE = 0.32
-const SMOOTH = 0.1
-const TELEPORT = 4
+const SMOOTH = 0.15
+const SETTLE_SPEED = 0.4
+const SETTLE_TURN = 3
+const SETTLE_GROW = 1.5
+const TELEPORT = 8
 const RIVAL_SMOOTH = 0.12
+const RIVAL_SEAM = 0.05
+const RIVAL_SETTLE_SPEED = 0.6
+const RIVAL_JUMP = 0.25
+const EXTRAPOLATE_FREE = 0.1
 const EXTRAPOLATE = 0.25
+const DELAY_HOLD = 5
+const DELAY_GROWS = 0.15
+const DELAY_SHRINKS = 0.05
 const MAX_OWED = 8 * TICK
 const STEERS_AT_MOST = 8
 
 type Snapshot = {time: number, recv: number, planes: PlaneState[]}
 type Other = {
     err: {x: number, y: number}
-    raw: {x: number, y: number, heading: number, alive: boolean} | undefined
+    raw: {x: number, y: number, vx: number, vy: number, alive: boolean} | undefined
     killedAt: number
     down: {downAt: number, respawnAt: number, comebackX: number, comebackY: number}
     loopHeard: number
@@ -67,6 +78,7 @@ export class NetPlay {
     private offset = NaN
     private samples: {recv: number, sample: number, late: number}[] = []
     private delay = 0.1
+    private delayPeak = new PeakHold(DELAY_HOLD)
     private base: Plane | undefined
     private baseTime = 0
     private baseShift = 0
@@ -174,6 +186,7 @@ export class NetPlay {
         this.offset = previous.offset
         this.samples = previous.samples
         this.delay = previous.delay
+        this.delayPeak = previous.delayPeak
         this.snaps = previous.snaps.map((snap) => ({...snap, planes: this.seats.map((seat) => snap.planes[previous.localOf[seat]])}))
     }
 
@@ -259,6 +272,7 @@ export class NetPlay {
                 this.err.x += dx
                 this.err.y += dy
                 this.err.h = wrap(this.err.h + angleDiff(before.heading, after.heading))
+                if (Math.hypot(this.err.x, this.err.y) > TELEPORT) this.err = {x: 0, y: 0, h: 0}
             }
         }
         if (this.lastBombs >= 0 && state.bombs > this.lastBombs && state.alive && this.wasAlive) this.handlers.reloaded({...this.mirror.player, bombs: state.bombs})
@@ -533,8 +547,8 @@ export class NetPlay {
         else this.offset += Math.max(-0.05 * dt, Math.min(0.05 * dt, gap))
         const late = this.samples.map((s) => s.late).sort((a, b) => a - b)
         const p90 = late[Math.min(late.length - 1, Math.floor(late.length * 0.9))]
-        const want = Math.max(0.05, Math.min(0.3, TICK + Math.max(0, p90) + 0.01))
-        this.delay += want > this.delay ? Math.min(want - this.delay, 0.5 * dt) : Math.max(want - this.delay, -0.05 * dt)
+        const want = this.delayPeak.push(performance.now() / 1000, Math.max(0.05, Math.min(0.3, TICK + Math.max(0, p90) + 0.01)))
+        this.delay += want > this.delay ? Math.min(want - this.delay, DELAY_GROWS * dt) : Math.max(want - this.delay, -DELAY_SHRINKS * dt)
     }
 
     private drawYou(dt: number) {
@@ -543,10 +557,8 @@ export class NetPlay {
         const base = this.base
         if (!base || !this.predicted) return
         const p = this.partial()
-        const decay = Math.exp(-dt / SMOOTH)
-        this.err.x *= decay
-        this.err.y *= decay
-        this.err.h *= decay
+        const settled = settle(this.err, dt, SMOOTH, SETTLE_SPEED * this.mirror.planeSpeed(me), SETTLE_GROW)
+        this.err = {...settled, h: settleAngle(this.err.h, dt, SMOOTH, SETTLE_TURN)}
         const wasAlive = me.alive
         const gunAt = me.gunAt, hitAt = me.hitAt
         assignPlane(me, {...p, padReady: p.padReady})
@@ -610,7 +622,7 @@ export class NetPlay {
             heading = source.heading
         }
         if (w > s1.time && source.alive) {
-            const ahead = Math.min(EXTRAPOLATE, w - s1.time)
+            const ahead = softAhead(w - s1.time, EXTRAPOLATE_FREE, EXTRAPOLATE)
             const speed = m.planeSpeed(plane)
             for (let s = 0; s < 4; s++) {
                 heading += b.turn * ahead / 8
@@ -624,20 +636,26 @@ export class NetPlay {
         plane.alive = alive
         if (!alive) Object.assign(plane, other.down)
         const raw = other.raw
-        const decay = Math.exp(-dt / RIVAL_SMOOTH)
-        other.err.x *= decay
-        other.err.y *= decay
+        other.err = settle(other.err, dt, RIVAL_SMOOTH, RIVAL_SETTLE_SPEED * m.planeSpeed(plane))
+        let seam = false
         if (raw && raw.alive && alive) {
-            const speed = m.planeSpeed(plane)
-            const ex = raw.x + Math.cos(raw.heading) * speed * dt, ey = raw.y + Math.sin(raw.heading) * speed * dt
+            const ex = raw.x + raw.vx * dt, ey = raw.y + raw.vy * dt
             const d = Math.hypot(ex - x, ey - y)
-            if (d > 0.25 && d < 6) {
+            if (d > RIVAL_SEAM && d < 6) {
+                seam = true
                 other.err.x += ex - x
                 other.err.y += ey - y
-                this.log.jumps++
+                if (d > RIVAL_JUMP) this.log.jumps++
             }
         } else other.err = {x: 0, y: 0}
-        other.raw = {x, y, heading, alive}
+        const speed = m.planeSpeed(plane)
+        const v = raw && raw.alive && alive && dt > 0 && !seam ? {x: (x - raw.x) / dt, y: (y - raw.y) / dt} : {x: Math.cos(heading) * speed, y: Math.sin(heading) * speed}
+        const fast = Math.hypot(v.x, v.y) / speed
+        if (fast > 1) {
+            v.x /= fast
+            v.y /= fast
+        }
+        other.raw = {x, y, vx: v.x, vy: v.y, alive}
         plane.x = x + other.err.x
         plane.y = y + other.err.y
         plane.heading = wrap(heading)
@@ -751,6 +769,10 @@ export class NetPlay {
         if (this.log.frames.length > 60 * 200) this.log.frames.splice(0, 60 * 20)
         this.log.frames.push([performance.timeOrigin + performance.now(), round2(other.x), round2(other.y), other.alive ? 1 : 0,
             round2(me.x), round2(me.y), me.alive ? 1 : 0, round2(m.time), Math.round(this.delay * 1000), round2(Math.hypot(this.err.x, this.err.y))])
+    }
+
+    newestTick(): number {
+        return this.snaps.length > 0 ? this.snaps[this.snaps.length - 1].time : -Infinity
     }
 
     stats() {
