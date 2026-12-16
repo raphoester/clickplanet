@@ -326,13 +326,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to mount chat.v1.AdminService: %w", err)
 	}
 
-	writers := change_writer_usecase.New(db, roomStore)
+	writers := change_writer_usecase.New(db, roomStore, updates)
 	internalService := chatv1controller.InternalService{
 		PostAnnouncementHandler: post_announcement_handler.New(announce),
 		OpenRoomHandler:         open_room_handler.New(open_room_usecase.New(roomStore)),
 		AllowWriterHandler:      allow_writer_handler.New(writers),
 		StopWriterHandler:       stop_writer_handler.New(writers),
-		CloseRoomHandler:        close_room_handler.New(close_room_usecase.New(roomStore)),
+		CloseRoomHandler:        close_room_handler.New(close_room_usecase.New(roomStore, updates)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return chatv1connect.NewInternalServiceHandler(internalService, options...)

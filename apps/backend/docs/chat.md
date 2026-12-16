@@ -309,6 +309,9 @@ judge, raid mode and seen marks hold there as in the world. No second chat was w
 - **The trade-off: a writer is stopped only once its fact arrives.** A kicked player may still write for the moment
   the event takes to reach the chat, usually under a second. The chat no longer waits on the clashes for every
   message, and a clashes outage no longer stops a room's chat.
+- **A writer's change reaches that player's stream of the room at once, and a close reaches every stream of it**
+  (`ChatEvent.access`, a `RoomAccess`): the page shows or hides the input without a reload. Only a fact that changed
+  the row is told; a stale or repeated one says nothing.
 - **`GetHistory` says whether the caller may write and whether the room closed** (`may_write`, `closed`): the page
   shows the input and the closed line from them. A server that knows no clash room leaves both false, so a new page
   on an old server only reads, and never posts a clash's message in the world.

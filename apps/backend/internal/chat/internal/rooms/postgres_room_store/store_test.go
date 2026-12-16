@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms"
@@ -28,7 +29,7 @@ var (
 func TestAKickHeardBeforeItsJoinKeepsThePlayerOutOfTheRoom(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
 	store := postgres_room_store.New(db)
-	writers := change_writer_usecase.New(db, store)
+	writers := change_writer_usecase.New(db, store, &heard{})
 	room := messages.ClashRoom(uuid.New())
 	flagless := messages.NewRooms(messages.FakeFlags{}, store)
 	change := func(account messages.AccountID, apply func(rooms.Writer) (rooms.Writer, bool)) {
@@ -45,7 +46,7 @@ func TestAKickHeardBeforeItsJoinKeepsThePlayerOutOfTheRoom(t *testing.T) {
 	require.ErrorIs(t, flagless.SpeakError(t.Context(), bob, room), messages.ErrNotWriter)
 	require.NoError(t, flagless.SpeakError(t.Context(), ada, room), "a writer's fact before the room's opens it")
 
-	require.NoError(t, close_room_usecase.New(store).Execute(t.Context(), room, rooms.KindClash))
+	require.NoError(t, close_room_usecase.New(store, &heard{}).Execute(t.Context(), room, rooms.KindClash))
 	require.NoError(t, open_room_usecase.New(store).Execute(t.Context(), room, rooms.KindClash))
 	change(ada, change_writer_usecase.Allow(9))
 	require.ErrorIs(t, flagless.SpeakError(t.Context(), ada, room), messages.ErrRoomClosed, "a closed room never opens again")
@@ -66,7 +67,7 @@ func TestNobodyWritesInARoomNobodyOpened(t *testing.T) {
 func TestTwoFirstFactsAboutAWriterAtOnceKeepTheNewer(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
 	store := postgres_room_store.New(db)
-	writers := change_writer_usecase.New(db, store)
+	writers := change_writer_usecase.New(db, store, &heard{})
 	flagless := messages.NewRooms(messages.FakeFlags{}, store)
 
 	for range 40 {
@@ -90,7 +91,7 @@ func TestTwoFirstFactsAboutAWriterAtOnceKeepTheNewer(t *testing.T) {
 func TestAForgottenAccountLeavesNoWriterRow(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
 	store := postgres_room_store.New(db)
-	writers := change_writer_usecase.New(db, store)
+	writers := change_writer_usecase.New(db, store, &heard{})
 	room := messages.ClashRoom(uuid.New())
 	for _, account := range []messages.AccountID{ada, bob} {
 		require.NoError(t, writers.Execute(t.Context(), change_writer_usecase.In{
@@ -111,7 +112,7 @@ func TestAForgottenAccountLeavesNoWriterRow(t *testing.T) {
 func TestTheRetentionDeletesTheRoomsClosedBeforeItsCutoffAndKeepsTheOpenOnes(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
 	store := postgres_room_store.New(db)
-	writers := change_writer_usecase.New(db, store)
+	writers := change_writer_usecase.New(db, store, &heard{})
 	flagless := messages.NewRooms(messages.FakeFlags{}, store)
 	open, closed := messages.ClashRoom(uuid.New()), messages.ClashRoom(uuid.New())
 	for _, room := range []messages.Room{open, closed} {
@@ -119,7 +120,7 @@ func TestTheRetentionDeletesTheRoomsClosedBeforeItsCutoffAndKeepsTheOpenOnes(t *
 			Room: room, Kind: rooms.KindClash, Account: ada, Change: change_writer_usecase.Allow(1),
 		}))
 	}
-	require.NoError(t, close_room_usecase.New(store).Execute(t.Context(), closed, rooms.KindClash))
+	require.NoError(t, close_room_usecase.New(store, &heard{}).Execute(t.Context(), closed, rooms.KindClash))
 
 	deleted, err := store.DeleteBefore(t.Context(), time.Now().Add(-time.Hour))
 	require.NoError(t, err)
@@ -136,4 +137,52 @@ func TestTheRetentionDeletesTheRoomsClosedBeforeItsCutoffAndKeepsTheOpenOnes(t *
 	require.NoError(t, err)
 	assert.Equal(t, messages.Access{}, access)
 	require.NoError(t, flagless.SpeakError(t.Context(), ada, open))
+}
+
+type heard struct {
+	mu      sync.Mutex
+	updates []feed.Update
+}
+
+func (h *heard) Publish(update feed.Update) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.updates = append(h.updates, update)
+}
+
+func (h *heard) accessOf(account messages.AccountID, room messages.Room) []messages.Access {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var seen []messages.Access
+	for _, update := range h.updates {
+		if access, ok := update.AccessOf(account, room); ok {
+			seen = append(seen, access)
+		}
+	}
+	return seen
+}
+
+func TestAWriterHearsEachChangeOfItsAccessOnceAndNothingForAStaleOrRepeatedFact(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
+	store := postgres_room_store.New(db)
+	live := &heard{}
+	writers := change_writer_usecase.New(db, store, live)
+	room := messages.ClashRoom(uuid.New())
+	change := func(account messages.AccountID, apply func(rooms.Writer) (rooms.Writer, bool)) {
+		require.NoError(t, writers.Execute(t.Context(), change_writer_usecase.In{
+			Room: room, Kind: rooms.KindClash, Account: account, Change: apply,
+		}))
+	}
+
+	change(ada, change_writer_usecase.Allow(2))
+	change(ada, change_writer_usecase.Allow(2))
+	change(ada, change_writer_usecase.Stop(3, false))
+	change(ada, change_writer_usecase.Allow(1))
+	require.NoError(t, close_room_usecase.New(store, live).Execute(t.Context(), room, rooms.KindClash))
+	change(ada, change_writer_usecase.Allow(9))
+
+	assert.Equal(t, []messages.Access{{MayWrite: true}, {}, {Closed: true}, {Closed: true}}, live.accessOf(ada, room),
+		"a writer's fact after the close still says closed")
+	assert.Equal(t, []messages.Access{{Closed: true}}, live.accessOf(bob, room), "a close reaches every reader")
+	assert.Empty(t, live.accessOf(ada, messages.ClashRoom(uuid.New())))
 }
