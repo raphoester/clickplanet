@@ -267,7 +267,7 @@ func ToConnect(err error) error {
 		return Refused(connect.CodeInvalidArgument, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotFound):
 		return Refused(connect.CodeNotFound, err, reasonOf(err))
-	case errors.Is(err, clash.ErrNotOrganiser), errors.Is(err, clash.ErrKicked):
+	case errors.Is(err, clash.ErrNotOrganiser), errors.Is(err, clash.ErrKicked), errors.Is(err, clash.ErrSameNetwork):
 		return Refused(connect.CodePermissionDenied, err, reasonOf(err))
 	case errors.Is(err, clash.ErrDailyLimit), errors.Is(err, clash.ErrCountryFull),
 		errors.Is(err, clash.ErrTooManyCountries):
@@ -320,6 +320,8 @@ func reasonOf(err error) clashesv1.ClashRefusalReason {
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_GAME_NOT_OFFERED
 	case errors.Is(err, clash.ErrSeatsTaken):
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SEATS_TAKEN
+	case errors.Is(err, clash.ErrSameNetwork):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SAME_NETWORK
 	}
 	return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED
 }

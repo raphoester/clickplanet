@@ -64,7 +64,7 @@ func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 func (s *Store) readRows(ctx context.Context, snapshot *clash.Snapshot) error {
 	q, id := s.db.On(ctx), uuid.UUID(snapshot.ID)
 	if err := scanAll(ctx, q, `
-		SELECT account_id, country_id, level, epicentre_tile_id, count, stake, ready, short, result_seen FROM players
+		SELECT account_id, country_id, level, epicentre_tile_id, count, stake, ready, short, result_seen, COALESCE(network, '') FROM players
 		WHERE clash_id = $1
 		ORDER BY seat
 	`, func(rows *sql.Rows) error {
@@ -75,7 +75,7 @@ func (s *Store) readRows(ctx context.Context, snapshot *clash.Snapshot) error {
 			stake            []int64
 		)
 		if err := rows.Scan(&account, &player.Country, &player.Level, &epicentre, &count, pq.Array(&stake),
-			&player.Ready, &player.Short, &player.ResultSeen); err != nil {
+			&player.Ready, &player.Short, &player.ResultSeen, &player.Network); err != nil {
 			return err //nolint:wrapcheck // wrapped by scanAll.
 		}
 		player.Stake = tilesOf(stake)
@@ -177,10 +177,10 @@ func (s *Store) Save(ctx context.Context, l *clash.Clash) error {
 			if _, err := q.ExecContext(ctx, `
 				INSERT INTO players (
 					clash_id, account_id, seat, country_id, level, epicentre_tile_id, count, stake, ready, short, waiting,
-					result_seen
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+					result_seen, network
+				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULLIF($13, ''))
 			`, id, uuid.UUID(player.Account), seat, string(player.Country), player.Level, player.Bet.Epicentre, player.Bet.Count,
-				pq.Array(intsOf(player.Stake)), player.Ready, player.Short, !snapshot.Phase.Over(), player.ResultSeen); err != nil {
+				pq.Array(intsOf(player.Stake)), player.Ready, player.Short, !snapshot.Phase.Over(), player.ResultSeen, networkOf(snapshot.Phase, player.Network)); err != nil {
 				return fmt.Errorf("failed to keep player %s of clash %s: %w", player.Account, snapshot.ID, err)
 			}
 		}
@@ -345,4 +345,11 @@ func intsOf(tiles []clash.TileID) []int64 {
 		values = append(values, int64(tile))
 	}
 	return values
+}
+
+func networkOf(phase clash.Phase, network clash.Network) string {
+	if phase.Over() {
+		return ""
+	}
+	return string(network)
 }

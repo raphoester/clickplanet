@@ -200,6 +200,7 @@ const REFUSALS: Partial<Record<ClashRefusalReasonPb, ClashRefusal>> = {
     [ClashRefusalReasonPb.TEAMS_NOT_FULL]: "teamsNotFull",
     [ClashRefusalReasonPb.GAME_NOT_OFFERED]: "gameNotOffered",
     [ClashRefusalReasonPb.SEATS_TAKEN]: "seatsTaken",
+    [ClashRefusalReasonPb.SAME_NETWORK]: "sameNetwork",
 }
 
 export function refusalOf(e: unknown): unknown {

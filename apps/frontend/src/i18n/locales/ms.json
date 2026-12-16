@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "Anda tidak boleh buka clash di sana.",
   "clashes.refused.gameNotOffered": "Permainan ini ditutup kepada clash sekarang.",
   "clashes.refused.seatsTaken": "Sebuah negara sudah ada lebih ramai pemain daripada itu. Keluarkan beberapa orang dahulu.",
+  "clashes.refused.sameNetwork": "Seseorang dalam rangkaian kamu sudah bermain dalam clash ini.",
   "clashes.refused.full": "Clash ini penuh untuk bendera anda.",
   "clashes.refused.kicked": "Anda telah dikeluarkan dari clash ini.",
   "clashes.refused.notOpen": "Clash ini sudah bermula.",

@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "Tu ne peux pas ouvrir un clash ici.",
   "clashes.refused.gameNotOffered": "Ce jeu n'accepte plus les clashs.",
   "clashes.refused.seatsTaken": "Un pays a déjà plus de joueurs que ça. Exclus-en d'abord.",
+  "clashes.refused.sameNetwork": "Quelqu’un sur ton réseau joue déjà dans ce clash.",
   "clashes.refused.full": "Ce clash est plein pour ton drapeau.",
   "clashes.refused.kicked": "Tu as été sorti de ce clash.",
   "clashes.refused.notOpen": "Ce clash a déjà commencé.",

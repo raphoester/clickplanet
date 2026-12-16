@@ -15,8 +15,8 @@ import (
 func (s *testSuite) TestTheOrganiserChangesTheGameAndTeamSizeUntilTheLock() {
 	t := s.T()
 	s.game.openClashesToAnyone(t)
-	ada := s.game.namedPlayer(t, "change-ada", "ChangeAda")
-	bob := s.game.namedPlayer(t, "change-bob", "ChangeBob")
+	ada := s.game.namedPlayerOnOwnNetwork(t, "change-ada", "ChangeAda")
+	bob := s.game.namedPlayerOnOwnNetwork(t, "change-bob", "ChangeBob")
 	_, province, inside := s.game.provinceOf(t, 2*heldEach)
 	for _, tile := range inside[:heldEach] {
 		ada.click(tile, "fr")

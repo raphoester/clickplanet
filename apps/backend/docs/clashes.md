@@ -35,6 +35,7 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   was, so nobody plays a fight it did not accept, and a clash of three that becomes a duel needs a new one. A change to
   the same game and size changes nothing and tells nothing. A kicked player never comes back
   into that clash. A player waits in one open clash at a time.
+- **One seat per network in a clash.** A join is refused when a seated player of the clash, the organiser included, has the caller's scope (the rate limits' `cpipscope`), so an alt cannot lose on purpose to its main. The seat keeps a SHA-256 of the scope, cleared once the clash is over; a test clash skips it.
 - **A player short of its bet cannot be ready.** `MarkReady` picks the stake again from the tiles held now, keeps it,
   then refuses while the stake is smaller than the bet (`SHORT_BET`). Without it, a short player marked ready, the
   lock fell short, the clash reopened, and the organiser's Start looped. A stake picked again does not clear the other

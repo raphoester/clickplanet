@@ -149,6 +149,7 @@ export type ClashRefusal =
     | "teamsNotFull"
     | "gameNotOffered"
     | "seatsTaken"
+    | "sameNetwork"
 
 export class ClashRefused extends Error {
     constructor(readonly reason: ClashRefusal) {

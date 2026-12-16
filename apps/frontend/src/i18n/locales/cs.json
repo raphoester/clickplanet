@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "Tady clash otevřít nemůžeš.",
   "clashes.refused.gameNotOffered": "Tato hra je pro clashe teď zavřená.",
   "clashes.refused.seatsTaken": "Některá země už má víc hráčů, než je tohle číslo. Nejdřív některé vyhoď.",
+  "clashes.refused.sameNetwork": "Někdo ve tvé síti už v tomhle clashi hraje.",
   "clashes.refused.full": "Tento clash je pro tvou vlajku plný.",
   "clashes.refused.kicked": "Z tohoto clashe jsi byl vyhozen.",
   "clashes.refused.notOpen": "Tento clash už začal.",

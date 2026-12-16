@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "तुम वहां Clash नहीं खोल सकते।",
   "clashes.refused.gameNotOffered": "यह गेम अभी Clash के लिए बंद है।",
   "clashes.refused.seatsTaken": "किसी देश में पहले से इससे ज़्यादा खिलाड़ी हैं। पहले कुछ को निकालो।",
+  "clashes.refused.sameNetwork": "आपके नेटवर्क पर कोई पहले से इस Clash में खेल रहा है।",
   "clashes.refused.full": "तुम्हारे झंडे के लिए यह Clash भर चुका है।",
   "clashes.refused.kicked": "तुम्हें इस Clash से बाहर निकाला गया था।",
   "clashes.refused.notOpen": "यह Clash शुरू हो चुका है।",

@@ -268,6 +268,7 @@ const (
 	ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL   ClashRefusalReason = 13
 	ClashRefusalReason_CLASH_REFUSAL_REASON_GAME_NOT_OFFERED ClashRefusalReason = 14
 	ClashRefusalReason_CLASH_REFUSAL_REASON_SEATS_TAKEN      ClashRefusalReason = 15
+	ClashRefusalReason_CLASH_REFUSAL_REASON_SAME_NETWORK     ClashRefusalReason = 16
 )
 
 // Enum value maps for ClashRefusalReason.
@@ -289,6 +290,7 @@ var (
 		13: "CLASH_REFUSAL_REASON_TEAMS_NOT_FULL",
 		14: "CLASH_REFUSAL_REASON_GAME_NOT_OFFERED",
 		15: "CLASH_REFUSAL_REASON_SEATS_TAKEN",
+		16: "CLASH_REFUSAL_REASON_SAME_NETWORK",
 	}
 	ClashRefusalReason_value = map[string]int32{
 		"CLASH_REFUSAL_REASON_UNSPECIFIED":      0,
@@ -307,6 +309,7 @@ var (
 		"CLASH_REFUSAL_REASON_TEAMS_NOT_FULL":   13,
 		"CLASH_REFUSAL_REASON_GAME_NOT_OFFERED": 14,
 		"CLASH_REFUSAL_REASON_SEATS_TAKEN":      15,
+		"CLASH_REFUSAL_REASON_SAME_NETWORK":     16,
 	}
 )
 
@@ -4046,7 +4049,7 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x18CANCEL_REASON_MATCH_LOST\x10\x02\x12 \n" +
 	"\x1cCANCEL_REASON_PLANET_REFUSED\x10\x03\x12\x1a\n" +
 	"\x16CANCEL_REASON_OPERATOR\x10\x04\x12\x1e\n" +
-	"\x1aCANCEL_REASON_SWITCHED_OFF\x10\x05*\xdf\x04\n" +
+	"\x1aCANCEL_REASON_SWITCHED_OFF\x10\x05*\x86\x05\n" +
 	"\x12ClashRefusalReason\x12$\n" +
 	" CLASH_REFUSAL_REASON_UNSPECIFIED\x10\x00\x12$\n" +
 	" CLASH_REFUSAL_REASON_DAILY_LIMIT\x10\x01\x12\x1d\n" +
@@ -4064,7 +4067,8 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x1eCLASH_REFUSAL_REASON_NOT_READY\x10\f\x12'\n" +
 	"#CLASH_REFUSAL_REASON_TEAMS_NOT_FULL\x10\r\x12)\n" +
 	"%CLASH_REFUSAL_REASON_GAME_NOT_OFFERED\x10\x0e\x12$\n" +
-	" CLASH_REFUSAL_REASON_SEATS_TAKEN\x10\x0f2\xf5\t\n" +
+	" CLASH_REFUSAL_REASON_SEATS_TAKEN\x10\x0f\x12%\n" +
+	"!CLASH_REFUSAL_REASON_SAME_NETWORK\x10\x102\xf5\t\n" +
 	"\fClashService\x12h\n" +
 	"\x12ListCurrentClashes\x12%.clashes.v1.ListCurrentClashesRequest\x1a&.clashes.v1.ListCurrentClashesResponse\"\x03\x90\x02\x01\x12Y\n" +
 	"\rGetClashRules\x12 .clashes.v1.GetClashRulesRequest\x1a!.clashes.v1.GetClashRulesResponse\"\x03\x90\x02\x01\x12P\n" +

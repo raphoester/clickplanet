@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "Там не можеш да отвориш Clash.",
   "clashes.refused.gameNotOffered": "Тази игра сега е затворена за Clash-ове.",
   "clashes.refused.seatsTaken": "Една държава вече има повече играчи от това. Първо махни някои.",
+  "clashes.refused.sameNetwork": "Някой във вашата мрежа вече играе в този Clash.",
   "clashes.refused.full": "Този Clash е пълен за твоето знаме.",
   "clashes.refused.kicked": "Беше изгонен от този Clash.",
   "clashes.refused.notOpen": "Този Clash вече е започнал.",

@@ -13,8 +13,8 @@ import (
 )
 
 func (s gameStack) loopClash(t *testing.T) {
-	ada := s.namedPlayer(t, "loopclash-ada", "LoopClashAda")
-	bob := s.namedPlayer(t, "loopclash-bob", "LoopClashBob")
+	ada := s.namedPlayerOnOwnNetwork(t, "loopclash-ada", "LoopClashAda")
+	bob := s.namedPlayerOnOwnNetwork(t, "loopclash-bob", "LoopClashBob")
 
 	_, province, inside := s.provinceOf(t, 2*heldEach)
 	for _, tile := range inside[:heldEach] {

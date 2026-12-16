@@ -202,3 +202,23 @@ func TestAChangedGameAndTeamSizeAreKept(t *testing.T) {
 	assert.Equal(t, clash.GameLoop, kept.Game)
 	assert.Equal(t, uint32(3), kept.TeamSize)
 }
+
+func TestASeatKeepsItsNetworkUntilTheClashIsOver(t *testing.T) {
+	f := newFixture(t)
+	home, other := clash.NetworkOf("203.0.113.7"), clash.NetworkOf("198.51.100.4")
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	require.NoError(t, err)
+	l.SeatOn(ada, home)
+	require.NoError(t, l.JoinFrom(bob, "de", 0, other, rules(t)))
+	f.save(t, l)
+	kept := f.read(t, l.Snapshot().ID)
+	assert.Equal(t, []clash.Network{home, other},
+		[]clash.Network{kept.Snapshot().Players[0].Network, kept.Snapshot().Players[1].Network})
+	require.ErrorIs(t, kept.JoinFrom(cleo, "it", 0, home, rules(t)), clash.ErrSameNetwork)
+
+	require.NoError(t, l.Cancel(clash.MatchLost, now))
+	f.save(t, l)
+	ended := f.read(t, l.Snapshot().ID)
+	assert.Equal(t, []clash.Network{"", ""},
+		[]clash.Network{ended.Snapshot().Players[0].Network, ended.Snapshot().Players[1].Network})
+}

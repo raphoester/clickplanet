@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "19d06724cc91705f",
   "clashes.refused.gameNotOffered": "557d4649f33859a8",
   "clashes.refused.seatsTaken": "551e1e300ed0f283",
+  "clashes.refused.sameNetwork": "c8b6ad171c1fc49b",
   "clashes.refused.full": "47c9e79b24df3bd0",
   "clashes.refused.kicked": "086467cb19f21987",
   "clashes.refused.notOpen": "4c6314459dfbf82c",

@@ -42,6 +42,7 @@ describe("the clashes' refusals", () => {
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.TEAMS_NOT_FULL)).toEqual(new ClashRefused("teamsNotFull"))
         expect(refused(Code.InvalidArgument, ClashRefusalReason.SEATS_TAKEN)).toEqual(new ClashRefused("seatsTaken"))
         expect(refused(Code.InvalidArgument, ClashRefusalReason.GAME_NOT_OFFERED)).toEqual(new ClashRefused("gameNotOffered"))
+        expect(refused(Code.PermissionDenied, ClashRefusalReason.SAME_NETWORK)).toEqual(new ClashRefused("sameNetwork"))
     })
 
     it("leave a refusal this build does not know as the error it came as", () => {

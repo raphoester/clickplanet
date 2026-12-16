@@ -12,6 +12,7 @@ import (
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -110,6 +111,7 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 		if err != nil {
 			return err //nolint:wrapcheck // the clash says why.
 		}
+		opened.SeatOn(in.Organiser, clash.NetworkOf(cpctx.RateLimitKey(ctx)))
 		if err := tx.Keep(ctx, opened); err != nil {
 			return err //nolint:wrapcheck // the store names the clash.
 		}
