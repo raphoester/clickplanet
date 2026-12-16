@@ -11,6 +11,12 @@ const JITTER_SAMPLES = 60
 const DELAY_LEAST = 0.05
 const DELAY_MOST = 0.3
 const PATH_GAP = 0.25
+const LEAD_MARGIN = 2 * TICK
+const LEAD_SAMPLES = 3
+const LEAD_MOST = 0.5
+const SERVER_BEHIND = 3
+const STALE = DELAY_MOST + TICK
+const REBUILD_MOST = 1
 
 export type Pilot = {
     x: number
@@ -301,6 +307,7 @@ export class LiveBattle implements Round {
     private readonly snapshots: Snapshot[][]
     private readonly lateness: number[] = []
     private pending: LoopCommand[] = []
+    private staleSince = Infinity
     private seq: number
     private ack = 0
     private heard = false
@@ -308,10 +315,13 @@ export class LiveBattle implements Round {
     private offset = -Infinity
     private clock = 0
     private readonly err = {x: 0, y: 0}
-    private predictedCaptures = 0
+    private predictedCaptures: {time: number, tiles: number[]}[] = []
     private asked = false
     private askedHeading = 0
     private lastWant = NaN
+    private roundTrip = Infinity
+    private roundTrips = 0
+    private leading = false
 
     constructor(readonly province: Province, readonly match: LoopMatch, private readonly send: (command: LoopCommand) => void) {
         this.mirror = new Mirror(province, match)
@@ -361,7 +371,12 @@ export class LiveBattle implements Round {
     }
 
     get started(): boolean {
-        return this.server.time >= 0
+        return this.server.time >= 0 || this.leading
+    }
+
+    heardBack(seconds: number) {
+        this.roundTrip = Math.min(this.roundTrip, seconds, LEAD_MOST)
+        this.roundTrips++
     }
 
     speedOf(): number {
@@ -383,6 +398,9 @@ export class LiveBattle implements Round {
         const before = this.server.pilots.map((p) => ({alive: p.alive, trail: p.trail.slice(), x: p.x, y: p.y}))
         this.eventsOf(tick, before)
         applyTick(this.server, tick)
+        const late = this.offset - (tick.time - now) > STALE
+        this.staleSince = late ? Math.min(this.staleSince, now) : Infinity
+        const stale = late && now - this.staleSince < REBUILD_MOST
         this.offset = Math.max(this.offset - 0.002, tick.time - now)
         this.lateness.push(this.offset - (tick.time - now))
         if (this.lateness.length > JITTER_SAMPLES) this.lateness.shift()
@@ -400,6 +418,10 @@ export class LiveBattle implements Round {
             }
             const predicting = this.pending.length > 0
             this.pending = this.pending.filter((c) => c.seq > this.ack)
+            if (stale) {
+                this.clock = now
+                return
+            }
             this.rebuild()
             const mine = this.predicted.pilots[this.match.pilot]
             if (predicting && oldMe && oldMe.alive && mine.alive) {
@@ -422,6 +444,10 @@ export class LiveBattle implements Round {
     step(dt: number) {
         const now = performance.now() / 1000
         this.clock = now
+        if (!this.watching && !this.started && this.roundTrips >= LEAD_SAMPLES && now + this.offset >= -(this.roundTrip + LEAD_MARGIN)) {
+            this.leading = true
+            this.accumulator = 0
+        }
         if (!this.watching && this.started && !this.ended) {
             this.accumulator += dt
             while (this.accumulator >= TICK) {
@@ -461,10 +487,19 @@ export class LiveBattle implements Round {
         })
         this.server.time = match.time
         this.seq = Math.max(this.seq, match.heard)
-        this.pending = []
         this.heard = false
-        this.predictedCaptures = 0
+        this.predictedCaptures = this.predictedCaptures.filter((capture) => capture.time > match.time)
+        const kept = this.predicted
         this.predicted = cloneWorld(this.server)
+        if (!this.watching) {
+            const me = this.match.pilot
+            const mine = kept.pilots[me]
+            for (const c of this.predicted.pilots[me].trail) this.predicted.trailOf[c] = 0
+            for (const capture of this.predictedCaptures) for (const c of capture.tiles) this.predicted.owner[c] = this.match.pilots[me].team + 1
+            this.predicted.pilots[me] = {...mine, trail: mine.trail.slice()}
+            for (const c of mine.trail) this.predicted.trailOf[c] = me + 1
+            this.predicted.time = kept.time
+        }
         this.show()
     }
 
@@ -506,6 +541,7 @@ export class LiveBattle implements Round {
         this.pending.push(command)
         this.stats.commands++
         this.send(command)
+        this.predicted.time = Math.max(0, this.predicted.time)
         this.predicted.pilots[me].want = command.want
         const trailBefore = this.predicted.pilots[me].trail.length
         const happened = this.mirror.step(this.predicted, me, TICK)
@@ -513,7 +549,7 @@ export class LiveBattle implements Round {
         if (happened.left && trailBefore === 0) this.events.push({kind: "leave", player: 1})
         if (happened.captured) {
             const p = this.predicted.pilots[me]
-            this.predictedCaptures++
+            this.predictedCaptures.push({time: this.predicted.time, tiles: happened.captured})
             this.stats.captures++
             this.events.push({
                 kind: "capture", player: this.teamView[this.match.pilots[me].team + 1], tiles: happened.captured,
@@ -525,10 +561,13 @@ export class LiveBattle implements Round {
     private rebuild() {
         const me = this.match.pilot
         this.predicted = cloneWorld(this.server)
-        for (const command of this.pending) {
+        if (this.pending.length > 0) this.predicted.time = Math.max(0, this.predicted.time)
+        const replayed = Math.ceil((Math.min(this.roundTrip, LEAD_MOST) + this.delay) / TICK) + SERVER_BEHIND + 1
+        const merged = Math.max(0, this.pending.length - replayed)
+        this.pending.forEach((command, k) => {
             this.predicted.pilots[me].want = command.want
-            this.mirror.step(this.predicted, me, TICK)
-        }
+            if (k >= merged) this.mirror.step(this.predicted, me, TICK)
+        })
     }
 
     private eventsOf(tick: LoopTick, before: {alive: boolean, trail: number[], x: number, y: number}[]) {
@@ -537,8 +576,8 @@ export class LiveBattle implements Round {
             if (view === undefined) continue
             switch (event.kind) {
                 case "capture": {
-                    if (!this.watching && event.pilot === this.match.pilot && this.predictedCaptures > 0) {
-                        this.predictedCaptures--
+                    if (!this.watching && event.pilot === this.match.pilot && this.predictedCaptures.length > 0) {
+                        this.predictedCaptures.shift()
                         continue
                     }
                     this.events.push({

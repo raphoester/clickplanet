@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import type {LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
-import {LiveBattle, TICK} from "./live.ts"
+import {applyTick, LiveBattle, TICK, worldOf} from "./live.ts"
 import {provinceOfGrid} from "./province.ts"
 import run from "./goRun.json"
 
@@ -99,6 +99,82 @@ describe("the loop predictor against the Go sim's run", () => {
         expect(battle.human.code).toBe("de")
         expect(battle.human.index).toBe(2)
         expect(battle.players.filter((p) => p.human)).toEqual([battle.human])
+    })
+
+    it("keeps its own pilot where it flies when the stream comes back with the match", () => {
+        const match = matchOf()
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)
+        const gap = 12
+        const at = 200
+        let widest = 0
+        let before = {x: 0, y: 0}
+        const watch = () => {
+            const p = battle.predictedPilot()!
+            if (p.alive && before.x !== 0) widest = Math.max(widest, Math.hypot(p.x - before.x, p.y - before.y))
+            before = {x: p.x, y: p.y}
+        }
+        for (let k = 0; k < LAG; k++) {
+            battle.players[0].want = ticks[k].Wants[0]
+            battle.step(TICK)
+        }
+        for (let k = 0; k + LAG < ticks.length && k < at + gap + 30; k++) {
+            battle.players[0].want = ticks[k + LAG].Wants[0]
+            battle.step(TICK)
+            watch()
+            if (k >= at && k < at + gap) continue
+            if (k === at + gap) {
+                const trails = ticks[k - 1].Pilots.map((p) => p.Trail ?? [])
+                battle.resync({...match, time: ticks[k - 1].Time, heard: k + LAG, trails})
+                watch()
+            }
+            battle.receive(tickOf(ticks[k], k), k * TICK)
+            watch()
+        }
+        expect(ticks.slice(at, at + gap + 30).every((t) => t.Pilots[0].Alive)).toBe(true)
+        expect(widest).toBeLessThan(0.5)
+    })
+
+    it("draws each own capture once when the stream comes back between the prediction and the server's capture", () => {
+        const match = matchOf()
+        const province = provinceOfGrid(match.grid, () => 0)
+        const battle = new LiveBattle(province, match, () => undefined)
+        const server = worldOf(province, match)
+        const gaps = [{at: 200, back: 212}, {at: 380, back: 386}]
+        const unpredicted = 220
+        let trailShown = true
+        let landShown = true
+        for (let k = 0; k < LAG; k++) {
+            battle.players[0].want = ticks[k].Wants[0]
+            battle.step(TICK)
+        }
+        for (let k = 0; k + LAG < ticks.length; k++) {
+            battle.players[0].want = ticks[k + LAG].Wants[0]
+            battle.step(TICK)
+            if (gaps.some((g) => k >= g.at && k < g.back)) {
+                applyTick(server, tickOf(ticks[k], k))
+                continue
+            }
+            if (gaps.some((g) => k === g.back)) {
+                battle.resync({...match, time: server.time, heard: k + LAG, owners: Array.from(server.owner), trails: server.pilots.map((p) => p.trail.slice())})
+                const own = battle.trailOf.reduce((n, c) => n + (c === 1 ? 1 : 0), 0)
+                trailShown &&= own === battle.predictedPilot()!.trail.length
+                const ahead = new Set(ticks.slice(k, k + LAG).flatMap((t) => (t.Events ?? []).filter((e) => e.Kind === "capture" && e.Pilot === 0).flatMap((e) => e.Tiles ?? [])))
+                landShown &&= battle.owner.every((v, c) => v === (ahead.has(c) ? 1 : server.owner[c]))
+            }
+            const tick = tickOf(ticks[k], k)
+            if (k === unpredicted) {
+                const tile = server.owner.indexOf(1)
+                tick.events.push({kind: "capture", pilot: 0, team: 0, x: province.xs[tile], y: province.ys[tile], at: tick.time, tiles: [tile], stolen: 0})
+            }
+            applyTick(server, tick)
+            battle.receive(tick, k * TICK)
+        }
+        const serverCaptures = ticks.flatMap((t) => (t.Events ?? []).filter((e) => e.Kind === "capture" && e.Pilot === 0))
+        expect(ticks[211].Events?.some((e) => e.Kind === "capture" && e.Pilot === 0)).toBe(true)
+        expect(ticks[387].Events?.some((e) => e.Kind === "capture" && e.Pilot === 0)).toBe(true)
+        expect(battle.events.filter((e) => e.kind === "capture" && e.player === 1)).toHaveLength(serverCaptures.length + 1)
+        expect(trailShown).toBe(true)
+        expect(landShown).toBe(true)
     })
 
     it("counts no correction for ticks heard while the page predicts nothing, as after a reload", () => {
