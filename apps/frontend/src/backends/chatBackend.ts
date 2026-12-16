@@ -24,6 +24,7 @@ import {
     PodiumPlace,
     ReactionCount,
     ReactionsChange,
+    RoomAccess,
 } from "./chat.ts";
 import {
     Announcement as AnnouncementPb,
@@ -169,6 +170,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
         onResumed?: () => void,
         onRemoved?: (messageId: string) => void,
         onLeft?: () => void,
+        onAccess?: (access: RoomAccess) => void,
     ): () => void {
         return openStream(
             (signal) => this.room === WORLD
@@ -183,6 +185,8 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
                 if (announcement) onAnnouncement?.(announcement)
                 const removed = removedOf(event)
                 if (removed !== undefined) onRemoved?.(removed)
+                const access = accessOf(event)
+                if (access) onAccess?.(access)
             },
             "chat",
             {onResumed, stopsOn: notInRoom, onStopped: onLeft},
@@ -286,6 +290,11 @@ export function reactionsOf(event: ChatEvent): ReactionsChange | undefined {
         reactions: event.event.value.reactions.map(decodedCount),
         version: Number(event.event.value.version),
     }
+}
+
+export function accessOf(event: ChatEvent): RoomAccess | undefined {
+    if (event.event.case !== "access") return undefined
+    return {mayWrite: event.event.value.mayWrite, closed: event.event.value.closed}
 }
 
 export function removedOf(event: ChatEvent): string | undefined {

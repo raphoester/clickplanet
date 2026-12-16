@@ -32,6 +32,14 @@ func (s Sink) Send(event listen_for_events_usecase.Event) error {
 		})
 	}
 
+	if event.Access != nil {
+		return s.stream.Send(&chatv1.ChatEvent{
+			Event: &chatv1.ChatEvent_Access{Access: &chatv1.RoomAccess{
+				MayWrite: event.Access.MayWrite, Closed: event.Access.Closed,
+			}},
+		})
+	}
+
 	if tally, changed := event.Update.Reactions(); changed {
 		return s.stream.Send(&chatv1.ChatEvent{
 			Event: &chatv1.ChatEvent_Reactions{Reactions: &chatv1.ReactionsChanged{

@@ -95,6 +95,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/postgres_room_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/usecases/change_writer_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/usecases/close_room_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/usecases/forget_writers_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/usecases/open_room_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/seen/postgres_seen_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/seen/usecases/forget_seen_usecase"
@@ -174,7 +175,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	prune := log_prune.New(
 		prune_usecase.New(cptime.SystemClock{}, storage.Retention,
-			messageStore, reactionStore, announcementStore, muteStore),
+			messageStore, reactionStore, announcementStore, muteStore, roomStore),
 		props.Logger)
 
 	announce := announce_usecase.New(announcementStore, updates)
@@ -196,6 +197,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe the messages to player.v1.PlayerForgotten: %w", err)
+	}
+
+	forgottenWriters, err := cpredis.Subscribe(ctx, streams, "chat-room-writers-forgotten",
+		log_subscriber.New(player_forgotten_subscriber.New(forget_writers_usecase.New(roomStore)), props.Logger))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("failed to subscribe the room writers to player.v1.PlayerForgotten: %w", err)
 	}
 
 	forgottenModeration, err := cpredis.Subscribe(ctx, streams, "chat-moderation-forgotten",
@@ -251,7 +259,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune_usecase.NewRunner(storage.PruneInterval, prune),
-		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenMessages, forgottenModeration, mutings, departures, reports,
+		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenMessages, forgottenWriters, forgottenModeration, mutings, departures, reports,
 			closings, cpoutbox.NewRelay("chat-outbox", db, streams, props.Logger))))
 
 	messageLimiter := cpratelimit.New("message-limiter", config.RateLimiter, cptime.SystemClock{})
@@ -318,13 +326,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to mount chat.v1.AdminService: %w", err)
 	}
 
-	writers := change_writer_usecase.New(db, roomStore)
+	writers := change_writer_usecase.New(db, roomStore, updates)
 	internalService := chatv1controller.InternalService{
 		PostAnnouncementHandler: post_announcement_handler.New(announce),
 		OpenRoomHandler:         open_room_handler.New(open_room_usecase.New(roomStore)),
 		AllowWriterHandler:      allow_writer_handler.New(writers),
 		StopWriterHandler:       stop_writer_handler.New(writers),
-		CloseRoomHandler:        close_room_handler.New(close_room_usecase.New(roomStore)),
+		CloseRoomHandler:        close_room_handler.New(close_room_usecase.New(roomStore, updates)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return chatv1connect.NewInternalServiceHandler(internalService, options...)

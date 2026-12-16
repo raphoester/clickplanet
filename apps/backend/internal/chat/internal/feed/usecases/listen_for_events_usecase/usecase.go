@@ -28,6 +28,7 @@ type In struct {
 type Event struct {
 	Update    feed.Update
 	Heartbeat bool
+	Access    *messages.Access
 }
 
 type Sink interface {
@@ -83,6 +84,12 @@ func (u *UseCase) Execute(ctx context.Context, in In, sink Sink) error {
 			}
 			if update.Leaves(in.Viewer, in.Room) {
 				return fmt.Errorf("%w: it pledged another flag", messages.ErrNotInRoom)
+			}
+			if access, changed := update.AccessOf(in.Viewer, in.Room); changed {
+				if err := sink.Send(Event{Access: &access}); err != nil {
+					return err
+				}
+				continue
 			}
 			if !update.For(in.Room) {
 				continue

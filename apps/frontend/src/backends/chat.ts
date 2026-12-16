@@ -216,6 +216,12 @@ export type ChatHistory = {
     closed?: boolean
 }
 
+// What the caller may do in the room now, told by the stream as soon as it changes.
+export type RoomAccess = {
+    mayWrite: boolean
+    closed: boolean
+}
+
 export type ReactionCount = {
     reaction: Reaction
     count: number
@@ -259,6 +265,7 @@ export interface ChatListener {
         onResumed?: () => void,
         onRemoved?: (messageId: string) => void,
         onLeft?: () => void,
+        onAccess?: (access: RoomAccess) => void,
     ): () => void
 }
 
