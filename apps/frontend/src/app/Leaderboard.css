@@ -99,7 +99,7 @@
     padding-block: 0.2em 0;
     line-height: 1.05;
     /* The third line's marks rise into the second's: the mask ends above them (apps/frontend/docs/i18n.md). */
-    mask: linear-gradient(#000 0 0) top / 100% calc(0.2em + 2.5 * 1.05em - 0.8em) no-repeat;
+    mask: linear-gradient(currentColor 0 0) top / 100% calc(0.2em + 2.5 * 1.05em - 0.8em) no-repeat;
     white-space: normal;
 }
 
