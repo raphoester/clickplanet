@@ -17,7 +17,7 @@ export type PlanetMarks = {
 
 export type PlanetGround = Pick<BoardGround, "positions" | "cells" | "chunks" | "scale">
 
-type Paint = {sea: string, rim: string, land: number[], own: string, chosen: string, ring: string, ink: string}
+type Paint = {sea: string, rim: string, land: number[], own: string, chosen: string, ring: string}
 
 // Zoom 1 is a planet as wide as the canvas.
 const LEAST_ZOOM = 0.92
@@ -249,9 +249,6 @@ export class SmallPlanet {
             context.beginPath()
             context.arc(epicentre[0], epicentre[1], radius, 0, Math.PI * 2)
             context.lineWidth = 1.5 * scale
-            context.strokeStyle = paint.ink
-            context.stroke()
-            context.lineWidth = 0.75 * scale
             context.strokeStyle = paint.ring
             context.stroke()
         }
@@ -299,8 +296,7 @@ function paintOf(canvas: HTMLCanvasElement): Paint {
         land: Array.from({length: SHADES}, (_, shade) => packed(land, RIM_LIGHT + (1 - RIM_LIGHT) * (shade + 1) / SHADES)),
         own: token("--text"),
         chosen: token("--gold"),
-        ring: token("--text"),
-        ink: token("--ink"),
+        ring: token("--ink"),
     }
 }
 
