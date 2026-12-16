@@ -3234,6 +3234,20 @@ export class FlagPilot extends Message<FlagPilot> {
    */
   side = 0;
 
+  /**
+   * Expiry of this pilot's shield in match seconds.
+   *
+   * @generated from field: double shield_until = 10;
+   */
+  shieldUntil = 0;
+
+  /**
+   * Expiry of this pilot's firing bonus in match seconds.
+   *
+   * @generated from field: double fire_until = 11;
+   */
+  fireUntil = 0;
+
   constructor(data?: PartialMessage<FlagPilot>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3251,6 +3265,8 @@ export class FlagPilot extends Message<FlagPilot> {
     { no: 7, name: "interceptions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "steals", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 9, name: "side", kind: "scalar", T: 17 /* ScalarType.SINT32 */ },
+    { no: 10, name: "shield_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 11, name: "fire_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagPilot {
@@ -3369,6 +3385,39 @@ export class FlagState extends Message<FlagState> {
    */
   trailCount = 0;
 
+  /**
+   * Present only while a lightning pickup is available to the carrier.
+   *
+   * @generated from field: minigames.v1.FlagPoint gust = 9;
+   */
+  gust?: FlagPoint;
+
+  /**
+   * Expiry of the carrier's speed burst in match seconds, or zero when inactive.
+   *
+   * @generated from field: double gust_until = 10;
+   */
+  gustUntil = 0;
+
+  /**
+   * Shield pickups still available on the ground.
+   *
+   * @generated from field: repeated minigames.v1.FlagPoint shields = 11;
+   */
+  shields: FlagPoint[] = [];
+
+  /**
+   * Present only while the orange firing bonus is available.
+   *
+   * @generated from field: minigames.v1.FlagPoint volley = 12;
+   */
+  volley?: FlagPoint;
+
+  /**
+   * @generated from field: repeated minigames.v1.FlagShot shots = 13;
+   */
+  shots: FlagShot[] = [];
+
   constructor(data?: PartialMessage<FlagState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3385,6 +3434,11 @@ export class FlagState extends Message<FlagState> {
     { no: 6, name: "scores", kind: "message", T: FlagScore, repeated: true },
     { no: 7, name: "half_width", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 8, name: "trail_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "gust", kind: "message", T: FlagPoint },
+    { no: 10, name: "gust_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 11, name: "shields", kind: "message", T: FlagPoint, repeated: true },
+    { no: 12, name: "volley", kind: "message", T: FlagPoint },
+    { no: 13, name: "shots", kind: "message", T: FlagShot, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagState {
@@ -3456,6 +3510,71 @@ export class FlagTick extends Message<FlagTick> {
 
   static equals(a: FlagTick | PlainMessage<FlagTick> | undefined, b: FlagTick | PlainMessage<FlagTick> | undefined): boolean {
     return proto3.util.equals(FlagTick, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.FlagShot
+ */
+export class FlagShot extends Message<FlagShot> {
+  /**
+   * @generated from field: double x = 1;
+   */
+  x = 0;
+
+  /**
+   * @generated from field: double y = 2;
+   */
+  y = 0;
+
+  /**
+   * @generated from field: double heading = 3;
+   */
+  heading = 0;
+
+  /**
+   * Index into pilots.
+   *
+   * @generated from field: uint32 owner = 4;
+   */
+  owner = 0;
+
+  /**
+   * Expiry in match seconds.
+   *
+   * @generated from field: double until = 5;
+   */
+  until = 0;
+
+  constructor(data?: PartialMessage<FlagShot>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagShot";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "heading", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "owner", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagShot {
+    return new FlagShot().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagShot {
+    return new FlagShot().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagShot {
+    return new FlagShot().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagShot | PlainMessage<FlagShot> | undefined, b: FlagShot | PlainMessage<FlagShot> | undefined): boolean {
+    return proto3.util.equals(FlagShot, a, b);
   }
 }
 

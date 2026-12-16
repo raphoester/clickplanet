@@ -19,7 +19,7 @@ func TestTheRibbonBoostsAllyAndEnemyAndHasRoundEnds(t *testing.T) {
 	require.True(t, p[2].Boosted)
 	before := b.State()
 	b.Step(Tick)
-	for i, speed := range []float64{10.5, 15.75, 15.75} {
+	for i, speed := range []float64{10.5, 14.175, 14.175} {
 		assert.InDelta(t, speed*Tick, p[i].X-before.Pilots[i].X, 1e-12)
 	}
 	for i := 1; i <= 2; i++ {
@@ -31,13 +31,13 @@ func TestTheRibbonBoostsAllyAndEnemyAndHasRoundEnds(t *testing.T) {
 
 	s := b.State()
 	// Just inside the edge between samples, outside both sample disks.
-	_, inside := b.ribbon(Point{s.Hook.X - 0.175, s.HalfWidth - 0.001})
+	inside := b.ribbon(Point{s.Hook.X - 0.175, s.HalfWidth - 0.001})
 	assert.True(t, inside)
-	_, inside = b.ribbon(Point{s.Hook.X + 0.9, s.HalfWidth - 0.1})
+	inside = b.ribbon(Point{s.Hook.X + 0.9, s.HalfWidth - 0.1})
 	assert.False(t, inside)
 }
 
-func TestAnInterceptionPrecedesAStealAndSpinsBothPilotsForASecond(t *testing.T) {
+func TestAnInterceptionPrecedesAStealAndSpinsBothPilotsForEighteenTicks(t *testing.T) {
 	b := straight(t, 0, 0, 1)
 	b.Step(51 * Tick)
 	p := b.state.Pilots
@@ -53,10 +53,10 @@ func TestAnInterceptionPrecedesAStealAndSpinsBothPilotsForASecond(t *testing.T) 
 	assert.Zero(t, p[2].Interceptions)
 	assert.Equal(t, []Score{{Ticks: 47, Best: 47, Interceptions: 1}, {}}, s.Scores)
 	for i := 1; i <= 2; i++ {
-		assert.InDelta(t, b.Time()+1, p[i].SpinUntil, 1e-12)
+		assert.InDelta(t, b.Time()+0.6, p[i].SpinUntil, 1e-12)
 		assert.False(t, p[i].Boosted)
 	}
-	b.Step(15 * Tick)
+	b.Step(9 * Tick)
 	assert.InDelta(t, math.Pi, math.Abs(p[1].Heading), 1e-12)
 	assert.InDelta(t, s.Pilots[1].Y, p[1].Y, 1e-12)
 	// A hook passing a stunned chaser does not give a boost or a steal.
@@ -64,7 +64,7 @@ func TestAnInterceptionPrecedesAStealAndSpinsBothPilotsForASecond(t *testing.T) 
 	b.Step(Tick)
 	assert.Equal(t, 0, b.state.Carrier)
 	assert.False(t, p[2].Boosted)
-	b.Step(14 * Tick)
+	b.Step(8 * Tick)
 	assert.InDelta(t, b.Time(), p[1].SpinUntil, 1e-12)
 	assert.InDelta(t, 0, p[1].Heading, 1e-12)
 	assert.InDelta(t, s.Pilots[1].X, p[1].X, 1e-12)
@@ -72,7 +72,7 @@ func TestAnInterceptionPrecedesAStealAndSpinsBothPilotsForASecond(t *testing.T) 
 	assert.Greater(t, p[1].X, s.Pilots[1].X)
 }
 
-func TestOnlyOpposingNoncarriersTouchingOnTheRibbonCollide(t *testing.T) {
+func TestRivalsCollideOnAndOffTheRibbonButAlliesPassThrough(t *testing.T) {
 	for _, test := range []struct {
 		name  string
 		team  int
@@ -82,13 +82,13 @@ func TestOnlyOpposingNoncarriersTouchingOnTheRibbonCollide(t *testing.T) {
 		{"two chasers", 2, 1.64, 0, true},
 		{"same country", 1, 0, 0, false},
 		{"apart", 2, 1.66, 0, false},
-		{"off the ribbon", 2, 0, 1.2, false},
+		{"off the ribbon", 2, 0, 1.2, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			b := straight(t, 0, 1, test.team)
 			b.Step(24 * Tick)
 			p := b.state.Pilots
-			h := b.state.Hook.X
+			h := b.state.Hook.X - 2
 			p[1], p[2] = Pilot{X: h - test.dx, Y: test.y}, Pilot{X: h, Y: test.y}
 			b.Step(Tick)
 			assert.Equal(t, test.spin, p[1].SpinUntil > b.Time())
@@ -104,16 +104,15 @@ func TestOnlyOpposingNoncarriersTouchingOnTheRibbonCollide(t *testing.T) {
 func TestContinuousContactAgainstAWallCannotRestartASpin(t *testing.T) {
 	rules := DefaultRules()
 	rules.Speed, rules.Grace = 0, 120
-	b := NewBattle(arena(t, 1), []int{0, 0, 1}, rules, 7)
+	b := NewBattle(arena(t, 1), []int{0, 1}, rules, 7)
 	// On a single tile neither pilot has room to get clear of the other.
 	require.Equal(t, 1, b.field.Count())
 	b.state.Carrier = 0
 	b.state.SafeUntil = 120
 	b.Step(4)
 	s := b.State()
-	assert.Equal(t, 1, s.Pilots[1].Interceptions)
-	assert.Less(t, s.Pilots[1].SpinUntil, b.Time())
-	assert.Less(t, s.Pilots[2].SpinUntil, b.Time())
+	assert.Zero(t, s.Pilots[0].SpinUntil)
+	assert.InDelta(t, Tick+rules.Spin, s.Pilots[1].SpinUntil, 1e-12)
 	for _, p := range s.Pilots {
 		assert.True(t, b.land(Point{p.X, p.Y}))
 	}

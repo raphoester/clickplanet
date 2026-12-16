@@ -2,7 +2,7 @@ import * as THREE from "three"
 import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
 import {CREAM, GOLD, INK} from "../plane/draw.ts"
 import {box, cone, cylinder, dome, merge, polygon, ring} from "../plane/shapes.ts"
-import type {FlagFrame, FlagSetup} from "./types.ts"
+import {RECOVERY, type FlagFrame, type FlagSetup} from "./types.ts"
 
 
 export const ALTITUDE = 1.85
@@ -84,6 +84,17 @@ function playerMarker() {
     ]), new THREE.MeshBasicMaterial({vertexColors: true}))
 }
 
+// Leave the heading arrow and the hook clear. The two sides of the nose are armoured.
+function shield() {
+    const arc = (inner: number, outer: number, from: number, to: number) => merge([-to, from].map(start =>
+        new THREE.RingGeometry(inner, outer, 16, 1, start, to - from)))
+    return new THREE.Mesh(painted([
+        [arc(1.47, 1.77, 0.18, 1.16), INK],
+        [arc(1.54, 1.71, 0.22, 1.12).translate(0, 0, 0.02), GOLD],
+        [arc(1.65, 1.71, 0.24, 0.85).translate(0, 0, 0.04), CREAM],
+    ]), new THREE.MeshBasicMaterial({vertexColors: true}))
+}
+
 export function star() {
     return polygon(Array.from({length: 10}, (_, i) => {
         const a = i * Math.PI / 5
@@ -94,10 +105,15 @@ export function star() {
 
 export class Aircraft {
     private readonly body: THREE.InstancedMesh[]
+    private readonly decals: THREE.InstancedMesh
+    private readonly ghosts: THREE.InstancedMesh
+    private readonly paint: THREE.InstancedMesh
+    private readonly colours: THREE.Color[]
     private readonly prop: THREE.InstancedMesh
     private readonly shadow: THREE.InstancedMesh
     private readonly stars: THREE.InstancedMesh
     private readonly marker = playerMarker()
+    private readonly shield = shield()
     private readonly boost: Boost
     private readonly attitude: {heading?: number, bank: number, prop: number}[]
     private readonly rotation = new THREE.Euler()
@@ -118,9 +134,15 @@ export class Aircraft {
         const {paint, detail, hull, outline} = airframe()
         const {wings, material} = insignia(setup.teamOf.map((team) => frames[team]), atlas)
         const lit = new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true})
-        const airframePaint = batch(paint, new THREE.MeshLambertMaterial({flatShading: true}))
-        setup.teamOf.forEach((team, i) => airframePaint.setColorAt(i, new THREE.Color(colours[team])))
-        this.body = [airframePaint, batch(detail, lit), batch(hull, outline), batch(wings, material)]
+        this.colours = setup.teamOf.map(team => new THREE.Color(colours[team]))
+        this.paint = batch(paint, new THREE.MeshLambertMaterial({flatShading: true}))
+        this.body = [this.paint, batch(detail, lit), batch(hull, outline)]
+        this.decals = batch(wings, material)
+        this.ghosts = batch(hull, new THREE.MeshLambertMaterial({transparent: true, opacity: 0.46, flatShading: true}))
+        // Allocate both up front so the first recovery never changes the shader variant.
+        for (const mesh of [this.paint, this.ghosts]) {
+            mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage)
+        }
         this.prop = batch(painted([
             [box(0.04, 0.97, 0.08), INK],
             [box(0.041, 0.105, 0.081).translate(0, 0.442, 0), GOLD],
@@ -134,17 +156,21 @@ export class Aircraft {
         this.stars = batch(painted([[star(), INK], [star().scale(0.74, 0.74, 1).translate(0, 0, 0.02), GOLD]]),
             new THREE.MeshBasicMaterial({vertexColors: true}), count * 3)
         this.boost = new Boost(scene, count)
-        scene.add(this.marker)
+        scene.add(this.marker, this.shield)
     }
 
     update(frame: FlagFrame, follow: number, dt: number) {
         const {time} = frame
         const {matrix, local, scale} = this
-        this.stars.count = 0
+        let solid = 0
+        this.stars.count = this.ghosts.count = 0
+        this.shield.visible = frame.carrier >= 0
         frame.pilots.forEach((p, i) => {
             const look = this.attitude[i]
             const spin = p.spinUntil > Math.max(0, time)
-            const boosted = p.boosted && !spin
+            const recovering = !spin && p.spinUntil > 0 && p.spinUntil + RECOVERY > time + 1e-9
+            const gust = i === frame.carrier && (frame.gustUntil ?? 0) > time
+            const boosted = (p.boosted || gust) && !spin
             const h = p.heading
             const delta = h - (look.heading ?? h)
             const turn = Math.atan2(Math.sin(delta), Math.cos(delta)) / Math.max(dt, 0.001)
@@ -155,11 +181,25 @@ export class Aircraft {
             const size = i === follow ? 1.08 : 1
             this.rotation.set(spin ? Math.sin(time * 16) * 0.8 : -look.bank, boosted ? -0.08 : 0, h, "ZYX")
             matrix.makeRotationFromEuler(this.rotation).scale(scale.setScalar(size)).setPosition(p.x, p.y, z)
-            for (const mesh of this.body) mesh.setMatrixAt(i, matrix)
-            this.prop.setMatrixAt(i, local.makeRotationX(look.prop).setPosition(0.852, 0, 0).premultiply(matrix))
-            this.boost.track(i, matrix, time, boosted)
-            this.shadow.setMatrixAt(i, local.makeRotationZ(h).scale(scale.set(size, size * Math.cos(look.bank), 1))
-                .setPosition(p.x + 0.3, p.y + 0.27, 0.02))
+            // Keep the flag decals legible, with a single translucent hull during
+            // recovery. Decals index the atlas by pilot, so they keep their slots.
+            this.decals.setMatrixAt(i, matrix)
+            if (recovering) {
+                this.ghosts.setColorAt(this.ghosts.count, this.colours[i])
+                this.ghosts.setMatrixAt(this.ghosts.count++, matrix)
+            } else {
+                this.paint.setColorAt(solid, this.colours[i])
+                for (const mesh of this.body) mesh.setMatrixAt(solid, matrix)
+                this.prop.setMatrixAt(solid, local.makeRotationX(look.prop).setPosition(0.852, 0, 0).premultiply(matrix))
+                this.shadow.setMatrixAt(solid, local.makeRotationZ(h).scale(scale.set(size, size * Math.cos(look.bank), 1))
+                    .setPosition(p.x + 0.3, p.y + 0.27, 0.02))
+                solid++
+            }
+            this.boost.track(i, matrix, time, boosted, gust)
+            if (i === frame.carrier) {
+                this.shield.position.set(p.x, p.y, z - 0.1)
+                this.shield.rotation.z = h
+            }
             if (i === follow) {
                 this.marker.position.set(p.x, p.y, z - 0.16)
                 this.marker.rotation.z = h
@@ -167,12 +207,20 @@ export class Aircraft {
             if (spin) {
                 for (let j = 0; j < 3; j++) {
                     const a = time * 8 + j * TAU / 3
-                    local.makeRotationZ(a).scale(scale.setScalar(0.315)).setPosition(p.x + Math.cos(a), p.y + Math.sin(a), z + 0.85)
+                    local.makeRotationZ(a).scale(scale.setScalar(0.43)).setPosition(p.x + Math.cos(a), p.y + Math.sin(a), z + 0.85)
                     this.stars.setMatrixAt(this.stars.count++, local)
                 }
             }
         })
-        for (const mesh of this.body) mesh.instanceMatrix.needsUpdate = true
+        for (const mesh of this.body) {
+            mesh.count = solid
+            mesh.instanceMatrix.needsUpdate = true
+        }
+        this.prop.count = this.shadow.count = solid
+        if (solid) this.paint.instanceColor!.needsUpdate = true
+        if (this.ghosts.count) this.ghosts.instanceColor!.needsUpdate = true
+        this.ghosts.instanceMatrix.needsUpdate = true
+        this.decals.instanceMatrix.needsUpdate = true
         this.prop.instanceMatrix.needsUpdate = true
         this.stars.instanceMatrix.needsUpdate = true
         this.shadow.instanceMatrix.needsUpdate = true
@@ -182,7 +230,7 @@ export class Aircraft {
 
 const WAKE_SAMPLES = 18
 const WAKE_SECONDS = 0.24
-type Wake = {at: number, matrix: THREE.Matrix4}
+type Wake = {at: number, matrix: THREE.Matrix4, gust: boolean}
 
 // Two tapered strips from the banked wings. Keep a little history so they bend through the turn.
 class Boost {
@@ -208,15 +256,16 @@ class Boost {
         scene.add(mesh)
     }
 
-    track(i: number, matrix: THREE.Matrix4, now: number, on: boolean) {
+    track(i: number, matrix: THREE.Matrix4, now: number, on: boolean, gust: boolean) {
         const path = this.paths[i]
         if (path.length && now < path[path.length - 1].at) path.length = 0
         let expired: Wake | undefined
         while (path.length && now - path[0].at > WAKE_SECONDS) expired = path.shift()
         if (on && (!path.length || now > path[path.length - 1].at)) {
             if (path.length >= WAKE_SAMPLES) expired = path.shift()
-            const sample = expired ?? {at: now, matrix: new THREE.Matrix4()}
+            const sample = expired ?? {at: now, matrix: new THREE.Matrix4(), gust}
             sample.at = now
+            sample.gust = gust
             sample.matrix.copy(matrix)
             path.push(sample)
         }
@@ -236,9 +285,11 @@ class Boost {
 
     private edge(sample: Wake, side: number, edge: number, now: number) {
         const k = 1 - (now - sample.at) / WAKE_SECONDS
-        const v = this.tip.set(-0.22, side * 0.95 + edge * k * 0.105, -0.05).applyMatrix4(sample.matrix)
+        const width = sample.gust ? 0.17 : 0.105
+        const v = this.tip.set(-0.22, side * 0.95 + edge * k * width, -0.05).applyMatrix4(sample.matrix)
         this.position.setXYZ(this.vertices, v.x, v.y, v.z)
-        this.colour.setXYZW(this.vertices++, 1, 0.33 + 0.67 * k, k ** 5, k)
+        if (sample.gust) this.colour.setXYZW(this.vertices++, k ** 7, 0.95, 1, k)
+        else this.colour.setXYZW(this.vertices++, 1, 0.33 + 0.67 * k, k ** 5, k)
     }
 
     finish() {

@@ -183,6 +183,20 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   and keep the newest `trail_count` points. A carrier of `-1` means the flag awaits pickup. Both streams subscribe
   before reading their snapshot and skip queued ticks already in it, so the first new hook follows the last one
   in the snapshot. All pilots and watchers share the same immutable state for a given tick.
+- **Contact works across the province**, including the neutral opening. Allies pass through each other. A
+  knockout spins a pilot for 0.6 s with another 1.2 s of recovery. The carrier is immune. An open hook
+  takes precedence over the carrier's hull. An escort can still block a steal on that tick.
+- **Pickups are server decisions.** The optional `gust` marks a lightning pickup and `gust_until` is the
+  carrier's speed deadline in match seconds, zero when inactive. The carrier turns at 1.25 times the base
+  rate, or 1.6 times during the 1.2 s burst at 1.55 times base speed. Taking the flag resets both fields.
+  `shields` and `volley` report the side pickups. A non-carrier can collect one before collisions resolve.
+  The first hit consumes a shield before its six-second deadline, `shield_until`. Auto-fire lasts five
+  seconds, until `fire_until`. The two effects cannot stack. Separate seeded streams place the carrier's
+  lightning and the side pickups.
+- **Auto-fire is automatic on the server.** Live shots travel in `FlagState.shots` and include the
+  owner's pilot index and expiry in match seconds. The server checks immunity on launch and impact.
+  Hits resolve before body contact and steals. A successful defensive knockout earns one interception.
+  Taking the flag removes that pilot's shield, auto-fire and remaining shots.
 - **Scores follow team order.** Possession (`ticks`), the longest uninterrupted run (`best`) and the current
   `streak` count 30 Hz ticks. Divide by 30 for seconds. Match time, `safe_until` and `spin_until` are already
   in seconds. Rank by most possession, then longest run, then most interceptions, then the seed.

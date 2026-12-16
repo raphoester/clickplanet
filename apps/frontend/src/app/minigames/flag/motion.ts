@@ -24,6 +24,13 @@ export function advance(p: FlagPilot, dx: number, dy: number, path?: Point[]) {
     p.y += dy
 }
 
+// The carrier can turn inside a chaser. Keep the radius manageable even
+// during the faster lightning burst. Mirrored by flags/flight.go.
+export function flightRules(rules: FlagRules, carrier: boolean, gust: boolean): FlagRules {
+    if (!carrier) return rules
+    return {...rules, speed: rules.speed * (gust ? 1.55 : 1), turnRate: rules.turnRate * (gust ? 1.6 : 1.25)}
+}
+
 export function movePilot(province: Province, p: FlagPilot, rules: FlagRules, dt: number, path?: Point[]) {
     const turn = rules.turnRate * dt
     let pull = wrap(p.want - p.heading)

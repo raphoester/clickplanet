@@ -483,6 +483,10 @@ message FlagPilot {
   uint32 steals = 8;
   // Retain which way the plane was turning along a shore, as in Loop.
   sint32 side = 9;
+  // Expiry of this pilot's shield in match seconds.
+  double shield_until = 10;
+  // Expiry of this pilot's firing bonus in match seconds.
+  double fire_until = 11;
 }
 
 // Possession and the longest uninterrupted run, in 30 Hz ticks.
@@ -503,6 +507,15 @@ message FlagState {
   double half_width = 7;
   // Append the hook each tick of possession, then keep the newest trail_count points.
   uint32 trail_count = 8;
+  // Present only while a lightning pickup is available to the carrier.
+  FlagPoint gust = 9;
+  // Expiry of the carrier's speed burst in match seconds, or zero when inactive.
+  double gust_until = 10;
+  // Shield pickups still available on the ground.
+  repeated FlagPoint shields = 11;
+  // Present only while the orange firing bonus is available.
+  FlagPoint volley = 12;
+  repeated FlagShot shots = 13;
 }
 
 message FlagTick {
@@ -510,4 +523,14 @@ message FlagTick {
   uint32 ack = 2;
   FlagState state = 3;
   uint32 watchers = 4;
+}
+
+message FlagShot {
+  double x = 1;
+  double y = 2;
+  double heading = 3;
+  // Index into pilots.
+  uint32 owner = 4;
+  // Expiry in match seconds.
+  double until = 5;
 }

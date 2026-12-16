@@ -2,7 +2,7 @@ import {describe, expect, it, vi} from "vitest"
 import type {FlagMatch, FlagTick} from "../../../backends/minigames.ts"
 import {Province} from "../loop/province.ts"
 import {between, Flight} from "./flight.ts"
-import {commandPilot, movePilot} from "./motion.ts"
+import {commandPilot, flightRules, movePilot} from "./motion.ts"
 import {FlagBattle} from "./sim.ts"
 import {FLAG_HZ, FLAG_RULES} from "./types.ts"
 
@@ -34,9 +34,23 @@ describe("online Flag Chase", () => {
         for (let t = 0; t < 6; t++) movePilot(province, p, FLAG_RULES, dt)
         expect(p.x).toBeCloseTo(-1.4, 12)
         commandPilot(p, Math.PI / 2, FLAG_RULES)
-        for (let t = 0; t < 4; t++) movePilot(province, p, FLAG_RULES, dt)
-        expect(p.heading).toBeCloseTo(4 * 5.2 * dt, 12)
+        const carrier = flightRules(FLAG_RULES, true, false)
+        for (let t = 0; t < 4; t++) movePilot(province, p, carrier, dt)
+        expect(p.heading).toBeCloseTo(4 * 6.5 * dt, 12)
         expect(p.y).toBeGreaterThan(0)
+    })
+
+    it("predicts the end of a turbo even when the last two inputs have not been acknowledged", () => {
+        const match = join(), flight = new Flight(province, match, vi.fn())
+        match.state.carrier = 0
+        match.state.gustUntil = 2 * dt
+        flight.receive(tick(match, 1))
+        flight.step(0)
+        flight.step(0)
+        const x = -3.5 + 0.35 * (1.55 + 1)
+        expect(flight.frame().pilots[0].x).toBeCloseTo(x)
+        flight.receive(tick(match, 2))
+        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 0.35 * 2)
     })
 
     it("replays only unacknowledged steering, bounds prediction and resumes after another tab", () => {

@@ -1,6 +1,6 @@
 import type {FlagMatch, FlagTick, LoopCommand} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
-import {commandPilot, movePilot} from "./motion.ts"
+import {commandPilot, flightRules, movePilot} from "./motion.ts"
 import {FLAG_HZ, type FlagFrame, type FlagPilot, type Point} from "./types.ts"
 
 // The stream is ordered. The full cloth is sent only on join. The new hook
@@ -40,7 +40,7 @@ export class Flight {
             this.seq = Math.max(this.seq, tick.ack)
             this.pending = this.pending.filter((cmd) => cmd.seq > tick.ack)
             this.predicted = {...tick.state.pilots[this.match.pilot]}
-            for (const cmd of this.pending) this.predict(cmd)
+            this.pending.forEach((cmd, i) => this.predict(cmd, i))
         }
         return true
     }
@@ -51,14 +51,16 @@ export class Flight {
         this.send(command)
         // Do not fly away from the authoritative position on a stalled connection.
         if (this.pending.length === 9) this.pending.shift()
-        else this.predict(command)
+        else this.predict(command, this.pending.length)
         this.pending.push(command)
     }
 
-    private predict({want}: LoopCommand) {
+    private predict({want}: LoopCommand, offset: number) {
         if (!this.predicted || this.predicted.spinUntil > this.current.time + 1e-9) return
         commandPilot(this.predicted, want, this.match.rules)
-        movePilot(this.province, this.predicted, this.match.rules, 1 / FLAG_HZ)
+        const burst = (this.current.gustUntil ?? 0) > this.current.time + offset / FLAG_HZ + 1e-9
+        const rules = flightRules(this.match.rules, this.current.carrier === this.match.pilot, burst)
+        movePilot(this.province, this.predicted, rules, 1 / FLAG_HZ)
     }
 
     frame(): FlagFrame {
@@ -77,6 +79,10 @@ export function between(a: FlagFrame, b: FlagFrame, alpha: number): FlagFrame {
     })
     return {
         ...b, time: a.time + (b.time - a.time) * alpha, hook: blend(a.hook, b.hook),
+        shots: b.shots?.map(shot => {
+            const previous = a.shots?.find(s => s.owner === shot.owner && s.until === shot.until)
+            return previous ? {...shot, ...blend(previous, shot)} : shot
+        }),
         pilots: b.pilots.map((p, i) => {
             const previous = a.pilots[i]
             const turn = p.heading - previous.heading

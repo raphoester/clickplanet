@@ -1,9 +1,12 @@
 import * as THREE from "three"
 import {describe, expect, it} from "vitest"
 import {Aircraft} from "./aircraft.ts"
+import {Gust} from "./gust.ts"
 import {Ribbon, RibbonPath} from "./ribbon.ts"
+import {ShieldEffects} from "./shields.ts"
 import {ChaseCamera} from "./stage.ts"
-import {FLAG_RULES, type FlagFrame, type FlagSetup} from "./types.ts"
+import {VolleyEffects} from "./volley.ts"
+import {FLAG_RULES, RECOVERY, type FlagFrame, type FlagSetup} from "./types.ts"
 
 
 function flight(count = 1): FlagFrame {
@@ -17,6 +20,122 @@ function flight(count = 1): FlagFrame {
 }
 
 describe("the flag in flight", () => {
+    it("orients orange streaks along their own headings and clears them on a steal or timeout", () => {
+        const scene = new THREE.Scene(), frame = flight(16)
+        const effect = new VolleyEffects(scene, frame.pilots.length)
+        frame.time = 4
+        frame.volley = {x: 2, y: -7}
+        effect.update(frame)
+        expect(effect.token.position).toMatchObject(frame.volley)
+        expect(effect.beacon.position).toMatchObject(frame.volley)
+        frame.volley = undefined
+        frame.pilots[1].fireUntil = 9
+        frame.shots = [
+            {x: 3, y: 1, heading: 0, owner: 1, until: 4.32},
+            {x: 5, y: 1, heading: Math.PI / 2, owner: 2, until: 4.32},
+        ]
+        effect.update(frame)
+        expect(effect.token.visible || effect.beacon.visible).toBe(false)
+        expect(effect.wings.count).toBe(2)
+        expect(effect.streaks.count).toBe(2)
+        frame.carrier = 1
+        effect.update(frame)
+        expect(effect.wings.count).toBe(0)
+        expect(effect.streaks.count).toBe(1)
+        const matrix = new THREE.Matrix4()
+        effect.streaks.getMatrixAt(0, matrix)
+        const tip = new THREE.Vector3().setFromMatrixPosition(matrix)
+        expect(tip).toMatchObject({x: 5, y: 1})
+        expect(new THREE.Vector3(-1, 0, 0).applyMatrix4(matrix).y).toBeCloseTo(tip.y - 1)
+        frame.time = 4.32
+        effect.update(frame)
+        expect(effect.streaks.count).toBe(0)
+    })
+
+    it("tracks both shield drops and only shatters shields consumed on impact", () => {
+        const scene = new THREE.Scene(), frame = flight(20)
+        const shields = new ShieldEffects(scene, frame.pilots.length)
+        const objects = [...scene.children]
+        shields.update(frame)
+        expect(shields.shells.count).toBe(0)
+        frame.time = 4
+        frame.shields = [{x: 2, y: -3}, {x: 13, y: 1}]
+        shields.update(frame)
+        expect(shields.tokens.count).toBe(2)
+        const matrix = new THREE.Matrix4()
+        shields.beacons.getMatrixAt(1, matrix)
+        expect(new THREE.Vector3().setFromMatrixPosition(matrix)).toMatchObject(frame.shields[1])
+        frame.shields = []
+        frame.pilots.forEach(p => { p.shieldUntil = 10 })
+        frame.pilots[0].shieldUntil = 4.1
+        shields.update(frame)
+        expect(shields.shells.count).toBe(20)
+        expect(shields.tokens.count).toBe(0)
+        expect(shields.shells.geometry.getAttribute("fade").getX(0)).toBeLessThan(0.5)
+        frame.time += 0.1
+        frame.carrier = 1
+        frame.pilots[2].shieldUntil = undefined
+        shields.update(frame)
+        expect(shields.shells.count).toBe(17)
+        expect(shields.shards.count).toBe(8)
+        frame.time += 0.3
+        shields.update(frame)
+        expect(shields.shards.count).toBe(0)
+        expect(scene.children).toEqual(objects)
+    })
+
+    it("anchors the lightning to its beacon and bursts only on collection", () => {
+        const scene = new THREE.Scene(), effect = new Gust(scene), frame = flight()
+        frame.time = 3
+        frame.carrier = 0
+        frame.gust = {x: 4, y: -7}
+        effect.update(frame)
+        expect(effect.bolt.position).toMatchObject(frame.gust)
+        expect(effect.beacon.position).toMatchObject(frame.gust)
+        expect(effect.bolt.position.z).toBeGreaterThan(effect.beacon.position.z)
+        frame.gust = undefined
+        effect.update(frame)
+        expect(effect.burst.visible).toBe(false)
+        frame.gust = {x: 6, y: 1}
+        effect.update(frame)
+        frame.gust = undefined
+        frame.gustUntil = frame.time + 1
+        effect.update(frame)
+        expect(effect.bolt.visible || effect.beacon.visible).toBe(false)
+        expect(effect.burst.visible).toBe(true)
+        expect(effect.burst.position).toMatchObject({x: 6, y: 1})
+        frame.time += 0.5
+        effect.update(frame)
+        expect(effect.burst.visible).toBe(false)
+    })
+
+    it("moves recovering pilots into the translucent batch and keeps the remaining team colours", () => {
+        const scene = new THREE.Scene(), frame = flight(3)
+        const setup = {teams: ["fr", "it"], teamOf: [0, 1, 0], rules: FLAG_RULES}
+        const regions = setup.teams.map(() => new THREE.Vector4())
+        const aircraft = new Aircraft(scene, setup, ["blue", "green"], regions, new THREE.Texture())
+        frame.time = 1
+        frame.pilots[0].spinUntil = frame.pilots[2].spinUntil = 2
+        const draw = () => aircraft.update(frame, 0, 1 / 60)
+        draw()
+        const batch = (ghost: boolean) => scene.children.find((m): m is THREE.InstancedMesh =>
+            m instanceof THREE.InstancedMesh && !!m.instanceColor && m.material.transparent === ghost)!
+        const solid = batch(false), ghosts = batch(true)
+        expect(solid.count).toBe(3)
+        expect(ghosts.count).toBe(0)
+        frame.time = 2
+        draw()
+        expect(ghosts.count).toBe(2)
+        expect(solid.count).toBe(1)
+        const colour = new THREE.Color()
+        solid.getColorAt(0, colour)
+        expect(colour.getHexString()).toBe(new THREE.Color("green").getHexString())
+        frame.time += RECOVERY
+        draw()
+        expect(solid.count).toBe(3)
+        expect(ghosts.count).toBe(0)
+    })
+
     it("anchors the newest row at the interpolated hook and measures the fabric from it in tiles", () => {
         const path = new RibbonPath()
         const points = [0, 0, 0.125, 0.5, 1].map((x) => ({x, y: 1}))
@@ -85,6 +204,24 @@ describe("the flag in flight", () => {
 })
 
 describe("the chase camera", () => {
+    it.each([[390, 844], [844, 390], [1440, 900]])("keeps a distant escape pickup in view at %i by %i", (width, height) => {
+        const frame = flight(16)
+        frame.time = 3
+        frame.carrier = 0
+        for (let i = 0; i < 16; i++) {
+            const view = new ChaseCamera()
+            view.resize(width, height)
+            const heading = i * Math.PI / 8
+            frame.pilots[0].heading = heading
+            for (let j = 0; j < 30; j++) view.move(frame, 0, 1 / 60)
+            for (const turn of [-0.77, 0, 0.77]) {
+                const point = view.project(Math.cos(heading + turn) * 16, Math.sin(heading + turn) * 16)
+                expect(Math.abs(point.x / width - 0.5)).toBeLessThan(0.47)
+                expect(Math.abs(point.y / height - 0.5)).toBeLessThan(0.47)
+            }
+        }
+    })
+
     it("frames both ends of a long race to the pickup during the countdown", () => {
         const frame = flight()
         frame.time = -3

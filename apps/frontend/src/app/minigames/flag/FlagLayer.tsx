@@ -9,7 +9,7 @@ import {boardOf} from "../../viewer/boards.ts"
 import {CHOICES, provinceFor} from "../loop/province.ts"
 import {loadWorld} from "../loop/world.ts"
 import {useMinigames} from "../minigamesStore.ts"
-import {FLAG_DENSITY, FLAG_RULES} from "./types.ts"
+import {FIRE_DURATION, FLAG_DENSITY, FLAG_RULES} from "./types.ts"
 import FlagScreen from "./FlagScreen.tsx"
 import "./flag.css"
 import "../MinigameLayer.css"
@@ -105,9 +105,11 @@ function Practice({country, onClose}: {country: string, onClose: () => void}) {
                     <h1>{t("clashes.game.flag")}</h1>
                 </div>
                 <ol className="fc-rules">
-                    <li>{t("flagChase.goal")}</li>
-                    <li>{t("flagChase.chase")}</li>
-                    <li>{t("flagChase.defend")}</li>
+                    <li>{t("clashes.modeStepFlag")}</li>
+                    <li>{t("clashes.modeFlagSteal")}</li>
+                    <li>{t("clashes.modeFlagBoost")}</li>
+                    <li>{t("clashes.modeFlagDefend")}</li>
+                    <li>{t("clashes.modeFlagFire", {seconds: FIRE_DURATION})}</li>
                 </ol>
             </div>
             <div className="fc-options">

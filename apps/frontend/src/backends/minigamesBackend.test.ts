@@ -80,15 +80,25 @@ describe("watching a match", () => {
 })
 
 describe("Flag Chase stream", () => {
-    it("keeps the active hook, wall side and winning trail for a late spectator", async () => {
-        const state = {carrier: 0, hook: {x: 5, y: 4}, pilots: [{side: -1}], trailCount: 1}
+    it("keeps the hook, wall side, pickups, timed effects and winning trail for a late spectator", async () => {
+        const state = {carrier: 0, hook: {x: 5, y: 4}, trailCount: 1}
+        const gust = {x: -3.25, y: 12}
+        const shields = [{x: 0, y: 7.25}, {x: 2, y: -5}]
+        const volley = {x: 2.5, y: -4}
+        const available = {...state, gust, shields, volley, pilots: [{side: -1}, {}]}
+        const active = {
+            ...state, gustUntil: 91.25, pilots: [{side: -1, shieldUntil: 92.5}, {fireUntil: 95}],
+            shots: [{x: 7.5, y: -4, heading: -0.5, owner: 1, until: 91.25}],
+        }
         const trail = [{x: 2, y: 1}, {x: 2, y: 3}]
         const watchMatch = async function* (_request: unknown, options: {signal: AbortSignal}) {
             yield new MinigameEventPb({event: {case: "flagMatch", value: {
-                matchId: "flag-1", watching: true, pilots: [{team: 0}], teams: [{countryId: "fr"}],
-                state, trail: [state.hook], rules: {speed: 10.5, roundSeconds: 120},
+                matchId: "flag-1", watching: true, pilots: [{team: 0}, {team: 1}], teams: [{countryId: "fr"}, {countryId: "jp"}],
+                state: available, trail: [state.hook], rules: {speed: 10.5, roundSeconds: 120},
             }}})
-            yield new MinigameEventPb({event: {case: "flagTick", value: {state, watchers: 4, time: 90}}})
+            yield new MinigameEventPb({event: {case: "flagTick", value: {
+                state: active, watchers: 4, time: 90,
+            }}})
             yield new MinigameEventPb({event: {case: "matchOver", value: {
                 matchId: "flag-1", standings: [{countryId: "fr", kills: 2, tiles: 4, flagTrail: trail}],
             }}})
@@ -100,9 +110,12 @@ describe("Flag Chase stream", () => {
         try {
             await vi.waitFor(() => expect(receive).toHaveBeenCalledTimes(3))
             expect(receive.mock.calls[0][0]).toMatchObject({kind: "match", match: {
-                game: "flag", watching: true, trail: [state.hook], state: {pilots: [{side: -1}]},
+                game: "flag", watching: true, trail: [state.hook],
+                state: {...available, gustUntil: 0, shots: [], pilots: [{side: -1, shieldUntil: 0}, {fireUntil: 0}]},
             }})
-            expect(receive.mock.calls[1][0]).toMatchObject({kind: "tick", tick: {game: "flag", watchers: 4, state}})
+            expect(receive.mock.calls[1][0]).toMatchObject({kind: "tick", tick: {
+                game: "flag", watchers: 4, state: {...active, gust: undefined, shields: [], volley: undefined},
+            }})
             expect(receive.mock.calls[2][0]).toMatchObject({kind: "over", over: {
                 standings: [{country: "fr", flagTrail: trail, tiles: 4, kills: 2}],
             }})

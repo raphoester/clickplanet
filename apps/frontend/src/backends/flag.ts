@@ -1,5 +1,7 @@
 export type Point = {x: number, y: number}
 
+export type FlagShot = Point & {heading: number, owner: number, until: number}
+
 export type FlagRules = {
     speed: number
     turnRate: number
@@ -16,6 +18,8 @@ export type FlagPilot = Point & {
     side: number
     boosted: boolean
     spinUntil: number
+    shieldUntil?: number
+    fireUntil?: number
     interceptions: number
     steals: number
 }
@@ -32,8 +36,15 @@ export type FlagState = {
     scores: FlagScore[]
     halfWidth: number
     trailCount: number
+    gust?: Point
+    gustUntil?: number
+    shields?: Point[]
+    volley?: Point
+    shots?: FlagShot[]
 }
 
+export const FIRE_DURATION = 5
+
 export const FLAG_RULES: FlagRules = {
-    speed: 10.5, turnRate: 5.2, roundSeconds: 120, boost: 1.5, grace: 1.5, spin: 1, reach: 1.45,
+    speed: 10.5, turnRate: 5.2, roundSeconds: 120, boost: 1.35, grace: 1.5, spin: 0.6, reach: 1.45,
 }

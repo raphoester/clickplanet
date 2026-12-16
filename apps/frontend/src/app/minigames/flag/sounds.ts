@@ -49,20 +49,42 @@ const intercept: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "sine", from: 1568, start: 0.105, length: 0.28, gain: 0.08})
 }
 
+const shield: Synth = (ctx, at, {volume, pitch}) => {
+    tone(ctx, at, volume, {type: "sine", from: 784 * pitch, to: 830 * pitch, start: 0, length: 0.19, gain: 0.18})
+    tone(ctx, at, volume, {type: "sine", from: 1245 * pitch, start: 0.055, length: 0.3, gain: 0.15})
+}
+
+const pulse: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 970, to: 205, start: 0, length: 0.095, gain: 0.14})
+    tone(ctx, at, volume, {type: "sine", from: 1520, to: 260, start: 0.015, length: 0.08, gain: 0.055})
+}
+
+const knockout: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 275, to: 62, start: 0, length: 0.21, gain: 0.34})
+    filteredNoise(ctx, at, ctx.destination, {
+        filter: "bandpass", from: 1250, to: 180, q: 1.2,
+        start: 0, length: 0.15, attack: 0.003, gain: 0.42 * volume,
+    })
+}
+
 const STEP_TICKS = FLAG_HZ * 0.4
 
 // Snapshot only the counters we hear. A local round can mutate its pilot in place.
-function snapshot({time, carrier, streak, pilots}: FlagFrame, follow: number) {
-    const {boosted, interceptions} = pilots[follow]
-    return {time, carrier, follow, boosted, interceptions, beat: Math.floor(streak / STEP_TICKS)}
+function snapshot({time, carrier, streak, pilots, gustUntil, shots}: FlagFrame, follow: number) {
+    const {boosted, interceptions, spinUntil} = pilots[follow]
+    const turbo = carrier === follow && (gustUntil ?? 0) > time
+    const shieldUntil = pilots[follow].shieldUntil ?? 0
+    const fireUntil = pilots[follow].fireUntil ?? 0
+    const shot = shots?.find(s => s.owner === follow)?.until
+    return {time, carrier, follow, boosted, turbo, interceptions, spinUntil, shieldUntil, fireUntil, shot, beat: Math.floor(streak / STEP_TICKS)}
 }
 
 export function flagSounds() {
     const watching = useMinigames.getState().match?.watching
     const enabled = () => useSoundSettings.getState().settings.enabled
     const player = createSoundPlayer({
-        synths: {step, tear, capture, boost, intercept},
-        minGapMs: {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120},
+        synths: {step, tear, capture, boost, intercept, knockout, shield, pulse},
+        minGapMs: {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120, knockout: 200, shield: 200, pulse: 100},
         isAudible: enabled,
     })
     const buzz = createClickBuzz({isOn: enabled})
@@ -89,11 +111,17 @@ export function flagSounds() {
         // Auto-follow changes pilots on a steal. Keep the global cues above,
         // but never compare one pilot's counters with another's.
         if (follow !== last.follow) return
-        const boosted = now.boosted && !last.boosted
+        const boosted = (now.boosted && !last.boosted) || (now.turbo && !last.turbo)
+        const hit = now.spinUntil > last.spinUntil
         const intercepted = now.interceptions > last.interceptions
+        const collected = now.shieldUntil > last.shieldUntil || now.fireUntil > last.fireUntil
+        const blocked = !own && !now.shieldUntil && last.shieldUntil > now.time
+        if (collected) player.play("shield", {pitch: now.fireUntil > now.time ? 1.25 : 1})
+        if (now.shot && now.shot !== last.shot) player.play("pulse")
         if (boosted) player.play("boost")
         if (intercepted) player.play("intercept")
-        if (!watching && (boosted || intercepted || (changed && own))) {
+        else if (hit || blocked) player.play("knockout", {volume: blocked ? 0.55 : 1})
+        if (!watching && (hit || collected || blocked || boosted || intercepted || (changed && own))) {
             buzz("tick", typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches)
         }
     }

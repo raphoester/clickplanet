@@ -1,9 +1,9 @@
 import {useState} from "react"
 import Modal from "@clickplanet/ui/Modal.tsx"
 import type {ClashGame} from "../../backends/clashes.ts"
+import {FIRE_DURATION} from "../../backends/flag.ts"
 import {t} from "../../i18n/page.ts"
 import Art from "../art/Art.tsx"
-import {FLAG_RULES} from "../../backends/flag.ts"
 import {BombIcon, LoopIcon} from "../minigames/plane/PlaneIcons.tsx"
 import {CutIcon, DragIcon, GunsIcon, WinnerIcon} from "./ClashIcons.tsx"
 import ClashGameTag from "./ClashGameTag.tsx"
@@ -31,7 +31,7 @@ export default function ClashModeCard({game: first, games, onClose, onGotIt}: Cl
         </ol>
         {rules && <p className="clash-mode-open">{t("clashes.modeOpen", {level: rules.organiserLevel, percent: rules.regionSharePercent})}</p>}
         <ul className="clash-mode-controls">
-            <li><span className="clash-mode-key"><DragIcon className="clash-mode-svg"/></span>{t("clashes.modeSteer")}</li>
+            <li><span className="clash-mode-key"><DragIcon className="clash-mode-svg"/></span>{t(game === "flag" ? "clashes.modeFlagSteal" : "clashes.modeSteer")}</li>
             <Controls game={game}/>
         </ul>
     </Modal>
@@ -63,9 +63,9 @@ function Controls({game}: {game: ClashGame}) {
             </>
         case "flag":
             return <>
-                <li><span className="clash-mode-key"><Art name="target" className="clash-mode-svg"/></span>{t("clashes.modeFlagSteal")}</li>
-                <li><span className="clash-mode-key"><Art name="clock" className="clash-mode-svg"/></span>{t("clashes.modeFlagBoost", {percent: Math.round((FLAG_RULES.boost - 1) * 100)})}</li>
+                <li><span className="clash-mode-key"><Art name="clock" className="clash-mode-svg"/></span>{t("clashes.modeFlagBoost")}</li>
                 <li><span className="clash-mode-key"><Art name="swords" className="clash-mode-svg"/></span>{t("clashes.modeFlagDefend")}</li>
+                <li><span className="clash-mode-key"><GunsIcon className="clash-mode-svg"/></span>{t("clashes.modeFlagFire", {seconds: FIRE_DURATION})}</li>
             </>
     }
 }

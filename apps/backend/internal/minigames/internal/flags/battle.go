@@ -10,24 +10,33 @@ import (
 )
 
 type Battle struct {
-	field    *loops.Field
-	teams    []int
-	rules    Rules
-	state    State
-	trail    []Point
-	best     [][]Point
-	flights  []flight
-	ticks    int
-	pending  float64
-	random   *rand.Rand
-	order    []int
-	collided []bool
+	field     *loops.Field
+	teams     []int
+	rules     Rules
+	state     State
+	trail     []Point
+	best      [][]Point
+	flights   []flight
+	ticks     int
+	pending   float64
+	random    *rand.Rand
+	drops     *rand.Rand
+	nextDrop  int
+	supply    *rand.Rand
+	nextWave  int
+	offerFire bool
+	ready     []int
+	order     []int
+	collided  []bool
 }
 
 func NewBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64) *Battle {
 	random := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)) //nolint:gosec // the match's replayable dice.
 	n := len(teams)
 	countries := slices.Max(teams) + 1
+	// Keep drop timing independent from shuffling contested pickups.
+	drops := rand.New(rand.NewPCG(seed^0x7f4a7c15, seed))  //nolint:gosec // replayable match events.
+	supply := rand.New(rand.NewPCG(seed^0x1b873593, seed)) //nolint:gosec // replayable match events.
 	b := &Battle{
 		field: loops.NewField(ground), teams: slices.Clone(teams), rules: rules,
 		state: State{
@@ -35,7 +44,7 @@ func NewBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64) *Ba
 			Pilots: make([]Pilot, n), Scores: make([]Score, countries),
 		},
 		best: make([][]Point, countries), flights: make([]flight, n),
-		random: random, order: random.Perm(n), collided: make([]bool, n*n),
+		random: random, drops: drops, supply: supply, order: random.Perm(n), collided: make([]bool, n*n), ready: make([]int, n),
 	}
 	b.spawn()
 	return b
@@ -59,8 +68,18 @@ func (b *Battle) Rules() Rules { return b.rules }
 
 func (b *Battle) State() State {
 	s := b.state
+	if s.Gust != nil {
+		point := *s.Gust
+		s.Gust = &point
+	}
+	if s.Volley != nil {
+		point := *s.Volley
+		s.Volley = &point
+	}
+	s.Shots = slices.Clone(s.Shots)
 	s.Pilots = slices.Clone(s.Pilots)
 	s.Scores = slices.Clone(s.Scores)
+	s.Shields = slices.Clone(s.Shields)
 	return s
 }
 
@@ -111,8 +130,13 @@ func (b *Battle) step() {
 	// extend appends one point. If the hook changes hands, only the previous
 	// tick belongs to the old carrier. Copy its cloth before reusing the slice.
 	previous := b.trail
-	if s.Carrier >= 0 {
+	// Resolve a neutral photo finish before contacts at the ring.
+	// In flight an escort can still intercept on the tick of a steal.
+	opening := s.Carrier < 0
+	if !opening {
 		b.extend()
+		b.updateSupplies()
+		b.advanceShots()
 		b.collide()
 	}
 	if !b.before(s.SafeUntil) {
@@ -125,13 +149,20 @@ func (b *Battle) step() {
 				s.Pilots[winner].Steals++
 			}
 			s.Carrier, s.Streak = winner, 0
+			s.Pilots[winner].ShieldUntil, s.Pilots[winner].FireUntil = 0, 0
+			s.Shots = slices.DeleteFunc(s.Shots, func(shot Shot) bool { return shot.Owner == winner })
 			s.SafeUntil = b.Time() + b.rules.Grace
 			b.trail = b.trail[:0]
 			b.extend()
 		}
 	}
+	if opening {
+		b.collide()
+	}
 	// Only the pilot leaving this tick with the hook scores it.
 	if s.Carrier >= 0 {
+		b.updateGust()
+		b.launchShots()
 		score := &s.Scores[b.teams[s.Carrier]]
 		score.Ticks++
 		score.Best = max(score.Best, s.Streak)

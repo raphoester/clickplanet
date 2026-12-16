@@ -43,7 +43,7 @@ func provinces(t testing.TB) []province {
 	return file.Provinces
 }
 
-func TestEveryPilotCanReachTheHookOnTheSameTickOnRealProvinces(t *testing.T) {
+func TestTheOpeningRaceResolvesAtFirstReachOnRealProvinces(t *testing.T) {
 	rules := DefaultRules()
 	for _, p := range provinces(t) {
 		t.Run(p.Name, func(t *testing.T) {
@@ -80,7 +80,13 @@ func TestEveryPilotCanReachTheHookOnTheSameTickOnRealProvinces(t *testing.T) {
 					b.Step(Tick)
 					require.NotEqual(t, -1, b.state.Carrier, match)
 					for _, pilot := range b.state.Pilots {
-						assert.LessOrEqual(t, math.Hypot(pilot.X-s.Hook.X, pilot.Y-s.Hook.Y), rules.Reach+1e-9, match)
+						// Only a collision can displace a pilot from the neutral ring.
+						if pilot.SpinUntil == 0 {
+							assert.LessOrEqual(t, math.Hypot(pilot.X-s.Hook.X, pilot.Y-s.Hook.Y), rules.Reach+1e-9, match)
+						} else {
+							assert.Greater(t, pilot.SpinUntil, b.Time(), match)
+							assert.True(t, b.land(pilot.point()), match)
+						}
 					}
 					if len(teams) == 20 {
 						checkCoast(t, b)

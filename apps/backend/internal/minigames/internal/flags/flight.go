@@ -25,7 +25,20 @@ func (b *Battle) fly(i int) {
 		p.Heading = wrap(p.Heading + 2*math.Pi*Tick/b.rules.Spin)
 		return
 	}
+	// A carrier can turn inside a pursuer. Compensate for the larger
+	// turn radius during a burst, too. See flightRules in motion.ts.
 	turn := b.rules.TurnRate * Tick
+	distance := b.rules.Speed * Tick
+	if i == b.state.Carrier {
+		if b.before(b.state.GustUntil) {
+			distance *= 1.55
+			turn *= 1.6
+		} else {
+			turn *= 1.25
+		}
+	} else if p.Boosted {
+		distance *= b.rules.Boost
+	}
 	pull := wrap(p.Want - p.Heading)
 	if math.Abs(pull) <= turn || (pull*p.Side > 0 && math.Abs(pull) < math.Pi/2) {
 		p.Side = 0
@@ -36,10 +49,6 @@ func (b *Battle) fly(i int) {
 		pull = -p.Side * turn
 	}
 	p.Heading = wrap(p.Heading + max(-turn, min(turn, pull)))
-	distance := b.rules.Speed * Tick
-	if p.Boosted {
-		distance *= b.rules.Boost
-	}
 	steps := max(1, int(math.Ceil(distance/substep)))
 	step := distance / float64(steps)
 	dx, dy := math.Cos(p.Heading)*step, math.Sin(p.Heading)*step

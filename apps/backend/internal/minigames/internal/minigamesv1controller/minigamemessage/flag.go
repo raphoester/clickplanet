@@ -7,7 +7,7 @@ import (
 )
 
 func flagStarted(e live.FlagStarted) *minigamesv1.FlagMatch {
-	out := &minigamesv1.FlagMatch{
+	return &minigamesv1.FlagMatch{
 		MatchId: e.Match.String(), Board: e.Province.Board, ProvinceId: uint32(e.Province.ID),
 		Ground: ground(e.Grid, e.Cells), Teams: teams(e.Teams), Pilots: pilots(e.Pilots),
 		Pilot: uint32(max(0, e.Pilot)), Time: e.Time, Heard: e.Heard, Watching: e.Watching,
@@ -15,12 +15,8 @@ func flagStarted(e live.FlagStarted) *minigamesv1.FlagMatch {
 			Speed: e.Rules.Speed, TurnRate: e.Rules.TurnRate, RoundSeconds: e.Rules.RoundSeconds,
 			Boost: e.Rules.Boost, Grace: e.Rules.Grace, Spin: e.Rules.Spin, Reach: e.Rules.Reach,
 		},
-		State: flagState(e.State), Trail: make([]*minigamesv1.FlagPoint, len(e.Trail)),
+		State: flagState(e.State), Trail: flagPoints(e.Trail),
 	}
-	for i, point := range e.Trail {
-		out.Trail[i] = flagPoint(point)
-	}
-	return out
 }
 
 func flagTick(e live.FlagTick) *minigamesv1.FlagTick {
@@ -33,17 +29,38 @@ func flagPoint(p flags.Point) *minigamesv1.FlagPoint {
 	return &minigamesv1.FlagPoint{X: p.X, Y: p.Y}
 }
 
+func flagPoints(points []flags.Point) []*minigamesv1.FlagPoint {
+	out := make([]*minigamesv1.FlagPoint, len(points))
+	for i, p := range points {
+		out[i] = flagPoint(p)
+	}
+	return out
+}
+
 func flagState(state flags.State) *minigamesv1.FlagState {
 	out := &minigamesv1.FlagState{
 		Pilots:  make([]*minigamesv1.FlagPilot, len(state.Pilots)),
 		Carrier: int32(state.Carrier), Hook: flagPoint(state.Hook), SafeUntil: state.SafeUntil,
 		Streak: uint32(state.Streak), Scores: make([]*minigamesv1.FlagScore, len(state.Scores)),
-		HalfWidth: state.HalfWidth, TrailCount: uint32(state.TrailCount),
+		HalfWidth: state.HalfWidth, TrailCount: uint32(state.TrailCount), GustUntil: state.GustUntil,
+		Shields: flagPoints(state.Shields), Shots: make([]*minigamesv1.FlagShot, len(state.Shots)),
+	}
+	if state.Gust != nil {
+		out.Gust = flagPoint(*state.Gust)
+	}
+	if state.Volley != nil {
+		out.Volley = flagPoint(*state.Volley)
+	}
+	for i, shot := range state.Shots {
+		out.Shots[i] = &minigamesv1.FlagShot{
+			X: shot.X, Y: shot.Y, Heading: shot.Heading, Owner: uint32(shot.Owner), Until: shot.Until,
+		}
 	}
 	for i, p := range state.Pilots {
 		out.Pilots[i] = &minigamesv1.FlagPilot{
 			X: p.X, Y: p.Y, Heading: p.Heading, Want: p.Want, Boosted: p.Boosted, SpinUntil: p.SpinUntil,
 			Interceptions: uint32(p.Interceptions), Steals: uint32(p.Steals), Side: int32(p.Side),
+			ShieldUntil: p.ShieldUntil, FireUntil: p.FireUntil,
 		}
 	}
 	for i, s := range state.Scores {

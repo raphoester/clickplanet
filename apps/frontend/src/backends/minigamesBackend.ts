@@ -321,9 +321,14 @@ function flagMatchOf(m: FlagMatchPb): FlagMatch {
 function flagStateOf(s: FlagStatePb | undefined): FlagMatch["state"] {
     if (!s?.hook) throw new Error("Flag Chase needs a hook")
     return {
-        ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
+        ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount", "gustUntil"),
         hook: pick(s.hook, "x", "y"),
-        pilots: s.pilots.map((p) => pick(p, "x", "y", "heading", "want", "boosted", "spinUntil", "interceptions", "steals", "side")),
+        gust: s.gust && pick(s.gust, "x", "y"),
+        shields: s.shields.map((p) => pick(p, "x", "y")),
+        volley: s.volley && pick(s.volley, "x", "y"),
+        shots: s.shots.map((shot) => pick(shot, "x", "y", "heading", "owner", "until")),
+        pilots: s.pilots.map((p) => pick(p, "x", "y", "heading", "want", "boosted", "spinUntil",
+            "shieldUntil", "fireUntil", "interceptions", "steals", "side")),
         scores: s.scores.map((score) => pick(score, "ticks", "best", "interceptions")),
     }
 }

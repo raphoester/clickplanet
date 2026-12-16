@@ -26,7 +26,7 @@ func straight(t testing.TB, teams ...int) *Battle {
 	b.state.Hook = Point{}
 	b.state.Pilots[0] = Pilot{X: -3.5}
 	for i := 1; i < len(teams); i++ {
-		b.state.Pilots[i] = Pilot{Y: 6 + float64(i)}
+		b.state.Pilots[i] = Pilot{Y: 6 + 3*float64(i)}
 	}
 	return b
 }
@@ -55,14 +55,14 @@ func TestTheHookWaitsForReachThenTrailsThePilotThroughATurn(t *testing.T) {
 	b.Command(0, Command{Want: math.Pi / 2})
 	b.Step(4 * Tick)
 	s = b.State()
-	assert.InDelta(t, 4*5.2*Tick, s.Pilots[0].Heading, 1e-12)
+	assert.InDelta(t, 4*6.5*Tick, s.Pilots[0].Heading, 1e-12)
 	assert.Positive(t, s.Pilots[0].Y)
 	assert.InDelta(t, -1.55, s.Hook.X, 1e-12)
 	assert.InDelta(t, 0, s.Hook.Y, 1e-12)
 	b.Step(Tick)
 	s = b.State()
-	assert.InDelta(t, -1.4+0.2*math.Cos(5.2*Tick), s.Hook.X, 1e-12)
-	assert.InDelta(t, 0.2*math.Sin(5.2*Tick), s.Hook.Y, 1e-12)
+	assert.InDelta(t, -1.4+0.2*math.Cos(6.5*Tick), s.Hook.X, 1e-12)
+	assert.InDelta(t, 0.2*math.Sin(6.5*Tick), s.Hook.Y, 1e-12)
 }
 
 func TestSteeringTakesTheShortWayAcrossPi(t *testing.T) {
@@ -79,15 +79,19 @@ func TestSteeringTakesTheShortWayAcrossPi(t *testing.T) {
 
 func TestAnEnemyStealsAtGraceExpiryAndOnlyTheNewCarrierScoresThatTick(t *testing.T) {
 	b := straight(t, 0, 1)
-	b.Step(45 * Tick)
+	b.Step(49 * Tick)
 	s := b.State()
-	// Approach head-on. First enter reach a tick before grace ends.
-	b.state.Pilots[1] = Pilot{X: s.Hook.X + 4.2, Heading: math.Pi, Want: math.Pi}
-	b.Step(5 * Tick)
+	// Slip into the wake one tick before grace expires.
+	b.state.Pilots[1] = Pilot{X: s.Hook.X - 2.7}
+	b.flights[1] = flight{}
+	for range 20 {
+		b.flights[1].advance(&b.state.Pilots[1], substep, 0)
+	}
+	b.Step(Tick)
 	s = b.State()
 	require.Equal(t, 0, s.Carrier)
 	require.True(t, s.Pilots[1].Boosted)
-	assert.InDelta(t, 0.7, s.Pilots[1].X-s.Hook.X, 1e-12)
+	assert.InDelta(t, 0.7, s.Hook.X-s.Pilots[1].X, 1e-12)
 	assert.Equal(t, 45, s.Streak)
 	require.Greater(t, len(b.Trail()), 1)
 	first := b.Trail()
@@ -100,7 +104,7 @@ func TestAnEnemyStealsAtGraceExpiryAndOnlyTheNewCarrierScoresThatTick(t *testing
 	assert.Equal(t, 1, s.Carrier)
 	assert.Equal(t, 1, s.Pilots[1].Steals)
 	assert.False(t, s.Pilots[1].Boosted)
-	assert.InDelta(t, 1.55, s.Hook.X-s.Pilots[1].X, 1e-12)
+	assert.InDelta(t, 1.55, s.Pilots[1].X-s.Hook.X, 1e-12)
 	assert.InDelta(t, b.Time()+1.5, s.SafeUntil, 1e-12)
 	assert.Equal(t, []Score{{Ticks: 45, Best: 45}, {Ticks: 1, Best: 1}}, s.Scores)
 	assert.Equal(t, 1, s.Streak)
@@ -111,7 +115,7 @@ func TestAnEnemyStealsAtGraceExpiryAndOnlyTheNewCarrierScoresThatTick(t *testing
 func TestAnAllyCannotTakeTheHookAndAnEnemyMustReachTheHookItself(t *testing.T) {
 	b := straight(t, 0, 0, 1)
 	b.Step(51 * Tick)
-	b.state.Pilots[1] = Pilot{X: b.state.Hook.X}
+	b.state.Pilots[1] = Pilot{X: b.state.Hook.X - 1}
 	b.state.Pilots[2] = Pilot{X: b.state.Pilots[0].X}
 	b.Step(Tick)
 	s := b.State()

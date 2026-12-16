@@ -84,6 +84,23 @@ describe("Flag Chase audio", () => {
         expect(vi.mocked(tone).mock.calls.map(call => call[3].from)).toEqual(melody[0])
     })
 
+    it("plays one impact before the first pickup and one boost on collecting lightning", () => {
+        audio = flagSounds()
+        tick()
+        frame.pilots[0].spinUntil = 0.7
+        for (let i = 0; i < FLAG_HZ; i++) tick()
+        expect(filteredNoise).toHaveBeenCalledOnce()
+        expect(vibrate).toHaveBeenCalledOnce()
+        frame.carrier = 0
+        for (let i = 0; i < 10; i++) tick()
+        vi.mocked(filteredNoise).mockClear()
+        vibrate.mockClear()
+        frame.gustUntil = frame.time + 1.2
+        for (let i = 0; i < FLAG_HZ; i++) tick()
+        expect(filteredNoise).toHaveBeenCalledOnce()
+        expect(vibrate).toHaveBeenCalledOnce()
+    })
+
     it("buzzes once per boost or interception, never for a held boost or a reconnect", () => {
         audio = flagSounds()
         tick()

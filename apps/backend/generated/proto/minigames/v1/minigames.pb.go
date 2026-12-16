@@ -4094,7 +4094,11 @@ type FlagPilot struct {
 	Interceptions uint32                 `protobuf:"varint,7,opt,name=interceptions,proto3" json:"interceptions,omitempty"`
 	Steals        uint32                 `protobuf:"varint,8,opt,name=steals,proto3" json:"steals,omitempty"`
 	// Retain which way the plane was turning along a shore, as in Loop.
-	Side          int32 `protobuf:"zigzag32,9,opt,name=side,proto3" json:"side,omitempty"`
+	Side int32 `protobuf:"zigzag32,9,opt,name=side,proto3" json:"side,omitempty"`
+	// Expiry of this pilot's shield in match seconds.
+	ShieldUntil float64 `protobuf:"fixed64,10,opt,name=shield_until,json=shieldUntil,proto3" json:"shield_until,omitempty"`
+	// Expiry of this pilot's firing bonus in match seconds.
+	FireUntil     float64 `protobuf:"fixed64,11,opt,name=fire_until,json=fireUntil,proto3" json:"fire_until,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4192,6 +4196,20 @@ func (x *FlagPilot) GetSide() int32 {
 	return 0
 }
 
+func (x *FlagPilot) GetShieldUntil() float64 {
+	if x != nil {
+		return x.ShieldUntil
+	}
+	return 0
+}
+
+func (x *FlagPilot) GetFireUntil() float64 {
+	if x != nil {
+		return x.FireUntil
+	}
+	return 0
+}
+
 // Possession and the longest uninterrupted run, in 30 Hz ticks.
 type FlagScore struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -4264,7 +4282,16 @@ type FlagState struct {
 	Scores    []*FlagScore `protobuf:"bytes,6,rep,name=scores,proto3" json:"scores,omitempty"`
 	HalfWidth float64      `protobuf:"fixed64,7,opt,name=half_width,json=halfWidth,proto3" json:"half_width,omitempty"`
 	// Append the hook each tick of possession, then keep the newest trail_count points.
-	TrailCount    uint32 `protobuf:"varint,8,opt,name=trail_count,json=trailCount,proto3" json:"trail_count,omitempty"`
+	TrailCount uint32 `protobuf:"varint,8,opt,name=trail_count,json=trailCount,proto3" json:"trail_count,omitempty"`
+	// Present only while a lightning pickup is available to the carrier.
+	Gust *FlagPoint `protobuf:"bytes,9,opt,name=gust,proto3" json:"gust,omitempty"`
+	// Expiry of the carrier's speed burst in match seconds, or zero when inactive.
+	GustUntil float64 `protobuf:"fixed64,10,opt,name=gust_until,json=gustUntil,proto3" json:"gust_until,omitempty"`
+	// Shield pickups still available on the ground.
+	Shields []*FlagPoint `protobuf:"bytes,11,rep,name=shields,proto3" json:"shields,omitempty"`
+	// Present only while the orange firing bonus is available.
+	Volley        *FlagPoint  `protobuf:"bytes,12,opt,name=volley,proto3" json:"volley,omitempty"`
+	Shots         []*FlagShot `protobuf:"bytes,13,rep,name=shots,proto3" json:"shots,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4355,6 +4382,41 @@ func (x *FlagState) GetTrailCount() uint32 {
 	return 0
 }
 
+func (x *FlagState) GetGust() *FlagPoint {
+	if x != nil {
+		return x.Gust
+	}
+	return nil
+}
+
+func (x *FlagState) GetGustUntil() float64 {
+	if x != nil {
+		return x.GustUntil
+	}
+	return 0
+}
+
+func (x *FlagState) GetShields() []*FlagPoint {
+	if x != nil {
+		return x.Shields
+	}
+	return nil
+}
+
+func (x *FlagState) GetVolley() *FlagPoint {
+	if x != nil {
+		return x.Volley
+	}
+	return nil
+}
+
+func (x *FlagState) GetShots() []*FlagShot {
+	if x != nil {
+		return x.Shots
+	}
+	return nil
+}
+
 type FlagTick struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Time          float64                `protobuf:"fixed64,1,opt,name=time,proto3" json:"time,omitempty"`
@@ -4419,6 +4481,84 @@ func (x *FlagTick) GetState() *FlagState {
 func (x *FlagTick) GetWatchers() uint32 {
 	if x != nil {
 		return x.Watchers
+	}
+	return 0
+}
+
+type FlagShot struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	X       float64                `protobuf:"fixed64,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y       float64                `protobuf:"fixed64,2,opt,name=y,proto3" json:"y,omitempty"`
+	Heading float64                `protobuf:"fixed64,3,opt,name=heading,proto3" json:"heading,omitempty"`
+	// Index into pilots.
+	Owner uint32 `protobuf:"varint,4,opt,name=owner,proto3" json:"owner,omitempty"`
+	// Expiry in match seconds.
+	Until         float64 `protobuf:"fixed64,5,opt,name=until,proto3" json:"until,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagShot) Reset() {
+	*x = FlagShot{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagShot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagShot) ProtoMessage() {}
+
+func (x *FlagShot) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagShot.ProtoReflect.Descriptor instead.
+func (*FlagShot) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *FlagShot) GetX() float64 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *FlagShot) GetY() float64 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *FlagShot) GetHeading() float64 {
+	if x != nil {
+		return x.Heading
+	}
+	return 0
+}
+
+func (x *FlagShot) GetOwner() uint32 {
+	if x != nil {
+		return x.Owner
+	}
+	return 0
+}
+
+func (x *FlagShot) GetUntil() float64 {
+	if x != nil {
+		return x.Until
 	}
 	return 0
 }
@@ -4771,7 +4911,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x05reach\x18\a \x01(\x01R\x05reach\"'\n" +
 	"\tFlagPoint\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
-	"\x01y\x18\x02 \x01(\x01R\x01y\"\xe0\x01\n" +
+	"\x01y\x18\x02 \x01(\x01R\x01y\"\xa2\x02\n" +
 	"\tFlagPilot\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
@@ -4782,11 +4922,15 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"spin_until\x18\x06 \x01(\x01R\tspinUntil\x12$\n" +
 	"\rinterceptions\x18\a \x01(\rR\rinterceptions\x12\x16\n" +
 	"\x06steals\x18\b \x01(\rR\x06steals\x12\x12\n" +
-	"\x04side\x18\t \x01(\x11R\x04side\"[\n" +
+	"\x04side\x18\t \x01(\x11R\x04side\x12!\n" +
+	"\fshield_until\x18\n" +
+	" \x01(\x01R\vshieldUntil\x12\x1d\n" +
+	"\n" +
+	"fire_until\x18\v \x01(\x01R\tfireUntil\"[\n" +
 	"\tFlagScore\x12\x14\n" +
 	"\x05ticks\x18\x01 \x01(\rR\x05ticks\x12\x12\n" +
 	"\x04best\x18\x02 \x01(\rR\x04best\x12$\n" +
-	"\rinterceptions\x18\x03 \x01(\rR\rinterceptions\"\xab\x02\n" +
+	"\rinterceptions\x18\x03 \x01(\rR\rinterceptions\"\x89\x04\n" +
 	"\tFlagState\x12/\n" +
 	"\x06pilots\x18\x01 \x03(\v2\x17.minigames.v1.FlagPilotR\x06pilots\x12\x18\n" +
 	"\acarrier\x18\x02 \x01(\x11R\acarrier\x12+\n" +
@@ -4798,12 +4942,25 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\n" +
 	"half_width\x18\a \x01(\x01R\thalfWidth\x12\x1f\n" +
 	"\vtrail_count\x18\b \x01(\rR\n" +
-	"trailCount\"{\n" +
+	"trailCount\x12+\n" +
+	"\x04gust\x18\t \x01(\v2\x17.minigames.v1.FlagPointR\x04gust\x12\x1d\n" +
+	"\n" +
+	"gust_until\x18\n" +
+	" \x01(\x01R\tgustUntil\x121\n" +
+	"\ashields\x18\v \x03(\v2\x17.minigames.v1.FlagPointR\ashields\x12/\n" +
+	"\x06volley\x18\f \x01(\v2\x17.minigames.v1.FlagPointR\x06volley\x12,\n" +
+	"\x05shots\x18\r \x03(\v2\x16.minigames.v1.FlagShotR\x05shots\"{\n" +
 	"\bFlagTick\x12\x12\n" +
 	"\x04time\x18\x01 \x01(\x01R\x04time\x12\x10\n" +
 	"\x03ack\x18\x02 \x01(\rR\x03ack\x12-\n" +
 	"\x05state\x18\x03 \x01(\v2\x17.minigames.v1.FlagStateR\x05state\x12\x1a\n" +
-	"\bwatchers\x18\x04 \x01(\rR\bwatchers*J\n" +
+	"\bwatchers\x18\x04 \x01(\rR\bwatchers\"l\n" +
+	"\bFlagShot\x12\f\n" +
+	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
+	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
+	"\aheading\x18\x03 \x01(\x01R\aheading\x12\x14\n" +
+	"\x05owner\x18\x04 \x01(\rR\x05owner\x12\x14\n" +
+	"\x05until\x18\x05 \x01(\x01R\x05until*J\n" +
 	"\x04Game\x12\x14\n" +
 	"\x10GAME_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -4835,7 +4992,7 @@ func file_minigames_v1_minigames_proto_rawDescGZIP() []byte {
 }
 
 var file_minigames_v1_minigames_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
+var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
 var file_minigames_v1_minigames_proto_goTypes = []any{
 	(Game)(0),                      // 0: minigames.v1.Game
 	(*WatchMatchRequest)(nil),      // 1: minigames.v1.WatchMatchRequest
@@ -4892,6 +5049,7 @@ var file_minigames_v1_minigames_proto_goTypes = []any{
 	(*FlagScore)(nil),              // 52: minigames.v1.FlagScore
 	(*FlagState)(nil),              // 53: minigames.v1.FlagState
 	(*FlagTick)(nil),               // 54: minigames.v1.FlagTick
+	(*FlagShot)(nil),               // 55: minigames.v1.FlagShot
 }
 var file_minigames_v1_minigames_proto_depIdxs = []int32{
 	0,  // 0: minigames.v1.JoinPracticeRequest.game:type_name -> minigames.v1.Game
@@ -4947,26 +5105,30 @@ var file_minigames_v1_minigames_proto_depIdxs = []int32{
 	51, // 50: minigames.v1.FlagState.pilots:type_name -> minigames.v1.FlagPilot
 	50, // 51: minigames.v1.FlagState.hook:type_name -> minigames.v1.FlagPoint
 	52, // 52: minigames.v1.FlagState.scores:type_name -> minigames.v1.FlagScore
-	53, // 53: minigames.v1.FlagTick.state:type_name -> minigames.v1.FlagState
-	2,  // 54: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
-	4,  // 55: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
-	6,  // 56: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
-	8,  // 57: minigames.v1.MinigameService.SendLoopInputs:input_type -> minigames.v1.SendLoopInputsRequest
-	10, // 58: minigames.v1.MinigameService.SendFlagInputs:input_type -> minigames.v1.SendFlagInputsRequest
-	14, // 59: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
-	1,  // 60: minigames.v1.MinigameService.WatchMatch:input_type -> minigames.v1.WatchMatchRequest
-	3,  // 61: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
-	5,  // 62: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
-	7,  // 63: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
-	9,  // 64: minigames.v1.MinigameService.SendLoopInputs:output_type -> minigames.v1.SendLoopInputsResponse
-	11, // 65: minigames.v1.MinigameService.SendFlagInputs:output_type -> minigames.v1.SendFlagInputsResponse
-	15, // 66: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
-	15, // 67: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
-	61, // [61:68] is the sub-list for method output_type
-	54, // [54:61] is the sub-list for method input_type
-	54, // [54:54] is the sub-list for extension type_name
-	54, // [54:54] is the sub-list for extension extendee
-	0,  // [0:54] is the sub-list for field type_name
+	50, // 53: minigames.v1.FlagState.gust:type_name -> minigames.v1.FlagPoint
+	50, // 54: minigames.v1.FlagState.shields:type_name -> minigames.v1.FlagPoint
+	50, // 55: minigames.v1.FlagState.volley:type_name -> minigames.v1.FlagPoint
+	55, // 56: minigames.v1.FlagState.shots:type_name -> minigames.v1.FlagShot
+	53, // 57: minigames.v1.FlagTick.state:type_name -> minigames.v1.FlagState
+	2,  // 58: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
+	4,  // 59: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
+	6,  // 60: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
+	8,  // 61: minigames.v1.MinigameService.SendLoopInputs:input_type -> minigames.v1.SendLoopInputsRequest
+	10, // 62: minigames.v1.MinigameService.SendFlagInputs:input_type -> minigames.v1.SendFlagInputsRequest
+	14, // 63: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
+	1,  // 64: minigames.v1.MinigameService.WatchMatch:input_type -> minigames.v1.WatchMatchRequest
+	3,  // 65: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
+	5,  // 66: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
+	7,  // 67: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
+	9,  // 68: minigames.v1.MinigameService.SendLoopInputs:output_type -> minigames.v1.SendLoopInputsResponse
+	11, // 69: minigames.v1.MinigameService.SendFlagInputs:output_type -> minigames.v1.SendFlagInputsResponse
+	15, // 70: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
+	15, // 71: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
+	65, // [65:72] is the sub-list for method output_type
+	58, // [58:65] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_minigames_v1_minigames_proto_init() }
@@ -5008,7 +5170,7 @@ func file_minigames_v1_minigames_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_minigames_v1_minigames_proto_rawDesc), len(file_minigames_v1_minigames_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   54,
+			NumMessages:   55,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

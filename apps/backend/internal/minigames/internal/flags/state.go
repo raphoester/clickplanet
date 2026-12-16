@@ -16,7 +16,7 @@ type Rules struct {
 func DefaultRules() Rules {
 	return Rules{
 		Speed: 10.5, TurnRate: 5.2, RoundSeconds: 120, TilesPerPlayer: 800,
-		Boost: 1.5, Grace: 1.5, Spin: 1, Reach: 1.45,
+		Boost: 1.35, Grace: 1.5, Spin: 0.6, Reach: 1.45,
 	}
 }
 
@@ -31,8 +31,16 @@ type Pilot struct {
 	X, Y, Heading, Want, Side float64
 	Boosted                   bool
 	SpinUntil                 float64
+	ShieldUntil               float64
+	FireUntil                 float64
 	Interceptions             int
 	Steals                    int
+}
+
+type Shot struct {
+	X, Y, Heading float64
+	Owner         int
+	Until         float64
 }
 
 type Score struct {
@@ -53,4 +61,9 @@ type State struct {
 	Scores     []Score
 	HalfWidth  float64
 	TrailCount int
+	Gust       *Point
+	GustUntil  float64
+	Shields    []Point
+	Volley     *Point
+	Shots      []Shot
 }

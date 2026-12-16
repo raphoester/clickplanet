@@ -51,6 +51,23 @@ export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: num
         frame.pilots.forEach((p, i) => {
             if (i !== follow) dot(p, colours[teamOf[i]], 6, INK)
         })
+        for (const drop of frame.shields ?? []) {
+            const cx = x(drop.x), cy = y(drop.y)
+            ctx.beginPath()
+            ctx.moveTo(cx - 10, cy - 9)
+            ctx.lineTo(cx + 10, cy - 9)
+            ctx.lineTo(cx + 9, cy + 3)
+            ctx.lineTo(cx, cy + 13)
+            ctx.lineTo(cx - 9, cy + 3)
+            ctx.closePath()
+            ctx.fillStyle = "#b36bff"
+            ctx.fill()
+            ctx.strokeStyle = CREAM
+            ctx.lineWidth = 3
+            ctx.stroke()
+        }
+        if (frame.volley) dot(frame.volley, "#ff762f", 10, CREAM)
+        if (frame.gust) dot(frame.gust, "#30f7ea", 9, INK)
         dot(frame.hook, GOLD, 12, INK, frame.pilots[frame.carrier]?.heading)
         dot(frame.pilots[follow], colours[teamOf[follow]], 8, CREAM)
     }

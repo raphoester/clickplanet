@@ -6,7 +6,10 @@ import type {Province} from "../loop/province.ts"
 import {INK, loadAtlas} from "../plane/draw.ts"
 import {box} from "../plane/shapes.ts"
 import {Aircraft, ALTITUDE, painted} from "./aircraft.ts"
+import {Gust} from "./gust.ts"
 import {Ribbon} from "./ribbon.ts"
+import {ShieldEffects} from "./shields.ts"
+import {VolleyEffects} from "./volley.ts"
 import type {FlagFrame, FlagSetup, Point} from "./types.ts"
 
 
@@ -74,6 +77,9 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
     const terrainFog = terrain(scene, province)
     const aircraft = new Aircraft(scene, setup, colours, frames, atlas)
     const ribbon = new Ribbon(scene, setup, colours, frames, atlas)
+    const gust = new Gust(scene)
+    const shields = new ShieldEffects(scene, setup.teamOf.length)
+    const volley = new VolleyEffects(scene, setup.teamOf.length)
     const view = new ChaseCamera()
     const renderer = new THREE.WebGLRenderer({antialias: true})
     const canvas = renderer.domElement
@@ -98,6 +104,9 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
             terrainFog.set(fog.near, fog.far)
             aircraft.update(frame, follow, dt)
             ribbon.update(frame, dt)
+            gust.update(frame)
+            shields.update(frame)
+            volley.update(frame)
             renderer.render(scene, view.camera)
         },
         project: (x, y) => view.project(x, y),
@@ -141,13 +150,16 @@ export class ChaseCamera {
     move(frame: FlagFrame, follow: number, dt: number) {
         const pilot = frame.pilots[follow]
         const holding = follow === frame.carrier
-        const reach = pilot.spinUntil > Math.max(0, frame.time) ? 0 : holding ? 1.1 : 3.2
+        const reach = pilot.spinUntil > Math.max(0, frame.time) ? 0 : holding ? 4.1 : 3.2
         const k = this.following === follow ? 1 - Math.exp(-5 * dt) : 1
         this.following = follow
         this.lead.x += (Math.cos(pilot.heading) * reach - this.lead.x) * k
         this.lead.y += (Math.sin(pilot.heading) * reach - this.lead.y) * k
-        const across = 21 + (holding ? Math.min(7, frame.trail.length * 0.13) : 0)
-        this.across += (across - this.across) * (1 - Math.exp(-1.7 * dt))
+        // See other lanes in a pack. A carrier needs the next bend and the pickup
+        // in view even before the cloth grows, especially on a narrow phone.
+        const crowded = THREE.MathUtils.smoothstep(frame.pilots.length, 4, 16)
+        const across = holding ? 31 + 2 * crowded + Math.min(3, frame.trail.length * 0.04) : 21 + 5 * crowded
+        this.across += (across - this.across) * (1 - Math.exp(-(holding ? 4 : 2) * dt))
         // Frame the starting line and the prize on either side of the countdown.
         const intro = THREE.MathUtils.smoothstep(-frame.time, 0.1, 2.45)
         const dx = frame.hook.x - pilot.x, dy = frame.hook.y - pilot.y

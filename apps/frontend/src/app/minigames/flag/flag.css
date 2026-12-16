@@ -192,6 +192,30 @@
     background: var(--gold);
 }
 
+.fc-arrow.fc-turbo::after {
+    background: color-mix(in srgb, var(--xp) 76%, var(--online));
+}
+
+.fc-callout[data-status="flagChase.fire"] {
+    color: var(--pumpkin);
+}
+
+.fc-callout[data-status="flagChase.shield"] {
+    color: color-mix(in srgb, var(--og) 65%, var(--text));
+}
+
+.fc-callout[data-status="flagChase.gust"] {
+    color: color-mix(in srgb, var(--xp) 76%, var(--online));
+}
+
+.fc-gauge {
+    display: block;
+    height: 5px;
+    background: currentColor;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 0 0 2px var(--ink);
+}
+
 .fc-hud, .fc-info {
     display: flex;
     flex-direction: column;
@@ -426,7 +450,7 @@
     }
 
     .fc-cover {
-        min-height: clamp(90px, 17vh, 180px);
+        min-height: clamp(58px, 100dvh - 738px, 160px);
     }
 
     .fc-rules {
@@ -438,8 +462,20 @@
         margin-top: var(--space-1);
     }
 
-    .fc-maps, .fc-options {
+    .fc-maps, .fc-options, .fc-brief {
         gap: var(--space-2);
+    }
+
+    .fc-maps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fc-maps button:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .fc-options h2 {
+        font-size: var(--display-l);
     }
 
     .fc-team {

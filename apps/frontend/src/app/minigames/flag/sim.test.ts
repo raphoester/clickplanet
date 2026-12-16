@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {movePilot} from "./motion.ts"
 import {FlagBattle} from "./sim.ts"
-import {FLAG_HZ, FLAG_RULES, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
+import {FLAG_HZ, FLAG_RULES, GUST_DURATION, GUST_RADIUS, RECOVERY, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
 
 const {Province} = await import("../loop/province.ts")
 const province = new Province({
@@ -113,6 +113,62 @@ describe("Flag Chase possession", () => {
         expect(battle.frame()).toEqual(end)
     })
 
+    it("resolves the opening rush at sixteen before any ribbon exists", () => {
+        const teams = ["fr", "it", "es", "br"]
+        const teamOf = teams.flatMap((_, i) => Array<number>(4).fill(i))
+        const b = new FlagBattle(province, {teams, teamOf, rules: FLAG_RULES}, -1, 21)
+        let f = b.frame()
+        for (let i = 0; i < 90 && f.pilots.every(p => p.spinUntil === 0); i++) {
+            b.step()
+            f = b.frame()
+        }
+        expect(f.carrier).toBe(-1)
+        expect(f.trail).toEqual([])
+        const rivals = f.pilots.flatMap((p, i) => p.spinUntil > f.time ? [teamOf[i]] : [])
+        expect(new Set(rivals).size).toBeGreaterThanOrEqual(2)
+        expect(f.scores.every(s => s.interceptions === 0)).toBe(true)
+    })
+
+    it("offers a reachable drop, accelerates only the carrier and clears it on a steal", () => {
+        const b = new FlagBattle(province, duel, -1, 21)
+        let prev = b.frame(), drops = 0, hits = 0, expires = 0
+        for (let i = 0; i < 60 * FLAG_HZ; i++) {
+            b.step()
+            const f = b.frame()
+            if (f.carrier !== prev.carrier) {
+                expect(f.gust).toBeUndefined()
+                expect(f.gustUntil).toBe(0)
+            }
+            if (f.gust && !prev.gust) {
+                drops++
+                const d = distance(f.pilots[f.carrier], f.gust)
+                expect(d).toBeGreaterThanOrEqual(12)
+                expect(d).toBeLessThanOrEqual(16)
+                expect(province.tileAt(f.gust.x, f.gust.y)).toBeGreaterThanOrEqual(0)
+            }
+            if ((f.gustUntil ?? 0) > f.time && !prev.gustUntil) {
+                hits++
+                expect(f.gust).toBeUndefined()
+                expect(distance(prev.gust!, f.pilots[f.carrier])).toBeLessThanOrEqual(GUST_RADIUS)
+                expect(f.gustUntil).toBeCloseTo(f.time + GUST_DURATION)
+            }
+            if (prev.gustUntil && f.carrier === prev.carrier) {
+                const before = prev.pilots[f.carrier]
+                if (province.depth[province.tileAt(before.x, before.y)] > 2) {
+                    expect(distance(before, f.pilots[f.carrier])).toBeCloseTo(FLAG_RULES.speed * 1.55 * dt)
+                }
+                if (!f.gustUntil) {
+                    expires++
+                    expect(f.time).toBeCloseTo(prev.gustUntil)
+                }
+            }
+            prev = f
+        }
+        expect(drops).toBeGreaterThan(0)
+        expect(hits).toBeGreaterThan(0)
+        expect(expires).toBeGreaterThan(0)
+    })
+
     it("settles steals, spins and defender credit once per event across a multi-country round", () => {
         const teamOf = [0, 1, 2, 0, 1, 2]
         const battle = new FlagBattle(province, {teams: ["us", "fr", "gb"], teamOf, rules: FLAG_RULES}, -1, 73)
@@ -121,7 +177,10 @@ describe("Flag Chase possession", () => {
         for (let tick = 0; tick < FLAG_RULES.roundSeconds * FLAG_HZ; tick++) {
             battle.step()
             const f = battle.frame()
-            if (f.carrier < 0) continue
+            if (f.carrier < 0) {
+                prev = f
+                continue
+            }
             const team = teamOf[f.carrier]
             held[team]++
             best[team] = Math.max(best[team], f.streak)
@@ -141,12 +200,16 @@ describe("Flag Chase possession", () => {
                 }
                 if (p.spinUntil > prev.pilots[i].spinUntil) {
                     expect(p.spinUntil - f.time).toBeCloseTo(FLAG_RULES.spin)
-                    expect(prev.pilots[i].spinUntil).toBeLessThanOrEqual(f.time)
+                    const previousSpin = prev.pilots[i].spinUntil
+                    if (previousSpin) expect(previousSpin + RECOVERY).toBeLessThanOrEqual(f.time + 1e-9)
                     spun.push(i)
                 }
             })
             expect(f.pilots[f.carrier].spinUntil).toBeLessThanOrEqual(f.time)
-            if (spun.length === 2) {
+            // The armoured carrier can spin multiple opponents on its own.
+            // Away from it, a pair of rivals must have collided with each other.
+            if (spun.length === 2 && prev.carrier >= 0 &&
+                spun.every(i => distance(prev.pilots[i], prev.pilots[prev.carrier]) > 3)) {
                 const [i, j] = spun
                 const a = f.pilots[i], b = f.pilots[j]
                 expect(teamOf[i]).not.toBe(teamOf[j])

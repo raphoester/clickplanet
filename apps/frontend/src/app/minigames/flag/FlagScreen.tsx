@@ -12,7 +12,7 @@ import {provinceOfGrid, type Province} from "../loop/province.ts"
 import {IDENTITY} from "../plane/draw.ts"
 import {createFlagStage} from "./stage.ts"
 import {runRound, type Arena, type Elsewhere, type Hud, type Running} from "./round.ts"
-import {FLAG_HZ, type FlagSetup} from "./types.ts"
+import {FIRE_DURATION, FLAG_HZ, GUST_DURATION, SHIELD_DURATION, type FlagSetup} from "./types.ts"
 import Result from "./Result.tsx"
 import {metres, seconds} from "./score.ts"
 import "./flag.css"
@@ -162,12 +162,21 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
     const left = Math.max(0, Math.ceil(rules.roundSeconds - Math.max(time, 0)))
     const tr = translator()
     const clock = tr.number(Math.floor(left / 60)) + ":" + tr.number(left % 60, {minimumIntegerDigits: 2})
+    const turbo = carrier === pilot ? Math.max(0, (frame.gustUntil ?? 0) - time) : 0
+    const shield = Math.max(0, (pilots[pilot].shieldUntil ?? 0) - Math.max(time, 0))
+    const fire = Math.max(0, (pilots[pilot].fireUntil ?? 0) - Math.max(time, 0))
     const status = watching ? "battleTest.watchingLabel"
         : pilots[pilot].spinUntil > time && time >= 0 ? "flagChase.intercept"
+        : turbo ? "flagChase.gust"
+        : shield ? "flagChase.shield"
+        : fire ? "flagChase.fire"
         : hud.hint ? "loopTest.hint"
         : carrier === pilot ? "flagChase.carry"
         : carrier >= 0 && pilots[carrier].steals > 0 && streak < FLAG_HZ ? "flagChase.stolen"
         : undefined
+    const charge = status === "flagChase.gust" ? turbo / GUST_DURATION
+        : status === "flagChase.shield" ? shield / SHIELD_DURATION
+        : status === "flagChase.fire" ? fire / FIRE_DURATION : 0
     return <>
         <div className="fc-hud">
             <div className={left < 10 ? "fc-clock display fc-late" : "fc-clock display"} dir="ltr">{clock}</div>
@@ -186,7 +195,10 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
         </div>
         {time < 0 && <div className="fc-countdown display">{tr.number(Math.ceil(-time))}</div>}
         <div className="fc-info">
-            {status && <span className="fc-callout display">{t(status)}</span>}
+            {status && <span className="fc-callout display" data-status={status}>
+                {t(status)}
+                {charge > 0 && <span className="fc-gauge" style={{transform: `scaleX(${charge})`}}/>}
+            </span>}
             {carrier >= 0 && <div className="fc-run" style={{borderColor: colours[owner]}}>
                 <CountryFlag code={teams[owner]}/>
                 <span className="fc-length display" style={{scale: 1 + 0.18 * (1 - Math.exp(-streak / 450))}}>

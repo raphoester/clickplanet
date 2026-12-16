@@ -18,7 +18,9 @@ func TestFlagSnapshotsAndTicksCarryTheSameStateButOnlyTheStartHasTheTrail(t *tes
 			X: 1.25, Y: 2, Heading: 3, Want: -1, Boosted: true, SpinUntil: 5.5, Interceptions: 6, Steals: 7,
 		}},
 		Carrier: 0, Hook: flags.Point{X: 2.125, Y: 4}, SafeUntil: 6.75, Streak: 10,
-		Scores: []flags.Score{{Ticks: 45, Best: 15, Interceptions: 2}}, HalfWidth: 0.125, TrailCount: 2,
+		Gust:    &flags.Point{X: -3.25, Y: 12},
+		Shields: []flags.Point{{X: 2, Y: -5}, {X: 0, Y: 7.25}},
+		Scores:  []flags.Score{{Ticks: 45, Best: 15, Interceptions: 2}}, HalfWidth: 0.125, TrailCount: 2,
 	}
 	started := Event(live.FlagStarted{
 		State: state, Trail: []flags.Point{{X: 1, Y: 2}, state.Hook}, Rules: flags.DefaultRules(), Pilot: 1, Heard: 35,
@@ -41,9 +43,49 @@ func TestFlagSnapshotsAndTicksCarryTheSameStateButOnlyTheStartHasTheTrail(t *tes
 			X: 1.25, Y: 2, Heading: 3, Want: -1, Boosted: true, SpinUntil: 5.5, Interceptions: 6, Steals: 7,
 		}},
 		Carrier: 0, Hook: &minigamesv1.FlagPoint{X: 2.125, Y: 4}, SafeUntil: 6.75, Streak: 10,
-		Scores: []*minigamesv1.FlagScore{{Ticks: 45, Best: 15, Interceptions: 2}}, HalfWidth: 0.125, TrailCount: 2,
+		Gust:    &minigamesv1.FlagPoint{X: -3.25, Y: 12},
+		Shields: []*minigamesv1.FlagPoint{{X: 2, Y: -5}, {X: 0, Y: 7.25}},
+		Scores:  []*minigamesv1.FlagScore{{Ticks: 45, Best: 15, Interceptions: 2}}, HalfWidth: 0.125, TrailCount: 2,
 	}
 	assert.True(t, proto.Equal(want, tick.GetState()))
+	state.Gust, state.GustUntil = nil, 8.25
+	state.Shields, state.Pilots[0].ShieldUntil = nil, 9.5
+	active := Event(live.FlagTick{State: state}).GetFlagTick().GetState()
+	assert.Nil(t, active.GetGust())
+	assert.InDelta(t, 8.25, active.GetGustUntil(), 1e-9)
+	assert.Empty(t, active.GetShields())
+	require.Len(t, active.GetPilots(), 1)
+	assert.InDelta(t, 9.5, active.GetPilots()[0].GetShieldUntil(), 1e-9)
+	rejoined := Event(live.FlagStarted{State: state, Watching: true}).GetFlagMatch()
+	assert.True(t, proto.Equal(active, rejoined.GetState()))
 	before := Event(live.FlagTick{State: flags.State{Carrier: -1}}).GetFlagTick()
 	assert.Equal(t, int32(-1), before.GetState().GetCarrier())
+	assert.Nil(t, before.GetState().GetGust())
+	assert.Zero(t, before.GetState().GetGustUntil())
+}
+
+func TestFlagVolleyPickupAndLiveShotsReachSpectators(t *testing.T) {
+	state := flags.State{Pilots: make([]flags.Pilot, 2), Volley: &flags.Point{X: 2.5, Y: -4}}
+	initial := Event(live.FlagStarted{State: state, Watching: true}).GetFlagMatch().GetState()
+	assert.True(t, proto.Equal(&minigamesv1.FlagPoint{X: 2.5, Y: -4}, initial.GetVolley()))
+	assert.Empty(t, initial.GetShots())
+
+	state.Volley = nil
+	state.Pilots[1].FireUntil = 95
+	state.Shots = []flags.Shot{
+		{X: 7.5, Y: -4, Heading: -0.5, Owner: 1, Until: 91.25},
+		{X: 4.5, Y: -3, Heading: 0.25, Owner: 1, Until: 91.5},
+	}
+	tick := Event(live.FlagTick{State: state, Time: 91}).GetFlagTick().GetState()
+	assert.Nil(t, tick.GetVolley())
+	require.Len(t, tick.GetPilots(), 2)
+	assert.Zero(t, tick.GetPilots()[0].GetFireUntil())
+	assert.InDelta(t, 95, tick.GetPilots()[1].GetFireUntil(), 1e-9)
+	require.Len(t, tick.GetShots(), 2)
+	assert.True(t, proto.Equal(&minigamesv1.FlagShot{
+		X: 7.5, Y: -4, Heading: -0.5, Owner: 1, Until: 91.25,
+	}, tick.GetShots()[0]))
+	assert.InDelta(t, 91.5, tick.GetShots()[1].GetUntil(), 1e-9)
+	rejoined := Event(live.FlagStarted{State: state, Watching: true, Time: 91}).GetFlagMatch()
+	assert.True(t, proto.Equal(tick, rejoined.GetState()))
 }

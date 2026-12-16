@@ -207,8 +207,24 @@ the carrier with the follow button.
 Drag anywhere to steer, or use the arrow keys or WASD. The aircraft keeps flying when released.
 Fly through the gold ring to take the flag. Everyone has the same base speed. During the first 1.5 s
 after pickup, the holder is protected. A rival can then take the ring just behind the plane.
-Any other aircraft on the fabric flies 50% faster. A wingmate can fly back along the ribbon and collide
-with a pursuer. Both spin for one second. A collision on the cloth resolves before a steal on that tick.
+The carrier turns 25% faster and can knock out an opponent with the hull. Aim for the open ring
+behind it. A clean hook grab wins over touching the hull. Other aircraft fly 35% faster on the cloth.
+
+Rivals can collide anywhere from the start. Teammates pass through each other. A hit spins a pilot
+for 0.6 s, followed by 1.2 s of translucent recovery. A crew member who knocks out a rival earns a
+defensive interception. A neutral pickup resolves before contact, an escort's block before a steal.
+
+* **Turquoise lightning** appears on a reachable route ahead of the carrier. Fly through it to go 55%
+  faster for 1.2 s. Only the carrier can collect it. A steal clears the pickup and the burst.
+* **Violet shields** let a pilot absorb one collision or shot in the next six seconds.
+* **Orange auto-fire** lasts five seconds. Point the plane at a rival to fire automatically. A hit
+  causes the same knockout as a collision. Allies, the carrier and recovering pilots are immune.
+  An escort gets an interception for stopping a rival. No orange pickups appear in a duel.
+
+The side pickups appear in waves, up to two at a time with six or more pilots. Every other wave
+offers auto-fire in place of one shield. Anyone without the flag can carry one of these bonuses at
+a time. Taking the flag removes it and clears that pilot's shots. Unclaimed pickups stay in place
+across steals until the next wave.
 
 The gold marker on the minimap points in the carrier's direction in both practice and online matches.
 Use it to cut across an upcoming bend while a teammate chases the ring.
@@ -217,7 +233,8 @@ With six or more pilots in local practice, each country assigns one pilot to the
 already racing down the ribbon toward the ring, your teammates leave that route to you. The others
 spread out on both sides to cut off the carrier or cover an incoming attack. Bots estimate the next
 two seconds of flight from the visible heading, the curve of the cloth and the coastline. They
-reassign roles once a second and whenever the flag changes hands.
+reassign roles once a second and whenever the flag changes hands. They can dodge traffic and detour
+for a bonus, leaving it to a teammate with a better approach.
 
 The country with the most time holding the flag wins the two-minute round. A tie goes to the longest
 continuous hold, then the most defensive interceptions, then the match draw. A longer flag makes the

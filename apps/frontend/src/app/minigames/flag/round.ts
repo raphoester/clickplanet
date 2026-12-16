@@ -131,7 +131,10 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         }
         const frame = between(previous, draw, lag)
         stage.draw(frame, follow, dt)
-        aim(arrow, stage.project(frame.hook.x, frame.hook.y), surface.clientWidth, surface.clientHeight)
+        const gust = follow === frame.carrier && frame.gust
+        const target = gust || frame.hook
+        arrow.classList.toggle("fc-turbo", !!gust)
+        aim(arrow, stage.project(target.x, target.y), surface.clientWidth, surface.clientHeight)
         if (now - lastHud >= 75) {
             lastHud = now
             map(frame, follow)
