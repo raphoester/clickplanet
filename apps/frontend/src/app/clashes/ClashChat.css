@@ -1,4 +1,8 @@
-/* The room's chat takes the place of the clash's screen: it fills the sheet's body, the log scrolls inside. */
+/* Keep the lobby scroller from moving the chat header or taking over at the end of the log. */
+:is(.menu-body, .sheet-body):has(> .clashes > .clash-chat) {
+    overflow: clip;
+}
+
 .clashes:has(> .clash-chat) {
     flex: 1 1 auto;
     min-height: 0;
@@ -9,13 +13,13 @@
     flex: 1 1 auto;
     flex-direction: column;
     gap: var(--space-2);
-    min-height: min(260px, 60dvh);
-    max-height: 620px;
+    min-height: 0;
     min-width: 0;
 }
 
 .clash-chat-head {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: var(--space-2);
 }
@@ -28,6 +32,10 @@
 
 .clash-chat-body {
     margin-top: 0;
+}
+
+.clash-chat-body .chat-log {
+    overscroll-behavior-y: none;
 }
 
 .clash-chat-closed {
