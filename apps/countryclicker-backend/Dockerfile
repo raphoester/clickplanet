@@ -1,4 +1,4 @@
-FROM golang:1.27-alpine3.24 AS build
+FROM public.ecr.aws/docker/library/golang:1.27-alpine3.24 AS build
 
 ENV GOOS=linux
 ENV GOARCH=amd64
@@ -14,7 +14,7 @@ RUN --mount=type=cache,target="/root/.cache/go-build" \
     go build -o /root/bin/api ./cmd/api;
 
 
-FROM alpine:3 AS cmd
+FROM public.ecr.aws/docker/library/alpine:3 AS cmd
 
 ARG SYSTEM_USER=countryclicker
 
