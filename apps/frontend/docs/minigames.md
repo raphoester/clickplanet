@@ -55,6 +55,11 @@ the page sends what the player pressed and draws what it hears. The backend's si
   before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
   server's limit of 20. The commands' numbers keep the order: the server drops one it has passed. The calls' round trip
   is the latency the prediction corrects with.
+- **The ping chip shows the round trip of these input calls** (`ping.ts`, `PingChip`), in both games, only for the
+  tab that flies a server match. A flying tab with no call for 1 s sends one empty call, so the number stays fresh
+  while the player does not steer; the server treats it as no command and the plane's hold rule has used its 8 ticks
+  by then. A call that waits longer than the number is shown as it grows, so a frozen link reads as one. That growth
+  and the empty calls are the chip's own: the prediction's round trip (`rtt()`) never sees them.
 - **The round starts on the server's clock, not the page's** (`NetPlay.serverNow`, from the ticks). The page reaches
   the match after the globe's flight and the fade, so a countdown of its own starts late: the server then flies the
   plane with no command, and each such tick corrects it. A command carries at most 8 steers, the server's limit: one

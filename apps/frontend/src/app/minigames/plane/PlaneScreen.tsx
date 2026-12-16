@@ -16,6 +16,7 @@ import {BombIcon, LoopIcon} from "./PlaneIcons.tsx"
 import type {Link} from "./play.ts"
 import {leaderOf} from "./standings.ts"
 import {CloseIcon} from "@clickplanet/ui/icons.tsx"
+import PingChip from "../PingChip.tsx"
 import "./plane.css"
 
 export type PlaneScreenProps = {
@@ -60,6 +61,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const [bannerFlag, setBannerFlag] = useState("")
     const [armed, setArmed] = useState(false)
     const [elsewhere, setElsewhere] = useState<Elsewhere>()
+    const [sender, setSender] = useState<InputSender>()
     const flags = flagsOf({...match, plane: watching ? colourSeat.current : seat})
     const followed = match.teams[match.pilots[seat]?.team ?? 0]
     const first = useRef(match)
@@ -116,6 +118,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 })
                 game.startNet(match, province, sender)
                 started = {game, province, link: sender, sender, claim}
+                setSender(sender)
             }
             running.current = started
             let told = 0
@@ -253,6 +256,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                                 aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
                     </span>}
                 </div>
+                {sender && (phase === "intro" || phase === "play") && !over && !elsewhere && !cut && <PingChip pinger={sender} className="plane-ping"/>}
             </div>
             <div className="plane-health"><div className="plane-health-fill"/></div>
             <button className="plane-bomb" type="button" aria-label={t("battleTest.bomb")}>

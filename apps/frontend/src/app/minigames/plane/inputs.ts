@@ -1,4 +1,5 @@
 import {InputsRefused, type MinigamesBackend, type PlaneCommand} from "../../../backends/minigames.ts"
+import {IDLE_MS, PingMeter} from "../ping.ts"
 
 const BATCH = 16
 const QUEUED_AT_MOST = 64
@@ -16,6 +17,7 @@ type Post<C> = (matchId: string, commands: C[]) => Promise<void>
 export class InputSender<C extends {seq: number} = PlaneCommand> {
     calls = 0
     commands = 0
+    readonly meter = new PingMeter()
     private queue: C[] = []
     private inFlight = 0
     private stopped = false
@@ -41,6 +43,17 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
 
     rtt(): number {
         return this.measured
+    }
+
+    keepAlive(now = performance.now()) {
+        if (this.stopped || this.held || this.inFlight > 0 || this.queue.length > 0 || this.waiting !== undefined || now - this.lastAt < IDLE_MS) return
+        this.lastAt = now
+        this.inFlight++
+        const id = this.meter.begin(now)
+        this.post(this.matchId, []).then(() => this.meter.end(id, true), () => this.meter.end(id, false)).finally(() => {
+            this.inFlight--
+            this.flush()
+        })
     }
 
     standDown() {
@@ -77,10 +90,13 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
         this.inFlight++
         this.calls++
         this.commands += batch.length
+        const id = this.meter.begin(at)
         this.post(this.matchId, batch).then(() => {
+            this.meter.end(id, true)
             const took = performance.now() - at
             this.measured = this.measured === 0 ? took : this.measured + (took - this.measured) * RTT_WEIGHT
         }, (e: unknown) => {
+            this.meter.end(id, false)
             if (this.stopped) return
             if (e instanceof InputsRefused) this.refused(at)
             else console.error("could not send the match's inputs", e)

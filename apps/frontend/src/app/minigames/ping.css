@@ -1,0 +1,14 @@
+.ping-chip {
+    pointer-events: none;
+}
+
+.ping-chip-value {
+    display: inline-block;
+    min-inline-size: 6ch;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.plane-ping {
+    align-self: flex-end;
+}
