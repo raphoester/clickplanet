@@ -173,6 +173,7 @@ export function LineBody({line, parties, day, mark, removedAt}: LineProps) {
                 <Author name={line.authorName} accountId={line.accountId}/>
                 {party !== undefined && <span className={`tag tag-${party}`}>{party}</span>}
                 {line.flagRoom !== "" && <span className="tag tag-room">{countryLabel(line.flagRoom)} room</span>}
+                {line.clashRoom !== "" && <span className="tag tag-room" title={line.clashRoom}>Clash room</span>}
                 <span className="muted">
                     {line.countryId !== "" && <>{line.countryId.toUpperCase()} · </>}
                     <Sent at={line.sentAt?.toDate()} day={day}/>

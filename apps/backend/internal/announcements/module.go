@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/rpc_scoring_results"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_champion_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_clash_fact_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_move_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_rally_usecase"
@@ -148,9 +149,16 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe to clashes.v1.ClashEnded: %w", err)
 	}
 
+	rooms, err := subscribeClashRooms(ctx, streams, announce_clash_fact_usecase.New(names, chat), props.Logger)
+	if err != nil {
+		_ = streams.Close()
+		return err
+	}
+
 	// Not a closer: closers run before the runners stop, and the runners use the client.
-	props.Runners.Add(cpredis.CloseAfter(streams, props.Logger,
-		bombs, fortifies, knockOuts, switches, rallies, moves, flagMissions, days, battles, champions, clashesOpened, clashesEnded))
+	props.Runners.Add(cpredis.CloseAfter(streams, props.Logger, append([]cpbootstrap.Runner{
+		bombs, fortifies, knockOuts, switches, rallies, moves, flagMissions, days, battles, champions, clashesOpened, clashesEnded,
+	}, rooms...)...))
 
 	props.Logger.Info("announcements built")
 

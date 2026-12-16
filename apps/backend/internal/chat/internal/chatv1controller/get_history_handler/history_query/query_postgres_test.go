@@ -516,6 +516,22 @@ func (s *testSuite) TestAnAnnouncementToldInAFlagsRoomIsShownThereAndInTheWorldA
 	s.Equal([]string{uuidOf(middle), uuidOf(latest)}, ids(s.history(ada)), "the newest the world's window holds")
 }
 
+func (s *testSuite) TestAClashsRoomShowsWhatIsSaidAndToldThereAndTheWorldNoneOfIt() {
+	brawl := messages.ClashRoom(uuid.MustParse("0193b0f2-0000-7000-8000-000000000001"))
+	s.keep(messages.Snapshot{
+		ID: "bet more", SentAt: now.Add(-2 * time.Hour), Account: ada, Room: brawl, Country: "fr", Text: "bet more",
+	})
+	s.announced(old, announcements.KindBomb, now.Add(-3*time.Hour))
+	s.announcedIn(latest, announcements.KindClashFact, now.Add(-time.Hour), brawl)
+
+	room := s.historyIn(bob, brawl)
+	s.Equal([]string{"bet more"}, texts(room))
+	s.Equal([]string{uuidOf(latest)}, ids(room))
+	world := s.history(bob)
+	s.Empty(texts(world))
+	s.Equal([]string{uuidOf(old)}, ids(world))
+}
+
 func (s *testSuite) TestAFlagsRoomsAnnouncementsBeginWhereAFullWindowOfItsOwnMessagesDoes() {
 	s.announcedIn(old, announcements.KindFlagMission, now.Add(-5*time.Hour), messages.FlagRoom("fr"))
 	for i := range historySize {

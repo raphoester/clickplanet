@@ -47,12 +47,13 @@ type Kicked struct {
 }
 
 type BetChanged struct {
-	Clash   ID
-	Version uint64
-	Account AccountID
-	Bet     Bet
-	Stake   []TileID
-	Short   bool
+	Clash    ID
+	Version  uint64
+	Account  AccountID
+	Bet      Bet
+	Previous uint32
+	Stake    []TileID
+	Short    bool
 }
 
 type Changed struct {

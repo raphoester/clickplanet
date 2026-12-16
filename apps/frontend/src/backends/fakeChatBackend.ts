@@ -5,6 +5,7 @@ import {TIKTOK_PROFILE} from "../links.ts"
 import {
     ChatAnnouncement,
     ChatBlockedError,
+    ChatClashRooms,
     ChatFlagRooms,
     ChatHistory,
     ChatHistoryGetter,
@@ -79,7 +80,7 @@ type Listener = {
     left?: () => void
 }
 
-export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListener, ChatReactor, ChatSeenMarker, ChatFlagRooms {
+export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListener, ChatReactor, ChatSeenMarker, ChatFlagRooms, ChatClashRooms {
     private readonly messages: ChatMessage[] = []
     private readonly announcements: ChatAnnouncement[] = []
     private readonly reactions = new Map<string, Map<Reaction, Set<string>>>()
@@ -145,6 +146,11 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         const room = new FakeChatBackend(world.options, world, flag)
         world.rooms.set(flag, room)
         return room
+    }
+
+    // A clash's room: the flag rooms' chatters, keyed apart.
+    public clashRoom(clashId: string): FakeChatBackend {
+        return this.flagRoom(`clash:${clashId}`)
     }
 
     // As when the player plays for another flag on another device: every flag room refuses it from now on.
@@ -226,6 +232,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
             })),
             announcements: [...this.announcements],
             seenUntil: this.seenUntil,
+            mayWrite: true,
         }
     }
 

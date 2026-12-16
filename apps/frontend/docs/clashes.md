@@ -314,8 +314,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   `flagClash` for Flag Chase, see [Guides](guides.md)). Knowing one game's controls says nothing about the others.
   The card appears on the first attempt to join that game from the list or a pin, or when an organiser first
   submits the open form for that game. The organiser picks the game inside the form, so the card has to wait for
-  that choice. "Got it" resumes the action. Closing any other way (the close button, a tap outside, Escape) cancels
-  the action and still marks the card as seen.
+  that choice. A seated player meets it at "Ready" after the organiser changed the game: a change clears every ready
+  mark, so each player taps Ready again before the match. "Got it" resumes the action. Closing any other way (the
+  close button, a tap outside, Escape) cancels the action and still marks the card as seen.
 - **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
   shut when a pin asks.
@@ -403,3 +404,16 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 - **`clash_opened` and `clash_ended` announcements name the region only when the line's board is the page's**; another
   board's provinces are not loaded, so the line names none. Where the clashes play, an opened clash's line is a button
   that opens the place with that clash first.
+
+## The clash's chat
+
+- **The room's chat is the live chat's own parts** (`ClashChat.tsx`): the log, the composer, the report modal. Replies,
+  reactions, GIFs and reports work as in the world.
+- **A seated player opens it from the room's header, with an unread count; anyone signed in opens it from a poster.**
+  Which clash's chat is open is `clashDoor`'s, not the place's: a phone turned sideways mounts the desktop menu's
+  place instead of the sheet's, and the chat stays open there, with the menu opened on the clashes tab.
+- **Only a seated player, while the clash runs, gets an input, reactions and replies**: the server refuses a reader's
+  reaction, so a reader sees none of them, only Report. After the end the chat stays readable, with a line
+  that it is closed: the server keeps its messages for reports.
+- **What happened in the clash is told in its room**: joins, leaves, kicks, bet changes, a change of the rules (old → new game and team size), the lock and the end, as
+  `clash_fact` lines. A fact this build does not know is dropped.

@@ -1,4 +1,4 @@
-import {useEffect, useId, useMemo, useRef, useState} from "react"
+import {type ReactNode, useEffect, useId, useMemo, useRef, useState} from "react"
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
@@ -24,6 +24,8 @@ import {timeLeftTo} from "../../domain/seasonClock.ts"
 import ClashModeGate from "./ClashModeGate.tsx"
 import ClashGameCards from "./ClashGameCards.tsx"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashChat, {ClashChatButton} from "./ClashChat.tsx"
+import {type ClashChatRooms, useClashChat} from "./useClashChat.ts"
 import "./Clashes.css"
 
 export type ClashesPlaceProps = {
@@ -32,6 +34,7 @@ export type ClashesPlaceProps = {
     country: string
     level?: number
     play?: PlaySound
+    chat?: ClashChatRooms
 }
 
 export default function ClashesPlace(props: ClashesPlaceProps) {
@@ -43,6 +46,10 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const creating = useClashDoor((door) => door.draft !== undefined)
     const [limit, setLimit] = useState<Key>()
     const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
+    const mineId = mine?.id
+    useEffect(() => {
+        if (useClashDoor.getState().chatting !== mineId) useClashDoor.getState().chatIn(undefined)
+    }, [mineId])
     const [asks, setAsks] = useState(0)
     useAllowance(backend, props.accountId, asks)
 
@@ -83,9 +90,11 @@ type Act = (call: () => Promise<unknown>, limited?: Key) => Promise<boolean>
 
 type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act: Act, reread: () => void}
 
-function List({backend, ground, regions, accountId, country, act, reread, onCreate}: Shared & {
+function List({backend, ground, regions, accountId, country, act, reread, onCreate, chat}: Shared & {
     ground?: BoardGround, regions?: readonly Region[], onCreate: () => void
 }) {
+    const reading = useClashDoor((door) => door.reading)
+    const setReading = useClashDoor((door) => door.readIn)
     const first = (game: ClashGame, then: () => void) => useClashDoor.getState().first("place", game, then)
     const clashes = useClashes(useShallow(listedClashes))
     const rules = useClashes((state) => state.rules)!
@@ -106,6 +115,10 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
         ...clashes.filter((clash) => clash.id === shown),
         ...clashes.filter((clash) => clash.id !== shown),
     ], [clashes, shown])
+
+    if (reading && chat && accountId) return <ReaderChat chat={chat} clashId={reading} accountId={accountId} country={country}
+                                                         over={!clashes.some((clash) => clash.id === reading)}
+                                                         onBack={() => setReading(undefined)}/>
 
     return <>
         <div className="clashes-head">
@@ -133,6 +146,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                          if (joined) reread()
                                                      })
                                                  })}
+                                                 onChat={chat && accountId ? () => setReading(clash.id) : undefined}
                                                  onWatch={!isFighting(clash) || clash.players.some((player) => player.accountId === accountId)
                                                      ? undefined
                                                      : () => useClashDoor.getState().watch({clashId: clash.id, live: clash.phase !== "locked"})}/>)}
@@ -148,9 +162,17 @@ function DayEnd({at}: {at: number}) {
     return at > now ? <>{t("clashes.moreIn", {time: translator().countdown(timeLeftTo(at, now))})}</> : null
 }
 
-function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, onWatch}: {
+// Anyone signed in reads a clash's room; it writes there once seated.
+function ReaderChat({chat, clashId, accountId, country, over, onBack}: {
+    chat: ClashChatRooms, clashId: string, accountId: string, country: string, over: boolean, onBack: () => void
+}) {
+    const room = useClashChat(chat, clashId, accountId, true)
+    return <ClashChat room={room} chat={chat} seated={false} over={over} country={country} accountId={accountId} onBack={onBack}/>
+}
+
+function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, onWatch, onChat}: {
     clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void,
-    onWatch?: () => void
+    onWatch?: () => void, onChat?: () => void
 }) {
     const teams = teamsOf(clash, country)
     const bet = potOf(clash)
@@ -172,6 +194,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
                 <CrownIcon/>
                 <PlayerName accountId={clash.organiser} className="clashes-name" ownDirection/>
             </span>
+            {onChat && <button type="button" className="button button-secondary display clash-poster-chat" onClick={onChat}>{t("clashes.chat")}</button>}
             {!isOpen(clash)
                 ? onWatch && <button type="button" className="button button-secondary display clash-poster-join" onClick={onWatch}>{t("clashes.watch")}</button>
                 : kicked
@@ -238,20 +261,31 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
     </div>
 }
 
-function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}: Shared & {clash: Clash, ground?: BoardGround, mostBet: number}) {
+function Seated({clash, backend, ground, accountId, country, mostBet, act, reread, play, chat}: Shared & {clash: Clash, ground?: BoardGround, mostBet: number}) {
     const result = useClashes((state) => state.results[clash.id])
     const closed = useClashes((state) => state.closed[clash.id])
     const [betting, setBetting] = useState(false)
     const [changing, setChanging] = useState(false)
     const [busy, setBusy] = useState(false)
+    const chatting = useClashDoor((door) => door.chatting === clash.id)
+    const setChatting = (open: boolean) => useClashDoor.getState().chatIn(open ? clash.id : undefined)
+    const room = useClashChat(chat, clash.id, accountId, chatting)
+    const chatButton = chat && <ClashChatButton room={room} onOpen={() => setChatting(true)}/>
     const done = () => {
         const payoff = result && payoffOf(clash, result, accountId)
         useClashes.getState().dismiss()
         if (payoff) useClashDoor.getState().payOff(payoff)
     }
 
-    if (result) return <Result clash={clash} result={result} ground={ground} accountId={accountId} onDone={done}/>
     const own = clash.players.find((player) => player.accountId === accountId)
+    if (chatting && chat) return <ClashChat room={room}
+                                            chat={chat}
+                                            seated={own !== undefined}
+                                            over={result !== undefined || (closed !== undefined && closed !== "kicked" && closed !== "flagChanged") || clash.phase === "finished" || clash.phase === "cancelled"}
+                                            country={own?.country ?? country}
+                                            accountId={accountId}
+                                            onBack={() => setChatting(false)}/>
+    if (result) return <Result clash={clash} result={result} ground={ground} accountId={accountId} onDone={done} chatButton={chatButton}/>
     if (closed) return <div className="clash-closed panel-box" role="status">
         <p className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
         <div className="clash-closed-art">
@@ -259,10 +293,12 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
             <p className="clash-closed-stamp display">{t(closedHead(closed))}</p>
         </div>
         <p className="clash-closed-why">{t(`clashes.cancelled.${closed}`)}</p>
+        {chatButton}
         <button type="button" className="button button-gold display" onClick={() => useClashes.getState().dismiss()}>{t("common.ok")}</button>
     </div>
     if (clash.phase === "playing" || clash.phase === "settling") return <div className="clash-note-card panel-box" role="status">
         <p className="display">{t(clash.phase === "playing" ? "clashes.fighting" : "clashes.settling")}</p>
+        {chatButton}
     </div>
 
     const me = clash.players.find((player) => player.accountId === accountId)
@@ -297,10 +333,11 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
                                                               onBack={() => setChanging(false)}/>
 
     return <Room clash={clash}
+                 chatButton={chatButton}
                  play={play}
                  ground={ground}
                  accountId={accountId}
-                 onReady={() => void act(() => backend.markReady(clash.id))}
+                 onReady={() => useClashDoor.getState().first("place", clash.game, () => void act(() => backend.markReady(clash.id)))}
                  onBet={() => setBetting(true)}
                  onLeave={() => void act(() => backend.leave(clash.id)).then((left) => {
                      if (left) reread()
@@ -333,8 +370,8 @@ function Change({clash, busy, onSave, onBack}: {
     </div>
 }
 
-export function Result({clash, result, ground, accountId, onDone}: {
-    clash: Clash, result: BattleResult, ground?: BoardGround, accountId?: string, onDone: () => void
+export function Result({clash, result, ground, accountId, onDone, chatButton}: {
+    clash: Clash, result: BattleResult, ground?: BoardGround, accountId?: string, onDone: () => void, chatButton?: ReactNode
 }) {
     const country = clash.players.find((player) => player.accountId === accountId)?.country
     const won = country !== undefined && result.ranking[0] === country
@@ -345,6 +382,7 @@ export function Result({clash, result, ground, accountId, onDone}: {
         </h3>
         <p className="clash-room-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
         <Takings clash={clash} result={result} accountId={accountId}/>
+        {chatButton}
         <button type="button" className="button button-action display" onClick={onDone}>{t("common.ok")}</button>
     </div>
 }

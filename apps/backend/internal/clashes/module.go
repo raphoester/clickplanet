@@ -46,6 +46,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_my_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_rules_handler/rules_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_seat_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_seat_handler/seat_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/join_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/kick_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/leave_clash_handler"
@@ -119,7 +121,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	store, rulesStore, outbox := postgres_clash_store.New(db), postgres_rules_store.New(db), cpoutbox.New(db)
 	feed := inprocess_clash_feed.New()
-	clashes := clashtx.New(db, store, feed)
+	clashes := clashtx.New(db, store, feed, outbox, clock)
 	allegiances := rpc_planet_allegiance.New(planet)
 	tiles := rpc_planet_tiles.New(planet)
 	levels := rpc_progression_level.New(progression)
@@ -176,6 +178,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return clashesv1connect.NewClashServiceHandler(service, options...)
 	}, interceptors...); err != nil {
 		return fmt.Errorf("failed to mount clashes.v1.ClashService: %w", err)
+	}
+
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return clashesv1connect.NewInternalServiceHandler(clashesv1controller.InternalService{
+			GetSeatHandler: get_seat_handler.New(seat_query.NewPostgresQuery(db)),
+		}, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount clashes.v1.InternalService: %w", err)
 	}
 
 	adminService := clashesv1controller.AdminService{

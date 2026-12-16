@@ -105,6 +105,9 @@ message SendMessageRequest {
   // The flag whose room it goes to: only the accounts that play for that flag read and write there. Empty for the chat
   // everyone reads.
   string flag_room = 6;
+  // The clash whose room it goes to: anyone signed in reads there, and only the players seated in the clash write,
+  // until it ends. Not with flag_room, InvalidArgument.
+  string clash_room = 8;
 }
 
 message SendMessageResponse {
@@ -127,6 +130,8 @@ message MuteRefusal {
 message GetHistoryRequest {
   // As SendMessageRequest.flag_room. A flag's room has no announcements.
   string flag_room = 1;
+  // As SendMessageRequest.clash_room. A clash's room shows only the lines told in it.
+  string clash_room = 2;
 }
 
 message Announcement {
@@ -142,12 +147,17 @@ message GetHistoryResponse {
   repeated ChatMessage messages = 1;
   repeated Announcement announcements = 2;
   int64 seen_until_unix_ms = 3;
+  // Whether the caller may write in the room now: false for a guest without an account, a closed flag's room, a clash
+  // it does not sit in, and a clash that ended.
+  bool may_write = 4;
 }
 
 message MarkSeenRequest {
   int64 seen_until_unix_ms = 1;
   // As SendMessageRequest.flag_room: each room keeps its own mark.
   string flag_room = 2;
+  // As SendMessageRequest.clash_room.
+  string clash_room = 3;
 }
 
 message MarkSeenResponse {}
@@ -166,6 +176,8 @@ message ReactResponse {
 message ListenForEventsRequest {
   // As SendMessageRequest.flag_room. A flag's stream ends, FailedPrecondition, once the caller pledges another flag.
   string flag_room = 1;
+  // As SendMessageRequest.clash_room.
+  string clash_room = 2;
 }
 
 message ChatEvent {
