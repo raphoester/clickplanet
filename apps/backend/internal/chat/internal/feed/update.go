@@ -13,6 +13,13 @@ type Update struct {
 	announcement *announcements.Announcement
 	removed      *messages.MessageID
 	left         *departure
+	access       *grant
+}
+
+type grant struct {
+	account messages.AccountID
+	room    messages.Room
+	access  messages.Access
 }
 
 type departure struct {
@@ -36,6 +43,14 @@ func MessageRemoved(message messages.MessageID) Update {
 	return Update{removed: &message}
 }
 
+func WriterChanged(account messages.AccountID, room messages.Room, access messages.Access) Update {
+	return Update{access: &grant{account: account, room: room, access: access}}
+}
+
+func RoomClosed(room messages.Room) Update {
+	return Update{access: &grant{account: messages.NoAccount, room: room, access: messages.Access{Closed: true}}}
+}
+
 func RoomLeft(account messages.AccountID, room messages.Room) Update {
 	return Update{left: &departure{account: account, room: room}}
 }
@@ -53,12 +68,24 @@ func (u Update) For(room messages.Room) bool {
 		return true
 	case u.left != nil:
 		return false
+	case u.access != nil:
+		return false
 	}
 	return false
 }
 
 func (u Update) Leaves(account messages.AccountID, room messages.Room) bool {
 	return u.left != nil && u.left.account == account && u.left.room == room
+}
+
+func (u Update) AccessOf(account messages.AccountID, room messages.Room) (messages.Access, bool) {
+	if u.access == nil || u.access.room != room {
+		return messages.Access{}, false
+	}
+	if u.access.account != messages.NoAccount && u.access.account != account {
+		return messages.Access{}, false
+	}
+	return u.access.access, true
 }
 
 func (u Update) Message() (messages.Message, bool) {

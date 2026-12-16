@@ -189,7 +189,15 @@ message ChatEvent {
     ReactionsChanged reactions = 3;
     Announcement announcement = 4;
     MessageRemoved message_removed = 5;
+    RoomAccess access = 6;
   }
+}
+
+// What the caller may do in a clash's room changed. Only that caller's stream hears a writer's change; every stream of
+// the room hears its close. A client shows the input from it as from GetHistoryResponse.
+message RoomAccess {
+  bool may_write = 1;
+  bool closed = 2;
 }
 
 // An operator removed it: a client keeps it in its place with no text and no reactions, and empties every quote of it.

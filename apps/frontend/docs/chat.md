@@ -102,6 +102,10 @@ sheet; a key took up to 200 ms to show.
 - **The input shows only when the history says `mayWrite`.** An old server ignores the clash's field and would answer
   with the world's history and take a message into the world; it never sets `mayWrite`, so the page shows no input.
   A guest, a reader and a clash that ended get no input either; the server refuses their message anyway.
+- **Then the stream keeps it current** (`ChatEvent.access`): a player's input shows once the chat counts them a
+  writer and goes when they leave or are kicked, with no reload. So an organiser who just opened a clash sees the input
+  only once their writer fact reached the chat; nothing is sent again. A live access wins over a history read that
+  resolves after it.
 
 ## GIFs
 
@@ -153,6 +157,8 @@ sheet; a key took up to 200 ms to show.
   first.
 - **The payload is values; the page writes the sentence** from the catalogue (see [Translation](i18n.md)). A line kept
   before a payload field existed keeps its old words, so each line must read the older payloads too.
+- **A plain line is one centred run of text** (icon, flag, sentence, time), in the world and every room: a line that
+  wraps keeps its time after its last word, never pushed to the edge.
 - **Kept apart from the messages and merged only to draw** (`interleave`): a burst of bombs never pushes a message out,
   and the sound and the pill count messages alone. Once the message log is full, an announcement older than its oldest
   message is left out, as the server does.
