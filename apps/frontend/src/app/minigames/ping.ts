@@ -63,6 +63,12 @@ export function barsOf(ms: number): number {
     return {good: 4, fair: 2, bad: 1}[qualityOf(ms)]
 }
 
+type Page = Pick<Document, "visibilityState">
+
+export function keepAliveOnScreen(pinger: {keepAlive(): void}, page: Page = document) {
+    if (page.visibilityState === "visible") pinger.keepAlive()
+}
+
 type Numbers = {number(n: number, options?: Intl.NumberFormatOptions): string}
 
 export function pingText(ms: number, numbers: Numbers): string {

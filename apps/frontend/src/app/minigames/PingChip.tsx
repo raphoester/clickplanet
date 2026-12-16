@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react"
 import {translator} from "../../i18n/page.ts"
-import {barsOf, PingDisplay, type PingMeter, pingText, qualityOf} from "./ping.ts"
+import {barsOf, keepAliveOnScreen, PingDisplay, type PingMeter, pingText, qualityOf} from "./ping.ts"
 import "./ping.css"
 
 export type Pinger = {keepAlive(): void, readonly meter: PingMeter}
@@ -14,9 +14,9 @@ export default function PingChip({pinger, idleCalls, className}: {pinger: Pinger
     const [ms, setMs] = useState<number>()
     useEffect(() => {
         const display = new PingDisplay()
-        const nudge = idleCalls ? window.setInterval(() => pinger.keepAlive(), NUDGE_MS) : undefined
+        const nudge = idleCalls ? window.setInterval(() => keepAliveOnScreen(pinger), NUDGE_MS) : undefined
         const show = window.setInterval(() => setMs(display.update(pinger.meter.read())), SHOW_MS)
-        if (idleCalls) pinger.keepAlive()
+        if (idleCalls) keepAliveOnScreen(pinger)
         return () => {
             window.clearInterval(nudge)
             window.clearInterval(show)

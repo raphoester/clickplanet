@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {barsOf, PingDisplay, PingMeter, pingText, qualityOf} from "./ping.ts"
+import {barsOf, keepAliveOnScreen, PingDisplay, PingMeter, pingText, qualityOf} from "./ping.ts"
 
 function heard(meter: PingMeter, startedAt: number, took: number) {
     meter.end(meter.begin(startedAt), "heard", startedAt + took)
@@ -105,5 +105,16 @@ describe("pingText", () => {
         expect(pingText(1_234, numbers("en"))).toBe("1.2\u202Fs")
         expect(pingText(1_234, numbers("fr"))).toBe("1,2\u202Fs")
         expect(pingText(1_234, numbers("de"))).toBe("1,2 Sek.")
+    })
+})
+
+describe("keepAliveOnScreen", () => {
+    it("sends the empty call only from a tab on screen", () => {
+        let calls = 0
+        const pinger = {keepAlive: () => calls++}
+        keepAliveOnScreen(pinger, {visibilityState: "hidden"})
+        expect(calls).toBe(0)
+        keepAliveOnScreen(pinger, {visibilityState: "visible"})
+        expect(calls).toBe(1)
     })
 })
