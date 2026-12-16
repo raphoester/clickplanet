@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} ने झंडा बदला और भिड़ंत छोड़ी",
   "announcement.clashKicked": "{player} को भिड़ंत से बाहर किया गया",
   "announcement.clashBet": "{player} ने दांव {from} से बदलकर {count, plural, one {# टाइल} other {# टाइल}} किया",
+  "announcement.clashRules": "नियम बदले गए: {fromGame} {fromTeam} बनाम {fromTeam} → {toGame} {toTeam} बनाम {toTeam}",
   "announcement.clashLocked": "दांव बंद। लड़ाई कुछ ही सेकंड में शुरू होगी",
   "announcement.clashWon": "{country} ने भिड़ंत जीती",
   "announcement.clashCancelled": "भिड़ंत रद्द। सबका दांव सुरक्षित",

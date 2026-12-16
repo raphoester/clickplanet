@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} đổi cờ và rời khỏi đụng độ",
   "announcement.clashKicked": "{player} bị đuổi khỏi đụng độ",
   "announcement.clashBet": "{player} đổi cược từ {from} thành {count} ô",
+  "announcement.clashRules": "Luật đã thay đổi: {fromGame} {fromTeam} đấu {fromTeam} → {toGame} {toTeam} đấu {toTeam}",
   "announcement.clashLocked": "Đã khóa cược. Đụng độ bắt đầu sau vài giây",
   "announcement.clashWon": "{country} thắng đụng độ",
   "announcement.clashCancelled": "Đụng độ đã hủy. Mọi người giữ nguyên cược",

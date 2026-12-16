@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} a changé de drapeau et quitté l’affrontement",
   "announcement.clashKicked": "{player} a été expulsé de l’affrontement",
   "announcement.clashBet": "{player} a changé la mise de {from} à {count, plural, many {# de cases} one {# case} other {# cases}}",
+  "announcement.clashRules": "Règles modifiées : {fromGame} {fromTeam} vs {fromTeam} → {toGame} {toTeam} vs {toTeam}",
   "announcement.clashLocked": "Mises verrouillées. L’affrontement commence dans quelques secondes",
   "announcement.clashWon": "{country} a gagné l’affrontement",
   "announcement.clashCancelled": "L’affrontement est annulé. Chacun garde sa mise",

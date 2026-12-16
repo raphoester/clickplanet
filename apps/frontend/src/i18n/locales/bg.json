@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} смени знамето и напусна сблъсъка",
   "announcement.clashKicked": "{player} беше изгонен от сблъсъка",
   "announcement.clashBet": "{player} смени залога от {from} на {count, plural, one {# клетка} other {# клетки}}",
+  "announcement.clashRules": "Правилата се промениха: {fromGame} {fromTeam} срещу {fromTeam} → {toGame} {toTeam} срещу {toTeam}",
   "announcement.clashLocked": "Залозите са заключени. Сблъсъкът започва след няколко секунди",
   "announcement.clashWon": "{country} спечели сблъсъка",
   "announcement.clashCancelled": "Сблъсъкът е отменен. Всеки запазва залога си",

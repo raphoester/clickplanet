@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} сменил флаг и вышел из схватки",
   "announcement.clashKicked": "{player} выгнан из схватки",
   "announcement.clashBet": "{player} изменил ставку с {from} на {count, plural, one {# клетку} few {# клетки} many {# клеток} other {# клетки}}",
+  "announcement.clashRules": "Правила изменились: {fromGame} {fromTeam} на {fromTeam} → {toGame} {toTeam} на {toTeam}",
   "announcement.clashLocked": "Ставки закрыты. Схватка начнётся через несколько секунд",
   "announcement.clashWon": "Победа в схватке: {country}",
   "announcement.clashCancelled": "Схватка отменена. Все оставляют свою ставку",

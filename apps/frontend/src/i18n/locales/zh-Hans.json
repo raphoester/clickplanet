@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player}换了国旗并退出了交锋",
   "announcement.clashKicked": "{player}被请出了交锋",
   "announcement.clashBet": "{player}将赌注从{from}格子改为{count}格子",
+  "announcement.clashRules": "规则已更改：{fromGame} {fromTeam}对{fromTeam} → {toGame} {toTeam}对{toTeam}",
   "announcement.clashLocked": "赌注已锁定，几秒后交锋开始",
   "announcement.clashWon": "{country}赢得了交锋",
   "announcement.clashCancelled": "交锋取消，大家保留各自的赌注",

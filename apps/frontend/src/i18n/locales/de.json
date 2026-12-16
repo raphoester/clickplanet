@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} hat die Flagge gewechselt und das Gefecht verlassen",
   "announcement.clashKicked": "{player} wurde aus dem Gefecht geworfen",
   "announcement.clashBet": "{player} hat den Einsatz von {from} auf {count, plural, one {# Feld} other {# Felder}} geändert",
+  "announcement.clashRules": "Regeln geändert: {fromGame} {fromTeam} gegen {fromTeam} → {toGame} {toTeam} gegen {toTeam}",
   "announcement.clashLocked": "Einsätze gesperrt. Das Gefecht beginnt in wenigen Sekunden",
   "announcement.clashWon": "{country} hat das Gefecht gewonnen",
   "announcement.clashCancelled": "Das Gefecht ist abgesagt. Alle behalten ihren Einsatz",

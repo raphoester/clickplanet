@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} zászlót váltott, és kilépett az összecsapásból",
   "announcement.clashKicked": "{player} kikerült az összecsapásból",
   "announcement.clashBet": "{player} megváltoztatta a tétet: {from} → {count, plural, one {# mező} other {# mező}}",
+  "announcement.clashRules": "Szabályok változtak: {fromGame} {fromTeam} vs {fromTeam} → {toGame} {toTeam} vs {toTeam}",
   "announcement.clashLocked": "A tétek zárva. A harc pár másodperc múlva indul",
   "announcement.clashWon": "{country} nyerte az összecsapást",
   "announcement.clashCancelled": "Az összecsapás elmarad. Mindenki megtartja a tétjét",

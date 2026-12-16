@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} zmienił flagę i opuścił starcie",
   "announcement.clashKicked": "{player} został usunięty ze starcia",
   "announcement.clashBet": "{player} zmienił stawkę z {from} na {count, plural, one {# pole} few {# pola} many {# pól} other {# pola}}",
+  "announcement.clashRules": "Zmieniono zasady: {fromGame} {fromTeam} vs {fromTeam} → {toGame} {toTeam} vs {toTeam}",
   "announcement.clashLocked": "Stawki zamknięte. Walka zacznie się za kilka sekund",
   "announcement.clashWon": "{country} wygrał starcie",
   "announcement.clashCancelled": "Starcie odwołane. Wszyscy zachowują swoją stawkę",

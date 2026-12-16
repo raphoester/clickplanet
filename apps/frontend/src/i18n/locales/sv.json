@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} bytte flagga och lämnade drabbningen",
   "announcement.clashKicked": "{player} skickades ut ur drabbningen",
   "announcement.clashBet": "{player} ändrade insatsen från {from} till {count, plural, one {# ruta} other {# rutor}}",
+  "announcement.clashRules": "Reglerna ändrades: {fromGame} {fromTeam} mot {fromTeam} → {toGame} {toTeam} mot {toTeam}",
   "announcement.clashLocked": "Insatserna är låsta. Drabbningen startar om några sekunder",
   "announcement.clashWon": "{country} vann drabbningen",
   "announcement.clashCancelled": "Drabbningen är inställd. Alla behåller sin insats",

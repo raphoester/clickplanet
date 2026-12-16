@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} trocou de bandeira e saiu do confronto",
   "announcement.clashKicked": "{player} foi expulso do confronto",
   "announcement.clashBet": "{player} mudou a aposta de {from} para {count, plural, one {# casa} many {# de casas} other {# casas}}",
+  "announcement.clashRules": "Regras mudaram: {fromGame} {fromTeam} x {fromTeam} → {toGame} {toTeam} x {toTeam}",
   "announcement.clashLocked": "Apostas travadas. O confronto começa em alguns segundos",
   "announcement.clashWon": "{country} venceu o confronto",
   "announcement.clashCancelled": "O confronto foi cancelado. Todos mantêm a aposta",

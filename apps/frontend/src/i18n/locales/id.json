@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} ganti bendera dan keluar dari bentrokan",
   "announcement.clashKicked": "{player} dikeluarkan dari bentrokan",
   "announcement.clashBet": "{player} mengubah taruhan dari {from} ke {count, plural, other {# petak}}",
+  "announcement.clashRules": "Aturan berubah: {fromGame} {fromTeam} vs {fromTeam} → {toGame} {toTeam} vs {toTeam}",
   "announcement.clashLocked": "Taruhan dikunci. Pertarungan mulai dalam beberapa detik",
   "announcement.clashWon": "{country} memenangkan bentrokan",
   "announcement.clashCancelled": "Bentrokan batal. Semua pemain tetap dengan taruhannya",

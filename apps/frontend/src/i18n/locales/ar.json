@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "غيّر {player} العلم وغادر المواجهة",
   "announcement.clashKicked": "أُخرج {player} من المواجهة",
   "announcement.clashBet": "غيّر {player} الرهان من {from} إلى {count, plural, zero {# مربع} one {مربع واحد} two {مربعان} few {# مربعات} many {# مربعًا} other {# مربع}}",
+  "announcement.clashRules": "تغيّرت القواعد: {fromGame} {fromTeam} ضد {fromTeam} ← {toGame} {toTeam} ضد {toTeam}",
   "announcement.clashLocked": "أُغلقت الرهانات. تبدأ المواجهة خلال ثوانٍ",
   "announcement.clashWon": "فاز {country} بالمواجهة",
   "announcement.clashCancelled": "أُلغيت المواجهة. يحتفظ الجميع برهانهم",

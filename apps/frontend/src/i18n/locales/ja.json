@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player}が旗を変えて対決から抜けた",
   "announcement.clashKicked": "{player}が対決から追い出された",
   "announcement.clashBet": "{player}が賭けを{from}から{count, plural, other {#マス}}に変えた",
+  "announcement.clashRules": "ルールが変わりました：{fromGame} {fromTeam}対{fromTeam} → {toGame} {toTeam}対{toTeam}",
   "announcement.clashLocked": "賭け締め切り。まもなく対決が始まる",
   "announcement.clashWon": "{country}が対決に勝った",
   "announcement.clashCancelled": "対決は中止。全員、賭けはそのまま",

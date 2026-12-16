@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} bayrağını değiştirdi ve çatışmadan ayrıldı",
   "announcement.clashKicked": "{player} çatışmadan çıkarıldı",
   "announcement.clashBet": "{player} bahsini {from} kareden {count, plural, one {# kareye} other {# kareye}} değiştirdi",
+  "announcement.clashRules": "Kurallar değişti: {fromGame} {fromTeam} vs {fromTeam} → {toGame} {toTeam} vs {toTeam}",
   "announcement.clashLocked": "Bahisler kilitlendi. Çatışma birkaç saniye içinde başlıyor",
   "announcement.clashWon": "{country} çatışmayı kazandı",
   "announcement.clashCancelled": "Çatışma iptal edildi. Herkes bahsini korur",
