@@ -404,7 +404,3 @@
         animation: clash-splash-in 300ms ease-out both;
     }
 }
-
-:is(.clash-splash-name, .clash-splash-region, .clash-splash-go):lang(tr) {
-    text-transform: uppercase;
-}

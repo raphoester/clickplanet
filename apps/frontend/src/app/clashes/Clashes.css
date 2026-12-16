@@ -833,10 +833,6 @@
     margin-block: -0.25em;
 }
 
-:is(.clashes-mode, .clash-poster-region, .clashes-full, .clash-closed-stamp, .clash-takings-head, .clash-game-tag):lang(tr) {
-    text-transform: uppercase;
-}
-
 .clash-pin-card .clash-game-tag {
     align-self: flex-start;
 }
