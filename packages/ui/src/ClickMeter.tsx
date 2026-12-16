@@ -4,6 +4,8 @@ import "./ClickMeter.css"
 
 export type ClickMeterProps = {
     budget: ClickStock
+    // Keep a single bar even when the bank is small enough to draw individual clicks.
+    continuous?: boolean
     // How many clicks the server refused: each new one shakes the meter.
     refusals: number
     label: string
@@ -27,12 +29,12 @@ const DRAINED_BY = 1.5
 // The bank shows tenths of a click, so a click that takes half of one shows.
 const STEP_MS = 100
 
-// The clicks a player holds: the count, and a pip a click up to 12, a bar past it. It fills with the page's clock
-// between two readings of the server's.
+// The count and its meter fill with the page's clock between two readings from the server.
 export const ClickMeter = forwardRef<HTMLDivElement, ClickMeterProps>(function ClickMeter(
-    {budget, refusals, label, line, number, onFrame, wakeAt},
+    {budget, continuous = false, refusals, label, line, number, onFrame, wakeAt},
     ref,
 ) {
+    const bar = continuous || budget.capacity > MAX_PIPS
     const root = useRef<HTMLDivElement>(null)
     const count = useRef<HTMLSpanElement>(null)
     // What the bank held as the last reading was drawn: a drop of more than a click is a trap's, which flashes.
@@ -63,8 +65,6 @@ export const ClickMeter = forwardRef<HTMLDivElement, ClickMeterProps>(function C
         if (!box || !label) return
 
         let shown: number | undefined
-
-        const bar = budget.capacity > MAX_PIPS
 
         const before = held.current
         const after = tokensAt(budget, now())
@@ -126,9 +126,7 @@ export const ClickMeter = forwardRef<HTMLDivElement, ClickMeterProps>(function C
             clearTimeout(timer)
             box.removeEventListener("animationend", flashed)
         }
-    }, [budget, wakeAt])
-
-    const pips = budget.capacity <= MAX_PIPS ? budget.capacity : 0
+    }, [budget, bar, wakeAt])
 
     const tenths = tenthsOf(tokensAt(budget, now()))
 
@@ -145,16 +143,16 @@ export const ClickMeter = forwardRef<HTMLDivElement, ClickMeterProps>(function C
             {line(<span ref={count} className="click-budget-number">{number(tenths / 10)}</span>)}
         </div>
 
-        {pips > 0
-            ? <div className="click-budget-pips">
-                {Array.from({length: pips}, (_, index) =>
+        {bar
+            ? <div className="click-budget-bar"/>
+            : <div className="click-budget-pips">
+                {Array.from({length: budget.capacity}, (_, index) =>
                     <span
                         key={index}
                         className="click-budget-pip"
                         style={{"--click-budget-index": index} as React.CSSProperties}/>,
                 )}
-            </div>
-            : <div className="click-budget-bar"/>}
+            </div>}
     </div>
 })
 

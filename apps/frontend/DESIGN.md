@@ -34,7 +34,7 @@ Use the fill's `-light` and `-shade` tokens for its edges where available.
 | `--action` | White for primary actions such as Go |
 | `--alert` | Gold for featured rewards and offers |
 | `--chat-unread` | Vivid red for unread chat counts only. The mission count is pearl and the country rank is gold on navy |
-| `--clicks` | Cool silver for the click balance, pips, bar and refills |
+| `--clicks` | Bright yellow for the click balance, continuous bar and refills. Coins retain their warmer gold |
 | `--clicks-warning` | Red for low and empty balances, the empty track outline and refused clicks. Negative balances retain the trap color |
 | `--xp` | Lime for levels, XP progress, rates, gains and mission payouts |
 | `--gold` for coins | Coin balance, rewards and purchase buttons. The shared red `--coins` stays in illustrations |

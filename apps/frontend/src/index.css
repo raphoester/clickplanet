@@ -257,12 +257,19 @@ body {
     box-shadow: var(--drop-xs);
 }
 
-:root :is(.bar, .xp-bar, .click-budget-pips, .click-budget-bar, .hold-button-track) {
+/* The streak sits directly over flag artwork. Keep the outline outside the digits. */
+.click-streak .click-streak-count {
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: 0 var(--rise-m) 0 var(--ink);
+}
+
+:root :is(.bar, .xp-bar, .click-budget-bar, .hold-button-track) {
     box-shadow: var(--depth-well);
 }
 
 :root :is(.bar-fill, .xp-bar-fill, .hold-button-fill),
-:root :is(.click-budget-pip, .click-budget-bar)::after {
+:root .click-budget-bar::after {
     box-shadow: inset 0 2px 0 color-mix(in srgb, var(--text) 40%, transparent),
         inset 0 -2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
 }

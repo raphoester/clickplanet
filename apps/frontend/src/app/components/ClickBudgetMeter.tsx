@@ -118,6 +118,7 @@ export default function ClickBudgetMeter({
             <ClickMeter
                 ref={root}
                 budget={budget}
+                continuous
                 refusals={refusals}
                 label={t("clicks.meter")}
                 number={clicksText}

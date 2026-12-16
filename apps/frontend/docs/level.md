@@ -11,6 +11,8 @@
 - **The chip says "Lv 12", never the bare number**, which read as a count beside the clicks.
 - **The level uses lime (`--xp`)** for the chip, the XP bar and the level-up coin. The coin carries the number
   in dark ink. The [moment's](moments.md) OK button is white.
+- **XP and clicks use the same stripe spacing.** The XP bar clips a full-width pattern so the stripes keep
+  their width and angle as the bar fills in either reading direction.
 - **No level beside the names in the chat, the roster or the board**: the streak and the worn title are already there.
 - **Each XP gain shows on the line itself, and says why** (the owner, 2026-11-18: players did not see where their XP
   came from). Not a toast over the globe: the gain shows where the XP is, and covers nothing. A full-screen moment was

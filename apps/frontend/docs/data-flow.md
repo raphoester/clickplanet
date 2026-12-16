@@ -28,13 +28,12 @@
 
 ## The click meter
 
-- **Cool silver links the click count to its meter and refills.** The count and fill turn red at three whole clicks
+- **Bright yellow links the click count to its meter and refills.** The count and fill turn red at three whole clicks
   or fewer. Below one click, a red outline keeps the empty track visible. Negative counts keep the trap color.
-- **Its shape is the server's policy**: one pip per click in the burst (one bar past 12), refilled at the server's
-  rate. A change of the rule set's `clicks.burst` reaches it with no release.
-- **The refill is one CSS custom property written per frame**, and each pip works out its own share with `clamp()`.
-  The count, the colour and the aria value are written only when the whole number changes. So the meter renders when the
-  server says something, not as the bucket fills: the WebGL scene beside it wants the main thread.
+- **Every capacity uses one continuous bar.** The server sets its capacity and refill rate. The thin line along
+  the bottom shows progress toward the next whole click.
+- **The refill updates two CSS properties per frame** for the balance and the next click. The count, warning classes
+  and accessible value update when the displayed tenth changes. Refills need no React render.
 - **It shows no seconds per click.** The rate is the pace of the last click, and a change of flag moves it only at the
   next click (see the backend's toll), so a time worked out from it would be wrong exactly when the player looks.
 - **Nothing is offered without the server's number.** A guest is offered "clicks 2× faster" only with

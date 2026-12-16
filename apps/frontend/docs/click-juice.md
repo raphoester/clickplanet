@@ -7,6 +7,8 @@ click paints one tile of a million, and the colour change alone is hard to see. 
 - **The puff has no number and no "+1"**: it says where the click landed.
 - **The streak is the bare count, with no "×"**: it multiplies nothing, and "×" is the game's sign for a real factor (a
   battle's "Points ×3"). It shows from the second take in a row. **A pause of 1.5 s or a refused click breaks it.**
+- **The streak sits directly over flags.** ClickPlanet gives the gold digits a solid dark outline and a short
+  shadow to keep the count legible over light tiles, dark tiles and borders.
 - **The pitch rises a semitone a take, up to 12, and drops when the streak breaks.** The random detune is smaller in a
   streak, so each step is heard.
 - **What counts is a take as the page counts it**, at the click, painted before the server answers (see [Rolling back a

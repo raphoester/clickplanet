@@ -50,7 +50,6 @@ function stoppedClock() {
 }
 
 const meter = () => screen.getByRole("meter")
-const pips = () => Array.from(document.querySelectorAll(".click-budget-pip"))
 const tokens = () => meter().style.getPropertyValue("--click-budget-tokens")
 
 describe("ClickBudgetMeter", () => {
@@ -165,31 +164,20 @@ describe("ClickBudgetMeter", () => {
         expect(document.querySelector<HTMLElement>(".click-budget-rally")?.hidden).toBe(true)
     })
 
-    it("draws one pip per click the server will bank", () => {
-        render(budgeted(reading({capacity: 5}), <ClickBudgetMeter/>))
+    it.each([5, 12, 13, 40])("uses a single bar for a capacity of %i clicks", (capacity) => {
+        render(budgeted(reading({capacity}), <ClickBudgetMeter/>))
 
-        expect(pips()).toHaveLength(5)
-        expect(meter().getAttribute("aria-valuemax")).toBe("5")
+        expect(meter().getAttribute("aria-valuemax")).toBe(String(capacity))
+        expect(meter().querySelectorAll(".click-budget-bar")).toHaveLength(1)
+        expect(meter().querySelector(".click-budget-pips")).toBeNull()
     })
 
-    it("becomes one bar past the count a row of pips can show", () => {
-        render(budgeted(reading({capacity: 40}), <ClickBudgetMeter/>))
-
-        expect(pips()).toHaveLength(0)
-        expect(document.querySelector(".click-budget-bar")).toBeTruthy()
-    })
-
-    it("hands the fraction to the CSS, which is what fills the next pip", () => {
+    it("shows fractional progress toward the next click even with a small bank", () => {
         stoppedClock()
-        render(budgeted(reading({tokens: 3.5}), <ClickBudgetMeter/>))
+        render(budgeted(reading({tokens: 3.5, capacity: 5}), <ClickBudgetMeter/>))
+
         expect(Number(tokens())).toBe(3.5)
-    })
-
-    it("each pip knows which click it stands for", () => {
-        render(budgeted(reading({capacity: 4}), <ClickBudgetMeter/>))
-
-        expect(pips().map(p => (p as HTMLElement).style.getPropertyValue("--click-budget-index")))
-            .toEqual(["0", "1", "2", "3"])
+        expect(Number(meter().style.getPropertyValue("--click-budget-next"))).toBe(0.5)
     })
 
     it("warns when the wall is close", () => {
