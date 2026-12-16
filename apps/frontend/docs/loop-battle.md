@@ -203,11 +203,22 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   `j` sits at `x0 + i + ½(j & 1)`, `y0 + j·√3/2`. That is the lab's lattice at angle 0 with its origin at `(x0, y0)`, so
   `provinceOfGrid` builds the same `Province` from it. Tiles are numbered in the order of the grid's `cells`, as the
   server numbers them (`rank`): the wire's tile numbers index them directly.
-- **Only the own pilot is predicted, as the plane's** (`LiveBattle`, a copy of `NetPlay`/`Dogfight`): `Mirror` is the Go
-  sim's step for one pilot, tick for tick (sub-steps of 0.1 tile, slide, capture flood, cut, respawn), on a clone of
-  the last server world with the unacknowledged commands replayed. The rules it shares with the lab's sim are one code
-  (`turned`, `slideHeading`, `flood` in `sim.ts`). A difference is smoothed out over 0.12 s; one over 0.3 tile counts as
-  a correction. Rivals are drawn from interpolated ticks, a p90 lateness plus one tick behind (0.05 to 0.3 s).
+- **Only the own pilot plays ahead.** `Mirror` replays unacknowledged commands on a clone of the server world at
+  30 Hz, including cuts, captures and respawns. Between commands the view draws the fraction of the next move
+  reached on each animation frame. A rebuild over 0.3 tile counts as a correction and still eases into view.
+- **Rivals share one drawing clock.** Its target delay is the last 60 ticks' p90 lateness plus one tick, bounded
+  to 50–300 ms. A change of 100 ms moves every pilot a whole tile. So the delay grows by at most 500 ms per second
+  and shrinks by at most 50 ms per second, as in Dogfight. The drawing clock also eases changes to the estimated
+  server time by at most 50 ms per second. A burst of ticks cannot spend that allowance more than once a frame.
+- **When the next tick is late**, a rival keeps its heading for up to 250 ms. `move` in `motion.ts` takes the same
+  0.1-tile substeps and wall slides as `Mirror`, without visiting tiles for game rules. On receipt, `Track` samples
+  the updated path at the last frame's time. The difference from the drawn position and heading decays with a
+  120 ms time constant for every pilot. Catch-up is capped at 1.5 times flight speed, 1.1 at a wall where a
+  correction can otherwise bounce between hex edges. A death, respawn or teleport breaks the path.
+- **Rival trails and fills use that same clock.** Each snapshot remembers how much of the trail existed then.
+  The view joins its end to the drawn head, even during a gap. A server capture changes the simulation at once,
+  but the view keeps the old colours until the head reaches that tick, then starts the wave at the drawn head.
+  The temporary trail never reaches the collision or ownership arrays used for prediction.
 - **The page starts flying before the server's time 0, by the measured round trip** (`heardBack`, `LEAD_MARGIN`).
   The server steps a pilot with its last heading while its queue is empty, and each such tick moves the page's
   timeline one tick forward: a 0.35-tile correction. Starting at the server's time 0 gave every tab one such tick for
@@ -246,6 +257,10 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
 - **Tests play recorded Go runs** (`live.test.ts`, `goRun.json`, 600 ticks with captures, cuts and comebacks; and
   `corners.test.ts`, `goCorners.json`, a head aimed into each corner): the same captured tiles, the same wall side,
   positions within 0.01 tile. A change of the Go sim's rules needs new recordings.
+- **`lag.test.ts` runs the browser sim as a 30 Hz server** and samples `LiveBattle` at 60 Hz. The seeded links
+  have 40, 150 and 250 ms round trips, ±30 ms jitter, an extra 150 ms on every hundredth tick and a 300 ms stall
+  every ten seconds. The stream delivers the held ticks together. A jump is the distance beyond normal travel in
+  one frame, in tiles. The test also checks each frame's change in delay and counts still frames during flight.
 - **The end card follows the server's ranking, never the lands shown**: its 1st reads "Victory" (the clash pays only
   the 1st), every other "Defeat", and its sound follows. The ranking is strict (land, then cuts made, then fewer cuts
   taken, then the seed), so on equal land a line under the upper row says what decided it, as the plane's card does.

@@ -1,13 +1,11 @@
 import type {LoopCommand, LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
 import type {Province} from "./province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
-import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, slide, turned, wrap} from "./sim.ts"
+import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, wrap} from "./sim.ts"
+import {move, TICK, Track} from "./motion.ts"
 
-export const TICK = 1 / 30
-const SUBSTEP = 0.1
-const SMOOTH_SECONDS = 0.12
+export {TICK}
 const CORRECTION_TILES = 0.3
-const SNAPSHOTS = 90
 const JITTER_SAMPLES = 60
 const DELAY_LEAST = 0.05
 const DELAY_MOST = 0.3
@@ -39,9 +37,8 @@ export type Rules = {speed: number, turnPerSpeed: number, respawnSeconds: number
 
 export type Setup = Pick<LoopMatch, "teams" | "pilots" | "homes" | "rules">
 
-type Snapshot = {time: number, x: number, y: number, heading: number, alive: boolean}
-
 type Happened = {captured: number[] | undefined, left: boolean}
+type Capture = Extract<LoopEvent, {kind: "capture"}>
 
 export class Mirror {
     private readonly seen: Uint8Array
@@ -57,43 +54,12 @@ export class Mirror {
     step(world: World, pilot: number, dt: number): Happened {
         const happened: Happened = {captured: undefined, left: false}
         const p = world.pilots[pilot]
-        const {speed, turnPerSpeed} = this.setup.rules
         world.time += dt
         if (!p.alive) {
             if (world.time >= p.respawnAt) this.respawn(world, pilot)
             return happened
         }
-        const turn = turnPerSpeed * speed * dt
-        const pull = wrap(p.want - p.heading)
-        if (Math.abs(pull) <= turn || pull * p.side > 0) p.side = 0
-        p.heading = turned(p.heading, p.want, turn)
-        const distance = speed * dt
-        const steps = Math.max(1, Math.ceil(distance / SUBSTEP))
-        const step = distance / steps
-        const province = this.province
-        for (let s = 0; s < steps && p.alive; s++) {
-            let nx = p.x + Math.cos(p.heading) * step
-            let ny = p.y + Math.sin(p.heading) * step
-            let tile = province.tileAt(nx, ny)
-            if (tile < 0) {
-                const best = slide(province, p.x, p.y, p.heading, p.want, step, p.side)
-                p.side = best.side
-                if (Number.isNaN(best.heading)) {
-                    p.x = province.xs[p.tile]
-                    p.y = province.ys[p.tile]
-                    p.heading = p.heading + Math.PI
-                } else {
-                    p.heading = best.heading
-                }
-                nx = p.x + Math.cos(p.heading) * step
-                ny = p.y + Math.sin(p.heading) * step
-                tile = province.tileAt(nx, ny)
-                if (tile < 0) continue
-            }
-            p.x = nx
-            p.y = ny
-            if (tile !== p.tile) this.visit(world, pilot, tile, happened)
-        }
+        move(this.province, this.setup.rules, p, dt, (tile) => this.visit(world, pilot, tile, happened))
         return happened
     }
 
@@ -305,7 +271,7 @@ export class LiveBattle implements Round {
     private predicted: World
     private readonly viewOf: number[]
     private readonly teamView: number[]
-    private readonly snapshots: Snapshot[][]
+    private readonly tracks: Track[]
     private readonly lateness: number[] = []
     private pending: LoopCommand[] = []
     private staleSince = Infinity
@@ -314,9 +280,11 @@ export class LiveBattle implements Round {
     private heard = false
     private accumulator = 0
     private offset = -Infinity
-    private clock = 0
-    private readonly err = {x: 0, y: 0}
+    private drawOffset = -Infinity
+    private renderAt = -Infinity
+    private targetDelay = DELAY_LEAST
     private predictedCaptures: {time: number, tiles: number[]}[] = []
+    private readonly captures: {time: number, event: Capture, before: number[]}[] = []
     private asked = false
     private askedHeading = 0
     private lastWant = NaN
@@ -343,7 +311,7 @@ export class LiveBattle implements Round {
         this.codes = this.order.map((pilot) => match.teams[match.pilots[pilot].team])
         this.owner = new Uint8Array(province.count)
         this.trailOf = new Uint8Array(province.count)
-        this.snapshots = match.pilots.map(() => [])
+        this.tracks = match.pilots.map(() => new Track(province, match.rules))
         this.players = this.order.map((pilot, i) => {
             const p = this.server.pilots[pilot]
             const home = match.homes[match.pilots[pilot].team]
@@ -375,7 +343,7 @@ export class LiveBattle implements Round {
     land() {
         this.flying = false
         this.pending = []
-        this.err.x = this.err.y = 0
+        this.tracks[this.match.pilot].reset()
         this.predicted = cloneWorld(this.server)
         this.show()
     }
@@ -383,6 +351,7 @@ export class LiveBattle implements Round {
     fly() {
         if (this.watching || this.flying) return
         this.flying = true
+        this.tracks[this.match.pilot].reset()
         this.seq = Math.max(this.seq, this.ack + TAKEOVER_SEQ)
         this.accumulator = 0
         this.predicted = cloneWorld(this.server)
@@ -418,8 +387,7 @@ export class LiveBattle implements Round {
         this.watchers = tick.watchers
         if (tick.time <= this.server.time) return
         const oldMe = this.watching ? undefined : {...this.predicted.pilots[this.match.pilot]}
-        const before = this.server.pilots.map((p) => ({alive: p.alive, trail: p.trail.slice(), x: p.x, y: p.y}))
-        this.eventsOf(tick, before)
+        this.eventsOf(tick)
         applyTick(this.server, tick)
         const late = this.offset - (tick.time - now) > STALE
         this.staleSince = late ? Math.min(this.staleSince, now) : Infinity
@@ -428,12 +396,12 @@ export class LiveBattle implements Round {
         this.lateness.push(this.offset - (tick.time - now))
         if (this.lateness.length > JITTER_SAMPLES) this.lateness.shift()
         const sorted = this.lateness.slice().sort((a, b) => a - b)
-        this.delay = Math.min(DELAY_MOST, Math.max(DELAY_LEAST, (sorted[Math.floor(sorted.length * 0.9)] ?? 0) + TICK))
-        tick.pilots.forEach((state, k) => {
-            const list = this.snapshots[k]
-            list.push({time: tick.time, x: state.x, y: state.y, heading: state.heading, alive: state.alive})
-            if (list.length > SNAPSHOTS) list.shift()
-        })
+        this.targetDelay = Math.min(DELAY_MOST, Math.max(DELAY_LEAST, sorted[Math.floor(sorted.length * 0.9)] + TICK))
+        if (this.drawOffset === -Infinity) {
+            this.drawOffset = this.offset
+            this.renderAt = tick.time - this.delay
+        }
+        this.server.pilots.forEach((p, k) => this.tracks[k].push(p, tick.time))
         if (!this.watching) {
             if (this.flies && tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             if (!this.heard || tick.ack >= this.ack) {
@@ -444,33 +412,31 @@ export class LiveBattle implements Round {
         if (this.flies) {
             const predicting = this.pending.length > 0
             this.pending = this.pending.filter((c) => c.seq > this.ack)
-            if (stale) {
-                this.clock = now
-                return
-            }
+            if (stale) return
             this.rebuild()
             const mine = this.predicted.pilots[this.match.pilot]
-            if (predicting && oldMe && oldMe.alive && mine.alive) {
-                this.err.x += oldMe.x - mine.x
-                this.err.y += oldMe.y - mine.y
-                if (Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y) > CORRECTION_TILES) {
-                    this.stats.corrections++
-                    this.err.x = this.err.y = 0
-                }
+            const track = this.tracks[this.match.pilot]
+            if (predicting && oldMe?.alive && mine.alive) {
+                const distance = Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y)
+                if (distance > CORRECTION_TILES) this.stats.corrections++
+                if (distance >= this.match.rules.speed * LEAD_MOST) track.reset()
             } else {
-                this.err.x = this.err.y = 0
+                track.reset()
             }
         } else {
             this.predictedCaptures = this.predictedCaptures.filter((capture) => capture.time > this.server.time - 1)
             this.predicted = cloneWorld(this.server)
         }
-        this.clock = now
         this.show()
     }
 
     step(dt: number) {
         const now = performance.now() / 1000
-        this.clock = now
+        if (this.offset !== -Infinity) {
+            this.delay += Math.max(-0.05 * dt, Math.min(0.5 * dt, this.targetDelay - this.delay))
+            this.drawOffset += Math.max(-0.05 * dt, Math.min(0.05 * dt, this.offset - this.drawOffset))
+            this.renderAt = now + this.drawOffset - this.delay
+        }
         if (!this.watching && !this.started && this.roundTrips >= LEAD_SAMPLES && now + this.offset >= -(this.roundTrip + LEAD_MARGIN)) {
             this.leading = true
             this.accumulator = 0
@@ -482,10 +448,7 @@ export class LiveBattle implements Round {
                 this.forward()
             }
         }
-        const decay = Math.exp(-dt / SMOOTH_SECONDS)
-        this.err.x *= decay
-        this.err.y *= decay
-        this.show()
+        this.show(dt)
         this.measureTurn()
     }
 
@@ -505,6 +468,7 @@ export class LiveBattle implements Round {
     }
 
     resync(match: LoopMatch) {
+        this.captures.length = 0
         const fresh = worldOf(this.province, match)
         this.server.owner.set(fresh.owner)
         this.server.trailOf.set(fresh.trailOf)
@@ -597,7 +561,7 @@ export class LiveBattle implements Round {
         })
     }
 
-    private eventsOf(tick: LoopTick, before: {alive: boolean, trail: number[], x: number, y: number}[]) {
+    private eventsOf(tick: LoopTick) {
         for (const event of tick.events) {
             const view = this.viewOf[event.pilot]
             if (view === undefined) continue
@@ -607,15 +571,13 @@ export class LiveBattle implements Round {
                         this.predictedCaptures.shift()
                         continue
                     }
-                    this.events.push({
-                        kind: "capture", player: this.teamView[event.team + 1], tiles: event.tiles,
-                        at: fillTimes(this.province, event.tiles, event.x, event.y), stolen: event.stolen, x: event.x, y: event.y,
-                    })
+                    if (this.flies && event.pilot === this.match.pilot) this.capture(event, event)
+                    else this.captures.push({time: tick.time, event, before: event.tiles.map((c) => this.teamView[this.server.owner[c]])})
                     break
                 }
                 case "cut": {
                     const by = this.viewOf[event.by] ?? view
-                    const path = pathOf(this.province, before[event.pilot]?.trail ?? [], event.x, event.y)
+                    const path = pathOf(this.province, this.server.pilots[event.pilot]?.trail ?? [], event.x, event.y)
                     if (by !== view) this.events.push({kind: "cut", killer: by, victim: view, x: event.x, y: event.y, path})
                     const pilot = this.server.pilots[event.pilot]
                     this.events.push({
@@ -632,40 +594,47 @@ export class LiveBattle implements Round {
         }
     }
 
-    private show() {
+    private capture(event: Capture, {x, y}: {x: number, y: number}) {
+        this.events.push({
+            kind: "capture", player: this.teamView[event.team + 1], tiles: event.tiles,
+            at: fillTimes(this.province, event.tiles, x, y), stolen: event.stolen, x, y,
+        })
+    }
+
+    private show(dt = 0) {
         const world = this.predicted
-        for (let c = 0; c < this.owner.length; c++) {
-            this.owner[c] = this.teamView[world.owner[c]] ?? 0
-            const trail = world.trailOf[c]
-            this.trailOf[c] = trail === 0 ? 0 : this.viewOf[trail - 1] ?? 0
+        this.trailOf.fill(0)
+        for (let c = 0; c < this.owner.length; c++) this.owner[c] = this.teamView[world.owner[c]] ?? 0
+        for (let k = this.captures.length - 1; k >= 0; k--) {
+            const {time, event, before} = this.captures[k]
+            if (time <= this.renderAt || this.ended) break
+            event.tiles.forEach((c, i) => {
+                if (this.owner[c] === this.teamView[event.team + 1]) this.owner[c] = before[i]
+            })
         }
-        const renderAt = this.offset === -Infinity ? world.time : this.clock + this.offset - this.delay
         this.order.forEach((pilot, i) => {
             const player = this.players[i]
-            const state = world.pilots[pilot]
             const own = this.flies && pilot === this.match.pilot
-            if (own) {
-                const ahead = state.alive && this.started && !this.ended ? this.accumulator : 0
-                const {speed, turnPerSpeed} = this.match.rules
-                const heading = turned(state.heading, player.want, turnPerSpeed * speed * ahead)
-                player.x = state.x + this.err.x + Math.cos(heading) * speed * ahead
-                player.y = state.y + this.err.y + Math.sin(heading) * speed * ahead
-                player.heading = heading
-                player.alive = state.alive
-            } else {
-                const at = this.sample(pilot, renderAt)
-                player.x = at?.x ?? state.x
-                player.y = at?.y ?? state.y
-                player.heading = at?.heading ?? state.heading
-                player.alive = at ? at.alive && state.alive : state.alive
-            }
+            const state = (own ? world : this.server).pilots[pilot]
+            const ahead = state.alive && this.started && !this.ended ? this.accumulator : 0
+            const at = this.tracks[pilot].draw(this.renderAt, state, own, player, ahead, dt)
+            player.x = at.x
+            player.y = at.y
+            player.heading = at.heading
+            player.alive = at.alive
             player.respawnAt = state.respawnAt
-            player.tile = state.tile
-            player.trail = state.trail
+            player.tile = at.tile
+            player.trail = own ? state.trail : at.trail.slice(0, at.trailLength)
+            if (!own && player.alive) this.extend(player, at.from, this.teamView[this.match.pilots[pilot].team + 1])
+            for (const tile of player.trail) if (!this.trailOf[tile]) this.trailOf[tile] = player.index
             player.kills = state.kills
             player.deaths = state.deaths
-            player.path = pathOf(this.province, state.trail, player.x, player.y)
+            player.path = pathOf(this.province, player.trail, player.x, player.y)
         })
+        while (this.captures.length && (this.captures[0].time <= this.renderAt || this.ended)) {
+            const {event} = this.captures.shift()!
+            this.capture(event, this.players[this.viewOf[event.pilot] - 1])
+        }
         if (this.watching) {
             const followed = this.players[this.viewOf[this.followed] - 1]
             this.players.forEach((p) => p.human = p === followed)
@@ -675,18 +644,21 @@ export class LiveBattle implements Round {
         this.players.forEach((p, i) => p.tiles = held[i + 1])
     }
 
-    private sample(pilot: number, time: number): Snapshot | undefined {
-        const list = this.snapshots[pilot]
-        if (list.length === 0) return undefined
-        if (time >= list[list.length - 1].time) return list[list.length - 1]
-        for (let k = list.length - 1; k > 0; k--) {
-            const a = list[k - 1], b = list[k]
-            if (time < a.time) continue
-            if (!a.alive || !b.alive || Math.hypot(b.x - a.x, b.y - a.y) > 2) return a
-            const f = (time - a.time) / Math.max(1e-6, b.time - a.time)
-            return {time, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, heading: a.heading + wrap(b.heading - a.heading) * f, alive: true}
+    private extend(p: Player, from: number, team: number) {
+        const trail = p.trail
+        if (!trail.length && p.tile === from) return
+        const end = trail.lastIndexOf(p.tile)
+        if (end >= 0) {
+            if (trail.length - end <= this.match.rules.selfGrace) trail.length = end + 1
+            return
         }
-        return list[0]
+        const last = trail.at(-1) ?? from
+        const x = this.province.xs[last], y = this.province.ys[last]
+        const steps = Math.ceil(Math.hypot(p.x - x, p.y - y) / 0.1)
+        for (let k = 1; k <= steps; k++) {
+            const c = this.province.tileAt(x + (p.x - x) * k / steps, y + (p.y - y) * k / steps)
+            if (c >= 0 && this.owner[c] !== team && trail.at(-1) !== c && !trail.includes(c)) trail.push(c)
+        }
     }
 }
 
