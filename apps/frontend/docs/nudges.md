@@ -1,7 +1,7 @@
 # Nudges
 
 **A nudge is a full screen that reminds or asks, with no fact of the moment behind it**: the next battle's teaser, the
-shop's sale, and the asks (a coffee, a TikTok follow, a YouTube subscribe). A moment tells what just happened and plays
+shop's sale, and the asks (a TikTok follow, a YouTube subscribe). A moment tells what just happened and plays
 once; a nudge comes back on a clock. Both go through the one announcements queue ([Battles](battle.md#the-announcements-queue)),
 so nothing is drawn over anything.
 
@@ -13,10 +13,9 @@ so nothing is drawn over anything.
 - **Then the sale while one runs, in the asks' place**: no ask shows during a sale.
 - **Then one ask, when no ask and no teaser was closed in the last 12 hours**, the asks in turn.
 - **No ask and no sale on a guided page (a first visit, until its 50 takes) or during a battle.**
-- **Closing counts as asked; the link counts as followed.** A follow opened is never asked again, a coffee not for 30
-  days.
-- **No count of its own**: whether the asks work is read where they land, in Zernio's follower stats and on Buy Me a
-  Coffee.
+- **Closing counts as asked; the link counts as followed.** A follow opened is never asked again.
+- **No count of its own**: whether the asks work is read where they land, in Zernio's follower stats.
+- **No donation ask.** A "Buy me a coffee" ask and button never brought a payment, so the game asks for none.
 
 ## The sale
 

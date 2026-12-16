@@ -546,16 +546,6 @@ describe("Menu", () => {
             expect(container.querySelector(".menu")!.contains(dialog)).toBe(false)
         })
 
-        it("pins the coffee button outside the scrolling copy", async () => {
-            const {user} = setup()
-
-            await openAbout(user)
-
-            const coffee = screen.getByRole("link", {name: "Buy me a coffee"})
-            expect(document.querySelector(".modal-footer")!.contains(coffee)).toBe(true)
-            expect(document.querySelector(".modal-body")!.contains(coffee)).toBe(false)
-        })
-
         it("closes on the ×, and hands focus back to the About button", async () => {
             const {user} = setup()
 
