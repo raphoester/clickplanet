@@ -1,3 +1,5 @@
+import {MatchTotals} from "./matchStats.ts"
+
 export const WINDOW_MS = 10_000
 
 export type Drawn = "interpolated" | "extrapolated" | "frozen"
@@ -70,6 +72,7 @@ export type NetReport = {
 }
 
 export class NetStats {
+    private match?: MatchTotals
     private readonly rtts = new Series()
     private readonly sends = new Series()
     private readonly ticks = new Series()
@@ -83,12 +86,32 @@ export class NetStats {
         this.since = now
     }
 
+    get measuring() {
+        return this.on || this.match !== undefined
+    }
+
+    begin(matchId: string, touch: boolean, now = nowMs()) {
+        this.match = new MatchTotals(matchId, now, touch)
+        return this.match
+    }
+
+    control(matchId: string, flying: boolean, now = nowMs()) {
+        if (this.match?.matchId === matchId) this.match.control(flying, now)
+    }
+
+    finish(now = nowMs()) {
+        const totals = this.match
+        this.match = undefined
+        return totals?.report(now)
+    }
+
     reset(now = nowMs()) {
         for (const s of [this.rtts, this.sends, this.ticks, this.corrections, this.behind, this.drawnHow, this.frameTimes]) s.clear()
         this.since = now
     }
 
     roundTrip(ms: number, now = nowMs()) {
+        this.match?.roundTrip(ms, now)
         if (this.on) this.rtts.push(now, ms)
     }
 
@@ -97,20 +120,29 @@ export class NetStats {
     }
 
     tick(now = nowMs()) {
+        this.match?.tick(now)
         if (this.on) this.ticks.push(now, 0)
     }
 
-    corrected(tiles: number, now = nowMs()) {
-        if (this.on) this.corrections.push(now, tiles)
+    corrected(tiles: number, now?: number) {
+        this.match?.corrected(tiles)
+        if (this.on) this.corrections.push(now ?? nowMs(), tiles)
     }
 
-    drawn(behindMs: number, how: Drawn, now = nowMs()) {
+    drawn(behindMs: number, how: Drawn, now?: number) {
+        this.rivals(behindMs, how === "extrapolated", how === "frozen", now)
+    }
+
+    rivals(behindMs: number, extrapolated: boolean, frozen: boolean, now?: number) {
+        this.match?.drawn(extrapolated, frozen)
         if (!this.on) return
-        this.behind.push(now, behindMs)
-        this.drawnHow.push(now, how === "extrapolated" ? 1 : how === "frozen" ? 2 : 0)
+        const at = now ?? nowMs()
+        this.behind.push(at, behindMs)
+        this.drawnHow.push(at, frozen ? 2 : extrapolated ? 1 : 0)
     }
 
     frame(now = nowMs()) {
+        this.match?.frame(now)
         if (this.on) this.frameTimes.push(now, 0)
     }
 

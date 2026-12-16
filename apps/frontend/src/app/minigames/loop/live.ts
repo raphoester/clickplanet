@@ -459,10 +459,15 @@ export class LiveBattle implements Round {
     }
 
     private measureOthers() {
-        if (!netStats.on || this.offset === -Infinity) return
-        const frozen = this.tracks.some((track) => track.mode === "frozen")
-        const extrapolated = this.tracks.some((track) => track.mode === "extrapolated")
-        netStats.drawn(this.delay * 1000, frozen ? "frozen" : extrapolated ? "extrapolated" : "interpolated")
+        if (!netStats.measuring || this.offset === -Infinity) return
+        let frozen = false, extrapolated = false
+        for (let k = 0; k < this.tracks.length; k++) {
+            if (!this.watching && k === this.match.pilot) continue
+            const mode = this.tracks[k].mode
+            if (mode === "frozen") frozen = true
+            if (mode === "extrapolated") extrapolated = true
+        }
+        netStats.rivals(this.delay * 1000, extrapolated, frozen)
     }
 
     private measureTurn() {

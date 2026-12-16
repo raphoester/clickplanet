@@ -82,7 +82,8 @@ dBuild:
 	@docker build -t clickplanet-back:local .
 
 # Use the same flags for a focused run and the full suite so Go can reuse results across worktrees.
-TEST := TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -tags $(TEST_TAG)
+REAPER := $(if $(GITHUB_ACTIONS),TESTCONTAINERS_RYUK_DISABLED=true,TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m)
+TEST := $(REAPER) go test -v -trimpath -vet=off -tags $(TEST_TAG)
 PKGS := ./...
 
 # bash -o pipefail, not .SHELLFLAGS: macOS ships GNU Make 3.81.

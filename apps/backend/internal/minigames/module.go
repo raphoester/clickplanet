@@ -11,6 +11,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1/minigamesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/booked"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/booked/log_reports"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flagmatches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
@@ -25,6 +26,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/leave_practice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/play_match_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/report_match_stats_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_flag_inputs_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_inputs_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/send_loop_inputs_handler"
@@ -132,11 +134,12 @@ func build(
 	props.Runners.Add(watches)
 
 	service := minigamesv1controller.MinigameService{
-		JoinPracticeHandler:   join_practice_handler.New(rooms),
-		LeavePracticeHandler:  leave_practice_handler.New(room, loopRoom, flagRoom),
-		SendInputsHandler:     send_inputs_handler.New(matches),
-		SendLoopInputsHandler: send_loop_inputs_handler.New(loopMatches),
-		SendFlagInputsHandler: send_flag_inputs_handler.New(flagMatches),
+		JoinPracticeHandler:     join_practice_handler.New(rooms),
+		LeavePracticeHandler:    leave_practice_handler.New(room, loopRoom, flagRoom),
+		SendInputsHandler:       send_inputs_handler.New(matches),
+		SendLoopInputsHandler:   send_loop_inputs_handler.New(loopMatches),
+		SendFlagInputsHandler:   send_flag_inputs_handler.New(flagMatches),
+		ReportMatchStatsHandler: report_match_stats_handler.New(log_reports.New(bookings, props.Logger)),
 		ListenForEventsHandler: listen_for_events_handler.New(hub,
 			listen_for_events_handler.Rooms{Planes: room, Loops: loopRoom, Flags: flagRoom},
 			matches, loopMatches, flagMatches, props.Server.StreamHeartbeat),

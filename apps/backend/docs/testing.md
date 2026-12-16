@@ -64,8 +64,13 @@ in virtual time. Keep real network calls and the smoke stack on the wall clock.
   after `Purge` (`eras.Reseed`): every row names a board.
 - **A test that uses the shared server is external** (`package x_test`): an internal test cannot see it, and `cpredis`'s
   cannot even import `cpredistest`. An `export_test.go` hands it what it needs.
+- **The test images and the base images of both Dockerfiles come from Amazon's public registry**, the same official
+  images as Docker Hub's. Docker Hub refused GitHub's shared login one evening: no test and no deploy could run.
+  Testcontainers' reaper exists on Docker Hub only, so `make test` turns it off on GitHub, which throws the machine
+  away after each run.
 - **On macOS, testcontainers can hang on the Docker credential helper** in a non-interactive shell. Run
-  `docker pull postgres:16-alpine` and `docker pull redis:7.4-alpine` once from a terminal.
+  `docker pull public.ecr.aws/docker/library/postgres:16-alpine` and
+  `docker pull public.ecr.aws/docker/library/redis:7.4-alpine` once from a terminal.
 
 ## The test board
 

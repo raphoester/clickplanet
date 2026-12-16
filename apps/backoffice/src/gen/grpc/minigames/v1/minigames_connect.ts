@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendFlagInputsRequest, SendFlagInputsResponse, SendInputsRequest, SendInputsResponse, SendLoopInputsRequest, SendLoopInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
+import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, ReportMatchStatsRequest, ReportMatchStatsResponse, SendFlagInputsRequest, SendFlagInputsResponse, SendInputsRequest, SendInputsResponse, SendLoopInputsRequest, SendLoopInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -86,6 +86,15 @@ export const MinigameService = {
       I: WatchMatchRequest,
       O: MinigameEvent,
       kind: MethodKind.ServerStreaming,
+    },
+    /**
+     * @generated from rpc minigames.v1.MinigameService.ReportMatchStats
+     */
+    reportMatchStats: {
+      name: "ReportMatchStats",
+      I: ReportMatchStatsRequest,
+      O: ReportMatchStatsResponse,
+      kind: MethodKind.Unary,
     },
   }
 } as const;

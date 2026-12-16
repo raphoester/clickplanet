@@ -4,6 +4,8 @@ import {act, cleanup, render, screen} from "@testing-library/react"
 import {FLAG_RULES} from "../../backends/flag.ts"
 import type {FlagMatch, LoopMatch, MinigamesBackend, PlaneMatch, Practice} from "../../backends/minigames.ts"
 import {useMinigames} from "./minigamesStore.ts"
+import {useClashes} from "../clashes/clashesStore.ts"
+import {netStats} from "./netStats.ts"
 import MinigameLayer from "./MinigameLayer.tsx"
 
 vi.mock("./plane/PlaneScreen.tsx", () => ({default: ({match, onDone}: {match: PlaneMatch, onDone: () => void}) => <button data-testid="plane" onClick={onDone}>{match.matchId}</button>}))
@@ -36,6 +38,7 @@ const backend: MinigamesBackend = {
     sendInputs: () => Promise.resolve(),
     sendLoopInputs: () => Promise.resolve(),
     sendFlagInputs: () => Promise.resolve(),
+    reportMatchStats: vi.fn(async () => {}),
 }
 
 function layer(props: {sleep?: (on: boolean) => void, practice?: boolean, loopRoom?: boolean, flagRoom?: boolean} = {}) {
@@ -50,7 +53,57 @@ describe("the minigame layer", () => {
         cleanup()
         useMinigames.getState().close()
         useMinigames.setState(useMinigames.getInitialState(), true)
+        useClashes.setState({mine: undefined})
+        vi.clearAllMocks()
         vi.useRealTimers()
+    })
+
+    it("reports once on match over, across reconnects and a rejected call", async () => {
+        useClashes.setState({mine: plane.matchId})
+        vi.mocked(backend.reportMatchStats).mockRejectedValueOnce(new Error("offline"))
+        const view = layer({practice: false})
+        const {take} = useMinigames.getState()
+        await act(async () => take({kind: "match", match: plane}))
+        expect(document.querySelector(".net-panel")).toBeNull()
+        document.dispatchEvent(Object.assign(new Event("pointerdown"), {pointerType: "touch"}))
+        netStats.corrected(0.1)
+        await act(async () => take({kind: "match", match: {...plane, time: 12}}))
+        expect(backend.reportMatchStats).not.toHaveBeenCalled()
+        netStats.corrected(0.4)
+        await act(async () => take({kind: "over", over: {matchId: plane.matchId, standings: []}}))
+        expect(backend.reportMatchStats).toHaveBeenCalledWith(expect.objectContaining({matchId: plane.matchId, corrections: 2, touch: true}))
+        view.unmount()
+        expect(backend.reportMatchStats).toHaveBeenCalledTimes(1)
+        expect(netStats.measuring).toBe(false)
+    })
+
+    it("submits on early exit without waiting for a response or the fade", async () => {
+        useClashes.setState({mine: plane.matchId})
+        vi.mocked(backend.reportMatchStats).mockReturnValueOnce(new Promise(() => {}))
+        layer({practice: false})
+        await act(async () => useMinigames.getState().take({kind: "match", match: plane}))
+        await act(async () => vi.advanceTimersByTime(400))
+        act(() => screen.getByTestId("plane").click())
+        expect(backend.reportMatchStats).toHaveBeenCalledTimes(1)
+        await act(async () => vi.advanceTimersByTime(500))
+        expect(screen.queryByTestId("plane")).toBeNull()
+        expect(backend.reportMatchStats).toHaveBeenCalledTimes(1)
+    })
+
+    it("reports when a live clash unmounts and skips practice and watching", async () => {
+        const view = layer()
+        const {take} = useMinigames.getState()
+        await act(async () => take({kind: "match", match: plane}))
+        expect(netStats.measuring).toBe(false)
+        await act(async () => {
+            useClashes.setState({mine: loop.matchId})
+            take({kind: "match", match: {...loop, watching: true}})
+        })
+        expect(netStats.measuring).toBe(false)
+        await act(async () => take({kind: "match", match: loop}))
+        expect(backend.reportMatchStats).not.toHaveBeenCalled()
+        view.unmount()
+        expect(backend.reportMatchStats).toHaveBeenCalledWith(expect.objectContaining({matchId: loop.matchId}))
     })
 
     it("sleeps only after landing and wakes even if the match is unmounted", async () => {

@@ -16,7 +16,7 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   page goes silent keeps the seat, and the plane flies on with its last command. The page can come back at any time
   before the end by reopening `ListenForEvents`. The match snapshot's `heard` is the latest sequence the server
   accepted, including queued commands. Number the next command above it. A tick's `ack` is the last sequence played.
-- **`log_minigame` is the only decorator**: logs, per the decorator rule.
+- **Logging lives in decorators.** `log_minigame` logs the match and `log_reports` logs each accepted pilot report.
 
 ## In memory, records in postgres
 
@@ -51,7 +51,7 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   A guest with a session can use `WatchMatch`.
 - **A rate limit per account sits after the session check** (`minigamesv1controller.NewLimitInterceptor`, as the
   flags' upload limit). All three input procedures share about 20 calls a second (burst 10). Join and leave share
-  about 1 a second (burst 3).
+  about 1 a second (burst 3) with match reports.
   A refusal is `ResourceExhausted`. The page sends 15 a second; the burst covers a phone that sends late calls at once.
 - **Existing message fields keep their numbers.** Clients that predate Flag Chase can skip its match and tick
   events as unknown fields. The plane and loop messages retain their existing formats.
@@ -62,6 +62,26 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   90 events (3 s) behind; the page then reconnects and gets the match as it is. A 1 Mbit/s link with a 1.5 s stall
   keeps its stream to the end (`TestAPhoneOnASlowLinkKeepsItsStreamThroughA5v5`), so a normal 4G link (5 Mbit/s and
   more) is far from the limit. Measure again with `MINIGAMES_MEASURE=1` before a match grows.
+
+## Match lag
+
+Match the pilot lines to `a minigame ended` by `match`. The latter records how late this game's
+ticks started against their deadlines, in ms (`tick_late_max_ms` and `ticks_late_over_10_ms`).
+Compare those with gaps at the page to separate server delays from network and drawing stalls.
+
+`ReportMatchStats` accepts a signed-in pilot's first valid report during a booked match or
+within one minute of its end. The booking keeps unreported seats in memory only. It supplies
+the game and flag. `network_country` is the two-letter Cloudflare country, blank if unknown.
+No account, name or address goes in the report line. The bounded numbers are diagnostic only.
+
+Each pilot reports input RTT p50/p95, tick gaps p50/p95/max and counts over 100/250 ms,
+correction count and p95/max tiles, extrapolated and frozen frame shares, FPS p50/p5,
+frames over 50 ms, elapsed and hidden seconds, and touch or mouse. Hidden time is excluded
+from lag measurements. In Flag Chase a knock throws the pilot several tiles, and the page counts it as a correction.
+
+```sh
+journalctl CONTAINER_TAG=cp-backend -o cat | grep -E 'a minigame (pilot reported|ended)'
+```
 
 ## Watching a match (`WatchMatch`)
 

@@ -13,6 +13,7 @@ function backendOf(answer: (commands: PlaneCommand[]) => Promise<void>) {
         leavePractice: () => Promise.resolve(),
         sendLoopInputs: () => Promise.resolve(),
         sendFlagInputs: () => Promise.resolve(),
+        reportMatchStats: vi.fn(),
         sendInputs: (matchId, commands) => {
             calls.push({matchId, seqs: commands.map((c) => c.seq)})
             return answer(commands)
@@ -192,6 +193,7 @@ class Device {
             leavePractice: () => Promise.resolve(),
             sendLoopInputs: () => Promise.resolve(),
             sendFlagInputs: () => Promise.resolve(),
+            reportMatchStats: vi.fn(),
             sendInputs: () => account(answerMs).catch((e: unknown) => {
                 this.refused.push(performance.now())
                 throw e

@@ -92,6 +92,7 @@ func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Rank
 		case <-ctx.Done():
 			return nil, ctx.Err() //nolint:wrapcheck // the caller's own cancel.
 		case <-timer.C:
+			setup.Ticks.Observe(m.clock.Now().Sub(next))
 			if ranking := found.tick(); ranking != nil {
 				return ranking, nil
 			}

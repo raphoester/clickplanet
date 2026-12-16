@@ -61,6 +61,22 @@ type Setup struct {
 	Teams    []Team
 	Province Province
 	Seed     uint64
+	Ticks    *TickLateness
+}
+
+type TickLateness struct {
+	Max    time.Duration
+	Over10 int
+}
+
+func (t *TickLateness) Observe(late time.Duration) {
+	if t == nil {
+		return
+	}
+	t.Max = max(t.Max, late)
+	if late > 10*time.Millisecond {
+		t.Over10++
+	}
 }
 
 func (s Setup) Validate() error {

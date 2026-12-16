@@ -104,7 +104,8 @@ func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Rank
 			return nil, ctx.Err() //nolint:wrapcheck // the caller's own cancel.
 		case ranking := <-found.done:
 			return ranking, nil
-		case <-ticker.C:
+		case due := <-ticker.C:
+			setup.Ticks.Observe(m.clock.Now().Sub(due))
 			found.tick()
 		}
 	}

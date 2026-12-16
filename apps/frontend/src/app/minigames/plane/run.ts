@@ -13,6 +13,7 @@ import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames
 import {shownShares, type TieBreak, tieBreakOf} from "./standings.ts"
 import {ringOnScreen} from "./comeback.ts"
 import {acrossWidth} from "../screenArea.ts"
+import {netStats} from "../netStats.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
@@ -607,6 +608,7 @@ export class Game {
 
     private tick = (now: number) => {
         this.raf = requestAnimationFrame(this.tick)
+        if (this.net) netStats.frame(now)
         const raw = this.last ? (now - this.last) / 1000 : 0
         const dt = Math.min(0.05, raw)
         this.last = now

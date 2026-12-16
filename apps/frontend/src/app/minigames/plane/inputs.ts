@@ -57,12 +57,14 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
     }
 
     standDown() {
+        netStats.control(this.matchId, false)
         this.held = true
         this.unconfirmed = []
         this.refusedAt = []
     }
 
     claim() {
+        netStats.control(this.matchId, true)
         this.held = false
         this.refusedAt = []
         this.claimedUntil = performance.now() + CLAIM_MS
@@ -96,8 +98,9 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
             const confirmed = this.unconfirmed.indexOf(batch[batch.length - 1])
             if (confirmed >= 0) this.unconfirmed.splice(0, confirmed + 1)
             this.meter.end(id, "heard")
-            const took = performance.now() - at
-            netStats.roundTrip(took)
+            const now = performance.now()
+            const took = now - at
+            netStats.roundTrip(took, now)
             this.measured = this.measured === 0 ? took : this.measured + (took - this.measured) * RTT_WEIGHT
         }, (e: unknown) => {
             this.meter.end(id, answerOf(e))

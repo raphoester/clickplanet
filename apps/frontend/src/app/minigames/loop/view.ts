@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import {boardOf} from "../../viewer/boards.ts"
+import {netStats} from "../netStats.ts"
 import {t} from "../../../i18n/page.ts"
 import {loadWorld, type World} from "./world.ts"
 import {GroundLayer} from "./ground.ts"
@@ -362,6 +363,7 @@ export class BattleView {
         if (this.halted) return
         this.frame = requestAnimationFrame(this.tick)
         this.frames++
+        if (this.live) netStats.frame(now)
         const elapsed = Math.max(0, Math.min(0.1, (now - this.last) / 1000))
         this.last = now
         if (this.paused) return

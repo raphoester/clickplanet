@@ -168,6 +168,28 @@ export type MinigameEvent =
 
 export type PlaneCommand = {seq: number, steers: number[], loop: boolean, bombs: number, view: number}
 
+export type MatchStats = {
+    matchId: string
+    rttP50Ms: number
+    rttP95Ms: number
+    tickGapP50Ms: number
+    tickGapP95Ms: number
+    tickGapMaxMs: number
+    tickGapsOver100Ms: number
+    tickGapsOver250Ms: number
+    corrections: number
+    correctionP95Tiles: number
+    correctionMaxTiles: number
+    extrapolatedShare: number
+    frozenShare: number
+    fpsP50: number
+    fpsP5: number
+    framesOver50Ms: number
+    playedSeconds: number
+    hiddenSeconds: number
+    touch: boolean
+}
+
 export interface MinigamesBackend {
     follow(onEvent: (event: MinigameEvent) => void): () => void
 
@@ -180,6 +202,8 @@ export interface MinigamesBackend {
     sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void>
 
     sendFlagInputs(matchId: string, commands: FlagCommand[]): Promise<void>
+
+    reportMatchStats(stats: MatchStats): Promise<void>
 
     watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void
 }

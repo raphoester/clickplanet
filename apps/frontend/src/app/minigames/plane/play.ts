@@ -672,7 +672,7 @@ export class NetPlay {
     private lastFrame = 0
 
     private measureOthers(w: number) {
-        if (!netStats.on || this.snaps.length === 0 || this.mirror.planes.length <= (this.watching ? 0 : 1)) return
+        if (!netStats.measuring || this.snaps.length === 0 || this.mirror.planes.length <= (this.watching ? 0 : 1)) return
         const newest = this.snaps[this.snaps.length - 1].time
         netStats.drawn(this.delay * 1000, w > newest + EXTRAPOLATE ? "frozen" : w > newest ? "extrapolated" : "interpolated")
     }

@@ -30,6 +30,7 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		cpconnect.Identified(minigamesv1connect.MinigameServiceSendInputsProcedure),
 		cpconnect.Identified(minigamesv1connect.MinigameServiceSendLoopInputsProcedure),
 		cpconnect.Identified(minigamesv1connect.MinigameServiceSendFlagInputsProcedure),
+		cpconnect.Identified(minigamesv1connect.MinigameServiceReportMatchStatsProcedure),
 	)
 }
 

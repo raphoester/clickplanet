@@ -18,7 +18,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
-const image = "redis:7.4-alpine"
+const image = "public.ecr.aws/docker/library/redis:7.4-alpine"
 
 type Server struct {
 	container testcontainers.Container

@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	image    = "postgres:16-alpine"
+	image    = "public.ecr.aws/docker/library/postgres:16-alpine"
 	password = "postgres"
 )
 

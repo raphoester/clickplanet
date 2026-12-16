@@ -6,6 +6,7 @@ import {t, translator} from "../../i18n/page.ts"
 import {type Game, type Match, type MinigamesBackend, type Practice, PracticeRefused, type WatchRefused} from "../../backends/minigames.ts"
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
+import {useClashes} from "../clashes/clashesStore.ts"
 import PlaneScreen from "./plane/PlaneScreen.tsx"
 import NetPanel from "./NetPanel.tsx"
 import {netStats} from "./netStats.ts"
@@ -81,6 +82,26 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const globe = useRef({flyToPoint, sleep})
     globe.current = {flyToPoint, sleep}
     const matchId = match?.matchId
+    const mine = useClashes((state) => state.mine)
+    const flying = !watching && !match?.watching && !over && !cut && stage !== "leaving" && matchId === mine ? matchId : undefined
+    const reported = useRef<string>()
+    useEffect(() => {
+        if (!backend || !flying || reported.current === flying) return
+        const totals = netStats.begin(flying, window.matchMedia?.("(pointer: coarse)").matches ?? false)
+        const visibility = () => totals.visibility(document.hidden, performance.now())
+        const pointer = (event: PointerEvent) => { totals.touch = event.pointerType === "touch" }
+        visibility()
+        document.addEventListener("visibilitychange", visibility)
+        document.addEventListener("pointerdown", pointer, true)
+        return () => {
+            document.removeEventListener("visibilitychange", visibility)
+            document.removeEventListener("pointerdown", pointer, true)
+            reported.current = flying
+            const stats = netStats.finish()
+            if (stats) void backend.reportMatchStats(stats).catch(() => undefined)
+        }
+    }, [backend, flying])
+
     useEffect(() => {
         const started = useMinigames.getState().match
         if (!started || flown.current === started.matchId) return
