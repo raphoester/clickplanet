@@ -7,7 +7,7 @@ const DAY = 24 * HOUR
 export const NUDGES_STORAGE_KEY = "clickplanet-nudges"
 
 // What the game asks of a player with no fact behind it, in the order of their first turn.
-export const ASKS = ["coffee", "tiktok", "youtube"] as const
+export const ASKS = ["tiktok", "youtube"] as const
 export type Ask = typeof ASKS[number]
 
 // The moments due as the map shows come before any nudge.
@@ -15,8 +15,6 @@ export const NUDGE_SETTLE_MS = 3_000
 
 // An ask waits this long after the last nudge, the battle's teaser included.
 export const ASK_SPACING_MS = 12 * HOUR
-
-const COFFEE_AGAIN_MS = 30 * DAY
 
 // When each ask was last closed, and when its link was last opened.
 export type Asked = {
@@ -42,21 +40,10 @@ export function askDue(asked: Asked, teased: Teased | null, scene: AskScene, now
     if (now - last < ASK_SPACING_MS) return undefined
     let due: Ask | undefined
     for (const ask of ASKS) {
-        if (!askedAgain(ask, asked.opened[ask], now)) continue
+        if (asked.opened[ask] !== undefined) continue
         if (due === undefined || (asked.shown[ask] ?? 0) < (asked.shown[due] ?? 0)) due = ask
     }
     return due
-}
-
-function askedAgain(ask: Ask, openedAt: number | undefined, now: number): boolean {
-    if (openedAt === undefined) return true
-    switch (ask) {
-        case "coffee":
-            return now - openedAt >= COFFEE_AGAIN_MS
-        case "tiktok":
-        case "youtube":
-            return false
-    }
 }
 
 export function askedOf(kept: string | null): Asked {

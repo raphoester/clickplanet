@@ -189,6 +189,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 20m
           script: |
             set -euo pipefail
             cd /opt/clickplanet/deploy/vps
@@ -213,6 +214,22 @@ jobs:
             if ! git -C /opt/clickplanet diff --quiet "$before" HEAD -- deploy/vps/backend.yaml; then
               recreate=--force-recreate
             fi
+            waited=0
+            while :; do
+              busy=$(timeout 15 docker exec cp-postgres psql -U clickplanet -d clickplanet -tAc \
+                "SELECT count(*) FROM clashes.clashes WHERE phase IN ('locking', 'locked', 'playing')" 2>&1) || busy=
+              case "$busy" in
+                ''|*[!0-9]*) echo "could not count the clashes in play: deploying now"; break ;;
+                0) echo "no clash in play: deploying now"; break ;;
+              esac
+              if [ "$waited" -ge 480 ]; then
+                echo "$busy clashes still in play after ${waited}s: deploying anyway"
+                break
+              fi
+              echo "$busy clashes in play: waiting (${waited}s of 480s)"
+              sleep 10
+              waited=$((waited + 10))
+            done
             docker compose up -d $recreate backend
             others=$(docker compose config --services | grep -vx backend)
             docker compose up -d --no-deps $others

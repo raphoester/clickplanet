@@ -154,29 +154,29 @@ describe("Moments", () => {
         expect(newestOf(useGuides.getState().marks, "battleTeaser")).toMatchObject({key: "tonight"})
     })
 
-    it("asks for a coffee after the moments queued at the start, and keeps that it asked", async () => {
+    it("asks for a follow after the moments queued at the start, and keeps that it asked", async () => {
         useAnnouncements.getState().announce({kind: "title", title: raider})
         render(moments(true))
         await act(async () => vi.advanceTimersByTime(NUDGE_SETTLE_MS + TITLE_REVEAL.ready * 1000))
         const user = userEvent.setup({advanceTimers: vi.advanceTimersByTime})
 
         await user.click(screen.getByRole("button", {name: "Close"}))
-        expect(screen.getByRole("dialog", {name: "Like ClickPlanet?"})).toBeDefined()
+        expect(screen.getByRole("dialog", {name: "ClickPlanet on TikTok"})).toBeDefined()
 
         await user.click(screen.getByRole("button", {name: "Close"}))
         expect(screen.queryByRole("dialog")).toBeNull()
-        expect(JSON.parse(window.localStorage.getItem(NUDGES_STORAGE_KEY) ?? "")).toMatchObject({shown: {coffee: expect.any(Number)}})
+        expect(JSON.parse(window.localStorage.getItem(NUDGES_STORAGE_KEY) ?? "")).toMatchObject({shown: {tiktok: expect.any(Number)}})
     })
 
     it("asks for the next follow in turn, and keeps that its link was opened", async () => {
-        window.localStorage.setItem(NUDGES_STORAGE_KEY, JSON.stringify({shown: {coffee: Date.now() - 13 * 60 * 60 * 1000}, opened: {}}))
+        window.localStorage.setItem(NUDGES_STORAGE_KEY, JSON.stringify({shown: {tiktok: Date.now() - 13 * 60 * 60 * 1000}, opened: {}}))
         render(moments(true))
         await act(async () => vi.advanceTimersByTime(NUDGE_SETTLE_MS))
 
-        await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("link", {name: "Follow @clickplanetlol"}))
+        await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("link", {name: "Subscribe"}))
 
         expect(screen.queryByRole("dialog")).toBeNull()
-        expect(JSON.parse(window.localStorage.getItem(NUDGES_STORAGE_KEY) ?? "")).toMatchObject({opened: {tiktok: expect.any(Number)}})
+        expect(JSON.parse(window.localStorage.getItem(NUDGES_STORAGE_KEY) ?? "")).toMatchObject({opened: {youtube: expect.any(Number)}})
     })
 
     it("shows the sale in place of any ask, its plans at half price, and its button opens the flag preview", async () => {

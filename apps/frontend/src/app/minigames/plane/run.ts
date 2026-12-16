@@ -11,6 +11,7 @@ import {type Tuning, tuningOf} from "./tuning.ts"
 import {type Link, NetPlay} from "./play.ts"
 import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames.ts"
 import {shownShares, type TieBreak, tieBreakOf} from "./standings.ts"
+import {ringOnScreen} from "./comeback.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
@@ -823,6 +824,7 @@ export class Game {
             const k = (t - f.at) / (f.until - f.at)
             ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3
             const s = this.screen(f.x, f.y, 1.5)
+            if (s.front === false) continue
             const x = s.x
             let y = s.y - k * 26
             while (placed.some((o) => Math.abs(o.x - x) < 56 && Math.abs(o.y - y) < 28)) y -= 30
@@ -841,8 +843,9 @@ export class Game {
         for (const plane of dogfight.planes) {
             if (plane.faction === dogfight.player.faction || !plane.alive) continue
             const a = this.screen(plane.x - PLANE_SPAN / 2, plane.y, altitude + 1.3)
-            const ax = a.x
+            const ax = a.x, aFront = a.front
             const b = this.screen(plane.x + PLANE_SPAN / 2, plane.y, altitude + 1.3)
+            if (aFront === false || b.front === false) continue
             const x = (ax + b.x) / 2, y = b.y
             const w = Math.max(26, b.x - ax)
             if (x < 0 || x > W || y < EDGE.top - 20 || y > H) continue
@@ -926,7 +929,7 @@ export class Game {
         const me = dogfight.player
         if (this.tuning.loop && me.alive && !dogfight.loopReady(me)) {
             const charge = dogfight.loopCharge(me)
-            const s = this.screen(me.x, me.y, altitude)
+            const s = {...this.screen(me.x, me.y, altitude)}
             const r = this.screen(me.x + PLANE_SPAN * 0.75, me.y, altitude).x - s.x
             ctx.save()
             ctx.lineCap = "round"
@@ -967,14 +970,11 @@ export class Game {
         const beat = last < 1 ? 0.5 + 0.5 * Math.sin(t * 18) : 0
         const r = COMEBACK_RING * (1 + 0.08 * beat)
         const steps = 48
+        const project = (x: number, y: number) => this.screen(x, y)
+        if (!ringOnScreen(project, plane.comebackX, plane.comebackY, r, 0, 1, steps)) return
         const path = (from: number, to: number) => {
             ctx.beginPath()
-            for (let i = 0; i <= steps; i++) {
-                const a = Math.PI / 2 - (from + (to - from) * i / steps) * Math.PI * 2
-                const s = this.screen(plane.comebackX + Math.cos(a) * r, plane.comebackY + Math.sin(a) * r)
-                if (i === 0) ctx.moveTo(s.x, s.y)
-                else ctx.lineTo(s.x, s.y)
-            }
+            ringOnScreen(project, plane.comebackX, plane.comebackY, r, from, to, steps)?.forEach((s, i) => i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y))
         }
         ctx.save()
         ctx.lineCap = "round"

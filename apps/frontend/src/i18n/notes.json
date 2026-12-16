@@ -37,7 +37,6 @@
   "menu.minutesLeft": "On the button to change country: the minutes until the next change.",
   "menu.choice": "Screen-reader name of a drop-down: its label, then the choice it shows.",
   "menu.foldSummary": "Screen-reader name of a section that folds: its title, then a short summary.",
-  "menu.buyMeACoffee": "Button to the creator's page on Buy Me a Coffee, a site for tips.",
   "hud.game": "Screen-reader name of the bar of tabs at the bottom of a phone screen.",
   "hud.overCap": "Badge for more unread messages than {count}, as in 99+.",
   "picker.country": "Screen-reader name of the list of countries.",
