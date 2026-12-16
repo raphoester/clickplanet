@@ -824,6 +824,7 @@ export class Game {
             const k = (t - f.at) / (f.until - f.at)
             ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3
             const s = this.screen(f.x, f.y, 1.5)
+            if (s.front === false) continue
             const x = s.x
             let y = s.y - k * 26
             while (placed.some((o) => Math.abs(o.x - x) < 56 && Math.abs(o.y - y) < 28)) y -= 30
@@ -842,8 +843,9 @@ export class Game {
         for (const plane of dogfight.planes) {
             if (plane.faction === dogfight.player.faction || !plane.alive) continue
             const a = this.screen(plane.x - PLANE_SPAN / 2, plane.y, altitude + 1.3)
-            const ax = a.x
+            const ax = a.x, aFront = a.front
             const b = this.screen(plane.x + PLANE_SPAN / 2, plane.y, altitude + 1.3)
+            if (aFront === false || b.front === false) continue
             const x = (ax + b.x) / 2, y = b.y
             const w = Math.max(26, b.x - ax)
             if (x < 0 || x > W || y < EDGE.top - 20 || y > H) continue
