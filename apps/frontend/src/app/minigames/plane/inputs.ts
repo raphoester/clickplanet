@@ -3,7 +3,6 @@ import {type Answer, IDLE_MS, PingMeter} from "../ping.ts"
 import {netStats} from "../netStats.ts"
 
 const BATCH = 16
-const QUEUED_AT_MOST = 64
 const IN_FLIGHT_AT_MOST = 8
 const RTT_WEIGHT = 0.2
 const CALLS_APART_MS = 66
@@ -19,7 +18,7 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
     calls = 0
     commands = 0
     readonly meter = new PingMeter()
-    private queue: C[] = []
+    private unconfirmed: C[] = []
     private inFlight = 0
     private stopped = false
     private measured = 0
@@ -37,8 +36,8 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
 
     send(command: C) {
         if (this.stopped || this.held) return
-        this.queue.push(command)
-        if (this.queue.length > QUEUED_AT_MOST) this.queue.splice(0, this.queue.length - QUEUED_AT_MOST)
+        this.unconfirmed.push(command)
+        if (this.unconfirmed.length > BATCH) this.unconfirmed.shift()
         this.flush()
     }
 
@@ -47,7 +46,7 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
     }
 
     keepAlive(now = performance.now()) {
-        if (this.stopped || this.held || this.inFlight > 0 || this.queue.length > 0 || this.waiting !== undefined || now - this.lastAt < IDLE_MS) return
+        if (this.stopped || this.held || this.inFlight > 0 || this.unconfirmed.length > 0 || this.waiting !== undefined || now - this.lastAt < IDLE_MS) return
         this.lastAt = now
         this.inFlight++
         const id = this.meter.begin(now)
@@ -59,7 +58,7 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
 
     standDown() {
         this.held = true
-        this.queue = []
+        this.unconfirmed = []
         this.refusedAt = []
     }
 
@@ -71,12 +70,12 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
 
     stop() {
         this.stopped = true
-        this.queue = []
+        this.unconfirmed = []
         clearTimeout(this.waiting)
     }
 
     private flush() {
-        if (this.stopped || this.queue.length === 0 || this.waiting !== undefined || this.inFlight >= IN_FLIGHT_AT_MOST) return
+        if (this.stopped || this.unconfirmed.length === 0 || this.waiting !== undefined || this.inFlight >= IN_FLIGHT_AT_MOST) return
         const at = performance.now()
         const apart = at < this.claimedUntil ? CLAIM_CALLS_APART_MS : CALLS_APART_MS
         if (at - this.lastAt < apart) {
@@ -86,7 +85,7 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
             }, this.lastAt + apart - at)
             return
         }
-        const batch = this.queue.splice(0, BATCH)
+        const batch = this.unconfirmed.slice()
         this.lastAt = at
         this.inFlight++
         this.calls++
@@ -94,6 +93,8 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
         const id = this.meter.begin(at)
         netStats.sent(at)
         this.post(this.matchId, batch).then(() => {
+            const confirmed = this.unconfirmed.indexOf(batch[batch.length - 1])
+            if (confirmed >= 0) this.unconfirmed.splice(0, confirmed + 1)
             this.meter.end(id, "heard")
             const took = performance.now() - at
             netStats.roundTrip(took)
