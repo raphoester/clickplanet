@@ -39,6 +39,17 @@ func (s *testSuite) TestTheOrganiserChangesTheGameAndTeamSizeUntilTheLock() {
 		}
 	}, 5*time.Second, 50*time.Millisecond)
 
+	bob.markReady(clash)
+	require.NoError(t, ada.changeClash(clash, minigamesv1.Game_GAME_FLAG, 3))
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		changed := bob.myClash(c)
+		assert.Equal(c, minigamesv1.Game_GAME_FLAG, changed.GetGame())
+		for _, player := range changed.GetPlayers() {
+			assert.False(c, player.GetReady(), "a change to Flag Chase clears every ready mark")
+		}
+	}, 5*time.Second, 50*time.Millisecond)
+
 	require.NoError(t, ada.changeClash(clash, minigamesv1.Game_GAME_PLANE, 1))
 	ada.markReady(clash)
 	bob.markReady(clash)

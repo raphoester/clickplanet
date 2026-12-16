@@ -580,6 +580,10 @@
     .clash-create:has(> .clash-field .clash-games) .clash-picker-actions {
         grid-row: 5;
     }
+
+    .clash-create.clash-change {
+        display: flex;
+    }
 }
 
 .clash-ready--on,

@@ -270,8 +270,8 @@ function ClashFactLine({announcement}: {announcement: ClashFactAnnouncement}) {
                 return rich("announcement.clashBet", {player, from: translator().number(announcement.from), count: announcement.to})
             case "rules":
                 return rich("announcement.clashRules", {
-                    fromGame: <strong>{t(`clashes.game.${announcement.fromGame}`)}</strong>, fromTeam: announcement.fromTeam,
-                    toGame: <strong>{t(`clashes.game.${announcement.toGame}`)}</strong>, toTeam: announcement.toTeam,
+                    fromGame: <strong><bdi>{t(`clashes.game.${announcement.fromGame}`)}</bdi></strong>, fromTeam: announcement.fromTeam,
+                    toGame: <strong><bdi>{t(`clashes.game.${announcement.toGame}`)}</bdi></strong>, toTeam: announcement.toTeam,
                 })
             case "locked":
                 return t("announcement.clashLocked")
