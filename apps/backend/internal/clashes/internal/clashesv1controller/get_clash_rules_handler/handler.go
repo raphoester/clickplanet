@@ -28,5 +28,9 @@ func (h GetClashRulesHandler) GetClashRules(
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers it.
 	}
-	return connect.NewResponse(&clashesv1.GetClashRulesResponse{Rules: answer.GetRules()}), nil
+	rules := answer.GetRules()
+	if rules != nil {
+		rules.TesterAccountIds = nil
+	}
+	return connect.NewResponse(&clashesv1.GetClashRulesResponse{Rules: rules}), nil
 }

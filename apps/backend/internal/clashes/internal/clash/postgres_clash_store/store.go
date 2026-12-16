@@ -32,14 +32,14 @@ func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 		lockedAt, startsAt, endedAt sql.NullTime
 		cancel                      sql.NullString
 		ranking                     []string
-		phase, game                 string
+		phase, game, kind           string
 	)
 	err := q.QueryRowContext(ctx, `
 		SELECT version, organiser_id, board, province_id, centre_tile_id, team_size, game, phase, round, opened_at,
-			locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking
+			locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, kind
 		FROM clashes WHERE clash_id = $1 FOR UPDATE
 	`, uuid.UUID(id)).Scan(&snapshot.Version, &organiser, &snapshot.Board, &province, &centre, &teamSize, &game, &phase, &round,
-		&snapshot.OpenedAt, &lockedAt, &startsAt, &endedAt, &cancel, &snapshot.StopMatch, pq.Array(&ranking))
+		&snapshot.OpenedAt, &lockedAt, &startsAt, &endedAt, &cancel, &snapshot.StopMatch, pq.Array(&ranking), &kind)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %s", clash.ErrNotFound, id)
 	}
@@ -47,7 +47,7 @@ func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 		return nil, fmt.Errorf("failed to read clash %s: %w", id, err)
 	}
 	snapshot.ID, snapshot.Organiser, snapshot.Phase = id, clash.AccountID(organiser), clash.Phase(phase)
-	snapshot.Game = clash.Game(game)
+	snapshot.Game, snapshot.Kind = clash.Game(game), clash.Kind(kind)
 	snapshot.Province, snapshot.Centre, snapshot.TeamSize = uint32(province), clash.TileID(centre), uint32(teamSize) //nolint:gosec // checked by the table.
 	snapshot.Round = uint32(round)                                                                                   //nolint:gosec // checked by the table.
 	snapshot.LockedAt, snapshot.StartsAt, snapshot.EndedAt = timeOf(lockedAt), timeOf(startsAt), timeOf(endedAt)
@@ -157,15 +157,15 @@ func (s *Store) Save(ctx context.Context, l *clash.Clash) error {
 		}
 		if _, err := q.ExecContext(ctx, `
 			INSERT INTO clashes (clash_id, version, organiser_id, board, province_id, centre_tile_id, team_size, phase, round,
-				opened_at, locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, game)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+				opened_at, locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, game, kind)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 			ON CONFLICT (clash_id) DO UPDATE SET version = EXCLUDED.version, phase = EXCLUDED.phase, round = EXCLUDED.round,
 				team_size = EXCLUDED.team_size, game = EXCLUDED.game,
 				locked_at = EXCLUDED.locked_at, starts_at = EXCLUDED.starts_at, ended_at = EXCLUDED.ended_at,
 				cancel_reason = EXCLUDED.cancel_reason, stop_match = EXCLUDED.stop_match, ranking = EXCLUDED.ranking
 		`, id, snapshot.Version, uuid.UUID(snapshot.Organiser), snapshot.Board, snapshot.Province, snapshot.Centre,
 			snapshot.TeamSize, string(snapshot.Phase), snapshot.Round, snapshot.OpenedAt, snapshot.LockedAt,
-			snapshot.StartsAt, snapshot.EndedAt, cancel, snapshot.StopMatch, pq.Array(ranking), string(snapshot.Game)); err != nil {
+			snapshot.StartsAt, snapshot.EndedAt, cancel, snapshot.StopMatch, pq.Array(ranking), string(snapshot.Game), string(snapshot.Kind)); err != nil {
 			return fmt.Errorf("failed to keep clash %s: %w", snapshot.ID, err)
 		}
 		for _, table := range []string{"players", "kicks", "bet_locks", "awards", "gifts"} {
@@ -268,14 +268,19 @@ func (s *Store) Driven(ctx context.Context) ([]clash.Moving, error) {
 	return moving, err
 }
 
-func (s *Store) Cancellable(ctx context.Context) ([]clash.ID, error) {
+func (s *Store) Cancellable(ctx context.Context, kinds []clash.Kind) ([]clash.ID, error) {
+	names := make([]string, 0, len(kinds))
+	for _, kind := range kinds {
+		names = append(names, string(kind))
+	}
 	return s.ids(ctx, `
 		SELECT clash_id FROM clashes
-		WHERE phase IN ('open', 'locking', 'reopening', 'locked', 'playing') ORDER BY opened_at
-	`)
+		WHERE phase IN ('open', 'locking', 'reopening', 'locked', 'playing') AND kind::text = ANY($1)
+		ORDER BY opened_at
+	`, pq.Array(names))
 }
 
-func (s *Store) ids(ctx context.Context, query string) ([]clash.ID, error) {
+func (s *Store) ids(ctx context.Context, query string, args ...any) ([]clash.ID, error) {
 	var ids []clash.ID
 	err := scanAll(ctx, s.db.On(ctx), query, func(rows *sql.Rows) error {
 		var id uuid.UUID
@@ -284,7 +289,7 @@ func (s *Store) ids(ctx context.Context, query string) ([]clash.ID, error) {
 		}
 		ids = append(ids, clash.ID(id))
 		return nil
-	})
+	}, args...)
 	return ids, err
 }
 

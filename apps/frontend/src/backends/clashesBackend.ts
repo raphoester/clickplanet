@@ -57,10 +57,9 @@ export class ConnectClashesBackend implements ClashesBackend {
     }
 
     public follow(onFact: (fact: ClashFact) => void): () => void {
-        const {clashes} = this.clients
         let fresh = true
         return openStream(
-            (signal) => clashes.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT}),
+            (signal) => this.listen(signal),
             (message: ClashEventPb) => {
                 if (fresh) {
                     fresh = false
@@ -75,12 +74,12 @@ export class ConnectClashesBackend implements ClashesBackend {
     }
 
     public async rules(): Promise<ClashRules> {
-        const {rules} = await this.clients.clashes.getClashRules({})
+        const {rules} = await this.clients.clashes.getClashRules({}, {headers: await this.headers()})
         return rulesOf(rules)
     }
 
     public async list(): Promise<Clash[]> {
-        const {clashes} = await this.clients.clashes.listCurrentClashes({})
+        const {clashes} = await this.clients.clashes.listCurrentClashes({}, {headers: await this.headers()})
         return clashes.map(clashOf)
     }
 
@@ -150,6 +149,10 @@ export class ConnectClashesBackend implements ClashesBackend {
             const {board, tileIds} = await this.clients.clicks.getHeldTiles({nearTileId: near}, {headers: await this.headers(), signal})
             return {board, tiles: tileIds}
         }, signal)
+    }
+
+    private async *listen(signal: AbortSignal): AsyncIterable<ClashEventPb> {
+        yield* this.clients.clashes.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT, headers: await this.headers()})
     }
 
     private async paced<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T> {

@@ -44,9 +44,11 @@ type Rules struct {
 	// How long after the lock the clash starts, in milliseconds: 1 or more.
 	StartDelayMs uint32 `protobuf:"varint,9,opt,name=start_delay_ms,json=startDelayMs,proto3" json:"start_delay_ms,omitempty"`
 	// The minigames an organiser may pick, at least one, each once.
-	Games         []v1.Game `protobuf:"varint,10,rep,packed,name=games,proto3,enum=minigames.v1.Game" json:"games,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Games []v1.Game `protobuf:"varint,10,rep,packed,name=games,proto3,enum=minigames.v1.Game" json:"games,omitempty"`
+	// The accounts that play clashes while the switch is at test, by account id. Ignored while it is on.
+	TesterAccountIds []string `protobuf:"bytes,11,rep,name=tester_account_ids,json=testerAccountIds,proto3" json:"tester_account_ids,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Rules) Reset() {
@@ -149,12 +151,19 @@ func (x *Rules) GetGames() []v1.Game {
 	return nil
 }
 
+func (x *Rules) GetTesterAccountIds() []string {
+	if x != nil {
+		return x.TesterAccountIds
+	}
+	return nil
+}
+
 var File_clashes_v1_rules_proto protoreflect.FileDescriptor
 
 const file_clashes_v1_rules_proto_rawDesc = "" +
 	"\n" +
 	"\x16clashes/v1/rules.proto\x12\n" +
-	"clashes.v1\x1a\x1cminigames/v1/minigames.proto\"\x90\x03\n" +
+	"clashes.v1\x1a\x1cminigames/v1/minigames.proto\"\xbe\x03\n" +
 	"\x05Rules\x12'\n" +
 	"\x0forganiser_level\x18\x01 \x01(\rR\x0eorganiserLevel\x120\n" +
 	"\x14region_share_percent\x18\x02 \x01(\rR\x12regionSharePercent\x12,\n" +
@@ -167,7 +176,8 @@ const file_clashes_v1_rules_proto_rawDesc = "" +
 	"freeJoined\x12$\n" +
 	"\x0estart_delay_ms\x18\t \x01(\rR\fstartDelayMs\x12(\n" +
 	"\x05games\x18\n" +
-	" \x03(\x0e2\x12.minigames.v1.GameR\x05gamesB\xb9\x01\n" +
+	" \x03(\x0e2\x12.minigames.v1.GameR\x05games\x12,\n" +
+	"\x12tester_account_ids\x18\v \x03(\tR\x10testerAccountIdsB\xb9\x01\n" +
 	"\x0ecom.clashes.v1B\n" +
 	"RulesProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1;clashesv1\xa2\x02\x03CXX\xaa\x02\n" +
 	"Clashes.V1\xca\x02\n" +

@@ -7,6 +7,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
+	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -38,4 +39,13 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		cpconnect.Identified(clashesv1connect.ClashServiceLockClashProcedure),
 		cpconnect.Identified(clashesv1connect.ClashServiceChangeClashProcedure),
 	)
+}
+
+func NewSessionReader(verifier cpconnect.SessionVerifier, clock cptime.Clock) connect.Interceptor {
+	methods := clashesv1.File_clashes_v1_clashes_proto.Services().ByName("ClashService").Methods()
+	procedures := make([]cpconnect.Procedure, 0, methods.Len())
+	for i := range methods.Len() {
+		procedures = append(procedures, cpconnect.Identified("/clashes.v1.ClashService/"+string(methods.Get(i).Name())))
+	}
+	return cpconnect.NewSessionReaderInterceptor(verifier, clock, procedures...)
 }

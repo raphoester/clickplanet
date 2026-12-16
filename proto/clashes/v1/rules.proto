@@ -26,4 +26,6 @@ message Rules {
   uint32 start_delay_ms = 9;
   // The minigames an organiser may pick, at least one, each once.
   repeated minigames.v1.Game games = 10;
+  // The accounts that play clashes while the switch is at test, by account id. Ignored while it is on.
+  repeated string tester_account_ids = 11;
 }

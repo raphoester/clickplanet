@@ -52,12 +52,19 @@ func RegionOf(board string, province uint32, ground []GroundTile, held uint32) (
 }
 
 func (r Rules) checkRegion(region Region) error {
-	if region.Tiles < r.leastRegionTiles {
-		return fmt.Errorf("%w: %d tiles, at least %d", ErrRegion, region.Tiles, r.leastRegionTiles)
+	if err := r.checkRegionSize(region); err != nil {
+		return err
 	}
 	if uint64(region.Held)*100 <= uint64(region.Tiles)*uint64(r.regionSharePercent) {
 		return fmt.Errorf("%w: the organiser holds %d of %d tiles, more than %d%% needed",
 			ErrRegion, region.Held, region.Tiles, r.regionSharePercent)
+	}
+	return nil
+}
+
+func (r Rules) checkRegionSize(region Region) error {
+	if region.Tiles < r.leastRegionTiles {
+		return fmt.Errorf("%w: %d tiles, at least %d", ErrRegion, region.Tiles, r.leastRegionTiles)
 	}
 	return nil
 }

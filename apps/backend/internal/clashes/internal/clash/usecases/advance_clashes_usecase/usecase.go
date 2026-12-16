@@ -231,6 +231,7 @@ func (u *UseCase) advance(ctx context.Context, id clash.ID) (clash.Phase, error)
 
 func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {
 	snapshot := l.Snapshot()
+	planet := u.planet(snapshot)
 	rules, err := u.stores.Rules.Rules(ctx)
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
@@ -255,19 +256,19 @@ func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {
 			if err != nil {
 				return err //nolint:wrapcheck // the port names the account.
 			}
-			if uint32(len(tiles)) < player.Bet.Count { //nolint:gosec // a few thousand tiles at most.
+			if snapshot.Kind != clash.KindTest && uint32(len(tiles)) < player.Bet.Count { //nolint:gosec // a few thousand tiles at most.
 				return u.change(ctx, snapshot.ID, func(l *clash.Clash) error {
 					return l.FallShort(player.Account, tiles)
 				})
 			}
-			held = clash.BetLock{Lock: clash.NewLockID(), Account: player.Account, Tiles: tiles[:player.Bet.Count]}
+			held = clash.BetLock{Lock: clash.NewLockID(), Account: player.Account, Tiles: tiles[:min(len(tiles), int(player.Bet.Count))]}
 			if err := u.change(ctx, snapshot.ID, func(l *clash.Clash) error {
 				return l.Hold(player.Account, held.Lock, held.Tiles)
 			}); err != nil {
 				return err
 			}
 		}
-		err := u.ports.Planet.Lock(ctx, snapshot.Board, held)
+		err := planet.Lock(ctx, snapshot.Board, held)
 		if errors.Is(err, clash.ErrPlanetRefused) {
 			return u.refused(ctx, snapshot, player, held)
 		}
@@ -329,6 +330,7 @@ func sameTiles(a, b []clash.TileID) bool {
 
 func (u *UseCase) release(ctx context.Context, l *clash.Clash) error {
 	snapshot := l.Snapshot()
+	planet := u.planet(snapshot)
 	id := snapshot.ID
 	if snapshot.StopMatch {
 		if err := u.ports.Matches.Stop(ctx, id); err != nil {
@@ -342,7 +344,7 @@ func (u *UseCase) release(ctx context.Context, l *clash.Clash) error {
 		}
 	}
 	for _, held := range l.Holding() {
-		if err := u.ports.Planet.Unlock(ctx, held.Lock); err != nil {
+		if err := planet.Unlock(ctx, held.Lock); err != nil {
 			return err //nolint:wrapcheck // the port names the lock.
 		}
 		if err := u.change(ctx, id, func(l *clash.Clash) error {
@@ -400,7 +402,7 @@ func (u *UseCase) settle(ctx context.Context, l *clash.Clash) error {
 	snapshot := l.Snapshot()
 	locks, awards, winner := l.Transfer()
 	if len(locks) > 0 {
-		err := u.ports.Planet.Transfer(ctx, snapshot.ID, snapshot.Board, locks, awards, winner)
+		err := u.planet(snapshot).Transfer(ctx, snapshot.ID, snapshot.Board, locks, awards, winner)
 		if errors.Is(err, clash.ErrPlanetRefused) {
 			return u.cancel(ctx, snapshot.ID, clash.PlanetRefused)
 		}
@@ -421,11 +423,31 @@ func (u *UseCase) settle(ctx context.Context, l *clash.Clash) error {
 			return err //nolint:wrapcheck // the store names the clash.
 		}
 		ended := l.Snapshot()
+		if ended.Kind == clash.KindTest {
+			return nil
+		}
 		if err := u.stores.Outbox.Record(ctx, clashEnded(ended, now)); err != nil {
 			return fmt.Errorf("failed to tell clash %s ended: %w", ended.ID, err)
 		}
 		return nil
 	})
+}
+
+func (u *UseCase) planet(snapshot clash.Snapshot) Planet {
+	if snapshot.Kind == clash.KindTest {
+		return dryRun{Planet: u.ports.Planet}
+	}
+	return u.ports.Planet
+}
+
+type dryRun struct{ Planet }
+
+func (dryRun) Lock(context.Context, string, clash.BetLock) error { return nil }
+
+func (dryRun) Unlock(context.Context, clash.LockID) error { return nil }
+
+func (dryRun) Transfer(context.Context, clash.ID, string, []clash.LockID, []clash.Award, clash.Country) error {
+	return nil
 }
 
 func (u *UseCase) cancel(ctx context.Context, id clash.ID, reason clash.CancelReason) error {

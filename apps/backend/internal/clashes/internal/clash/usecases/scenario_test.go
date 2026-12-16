@@ -17,6 +17,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/postgres_clash_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/cancel_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/change_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/create_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/drain_clashes_usecase"
@@ -56,6 +57,8 @@ type game struct {
 	held    regions
 	heard   <-chan clash.Fact
 	limits  advance_clashes_usecase.Limits
+	kind    clash.Kind
+	drained []clash.Kind
 
 	create  *create_clash_usecase.UseCase
 	join    *join_clash_usecase.UseCase
@@ -68,6 +71,7 @@ type game struct {
 	cancel  *cancel_clash_usecase.UseCase
 	advance *advance_clashes_usecase.UseCase
 	drain   *drain_clashes_usecase.UseCase
+	change  *change_clash_usecase.UseCase
 }
 
 func newGame(t *testing.T) *game {
@@ -78,6 +82,7 @@ func newGame(t *testing.T) *game {
 		matches: newMatches(), clock: cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)),
 		levels: levels{ada: 12, bob: 12, cleo: 3}, flags: allegiances{ada: "fr", bob: "de", cleo: "fr", dan: "de", eve: "it"},
 		held: regions{ada: 300, bob: 250}, limits: advance_clashes_usecase.Limits{Step: stepTimeout, Patience: time.Minute},
+		kind: clash.KindReal, drained: []clash.Kind{clash.KindReal, clash.KindTest},
 	}
 	g.planet.give(ada, "fr", 1000, 1001, 1002, 1003, 1004, 1005)
 	g.planet.give(bob, "de", 2000, 2001, 2002, 2003, 2004)
@@ -95,7 +100,7 @@ func (g *game) boot() {
 	runner := clashtx.New(g.db, g.store, feed)
 	g.create = create_clash_usecase.New(runner,
 		create_clash_usecase.Stores{Rules: g.rules, Allowances: g.store, Outbox: cpoutbox.New(g.db)},
-		create_clash_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held, Tiles: g.planet}, g.clock)
+		create_clash_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held, Tiles: g.planet}, g.clock, g.kind)
 	g.join = join_clash_usecase.New(runner, g.rules, g.store,
 		join_clash_usecase.Ports{Allegiances: g.flags, Levels: g.levels}, g.clock)
 	g.leave = leave_clash_usecase.New(runner, g.clock)
@@ -108,7 +113,8 @@ func (g *game) boot() {
 	g.advance = advance_clashes_usecase.New(runner,
 		advance_clashes_usecase.Stores{Clashes: g.store, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
 		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
-	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout)
+	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout, g.drained)
+	g.change = change_clash_usecase.New(runner, g.rules)
 }
 
 func (g *game) restart() {

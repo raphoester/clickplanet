@@ -83,6 +83,13 @@ export class Rules extends Message<Rules> {
    */
   games: Game[] = [];
 
+  /**
+   * The accounts that play clashes while the switch is at test, by account id. Ignored while it is on.
+   *
+   * @generated from field: repeated string tester_account_ids = 11;
+   */
+  testerAccountIds: string[] = [];
+
   constructor(data?: PartialMessage<Rules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -101,6 +108,7 @@ export class Rules extends Message<Rules> {
     { no: 8, name: "free_joined", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 9, name: "start_delay_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 10, name: "games", kind: "enum", T: proto3.getEnumType(Game), repeated: true },
+    { no: 11, name: "tester_account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Rules {
