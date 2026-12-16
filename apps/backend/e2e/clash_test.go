@@ -12,11 +12,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 const (
@@ -46,6 +48,11 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	adaHears, bobHears := ada.planeMatch(), bob.matchOn(away)
 	clash := ada.createClash(minigamesv1.Game_GAME_PLANE, province, 1, bet)
 	bob.joinClash(clash)
+	cleo := s.game.namedPlayer(t, "clash-cleo", "ClashCleo")
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		assert.NoError(c, ada.sayIn(clash, "fr", "gl"), "a seated player writes in the clash's room")
+	}, 10*time.Second, 100*time.Millisecond)
+	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(cleo.sayIn(clash, "fr", "hi")), "a player not seated only reads")
 	bob.setBet(clash, &clashesv1.Bet{EpicentreTileId: bobTiles[0], Count: bet})
 	ada.markReady(clash)
 	bob.markReady(clash)
@@ -112,6 +119,26 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 		require.NoError(c, json.Unmarshal([]byte(kinds["clash_ended"]), &ended))
 		assert.Equal(c, winner, ended.Winner)
 		assert.Equal(c, uint32(bet), ended.Tiles)
+	}, 10*time.Second, 100*time.Millisecond)
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		facts := cpcolls.NewSet[string]()
+		var said bool
+		for _, announcement := range cleo.roomHistory(c, clash).GetAnnouncements() {
+			var fact struct {
+				Fact string `json:"fact"`
+			}
+			assert.NoError(c, json.Unmarshal([]byte(announcement.GetPayload()), &fact))
+			facts.Add(fact.Fact)
+		}
+		for _, message := range cleo.roomHistory(c, clash).GetMessages() {
+			said = said || message.GetText() == "gl"
+		}
+		assert.True(c, said, "anyone signed in reads the room")
+		for _, fact := range []string{"joined", "locked", "won"} {
+			assert.True(c, facts.Contains(fact), "the room tells %s", fact)
+		}
+		assert.Equal(c, connect.CodeFailedPrecondition, connect.CodeOf(ada.sayIn(clash, "fr", "gg")), "the room is read-only after the end")
 	}, 10*time.Second, 100*time.Millisecond)
 }
 
@@ -246,4 +273,21 @@ func (p *gamer) myClash(c *assert.CollectT) *clashesv1.Clash {
 	res, err := p.clashes().GetMyClash(p.t.Context(), req)
 	require.NoError(c, err)
 	return res.Msg.GetClash()
+}
+
+func (p *gamer) sayIn(clash string, country string, text string) error {
+	req := connect.NewRequest(&chatv1.SendMessageRequest{ClashRoom: clash, CountryId: country, Body: &chatv1.SendMessageRequest_Text{Text: text}})
+	p.send(req.Header())
+	_, err := p.chat().SendMessage(p.t.Context(), req)
+	return err //nolint:wrapcheck // the test reads its code.
+}
+
+func (p *gamer) roomHistory(c *assert.CollectT, clash string) *chatv1.GetHistoryResponse {
+	req := connect.NewRequest(&chatv1.GetHistoryRequest{ClashRoom: clash})
+	p.send(req.Header())
+	res, err := p.chat().GetHistory(p.t.Context(), req)
+	if !assert.NoError(c, err) {
+		return &chatv1.GetHistoryResponse{}
+	}
+	return res.Msg
 }
