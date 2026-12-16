@@ -7,7 +7,6 @@ import {useAccount} from "../account/useAccount.ts";
 import {DiscordOffer} from "../alerts/useDiscordAlerts.ts";
 import AttackAlertsSwitch from "../alerts/AttackAlertsSwitch.tsx";
 import {WebPush} from "../alerts/webPush.ts";
-import BuyMeACoffee from "../components/BuyMeACoffee.tsx";
 import Choices from "@clickplanet/ui/Choices.tsx";
 import Art from "../art/Art.tsx"
 ;
@@ -104,7 +103,6 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
         </div>
 
         {open === "about" && <Modal title={t("settings.aboutTitle")}
-                                    footer={<BuyMeACoffee/>}
                                     onClose={close}>
             <About discord={discord}/>
         </Modal>}

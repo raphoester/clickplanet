@@ -16,7 +16,7 @@ if (!url || url.startsWith("--") || has("help")) {
 
   --out <path>    write a PNG there
   --eval <expr>   evaluate in the page and print the result (await supported)
-  --open-menu     dismiss the donation modal and open the Board sheet first
+  --open-menu     dismiss the open dialog and open the Board sheet first
   --w --h --dpr   viewport, default iPhone 14 (390 x 844 @3)
   --full          capture the whole page rather than the viewport
   --settle <ms>   wait after load before acting, default 1500
