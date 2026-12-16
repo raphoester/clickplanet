@@ -229,7 +229,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                     {codes.map((code, k) => <FollowButton key={k} code={code} accountId={accounts[k] ?? ""} on={k === followed}
                                                           share={shares[codes.indexOf(code)] ?? 0} onClick={() => follow(k)}/>)}
                 </>}
-                {sender && !over && !elsewhere && !cut && <PingChip pinger={sender} className="loop-ping"/>}
+                {sender && !over && !elsewhere && !cut && <PingChip pinger={sender} idleCalls className="loop-ping"/>}
             </div>}
             {hud?.hint && !watching && !shown && <div className="loop-hint">{t("loopTest.hint")}</div>}
             {elsewhere && !over && !cut && <div className="loop-end">
@@ -286,7 +286,7 @@ async function measureRoundTrip(backend: MinigamesBackend, matchId: string, batt
         const at = performance.now()
         const id = sender.meter.begin(at)
         const heard = await backend.sendLoopInputs(matchId, []).then(() => true, () => false)
-        sender.meter.end(id, heard)
+        sender.meter.end(id, heard ? "heard" : "lost")
         if (heard) battle.heardBack((performance.now() - at) / 1000)
         await new Promise((resolve) => setTimeout(resolve, PING_APART_MS))
     }

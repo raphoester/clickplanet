@@ -1,5 +1,5 @@
 import {InputsRefused, type MinigamesBackend, type PlaneCommand} from "../../../backends/minigames.ts"
-import {IDLE_MS, PingMeter} from "../ping.ts"
+import {type Answer, IDLE_MS, PingMeter} from "../ping.ts"
 
 const BATCH = 16
 const QUEUED_AT_MOST = 64
@@ -50,7 +50,7 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
         this.lastAt = now
         this.inFlight++
         const id = this.meter.begin(now)
-        this.post(this.matchId, []).then(() => this.meter.end(id, true), () => this.meter.end(id, false)).finally(() => {
+        this.post(this.matchId, []).then(() => this.meter.end(id, "heard"), (e: unknown) => this.meter.end(id, answerOf(e))).finally(() => {
             this.inFlight--
             this.flush()
         })
@@ -92,11 +92,11 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
         this.commands += batch.length
         const id = this.meter.begin(at)
         this.post(this.matchId, batch).then(() => {
-            this.meter.end(id, true)
+            this.meter.end(id, "heard")
             const took = performance.now() - at
             this.measured = this.measured === 0 ? took : this.measured + (took - this.measured) * RTT_WEIGHT
         }, (e: unknown) => {
-            this.meter.end(id, false)
+            this.meter.end(id, answerOf(e))
             if (this.stopped) return
             if (e instanceof InputsRefused) this.refused(at)
             else console.error("could not send the match's inputs", e)
@@ -114,4 +114,8 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
         this.standDown()
         this.elsewhere()
     }
+}
+
+function answerOf(e: unknown): Answer {
+    return e instanceof InputsRefused ? "refused" : "lost"
 }

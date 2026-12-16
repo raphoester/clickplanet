@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest"
-import {PingDisplay, PingMeter, pingText, qualityOf} from "./ping.ts"
+import {barsOf, PingDisplay, PingMeter, pingText, qualityOf} from "./ping.ts"
 
 function heard(meter: PingMeter, startedAt: number, took: number) {
-    meter.end(meter.begin(startedAt), true, startedAt + took)
+    meter.end(meter.begin(startedAt), "heard", startedAt + took)
 }
 
 const numbers = (locale: string) => ({number: (n: number, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options).format(n)})
@@ -42,7 +42,7 @@ describe("PingMeter", () => {
         const meter = new PingMeter()
         heard(meter, 0, 40)
         const stuck = meter.begin(1_000)
-        meter.end(stuck, true, 3_000)
+        meter.end(stuck, "heard", 3_000)
         heard(meter, 3_100, 40)
         heard(meter, 4_100, 40)
         expect(meter.read(4_200)).toBe(40)
@@ -51,8 +51,19 @@ describe("PingMeter", () => {
     it("does not count a refused call as an answer", () => {
         const meter = new PingMeter()
         heard(meter, 0, 40)
-        meter.end(meter.begin(100), false, 1_500)
+        meter.end(meter.begin(100), "refused", 1_500)
         expect(meter.read(1_600)).toBe(40)
+    })
+
+    it("shows the wait since the first call lost to the network until an answer comes back", () => {
+        const meter = new PingMeter()
+        heard(meter, 0, 40)
+        meter.end(meter.begin(1_000), "lost", 1_001)
+        meter.end(meter.begin(2_000), "lost", 2_001)
+        expect(meter.read(1_100)).toBe(40)
+        expect(meter.read(2_500)).toBe(1_500)
+        heard(meter, 3_000, 40)
+        expect(meter.read(3_100)).toBe(40)
     })
 })
 
@@ -82,10 +93,17 @@ describe("qualityOf", () => {
     })
 })
 
+describe("barsOf", () => {
+    it("lights four bars when good, two when fair, one when bad", () => {
+        expect([40, 120, 600].map(barsOf)).toEqual([4, 2, 1])
+    })
+})
+
 describe("pingText", () => {
     it("writes milliseconds under a second and seconds above", () => {
         expect(pingText(42.4, numbers("en"))).toBe("42 ms")
-        expect(pingText(1_234, numbers("en"))).toBe("1.2s")
-        expect(pingText(1_234, numbers("fr"))).toBe("1,2s")
+        expect(pingText(1_234, numbers("en"))).toBe("1.2\u202Fs")
+        expect(pingText(1_234, numbers("fr"))).toBe("1,2\u202Fs")
+        expect(pingText(1_234, numbers("de"))).toBe("1,2 Sek.")
     })
 })

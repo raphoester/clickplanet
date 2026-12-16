@@ -1,34 +1,36 @@
 import {useEffect, useState} from "react"
 import {translator} from "../../i18n/page.ts"
-import {PingDisplay, type PingMeter, pingText, qualityOf} from "./ping.ts"
+import {barsOf, PingDisplay, type PingMeter, pingText, qualityOf} from "./ping.ts"
 import "./ping.css"
 
 export type Pinger = {keepAlive(): void, readonly meter: PingMeter}
 
 const NUDGE_MS = 250
 const SHOW_MS = 500
-const COLOURS = {good: "chip-gain", fair: "chip-gold", bad: "chip-loss"} as const
+const BARS = [3, 7, 11, 15]
+const WIDEST = [888, 8_800]
 
-export default function PingChip({pinger, className}: {pinger: Pinger, className: string}) {
+export default function PingChip({pinger, idleCalls, className}: {pinger: Pinger, idleCalls: boolean, className: string}) {
     const [ms, setMs] = useState<number>()
     useEffect(() => {
         const display = new PingDisplay()
-        const nudge = window.setInterval(() => pinger.keepAlive(), NUDGE_MS)
+        const nudge = idleCalls ? window.setInterval(() => pinger.keepAlive(), NUDGE_MS) : undefined
         const show = window.setInterval(() => setMs(display.update(pinger.meter.read())), SHOW_MS)
-        pinger.keepAlive()
+        if (idleCalls) pinger.keepAlive()
         return () => {
             window.clearInterval(nudge)
             window.clearInterval(show)
         }
-    }, [pinger])
+    }, [pinger, idleCalls])
     if (ms === undefined) return null
-    return <span className={`chip ${COLOURS[qualityOf(ms)]} ping-chip ${className}`}>
-        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden="true">
-            <path d="M5 20v-3"/>
-            <path d="M10 20v-7"/>
-            <path d="M15 20v-11"/>
-            <path d="M20 20v-15"/>
+    const lit = barsOf(ms)
+    return <span className={`ping-chip ${className}`} data-quality={qualityOf(ms)}>
+        <svg className="ping-chip-bars" width={12} height={12} viewBox="0 0 24 24" fill="none" strokeWidth={3.4} strokeLinecap="round" aria-hidden="true">
+            {BARS.map((height, k) => <path key={k} d={`M${4 + k * 5.4} 20v-${height}`} className={k < lit ? "on" : undefined}/>)}
         </svg>
-        <span className="ping-chip-value">{pingText(ms, translator())}</span>
+        <span className="ping-chip-value">
+            {WIDEST.map((wide) => <span key={wide} className="ping-chip-sizer" aria-hidden="true">{pingText(wide, translator())}</span>)}
+            <span>{pingText(ms, translator())}</span>
+        </span>
     </span>
 }

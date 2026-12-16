@@ -249,14 +249,16 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 <div className="plane-row">
                     <span className="plane-timer display"/>
                     {!watching && watchers > 0 && <span className="plane-watchers">{t("battleTest.watchers", {count: watchers})}</span>}
-                    <span className="plane-kills">{t("battleTest.killsLabel")} <span className="plane-kills-count">0</span></span>
+                    <span className="plane-row-end">
+                        {sender && (phase === "intro" || phase === "play") && !over && !elsewhere && !cut && <PingChip pinger={sender} idleCalls={false} className="plane-ping"/>}
+                        <span className="plane-kills">{t("battleTest.killsLabel")} <span className="plane-kills-count">0</span></span>
+                    </span>
                     {watching && <span className="plane-watch">
                         <span className="chip plane-watch-label">{t("battleTest.watchingLabel")}</span>
                         <button type="button" className="button button-secondary button-mini plane-watch-close"
                                 aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
                     </span>}
                 </div>
-                {sender && (phase === "intro" || phase === "play") && !over && !elsewhere && !cut && <PingChip pinger={sender} className="plane-ping"/>}
             </div>
             <div className="plane-health"><div className="plane-health-fill"/></div>
             <button className="plane-bomb" type="button" aria-label={t("battleTest.bomb")}>
