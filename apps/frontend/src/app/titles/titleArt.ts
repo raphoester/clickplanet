@@ -83,18 +83,12 @@ const PICTURES = import.meta.glob<string>("./art/*.svg", {eager: true, query: "?
 const PINS = import.meta.glob<string>("./art/small/*.svg", {eager: true, query: "?url", import: "default"})
 const UNKNOWN = "unknown"
 
-// Chat and the roster use small plates. The three-step Devotion track reaches gold at rank two.
-function pinOf(title: PlayerTitle): string | undefined {
-    const metal = TITLE_METALS[title.id]
-    if (!metal) return undefined
-    const key = metal === "max" ? title.id : `${metal}-${title.rank?.number}`
-    return PINS[`./art/small/${key}.svg`]
-}
-
 export function pictureOf(title: PlayerTitle, size?: number): {url: string, known: boolean} {
     const kind = seasonKindOf(title)
-    const pin = size !== undefined && size <= 24 ? pinOf(title) : undefined
-    const url = pin ?? PICTURES[`./art/${kind ? `season_${kind}` : title.id}.svg`]
+    const id = kind ? `season_${kind}` : title.id
+    // Two tracks can share a rank and metal. A compact drawing must still belong to this title.
+    const pin = size !== undefined && size <= 24 ? PINS[`./art/small/${id}.svg`] : undefined
+    const url = pin ?? PICTURES[`./art/${id}.svg`]
     return title.id !== UNKNOWN && url ? {url, known: true} : {url: PICTURES[`./art/${UNKNOWN}.svg`], known: false}
 }
 

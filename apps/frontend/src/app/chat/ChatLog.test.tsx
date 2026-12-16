@@ -317,13 +317,19 @@ describe("ChatLog", () => {
         expect(screen.getByRole("img", {name: "12-day streak"}).textContent).toBe("12")
     })
 
-    it("shows the title its author wears beside the name, from the badge kept for its account", () => {
+    it("shows each author's worn artwork even when two tracks share the same rank", () => {
         const warlord = {id: "warlord", name: "Warlord", rank: {trackId: "conquest", trackName: "Conquest", number: 3, count: 5}}
-        useBadges.setState({badges: {"account-Ana": {streak: 0, wornTitle: warlord}}})
+        const professor = {id: "professor", name: "Professor", rank: {trackId: "quiz", trackName: "Quiz", number: 3, count: 4}}
+        useBadges.setState({badges: {
+            "account-Ana": {streak: 0, wornTitle: warlord},
+            "account-kiran_07": {streak: 0, wornTitle: professor},
+        }})
         render(<ChatLog loading={false} messages={[message("1", "Ana", "fr"), message("2", "kiran_07", "in")]}/>)
 
-        expect(screen.getAllByRole("img", {name: "Warlord"})).toHaveLength(1)
-        expect(screen.getByRole("img", {name: "Warlord"}).querySelector(".title-emblem")).not.toBeNull()
+        for (const title of [warlord, professor]) {
+            const badge = screen.getByRole("img", {name: title.name})
+            expect(badge.querySelector("img")?.getAttribute("src")).toContain(`/${title.id}.svg`)
+        }
     })
 
     it("shows no badge beside a message with no account: kept before accounts", () => {

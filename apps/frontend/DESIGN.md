@@ -174,8 +174,8 @@ sizes. Keep the highlights, gradients and dark edges within each illustration in
 - **A medal's metal and shape show progression.** Bronze uses a round coin, silver a hexagon, gold an octagon and
   platinum a white winged shield. Keep the picture and rim in the same metal. Only the highest title in each track
   gets its own full-color emblem. Short tracks can skip metals.
-- **Test at 20px.** Up to 24px, track medals use compact artwork with a rank number or the track's full-color
-  top emblem. Locked medals retain their metal and show a padlock. Season awards keep their wreath and numbered
+- **Test at 20px.** Worn medals show the title's symbol at every size. Two titles of the same rank must remain
+  distinguishable in chat. Locked medals retain their metal and show a padlock. Season awards keep their wreath and numbered
   banner. See [Titles](docs/titles.md) for asset selection and fallbacks.
 
 ## Layout

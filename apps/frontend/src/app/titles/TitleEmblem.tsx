@@ -17,7 +17,7 @@ export default function TitleEmblem({title, size, locked = false}: TitleEmblemPr
     const season = seasonOf(title)
     const picture = pictureOf(title, size)
     return <span className={locked ? "title-emblem title-emblem-locked" : "title-emblem"}
-                 data-metal={season ? undefined : metalOf(title)}
+                 data-metal={season || !picture.known ? undefined : metalOf(title)}
                  data-pin={size <= 24 || undefined}
                  style={{"--emblem": `${size}px`} as CSSProperties}
                  aria-hidden="true">

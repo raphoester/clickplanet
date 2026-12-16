@@ -52,14 +52,18 @@ describe("TitleEmblem", () => {
         expect(seasonOf(named("season_1_platinum"))).toBeUndefined()
     })
 
-    it("uses the rank on the compact plate and preserves the full illustration on a card", () => {
-        const rank = {trackId: "devotion", trackName: "Devotion", number: 2, count: 3}
-        const devoted = {...named("devoted"), rank}
-        const warlord = {...named("warlord"), rank: {...rank, number: 3, count: 5}}
+    it.each([14, 18, 20, 22, 24])("keeps the worn title's symbol at %ipx, including gold at rank two", (size) => {
+        const rank = {trackId: "conquest", trackName: "Conquest", count: 5}
+        const titles = ["settler", "raider", "warlord", "conqueror"].map((id, i) =>
+            ({...named(id), rank: {...rank, number: i + 1}}))
+        titles.push({...named("devoted"), rank: {trackId: "devotion", trackName: "Devotion", number: 2, count: 3}})
 
-        expect(pictureOf(devoted, 20).url).toContain("/small/gold-2.svg")
-        expect(pictureOf(warlord, 22).url).toContain("/small/gold-3.svg")
-        expect(pictureOf(warlord, 48)).toEqual(pictureOf(warlord))
+        for (const title of titles) {
+            expect(pictureOf(title, size)).toEqual(pictureOf(title))
+        }
+    })
+
+    it("keeps seasonal and unknown badges on their usual artwork at chat size", () => {
         expect(pictureOf(named("season_3_gold"), 20)).toEqual(pictureOf(named("season_3_gold")))
         expect(pictureOf(named("unknown"), 20).known).toBe(false)
     })
