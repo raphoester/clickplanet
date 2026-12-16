@@ -202,5 +202,6 @@ function keptOf(message: GetMessageResponse, report: Report): KeptMessage {
         countryId: message.countryId,
         removedAt: message.removedAt,
         flagRoom: message.flagRoom,
+        clashRoom: message.clashRoom,
     })
 }
