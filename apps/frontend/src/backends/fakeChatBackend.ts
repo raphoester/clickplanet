@@ -79,6 +79,7 @@ type Listener = {
     announcement?: (announcement: ChatAnnouncement) => void
     removed?: (messageId: string) => void
     left?: () => void
+    resumed?: () => void
     access?: (access: RoomAccess) => void
 }
 
@@ -98,6 +99,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
     private lastRefillMs = Date.now()
     private nextChatter = 0
     private left = false
+    private access: RoomAccess = {mayWrite: true, closed: false}
 
     constructor(private readonly options: FakeChatBackendOptions = {}, private readonly world?: FakeChatBackend, flag?: string) {
         this.blocked = options.blocked ?? false
@@ -234,7 +236,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
             })),
             announcements: [...this.announcements],
             seenUntil: this.seenUntil,
-            mayWrite: true,
+            ...this.access,
         }
     }
 
@@ -342,6 +344,11 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         return `removed ${messageId}`
     }
 
+    public resume(access: RoomAccess) {
+        this.access = access
+        this.listeners.forEach(listener => listener.resumed?.())
+    }
+
     public tellAccess(access: RoomAccess) {
         this.listeners.forEach(listener => listener.access?.(access))
     }
@@ -350,7 +357,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         callback: (message: ChatMessage) => void,
         onReactions?: (change: ReactionsChange) => void,
         onAnnouncement?: (announcement: ChatAnnouncement) => void,
-        _onResumed?: () => void,
+        onResumed?: () => void,
         onRemoved?: (messageId: string) => void,
         onLeft?: () => void,
         onAccess?: (access: RoomAccess) => void,
@@ -361,7 +368,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         }
         const id = UUIDv4()
         this.listeners.set(id, {
-            message: callback, reactions: onReactions, announcement: onAnnouncement, removed: onRemoved, left: onLeft, access: onAccess,
+            message: callback, reactions: onReactions, announcement: onAnnouncement, removed: onRemoved, left: onLeft, resumed: onResumed, access: onAccess,
         })
         return () => {
             this.listeners.delete(id)

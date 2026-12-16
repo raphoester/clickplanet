@@ -3,6 +3,7 @@ import {
     ChatAnnouncement,
     ChatBackend,
     ChatBlockedError,
+    ChatHistory,
     ChatMessage,
     ChatMessageGoneError,
     ChatMutedError,
@@ -12,6 +13,7 @@ import {
     ChatRejectedError,
     OutgoingMessage,
     OutgoingReaction,
+    RoomAccess,
 } from '../../backends/chat.ts';
 import {accountSentUnder, addAnnouncements, addMessages, newestAt, withRemoved} from '../../domain/chatLog.ts';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
@@ -101,9 +103,19 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
         const abort = new AbortController()
         room.current = abort.signal
 
-        const catchUp = () => backend.getHistory(abort.signal)
+        let told = 0
+        let shut = false
+        const apply = (access: RoomAccess) => {
+            shut = shut || access.closed
+            setClosed(shut)
+            setMayWrite(access.mayWrite && !shut)
+        }
+        const fromHistory = (history: ChatHistory) => ({mayWrite: history.mayWrite === true, closed: history.closed === true})
+
+        const catchUp = (before = told) => backend.getHistory(abort.signal)
             .then(async history => {
                 if (abort.signal.aborted) return
+                if (told === before) apply(fromHistory(history))
                 await useNameplates.getState().whenRead(authorsOf(history.messages))
                 if (abort.signal.aborted) return
                 setMessages(current => withNewerReactions(addMessages(current, history.messages), history.messages))
@@ -114,8 +126,6 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
                 console.error("The chat could not catch up", e)
             })
 
-        // A live access is newer than a history read that resolves after it.
-        let heard = false
         const stopListening = backend.listenForMessages(
             message => void receive([message], abort.signal, 'stream'),
             change => setMessages(current => applyReactionsChange(current, change)),
@@ -126,22 +136,19 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
                 if (!abort.signal.aborted) leave()
             },
             access => {
-                heard = true
-                setMayWrite(access.mayWrite)
-                setClosed(access.closed)
+                told++
+                apply(access)
             },
         )
 
+        const before = told
         backend.getHistory(abort.signal)
             .then(async history => {
                 if (abort.signal.aborted) return
                 await receive(history.messages, abort.signal, 'history')
                 if (abort.signal.aborted) return
                 setAnnouncements(current => addAnnouncements(current, history.announcements))
-                if (!heard) {
-                    setMayWrite(history.mayWrite === true)
-                    setClosed(history.closed === true)
-                }
+                if (told === before) apply(fromHistory(history))
                 setSeenAtLoad(history.seenUntil !== undefined
                     ? {until: history.seenUntil, kept: true}
                     : {until: newestAt(history.messages, history.announcements) ?? 0, kept: false})
