@@ -273,12 +273,8 @@ function FollowButton({code, accountId, on, share, onClick}: {code: string, acco
 async function measureRoundTrip(backend: MinigamesBackend, matchId: string, battle: LiveBattle, signal: AbortSignal) {
     while (!signal.aborted && !battle.started) {
         const at = performance.now()
-        try {
-            await backend.sendLoopInputs(matchId, [])
-        } catch {
-            return
-        }
-        battle.heardBack((performance.now() - at) / 1000)
+        const heard = await backend.sendLoopInputs(matchId, []).then(() => true, () => false)
+        if (heard) battle.heardBack((performance.now() - at) / 1000)
         await new Promise((resolve) => setTimeout(resolve, PING_APART_MS))
     }
 }
