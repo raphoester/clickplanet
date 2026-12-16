@@ -3,6 +3,18 @@
    --display-sink, how far its optical centre sits below Luckiest Guy's, which the pieces lift its words by, and
    --display-leading, the line height that keeps its marks inside the pieces, and --display-sink-digits, the sink of
    its digits alone, which sit apart from its words ("Display text in every face" in apps/frontend/docs/styling.md). */
+/* Luckiest Guy draws i dotless, which Turkish reads as ı: its own İ stands in (apps/frontend/docs/i18n.md). */
+@font-face {
+    font-family: "Turkish i";
+    src: url("./fonts/turkish-i.woff2") format("woff2");
+    unicode-range: U+0069;
+    font-display: block;
+}
+
+:root:lang(tr) {
+    --font-display: "Turkish i", "Luckiest Guy", "Rubik", system-ui, sans-serif;
+}
+
 :root:lang(ru), :root:lang(bg) {
     --font-display: "Nunito", "Rubik", system-ui, sans-serif;
     --display-sink: 0.13em;
