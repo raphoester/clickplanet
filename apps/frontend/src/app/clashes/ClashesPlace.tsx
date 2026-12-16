@@ -2,7 +2,7 @@ import {type ReactNode, useEffect, useId, useMemo, useRef, useState} from "react
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
-import {type Bet, isOpen, type ClashesBackend, type Clash, type ClashGame, ClashRefused, potOf} from "../../backends/clashes.ts"
+import {type Bet, isOpen, type ClashesBackend, type Clash, type ClashGame, type ClashPhase, ClashRefused, potOf} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import type {Key} from "../../i18n/translator.ts"
@@ -52,7 +52,7 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
         if (useClashDoor.getState().chatting !== mineId) useClashDoor.getState().chatIn(undefined)
     }, [mineId])
     const [asks, setAsks] = useState(0)
-    useAllowance(backend, props.accountId, asks)
+    useAllowance(backend, props.accountId, asks, mine?.phase)
 
     if (!backend || !rules) return null
     const act = (call: () => Promise<unknown>, limited?: Key) => {
@@ -429,7 +429,7 @@ function RegionCards({regions, picked, ground, onPick}: {
     </div>
 }
 
-function useAllowance(backend: ClashesBackend | undefined, accountId: string | undefined, asks: number) {
+function useAllowance(backend: ClashesBackend | undefined, accountId: string | undefined, asks: number, minePhase: ClashPhase | undefined) {
     useEffect(() => {
         if (!backend || accountId === undefined) return
         const stop = new AbortController()
@@ -447,7 +447,7 @@ function useAllowance(backend: ClashesBackend | undefined, accountId: string | u
             stop.abort()
             clearTimeout(dayEnd)
         }
-    }, [backend, accountId, asks])
+    }, [backend, accountId, asks, minePhase])
 }
 
 // setTimeout's longest wait.

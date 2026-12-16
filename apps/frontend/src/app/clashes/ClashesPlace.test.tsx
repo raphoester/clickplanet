@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type {ReactNode} from "react"
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
-import {cleanup, fireEvent, render, screen} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 import type {ClashesBackend, Clash, ClashPlayer, ClashRules} from "../../backends/clashes.ts"
 import {marked, NO_MARKS} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
@@ -391,6 +391,23 @@ describe("the list", () => {
         fireEvent.click(screen.getByRole("button", {name: "Join"}))
 
         expect(await screen.findByText("Opens 1/1")).toBeTruthy()
+    })
+
+    it("reads the day's counts again when the player's clash locks or ends, though another player moved it", async () => {
+        const mine = {...clashOf([player("a-1", "fr"), player("a-4", "de")]), organiser: "a-1"}
+        const counts = [{organised: 0, joined: 0, dayEndsAt: 0}, {organised: 1, joined: 0, dayEndsAt: 0}]
+        const allowance = vi.fn(() => Promise.resolve(counts.shift() ?? {organised: 1, joined: 0, dayEndsAt: 0}))
+        const backend = {allowance, mine: () => Promise.resolve(undefined)} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[mine.id]: mine}, mine: mine.id})
+        render(<ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr"/>)
+        await vi.waitFor(() => expect(allowance).toHaveBeenCalledTimes(1))
+
+        act(() => useClashes.setState({clashes: {[mine.id]: {...mine, phase: "locked"}}}))
+        await vi.waitFor(() => expect(allowance).toHaveBeenCalledTimes(2))
+        act(() => useClashes.setState({clashes: {}, mine: undefined}))
+
+        expect(await screen.findByText("Opens 0/1")).toBeTruthy()
+        expect(allowance).toHaveBeenCalledTimes(3)
     })
 
     it("shows no counts to a guest", async () => {
