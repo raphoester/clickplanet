@@ -715,8 +715,8 @@ minigames:
     startDelay: 5s
 
 clashes:
-  enabled: false
-  test: true
+  enabled: true
+  test: false
   database:
     host: postgres
     password: env://POSTGRES_PASSWORD

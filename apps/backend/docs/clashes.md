@@ -53,7 +53,7 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
 - **Each game day (to 21:00 UTC), 3 organised and 10 joined clashes are free**; past that the call is refused. A
   clash counts once locked, unless cancelled.
 - **The knobs are one rules document** (`clashes.v1.AdminService/SaveRules`), as the flag missions'. The switch has
-  three states ([The switch](#the-switch-off-test-on)); the droplet's is off.
+  three states ([The switch](#the-switch-off-test-on)); the droplet's is on.
 
 ## State in postgres, one reconciler
 
