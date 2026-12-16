@@ -380,5 +380,5 @@ bounded to 50–300 ms. The clock eases toward that delay so a late batch cannot
   how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections
   (per second, size p95 and max in tiles), where each game reconciles with a tick; how far in the past the other
   pilots are drawn and the share of frames they were extrapolated or frozen at the end of their buffer or
-  forecast. Flag Chase subtracts the rival forecast from the newest tick's age, with a floor of zero.
+  forecast. Loop also counts the projection during an input hold, and reports its most delayed rival. Flag Chase subtracts the rival forecast from the newest tick's age, with a floor of zero.
   The panel also reports frame rate (FPS p50 and p5) and frames over 50 ms.

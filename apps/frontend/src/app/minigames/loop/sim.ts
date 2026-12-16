@@ -180,11 +180,15 @@ export class Battle implements Round {
                 if (this.t >= p.respawnAt) this.respawn(p)
                 continue
             }
-            if (p.brain) this.think(p, dt)
-            p.heading = turned(p.heading, p.want, (p.human ? HUMAN_TURN : DUMMY_TURN) * this.knobs.speed * dt)
-            this.move(p, this.speedOf(p) * dt)
+            this.advance(p, dt)
         }
         this.keepPace(dt)
+    }
+
+    protected advance(p: Player, dt: number) {
+        if (p.brain) this.think(p, dt)
+        p.heading = turned(p.heading, p.want, (p.human ? HUMAN_TURN : DUMMY_TURN) * this.knobs.speed * dt)
+        this.move(p, this.speedOf(p) * dt)
     }
 
     speedOf(p: Player): number {

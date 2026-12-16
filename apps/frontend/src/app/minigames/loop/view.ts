@@ -362,7 +362,7 @@ export class BattleView {
         if (this.halted) return
         this.frame = requestAnimationFrame(this.tick)
         this.frames++
-        const elapsed = Math.min(0.1, (now - this.last) / 1000)
+        const elapsed = Math.max(0, Math.min(0.1, (now - this.last) / 1000))
         this.last = now
         if (this.paused) return
         this.clock += elapsed
