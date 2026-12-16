@@ -41,6 +41,7 @@ import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
 import {SESSION_HEADER, SessionProvider} from "./session.ts";
 import {FlagMissionOrder} from "./missions.ts";
 import {Game} from "./minigames.ts";
+import {CLASH_GAMES} from "./clashes.ts";
 
 // The room a call names: none for the World.
 type Room = {flagRoom?: string, clashRoom?: string}
@@ -481,7 +482,7 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
 }
 
 function gameOf(value: unknown): Game | undefined {
-    return value === "plane" || value === "loop" ? value : undefined
+    return CLASH_GAMES.find((game) => game === value)
 }
 
 function clashFactOf(values: Record<string, unknown>): ClashFact | undefined {
