@@ -41,7 +41,7 @@ export type QuizzesAdmin = PromiseClient<typeof QuizzesAdminService>
 // What a mission pays and a bonus costs in coins: one document, no sets. An account's coins and purchases; a grant or a
 // take of them is the connector's.
 export type CoinsAdmin = Pick<PromiseClient<typeof CoinsAdminService>, "getRules" | "saveRules" | "getCoins">
-export type PlanetAdmin = PromiseClient<typeof PlanetAdminService>
+export type PlanetAdmin = Omit<PromiseClient<typeof PlanetAdminService>, "streamReplay">
 export type PlayerAdmin = PromiseClient<typeof PlayerAdminService>
 export type ProgressionAdmin = PromiseClient<typeof ProgressionAdminService>
 export type GamemasterAdmin = PromiseClient<typeof GamemasterAdminService>
