@@ -6,9 +6,9 @@ import loopClip from "./clash-loop.mp4"
 import loopStill from "./clash-loop.jpg"
 import flagClip from "./clash-flag.mp4"
 import flagStill from "./clash-flag.jpg"
-import flagIcon from "../art/flag.svg"
 import planeIcon from "./icons/game-plane.svg"
 import loopIcon from "./icons/game-loop.svg"
+import flagIcon from "./icons/game-flag.svg"
 
 export type GameLook = {name: Key, clip: string, still: string, icon: string}
 

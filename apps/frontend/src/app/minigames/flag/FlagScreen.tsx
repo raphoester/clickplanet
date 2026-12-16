@@ -8,6 +8,7 @@ import type {FlagMatch, MatchOver, MinigamesBackend, Standing} from "../../../ba
 import {t, translator} from "../../../i18n/page.ts"
 import {provinceNamesOf} from "../../../i18n/load.ts"
 import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
+import PingChip from "../PingChip.tsx"
 import {provinceOfGrid, type Province} from "../loop/province.ts"
 import {flightColours} from "./colours.ts"
 import Countdown from "./Countdown.tsx"
@@ -133,6 +134,7 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
             {arena && hud && <Dashboard arena={arena} hud={hud} watching={watching} follow={(team) => running.current?.follow(team)}/>}
             {hud && !watching && !elsewhere && <Inventory pilot={hud.frame.pilots[hud.follow]} time={hud.frame.time}
                 activate={kind => running.current?.activate(kind)}/>}
+            {hud?.pinger && !elsewhere && !watching && <PingChip pinger={hud.pinger} idleCalls className="fc-ping"/>}
             <div className="fc-tools">
                 <Sound/>
                 {(watching || solo) && <button className="icon-button" type="button" onClick={onDone} aria-label={t("common.close")}><CloseIcon/></button>}
@@ -140,10 +142,8 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
             {elsewhere && <div className="fc-overlay">
                 <div className="panel fc-notice" role="alert">
                     <p>{t(elsewhere === "tab" ? "battleTest.elsewhereTab" : "battleTest.elsewhereDevice")}</p>
-                    <button className="button button-action" type="button" onClick={() => {
-                        running.current?.playHere()
-                        setElsewhere(undefined)
-                    }}>{t("battleTest.playHere")}</button>
+                    <button className="button button-action" type="button"
+                            onClick={() => running.current?.playHere()}>{t("battleTest.playHere")}</button>
                 </div>
             </div>}
         </>}

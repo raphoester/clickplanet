@@ -56,32 +56,50 @@ describe("Flag Chase audio", () => {
         vi.useRealTimers()
     })
 
-    it("keeps a rising voice across octave boundaries and starts over on a steal", () => {
-        audio = flagSounds()
+    it("keeps rising for two full minutes without repeating, then starts low on the next capture", () => {
+        audio = flagSounds(150) // Keep the final countdown outside the run.
         tick()
         frame.carrier = 0
         tick()
         expect(vibrate).toHaveBeenCalledOnce()
-        const melody: number[][] = []
-        for (let n = 0; n < 25; n++) {
+        const root = vi.mocked(tone).mock.calls[1][3].from
+        let last = root
+        for (let n = 0; n < 300; n++) {
             vi.mocked(tone).mockClear()
-            for (let i = 0; i < 12; i++) tick()
-            melody.push(vi.mocked(tone).mock.calls.map(call => call[3].from))
+            for (let i = 0; i < FLAG_HZ * 0.4; i++) tick()
+            const note = vi.mocked(tone).mock.calls[0][3].from
+            expect(note).toBeGreaterThan(last)
+            last = note
         }
-        // The loudest voice rises B, C, C sharp as the top voice disappears.
-        expect(melody[10]).toContainEqual(expect.closeTo(493.88, 1))
-        expect(melody[11]).toContainEqual(expect.closeTo(523.25, 1))
-        expect(melody[12]).toContainEqual(expect.closeTo(554.37, 1))
-        expect(melody[12]).toEqual(melody[0])
-        expect(melody[24]).toEqual(melody[0])
+        expect(last).toBeGreaterThan(4 * root)
+        expect(last).toBeLessThan(8 * root)
         expect(vibrate).toHaveBeenCalledOnce()
         frame.carrier = 1
         frame.streak = 0
         tick()
         expect(shatter).toHaveBeenCalledOnce()
         vi.mocked(tone).mockClear()
-        for (let i = 0; i < 12; i++) tick()
-        expect(vi.mocked(tone).mock.calls.map(call => call[3].from)).toEqual(melody[0])
+        for (let i = 0; i < FLAG_HZ * 2; i++) tick()
+        expect(tone).not.toHaveBeenCalled()
+        frame.carrier = 0
+        frame.streak = 0
+        tick()
+        expect(vi.mocked(tone).mock.calls[1][3].from).toBe(root)
+        expect(shatter).toHaveBeenCalledOnce()
+    })
+
+    it("stays quiet while other pilots claim, hold and steal the closest flag", () => {
+        audio = flagSounds()
+        frame.pilots.push({...frame.pilots[0]})
+        tick()
+        for (const carrier of [1, 2, 1]) {
+            frame.carrier = carrier
+            frame.streak = 0
+            for (let i = 0; i < FLAG_HZ; i++) tick()
+        }
+        expect(tone).not.toHaveBeenCalled()
+        expect(shatter).not.toHaveBeenCalled()
+        expect(vibrate).not.toHaveBeenCalled()
     })
 
     it("sounds once per second from ten, with a second drum stroke only for the last three", () => {
@@ -130,7 +148,9 @@ describe("Flag Chase audio", () => {
         frame.time += 1 / FLAG_HZ
         frame.carrier = 1
         audio.update(frame, 1, 1)
-        expect(shatter).toHaveBeenCalledOnce()
+        expect(tone).toHaveBeenCalledTimes(2)
+        expect(shatter).not.toHaveBeenCalled()
+        expect(vibrate).toHaveBeenCalledOnce()
     })
 
     it("still hears the followed pilot take and lose a flag across focus changes", () => {
@@ -230,7 +250,7 @@ describe("Flag Chase audio", () => {
         useMinigames.setState({match: {watching: true} as ReturnType<typeof useMinigames.getState>["match"]})
         audio = flagSounds()
         frame.carrier = 0
-        tick()
+        for (let i = 0; i < FLAG_HZ; i++) tick()
         frame.pilots[1].interceptions = 5
         frame.pilots[1].boosted = true
         tick(1)

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 1 147 105" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffed" />
+      <stop offset="0.25" stop-color="#fff47e" />
+      <stop offset="0.5" stop-color="#ffc010" />
+      <stop offset="0.75" stop-color="#ff7a00" />
+      <stop offset="1" stop-color="#ffee45" />
+    </linearGradient>
+    <linearGradient id="hull" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.4" stop-color="#cfe0ff" />
+      <stop offset="0.75" stop-color="#5f86e8" />
+      <stop offset="1" stop-color="#a9c4ff" />
+    </linearGradient>
+    <linearGradient id="silk" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#ffac94" />
+      <stop offset="0.35" stop-color="#ff5240" />
+      <stop offset="0.8" stop-color="#f50944" />
+      <stop offset="1" stop-color="#ae1241" />
+    </linearGradient>
+  </defs>
+  <path d="M75 52Q49 36 10 55L24 69 14 94Q48 76 74 87Z" fill="url(#silk)" stroke="#090e26" stroke-width="7" />
+  <path d="M72 54Q46 40 14 55M71 83Q47 75 20 89" fill="none" stroke="url(#gold)" stroke-width="5" />
+  <path d="M44 52L49 61 60 61 52 68 54 78 44 72 35 79 37 68 29 62 40 61Z" fill="white" />
+  <g transform="translate(104 46) rotate(-23) scale(.86)">
+    <path d="M40 0C40 -5 34 -8 26 -8H8L-4 -42H-17L-13 -8H-28L-36 -22H-46L-41 -4V4L-46 22H-36L-28 8H-13L-17 42H-4L8 8H26C34 8 40 5 40 0Z" fill="url(#hull)" stroke="#090e26" stroke-width="6" />
+    <path d="M-6 -34 2 -12M10 -4H26" fill="none" stroke="white" stroke-width="3.5" />
+  </g>
+</svg>

@@ -1,5 +1,6 @@
 import type {FlagMatch, FlagTick, FlagCommand} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
+import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
 import {commandPilot, flightRules, movePilot} from "./motion.ts"
 import {carriedBy} from "./objectives.ts"
 import {spend} from "./charges.ts"
@@ -24,26 +25,46 @@ export class Flight {
     current: FlagFrame
     private pending: FlagCommand[] = []
     private seq: number
+    private ack: number
+    private flying = true
     private predicted?: FlagPilot
 
     constructor(private province: Province, private match: FlagMatch, private send: (command: FlagCommand) => void) {
-        this.seq = match.heard
+        this.seq = this.ack = match.heard
         this.current = {...match.state, time: match.time, trail: match.trail}
     }
 
     resync(match: FlagMatch) {
         this.match = match
         this.seq = Math.max(this.seq, match.heard)
+        this.ack = Math.max(this.ack, match.heard)
         this.pending = []
         this.predicted = undefined
         this.current = {...match.state, time: match.time, trail: match.trail}
     }
 
+    get flies(): boolean {
+        return !this.match.watching && this.flying
+    }
+
+    land() {
+        this.flying = false
+        this.pending = []
+        this.predicted = undefined
+    }
+
+    fly() {
+        if (this.match.watching || this.flying) return
+        this.flying = true
+        this.seq = Math.max(this.seq, this.ack + TAKEOVER_SEQ)
+    }
+
     receive(tick: FlagTick): boolean {
         if (tick.time <= this.current.time) return false
         this.current = nextFrame(this.current, tick)
-        if (!this.match.watching) {
-            this.seq = Math.max(this.seq, tick.ack)
+        this.ack = Math.max(this.ack, tick.ack)
+        if (this.flies) {
+            if (tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             this.pending = this.pending.filter((cmd) => cmd.seq > tick.ack)
             this.predicted = {...tick.state.pilots[this.match.pilot]}
             this.pending.forEach((cmd, i) => this.predict(cmd, i))
@@ -52,7 +73,7 @@ export class Flight {
     }
 
     step(want?: number, activate?: FlagBonus) {
-        if (this.match.watching || this.current.time < 0 || this.current.time >= this.match.rules.roundSeconds) return
+        if (!this.flies || this.current.time < 0 || this.current.time >= this.match.rules.roundSeconds) return
         const command = {seq: ++this.seq, activate, want: want ?? this.current.pilots[this.match.pilot].want}
         this.send(command)
         // Do not fly away from the authoritative position on a stalled connection.

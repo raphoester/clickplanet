@@ -5,16 +5,14 @@ import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
 import {useMinigames} from "../minigamesStore.ts"
 import {FLAG_HZ, FLAG_RULES, type FlagFrame} from "./types.ts"
 
-// A Shepard scale. Each step raises all four voices a semitone. As the highest
-// fades out, a new one comes in below, so even the octave boundary rises.
+const ROOT = 196
+
+// A fast climb at the start, then smaller steps so even a two-minute
+// possession stays under three octaves without ever wrapping around.
 const step: Synth = (ctx, at, {volume, pitch}) => {
-    for (let octave = 0; octave < 4; octave++) {
-        const height = octave + Math.log2(pitch)
-        const gain = 0.115 * Math.sin(Math.PI * height / 4) ** 2
-        if (gain < 0.001) continue
-        const from = 130.81 * 2 ** height
-        tone(ctx, at, volume, {type: "sine", from, start: 0, length: 0.3, gain})
-    }
+    const from = ROOT * pitch
+    tone(ctx, at, volume, {type: "sine", from, start: 0, length: 0.22, gain: 0.16})
+    tone(ctx, at, volume, {type: "sine", from: 2 * from, start: 0, length: 0.11, gain: 0.04})
 }
 
 const tear: Synth = (ctx, at, options) => {
@@ -31,8 +29,8 @@ const tear: Synth = (ctx, at, options) => {
 }
 
 const capture: Synth = (ctx, at, {volume}) => {
-    tone(ctx, at, volume, {type: "triangle", from: 392, to: 523, start: 0, length: 0.12, gain: 0.14})
-    tone(ctx, at, volume, {type: "sine", from: 1047, start: 0.075, length: 0.28, gain: 0.13})
+    tone(ctx, at, volume, {type: "triangle", from: 147, to: ROOT, start: 0, length: 0.12, gain: 0.19})
+    tone(ctx, at, volume, {type: "sine", from: ROOT, start: 0.075, length: 0.28, gain: 0.21})
 }
 
 const boost: Synth = (ctx, at, {volume}) => {
@@ -139,25 +137,25 @@ export function flagSounds(roundSeconds = FLAG_RULES.roundSeconds) {
             player.play("clock", {volume: 0.64 + (10 - left) * 0.04, pitch: clockPitch(left)})
         }
 
-        const own = now.carrier === follow
         const sameFlag = now.index === last.index
-        const changed = now.carrier !== last.carrier
-        // A nearer flag can take focus without changing hands. Across flags
-        // only a gain or loss by the same pilot counts.
-        if (changed) {
-            if (last.carrier >= 0 && (sameFlag || (follow === last.follow && last.carrier === follow))) {
-                player.play("tear", {volume: last.carrier === follow ? 1 : own ? 0.65 : 0.35})
-            }
-            if (now.carrier >= 0 && (sameFlag || (follow === last.follow && own))) {
-                player.play("capture", {volume: own ? 1 : 0.4})
-            }
-        } else if (sameFlag && now.carrier >= 0 && now.beat > last.beat) {
-            player.play("step", {volume: own ? 1 : 0.34, pitch: 2 ** ((now.beat % 12) / 12)})
+        // Auto-follow can change pilots on a steal. Spectators hear that
+        // handoff once, never a possession scale or a change of focus.
+        if (watching && sameFlag && now.carrier !== last.carrier) {
+            player.play(last.carrier >= 0 ? "tear" : "capture", {volume: 0.35})
+        }
+        if (follow !== last.follow) return
+
+        // Focus always picks our own flag first. Other flags can rotate in
+        // and out of range without starting a melody or masking our loss.
+        const own = now.carrier === follow
+        const wasOwn = last.carrier === follow
+        if (!watching && own !== wasOwn) {
+            player.play(own ? "capture" : "tear")
+        } else if (!watching && own && sameFlag && now.beat > last.beat) {
+            const seconds = now.beat * STEP_TICKS / FLAG_HZ
+            player.play("step", {pitch: (1 + seconds / 4) ** 0.6})
         }
 
-        // Auto-follow changes pilots on a steal. Keep the global cues above,
-        // but never compare one pilot's counters with another's.
-        if (follow !== last.follow) return
         const pickup = now.pickupTick !== last.pickupTick && now.pickupKind
         const boosted = (now.boosted && !last.boosted) || (now.gustUntil > last.gustUntil && now.gustUntil > now.time)
         const shielded = now.shieldUntil > last.shieldUntil && now.shieldUntil > now.time
@@ -171,7 +169,7 @@ export function flagSounds(roundSeconds = FLAG_RULES.roundSeconds) {
         if (boosted) player.play("boost")
         if (intercepted) player.play("intercept")
         else if (hit || blocked) player.play("knockout", {volume: blocked ? 0.55 : 1})
-        if (!watching && (hit || pickup || blocked || boosted || shielded || firing || intercepted || (changed && own))) {
+        if (!watching && (hit || pickup || blocked || boosted || shielded || firing || intercepted || (own && !wasOwn))) {
             buzz("tick", typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches)
         }
     }

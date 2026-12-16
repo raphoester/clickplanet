@@ -8,11 +8,10 @@ import {drawFlight} from "./recordFlight.ts"
 import type {FlagSetup, Point} from "./types.ts"
 
 type FlagRecord = {team: number, trail: Point[]}
-type Labels = {country: string, province: string, duration: string, interceptions: string, length: string}
+type Labels = {title: string, country: string, province: string, duration: string, interceptions: string, length: string}
 
 const WIDTH = 1080
 const HEIGHT = 1350
-const TITLE = "Flag Chase"
 const BRAND = "ClickPlanet"
 
 type Context = CanvasRenderingContext2D
@@ -30,7 +29,7 @@ export async function recordImage(province: Province, setup: FlagSetup, record: 
     const style = getComputedStyle(document.documentElement)
     const token: Token = name => style.getPropertyValue(`--${name}`).trim()
     const code = setup.teams[record.team]
-    const letters = TITLE + BRAND + Object.values(labels).join(" ")
+    const letters = BRAND + Object.values(labels).join(" ")
     const [planet, timer, distance, hits, flag, faces] = await Promise.all([
         image("/static/logo-planet.svg"), image(clock), image(finish), image(target),
         flagCatalog().knows(code) ? image(flagPictureUrl(code)).catch(() => undefined) : undefined,
@@ -83,7 +82,7 @@ export async function recordImage(province: Province, setup: FlagSetup, record: 
     gold.addColorStop(0, token("gold-light"))
     gold.addColorStop(0.55, token("gold"))
     gold.addColorStop(1, token("streak"))
-    label(TITLE, 0, 0, 866, 152, gold)
+    label(labels.title, 0, 0, 866, 152, gold)
     ctx.restore()
     label(labels.province, 540, 289, 904, 48, token("text-soft"), true)
 

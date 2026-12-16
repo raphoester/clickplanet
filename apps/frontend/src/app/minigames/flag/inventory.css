@@ -25,15 +25,15 @@
 }
 
 .fc-bonus[data-kind="gust"] {
-    --fc-tint: color-mix(in srgb, var(--xp) 76%, var(--online));
+    --fc-tint: var(--fc-gust);
 }
 
 .fc-bonus[data-kind="shield"] {
-    --fc-tint: var(--og);
+    --fc-tint: var(--fc-shield);
 }
 
 .fc-bonus[data-kind="fire"] {
-    --fc-tint: var(--pumpkin);
+    --fc-tint: var(--fc-fire);
 }
 
 .fc-bonus:enabled {

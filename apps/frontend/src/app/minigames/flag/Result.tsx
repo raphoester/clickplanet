@@ -84,6 +84,7 @@ export default function Result({arena, standings, own, title, stakes, onDone, on
         setFailed(false)
         if (!trail?.length || title) return
         const labels = {
+            title: t("clashes.game.flag"),
             country: tr.country(result.country),
             province: arena.name,
             duration: seconds(result.kills, 2),

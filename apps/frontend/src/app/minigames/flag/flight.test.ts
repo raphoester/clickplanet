@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import type {FlagMatch, FlagTick} from "../../../backends/minigames.ts"
 import {Province} from "../loop/province.ts"
+import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
 import {focusOf} from "./objectives.ts"
 import {between, Flight} from "./flight.ts"
 import {commandPilot, flightRules, movePilot} from "./motion.ts"
@@ -70,7 +71,26 @@ describe("online Flag Chase", () => {
         flight.receive(tick(match, 3, 780))
         expect(flight.frame().pilots[0]).toEqual(match.state.pilots[0])
         flight.step(1)
-        expect(send).toHaveBeenLastCalledWith({seq: 781, want: 1})
+        expect(send).toHaveBeenLastCalledWith({seq: 781 + TAKEOVER_SEQ, want: 1})
+    })
+
+    it("discards predicted charges and tracks the other tab's acknowledgements until control returns", () => {
+        const match = join(), send = vi.fn()
+        match.state.pilots[0].gustCharges = 1
+        const flight = new Flight(province, match, send)
+        flight.receive(tick(match, 1))
+        flight.step(1, "gust")
+        expect(flight.frame().pilots[0].gustCharges).toBe(0)
+        flight.land()
+        expect(flight.frame().pilots[0]).toEqual(match.state.pilots[0])
+        flight.receive(tick(match, 2, 880))
+        flight.step(1, "gust")
+        expect(send).toHaveBeenCalledTimes(1)
+        flight.fly()
+        flight.fly()
+        flight.step(0)
+        expect(send).toHaveBeenLastCalledWith({seq: 881 + TAKEOVER_SEQ, want: 0})
+        expect(flight.frame().pilots[0].gustCharges).toBe(1)
     })
 
     it("restores the full ribbon on rejoin, ignores duplicate hooks and cuts cleanly on a steal", () => {
@@ -88,6 +108,7 @@ describe("online Flag Chase", () => {
         flight.receive(stolen)
         expect(flight.frame().trail).toEqual([stolen.state.hook])
         expect(between(before, flight.frame(), 0.2)).toBe(flight.frame())
+        flight.fly()
         flight.step(1.2)
         expect(send).not.toHaveBeenCalled()
     })

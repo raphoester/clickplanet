@@ -56,9 +56,9 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
   server's limit of 20. The commands' numbers keep the order: the server drops one it has passed. The calls' round trip
   is the latency the prediction corrects with.
-- **The ping chip shows the round trip of these input calls** (`ping.ts`, `PingChip`), in both games, only for the
-  tab that flies a server match. In the loop, a flying tab on screen with no call for 1 s sends one empty call, so the number
-  stays fresh while the player waits; the loop's server ignores it. The plane never sends one: its server stamps the
+- **The ping chip shows the round trip of these input calls** (`ping.ts`, `PingChip`) in the tab that controls a
+  server match. In Loop battle and Flag Chase, a visible pilot with no call for 1 s sends one empty call to keep
+  the reading fresh. Both games ignore empty input on the server. Dogfight skips these calls because its server stamps the
   seat's `heardAt` on any call, empty or not, and the hold rule reads it. The plane sends a command every tick of
   play, so its number is fresh anyway, and the chip shows from the first answer. A call that waits longer than the
   number, or a call lost to the network until the next answer, is shown as it grows, so a frozen or dead link reads
@@ -163,6 +163,9 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 
 ## Colours and sound
 
+- **All finish bars share one scale.** The widest score sets the last column for the entire table.
+  Otherwise the champion's larger lettering shrinks its track and can make a lower score look longer.
+
 - **The match's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that
   hunts hex colours skips `app/minigames/plane/*.ts`. The HUD over them is DOM and uses the tokens.
 - **Enemy fire is red whoever shoots** (`LOSS` in `stage.ts`), never the shooter's colour: red is the threat cue, and
@@ -263,8 +266,10 @@ shields for threats, bursts for an escape or a catch, and shots for a clear appr
 
 Each held flag earns a second per second for its team. The highest total wins the two-minute round. A tie goes to the longest
 continuous hold, then the most defensive interceptions, then the match draw. A longer flag makes the
-chase easier to catch and gives wingmates more space to defend. The sound climbs in a repeating Shepard
-scale and follows the player's sound setting. The final ten seconds switch to a segmented
+chase easier to catch and gives wingmates more space to defend. Only the local carrier hears the
+rising notes. Each capture starts low. Pitch follows that uninterrupted hold and climbs more slowly
+on long runs, so it never loops. Losing the flag ends the climb with a single tear. Spectators hear
+a handoff only on the flag they follow. Sound follows the player's setting. The final ten seconds switch to a segmented
 clock with a rising audio cue and a border pulse. The last three seconds get a double beat.
 
 ### Keep the record
@@ -280,7 +285,8 @@ every point of the visible trail back onto the globe using the province's grid s
 between consecutive points, and uses an Earth radius of 6,371 km. This includes bends and speed bursts.
 The cloth keeps growing throughout a possession. On the result screen, select a country with a possession
 to save its longest flight as a 1080 × 1350 PNG. The image uses the actual ribbon path, the province and
-the country's flag. Compatible phones offer the share sheet. A computer downloads the image.
+the country's flag. Its heading uses the same translated name as the game picker.
+Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
 saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the

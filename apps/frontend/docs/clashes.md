@@ -293,9 +293,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   splash), so a joiner sees the fight before betting. A game this page does not know shows as the plane's, the game
   of every clash opened before the pick.
 - **The tag's picture is an icon in the bonus bar's recipe, not a frame of the clip** (`icons/game-plane.svg`,
-  `icons/game-loop.svg`, one file for every size): at 28x20 px a frame of the loop clip read as a plain green pill.
+  `icons/game-loop.svg`, `icons/game-flag.svg`, one file for every size): at 28x20 px a frame of the loop clip read as a plain green pill.
   The dogfight is a plane firing gold tracers; the loop is a gold trail closing on green land round hatched ground,
-  a plane at its tip, the io games' sign. Both carry the blue plane, so the pair reads as one set. Their viewBox has
+  a plane at its tip. Flag Chase trails a red banner edged in gold. All three share the blue plane. Their viewBox has
   the tag's 1.4 ratio, not the bonus icons' square, and leaves room past the outline at every edge: an `<img>` cuts
   what is outside it, and a box drawn tight to the art cut a tracer and a wing tip.
 
@@ -311,12 +311,13 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
   shut when a pin asks.
 - **The card shows the game's clip, objective and controls** alongside the shared bet and award rules. The level and
-  region share needed to open one come from the rules and stay hidden until those arrive. The place's "?" explains
-  the first game in the offer. All three games use drag to steer. Only Dogfight explains automatic fire and the
-  bomb and loop buttons. Loop battle explains closing loops and cutting trails.
-- **Flag Chase scores total time with the flag.** Its guide points out the gold hook and brief protection after a
-  steal. The growing ribbon speeds up everyone except the carrier (the boost comes from `FLAG_RULES`). A teammate
-  flying against the flow can hit a chaser on the ribbon to spin both planes out briefly.
+  region share needed to open one come from the rules and stay hidden until those arrive. The place's "?" opens
+  on the first game and lets the player switch between all offered games. A guide shown before joining stays on
+  that particular game. All three games use drag to steer. Dogfight explains its guns, bomb and loop buttons.
+  Loop battle explains closing loops and cutting trails.
+- **Flag Chase adds up the time a team holds each flag.** Its guide shows where to steal a flag and how to use
+  stored pickups. When all three games are offered, the switch has its own line on a phone. In the creation form,
+  the game names sit below the clips so translated names can wrap without covering the pictures.
 - **Record clips from a watched match** at 960 × 540 and pixel ratio 2, without its HUD. The frame fills the
   card's width and crops the clip (`object-fit: cover`), so a button in the recording could get cut off. Use
   H.264 for iPhone playback and keep each muted loop under 600 KB. Vite gives it a hashed name under `/assets/`,

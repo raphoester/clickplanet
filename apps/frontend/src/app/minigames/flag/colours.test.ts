@@ -28,7 +28,7 @@ describe("Flag Chase flight colours", () => {
 
     it("has bright built-in paints for the entire atlas without loading any pictures", async () => {
         expect(Object.keys(palettes).sort()).toEqual(Object.keys(atlas).sort())
-        const panel = luminance("#18224a")
+        const panel = luminance("#152341")
         for (const code of Object.keys(atlas)) {
             const [colour] = await flightColours([code])
             expect(colour).toMatch(/^#[0-9a-f]{6}$/)
@@ -38,7 +38,7 @@ describe("Flag Chase flight colours", () => {
     })
 
     it("finds distinct, readable shades even when four flags share the same colours", async () => {
-        const panel = luminance("#18224a")
+        const panel = luminance("#152341")
         for (const codes of [["jp", "ca", "ch", "pl"], ["cn", "tr", "ma", "im"], ["fr", "gb", "nl", "us"], ["eu", "fm", "mp", "so"]]) {
             const colours = await flightColours(codes)
             expect(new Set(colours).size).toBe(4)

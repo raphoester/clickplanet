@@ -1,6 +1,7 @@
 import type {FlagMatch, FlagCommand, MinigamesBackend, Standing} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {useMinigames} from "../minigamesStore.ts"
+import type {Pinger} from "../PingChip.tsx"
 import {InputSender} from "../plane/inputs.ts"
 import {claimMatch} from "../plane/oneTab.ts"
 import {aim, chart} from "./chart.ts"
@@ -32,6 +33,7 @@ export type Hud = {
     frame: FlagFrame
     follow: number
     watchers: number
+    pinger?: Pinger
     hint: boolean
 }
 
@@ -39,7 +41,7 @@ export type Elsewhere = "tab" | "device"
 
 type Callbacks = {
     hud: (hud: Hud) => void
-    elsewhere: (place: Elsewhere) => void
+    elsewhere: (place: Elsewhere | undefined) => void
     finished: (standings: Standing[]) => void
 }
 
@@ -53,18 +55,8 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     const audio = flagSounds(rules.roundSeconds)
     const watching = match?.watching ?? false
     const queued: FlagBonus[] = []
-    let inControl = !watching
-    function elsewhere(place: Elsewhere) {
-        queued.length = 0
-        inControl = false
-        tell.elsewhere(place)
-    }
     const sender = match && backend && !watching ? new InputSender<FlagCommand>(backend, match.matchId,
         () => elsewhere("device"), (id, commands) => backend.sendFlagInputs(id, commands)) : undefined
-    const claim = match && sender && claimMatch(match.matchId, () => {
-        sender.standDown()
-        elsewhere("tab")
-    })
     const net = match && new Flight(province, match, (command) => sender?.send(command))
     const local = !net ? new FlagBattle(province, setup, 0, Math.floor(Math.random() * 0x7fffffff)) : undefined
     let current = net?.current ?? {...local!.frame(), time: -3}
@@ -77,10 +69,33 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     let halted = false
     const records: Standing["flagTrail"][] = []
     function activate(kind: FlagBonus) {
-        if (halted || !inControl || queued.includes(kind) || current.time >= rules.roundSeconds) return
+        if (halted || (net && !net.flies) || queued.includes(kind) || current.time >= rules.roundSeconds) return
         if (canActivate(current.pilots[follow], kind, current.time)) queued.push(kind)
     }
-    const unbind = !watching && steerOn(surface, stick, (angle) => { want = angle }, activate)
+    const bind = () => steerOn(surface, stick, (angle) => { want = angle }, activate)
+    let unbind = watching ? undefined : bind()
+
+    function elsewhere(place: Elsewhere) {
+        net?.land()
+        queued.length = 0
+        want = undefined
+        unbind?.()
+        unbind = undefined
+        tell.elsewhere(place)
+    }
+
+    function takeOver() {
+        if (halted || !sender || !net) return
+        sender.claim()
+        net.fly()
+        unbind ??= bind()
+        tell.elsewhere(undefined)
+    }
+
+    const claim = match && sender && claimMatch(match.matchId, () => {
+        sender.standDown()
+        elsewhere("tab")
+    }, takeOver)
 
     // Retain a path only at the end of a run. Replacing it on every tick
     // would copy the longest ribbon at the highest rate in the game.
@@ -116,7 +131,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     function tick() {
         previous = draw
         if (net) {
-            if (inControl) net.step(want, queued.shift())
+            net.step(want, queued.shift())
             draw = net.frame()
         } else if (local) {
             if (intro > 0) {
@@ -150,7 +165,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         if (now - lastHud >= 75) {
             lastHud = now
             map(frame, follow)
-            tell.hud({board: current, frame: focusOf(current, follow, teamOf), follow, watchers,
+            tell.hud({board: current, frame: focusOf(current, follow, teamOf), follow, watchers, pinger: sender,
                 hint: want === undefined && !watching && current.time < 8})
         }
         if (local && current.time >= rules.roundSeconds) {
@@ -169,7 +184,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         halted = true
         flagsOf(current).forEach(keep)
         cancelAnimationFrame(frameId)
-        if (unbind) unbind()
+        unbind?.()
         off?.()
         claim?.close()
         sender?.stop()
@@ -180,7 +195,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         activate,
         halt(won?: boolean) {
             halt()
-            if (won === undefined || !inControl) audio.dispose()
+            if (won === undefined || (net && !net.flies)) audio.dispose()
             else audio.finish(won)
         },
         dispose() {
@@ -189,10 +204,9 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
             stage.dispose()
         },
         playHere() {
-            inControl = true
-            want = undefined
+            if (halted) return
             claim?.claim()
-            sender?.claim()
+            takeOver()
         },
         resync(join: FlagMatch) {
             if (!net || halted) return

@@ -143,7 +143,7 @@ body:has(.minigame-match:not(.shown), .loop-match:not(.shown)) .match-finish {
     height: 100%;
     transform-origin: left;
     border-radius: inherit;
-    box-shadow: inset 0 2px var(--sheen);
+    box-shadow: inset 0 var(--edge) var(--sheen);
 }
 
 .finish-track:dir(rtl) > span {
@@ -152,7 +152,8 @@ body:has(.minigame-match:not(.shown), .loop-match:not(.shown)) .match-finish {
 
 .finish-total {
     display: grid;
-    flex: none;
+    /* A fixed score column for older browsers without subgrid. */
+    flex: 0 0 calc(3.2 * var(--display-xl));
     text-align: center;
     font: var(--text-s)/1 var(--font-text);
     -webkit-text-stroke-width: 0;
@@ -160,6 +161,21 @@ body:has(.minigame-match:not(.shown), .loop-match:not(.shown)) .match-finish {
 
 .finish-total .moment-row-value {
     font-size: var(--display-m);
+    margin-inline: 0;
+}
+
+/* Share the widest score across every row, including the larger winner.
+   The same percentage must always cover the same distance. */
+@supports (grid-template-columns: subgrid) {
+    .finish-places {
+        grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
+    }
+
+    .finish-places > li, .finish-places .moment-row {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+    }
 }
 
 .match-finish .moment-frame-body p {
@@ -170,6 +186,7 @@ body:has(.minigame-match:not(.shown), .loop-match:not(.shown)) .match-finish {
 }
 
 .finish-places li > p {
+    grid-column: 1 / -1;
     padding-top: var(--space-2);
 }
 
@@ -228,7 +245,7 @@ body:has(.minigame-match:not(.shown), .loop-match:not(.shown)) .match-finish {
     }
 
     .finish-places {
-        gap: 5px;
+        row-gap: 5px;
     }
 
     .finish-places .moment-row {
@@ -250,7 +267,7 @@ body:has(.minigame-match:not(.shown), .loop-match:not(.shown)) .match-finish {
 
 .match-finish .moment-row:focus-visible {
     outline-offset: -4px;
-    outline-color: var(--xp);
+    outline-color: var(--text);
 }
 
 /* A loss cuts through the screen in red, with a cracked badge in place of

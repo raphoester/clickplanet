@@ -8,7 +8,7 @@ import Moment from "../moment/Moment.tsx"
 import MomentMedal from "../moment/MomentMedal.tsx"
 import "./MatchFinish.css"
 
-const CONFETTI = ["var(--gold)", "var(--xp)", "var(--alert)", "var(--action)", "var(--text)", "var(--pumpkin)"]
+const CONFETTI = ["var(--gold)", "var(--gold-light)", "var(--gain)", "var(--loss)", "var(--text)", "var(--pumpkin)"]
 
 type Place = {
     country: string

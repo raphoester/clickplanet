@@ -40,6 +40,12 @@
     width: 44px;
 }
 
+.fc-ping {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+    left: calc(env(safe-area-inset-left) + var(--space-3));
+}
+
 .fc-quit, .fc-tools {
     position: absolute;
     top: calc(env(safe-area-inset-top) + var(--space-2));
@@ -237,7 +243,7 @@
 }
 
 .fc-arrow.fc-turbo::after {
-    background: color-mix(in srgb, var(--xp) 76%, var(--online));
+    background: var(--fc-gust);
 }
 
 .fc-effects {
@@ -270,15 +276,15 @@
 }
 
 .fc-effect[data-kind="fire"] {
-    color: var(--pumpkin);
+    color: var(--fc-fire);
 }
 
 .fc-effect[data-kind="shield"] {
-    color: color-mix(in srgb, var(--og) 65%, var(--text));
+    color: color-mix(in srgb, var(--fc-shield) 65%, var(--text));
 }
 
 .fc-effect[data-kind="gust"] {
-    color: color-mix(in srgb, var(--xp) 76%, var(--online));
+    color: var(--fc-gust);
 }
 
 .fc-gauge {
@@ -338,6 +344,11 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+}
+
+/* Team paint must remain legible beside the thinner structural keyline. */
+.fc-team, .fc-run {
+    border-width: 2px;
 }
 
 .fc-team {
