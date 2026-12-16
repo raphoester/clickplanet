@@ -541,6 +541,26 @@
     gap: var(--space-2);
 }
 
+@media not all and (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
+    .clash-create .clash-picker,
+    .clash-create .clash-picker-foot {
+        display: contents;
+    }
+}
+
+.clash-create .clash-picker-foot {
+    position: static;
+    box-shadow: none;
+}
+
+.clash-create .clash-picker-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--panel);
+    box-shadow: 0 calc(-1 * var(--space-2)) 0 var(--panel), 0 var(--space-4) 0 var(--panel);
+}
+
 .clash-picker-actions .clash-picker-action {
     flex: 1 1 auto;
     white-space: normal;
@@ -918,7 +938,7 @@
         grid-column: 2;
         grid-row: 1 / -1;
         align-self: start;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(calc(96px + 2 * var(--outline)), 1fr) minmax(0, auto);
     }
 
     .clash-create .clash-game-name {
