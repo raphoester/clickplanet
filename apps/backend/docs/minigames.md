@@ -77,7 +77,7 @@ No account, name or address goes in the report line. The bounded numbers are dia
 Each pilot reports input RTT p50/p95, tick gaps p50/p95/max and counts over 100/250 ms,
 correction count and p95/max tiles, extrapolated and frozen frame shares, FPS p50/p5,
 frames over 50 ms, elapsed and hidden seconds, and touch or mouse. Hidden time is excluded
-from lag measurements.
+from lag measurements. In Flag Chase a knock throws the pilot several tiles, and the page counts it as a correction.
 
 ```sh
 journalctl CONTAINER_TAG=cp-backend -o cat | grep -E 'a minigame (pilot reported|ended)'
