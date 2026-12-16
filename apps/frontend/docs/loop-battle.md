@@ -215,6 +215,11 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   the updated path at the last frame's time. The difference from the drawn position and heading decays with a
   120 ms time constant for every pilot. Catch-up is capped at 1.5 times flight speed, 1.1 at a wall where a
   correction can otherwise bounce between hex edges. A death, respawn or teleport breaks the path.
+- **A held rival still moves on screen.** A tick with the same command number and position as the last one
+  during flight means the server is waiting for input. The view moves the pilot at half speed during the hold.
+  Even the full 15-tick hold then fits inside the 250 ms projection limit. Each moving tick takes half a tick
+  off that lead, so two steps on the server look like one and a half on screen. A gap in the stream and a hold
+  share the same limit. Neither changes the commands or the server's trail.
 - **Rival trails and fills use that same clock.** Each snapshot remembers how much of the trail existed then.
   The view joins its end to the drawn head, even during a gap. A server capture changes the simulation at once,
   but the view keeps the old colours until the head reaches that tick, then starts the wave at the drawn head.
@@ -263,8 +268,9 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   positions within 0.01 tile. A change of the Go sim's rules needs new recordings.
 - **`lag.test.ts` runs the browser sim as a 30 Hz server** and samples `LiveBattle` at 60 Hz. The seeded links
   have 40, 150 and 250 ms round trips, ±30 ms jitter, an extra 150 ms on every hundredth tick and a 300 ms stall
-  every ten seconds. The stream delivers the held ticks together. A jump is the distance beyond normal travel in
-  one frame, in tiles. The test also checks each frame's change in delay and counts still frames during flight.
+  every ten seconds. The stream delivers the held ticks together. Separately, one rival misses nine input ticks
+  and then plays two commands per tick for nine ticks. A jump is the distance beyond normal travel in one frame,
+  in tiles. The test also checks each frame's change in delay and counts still frames during flight.
 - **The end card follows the server's ranking, never the lands shown**: its 1st reads "Victory" (the clash pays only
   the 1st), every other "Defeat", and its sound follows. The ranking is strict (land, then cuts made, then fewer cuts
   taken, then the seed), so on equal land a line under the upper row says what decided it, as the plane's card does.

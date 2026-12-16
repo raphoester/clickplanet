@@ -1,21 +1,23 @@
 import type {Pilot, Rules} from "./live.ts"
+import type {Drawn} from "../netStats.ts"
 import type {Province} from "./province.ts"
 import {type Player, slide, turned, wrap} from "./sim.ts"
 
 export const TICK = 1 / 30
 const SUBSTEP = 0.1
 const SMOOTH_SECONDS = 0.12
-export const EXTRAPOLATE = 0.25
+const EXTRAPOLATE = 0.25
+const HOLD_SPEED = 0.5
 const TELEPORT = 2
 const CATCH_UP_SPEED = 1.5
 const WALL_SPEED = 1.1
 const SNAPSHOTS = 90
 
 type Body = Pick<Pilot, "x" | "y" | "heading" | "want" | "tile" | "side" | "alive">
-type Snapshot = Body & {time: number, trail: number[], trailLength: number, from: number}
+type Snapshot = Body & {time: number, trail: number[], trailLength: number, from: number, cmd: number, lead: number}
 
-function snapshot(p: Pilot, time: number): Snapshot {
-    return {...p, time, trailLength: p.trail.length, from: p.tile}
+function snapshot(p: Pilot, time: number, cmd = 0, lead = 0): Snapshot {
+    return {...p, time, trailLength: p.trail.length, from: p.tile, cmd, lead}
 }
 
 export function move(province: Province, rules: Rules, p: Body, dt: number, visit?: (tile: number) => void) {
@@ -55,6 +57,7 @@ export function move(province: Province, rules: Rules, p: Body, dt: number, visi
 }
 
 export class Track {
+    mode: Drawn = "interpolated"
     private readonly snapshots: Snapshot[] = []
     private readonly error = {x: 0, y: 0, heading: 0}
     private spawnAt = -Infinity
@@ -67,20 +70,31 @@ export class Track {
         this.drawn = false
     }
 
-    push(p: Pilot, time: number) {
+    resync() {
+        this.snapshots.length = 0
+        this.spawnAt = -Infinity
+    }
+
+    push(p: Pilot, time: number, cmd: number) {
         const list = this.snapshots
         const last = list.at(-1)
+        let lead = 0
         if (!last || last.alive !== p.alive || Math.hypot(p.x - last.x, p.y - last.y) > TELEPORT) {
             list.length = 0
             this.spawnAt = last && !last.alive && p.alive ? time : -Infinity
             this.reset()
+        } else if (p.alive && last.time >= 0) {
+            const held = cmd === last.cmd && p.x === last.x && p.y === last.y
+            const change = Math.min(time - last.time, TICK) * HOLD_SPEED
+            lead = held ? Math.min(EXTRAPOLATE, last.lead + change) : Math.max(0, last.lead - change)
         }
-        list.push(snapshot(p, time))
+        list.push(snapshot(p, time, cmd, lead))
         if (list.length > SNAPSHOTS) list.shift()
     }
 
     draw(time: number, state: Pilot, own: boolean, previous: Player, ahead: number, dt: number) {
-        const p = !own && this.snapshots.length ? this.sample(time) : snapshot(state, time)
+        this.mode = "interpolated"
+        const p = !own && this.snapshots.length ? this.sample(time) : snapshot(state, -Infinity)
         if (own && ahead > 0) {
             p.want = previous.want
             move(this.province, this.rules, p, TICK)
@@ -132,18 +146,28 @@ export class Track {
         let k = list.length - 1
         while (k > 0 && list[k].time > time) k--
         const p = {...list[k]}
-        if (!p.alive || time <= p.time) return p
-        const b = list[k + 1]
-        if (b) {
+        if (!p.alive || time < p.time) return p
+        const next = list[k + 1]
+        if (next) {
+            if (p.lead || next.lead) this.mode = "extrapolated"
+            this.project(p, p.lead)
+            const b = next.lead ? this.project({...next}, next.lead) : next
             const f = (time - p.time) / (b.time - p.time)
             p.x += (b.x - p.x) * f
             p.y += (b.y - p.y) * f
             p.heading += wrap(b.heading - p.heading) * f
-        } else if (p.time >= 0) {
-            p.want = p.heading
-            for (let left = Math.min(EXTRAPOLATE, time - p.time); left > 1e-8; left -= TICK) {
-                move(this.province, this.rules, p, Math.min(TICK, left))
-            }
+        } else if (p.time >= 0 && (p.lead > 0 || time > p.time)) {
+            const ahead = p.lead + time - p.time
+            this.mode = ahead > EXTRAPOLATE ? "frozen" : "extrapolated"
+            this.project(p, Math.min(EXTRAPOLATE, ahead))
+        }
+        return p
+    }
+
+    private project(p: Snapshot, seconds: number) {
+        p.want = p.heading
+        for (let left = seconds; left > 1e-8; left -= TICK) {
+            move(this.province, this.rules, p, Math.min(TICK, left))
         }
         return p
     }

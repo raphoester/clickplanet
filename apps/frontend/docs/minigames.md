@@ -327,6 +327,7 @@ player 250 ms away behind on every tick (a 0.35-tile snap each tick). `motion.ts
   them as sent (p50, p95, max), from `InputSender`; the gaps between server ticks as they arrive (p50, p95, max, and
   how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections
   (per second, size p95 and max in tiles), where each game reconciles with a tick; how far in the past the other
-  pilots are drawn and the share of frames they were extrapolated (Dogfight and Loop past the last tick) or frozen (both
-  past 0.25 s of extrapolation, Flag Chase past their last tick); and the frames (FPS p50 and p5, frames
-  over 50 ms). Flag Chase draws the others from the newest tick, so its "behind" is that tick's age plus the blend.
+  pilots are drawn and the share of frames they were extrapolated or frozen. In Dogfight and Loop extrapolation
+  lasts up to 0.25 s past the last tick. Loop also counts projection during an input hold, reporting the most
+  delayed rival each frame. Flag Chase draws the others from the newest tick, so its "behind" is that tick's age
+  plus the blend. The panel also reports FPS p50 and p5 and counts frames over 50 ms.

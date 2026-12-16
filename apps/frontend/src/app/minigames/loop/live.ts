@@ -3,10 +3,11 @@ import type {Province} from "./province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
 import {netStats} from "../netStats.ts"
 import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, wrap} from "./sim.ts"
-import {EXTRAPOLATE, move, TICK, Track} from "./motion.ts"
+import {move, TICK, Track} from "./motion.ts"
 
 export {TICK}
 const CORRECTION_TILES = 0.3
+const SNAP_AFTER = 0.5
 const JITTER_SAMPLES = 60
 const DELAY_LEAST = 0.05
 const DELAY_MOST = 0.3
@@ -402,7 +403,7 @@ export class LiveBattle implements Round {
             this.drawOffset = this.offset
             this.renderAt = tick.time - this.delay
         }
-        this.server.pilots.forEach((p, k) => this.tracks[k].push(p, tick.time))
+        tick.pilots.forEach((p, k) => this.tracks[k].push(this.server.pilots[k], tick.time, p.cmd))
         if (!this.watching) {
             if (this.flies && tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             if (!this.heard || tick.ack >= this.ack) {
@@ -421,8 +422,8 @@ export class LiveBattle implements Round {
                 const distance = Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y)
                 if (distance > 0.002) netStats.corrected(distance)
                 if (distance > CORRECTION_TILES) this.stats.corrections++
-                if (distance >= this.match.rules.speed * LEAD_MOST) track.reset()
-            } else {
+                if (distance >= this.match.rules.speed * SNAP_AFTER) track.reset()
+            } else if (!this.started || !oldMe?.alive || !mine.alive) {
                 track.reset()
             }
         } else {
@@ -433,11 +434,13 @@ export class LiveBattle implements Round {
     }
 
     step(dt: number) {
+        if (dt <= 0) return
         const now = performance.now() / 1000
         if (this.offset !== -Infinity) {
             this.delay += Math.max(-0.05 * dt, Math.min(0.5 * dt, this.targetDelay - this.delay))
             this.drawOffset += Math.max(-0.05 * dt, Math.min(0.05 * dt, this.offset - this.drawOffset))
             this.renderAt = now + this.drawOffset - this.delay
+            if (this.ended) this.renderAt = Math.min(this.renderAt, this.server.time)
         }
         if (!this.watching && !this.started && this.roundTrips >= LEAD_SAMPLES && now + this.offset >= -(this.roundTrip + LEAD_MARGIN)) {
             this.leading = true
@@ -457,8 +460,9 @@ export class LiveBattle implements Round {
 
     private measureOthers() {
         if (!netStats.on || this.offset === -Infinity) return
-        const ahead = this.renderAt - this.server.time
-        netStats.drawn(this.delay * 1000, ahead > EXTRAPOLATE ? "frozen" : ahead > 0 ? "extrapolated" : "interpolated")
+        const frozen = this.tracks.some((track) => track.mode === "frozen")
+        const extrapolated = this.tracks.some((track) => track.mode === "extrapolated")
+        netStats.drawn(this.delay * 1000, frozen ? "frozen" : extrapolated ? "extrapolated" : "interpolated")
     }
 
     private measureTurn() {
@@ -484,6 +488,7 @@ export class LiveBattle implements Round {
         fresh.pilots.forEach((p, k) => {
             const kept = this.server.pilots[k]
             if (kept) kept.trail = p.trail
+            if (!this.flies || k !== this.match.pilot) this.tracks[k].resync()
         })
         this.server.time = match.time
         this.seq = Math.max(this.seq, match.heard)
@@ -634,7 +639,7 @@ export class LiveBattle implements Round {
             player.respawnAt = state.respawnAt
             player.tile = at.tile
             player.trail = own ? state.trail : at.trail.slice(0, at.trailLength)
-            if (!own && player.alive) this.extend(player, at.from, this.teamView[this.match.pilots[pilot].team + 1])
+            if (!own && player.alive && at.time !== -Infinity) this.extend(player, at.from, this.teamView[this.match.pilots[pilot].team + 1])
             for (const tile of player.trail) if (!this.trailOf[tile]) this.trailOf[tile] = player.index
             player.kills = state.kills
             player.deaths = state.deaths
