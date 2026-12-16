@@ -17,11 +17,11 @@ import (
 
 const answered = `{"opening":{"startTileId":1,"codes":["","fr"],"tiles":"AQA="},` +
 	`"events":[{"at":"2026-10-12T00:20:00Z","event":{}},{"at":"2026-10-12T00:21:00Z","event":{}},{"at":"2026-10-12T00:22:00Z","event":{}}],` +
-	`"since":"2026-10-12T00:17:00Z","until":"2026-10-12T12:17:00Z","aFieldOfALaterBackend":true}`
+	`"since":"2026-10-12T00:17:00Z","until":"2026-10-12T01:17:00Z","aFieldOfALaterBackend":true}`
 
 var window = replays.Window{
 	Since: time.Date(2026, 10, 12, 0, 17, 0, 0, time.UTC),
-	Until: time.Date(2026, 10, 12, 12, 17, 0, 500_000_000, time.UTC),
+	Until: time.Date(2026, 10, 12, 1, 17, 0, 500_000_000, time.UTC),
 }
 
 type fakeSSH struct {
@@ -62,13 +62,13 @@ func TestAReplayIsAskedOfTheOperatorToolOverSSH(t *testing.T) {
 		"--",
 		"deploy@vps.example",
 		"cd /opt/clickplanet/deploy/vps && docker compose exec -T backend wget -qO- --header 'Content-Type: application/json'" +
-			` --post-data '{"since":"2026-10-12T00:17:00Z","until":"2026-10-12T12:17:00.5Z"}'` +
+			` --post-data '{"since":"2026-10-12T00:17:00Z","until":"2026-10-12T01:17:00.5Z"}'` +
 			" http://127.0.0.1:8081/planet.v1.AdminService/GetReplay",
 	}, fake.asked(t))
 	assert.Equal(t, replays.Replay{
 		Document: []byte(answered),
 		Events:   3,
-		Window:   replays.Window{Since: window.Since, Until: time.Date(2026, 10, 12, 12, 17, 0, 0, time.UTC)},
+		Window:   replays.Window{Since: window.Since, Until: time.Date(2026, 10, 12, 1, 17, 0, 0, time.UTC)},
 	}, replay)
 }
 
@@ -270,7 +270,7 @@ func TestTheCastIsAskedOfTheOperatorToolAndWrittenAlone(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "cd /opt/clickplanet/deploy/vps && docker compose exec -T backend wget -qO- --header 'Content-Type: application/json'"+
-		` --post-data '{"since":"2026-10-12T00:17:00Z","until":"2026-10-12T12:17:00.5Z"}'`+
+		` --post-data '{"since":"2026-10-12T00:17:00Z","until":"2026-10-12T01:17:00.5Z"}'`+
 		" http://127.0.0.1:8081/clips.v1.AdminService/MakeCast", fake.asked(t)[2])
 	assert.JSONEq(t, `{"id":"5f0c2a11-0b6d-4f7e-9a51-3f1f8f0c2a11","fighters":[{"number":1,"name":"BraveFox42"}],`+
 		`"takes":[{"tileId":7,"countryId":"fr","previousCountryId":"de","fighter":1}]}`, string(cast.Document))
@@ -304,7 +304,7 @@ const mapped = `{"history":{"frames":[{"at":"2026-11-01T15:00:00Z"},` +
 
 var season = replays.Window{
 	Since: time.Date(2026, 11, 1, 15, 0, 0, 0, time.UTC),
-	Until: time.Date(2026, 11, 10, 14, 20, 0, 500_000_000, time.UTC),
+	Until: time.Date(2026, 11, 2, 14, 20, 0, 500_000_000, time.UTC),
 }
 
 func TestTheSeasonsMapIsAskedOfTheInternalListenerHourByHour(t *testing.T) {
@@ -319,7 +319,7 @@ func TestTheSeasonsMapIsAskedOfTheInternalListenerHourByHour(t *testing.T) {
 		"--",
 		"deploy@vps.example",
 		"cd /opt/clickplanet/deploy/vps && docker compose exec -T backend wget -qO- --header 'Content-Type: application/json'" +
-			` --post-data '{"since":"2026-11-01T15:00:00Z","step":"3600s","until":"2026-11-10T14:20:00.5Z"}'` +
+			` --post-data '{"since":"2026-11-01T15:00:00Z","step":"3600s","until":"2026-11-02T14:20:00.5Z"}'` +
 			" http://127.0.0.1:8082/planet.v1.InternalService/GetMapHistory",
 	}, fake.asked(t))
 	assert.Equal(t, replays.History{Document: []byte(mapped), Frames: 2, Window: season}, history)

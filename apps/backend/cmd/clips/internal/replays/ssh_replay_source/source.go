@@ -17,7 +17,6 @@ import (
 	clipsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clips/v1"
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
-	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 )
 
@@ -64,32 +63,6 @@ type Source struct {
 }
 
 var _ replays.Source = (*Source)(nil)
-
-func (s *Source) Replay(ctx context.Context, window replays.Window) (replays.Replay, error) {
-	body, err := windowOf(window)
-	if err != nil {
-		return replays.Replay{}, err
-	}
-
-	answered, err := s.ask(ctx, fmt.Sprintf(operatorTool, body, replayProcedure))
-	if err != nil {
-		return replays.Replay{}, err
-	}
-
-	var replay planetv1.GetReplayResponse
-	if err := decoder.Unmarshal(answered, &replay); err != nil {
-		return replays.Replay{}, fmt.Errorf("the backend answered what is not a planet.v1.GetReplayResponse: %w", err)
-	}
-	if replay.GetSince() == nil || replay.GetUntil() == nil {
-		return replays.Replay{}, errors.New("the backend answered a replay with no window")
-	}
-
-	return replays.Replay{
-		Document: answered,
-		Events:   len(replay.GetEvents()),
-		Window:   replays.Window{Since: replay.GetSince().AsTime(), Until: replay.GetUntil().AsTime()},
-	}, nil
-}
 
 func windowOf(window replays.Window) ([]byte, error) {
 	body, err := json.Marshal(map[string]string{
@@ -233,31 +206,6 @@ func (s *Source) Round(ctx context.Context, id replays.RoundID) (replays.Round, 
 var _ replays.HistorySource = (*Source)(nil)
 
 var errNoHistory = errors.New("the backend answered no map history")
-
-func (s *Source) History(ctx context.Context, window replays.Window) (replays.History, error) {
-	body, err := json.Marshal(map[string]string{
-		"since": window.Since.UTC().Format(time.RFC3339Nano),
-		"until": window.Until.UTC().Format(time.RFC3339Nano),
-		"step":  fmt.Sprintf("%ds", int64(replays.HistoryStep/time.Second)),
-	})
-	if err != nil {
-		return replays.History{}, fmt.Errorf("failed to encode the request: %w", err)
-	}
-
-	answered, err := s.ask(ctx, fmt.Sprintf(internalTool, body, historyProcedure))
-	if err != nil {
-		return replays.History{}, err
-	}
-
-	var history planetv1.GetMapHistoryResponse
-	if err := decoder.Unmarshal(answered, &history); err != nil {
-		return replays.History{}, fmt.Errorf("the backend answered what is not a planet.v1.GetMapHistoryResponse: %w", err)
-	}
-	if history.GetHistory() == nil {
-		return replays.History{}, errNoHistory
-	}
-	return replays.History{Document: answered, Frames: len(history.GetHistory().GetFrames()), Window: window}, nil
-}
 
 var _ replays.FlagListSource = (*Source)(nil)
 

@@ -163,6 +163,8 @@ func Fetch(ctx context.Context, files FetchFiles, config Config, logger *slog.Lo
 		return fmt.Errorf("failed to build the source of the replay: %w", err)
 	}
 
+	source.WaitForClashes(ctx, logger)
+
 	fetch := log_fetch_replay.New(fetch_replay_usecase.New(
 		replays.Request{Span: config.Replay.Span, Until: config.Replay.Until},
 		cptime.SystemClock{}, source, file_replay_store.Store(files.Replay),
