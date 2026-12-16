@@ -22,7 +22,7 @@ a real session, and no address or token check can tell them from a player. The s
 - **A banned caller's click, bomb and shield are refused, and the answer says when the ban ends.** Most callers the
   rules banned were people. A click dropped in silence read to them as a bug, with no way to ask.
 - **No reason goes out.** The answer is `PermissionDenied` with a `planet.v1.BanRefusal` detail (the end only). The
-  rule that fired is in the `antibot ban` log line and in `InspectPlayer`, never on the wire: a reason tells a script
+  rule that fired is in the `antibot ban` log line, `ListBans` and `InspectPlayer`, never on the wire: a reason tells a script
   where the line is. The VPN block answers the same code with no detail, which is how the client tells the two apart.
 - **Every change of a ban is the antibot's own fact (`BanChanged`), kept in the ban's own transaction** through the
   antibot's outbox. The antibot's subscriber to that fact calls planet, and acks it once planet answered. A ban kept in
@@ -226,6 +226,24 @@ projection (`cheating_cases`, no domain package: no rule reads it). `GetCheating
   100 a call, outside the cap. A case frozen so is marked `backfilled`: its window is the ledger at that time, not at
   the report.
 
+## A ban is kept with its cause
+
+The ban row keeps the ladder (offence, end, pardon), not why. The jury's readings decay to `clear` within hours, so
+`InspectPlayer` on a ban days old said nothing of the reason, and the `antibot ban` log line was the only record.
+
+- **Each change of a ban writes one `ban_history` row in the ban's own transaction** (`bans.History`): a given or a
+  lifted ban, its key, its offence and end, and its cause. A ban kept without its cause, or a cause with no ban, is
+  what the one transaction prevents. A guest's jury ban is two rows, its account and its scope, as it is two bans.
+- **The cause is a proto kept as jsonb (`antibot.v1.BanCause`)**: the jury's verdict (each watchdog's reading at the
+  time, the ring, whether a warning lowered the bar, the click summary) or the operator's act (who, which client, the
+  reason typed). No rule reads it, so it is a read projection: `ListBans` reads it back with no domain type between.
+- **A reason is at most 500 characters**, cleaned as the chat cleans one (control characters out, trimmed). Over the
+  limit is refused, and nothing is banned.
+- **A row is kept while its ban runs and 90 days after it ends or is lifted**, then pruned every hour. A 100-year ban
+  keeps its cause for 100 years. The ban row itself is never deleted (see below), so the ladder outlives its causes.
+- **A ban given before the table existed has no row.** The page then says the reason was not kept, never that there
+  was none. Rows read back from the log after the fact are marked `imported`.
+
 ## What survives a restart
 
 **Bans, evidence and how far each stream was heard are in postgres.** Production once restarted every few minutes
@@ -265,7 +283,7 @@ during a bot attack. With the evidence in memory, no window ever filled, and not
   facts from one ordered log (`facts.Log`), so the tries of one caller reach Redis in the order they ended.
 - **`bans.enforce` is the rollout switch.** Off, the antibot judges, logs and counts, and refuses nobody.
 - **The `antibot ban` log line carries every watchdog's numbers, the ones that read `clear` too**: what did not fire
-  is half of reading a line that did.
+  is half of reading a line that did. The ban's `ban_history` row keeps the same readings.
 - **An address is never a metric label**: unbounded cardinality, and personal data in every scrape. Per-address data
   is in the ledger, `InspectPlayer` and the Caddy log.
 - **`topCountry` is never an input to a rule alone.** The client declares the flag, and real players paint the same

@@ -165,14 +165,14 @@ func (s *stack) inspect(click guard.Click) bool {
 
 func (s *stack) ban(scope, account string, duration time.Duration) guard.Sentence {
 	s.t.Helper()
-	sentence, err := s.guard.Ban(s.t.Context(), scope, account, duration)
+	sentence, err := s.guard.Ban(s.t.Context(), scope, account, duration, &antibotv1.BanCause{})
 	require.NoError(s.t, err)
 	return sentence
 }
 
 func (s *stack) unban(scope, account string) {
 	s.t.Helper()
-	require.NoError(s.t, s.guard.Unban(s.t.Context(), scope, account))
+	require.NoError(s.t, s.guard.Unban(s.t.Context(), scope, account, &antibotv1.BanCause{}))
 }
 
 func (s *stack) banned(scope, account string) bool {

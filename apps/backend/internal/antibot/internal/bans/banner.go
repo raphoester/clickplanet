@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/detect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -43,6 +44,18 @@ type Enforcer interface {
 	Enforce(ctx context.Context, caller Caller, until, at time.Time) error
 }
 
+type History interface {
+	Keep(ctx context.Context, entry Entry) error
+}
+
+type Entry struct {
+	Caller   Caller
+	At       time.Time
+	Lifted   bool
+	Sentence Sentence
+	Cause    *antibotv1.BanCause
+}
+
 type Kind uint8
 
 const (
@@ -65,10 +78,11 @@ func New(
 	store Store,
 	transactioner cpatomic.Transactioner,
 	enforcer Enforcer,
+	history History,
 ) *Banner {
 	return &Banner{
 		rules: rules, pardon: pardon, clock: clock,
-		kind: kind, store: store, transactioner: transactioner, enforcer: enforcer,
+		kind: kind, store: store, transactioner: transactioner, enforcer: enforcer, history: history,
 	}
 }
 
@@ -81,6 +95,7 @@ type Banner struct {
 	store         Store
 	transactioner cpatomic.Transactioner
 	enforcer      Enforcer
+	history       History
 }
 
 func (r Record) running(now time.Time) bool {
@@ -140,7 +155,7 @@ func (b *Banner) lifted(record Record, now time.Time) Record {
 	return record
 }
 
-func (b *Banner) Flag(ctx context.Context, scope string) (Sentence, bool, error) {
+func (b *Banner) Flag(ctx context.Context, scope string, cause *antibotv1.BanCause) (Sentence, bool, error) {
 	if scope == "" {
 		return Sentence{}, false, nil
 	}
@@ -150,7 +165,7 @@ func (b *Banner) Flag(ctx context.Context, scope string) (Sentence, bool, error)
 		accepted bool
 	)
 
-	if err := b.change(ctx, scope, func(record Record, _ bool, now time.Time) (Record, bool) {
+	if err := b.change(ctx, scope, cause, func(record Record, _ bool, now time.Time) (Record, bool) {
 		if !b.flaggable(record, now) {
 			sentence = record.sentence()
 			return record, false
@@ -166,13 +181,13 @@ func (b *Banner) Flag(ctx context.Context, scope string) (Sentence, bool, error)
 	return sentence, accepted, nil
 }
 
-func (b *Banner) Ban(ctx context.Context, scope string, duration time.Duration) (Sentence, error) {
+func (b *Banner) Ban(ctx context.Context, scope string, duration time.Duration, cause *antibotv1.BanCause) (Sentence, error) {
 	if scope == "" {
 		return Sentence{}, nil
 	}
 
 	var sentence Sentence
-	if err := b.change(ctx, scope, func(record Record, _ bool, now time.Time) (Record, bool) {
+	if err := b.change(ctx, scope, cause, func(record Record, _ bool, now time.Time) (Record, bool) {
 		record = b.banned(record, now, duration)
 		sentence = record.sentence()
 		return record, true
@@ -183,12 +198,12 @@ func (b *Banner) Ban(ctx context.Context, scope string, duration time.Duration) 
 	return sentence, nil
 }
 
-func (b *Banner) Unban(ctx context.Context, scope string) error {
+func (b *Banner) Unban(ctx context.Context, scope string, cause *antibotv1.BanCause) error {
 	if scope == "" {
 		return nil
 	}
 
-	if err := b.change(ctx, scope, func(record Record, found bool, now time.Time) (Record, bool) {
+	if err := b.change(ctx, scope, cause, func(record Record, found bool, now time.Time) (Record, bool) {
 		if !found || !record.liftable(now) {
 			return record, false
 		}
@@ -201,15 +216,22 @@ func (b *Banner) Unban(ctx context.Context, scope string) error {
 }
 
 // Each change kept tells the game, in its transaction: a ban kept and never refused is what an outbox prevents.
-func (b *Banner) change(ctx context.Context, key string, change func(Record, bool, time.Time) (Record, bool)) error {
+func (b *Banner) change(
+	ctx context.Context,
+	key string,
+	cause *antibotv1.BanCause,
+	change func(Record, bool, time.Time) (Record, bool),
+) error {
 	return b.transactioner.InTx(ctx, func(ctx context.Context) error {
 		var (
-			kept Record
-			told bool
-			at   time.Time
+			before Record
+			kept   Record
+			told   bool
+			at     time.Time
 		)
 		if err := b.store.Change(ctx, key, func(record Record, found bool) (Record, bool) {
 			at = b.clock.Now()
+			before = record
 			kept, told = change(record, found, at)
 			return kept, told
 		}); err != nil {
@@ -218,8 +240,19 @@ func (b *Banner) change(ctx context.Context, key string, change func(Record, boo
 		if !told {
 			return nil
 		}
-		return b.enforcer.Enforce(ctx, b.kind.callerOf(key), b.enforced(kept, at), at) //nolint:wrapcheck // the caller names the change.
+		if err := b.enforcer.Enforce(ctx, b.kind.callerOf(key), b.enforced(kept, at), at); err != nil {
+			return err //nolint:wrapcheck // the caller names the change.
+		}
+		return b.history.Keep(ctx, b.entryOf(key, before, kept, at, cause)) //nolint:wrapcheck // the caller names the change.
 	})
+}
+
+func (b *Banner) entryOf(key string, before, kept Record, at time.Time, cause *antibotv1.BanCause) Entry {
+	entry := Entry{Caller: b.kind.callerOf(key), At: at, Sentence: kept.sentence(), Cause: cause}
+	if kept.Offences < before.Offences {
+		entry.Lifted, entry.Sentence = true, before.sentence()
+	}
+	return entry
 }
 
 func (b *Banner) enforced(record Record, at time.Time) time.Time {

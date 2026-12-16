@@ -319,7 +319,7 @@ describe("ReportDetail", () => {
         fireEvent.click(verdict().getByRole("checkbox", {name: "Ban"}))
         confirm("Act and close", "Yes, act and close")
         await waitFor(() => expect(admin.askedFor("decideReport")).toHaveLength(1))
-        expect(admin.askedFor("banPlayer")).toEqual([{accountId: "account-reported", duration: undefined}])
+        expect(admin.askedFor("banPlayer")).toEqual([{accountId: "account-reported", duration: undefined, reason: ""}])
     })
 
     it("stops at a step the server refuses, and leaves the report open", async () => {

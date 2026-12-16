@@ -2,12 +2,14 @@ package ban_player_usecase_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/guard"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/usecases/ban_player_usecase"
@@ -19,10 +21,17 @@ type banner struct {
 	scopes    []string
 	accounts  []string
 	durations []time.Duration
+	causes    []*antibotv1.BanCause
 	failing   error
 }
 
-func (b *banner) Ban(_ context.Context, scope, account string, duration time.Duration) (guard.Sentence, error) {
+func (b *banner) Ban(
+	_ context.Context,
+	scope, account string,
+	duration time.Duration,
+	cause *antibotv1.BanCause,
+) (guard.Sentence, error) {
+	b.causes = append(b.causes, cause)
 	b.scopes = append(b.scopes, scope)
 	b.accounts = append(b.accounts, account)
 	b.durations = append(b.durations, duration)
@@ -80,5 +89,28 @@ func TestItRefusesBothOrNeitherAndWhatIsNotAnAccount(t *testing.T) {
 	_, err = ban_player_usecase.New(b).Execute(t.Context(), ban_player_usecase.In{Account: "guest"})
 	require.ErrorIs(t, err, bans.ErrInvalidAccount)
 
+	assert.Empty(t, b.accounts)
+}
+
+func TestTheBanKeepsWhoBannedAndTheReasonCleaned(t *testing.T) {
+	b := &banner{}
+	_, err := ban_player_usecase.New(b).Execute(t.Context(), ban_player_usecase.In{
+		Account: "0b7e5b6c-8f3a-4d2e-9c1a-2f6d8e4b7a10", Reason: "  alt of a banned player\t ",
+		Operator: "1c2d3e4f-0000-4000-8000-000000000001", Client: "Claude",
+	})
+	require.NoError(t, err)
+
+	require.Len(t, b.causes, 1)
+	assert.Equal(t, "alt of a banned player", b.causes[0].GetOperator().GetReason())
+	assert.Equal(t, "1c2d3e4f-0000-4000-8000-000000000001", b.causes[0].GetOperator().GetOperatorAccountId())
+	assert.Equal(t, "Claude", b.causes[0].GetOperator().GetClient())
+}
+
+func TestAReasonOverFiveHundredCharactersIsRefusedAndNothingIsBanned(t *testing.T) {
+	b := &banner{}
+	_, err := ban_player_usecase.New(b).Execute(t.Context(), ban_player_usecase.In{
+		Account: "0b7e5b6c-8f3a-4d2e-9c1a-2f6d8e4b7a10", Reason: strings.Repeat("a", 501),
+	})
+	require.ErrorIs(t, err, bans.ErrInvalidReason)
 	assert.Empty(t, b.accounts)
 }

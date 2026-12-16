@@ -44,6 +44,34 @@ proto3.util.setEnumType(FreezeOutcome, "antibot.v1.FreezeOutcome", [
 ]);
 
 /**
+ * @generated from enum antibot.v1.BanChange
+ */
+export enum BanChange {
+  /**
+   * @generated from enum value: BAN_CHANGE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * A ban started, or a running one ran longer.
+   *
+   * @generated from enum value: BAN_CHANGE_GIVEN = 1;
+   */
+  GIVEN = 1,
+
+  /**
+   * @generated from enum value: BAN_CHANGE_LIFTED = 2;
+   */
+  LIFTED = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(BanChange)
+proto3.util.setEnumType(BanChange, "antibot.v1.BanChange", [
+  { no: 0, name: "BAN_CHANGE_UNSPECIFIED" },
+  { no: 1, name: "BAN_CHANGE_GIVEN" },
+  { no: 2, name: "BAN_CHANGE_LIFTED" },
+]);
+
+/**
  * @generated from message antibot.v1.GetCheatingCaseRequest
  */
 export class GetCheatingCaseRequest extends Message<GetCheatingCaseRequest> {
@@ -835,6 +863,13 @@ export class BanPlayerRequest extends Message<BanPlayerRequest> {
    */
   duration?: Duration;
 
+  /**
+   * Why, in a few words. Optional; 500 characters at most.
+   *
+   * @generated from field: string reason = 4;
+   */
+  reason = "";
+
   constructor(data?: PartialMessage<BanPlayerRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -846,6 +881,7 @@ export class BanPlayerRequest extends Message<BanPlayerRequest> {
     { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "duration", kind: "message", T: Duration },
+    { no: 4, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BanPlayerRequest {
@@ -944,6 +980,13 @@ export class UnbanPlayerRequest extends Message<UnbanPlayerRequest> {
    */
   accountId = "";
 
+  /**
+   * Why, in a few words. Optional; 500 characters at most.
+   *
+   * @generated from field: string reason = 3;
+   */
+  reason = "";
+
   constructor(data?: PartialMessage<UnbanPlayerRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -954,6 +997,7 @@ export class UnbanPlayerRequest extends Message<UnbanPlayerRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UnbanPlayerRequest {
@@ -1415,6 +1459,394 @@ export class WatchdogReading extends Message<WatchdogReading> {
 
   static equals(a: WatchdogReading | PlainMessage<WatchdogReading> | undefined, b: WatchdogReading | PlainMessage<WatchdogReading> | undefined): boolean {
     return proto3.util.equals(WatchdogReading, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.ListBansRequest
+ */
+export class ListBansRequest extends Message<ListBansRequest> {
+  /**
+   * An address, read as its scope.
+   *
+   * @generated from field: string scope = 1;
+   */
+  scope = "";
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<ListBansRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.ListBansRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListBansRequest {
+    return new ListBansRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListBansRequest {
+    return new ListBansRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListBansRequest {
+    return new ListBansRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListBansRequest | PlainMessage<ListBansRequest> | undefined, b: ListBansRequest | PlainMessage<ListBansRequest> | undefined): boolean {
+    return proto3.util.equals(ListBansRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.ListBansResponse
+ */
+export class ListBansResponse extends Message<ListBansResponse> {
+  /**
+   * Newest first, the scope's and the account's together.
+   *
+   * @generated from field: repeated antibot.v1.BanEntry entries = 1;
+   */
+  entries: BanEntry[] = [];
+
+  constructor(data?: PartialMessage<ListBansResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.ListBansResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "entries", kind: "message", T: BanEntry, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListBansResponse {
+    return new ListBansResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListBansResponse {
+    return new ListBansResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListBansResponse {
+    return new ListBansResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListBansResponse | PlainMessage<ListBansResponse> | undefined, b: ListBansResponse | PlainMessage<ListBansResponse> | undefined): boolean {
+    return proto3.util.equals(ListBansResponse, a, b);
+  }
+}
+
+/**
+ * One ban given or lifted, on one key.
+ *
+ * @generated from message antibot.v1.BanEntry
+ */
+export class BanEntry extends Message<BanEntry> {
+  /**
+   * @generated from oneof antibot.v1.BanEntry.caller
+   */
+  caller: {
+    /**
+     * @generated from field: string scope = 1;
+     */
+    value: string;
+    case: "scope";
+  } | {
+    /**
+     * @generated from field: string account_id = 2;
+     */
+    value: string;
+    case: "accountId";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  /**
+   * @generated from field: google.protobuf.Timestamp at = 3;
+   */
+  at?: Timestamp;
+
+  /**
+   * @generated from field: antibot.v1.BanChange change = 4;
+   */
+  change = BanChange.UNSPECIFIED;
+
+  /**
+   * The offence on the ladder: given, the one it counts as; lifted, the one forgotten.
+   *
+   * @generated from field: uint32 offence = 5;
+   */
+  offence = 0;
+
+  /**
+   * Given, when the ban ends; lifted, when it would have ended.
+   *
+   * @generated from field: google.protobuf.Timestamp until = 6;
+   */
+  until?: Timestamp;
+
+  /**
+   * @generated from field: antibot.v1.BanCause cause = 7;
+   */
+  cause?: BanCause;
+
+  /**
+   * Imported from the server's log after the ban was given.
+   *
+   * @generated from field: bool imported = 8;
+   */
+  imported = false;
+
+  constructor(data?: PartialMessage<BanEntry>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.BanEntry";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "caller" },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "caller" },
+    { no: 3, name: "at", kind: "message", T: Timestamp },
+    { no: 4, name: "change", kind: "enum", T: proto3.getEnumType(BanChange) },
+    { no: 5, name: "offence", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "until", kind: "message", T: Timestamp },
+    { no: 7, name: "cause", kind: "message", T: BanCause },
+    { no: 8, name: "imported", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BanEntry {
+    return new BanEntry().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BanEntry {
+    return new BanEntry().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BanEntry {
+    return new BanEntry().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BanEntry | PlainMessage<BanEntry> | undefined, b: BanEntry | PlainMessage<BanEntry> | undefined): boolean {
+    return proto3.util.equals(BanEntry, a, b);
+  }
+}
+
+/**
+ * Who made a change of a ban, and why, as it was then.
+ *
+ * @generated from message antibot.v1.BanCause
+ */
+export class BanCause extends Message<BanCause> {
+  /**
+   * @generated from oneof antibot.v1.BanCause.by
+   */
+  by: {
+    /**
+     * @generated from field: antibot.v1.JuryVerdict jury = 1;
+     */
+    value: JuryVerdict;
+    case: "jury";
+  } | {
+    /**
+     * @generated from field: antibot.v1.OperatorAct operator = 2;
+     */
+    value: OperatorAct;
+    case: "operator";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  constructor(data?: PartialMessage<BanCause>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.BanCause";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "jury", kind: "message", T: JuryVerdict, oneof: "by" },
+    { no: 2, name: "operator", kind: "message", T: OperatorAct, oneof: "by" },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BanCause {
+    return new BanCause().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BanCause {
+    return new BanCause().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BanCause {
+    return new BanCause().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BanCause | PlainMessage<BanCause> | undefined, b: BanCause | PlainMessage<BanCause> | undefined): boolean {
+    return proto3.util.equals(BanCause, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.OperatorAct
+ */
+export class OperatorAct extends Message<OperatorAct> {
+  /**
+   * Empty for a call on the console listener, which has no gate.
+   *
+   * @generated from field: string operator_account_id = 1;
+   */
+  operatorAccountId = "";
+
+  /**
+   * The app the operator connected that made the call, as it registered: "Claude". Empty for the operator's own page.
+   *
+   * @generated from field: string client = 2;
+   */
+  client = "";
+
+  /**
+   * Empty for none.
+   *
+   * @generated from field: string reason = 3;
+   */
+  reason = "";
+
+  constructor(data?: PartialMessage<OperatorAct>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.OperatorAct";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "operator_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "client", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OperatorAct {
+    return new OperatorAct().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OperatorAct {
+    return new OperatorAct().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OperatorAct {
+    return new OperatorAct().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OperatorAct | PlainMessage<OperatorAct> | undefined, b: OperatorAct | PlainMessage<OperatorAct> | undefined): boolean {
+    return proto3.util.equals(OperatorAct, a, b);
+  }
+}
+
+/**
+ * What the jury read when it banned.
+ *
+ * @generated from message antibot.v1.JuryVerdict
+ */
+export class JuryVerdict extends Message<JuryVerdict> {
+  /**
+   * The scope judged: the watchdogs read a scope.
+   *
+   * @generated from field: string scope = 1;
+   */
+  scope = "";
+
+  /**
+   * The account whose click made the verdict.
+   *
+   * @generated from field: string clicked_by = 2;
+   */
+  clickedBy = "";
+
+  /**
+   * Every account the verdict banned, clicked_by first.
+   *
+   * @generated from field: repeated string ring = 3;
+   */
+  ring: string[] = [];
+
+  /**
+   * Every watchdog, as it read then: clear ones too.
+   *
+   * @generated from field: repeated antibot.v1.WatchdogReading readings = 4;
+   */
+  readings: WatchdogReading[] = [];
+
+  /**
+   * An account of the ring was warned before, so a suspect reading of turns banned.
+   *
+   * @generated from field: bool warned_before = 5;
+   */
+  warnedBefore = false;
+
+  /**
+   * @generated from field: uint32 clicks = 6;
+   */
+  clicks = 0;
+
+  /**
+   * @generated from field: google.protobuf.Duration active_for = 7;
+   */
+  activeFor?: Duration;
+
+  /**
+   * @generated from field: google.protobuf.Duration longest_gap = 8;
+   */
+  longestGap?: Duration;
+
+  /**
+   * @generated from field: string top_country = 9;
+   */
+  topCountry = "";
+
+  /**
+   * @generated from field: uint32 top_country_clicks = 10;
+   */
+  topCountryClicks = 0;
+
+  constructor(data?: PartialMessage<JuryVerdict>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.JuryVerdict";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "clicked_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "ring", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 4, name: "readings", kind: "message", T: WatchdogReading, repeated: true },
+    { no: 5, name: "warned_before", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "active_for", kind: "message", T: Duration },
+    { no: 8, name: "longest_gap", kind: "message", T: Duration },
+    { no: 9, name: "top_country", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "top_country_clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JuryVerdict {
+    return new JuryVerdict().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): JuryVerdict {
+    return new JuryVerdict().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): JuryVerdict {
+    return new JuryVerdict().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: JuryVerdict | PlainMessage<JuryVerdict> | undefined, b: JuryVerdict | PlainMessage<JuryVerdict> | undefined): boolean {
+    return proto3.util.equals(JuryVerdict, a, b);
   }
 }
 

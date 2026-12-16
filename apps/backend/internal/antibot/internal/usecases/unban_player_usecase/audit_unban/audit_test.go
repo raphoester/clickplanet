@@ -34,7 +34,7 @@ func TestAnUnbanIsLoggedWithTheBanItLifted(t *testing.T) {
 
 	assert.Equal(t, want, out)
 	assert.Contains(t, logs.String(),
-		`level=WARN msg="admin unban" asked=2001:db8::1 askedAccount="" scope=2001:db8::/64 account="" offence=1 bannedUntil=2026-10-09T12:00:00.000Z pardonedUntil=2026-10-12T12:00:00.000Z`)
+		`level=WARN msg="admin unban" asked=2001:db8::1 askedAccount="" reason="" scope=2001:db8::/64 account="" offence=1 bannedUntil=2026-10-09T12:00:00.000Z pardonedUntil=2026-10-12T12:00:00.000Z`)
 }
 
 func TestARefusedUnbanIsLoggedToo(t *testing.T) {

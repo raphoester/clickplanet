@@ -113,3 +113,25 @@ func (m *MemoryEnforcer) Told() []Told {
 
 	return slices.Clone(m.told)
 }
+
+var _ History = (*MemoryHistory)(nil)
+
+type MemoryHistory struct {
+	mu      sync.Mutex
+	entries []Entry
+}
+
+func (m *MemoryHistory) Keep(_ context.Context, entry Entry) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.entries = append(m.entries, entry)
+	return nil
+}
+
+func (m *MemoryHistory) Kept() []Entry {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return slices.Clone(m.entries)
+}

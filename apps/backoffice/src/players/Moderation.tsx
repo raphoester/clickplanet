@@ -83,15 +83,17 @@ type BanProps = {antibot: AntibotAdmin, caller: Caller, who: string, onDone?: ()
 
 export function BanAction({antibot, caller, who, onDone}: BanProps) {
     const [banFor, setBanFor] = useState(LADDER)
+    const [reason, setReason] = useState("")
 
     return (
         <div className="act">
             <DurationPicker label="Ban for" choices={BAN_CHOICES} value={banFor} onChange={setBanFor}/>
+            <ReasonField value={reason} onChange={setReason}/>
             <ConfirmAction
                 label="Ban"
                 tone="danger"
                 question={`Ban ${who} for ${labelOf(BAN_CHOICES, banFor)}?`}
-                run={() => ban(antibot, caller, banFor)}
+                run={() => ban(antibot, caller, banFor, reason)}
                 said={bannedWords}
                 refusal={err => refusalOf("ban", err)}
                 onDone={onDone}
@@ -101,13 +103,16 @@ export function BanAction({antibot, caller, who, onDone}: BanProps) {
 }
 
 export function UnbanAction({antibot, caller, who, onDone}: BanProps) {
+    const [reason, setReason] = useState("")
+
     return (
         <div className="act">
             <p className="hint">For a ban that was a mistake. It forgets the latest offence, ended or running.</p>
+            <ReasonField value={reason} onChange={setReason}/>
             <ConfirmAction
                 label="Unban"
                 question={`Lift the latest ban of ${who} and forget its offence?`}
-                run={() => unban(antibot, caller)}
+                run={() => unban(antibot, caller, reason)}
                 said={unbannedWords}
                 refusal={err => refusalOf("unban", err)}
                 onDone={onDone}

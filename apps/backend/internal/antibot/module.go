@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -24,11 +25,16 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/get_rules_handler/rule_sets_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/inspect_player_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/list_bans_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/list_bans_handler/bans_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/play_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/save_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/unban_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/warn_player_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/ban_history"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/ban_history/usecases/prune_ban_history_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/ban_history/usecases/prune_ban_history_usecase/log_prune"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/outbox_ban_changes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/rpc_planet_refusals"
@@ -72,7 +78,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-const moduleName = "antibot"
+const (
+	moduleName = "antibot"
+
+	banHistoryRetention     = 90 * 24 * time.Hour
+	banHistoryPruneInterval = time.Hour
+)
 
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
@@ -111,9 +122,10 @@ func NewModule(config Config) cpbootstrap.Module {
 			ruleSets := cprules.NewPostgresStore(db, parts)
 			inForce := cprules.NewInForce[*antibotv1.Rules](clock)
 
+			history := ban_history.NewPostgresProjection(db)
 			book := bans.NewBook(cprules.Reader(inForce, bans.Part), config.Evidence.WithDefaults().Retention, clock,
 				postgres_ban_store.NewScopes(db), postgres_ban_store.NewAccounts(db),
-				db, outbox_ban_changes.New(cpoutbox.New(db)))
+				db, outbox_ban_changes.New(cpoutbox.New(db)), history)
 			feed := inprocess_warning_feed.New()
 			warner := warnings.NewBook(book, clock, postgres_warning_store.New(db), feed)
 			noticeFeed := inprocess_notice_feed.New()
@@ -167,8 +179,11 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to subscribe the cheating cases to player.v1.PlayerForgotten: %w", err)
 			}
 
+			prune := prune_ban_history_usecase.NewRunner(banHistoryPruneInterval, log_prune.New(
+				prune_ban_history_usecase.New(banHistoryRetention, clock, history), props.Logger))
+
 			// Not closers: the evidence and the outbox keep being written until the last fact is handled.
-			props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
+			props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune, cpredis.CloseAfter(streams, props.Logger,
 				watchdogs.Hearing(feeds...), bansChanged, cpoutbox.NewRelay(moduleName, db, streams, props.Logger),
 				reports, forgotten)))
 
@@ -180,6 +195,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				WarnPlayerHandler: warn_player_handler.New(
 					audit_warn.New(warn_player_usecase.New(watchdogs), props.Logger)),
 				InspectPlayerHandler: inspect_player_handler.New(inspect_player_usecase.New(watchdogs)),
+				ListBansHandler:      list_bans_handler.New(bans_query.NewPostgresQuery(db)),
 				GetRulesHandler:      get_rules_handler.New(rule_sets_query.NewPostgresQuery(db), inForce),
 				SaveRuleSetHandler: save_rule_set_handler.New(
 					cprules.NewAuditedSave(cprules.NewSaveUseCase(db, ruleSets, parts, playRules), props.Logger,

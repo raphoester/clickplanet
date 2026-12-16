@@ -7,8 +7,14 @@ import {
     BanPlayerResponse,
     GetRulesResponse as AntibotGetRulesResponse,
     RuleSet as AntibotRuleSet,
+    BanCause,
+    BanChange,
+    BanEntry,
     InspectPlayerRequest,
     InspectPlayerResponse,
+    JuryVerdict,
+    ListBansRequest,
+    ListBansResponse,
     UnbanPlayerRequest,
     UnbanPlayerResponse,
     WarnPlayerRequest,
@@ -180,6 +186,8 @@ export class DemoAdmin extends FakeAdmin {
     // By account and kind: a mute of the GIFs holds apart from one of the whole chat.
     mutedUntil = new Map<string, number>()
     inspections = new Map<string, InspectPlayerResponse>()
+    banEntries = new Map<string, BanEntry[]>()
+    private bansSeeded = false
     readonly bucket = new Map<string, Blob>()
 
     constructor() {
@@ -723,6 +731,7 @@ export class DemoAdmin extends FakeAdmin {
     }
 
     private inspectionOf(caller: {accountId?: string, scope?: string}): InspectPlayerResponse {
+        this.seedBans()
         const key = caller.accountId || caller.scope || ""
         const kept = this.inspections.get(key)
         if (kept !== undefined) return kept
@@ -858,7 +867,100 @@ export class DemoAdmin extends FakeAdmin {
         backfillDaysPlayed: this.progression.backfillDaysPlayed.bind(this.progression),
     }
 
+    private keepBan(entry: BanEntry) {
+        const key = entry.caller.value ?? ""
+        this.banEntries.set(key, [entry, ...this.banEntries.get(key) ?? []])
+    }
+
+    // The five kinds of ban the player page tells apart: a ring the jury banned after a warning, an operator's ban
+    // with a reason, a ban on an address, a ban given before reasons were kept (the rows banned above), a lifted one.
+    private seedBans() {
+        if (this.bansSeeded) return
+        this.bansSeeded = true
+        const named = this.accounts.filter((account, i) => !account.guest && account.name !== "" && i % 17 !== 3)
+        const [main, alt, third, claudeBanned, behindAddress, lifted] = named
+        const readings = (fired: Record<string, string>, when: number) => [
+            "retaker", "sequencer", "metronome", "defender", "catcher", "cohort", "scraper", "churner", "hopper", "rotator",
+        ].map(watchdog => {
+            const said = fired[watchdog]
+            if (said === undefined) return new WatchdogReading({watchdog, level: "clear", at: at(when)})
+            const [level, ...evidence] = said.split(" ")
+            return new WatchdogReading({watchdog, level, evidence: evidence.join(" "), at: at(when)})
+        })
+        const jury = (verdict: Partial<JuryVerdict>) => new BanCause({by: {case: "jury", value: new JuryVerdict(verdict)}})
+        const operator = (reason: string, client = "") =>
+            new BanCause({by: {case: "operator", value: {operatorAccountId: OPERATOR, client, reason}}})
+        const given = (caller: BanEntry["caller"], when: number, offence: number, until: number, cause: BanCause) =>
+            this.keepBan(new BanEntry({caller, at: at(when), change: BanChange.GIVEN, offence, until: at(until), cause}))
+        const banned = (caller: {accountId?: string, scope?: string}, offence: number, until: number) => {
+            const inspection = this.inspectionOf(caller)
+            inspection.banned = true
+            inspection.offence = offence
+            inspection.bannedUntil = at(until)
+            for (const row of this.rowsOf(caller)) {
+                row.banned = true
+                row.bannedUntil = at(until)
+            }
+        }
+
+        const firstRing = NOW - 2 * 24 * HOUR - 5 * HOUR
+        const first = jury({
+            scope: main.scope, clickedBy: third.id, ring: [third.id, main.id], clicks: 2210,
+            activeFor: seconds(71 * 60), longestGap: seconds(240), topCountry: main.flag, topCountryClicks: 2210,
+            readings: readings({rotator: `certain rotation accounts=2 byChance=31 flag=${main.flag} sharedSeconds=0 sharedSpans=14`}, firstRing),
+        })
+        given({case: "accountId", value: third.id}, firstRing, 1, firstRing + 24 * HOUR, first)
+        given({case: "accountId", value: main.id}, firstRing, 1, firstRing + 24 * HOUR, first)
+        this.inspectionOf({accountId: third.id}).offence = 1
+        const ringAt = NOW - 3 * HOUR
+        const ring = jury({
+            scope: alt.scope, clickedBy: alt.id, ring: [alt.id, main.id], warnedBefore: true, clicks: 1541,
+            activeFor: seconds(54 * 60 + 24), longestGap: seconds(363), topCountry: main.flag, topCountryClicks: 1541,
+            readings: readings({rotator: `suspect rotation accounts=2 byChance=26 flag=${main.flag} sharedSeconds=0 sharedSpans=10`}, ringAt),
+        })
+        given({case: "accountId", value: alt.id}, ringAt, 1, ringAt + 24 * HOUR, ring)
+        given({case: "accountId", value: main.id}, ringAt, 2, ringAt + 7 * 24 * HOUR, ring)
+        banned({accountId: alt.id}, 1, ringAt + 24 * HOUR)
+        banned({accountId: main.id}, 2, ringAt + 7 * 24 * HOUR)
+        this.inspectionOf({accountId: main.id}).warnedAt = at(NOW - 15 * 24 * HOUR)
+        this.inspectionOf({accountId: main.id}).warningAcknowledgedAt = at(NOW - 15 * 24 * HOUR + 20 * MINUTE)
+
+        const altAt = NOW - 26 * HOUR
+        const forGood = altAt + 100 * 365 * 24 * HOUR
+        given({case: "accountId", value: claudeBanned.id}, altAt, 1, forGood,
+            operator(`Alt of ${main.name}: same address, takes turns with it. Main warned.`, "Claude"))
+        banned({accountId: claudeBanned.id}, 1, forGood)
+
+        const addressAt = NOW - 6 * HOUR
+        given({case: "scope", value: behindAddress.scope}, addressAt, 1, addressAt + 7 * 24 * HOUR,
+            operator("Guests from this address repaint the same flag every night."))
+        banned({scope: behindAddress.scope}, 1, addressAt + 7 * 24 * HOUR)
+        banned({accountId: behindAddress.id}, 1, addressAt + 7 * 24 * HOUR)
+        for (const row of this.rowsOf({accountId: behindAddress.id})) {
+            row.banned = false
+            row.bannedUntil = undefined
+        }
+
+        const liftedAt = NOW - 3 * 24 * HOUR
+        given({case: "accountId", value: lifted.id}, liftedAt, 1, liftedAt + 24 * HOUR, jury({
+            scope: lifted.scope, clickedBy: lifted.id, ring: [lifted.id], clicks: 3120,
+            activeFor: seconds(5 * 3600 + 12 * 60), longestGap: seconds(48), topCountry: lifted.flag, topCountryClicks: 3120,
+            readings: readings({metronome: "certain run spread=0.38s for=31m", defender: "suspect share=0.81"}, liftedAt),
+        }))
+        this.keepBan(new BanEntry({
+            caller: {case: "accountId", value: lifted.id}, at: at(liftedAt + 2 * HOUR), change: BanChange.LIFTED, offence: 1,
+            until: at(liftedAt + 24 * HOUR), cause: operator("False positive: a phone player defending by hand."),
+        }))
+    }
+
     readonly demoAntibot = {
+        listBans: (request: PartialMessage<ListBansRequest>) => {
+            this.seedBans()
+            const entries = [request.accountId ?? "", request.scope ?? ""].filter(key => key !== "")
+                .flatMap(key => this.banEntries.get(key) ?? [])
+                .sort((a, b) => (b.at?.toDate().getTime() ?? 0) - (a.at?.toDate().getTime() ?? 0))
+            return this.answer("listBans", request, new ListBansResponse({entries}))
+        },
         inspectPlayer: (request: PartialMessage<InspectPlayerRequest>) =>
             this.answer("inspectPlayer", request, this.inspectionOf(request)),
         banPlayer: (request: PartialMessage<BanPlayerRequest>) => {
@@ -873,6 +975,11 @@ export class DemoAdmin extends FakeAdmin {
                 row.banned = true
                 row.bannedUntil = until
             }
+            this.keepBan(new BanEntry({
+                caller: request.accountId ? {case: "accountId", value: request.accountId} : {case: "scope", value: request.scope ?? ""},
+                at: at(Date.now()), change: BanChange.GIVEN, offence, until,
+                cause: new BanCause({by: {case: "operator", value: {operatorAccountId: OPERATOR, reason: request.reason ?? ""}}}),
+            }))
             return this.answer("banPlayer", request, new BanPlayerResponse({bannedUntil: until, offence, enforced: true}))
         },
         unbanPlayer: (request: PartialMessage<UnbanPlayerRequest>) => {
@@ -889,6 +996,11 @@ export class DemoAdmin extends FakeAdmin {
                 row.banned = false
                 row.bannedUntil = undefined
             }
+            this.keepBan(new BanEntry({
+                caller: request.accountId ? {case: "accountId", value: request.accountId} : {case: "scope", value: request.scope ?? ""},
+                at: at(Date.now()), change: BanChange.LIFTED, offence, until,
+                cause: new BanCause({by: {case: "operator", value: {operatorAccountId: OPERATOR, reason: request.reason ?? ""}}}),
+            }))
             return this.answer("unbanPlayer", request, new UnbanPlayerResponse({offence, bannedUntil: until, pardonedUntil}))
         },
         warnPlayer: (request: PartialMessage<WarnPlayerRequest>) => {
