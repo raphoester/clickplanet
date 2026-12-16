@@ -144,12 +144,13 @@ func TestATestClashTellsItsRoomEveryFact(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, g.tick())
 
-	told := []string{}
-	for _, fact := range g.roomFacts() {
+	facts := g.roomFacts()
+	told := make([]string, 0, len(facts))
+	for _, fact := range facts {
 		told = append(told, string(fact.ProtoReflect().Descriptor().Name()))
 	}
 	assert.Equal(t, []string{"ClashPlayerJoined", "ClashBetChanged", "ClashRulesChanged", "ClashBetsLocked", "ClashEnded"}, told)
-	ended, ok := g.roomFacts()[4].(*clashesv1.ClashEnded)
+	ended, ok := facts[4].(*clashesv1.ClashEnded)
 	require.True(t, ok)
 	assert.True(t, ended.GetTest())
 }
