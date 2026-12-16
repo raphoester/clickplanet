@@ -28,6 +28,7 @@ function measure(rtt: number, stalledRival = false) {
     const ticks: {at: number, tick: FlagTick}[] = []
     const inputs: {at: number, command: FlagCommand, view: FlagFrame}[] = []
     const flight = new Flight(province, match, command => inputs.push({at: Infinity, command, view}))
+    let outside = 0
     let view = flight.current, ack = 0, still = 0, moving = 0
     const own: number[] = [], rivals: number[] = [], contact: number[] = [], travel: number[] = []
     const rivalPath = [server.pilots[2]]
@@ -71,7 +72,9 @@ function measure(rtt: number, stalledRival = false) {
         }
         for (const i of [0, ...enemies]) {
             const p = view.pilots[i]
-            const moved = distance(p, next.pilots[i])
+            const q = next.pilots[i]
+            if (province.tileAt(q.x, q.y) < 0) outside++
+            const moved = distance(p, q)
             const factor = (p.gustUntil ?? 0) > view.time ? 1.55 : p.boosted ? FLAG_RULES.boost : 1
             const jumps = i ? rivals : own
             jumps.push(Math.max(0, moved - FLAG_RULES.speed * factor / fps))
@@ -87,7 +90,7 @@ function measure(rtt: number, stalledRival = false) {
         const at = (p: number) => values[Math.floor(values.length * p)]
         return {max: values.at(-1)!, p95: at(0.95), median: at(0.5)}
     }
-    return {own: percentiles(own), rivals: percentiles(rivals), still: still / moving, contact: percentiles(contact), travel}
+    return {outside, own: percentiles(own), rivals: percentiles(rivals), still: still / moving, contact: percentiles(contact), travel}
 }
 
 it.each([40, 150, 250])("smooths a rival's 300 ms hold and double steps at %i ms", rtt => {
@@ -97,7 +100,8 @@ it.each([40, 150, 250])("smooths a rival's 300 ms hold and double steps at %i ms
 })
 
 it.each([[40, 0.5, 1.2], [150, 1.1, 2.5], [250, 2, 3.5]])("draws Flag Chase through a %i ms round trip", (rtt, median, p95) => {
-    const {own, rivals, still, contact} = measure(rtt)
+    const {own, rivals, still, contact, outside} = measure(rtt)
+    expect(outside).toBe(0)
     expect(own.max).toBeLessThan(0.8)
     expect(own.p95).toBeLessThan(0.03)
     expect(rivals.max).toBeLessThan(0.8)

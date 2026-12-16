@@ -21,6 +21,41 @@ function backendOf(...asks: ("missing" | "word" | "word then missing" | ConnectE
     return {backend: new ConnectMinigamesBackend(client, session()), watchMatch}
 }
 
+describe("the pilot stream", () => {
+    it("waits for a heartbeat after the rooms on the same connection before reporting a missing match", async () => {
+        vi.useFakeTimers()
+        const beat = new MinigameEventPb({event: {case: "heartbeat", value: {}}})
+        const rooms = new MinigameEventPb({event: {case: "practice", value: {}}})
+        const match = new MinigameEventPb({event: {case: "planeMatch", value: {matchId: "m"}}})
+        let attempt = 0
+        const listenForEvents = async function* () {
+            const n = ++attempt
+            yield beat
+            yield rooms
+            if (n === 1) return
+            if (n === 2) {
+                await new Promise(resolve => setTimeout(resolve, 5_000))
+                yield match
+                yield rooms
+            }
+            yield beat
+            yield beat
+        }
+        const backend = new ConnectMinigamesBackend({listenForEvents} as unknown as PromiseClient<typeof MinigameService>, session())
+        const kinds: string[] = []
+        const stop = backend.follow(event => kinds.push(event.kind))
+        try {
+            await vi.advanceTimersByTimeAsync(5_999)
+            expect(kinds).toEqual(["practice", "practice", "match", "practice"])
+            await vi.advanceTimersByTimeAsync(1)
+            expect(kinds.slice(4)).toEqual(["practice", "noMatch"])
+        } finally {
+            stop()
+            vi.useRealTimers()
+        }
+    })
+})
+
 describe("watching a match", () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())

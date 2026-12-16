@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {Dogfight, type Events} from "./dogfight.ts"
+import {Dogfight, type Events, TICK, TICK_STEPS} from "./dogfight.ts"
 import type {Province} from "./province.ts"
 import {tuningOf} from "./tuning.ts"
 
@@ -28,6 +28,21 @@ describe("Dogfight", () => {
         for (let k = 0; k < 120; k++) dogfight.advance(me, 1 / 120)
         expect(dogfight.looping(me)).toBe(false)
         expect(me.heading).toBeCloseTo(want, 6)
+    })
+
+    it("ends a boost on the same substep from successive float32 snapshots", () => {
+        const dogfight = duel()
+        const me = dogfight.player
+        const step = TICK / TICK_STEPS
+        const expires = 14
+        for (let ticks = 1; ticks <= 10; ticks++) {
+            me.clock = Math.fround(expires - ticks * TICK)
+            me.boostUntil = expires
+            for (let k = 1; k < ticks * TICK_STEPS; k++) dogfight.advance(me, step)
+            expect(dogfight.boosting(me)).toBe(true)
+            dogfight.advance(me, step)
+            expect(dogfight.boosting(me)).toBe(false)
+        }
     })
 
     it("loops on the Loop command", () => {

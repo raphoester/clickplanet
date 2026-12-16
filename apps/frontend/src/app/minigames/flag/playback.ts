@@ -1,8 +1,9 @@
+import type {Province} from "../loop/province.ts"
 import {shotAt} from "./autoFire.ts"
-import {wrap} from "./motion.ts"
+import {insideWall, wrap} from "./motion.ts"
 import {FLAG_HZ, type FlagFrame, type Point, type Ribbon} from "./types.ts"
 
-export function between(a: FlagFrame, b: FlagFrame, alpha: number): FlagFrame {
+export function between(province: Province, a: FlagFrame, b: FlagFrame, alpha: number): FlagFrame {
     if (alpha >= 1) return b
     if (a === b || alpha <= 0) return a
     const blend = (from: Point, to: Point) => ({
@@ -11,15 +12,16 @@ export function between(a: FlagFrame, b: FlagFrame, alpha: number): FlagFrame {
     })
     const pilots = a.pilots.map((p, i) => {
         const next = b.pilots[i]
-        return {...p, ...blend(p, next), heading: wrap(p.heading + wrap(next.heading - p.heading) * alpha)}
+        return {...p, ...insideWall(province, p, blend(p, next)), heading: wrap(p.heading + wrap(next.heading - p.heading) * alpha)}
     })
     const ribbon = (from: Ribbon, to?: Ribbon) => {
         const {carrier} = from
         if (carrier < 0) return from
-        const hook = carrier === to?.carrier ? blend(from.hook, to.hook) : {
+        const target = carrier === to?.carrier ? blend(from.hook, to.hook) : {
             x: from.hook.x + pilots[carrier].x - a.pilots[carrier].x,
             y: from.hook.y + pilots[carrier].y - a.pilots[carrier].y,
         }
+        const hook = insideWall(province, from.hook, target)
         return {...from, hook, trail: [...from.trail, hook]}
     }
     const dt = (b.time - a.time) * alpha
@@ -42,7 +44,7 @@ export class Playback {
     private offset = -Infinity
     private best = -Infinity
 
-    constructor(frame: FlagFrame) {
+    constructor(private readonly province: Province, frame: FlagFrame) {
         this.frames = [frame]
         this.time = frame.time
     }
@@ -69,6 +71,6 @@ export class Playback {
         while (this.frames.length > 1 && this.frames[1].time <= this.time) this.frames.shift()
         const [a, b] = this.frames
         this.time = Math.max(a.time, this.time)
-        return b ? between(a, b, (this.time - a.time) / (b.time - a.time)) : a
+        return b ? between(this.province, a, b, (this.time - a.time) / (b.time - a.time)) : a
     }
 }

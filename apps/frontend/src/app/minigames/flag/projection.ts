@@ -2,9 +2,9 @@ import type {FlagCommand, FlagMatch} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {shotAt} from "./autoFire.ts"
 import {spend} from "./charges.ts"
-import {commandPilot, flightRules, movePilot, wrap} from "./motion.ts"
+import {commandPilot, flightRules, insideWall, movePilot, wrap} from "./motion.ts"
 import {carriedBy, flagsOf} from "./objectives.ts"
-import {follow} from "./sim.ts"
+import {follow, onRibbon} from "./sim.ts"
 import {FLAG_HZ, type FlagFrame, type FlagPilot, type FlagRules, type Point, type Ribbon} from "./types.ts"
 
 export const MAX_PENDING = 60
@@ -22,6 +22,7 @@ export function project(province: Province, rules: FlagRules, frame: FlagFrame, 
     const target = rivalsAt === undefined ? lead : rivalsAt - frame.time
     const others = Math.max(0, Math.min(target, RIVAL_LIMIT, rules.roundSeconds - frame.time))
     const shift = lead - others
+    const ribbons = flagsOf(frame).filter(flag => flag.carrier >= 0)
     const result = {...frame, time: frame.time + lead, additional: frame.additional?.map(flag => ({...flag}))}
     result.pilots = frame.pilots.map((source, i) => {
         const p = {...source}
@@ -41,6 +42,7 @@ export function project(province: Province, rules: FlagRules, frame: FlagFrame, 
             }
             const burst = (p.gustUntil ?? 0) > time + 1e-9
             movePilot(province, p, flightRules(rules, !!flag, burst), dt, path)
+            if (i === me && !flag) p.boosted = ribbons.some(ribbon => onRibbon(p, ribbon))
             if (flag && path) {
                 flag.hook = follow(province, path, p)
                 flag.trail.push(flag.hook)
@@ -72,10 +74,10 @@ function easeCatchUp(p: FlagPilot, old: FlagPilot, error: Offset, speed: number,
     error.y += adjust * s
 }
 
-function attach(flag: Ribbon, p: FlagPilot, drawn: FlagPilot, turn: number) {
+function attach(province: Province, flag: Ribbon, p: FlagPilot, drawn: FlagPilot, turn: number) {
     const dx = flag.hook.x - p.x, dy = flag.hook.y - p.y
     const c = Math.cos(turn), s = Math.sin(turn)
-    const hook = {x: drawn.x + dx * c - dy * s, y: drawn.y + dx * s + dy * c}
+    const hook = insideWall(province, drawn, {x: drawn.x + dx * c - dy * s, y: drawn.y + dx * s + dy * c})
     const shiftX = hook.x - flag.hook.x, shiftY = hook.y - flag.hook.y
     const {trail} = flag
     const span = Math.ceil(FLAG_HZ * RIVAL_LIMIT)
@@ -115,7 +117,7 @@ export class Corrections {
         })
     }
 
-    apply(frame: FlagFrame, {pilot, rules}: FlagMatch, dt: number, previous: FlagFrame | undefined, progress: number) {
+    apply(province: Province, frame: FlagFrame, {pilot, rules}: FlagMatch, dt: number, previous: FlagFrame | undefined, progress: number) {
         if (frame.time < 0) return frame
         const pilots = frame.pilots.map((p, i) => {
             const e = this.errors[i]
@@ -130,11 +132,14 @@ export class Corrections {
                 const speed = flight.speed * (p.boosted ? flight.boost : 1)
                 easeCatchUp(p, previous.pilots[i], e, speed, dt, progress)
             }
-            return {...p, x: p.x + e.x, y: p.y + e.y, heading: wrap(p.heading + e.heading)}
+            const at = insideWall(province, p, {x: p.x + e.x, y: p.y + e.y})
+            e.x = at.x - p.x
+            e.y = at.y - p.y
+            return {...p, ...at, heading: wrap(p.heading + e.heading)}
         })
         for (const flag of flagsOf(frame)) {
             const e = this.errors[flag.carrier]
-            if (e) attach(flag, frame.pilots[flag.carrier], pilots[flag.carrier], e.heading)
+            if (e) attach(province, flag, frame.pilots[flag.carrier], pilots[flag.carrier], e.heading)
         }
         return {...frame, pilots}
     }

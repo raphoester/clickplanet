@@ -34,7 +34,7 @@ export class Flight {
     constructor(private province: Province, private match: FlagMatch, private send: (command: FlagCommand) => void) {
         this.seq = this.ack = match.heard
         this.current = {...match.state, time: match.time, trail: match.trail}
-        this.playback = this.flies ? undefined : new Playback(this.current)
+        this.playback = this.flies ? undefined : new Playback(this.province, this.current)
     }
 
     resync(match: FlagMatch) {
@@ -45,7 +45,7 @@ export class Flight {
         this.corrections = new Corrections()
         this.last = undefined
         this.current = {...match.state, time: match.time, trail: match.trail}
-        this.playback = this.flies ? undefined : new Playback(this.current)
+        this.playback = this.flies ? undefined : new Playback(this.province, this.current)
     }
 
     get flies(): boolean {
@@ -58,7 +58,7 @@ export class Flight {
 
     land() {
         this.flying = false
-        this.playback = new Playback(this.current)
+        this.playback = new Playback(this.province, this.current)
         this.pending = []
         this.corrections = new Corrections()
         this.last = undefined
@@ -115,7 +115,7 @@ export class Flight {
         const rivalsAt = rivalTime(current.time, pending.length + phase, last?.rivalsAt, dt)
         const raw = this.frame(phase, rivalsAt)
         const progress = rivalsAt - (last?.rivalsAt ?? rivalsAt)
-        const view = this.corrections.apply(raw, this.match, dt, last?.view, progress)
+        const view = this.corrections.apply(this.province, raw, this.match, dt, last?.view, progress)
         this.last = {view, own: raw.pilots[pilot], phase, rivalsAt, tick: current.time, seq: this.seq, capped}
         return view
     }

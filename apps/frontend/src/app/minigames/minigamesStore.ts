@@ -3,7 +3,6 @@ import type {Game, Match, MatchOver, MinigameEvent, Practice, PracticeRefused, T
 import {netStats} from "./netStats.ts"
 
 const PLAYING_KEY = "clickplanet-minigame-playing"
-const CUT_WAIT_MS = 1_500
 const BACKLOG = 600
 
 type Ticks = (tick: Tick) => void
@@ -23,7 +22,6 @@ export type MinigamesState = {
 
 const ticks = new Set<Ticks>()
 let backlog: Tick[] = []
-let cutTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useMinigames = create<MinigamesState>()((set, get) => ({
     practice: undefined,
@@ -37,16 +35,14 @@ export const useMinigames = create<MinigamesState>()((set, get) => ({
             case "practice":
                 set({rooms: {...get().rooms, [event.practice.game]: event.practice}})
                 if (event.practice.game === "plane") set({practice: event.practice})
-                if (cutTimer === undefined && (running(get()) || wasPlaying())) cutTimer = setTimeout(() => {
-                    cutTimer = undefined
-                    backlog = []
-                    set({cut: true})
-                    forget()
-                }, CUT_WAIT_MS)
+                return
+            case "noMatch":
+                if (!running(get()) && !wasPlaying()) return
+                backlog = []
+                set({cut: true})
+                forget()
                 return
             case "match":
-                clearTimeout(cutTimer)
-                cutTimer = undefined
                 if (!event.match.watching) remember(event.match.matchId)
                 backlog = []
                 set({match: event.match, over: undefined, refused: undefined, cut: false})
@@ -63,8 +59,6 @@ export const useMinigames = create<MinigamesState>()((set, get) => ({
                 return
             case "calledOff":
                 if (get().match?.matchId !== event.matchId) return
-                clearTimeout(cutTimer)
-                cutTimer = undefined
                 forget()
                 backlog = []
                 set({cut: true})
@@ -73,8 +67,6 @@ export const useMinigames = create<MinigamesState>()((set, get) => ({
     },
     refuse: (reason) => set({refused: reason}),
     close: () => {
-        clearTimeout(cutTimer)
-        cutTimer = undefined
         forget()
         backlog = []
         set({match: undefined, over: undefined, cut: false})

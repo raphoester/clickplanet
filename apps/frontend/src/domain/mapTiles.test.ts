@@ -148,6 +148,10 @@ describe("what a read misses", () => {
         tiles.opened(at(12))
 
         expect(tiles.stale(tiles.ranges)).toEqual([{start: 1, end: 4}])
+        expect(tiles.currentAt(4)).toBe(false)
+        expect(tiles.currentAt(5)).toBe(true)
+        read(tiles, batch(1, 4, at(12), {4: "fr"}))
+        expect(tiles.currentAt(4)).toBe(true)
     })
 
     it("reads nothing when the stream opens again with no write since the last thing it told", () => {

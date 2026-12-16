@@ -133,6 +133,39 @@ describe("online Flag Chase", () => {
         expect(flight.current.shots![0].until).toBe(0.32)
     })
 
+    it("gains and loses speed as pending commands cross an existing ribbon", () => {
+        const match = join()
+        match.state.carrier = 1
+        match.state.halfWidth = 0.4
+        match.state.hook = {x: -2.8, y: 1}
+        match.trail = [{x: -2.8, y: -1}, match.state.hook]
+        const flight = new Flight(province, match, vi.fn())
+        for (let k = 0; k < 4; k++) flight.step(0)
+        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 0.35 * (2 + 2 * FLAG_RULES.boost))
+        expect(flight.current.pilots[0].boosted).toBe(false)
+    })
+
+    it("keeps the drawn pilot and hook inside the wall while a correction settles", () => {
+        const match = join()
+        Object.assign(match.state.pilots[0], {x: 30.45, y: 0, heading: 0, want: 0})
+        match.state.carrier = 0
+        match.state.hook = {x: 28.9, y: 0}
+        match.trail.push(match.state.hook)
+        const flight = new Flight(province, match, vi.fn())
+        flight.draw(0, dt)
+        const pilots = match.state.pilots.map((p, i) => i ? p : {...p, x: 30.1})
+        flight.receive({...tick(match, 1), state: {...match.state, pilots, trailCount: 1, hook: {x: 28.55, y: 0}}})
+        for (let k = 0; k < 15; k++) {
+            if (k % 2) flight.step(0)
+            const frame = flight.draw(k % 2 ? 0 : 0.5, dt / 2)
+            const p = frame.pilots[0]
+            expect(province.tileAt(p.x, p.y)).toBeGreaterThanOrEqual(0)
+            expect(province.tileAt(frame.hook.x, frame.hook.y)).toBeGreaterThanOrEqual(0)
+            expect(frame.trail.at(-1)).toEqual(frame.hook)
+        }
+        expect(flight.current.pilots[0].x).toBe(30.1)
+    })
+
     it("keeps the replay exact while easing corrections across a burst, including a carried flag", () => {
         const match = join()
         match.state.carrier = 0
@@ -152,6 +185,19 @@ describe("online Flag Chase", () => {
         expect(view.trail.at(-1)).toEqual(view.hook)
         expect(flight.current.trail).toEqual([{x: -5.05, y: 1}])
         expect(flight.draw(0, 0.1).pilots[0].y).toBeCloseTo(1 - Math.exp(-1))
+    })
+
+    it("keeps a spectator's pilot inside a concave turn between two valid ticks", () => {
+        const a = new Flight(province, join(true), vi.fn()).current
+        const b = structuredClone(a)
+        const y = province.maxY + 0.32
+        Object.assign(a.pilots[0], {x: 0.36, y})
+        Object.assign(b.pilots[0], {x: 0.64, y})
+        expect(province.tileAt(0.36, y)).toBeGreaterThanOrEqual(0)
+        expect(province.tileAt(0.64, y)).toBeGreaterThanOrEqual(0)
+        expect(province.tileAt(0.5, y)).toBe(-1)
+        const p = between(province, a, b, 0.5).pilots[0]
+        expect(province.tileAt(p.x, p.y)).toBeGreaterThanOrEqual(0)
     })
 
     it("buffers spectators, interpolates a handoff and eases forward after a stalled stream", () => {
@@ -209,7 +255,7 @@ describe("online Flag Chase", () => {
         const stolen = {...tick(match, 3), state: {...match.state, carrier: 1, streak: 1, hook: {x: 7, y: 3}, trailCount: 1}}
         flight.receive(stolen)
         expect(flight.frame().trail).toEqual([stolen.state.hook])
-        expect(between(before, flight.frame(), 0.2).carrier).toBe(0)
+        expect(between(province, before, flight.frame(), 0.2).carrier).toBe(0)
         flight.fly()
         flight.step(1.2)
         expect(send).not.toHaveBeenCalled()

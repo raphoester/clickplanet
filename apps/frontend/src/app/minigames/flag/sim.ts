@@ -36,7 +36,7 @@ export function follow(province: Province, path: Point[], pilot: FlagPilot): Poi
 }
 
 // Include the round end caps.
-function onRibbon(p: Point, frame: Ribbon): boolean {
+export function onRibbon(p: Point, frame: Ribbon): boolean {
     const {trail, halfWidth} = frame
     for (let i = trail.length - 1; i >= 0; i--) {
         const a = trail[i], b = trail[i - 1] ?? a

@@ -90,6 +90,8 @@ judgment (the shooter's view wins) do not change.
   plane's speed plus 1.5 times the error each second. The cap is the point: under a stall the server flies ticks with
   no command and the page gets several corrections of 0.4 to 6 tiles in one burst; an uncapped decay drew that as a
   lurch at up to twice the plane's speed. Only an error over 8 tiles (`TELEPORT`), or a death or spawn, snaps.
+- **Boost deadlines travel as float32 seconds.** Compare them with a 10 µs tolerance.
+  Otherwise successive snapshots can disagree on whether the same substep still gets the boost.
 - **The own plane is drawn at display rate**: from the last tick's prediction plus the time owed since (`partial`), so a
   120 Hz screen gets 120 positions a second, not 30.
 - **Other planes play from a buffer that survives bursts.** Its depth follows the p90 lateness of the ticks, but the
@@ -125,11 +127,12 @@ judgment (the shooter's view wins) do not change.
 
 ## A restart ends the match, and the page says so
 
-- **A backend restart loses the match** (it lives in memory). The store keeps the match played in `sessionStorage`; a
-  stream that comes back with no match within 1.5 s means the match is gone, and the layer tells the player the server
-  restarted. This also holds after a reload.
-- **A match the server calls off (`MatchCalledOff`) ends the same way at once**: its clash was cancelled, or the
-  server stopped it. The page never waits the 1.5 s, and shows no result: the match counts for nothing.
+- **A backend restart loses the match** (it lives in memory). The store remembers a pilot's match
+  in `sessionStorage`, including across a reload. The pilot stream opens with a heartbeat, then the
+  rooms, then any current match. A cut can split that snapshot. Only the next heartbeat on the same
+  connection confirms that the rooms came without a match. Silence proves nothing.
+- **A match the server calls off (`MatchCalledOff`) ends at once**. Its clash was cancelled, or the
+  server stopped it. The page shows no result because the match counts for nothing.
 - **A match stops under its card, cut short or over** (`Game.halt`, the loop's `BattleView.halt`): its clock, its
   commands and its frames, one last frame kept. The timer ran on behind "Called off", and a finished loop round drew
   every frame behind its card.
@@ -349,13 +352,15 @@ The client replays up to 60 unacknowledged commands from the newest tick. This m
 server queue because even a late command gets its own step after a stall. The client flies
 the other pilots toward that same moment using their last steering and the same turns, boosts
 and wall slides. Their forecast eases to a stop at a quarter second because their next turns are unknown.
-Shots advance with them. Only the server decides contacts, knock-outs, steals and scores.
+Shots advance with them. The player gains and loses speed crossing the latest known ribbon
+during replay. Only the server decides contacts, knock-outs, steals and scores.
 
 At each display frame, `flight.ts` compares the last drawing with the corrected prediction for
 that instant. A burst of ticks produces one correction. The drawing sheds position and heading
 error over about 100 ms for the player and 120 ms for other pilots. A large displacement snaps.
 The hook follows the drawn carrier and the correction tapers into the ribbon. The next replay
-always starts from the server state.
+always starts from the server state. If smoothing or interpolation puts a pilot or hook outside
+a bend in the wall, the drawing stops at the last point inside it.
 
 The [input buffer](../../backend/docs/minigames.md#inputs-one-buffer-per-pilot-inputs) can hold a
 pilot still and then play two steps a tick. Identical positions outside a spin tell the drawing

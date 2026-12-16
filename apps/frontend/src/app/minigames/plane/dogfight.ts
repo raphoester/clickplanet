@@ -19,6 +19,7 @@ export const LOOP_HEIGHT = 3.2
 const LOOP_UP_FROM = 0.1
 const LOOP_UP_TO = 0.9
 export const PAD_RADIUS = 1.8
+const CLOCK_EPSILON = 0.00001
 const BOOST = 1.6
 const BOOST_SECONDS = 2.5
 const PAD_SPENT = 6
@@ -153,7 +154,7 @@ export class Dogfight {
     }
 
     boosting(plane: Plane): boolean {
-        return plane.clock < plane.boostUntil
+        return plane.clock + CLOCK_EPSILON < plane.boostUntil
     }
 
     clockOf(plane: Plane): number {
@@ -284,7 +285,7 @@ export class Dogfight {
 
     private boostOver(plane: Plane) {
         for (let k = 0; k < this.pads.length; k++) {
-            if (plane.clock < plane.padReady[k]) continue
+            if (plane.clock + CLOCK_EPSILON < plane.padReady[k]) continue
             const pad = this.pads[k]
             if ((pad.x - plane.x) ** 2 + (pad.y - plane.y) ** 2 > PAD_RADIUS ** 2) continue
             plane.padReady[k] = plane.clock + PAD_SPENT

@@ -1,5 +1,5 @@
-import {describe, expect, it} from "vitest"
-import {type Payoff, payoffLegs, popPlace} from "./clashPayoff.ts"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {type Payoff, payoffLegs, popPlace, schedulePayoff} from "./clashPayoff.ts"
 
 const POSITIONS = new Float32Array([
     1, 0, 0,
@@ -13,6 +13,44 @@ const WIDE = Math.PI / 4
 const NARROW = 0.02
 
 const payoff = (tiles: Payoff["tiles"], delta: number, me = "me"): Payoff => ({winner: "fr", tiles, delta, me})
+
+describe("a payoff while the map wakes", () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it("waits for the stake before starting the wave and timing the pop", () => {
+        let fresh = false
+        const rise = vi.fn(() => 1.6), release = vi.fn()
+        const stop = schedulePayoff(() => fresh ? rise() : undefined, release)
+        vi.advanceTimersByTime(900)
+        expect(release).not.toHaveBeenCalled()
+        fresh = true
+        vi.advanceTimersByTime(100)
+        expect(rise).toHaveBeenCalledOnce()
+        vi.advanceTimersByTime(1_599)
+        expect(release).not.toHaveBeenCalled()
+        vi.advanceTimersByTime(1)
+        stop()
+        expect(release).toHaveBeenCalledOnce()
+        expect(rise).toHaveBeenCalledOnce()
+    })
+
+    it("cancels a pending flight when the screen closes", () => {
+        const play = vi.fn(() => undefined), release = vi.fn()
+        const stop = schedulePayoff(play, release)
+        stop()
+        vi.advanceTimersByTime(11_000)
+        expect(play).toHaveBeenCalledOnce()
+        expect(release).toHaveBeenCalledOnce()
+    })
+
+    it("releases announcements even if the map stays offline", () => {
+        const release = vi.fn()
+        schedulePayoff(() => undefined, release)
+        vi.advanceTimersByTime(10_000)
+        expect(release).toHaveBeenCalledOnce()
+    })
+})
 
 describe("payoffLegs", () => {
     it("turns bets near each other in one stop", () => {

@@ -1,4 +1,5 @@
 import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {schedulePayoff} from "../viewer/clashPayoff.ts";
 import {useWorldSleep} from "./useWorldSleep.ts";
 import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
@@ -653,15 +654,9 @@ export default function PlayScreen(props: PlayScreenProps) {
     useEffect(() => {
         if (!payoff) return
         closeSheet()
-        const seconds = playPayoff(payoff)
-        if (seconds <= 0) return
         const {hold, release} = useAnnouncements.getState()
         hold(PAYOFF_HOLD)
-        const timer = setTimeout(() => release(PAYOFF_HOLD), seconds * 1000)
-        return () => {
-            clearTimeout(timer)
-            release(PAYOFF_HOLD)
-        }
+        return schedulePayoff(() => playPayoff(payoff), () => release(PAYOFF_HOLD))
     }, [payoff, playPayoff, closeSheet])
     const clashPins = useClashDoor((door) => door.pins)
     useEffect(() => {
