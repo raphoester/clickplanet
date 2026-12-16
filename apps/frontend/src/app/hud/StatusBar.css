@@ -78,6 +78,9 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+    /* Room inside the clip for an accent or İ's dot, and the margin takes it back: nothing moves. */
+    margin-top: -0.2em;
+    padding-top: 0.2em;
     font-size: var(--display-xs);
     line-height: calc(1.05 * var(--display-leading));
     white-space: normal;

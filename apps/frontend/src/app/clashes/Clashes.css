@@ -229,7 +229,10 @@
 
 .clash-region-name {
     display: -webkit-box;
-    min-height: 2.2em;
+    min-height: 2.4em;
+    /* Room inside the clip for an accent or İ's dot, and the margin takes it back: nothing moves. */
+    margin-top: -0.2em;
+    padding-top: 0.2em;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
