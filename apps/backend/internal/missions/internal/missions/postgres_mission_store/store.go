@@ -75,6 +75,9 @@ func slateOf(ctx context.Context, db cppg.Querier, account missions.AccountID, s
 	if err := rows.Err(); err != nil {
 		return missions.Slate{}, fmt.Errorf("failed to read the account's missions: %w", err)
 	}
+	if drawn := snapshot.Missions; len(drawn) > 0 {
+		snapshot.Last = max(snapshot.Last, drawn[len(drawn)-1].Number)
+	}
 	return missions.SlateOf(snapshot) //nolint:wrapcheck // the domain named it.
 }
 
