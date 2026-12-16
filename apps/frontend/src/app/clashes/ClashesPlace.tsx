@@ -281,7 +281,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
     if (chatting && chat) return <ClashChat room={room}
                                             chat={chat}
                                             seated={own !== undefined}
-                                            over={result !== undefined || closed !== undefined || clash.phase === "finished" || clash.phase === "cancelled"}
+                                            over={result !== undefined || (closed !== undefined && closed !== "kicked" && closed !== "flagChanged") || clash.phase === "finished" || clash.phase === "cancelled"}
                                             country={own?.country ?? country}
                                             accountId={accountId}
                                             onBack={() => setChatting(false)}/>
