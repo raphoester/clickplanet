@@ -28,7 +28,12 @@ func subscribeClashRooms(
 		return nil
 	}
 
-	runner, err := cpredis.Subscribe(ctx, streams, group+"joined",
+	runner, err := cpredis.Subscribe(ctx, streams, group+"opened",
+		log_subscriber.New(clash_room_subscriber.NewOpened(useCase), logger))
+	if err := keep("opened", runner, err); err != nil {
+		return nil, err
+	}
+	runner, err = cpredis.Subscribe(ctx, streams, group+"joined",
 		log_subscriber.New(clash_room_subscriber.NewJoined(useCase), logger))
 	if err := keep("joined", runner, err); err != nil {
 		return nil, err

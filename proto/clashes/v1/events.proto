@@ -14,6 +14,8 @@ message ClashOpened {
   uint32 province_id = 5;
   uint32 count = 6;
   google.protobuf.Timestamp created_at = 7;
+  // A test clash's dry run: told in its own room alone.
+  bool test = 8;
 }
 
 message ClashEnded {
@@ -25,6 +27,8 @@ message ClashEnded {
   google.protobuf.Timestamp ended_at = 6;
   // Set when the clash was cancelled: its ranking and gifts are then empty.
   CancelReason cancel_reason = 7;
+  // A test clash's dry run: no tile moved, so it is told in its own room alone and names no tiles.
+  bool test = 8;
 }
 
 // The facts below, with ClashEnded, are told in the clash's own chat room, one line each.

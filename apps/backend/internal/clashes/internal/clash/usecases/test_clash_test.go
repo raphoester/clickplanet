@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/create_clash_usecase"
 )
@@ -57,7 +58,9 @@ func TestATestClashPlaysToTheEndAndMovesNoTile(t *testing.T) {
 	assert.Equal(t, []clash.Gift{{From: dan, To: cleo, Tiles: 2}}, ended.Gifts)
 	assert.Equal(t, before, g.holders(), "no tile changed holder")
 	assert.Zero(t, g.planet.held())
-	assert.Equal(t, 0, g.outbox(), "a test clash tells the chat nothing")
+	live, test := g.openedAndEnded()
+	assert.Equal(t, 0, live, "no world line")
+	assert.Equal(t, 2, test, "the room opens and closes")
 }
 
 func TestATestClashOpensWithNoLevelNoRegionAndAShortBet(t *testing.T) {
@@ -85,7 +88,9 @@ func TestATestClashCancelledGivesNothingBackToPlanet(t *testing.T) {
 	require.NoError(t, g.tick())
 
 	assert.Equal(t, clash.PhaseCancelled, g.phase(id))
-	assert.Equal(t, 0, g.outbox())
+	live, test := g.openedAndEnded()
+	assert.Equal(t, 0, live)
+	assert.Equal(t, 2, test)
 }
 
 func TestATestClashNeverMovesTilesAfterTheSwitchGoesOn(t *testing.T) {
@@ -111,7 +116,7 @@ func TestATestClashNeverMovesTilesAfterTheSwitchGoesOn(t *testing.T) {
 	assert.Equal(t, clash.SwitchedOff, g.clash(open).Cancel)
 	assert.Contains(t, []clash.Phase{clash.PhaseFinished, clash.PhaseCancelled}, g.phase(settling))
 	assert.Equal(t, before, g.holders(), "no tile changed holder")
-	assert.Equal(t, 0, g.outbox())
+	assert.Equal(t, 0, g.outbox(), "a test clash cancelled by the switch tells no world line")
 }
 
 func TestAtTestARealClashIsCancelledAndItsLocksGivenBack(t *testing.T) {
@@ -125,4 +130,26 @@ func TestAtTestARealClashIsCancelledAndItsLocksGivenBack(t *testing.T) {
 
 	assert.Equal(t, clash.PhaseCancelled, g.phase(playing))
 	assert.Zero(t, g.planet.held(), "ada's and bob's locks given back")
+}
+
+func TestATestClashTellsItsRoomEveryFact(t *testing.T) {
+	g := newTestGame(t)
+	id := g.open(cleo, 1, 2)
+	g.seat(id, dan, clash.Bet{Epicentre: 4000, Count: 1})
+	require.NoError(t, g.change.Execute(g.ctx(), cleo, id, clash.GameLoop, 1))
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), cleo, id))
+	require.NoError(t, g.tick())
+	_, err := g.cancel.Execute(g.ctx(), id)
+	require.NoError(t, err)
+	require.NoError(t, g.tick())
+
+	told := []string{}
+	for _, fact := range g.roomFacts() {
+		told = append(told, string(fact.ProtoReflect().Descriptor().Name()))
+	}
+	assert.Equal(t, []string{"ClashPlayerJoined", "ClashBetChanged", "ClashRulesChanged", "ClashBetsLocked", "ClashEnded"}, told)
+	ended, ok := g.roomFacts()[4].(*clashesv1.ClashEnded)
+	require.True(t, ok)
+	assert.True(t, ended.GetTest())
 }

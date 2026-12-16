@@ -36,6 +36,18 @@ const (
 	// InternalServicePostAnnouncementProcedure is the fully-qualified name of the InternalService's
 	// PostAnnouncement RPC.
 	InternalServicePostAnnouncementProcedure = "/chat.v1.InternalService/PostAnnouncement"
+	// InternalServiceOpenRoomProcedure is the fully-qualified name of the InternalService's OpenRoom
+	// RPC.
+	InternalServiceOpenRoomProcedure = "/chat.v1.InternalService/OpenRoom"
+	// InternalServiceAllowWriterProcedure is the fully-qualified name of the InternalService's
+	// AllowWriter RPC.
+	InternalServiceAllowWriterProcedure = "/chat.v1.InternalService/AllowWriter"
+	// InternalServiceStopWriterProcedure is the fully-qualified name of the InternalService's
+	// StopWriter RPC.
+	InternalServiceStopWriterProcedure = "/chat.v1.InternalService/StopWriter"
+	// InternalServiceCloseRoomProcedure is the fully-qualified name of the InternalService's CloseRoom
+	// RPC.
+	InternalServiceCloseRoomProcedure = "/chat.v1.InternalService/CloseRoom"
 )
 
 // InternalServiceClient is a client for the chat.v1.InternalService service.
@@ -44,6 +56,16 @@ type InternalServiceClient interface {
 	// announcement_id is the call's idempotency key, so a line posted again is kept and shown once. InvalidArgument for
 	// an id that is no UUID, a kind the chat does not know, a payload that is no JSON or no time.
 	PostAnnouncement(context.Context, *connect.Request[v1.PostAnnouncementRequest]) (*connect.Response[v1.PostAnnouncementResponse], error)
+	// Opens a room: everyone signed in reads it, and only its writers write. Opening a room open or closed changes
+	// nothing: a closed room never opens again.
+	OpenRoom(context.Context, *connect.Request[v1.OpenRoomRequest]) (*connect.Response[v1.OpenRoomResponse], error)
+	// Lets an account write in a room, at a version of the room's writers. A version not newer than the account's last
+	// change, or an account stopped for good, changes nothing. A room nobody opened opens.
+	AllowWriter(context.Context, *connect.Request[v1.AllowWriterRequest]) (*connect.Response[v1.AllowWriterResponse], error)
+	// Stops an account writing in a room, at a version, as AllowWriter. A final stop is never undone.
+	StopWriter(context.Context, *connect.Request[v1.StopWriterRequest]) (*connect.Response[v1.StopWriterResponse], error)
+	// Closes a room for good: it is read, never written again.
+	CloseRoom(context.Context, *connect.Request[v1.CloseRoomRequest]) (*connect.Response[v1.CloseRoomResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the chat.v1.InternalService service. By default,
@@ -64,17 +86,69 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		openRoom: connect.NewClient[v1.OpenRoomRequest, v1.OpenRoomResponse](
+			httpClient,
+			baseURL+InternalServiceOpenRoomProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("OpenRoom")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		allowWriter: connect.NewClient[v1.AllowWriterRequest, v1.AllowWriterResponse](
+			httpClient,
+			baseURL+InternalServiceAllowWriterProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("AllowWriter")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		stopWriter: connect.NewClient[v1.StopWriterRequest, v1.StopWriterResponse](
+			httpClient,
+			baseURL+InternalServiceStopWriterProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("StopWriter")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		closeRoom: connect.NewClient[v1.CloseRoomRequest, v1.CloseRoomResponse](
+			httpClient,
+			baseURL+InternalServiceCloseRoomProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("CloseRoom")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
 	postAnnouncement *connect.Client[v1.PostAnnouncementRequest, v1.PostAnnouncementResponse]
+	openRoom         *connect.Client[v1.OpenRoomRequest, v1.OpenRoomResponse]
+	allowWriter      *connect.Client[v1.AllowWriterRequest, v1.AllowWriterResponse]
+	stopWriter       *connect.Client[v1.StopWriterRequest, v1.StopWriterResponse]
+	closeRoom        *connect.Client[v1.CloseRoomRequest, v1.CloseRoomResponse]
 }
 
 // PostAnnouncement calls chat.v1.InternalService.PostAnnouncement.
 func (c *internalServiceClient) PostAnnouncement(ctx context.Context, req *connect.Request[v1.PostAnnouncementRequest]) (*connect.Response[v1.PostAnnouncementResponse], error) {
 	return c.postAnnouncement.CallUnary(ctx, req)
+}
+
+// OpenRoom calls chat.v1.InternalService.OpenRoom.
+func (c *internalServiceClient) OpenRoom(ctx context.Context, req *connect.Request[v1.OpenRoomRequest]) (*connect.Response[v1.OpenRoomResponse], error) {
+	return c.openRoom.CallUnary(ctx, req)
+}
+
+// AllowWriter calls chat.v1.InternalService.AllowWriter.
+func (c *internalServiceClient) AllowWriter(ctx context.Context, req *connect.Request[v1.AllowWriterRequest]) (*connect.Response[v1.AllowWriterResponse], error) {
+	return c.allowWriter.CallUnary(ctx, req)
+}
+
+// StopWriter calls chat.v1.InternalService.StopWriter.
+func (c *internalServiceClient) StopWriter(ctx context.Context, req *connect.Request[v1.StopWriterRequest]) (*connect.Response[v1.StopWriterResponse], error) {
+	return c.stopWriter.CallUnary(ctx, req)
+}
+
+// CloseRoom calls chat.v1.InternalService.CloseRoom.
+func (c *internalServiceClient) CloseRoom(ctx context.Context, req *connect.Request[v1.CloseRoomRequest]) (*connect.Response[v1.CloseRoomResponse], error) {
+	return c.closeRoom.CallUnary(ctx, req)
 }
 
 // InternalServiceHandler is an implementation of the chat.v1.InternalService service.
@@ -83,6 +157,16 @@ type InternalServiceHandler interface {
 	// announcement_id is the call's idempotency key, so a line posted again is kept and shown once. InvalidArgument for
 	// an id that is no UUID, a kind the chat does not know, a payload that is no JSON or no time.
 	PostAnnouncement(context.Context, *connect.Request[v1.PostAnnouncementRequest]) (*connect.Response[v1.PostAnnouncementResponse], error)
+	// Opens a room: everyone signed in reads it, and only its writers write. Opening a room open or closed changes
+	// nothing: a closed room never opens again.
+	OpenRoom(context.Context, *connect.Request[v1.OpenRoomRequest]) (*connect.Response[v1.OpenRoomResponse], error)
+	// Lets an account write in a room, at a version of the room's writers. A version not newer than the account's last
+	// change, or an account stopped for good, changes nothing. A room nobody opened opens.
+	AllowWriter(context.Context, *connect.Request[v1.AllowWriterRequest]) (*connect.Response[v1.AllowWriterResponse], error)
+	// Stops an account writing in a room, at a version, as AllowWriter. A final stop is never undone.
+	StopWriter(context.Context, *connect.Request[v1.StopWriterRequest]) (*connect.Response[v1.StopWriterResponse], error)
+	// Closes a room for good: it is read, never written again.
+	CloseRoom(context.Context, *connect.Request[v1.CloseRoomRequest]) (*connect.Response[v1.CloseRoomResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -99,10 +183,46 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceOpenRoomHandler := connect.NewUnaryHandler(
+		InternalServiceOpenRoomProcedure,
+		svc.OpenRoom,
+		connect.WithSchema(internalServiceMethods.ByName("OpenRoom")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceAllowWriterHandler := connect.NewUnaryHandler(
+		InternalServiceAllowWriterProcedure,
+		svc.AllowWriter,
+		connect.WithSchema(internalServiceMethods.ByName("AllowWriter")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceStopWriterHandler := connect.NewUnaryHandler(
+		InternalServiceStopWriterProcedure,
+		svc.StopWriter,
+		connect.WithSchema(internalServiceMethods.ByName("StopWriter")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceCloseRoomHandler := connect.NewUnaryHandler(
+		InternalServiceCloseRoomProcedure,
+		svc.CloseRoom,
+		connect.WithSchema(internalServiceMethods.ByName("CloseRoom")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/chat.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServicePostAnnouncementProcedure:
 			internalServicePostAnnouncementHandler.ServeHTTP(w, r)
+		case InternalServiceOpenRoomProcedure:
+			internalServiceOpenRoomHandler.ServeHTTP(w, r)
+		case InternalServiceAllowWriterProcedure:
+			internalServiceAllowWriterHandler.ServeHTTP(w, r)
+		case InternalServiceStopWriterProcedure:
+			internalServiceStopWriterHandler.ServeHTTP(w, r)
+		case InternalServiceCloseRoomProcedure:
+			internalServiceCloseRoomHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -114,4 +234,20 @@ type UnimplementedInternalServiceHandler struct{}
 
 func (UnimplementedInternalServiceHandler) PostAnnouncement(context.Context, *connect.Request[v1.PostAnnouncementRequest]) (*connect.Response[v1.PostAnnouncementResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.InternalService.PostAnnouncement is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) OpenRoom(context.Context, *connect.Request[v1.OpenRoomRequest]) (*connect.Response[v1.OpenRoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.InternalService.OpenRoom is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) AllowWriter(context.Context, *connect.Request[v1.AllowWriterRequest]) (*connect.Response[v1.AllowWriterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.InternalService.AllowWriter is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) StopWriter(context.Context, *connect.Request[v1.StopWriterRequest]) (*connect.Response[v1.StopWriterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.InternalService.StopWriter is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) CloseRoom(context.Context, *connect.Request[v1.CloseRoomRequest]) (*connect.Response[v1.CloseRoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.InternalService.CloseRoom is not implemented"))
 }

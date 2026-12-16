@@ -892,7 +892,9 @@ type GetHistoryResponse struct {
 	SeenUntilUnixMs int64                  `protobuf:"varint,3,opt,name=seen_until_unix_ms,json=seenUntilUnixMs,proto3" json:"seen_until_unix_ms,omitempty"`
 	// Whether the caller may write in the room now: false for a guest without an account, a closed flag's room, a clash
 	// it does not sit in, and a clash that ended.
-	MayWrite      bool `protobuf:"varint,4,opt,name=may_write,json=mayWrite,proto3" json:"may_write,omitempty"`
+	MayWrite bool `protobuf:"varint,4,opt,name=may_write,json=mayWrite,proto3" json:"may_write,omitempty"`
+	// A room closed for good: read, never written again. Never the world or a flag's room.
+	Closed        bool `protobuf:"varint,5,opt,name=closed,proto3" json:"closed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -951,6 +953,13 @@ func (x *GetHistoryResponse) GetSeenUntilUnixMs() int64 {
 func (x *GetHistoryResponse) GetMayWrite() bool {
 	if x != nil {
 		return x.MayWrite
+	}
+	return false
+}
+
+func (x *GetHistoryResponse) GetClosed() bool {
+	if x != nil {
+		return x.Closed
 	}
 	return false
 }
@@ -1550,12 +1559,13 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12/\n" +
 	"\x14announced_at_unix_ms\x18\x02 \x01(\x03R\x11announcedAtUnixMs\x12\x12\n" +
 	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x18\n" +
-	"\apayload\x18\x04 \x01(\tR\apayload\"\xcd\x01\n" +
+	"\apayload\x18\x04 \x01(\tR\apayload\"\xe5\x01\n" +
 	"\x12GetHistoryResponse\x120\n" +
 	"\bmessages\x18\x01 \x03(\v2\x14.chat.v1.ChatMessageR\bmessages\x12;\n" +
 	"\rannouncements\x18\x02 \x03(\v2\x15.chat.v1.AnnouncementR\rannouncements\x12+\n" +
 	"\x12seen_until_unix_ms\x18\x03 \x01(\x03R\x0fseenUntilUnixMs\x12\x1b\n" +
-	"\tmay_write\x18\x04 \x01(\bR\bmayWrite\"z\n" +
+	"\tmay_write\x18\x04 \x01(\bR\bmayWrite\x12\x16\n" +
+	"\x06closed\x18\x05 \x01(\bR\x06closed\"z\n" +
 	"\x0fMarkSeenRequest\x12+\n" +
 	"\x12seen_until_unix_ms\x18\x01 \x01(\x03R\x0fseenUntilUnixMs\x12\x1b\n" +
 	"\tflag_room\x18\x02 \x01(\tR\bflagRoom\x12\x1d\n" +

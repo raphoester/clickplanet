@@ -33,7 +33,7 @@ var (
 
 // A cancelled clash is told in its room alone.
 func (s Subscriber) Handle(ctx context.Context, event *clashesv1.ClashEnded) error {
-	if event.GetCancelReason() != clashesv1.CancelReason_CANCEL_REASON_UNSPECIFIED {
+	if event.GetCancelReason() != clashesv1.CancelReason_CANCEL_REASON_UNSPECIFIED || event.GetTest() {
 		return nil
 	}
 	if event.GetClashId() == "" {

@@ -16,23 +16,41 @@ type Poster interface {
 	Post(ctx context.Context, line lines.Line) error
 }
 
-// In is a fact of a clash's room. Fact writes it with the name of Account, or with none when it names nobody.
+type Rooms interface {
+	Open(ctx context.Context, clash string) error
+	Allow(ctx context.Context, clash string, account lines.AccountID, version uint64) error
+	Stop(ctx context.Context, clash string, account lines.AccountID, version uint64, final bool) error
+	Close(ctx context.Context, clash string) error
+}
+
+// In is a fact of a clash's room: Room changes its writers first, then Fact writes its line with Account's name.
 type In struct {
 	Account lines.AccountID
+	Room    func(ctx context.Context, rooms Rooms) error
 	Fact    func(name string) lines.ClashFact
 	At      time.Time
 }
 
-func New(names Names, poster Poster) *UseCase {
-	return &UseCase{names: names, poster: poster}
+func New(names Names, poster Poster, rooms Rooms) *UseCase {
+	return &UseCase{names: names, poster: poster, rooms: rooms}
 }
 
 type UseCase struct {
 	names  Names
 	poster Poster
+	rooms  Rooms
 }
 
 func (u *UseCase) Execute(ctx context.Context, in In) error {
+	if in.Room != nil {
+		if err := in.Room(ctx, u.rooms); err != nil {
+			return fmt.Errorf("failed to tell the chat who writes in a clash's room: %w", err)
+		}
+	}
+	if in.Fact == nil {
+		return nil
+	}
+
 	var name string
 	if in.Account != lines.NoAccount {
 		var err error

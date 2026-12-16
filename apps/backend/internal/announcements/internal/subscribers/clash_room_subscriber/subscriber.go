@@ -56,6 +56,29 @@ func reasonOf(name string, prefix string) string {
 	return strings.ToLower(strings.TrimPrefix(name, prefix))
 }
 
+// Opened opens the clash's room with its organiser as its first writer, at the clash's first version.
+type Opened struct{ useCase UseCase }
+
+func NewOpened(useCase UseCase) Opened { return Opened{useCase: useCase} }
+
+var _ cpredis.Handler[*clashesv1.ClashOpened] = Opened{}
+
+func (s Opened) Handle(ctx context.Context, event *clashesv1.ClashOpened) error {
+	organiser, err := accountOf(event.GetOrganiserAccountId())
+	if err != nil {
+		return err
+	}
+	clash := event.GetClashId()
+	return tell(ctx, s.useCase, clash, event.GetCreatedAt(), announce_clash_fact_usecase.In{
+		Room: func(ctx context.Context, rooms announce_clash_fact_usecase.Rooms) error {
+			if err := rooms.Open(ctx, clash); err != nil {
+				return err //nolint:wrapcheck // the port names the room.
+			}
+			return rooms.Allow(ctx, clash, organiser, 1) //nolint:wrapcheck // the port names the room.
+		},
+	})
+}
+
 type Joined struct{ useCase UseCase }
 
 func NewJoined(useCase UseCase) Joined { return Joined{useCase: useCase} }
@@ -69,6 +92,9 @@ func (s Joined) Handle(ctx context.Context, event *clashesv1.ClashPlayerJoined) 
 	}
 	return tell(ctx, s.useCase, event.GetClashId(), event.GetAt(), announce_clash_fact_usecase.In{
 		Account: account,
+		Room: func(ctx context.Context, rooms announce_clash_fact_usecase.Rooms) error {
+			return rooms.Allow(ctx, event.GetClashId(), account, event.GetVersion()) //nolint:wrapcheck // the port names the room.
+		},
 		Fact: func(name string) lines.ClashFact {
 			return lines.ClashJoinedOf(event.GetClashId(), event.GetVersion(), event.GetAccountId(), name, event.GetCountryId())
 		},
@@ -89,6 +115,9 @@ func (s Left) Handle(ctx context.Context, event *clashesv1.ClashPlayerLeft) erro
 	reason := reasonOf(event.GetReason().String(), "LEAVE_REASON_")
 	return tell(ctx, s.useCase, event.GetClashId(), event.GetAt(), announce_clash_fact_usecase.In{
 		Account: account,
+		Room: func(ctx context.Context, rooms announce_clash_fact_usecase.Rooms) error {
+			return rooms.Stop(ctx, event.GetClashId(), account, event.GetVersion(), false) //nolint:wrapcheck // the port names the room.
+		},
 		Fact: func(name string) lines.ClashFact {
 			return lines.ClashLeftOf(event.GetClashId(), event.GetVersion(), event.GetAccountId(), name, reason)
 		},
@@ -108,6 +137,9 @@ func (s Kicked) Handle(ctx context.Context, event *clashesv1.ClashPlayerKicked) 
 	}
 	return tell(ctx, s.useCase, event.GetClashId(), event.GetAt(), announce_clash_fact_usecase.In{
 		Account: account,
+		Room: func(ctx context.Context, rooms announce_clash_fact_usecase.Rooms) error {
+			return rooms.Stop(ctx, event.GetClashId(), account, event.GetVersion(), true) //nolint:wrapcheck // the port names the room.
+		},
 		Fact: func(name string) lines.ClashFact {
 			return lines.ClashKickedOf(event.GetClashId(), event.GetVersion(), event.GetAccountId(), name)
 		},
@@ -178,10 +210,14 @@ var errNoWinner = errors.New("a finished clash has no ranking")
 
 func (s Ended) Handle(ctx context.Context, event *clashesv1.ClashEnded) error {
 	clash := event.GetClashId()
+	closeRoom := func(ctx context.Context, rooms announce_clash_fact_usecase.Rooms) error {
+		return rooms.Close(ctx, clash) //nolint:wrapcheck // the port names the room.
+	}
 	if event.GetCancelReason() != clashesv1.CancelReason_CANCEL_REASON_UNSPECIFIED {
 		reason := reasonOf(event.GetCancelReason().String(), "CANCEL_REASON_")
 		return tell(ctx, s.useCase, clash, event.GetEndedAt(), announce_clash_fact_usecase.In{
 			Account: lines.NoAccount,
+			Room:    closeRoom,
 			Fact:    func(string) lines.ClashFact { return lines.ClashCancelledOf(clash, reason) },
 		})
 	}
@@ -191,6 +227,7 @@ func (s Ended) Handle(ctx context.Context, event *clashesv1.ClashEnded) error {
 	winner := event.GetRanking()[0]
 	return tell(ctx, s.useCase, clash, event.GetEndedAt(), announce_clash_fact_usecase.In{
 		Account: lines.NoAccount,
+		Room:    closeRoom,
 		Fact:    func(string) lines.ClashFact { return lines.ClashWonOf(clash, winner) },
 	})
 }

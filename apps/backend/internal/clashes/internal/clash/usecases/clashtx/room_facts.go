@@ -11,8 +11,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/clashmessage"
 )
 
-// roomFacts are the facts the clash's chat room tells, one line each. A finished clash is told by the reconciler's
-// ClashEnded, with its gifts.
+// roomFacts are the facts the clash's chat room tells, one line each, and the chat's writers of the room. A finished
+// clash is told by the reconciler's ClashEnded, with its gifts.
 func roomFacts(snapshot clash.Snapshot, facts []clash.Fact, at time.Time) []proto.Message {
 	told := make([]proto.Message, 0, len(facts))
 	for _, fact := range facts {
@@ -56,7 +56,7 @@ func roomFact(snapshot clash.Snapshot, fact clash.Fact, at *timestamppb.Timestam
 	case clash.Cancelled:
 		return &clashesv1.ClashEnded{
 			ClashId: f.Clash.String(), Board: snapshot.Board, ProvinceId: snapshot.Province, EndedAt: at,
-			CancelReason: clashmessage.CancelReason(f.Reason),
+			CancelReason: clashmessage.CancelReason(f.Reason), Test: snapshot.Kind == clash.KindTest,
 		}
 	}
 	return nil

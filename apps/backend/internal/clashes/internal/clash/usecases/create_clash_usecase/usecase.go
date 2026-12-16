@@ -113,12 +113,10 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 		if err := tx.Keep(ctx, opened); err != nil {
 			return err //nolint:wrapcheck // the store names the clash.
 		}
-		if opened.Snapshot().Kind == clash.KindTest {
-			return nil
-		}
 		if err := u.stores.Outbox.Record(ctx, &clashesv1.ClashOpened{
 			ClashId: id.String(), OrganiserAccountId: in.Organiser.String(), CountryId: string(country),
 			Board: region.Board, ProvinceId: region.Province, Count: opened.Pot(), CreatedAt: timestamppb.New(now),
+			Test: opened.Snapshot().Kind == clash.KindTest,
 		}); err != nil {
 			return fmt.Errorf("failed to tell clash %s opened: %w", id, err)
 		}

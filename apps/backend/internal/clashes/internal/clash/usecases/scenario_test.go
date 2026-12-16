@@ -217,10 +217,40 @@ func (g *game) facts() []clash.Fact {
 
 func (g *game) outbox() int {
 	g.t.Helper()
-	var count int
-	require.NoError(g.t, g.db.On(g.ctx()).QueryRowContext(g.ctx(),
-		`SELECT count(*) FROM outbox WHERE event IN ('clashes.v1.ClashOpened', 'clashes.v1.ClashEnded')`).Scan(&count))
-	return count
+	live, _ := g.openedAndEnded()
+	return live
+}
+
+func (g *game) openedAndEnded() (live int, test int) {
+	g.t.Helper()
+	rows, err := g.db.On(g.ctx()).QueryContext(g.ctx(),
+		`SELECT event, payload FROM outbox WHERE event IN ('clashes.v1.ClashOpened', 'clashes.v1.ClashEnded')`)
+	require.NoError(g.t, err)
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var (
+			event   string
+			payload []byte
+		)
+		require.NoError(g.t, rows.Scan(&event, &payload))
+		var opened clashesv1.ClashOpened
+		var ended clashesv1.ClashEnded
+		dry := false
+		if event == "clashes.v1.ClashOpened" {
+			require.NoError(g.t, proto.Unmarshal(payload, &opened))
+			dry = opened.GetTest()
+		} else {
+			require.NoError(g.t, proto.Unmarshal(payload, &ended))
+			dry = ended.GetTest()
+		}
+		if dry {
+			test++
+		} else {
+			live++
+		}
+	}
+	require.NoError(g.t, rows.Err())
+	return live, test
 }
 
 func (g *game) roomFacts() []proto.Message {
@@ -243,7 +273,7 @@ func (g *game) roomFacts() []proto.Message {
 		require.NoError(g.t, err)
 		message := kind.New().Interface()
 		require.NoError(g.t, proto.Unmarshal(payload, message))
-		if ended, ok := message.(*clashesv1.ClashEnded); ok && ended.GetCancelReason() == clashesv1.CancelReason_CANCEL_REASON_UNSPECIFIED {
+		if ended, ok := message.(*clashesv1.ClashEnded); ok && ended.GetCancelReason() == clashesv1.CancelReason_CANCEL_REASON_UNSPECIFIED && !ended.GetTest() {
 			continue
 		}
 		told = append(told, message)

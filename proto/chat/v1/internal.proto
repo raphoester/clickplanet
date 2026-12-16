@@ -13,7 +13,66 @@ service InternalService {
   rpc PostAnnouncement(PostAnnouncementRequest) returns (PostAnnouncementResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+  // Opens a room: everyone signed in reads it, and only its writers write. Opening a room open or closed changes
+  // nothing: a closed room never opens again.
+  rpc OpenRoom(OpenRoomRequest) returns (OpenRoomResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Lets an account write in a room, at a version of the room's writers. A version not newer than the account's last
+  // change, or an account stopped for good, changes nothing. A room nobody opened opens.
+  rpc AllowWriter(AllowWriterRequest) returns (AllowWriterResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Stops an account writing in a room, at a version, as AllowWriter. A final stop is never undone.
+  rpc StopWriter(StopWriterRequest) returns (StopWriterResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Closes a room for good: it is read, never written again.
+  rpc CloseRoom(CloseRoomRequest) returns (CloseRoomResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
+
+// The kinds of room another module opens. A flag's room is the chat's own, from planet's allegiances.
+enum RoomKind {
+  ROOM_KIND_UNSPECIFIED = 0;
+  // Named by a UUID: the wire's clash_room.
+  ROOM_KIND_CLASH = 1;
+}
+
+message OpenRoomRequest {
+  RoomKind kind = 1;
+  string room_id = 2;
+}
+
+message OpenRoomResponse {}
+
+message AllowWriterRequest {
+  RoomKind kind = 1;
+  string room_id = 2;
+  string account_id = 3;
+  uint64 version = 4;
+}
+
+message AllowWriterResponse {}
+
+message StopWriterRequest {
+  RoomKind kind = 1;
+  string room_id = 2;
+  string account_id = 3;
+  uint64 version = 4;
+  // Never allowed again, whatever the version.
+  bool final = 5;
+}
+
+message StopWriterResponse {}
+
+message CloseRoomRequest {
+  RoomKind kind = 1;
+  string room_id = 2;
+}
+
+message CloseRoomResponse {}
 
 // The kinds of line another module posts. A page writes each from its payload, and shows nothing for a kind it does not
 // know. The chat's own line, a mute, is not one of them.

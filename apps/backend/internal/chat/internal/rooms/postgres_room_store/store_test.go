@@ -1,0 +1,61 @@
+package postgres_room_store_test
+
+import (
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/postgres_room_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/usecases/change_writer_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/usecases/close_room_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/rooms/usecases/open_room_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
+)
+
+var (
+	ada = messages.AccountIDOf("00000000-0000-0000-0000-00000000000a")
+	bob = messages.AccountIDOf("00000000-0000-0000-0000-00000000000b")
+)
+
+func TestAKickHeardBeforeItsJoinKeepsThePlayerOutOfTheRoom(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
+	store := postgres_room_store.New(db)
+	writers := change_writer_usecase.New(db, store)
+	room := messages.ClashRoom(uuid.New())
+	flagless := messages.NewRooms(messages.FakeFlags{}, store)
+	change := func(account messages.AccountID, apply func(rooms.Writer) (rooms.Writer, bool)) {
+		require.NoError(t, writers.Execute(t.Context(), change_writer_usecase.In{
+			Room: room, Kind: rooms.KindClash, Account: account, Change: apply,
+		}))
+	}
+
+	change(bob, change_writer_usecase.Stop(4, true))
+	change(bob, change_writer_usecase.Allow(2))
+	change(ada, change_writer_usecase.Allow(1))
+	require.NoError(t, open_room_usecase.New(store).Execute(t.Context(), room, rooms.KindClash))
+
+	require.ErrorIs(t, flagless.SpeakError(t.Context(), bob, room), messages.ErrNotWriter)
+	require.NoError(t, flagless.SpeakError(t.Context(), ada, room), "a writer's fact before the room's opens it")
+
+	require.NoError(t, close_room_usecase.New(store).Execute(t.Context(), room, rooms.KindClash))
+	require.NoError(t, open_room_usecase.New(store).Execute(t.Context(), room, rooms.KindClash))
+	change(ada, change_writer_usecase.Allow(9))
+	require.ErrorIs(t, flagless.SpeakError(t.Context(), ada, room), messages.ErrRoomClosed, "a closed room never opens again")
+	access, err := flagless.Access(t.Context(), ada, room)
+	require.NoError(t, err)
+	assert.Equal(t, messages.Access{Closed: true}, access)
+}
+
+func TestNobodyWritesInARoomNobodyOpened(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
+	flagless := messages.NewRooms(messages.FakeFlags{}, postgres_room_store.New(db))
+
+	access, err := flagless.Access(t.Context(), ada, messages.ClashRoom(uuid.New()))
+	require.NoError(t, err)
+	assert.Equal(t, messages.Access{}, access)
+}

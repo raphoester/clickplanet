@@ -9,6 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/rpc_chat_poster"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/rpc_chat_rooms"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/rpc_player_names"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/rpc_scoring_results"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_bomb_usecase"
@@ -149,7 +150,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe to clashes.v1.ClashEnded: %w", err)
 	}
 
-	rooms, err := subscribeClashRooms(ctx, streams, announce_clash_fact_usecase.New(names, chat), props.Logger)
+	rooms, err := subscribeClashRooms(ctx, streams, announce_clash_fact_usecase.New(names, chat,
+		rpc_chat_rooms.New(chatv1connect.NewInternalServiceClient(internal, baseURL))), props.Logger)
 	if err != nil {
 		_ = streams.Close()
 		return err

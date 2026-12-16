@@ -29,7 +29,7 @@ var (
 	ErrTwoRooms    = errors.New("a call names one room: a flag's or a clash's")
 	ErrNoClashRoom = errors.New("a clash's room is named by the clash's UUID")
 	ErrNotInRoom   = errors.New("the caller does not play for the flag of the room")
-	ErrNotSeated   = errors.New("the caller does not sit in the clash of the room")
+	ErrNotWriter   = errors.New("the caller is not one of the room's writers")
 	ErrRoomClosed  = errors.New("the room is closed: it is read, not written")
 )
 
@@ -91,26 +91,26 @@ type Flags interface {
 	Flag(ctx context.Context, account AccountID) (Pledge, error)
 }
 
-// Seat is whether an account sits in a clash now, and whether the clash is over. A clash nobody opened seats nobody
-// and is over.
-type Seat struct {
-	Seated bool
-	Over   bool
+// Writer is whether an account writes in a room another module opened. Nobody writes in a room nobody opened.
+type Writer struct {
+	Writes bool
+	Closed bool
 }
 
-type Clashes interface {
-	Seat(ctx context.Context, clash uuid.UUID, account AccountID) (Seat, error)
+// Writers are the chat's own record of who writes in a room another module opened, as it told the chat.
+type Writers interface {
+	Writer(ctx context.Context, room Room, account AccountID) (Writer, error)
 }
 
 // Only the accounts that play for a flag read and write in its room. Anyone signed in reads a clash's room, and only
-// the players seated in the clash write there, until it ends.
+// its writers write there, until it closes.
 type Rooms struct {
 	flags   Flags
-	clashes Clashes
+	writers Writers
 }
 
-func NewRooms(flags Flags, clashes Clashes) Rooms {
-	return Rooms{flags: flags, clashes: clashes}
+func NewRooms(flags Flags, writers Writers) Rooms {
+	return Rooms{flags: flags, writers: writers}
 }
 
 func (r Rooms) EntryError(ctx context.Context, account AccountID, room Room) error {
@@ -124,8 +124,8 @@ func (r Rooms) SpeakError(ctx context.Context, account AccountID, room Room) err
 	if err != nil {
 		return err
 	}
-	if clash, ok := room.Clash(); ok {
-		return r.seatError(ctx, clash, account)
+	if _, ok := room.Clash(); ok {
+		return r.writerError(ctx, room, account)
 	}
 	if room != World && pledge.Closed {
 		return fmt.Errorf("%w: %q", ErrRoomClosed, room)
@@ -133,35 +133,41 @@ func (r Rooms) SpeakError(ctx context.Context, account AccountID, room Room) err
 	return nil
 }
 
-// Access refuses an account that may not read the room, and says whether it may write there.
-func (r Rooms) Access(ctx context.Context, account AccountID, room Room) (bool, error) {
+// Access refuses an account that may not read the room, and says whether it may write there and whether the room
+// closed for good.
+func (r Rooms) Access(ctx context.Context, account AccountID, room Room) (Access, error) {
 	pledge, err := r.entered(ctx, account, room)
 	if err != nil {
-		return false, err
+		return Access{}, err
+	}
+	if _, ok := room.Clash(); ok {
+		writer, err := r.writers.Writer(ctx, room, account)
+		if err != nil {
+			return Access{}, fmt.Errorf("failed to read whether the caller writes in %s: %w", room, err)
+		}
+		return Access{MayWrite: account != NoAccount && writer.Writes && !writer.Closed, Closed: writer.Closed}, nil
 	}
 	if account == NoAccount {
-		return false, nil
+		return Access{}, nil
 	}
-	if clash, ok := room.Clash(); ok {
-		err := r.seatError(ctx, clash, account)
-		if errors.Is(err, ErrNotSeated) || errors.Is(err, ErrRoomClosed) {
-			return false, nil
-		}
-		return err == nil, err
-	}
-	return room == World || !pledge.Closed, nil
+	return Access{MayWrite: room == World || !pledge.Closed}, nil
 }
 
-func (r Rooms) seatError(ctx context.Context, clash uuid.UUID, account AccountID) error {
-	seat, err := r.clashes.Seat(ctx, clash, account)
+type Access struct {
+	MayWrite bool
+	Closed   bool
+}
+
+func (r Rooms) writerError(ctx context.Context, room Room, account AccountID) error {
+	writer, err := r.writers.Writer(ctx, room, account)
 	if err != nil {
-		return fmt.Errorf("failed to read whether the caller sits in clash %s: %w", clash, err)
+		return fmt.Errorf("failed to read whether the caller writes in %s: %w", room, err)
 	}
-	if seat.Over {
-		return fmt.Errorf("%w: clash %s ended", ErrRoomClosed, clash)
+	if writer.Closed {
+		return fmt.Errorf("%w: %s", ErrRoomClosed, room)
 	}
-	if !seat.Seated {
-		return fmt.Errorf("%w: %s", ErrNotSeated, clash)
+	if !writer.Writes {
+		return fmt.Errorf("%w: %s", ErrNotWriter, room)
 	}
 	return nil
 }

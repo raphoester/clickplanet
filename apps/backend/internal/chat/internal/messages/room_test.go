@@ -44,45 +44,45 @@ func TestAClashRoomIsNeverAFlagsOnTheWire(t *testing.T) {
 }
 
 func TestAnyoneSignedInReadsAClashRoomWithNoQuestionAsked(t *testing.T) {
-	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeSeats{})
+	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeWriters{})
 
 	require.NoError(t, rooms.EntryError(t.Context(), bob, messages.ClashRoom(brawl)))
 	require.ErrorIs(t, rooms.EntryError(t.Context(), messages.NoAccount, messages.ClashRoom(brawl)), messages.ErrNoAccount)
 }
 
-func TestOnlyThePlayersSeatedInAClashWriteInItsRoom(t *testing.T) {
-	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeSeats{ada: {brawl}})
+func TestOnlyTheWritersOfAClashRoomWriteInIt(t *testing.T) {
+	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeWriters{ada: {messages.ClashRoom(brawl)}})
 
 	require.NoError(t, rooms.SpeakError(t.Context(), ada, messages.ClashRoom(brawl)))
-	require.ErrorIs(t, rooms.SpeakError(t.Context(), bob, messages.ClashRoom(brawl)), messages.ErrNotSeated)
+	require.ErrorIs(t, rooms.SpeakError(t.Context(), bob, messages.ClashRoom(brawl)), messages.ErrNotWriter)
 
 	mayWrite, err := rooms.Access(t.Context(), ada, messages.ClashRoom(brawl))
 	require.NoError(t, err)
-	assert.True(t, mayWrite)
+	assert.Equal(t, messages.Access{MayWrite: true}, mayWrite)
 	mayWrite, err = rooms.Access(t.Context(), bob, messages.ClashRoom(brawl))
 	require.NoError(t, err)
-	assert.False(t, mayWrite, "a reader who does not sit")
+	assert.Equal(t, messages.Access{}, mayWrite, "a reader who is no writer")
 }
 
-func TestAClashRoomIsReadOnlyOnceTheClashEnded(t *testing.T) {
-	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeEndedSeats{ada: {brawl}})
+func TestAClosedClashRoomIsReadOnly(t *testing.T) {
+	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeClosedRooms{ada: {messages.ClashRoom(brawl)}})
 
 	require.ErrorIs(t, rooms.SpeakError(t.Context(), ada, messages.ClashRoom(brawl)), messages.ErrRoomClosed)
 	require.NoError(t, rooms.EntryError(t.Context(), ada, messages.ClashRoom(brawl)))
 	mayWrite, err := rooms.Access(t.Context(), ada, messages.ClashRoom(brawl))
 	require.NoError(t, err)
-	assert.False(t, mayWrite)
+	assert.Equal(t, messages.Access{Closed: true}, mayWrite)
 }
 
 func TestEveryoneEntersTheChatEveryoneReadsWithNoQuestionAsked(t *testing.T) {
-	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeSeats{})
+	rooms := messages.NewRooms(messages.FailingFlags{}, messages.FakeWriters{})
 
 	require.NoError(t, rooms.EntryError(t.Context(), messages.NoAccount, messages.World))
 	require.NoError(t, rooms.EntryError(t.Context(), ada, messages.World))
 }
 
 func TestOnlyTheAccountsThatPlayForAFlagEnterItsRoom(t *testing.T) {
-	rooms := messages.NewRooms(messages.FakeFlags{ada: "fr", bob: "de"}, messages.FakeSeats{})
+	rooms := messages.NewRooms(messages.FakeFlags{ada: "fr", bob: "de"}, messages.FakeWriters{})
 
 	require.NoError(t, rooms.EntryError(t.Context(), ada, messages.FlagRoom("fr")))
 	require.ErrorIs(t, rooms.EntryError(t.Context(), bob, messages.FlagRoom("fr")), messages.ErrNotInRoom)
@@ -92,7 +92,7 @@ func TestOnlyTheAccountsThatPlayForAFlagEnterItsRoom(t *testing.T) {
 }
 
 func TestAFlagNobodyCouldReadKeepsTheRoomShut(t *testing.T) {
-	err := messages.NewRooms(messages.FailingFlags{}, messages.FakeSeats{}).EntryError(t.Context(), ada, messages.FlagRoom("fr"))
+	err := messages.NewRooms(messages.FailingFlags{}, messages.FakeWriters{}).EntryError(t.Context(), ada, messages.FlagRoom("fr"))
 
 	require.ErrorIs(t, err, messages.ErrFlagsDown)
 	assert.NotErrorIs(t, err, messages.ErrNotInRoom)

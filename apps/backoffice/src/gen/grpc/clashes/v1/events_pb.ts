@@ -47,6 +47,13 @@ export class ClashOpened extends Message<ClashOpened> {
    */
   createdAt?: Timestamp;
 
+  /**
+   * A test clash's dry run: told in its own room alone.
+   *
+   * @generated from field: bool test = 8;
+   */
+  test = false;
+
   constructor(data?: PartialMessage<ClashOpened>) {
     super();
     proto3.util.initPartial(data, this);
@@ -62,6 +69,7 @@ export class ClashOpened extends Message<ClashOpened> {
     { no: 5, name: "province_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 7, name: "created_at", kind: "message", T: Timestamp },
+    { no: 8, name: "test", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClashOpened {
@@ -122,6 +130,13 @@ export class ClashEnded extends Message<ClashEnded> {
    */
   cancelReason = CancelReason.UNSPECIFIED;
 
+  /**
+   * A test clash's dry run: no tile moved, so it is told in its own room alone and names no tiles.
+   *
+   * @generated from field: bool test = 8;
+   */
+  test = false;
+
   constructor(data?: PartialMessage<ClashEnded>) {
     super();
     proto3.util.initPartial(data, this);
@@ -137,6 +152,7 @@ export class ClashEnded extends Message<ClashEnded> {
     { no: 5, name: "gifts", kind: "message", T: Gift, repeated: true },
     { no: 6, name: "ended_at", kind: "message", T: Timestamp },
     { no: 7, name: "cancel_reason", kind: "enum", T: proto3.getEnumType(CancelReason) },
+    { no: 8, name: "test", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClashEnded {

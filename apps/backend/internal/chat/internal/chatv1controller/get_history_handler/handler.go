@@ -15,7 +15,7 @@ type Query interface {
 }
 
 type Rooms interface {
-	Access(ctx context.Context, account messages.AccountID, room messages.Room) (bool, error)
+	Access(ctx context.Context, account messages.AccountID, room messages.Room) (messages.Access, error)
 }
 
 func New(query Query, rooms Rooms) GetHistoryHandler {
@@ -37,7 +37,7 @@ func (h GetHistoryHandler) GetHistory(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
-	mayWrite, err := h.rooms.Access(ctx, viewer, room)
+	access, err := h.rooms.Access(ctx, viewer, room)
 	if err != nil {
 		return nil, toConnect(err)
 	}
@@ -46,7 +46,7 @@ func (h GetHistoryHandler) GetHistory(
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a storage failure is the error net's to answer.
 	}
-	history.MayWrite = mayWrite
+	history.MayWrite, history.Closed = access.MayWrite, access.Closed
 
 	res := connect.NewResponse(history)
 	res.Header().Set("Cache-Control", "no-store")

@@ -4,7 +4,31 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+
+/**
+ * The kinds of room another module opens. A flag's room is the chat's own, from planet's allegiances.
+ *
+ * @generated from enum chat.v1.RoomKind
+ */
+export enum RoomKind {
+  /**
+   * @generated from enum value: ROOM_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Named by a UUID: the wire's clash_room.
+   *
+   * @generated from enum value: ROOM_KIND_CLASH = 1;
+   */
+  CLASH = 1,
+}
+// Retrieve enum metadata with: proto3.getEnumType(RoomKind)
+proto3.util.setEnumType(RoomKind, "chat.v1.RoomKind", [
+  { no: 0, name: "ROOM_KIND_UNSPECIFIED" },
+  { no: 1, name: "ROOM_KIND_CLASH" },
+]);
 
 /**
  * The kinds of line another module posts. A page writes each from its payload, and shows nothing for a kind it does not
@@ -103,6 +127,334 @@ proto3.util.setEnumType(AnnouncementKind, "chat.v1.AnnouncementKind", [
   { no: 12, name: "ANNOUNCEMENT_KIND_CLASH_ENDED" },
   { no: 13, name: "ANNOUNCEMENT_KIND_CLASH_FACT" },
 ]);
+
+/**
+ * @generated from message chat.v1.OpenRoomRequest
+ */
+export class OpenRoomRequest extends Message<OpenRoomRequest> {
+  /**
+   * @generated from field: chat.v1.RoomKind kind = 1;
+   */
+  kind = RoomKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: string room_id = 2;
+   */
+  roomId = "";
+
+  constructor(data?: PartialMessage<OpenRoomRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.OpenRoomRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(RoomKind) },
+    { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OpenRoomRequest {
+    return new OpenRoomRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OpenRoomRequest {
+    return new OpenRoomRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OpenRoomRequest {
+    return new OpenRoomRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OpenRoomRequest | PlainMessage<OpenRoomRequest> | undefined, b: OpenRoomRequest | PlainMessage<OpenRoomRequest> | undefined): boolean {
+    return proto3.util.equals(OpenRoomRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.OpenRoomResponse
+ */
+export class OpenRoomResponse extends Message<OpenRoomResponse> {
+  constructor(data?: PartialMessage<OpenRoomResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.OpenRoomResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OpenRoomResponse {
+    return new OpenRoomResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OpenRoomResponse {
+    return new OpenRoomResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OpenRoomResponse {
+    return new OpenRoomResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OpenRoomResponse | PlainMessage<OpenRoomResponse> | undefined, b: OpenRoomResponse | PlainMessage<OpenRoomResponse> | undefined): boolean {
+    return proto3.util.equals(OpenRoomResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.AllowWriterRequest
+ */
+export class AllowWriterRequest extends Message<AllowWriterRequest> {
+  /**
+   * @generated from field: chat.v1.RoomKind kind = 1;
+   */
+  kind = RoomKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: string room_id = 2;
+   */
+  roomId = "";
+
+  /**
+   * @generated from field: string account_id = 3;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint64 version = 4;
+   */
+  version = protoInt64.zero;
+
+  constructor(data?: PartialMessage<AllowWriterRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.AllowWriterRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(RoomKind) },
+    { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AllowWriterRequest {
+    return new AllowWriterRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AllowWriterRequest {
+    return new AllowWriterRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AllowWriterRequest {
+    return new AllowWriterRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AllowWriterRequest | PlainMessage<AllowWriterRequest> | undefined, b: AllowWriterRequest | PlainMessage<AllowWriterRequest> | undefined): boolean {
+    return proto3.util.equals(AllowWriterRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.AllowWriterResponse
+ */
+export class AllowWriterResponse extends Message<AllowWriterResponse> {
+  constructor(data?: PartialMessage<AllowWriterResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.AllowWriterResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AllowWriterResponse {
+    return new AllowWriterResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AllowWriterResponse {
+    return new AllowWriterResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AllowWriterResponse {
+    return new AllowWriterResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AllowWriterResponse | PlainMessage<AllowWriterResponse> | undefined, b: AllowWriterResponse | PlainMessage<AllowWriterResponse> | undefined): boolean {
+    return proto3.util.equals(AllowWriterResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.StopWriterRequest
+ */
+export class StopWriterRequest extends Message<StopWriterRequest> {
+  /**
+   * @generated from field: chat.v1.RoomKind kind = 1;
+   */
+  kind = RoomKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: string room_id = 2;
+   */
+  roomId = "";
+
+  /**
+   * @generated from field: string account_id = 3;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint64 version = 4;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * Never allowed again, whatever the version.
+   *
+   * @generated from field: bool final = 5;
+   */
+  final = false;
+
+  constructor(data?: PartialMessage<StopWriterRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.StopWriterRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(RoomKind) },
+    { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 5, name: "final", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StopWriterRequest {
+    return new StopWriterRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StopWriterRequest {
+    return new StopWriterRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StopWriterRequest {
+    return new StopWriterRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StopWriterRequest | PlainMessage<StopWriterRequest> | undefined, b: StopWriterRequest | PlainMessage<StopWriterRequest> | undefined): boolean {
+    return proto3.util.equals(StopWriterRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.StopWriterResponse
+ */
+export class StopWriterResponse extends Message<StopWriterResponse> {
+  constructor(data?: PartialMessage<StopWriterResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.StopWriterResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StopWriterResponse {
+    return new StopWriterResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StopWriterResponse {
+    return new StopWriterResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StopWriterResponse {
+    return new StopWriterResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StopWriterResponse | PlainMessage<StopWriterResponse> | undefined, b: StopWriterResponse | PlainMessage<StopWriterResponse> | undefined): boolean {
+    return proto3.util.equals(StopWriterResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.CloseRoomRequest
+ */
+export class CloseRoomRequest extends Message<CloseRoomRequest> {
+  /**
+   * @generated from field: chat.v1.RoomKind kind = 1;
+   */
+  kind = RoomKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: string room_id = 2;
+   */
+  roomId = "";
+
+  constructor(data?: PartialMessage<CloseRoomRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.CloseRoomRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(RoomKind) },
+    { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CloseRoomRequest {
+    return new CloseRoomRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CloseRoomRequest {
+    return new CloseRoomRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CloseRoomRequest {
+    return new CloseRoomRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CloseRoomRequest | PlainMessage<CloseRoomRequest> | undefined, b: CloseRoomRequest | PlainMessage<CloseRoomRequest> | undefined): boolean {
+    return proto3.util.equals(CloseRoomRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.CloseRoomResponse
+ */
+export class CloseRoomResponse extends Message<CloseRoomResponse> {
+  constructor(data?: PartialMessage<CloseRoomResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.CloseRoomResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CloseRoomResponse {
+    return new CloseRoomResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CloseRoomResponse {
+    return new CloseRoomResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CloseRoomResponse {
+    return new CloseRoomResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CloseRoomResponse | PlainMessage<CloseRoomResponse> | undefined, b: CloseRoomResponse | PlainMessage<CloseRoomResponse> | undefined): boolean {
+    return proto3.util.equals(CloseRoomResponse, a, b);
+  }
+}
 
 /**
  * @generated from message chat.v1.PostAnnouncementRequest

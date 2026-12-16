@@ -713,6 +713,13 @@ export class GetHistoryResponse extends Message<GetHistoryResponse> {
    */
   mayWrite = false;
 
+  /**
+   * A room closed for good: read, never written again. Never the world or a flag's room.
+   *
+   * @generated from field: bool closed = 5;
+   */
+  closed = false;
+
   constructor(data?: PartialMessage<GetHistoryResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -725,6 +732,7 @@ export class GetHistoryResponse extends Message<GetHistoryResponse> {
     { no: 2, name: "announcements", kind: "message", T: Announcement, repeated: true },
     { no: 3, name: "seen_until_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 4, name: "may_write", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "closed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetHistoryResponse {

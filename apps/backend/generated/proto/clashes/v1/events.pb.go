@@ -32,8 +32,10 @@ type ClashOpened struct {
 	ProvinceId         uint32                 `protobuf:"varint,5,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
 	Count              uint32                 `protobuf:"varint,6,opt,name=count,proto3" json:"count,omitempty"`
 	CreatedAt          *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// A test clash's dry run: told in its own room alone.
+	Test          bool `protobuf:"varint,8,opt,name=test,proto3" json:"test,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ClashOpened) Reset() {
@@ -115,6 +117,13 @@ func (x *ClashOpened) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *ClashOpened) GetTest() bool {
+	if x != nil {
+		return x.Test
+	}
+	return false
+}
+
 type ClashEnded struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	ClashId    string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -124,7 +133,9 @@ type ClashEnded struct {
 	Gifts      []*Gift                `protobuf:"bytes,5,rep,name=gifts,proto3" json:"gifts,omitempty"`
 	EndedAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
 	// Set when the clash was cancelled: its ranking and gifts are then empty.
-	CancelReason  CancelReason `protobuf:"varint,7,opt,name=cancel_reason,json=cancelReason,proto3,enum=clashes.v1.CancelReason" json:"cancel_reason,omitempty"`
+	CancelReason CancelReason `protobuf:"varint,7,opt,name=cancel_reason,json=cancelReason,proto3,enum=clashes.v1.CancelReason" json:"cancel_reason,omitempty"`
+	// A test clash's dry run: no tile moved, so it is told in its own room alone and names no tiles.
+	Test          bool `protobuf:"varint,8,opt,name=test,proto3" json:"test,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -206,6 +217,13 @@ func (x *ClashEnded) GetCancelReason() CancelReason {
 		return x.CancelReason
 	}
 	return CancelReason_CANCEL_REASON_UNSPECIFIED
+}
+
+func (x *ClashEnded) GetTest() bool {
+	if x != nil {
+		return x.Test
+	}
+	return false
 }
 
 type ClashPlayerJoined struct {
@@ -669,7 +687,7 @@ var File_clashes_v1_events_proto protoreflect.FileDescriptor
 const file_clashes_v1_events_proto_rawDesc = "" +
 	"\n" +
 	"\x17clashes/v1/events.proto\x12\n" +
-	"clashes.v1\x1a\x18clashes/v1/clashes.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cminigames/v1/minigames.proto\"\x81\x02\n" +
+	"clashes.v1\x1a\x18clashes/v1/clashes.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cminigames/v1/minigames.proto\"\x95\x02\n" +
 	"\vClashOpened\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x120\n" +
 	"\x14organiser_account_id\x18\x02 \x01(\tR\x12organiserAccountId\x12\x1d\n" +
@@ -680,7 +698,8 @@ const file_clashes_v1_events_proto_rawDesc = "" +
 	"provinceId\x12\x14\n" +
 	"\x05count\x18\x06 \x01(\rR\x05count\x129\n" +
 	"\n" +
-	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x96\x02\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x12\n" +
+	"\x04test\x18\b \x01(\bR\x04test\"\xaa\x02\n" +
 	"\n" +
 	"ClashEnded\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x14\n" +
@@ -690,7 +709,8 @@ const file_clashes_v1_events_proto_rawDesc = "" +
 	"\aranking\x18\x04 \x03(\tR\aranking\x12&\n" +
 	"\x05gifts\x18\x05 \x03(\v2\x10.clashes.v1.GiftR\x05gifts\x125\n" +
 	"\bended_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x12=\n" +
-	"\rcancel_reason\x18\a \x01(\x0e2\x18.clashes.v1.CancelReasonR\fcancelReason\"\xb2\x01\n" +
+	"\rcancel_reason\x18\a \x01(\x0e2\x18.clashes.v1.CancelReasonR\fcancelReason\x12\x12\n" +
+	"\x04test\x18\b \x01(\bR\x04test\"\xb2\x01\n" +
 	"\x11ClashPlayerJoined\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +

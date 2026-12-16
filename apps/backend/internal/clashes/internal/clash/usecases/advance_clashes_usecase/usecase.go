@@ -423,9 +423,6 @@ func (u *UseCase) settle(ctx context.Context, l *clash.Clash) error {
 			return err //nolint:wrapcheck // the store names the clash.
 		}
 		ended := l.Snapshot()
-		if ended.Kind == clash.KindTest {
-			return nil
-		}
 		if err := u.stores.Outbox.Record(ctx, clashEnded(ended, now)); err != nil {
 			return fmt.Errorf("failed to tell clash %s ended: %w", ended.ID, err)
 		}
@@ -471,6 +468,6 @@ func clashEnded(ended clash.Snapshot, at time.Time) *clashesv1.ClashEnded {
 	}
 	return &clashesv1.ClashEnded{
 		ClashId: ended.ID.String(), Board: ended.Board, ProvinceId: ended.Province, Ranking: ranking, Gifts: gifts,
-		EndedAt: timestamppb.New(at),
+		EndedAt: timestamppb.New(at), Test: ended.Kind == clash.KindTest,
 	}
 }

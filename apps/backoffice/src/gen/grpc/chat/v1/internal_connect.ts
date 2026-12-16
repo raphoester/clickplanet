@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { PostAnnouncementRequest, PostAnnouncementResponse } from "./internal_pb.js";
+import { AllowWriterRequest, AllowWriterResponse, CloseRoomRequest, CloseRoomResponse, OpenRoomRequest, OpenRoomResponse, PostAnnouncementRequest, PostAnnouncementResponse, StopWriterRequest, StopWriterResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -26,6 +26,56 @@ export const InternalService = {
       name: "PostAnnouncement",
       I: PostAnnouncementRequest,
       O: PostAnnouncementResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Opens a room: everyone signed in reads it, and only its writers write. Opening a room open or closed changes
+     * nothing: a closed room never opens again.
+     *
+     * @generated from rpc chat.v1.InternalService.OpenRoom
+     */
+    openRoom: {
+      name: "OpenRoom",
+      I: OpenRoomRequest,
+      O: OpenRoomResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Lets an account write in a room, at a version of the room's writers. A version not newer than the account's last
+     * change, or an account stopped for good, changes nothing. A room nobody opened opens.
+     *
+     * @generated from rpc chat.v1.InternalService.AllowWriter
+     */
+    allowWriter: {
+      name: "AllowWriter",
+      I: AllowWriterRequest,
+      O: AllowWriterResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Stops an account writing in a room, at a version, as AllowWriter. A final stop is never undone.
+     *
+     * @generated from rpc chat.v1.InternalService.StopWriter
+     */
+    stopWriter: {
+      name: "StopWriter",
+      I: StopWriterRequest,
+      O: StopWriterResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Closes a room for good: it is read, never written again.
+     *
+     * @generated from rpc chat.v1.InternalService.CloseRoom
+     */
+    closeRoom: {
+      name: "CloseRoom",
+      I: CloseRoomRequest,
+      O: CloseRoomResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },

@@ -150,6 +150,8 @@ message GetHistoryResponse {
   // Whether the caller may write in the room now: false for a guest without an account, a closed flag's room, a clash
   // it does not sit in, and a clash that ended.
   bool may_write = 4;
+  // A room closed for good: read, never written again. Never the world or a flag's room.
+  bool closed = 5;
 }
 
 message MarkSeenRequest {

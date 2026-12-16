@@ -98,7 +98,7 @@ func (s *testSuite) TestTheReactionsOfAMessageAreWhatReactAnswersForThem() {
 
 	const size = 3
 	query := history_query.NewPostgresQuery(s.db, cptime.NewFixedClock(now), size, historyRetention)
-	shown := messages.NewShowing(s.messages, messages.NewRooms(messages.FakeFlags{}, messages.FakeSeats{}), cptime.NewFixedClock(now),
+	shown := messages.NewShowing(s.messages, messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{}), cptime.NewFixedClock(now),
 		messages.NewWindow(size, historyRetention))
 	react := react_usecase.New(shown, s.reactions, silentFeed{}, cptime.NewFixedClock(now))
 	untouched := reactions.Reaction(chatv1.Reaction_REACTION_EARTH)
@@ -125,7 +125,7 @@ func (s *testSuite) TestAMessageReadsBackAsSendMessageAnsweredIt() {
 	clock := cptime.NewFixedClock(now.Add(-time.Hour).Add(123_456 * time.Microsecond))
 	send := send_message_usecase.New(s.messages, silentFeed{}, everyoneAPlayer{},
 		messages.NewDrafts(&messages.SequentialIDs{}, clock, messages.NewLimits(0), cpflags.Codes{},
-			messages.NewRooms(messages.FakeFlags{}, messages.FakeSeats{})),
+			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
 		messages.NewThread(s.messages, clock, window))
 
 	answers := map[string]*chatv1.ChatMessage{}
@@ -158,7 +158,7 @@ func (s *testSuite) TestAReplyReadsBackAsSendMessageAnsweredIt() {
 	clock := cptime.NewFixedClock(now.Add(-time.Hour))
 	send := send_message_usecase.New(s.messages, silentFeed{}, everyoneAPlayer{},
 		messages.NewDrafts(&messages.SequentialIDs{}, clock, messages.NewLimits(0), cpflags.Codes{},
-			messages.NewRooms(messages.FakeFlags{}, messages.FakeSeats{})),
+			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
 		messages.NewThread(s.messages, clock, messages.NewWindow(size, historyRetention)))
 
 	answers := map[string]*chatv1.ChatMessage{}

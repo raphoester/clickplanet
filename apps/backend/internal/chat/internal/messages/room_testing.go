@@ -6,8 +6,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-
-	"github.com/google/uuid"
 )
 
 // The flag each account plays for; an account it does not name plays for none.
@@ -32,16 +30,16 @@ func (FailingFlags) Flag(context.Context, AccountID) (Pledge, error) {
 	return Pledge{}, ErrFlagsDown
 }
 
-// The clashes each account sits in; every clash it names is open, and one it does not name seats nobody.
-type FakeSeats map[AccountID][]uuid.UUID
+// The rooms each account writes in; every room it names is open, and one it does not name has no writer.
+type FakeWriters map[AccountID][]Room
 
-func (f FakeSeats) Seat(_ context.Context, clash uuid.UUID, account AccountID) (Seat, error) {
-	return Seat{Seated: slices.Contains(f[account], clash)}, nil
+func (f FakeWriters) Writer(_ context.Context, room Room, account AccountID) (Writer, error) {
+	return Writer{Writes: slices.Contains(f[account], room)}, nil
 }
 
-// FakeEndedSeats seats as FakeSeats does, every clash over.
-type FakeEndedSeats map[AccountID][]uuid.UUID
+// FakeClosedRooms has writers as FakeWriters does, every room closed.
+type FakeClosedRooms map[AccountID][]Room
 
-func (f FakeEndedSeats) Seat(_ context.Context, clash uuid.UUID, account AccountID) (Seat, error) {
-	return Seat{Seated: slices.Contains(f[account], clash), Over: true}, nil
+func (f FakeClosedRooms) Writer(_ context.Context, room Room, account AccountID) (Writer, error) {
+	return Writer{Writes: slices.Contains(f[account], room), Closed: true}, nil
 }

@@ -78,7 +78,7 @@ func (s *testSuite) message(id messages.MessageID, room messages.Room) messages.
 
 func (s *testSuite) reactWith(board react_usecase.Board, in react_usecase.In) (react_usecase.Out, error) {
 	clock := cptime.NewFixedClock(now)
-	shown := messages.NewShowing(s.messages, messages.NewRooms(flags, messages.FakeSeats{}), clock, window)
+	shown := messages.NewShowing(s.messages, messages.NewRooms(flags, messages.FakeWriters{}), clock, window)
 	return react_usecase.New(shown, board, s.publisher, clock).Execute(context.Background(), in)
 }
 
