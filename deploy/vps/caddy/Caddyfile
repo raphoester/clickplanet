@@ -53,6 +53,9 @@
 		Access-Control-Allow-Methods "GET, POST, OPTIONS"
 		Access-Control-Allow-Headers "Content-Type, Connect-Protocol-Version, Connect-Timeout-Ms, X-Session-Token"
 		Access-Control-Expose-Headers "X-Server-Boot"
+		# Two hours, Chrome's most. With none a browser asks again every five seconds: the inputs of a clash, or the first
+		# click after a pause, then wait one more round trip.
+		Access-Control-Max-Age "7200"
 		Vary "Origin"
 		-Server
 	}
