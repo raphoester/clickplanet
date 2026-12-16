@@ -21,26 +21,23 @@ const now = Date.UTC(2026, 10, 12, 18)
 const scene: AskScene = {guided: false, battlePlays: false, saleRuns: false}
 
 describe("askDue", () => {
-    it("asks for a coffee first, then takes turns with the follows", () => {
-        expect(askDue(NOTHING_ASKED, null, scene, now)).toBe("coffee")
+    it("asks for the TikTok follow first, then takes turns with the YouTube subscribe", () => {
+        expect(askDue(NOTHING_ASKED, null, scene, now)).toBe("tiktok")
 
-        const coffee = askClosed(NOTHING_ASKED, "coffee", now)
-        expect(askDue(coffee, null, scene, now + ASK_SPACING_MS)).toBe("tiktok")
+        const tiktok = askClosed(NOTHING_ASKED, "tiktok", now)
+        expect(askDue(tiktok, null, scene, now + ASK_SPACING_MS)).toBe("youtube")
 
-        const tiktok = askClosed(coffee, "tiktok", now + ASK_SPACING_MS)
-        expect(askDue(tiktok, null, scene, now + 2 * ASK_SPACING_MS)).toBe("youtube")
-
-        const youtube = askClosed(tiktok, "youtube", now + 2 * ASK_SPACING_MS)
-        expect(askDue(youtube, null, scene, now + 3 * ASK_SPACING_MS)).toBe("coffee")
+        const youtube = askClosed(tiktok, "youtube", now + ASK_SPACING_MS)
+        expect(askDue(youtube, null, scene, now + 2 * ASK_SPACING_MS)).toBe("tiktok")
     })
 
     it("waits its hours after the last ask, and after the battle's teaser", () => {
-        const coffee = askClosed(NOTHING_ASKED, "coffee", now)
-        expect(askDue(coffee, null, scene, now + ASK_SPACING_MS - 1)).toBeUndefined()
+        const tiktok = askClosed(NOTHING_ASKED, "tiktok", now)
+        expect(askDue(tiktok, null, scene, now + ASK_SPACING_MS - 1)).toBeUndefined()
 
         const teased = {key: "tonight", at: now}
         expect(askDue(NOTHING_ASKED, teased, scene, now + ASK_SPACING_MS - 1)).toBeUndefined()
-        expect(askDue(NOTHING_ASKED, teased, scene, now + ASK_SPACING_MS)).toBe("coffee")
+        expect(askDue(NOTHING_ASKED, teased, scene, now + ASK_SPACING_MS)).toBe("tiktok")
     })
 
     it("asks nothing on a first visit or in a battle", () => {
@@ -53,23 +50,22 @@ describe("askDue", () => {
     })
 
     it("never asks for a follow again once its link was opened", () => {
-        const followed = askOpened(askOpened(NOTHING_ASKED, "tiktok", now - 2 * DAY), "youtube", now - DAY)
-        expect(askDue(followed, null, scene, now)).toBe("coffee")
+        const tiktok = askOpened(NOTHING_ASKED, "tiktok", now - 2 * DAY)
+        expect(askDue(tiktok, null, scene, now)).toBe("youtube")
 
-        const all = askOpened(followed, "coffee", now)
-        expect(askDue(all, null, scene, now + 29 * DAY)).toBeUndefined()
-        expect(askDue(all, null, scene, now + 30 * DAY)).toBe("coffee")
+        const both = askOpened(tiktok, "youtube", now - DAY)
+        expect(askDue(both, null, scene, now + 365 * DAY)).toBeUndefined()
     })
 })
 
 describe("askedOf", () => {
     it("reads what was kept, and nothing from anything else", () => {
-        const asked = askOpened(askClosed(NOTHING_ASKED, "coffee", now), "tiktok", now + HOUR)
+        const asked = askOpened(askClosed(NOTHING_ASKED, "youtube", now), "tiktok", now + HOUR)
         expect(askedOf(JSON.stringify(asked))).toEqual(asked)
         expect(askedOf(null)).toEqual(NOTHING_ASKED)
-        expect(askedOf("coffee")).toEqual(NOTHING_ASKED)
+        expect(askedOf("tiktok")).toEqual(NOTHING_ASKED)
         expect(askedOf("null")).toEqual(NOTHING_ASKED)
-        expect(askedOf(JSON.stringify({shown: {coffee: "today", snapchat: now}, opened: 3}))).toEqual(NOTHING_ASKED)
+        expect(askedOf(JSON.stringify({shown: {tiktok: "today", coffee: now}, opened: 3}))).toEqual(NOTHING_ASKED)
     })
 })
 

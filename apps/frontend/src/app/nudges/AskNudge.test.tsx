@@ -9,28 +9,27 @@ afterEach(() => {
     cleanup()
 })
 
-function coffee() {
+function tiktok() {
     const onOpen = vi.fn()
     const onClose = vi.fn()
-    render(<AskNudge ask="coffee" onOpen={onOpen} onClose={onClose}/>)
+    render(<AskNudge ask="tiktok" onOpen={onOpen} onClose={onClose}/>)
     return {onOpen, onClose}
 }
 
 describe("AskNudge", () => {
-    it("asks for a coffee in a modal dialog, labelled by its title, over the whole screen", () => {
-        coffee()
+    it("asks for a follow in a modal dialog, labelled by its title, over the whole screen", () => {
+        tiktok()
 
-        const dialog = screen.getByRole("dialog", {name: "Like ClickPlanet?"})
+        const dialog = screen.getByRole("dialog", {name: "ClickPlanet on TikTok"})
         expect(dialog.getAttribute("aria-modal")).toBe("true")
         expect(document.querySelector(".modal")).not.toBeNull()
-        expect(screen.getByRole("link", {name: "Buy me a coffee"})).toBeDefined()
     })
 
     it("closes on the close button, on Escape and on the backdrop, but not on the panel", async () => {
         const user = userEvent.setup()
-        const {onClose} = coffee()
+        const {onClose} = tiktok()
 
-        await user.click(screen.getByText("It's free and open source."))
+        await user.click(screen.getByText("The biggest wars of the day, in short videos."))
         expect(onClose).not.toHaveBeenCalled()
 
         await user.click(screen.getByRole("button", {name: "Close"}))
@@ -46,7 +45,7 @@ describe("AskNudge", () => {
         document.body.appendChild(opener)
         opener.focus()
 
-        const {unmount} = render(<AskNudge ask="coffee" onOpen={vi.fn()} onClose={vi.fn()}/>)
+        const {unmount} = render(<AskNudge ask="tiktok" onOpen={vi.fn()} onClose={vi.fn()}/>)
         const panel = document.querySelector(".modal-content")!
         expect(panel.contains(document.activeElement)).toBe(true)
         for (let i = 0; i < 6; i++) {
@@ -61,25 +60,20 @@ describe("AskNudge", () => {
         opener.remove()
     })
 
-    it("tells that the coffee's link was opened", async () => {
-        const {onOpen, onClose} = coffee()
+    it("tells that the follow's link was opened", async () => {
+        const {onOpen, onClose} = tiktok()
 
-        await userEvent.setup().click(screen.getByRole("link", {name: "Buy me a coffee"}))
+        const follow = screen.getByRole("link", {name: "Follow @clickplanetlol"})
+        expect(follow.getAttribute("href")).toBe(TIKTOK_PROFILE)
+        await userEvent.setup().click(follow)
 
         expect(onOpen).toHaveBeenCalledOnce()
         expect(onClose).not.toHaveBeenCalled()
     })
 
-    it("asks for a follow on TikTok and a subscribe on YouTube, each with its link", async () => {
-        const onOpen = vi.fn()
-        const {rerender} = render(<AskNudge ask="tiktok" onOpen={onOpen} onClose={vi.fn()}/>)
-        expect(screen.getByRole("dialog", {name: "ClickPlanet on TikTok"})).toBeDefined()
-        const follow = screen.getByRole("link", {name: "Follow @clickplanetlol"})
-        expect(follow.getAttribute("href")).toBe(TIKTOK_PROFILE)
-        await userEvent.setup().click(follow)
-        expect(onOpen).toHaveBeenCalledOnce()
+    it("asks for a subscribe on YouTube, with its link", () => {
+        render(<AskNudge ask="youtube" onOpen={vi.fn()} onClose={vi.fn()}/>)
 
-        rerender(<AskNudge ask="youtube" onOpen={onOpen} onClose={vi.fn()}/>)
         expect(screen.getByRole("dialog", {name: "ClickPlanet on YouTube"})).toBeDefined()
         expect(screen.getByRole("link", {name: "Subscribe"}).getAttribute("href")).toBe(YOUTUBE_CHANNEL)
     })

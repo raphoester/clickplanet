@@ -1,7 +1,6 @@
 import {ReactNode} from "react"
 import {Ask} from "../../domain/nudges.ts"
 import {TIKTOK_HANDLE, TIKTOK_PROFILE, YOUTUBE_CHANNEL} from "../../links.ts"
-import BuyMeACoffee from "../components/BuyMeACoffee.tsx"
 import {TikTokIcon, YouTubeIcon} from "@clickplanet/ui/icons.tsx"
 import Modal from "../components/Modal.tsx"
 import {t} from "../../i18n/page.ts"
@@ -15,19 +14,6 @@ export type AskNudgeProps = {
 
 export default function AskNudge({ask, onOpen, onClose}: AskNudgeProps) {
     switch (ask) {
-        case "coffee":
-            return <Modal title={t("nudge.coffee.title")} footer={<BuyMeACoffee onOpen={onOpen}/>} onClose={onClose}>
-                <div className="center-align">
-                    <img alt={t("nudge.coffee.logo")}
-                         src="/static/logo-planet.svg"
-                         width="64px"
-                         height="auto"/>
-                </div>
-                <div className="ask-nudge-text">
-                    <p>{t("nudge.coffee.free")}</p>
-                    <p>{t("nudge.coffee.servers")}</p>
-                </div>
-            </Modal>
         case "tiktok":
             return <Follow title={t("nudge.tiktok.title")}
                            icon={<TikTokIcon size={48}/>}
