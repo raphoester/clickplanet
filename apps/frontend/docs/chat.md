@@ -102,6 +102,10 @@ sheet; a key took up to 200 ms to show.
 - **The input shows only when the history says `mayWrite`.** An old server ignores the clash's field and would answer
   with the world's history and take a message into the world; it never sets `mayWrite`, so the page shows no input.
   A guest, a reader and a clash that ended get no input either; the server refuses their message anyway.
+- **Then the stream keeps it current** (`ChatEvent.access`): a player's input shows once the chat counts them a
+  writer and goes when they leave or are kicked, with no reload. So an organiser who just opened a clash sees the input
+  only once their writer fact reached the chat; nothing is sent again. A live access wins over a history read that
+  resolves after it.
 
 ## GIFs
 

@@ -114,6 +114,8 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
                 console.error("The chat could not catch up", e)
             })
 
+        // A live access is newer than a history read that resolves after it.
+        let heard = false
         const stopListening = backend.listenForMessages(
             message => void receive([message], abort.signal, 'stream'),
             change => setMessages(current => applyReactionsChange(current, change)),
@@ -123,6 +125,11 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
             () => {
                 if (!abort.signal.aborted) leave()
             },
+            access => {
+                heard = true
+                setMayWrite(access.mayWrite)
+                setClosed(access.closed)
+            },
         )
 
         backend.getHistory(abort.signal)
@@ -131,8 +138,10 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
                 await receive(history.messages, abort.signal, 'history')
                 if (abort.signal.aborted) return
                 setAnnouncements(current => addAnnouncements(current, history.announcements))
-                setMayWrite(history.mayWrite === true)
-                setClosed(history.closed === true)
+                if (!heard) {
+                    setMayWrite(history.mayWrite === true)
+                    setClosed(history.closed === true)
+                }
                 setSeenAtLoad(history.seenUntil !== undefined
                     ? {until: history.seenUntil, kept: true}
                     : {until: newestAt(history.messages, history.announcements) ?? 0, kept: false})

@@ -27,6 +27,7 @@ import {
     Reaction,
     ReactionCount,
     ReactionsChange,
+    RoomAccess,
 } from "./chat.ts";
 import {NameColor} from "./player.ts";
 import {Nameplate} from "./nameplates.ts";
@@ -78,6 +79,7 @@ type Listener = {
     announcement?: (announcement: ChatAnnouncement) => void
     removed?: (messageId: string) => void
     left?: () => void
+    access?: (access: RoomAccess) => void
 }
 
 export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListener, ChatReactor, ChatSeenMarker, ChatFlagRooms, ChatClashRooms {
@@ -340,6 +342,10 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         return `removed ${messageId}`
     }
 
+    public tellAccess(access: RoomAccess) {
+        this.listeners.forEach(listener => listener.access?.(access))
+    }
+
     public listenForMessages(
         callback: (message: ChatMessage) => void,
         onReactions?: (change: ReactionsChange) => void,
@@ -347,6 +353,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         _onResumed?: () => void,
         onRemoved?: (messageId: string) => void,
         onLeft?: () => void,
+        onAccess?: (access: RoomAccess) => void,
     ): () => void {
         if (this.left) {
             onLeft?.()
@@ -354,7 +361,7 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         }
         const id = UUIDv4()
         this.listeners.set(id, {
-            message: callback, reactions: onReactions, announcement: onAnnouncement, removed: onRemoved, left: onLeft,
+            message: callback, reactions: onReactions, announcement: onAnnouncement, removed: onRemoved, left: onLeft, access: onAccess,
         })
         return () => {
             this.listeners.delete(id)
