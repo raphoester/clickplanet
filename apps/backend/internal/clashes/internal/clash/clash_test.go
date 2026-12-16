@@ -26,7 +26,7 @@ func rules(t *testing.T) clash.Rules {
 	kept, err := clash.RulesOf(clash.RulesSnapshot{
 		OrganiserLevel: 12, RegionSharePercent: 50, LeastRegionTiles: 200, MostBet: 1000, MostTeamSize: 5,
 		MostCountries: 3, FreeOrganised: 3, FreeJoined: 10, StartDelay: 5 * time.Second,
-		Games: []clash.Game{clash.GamePlane, clash.GameLoop},
+		Games: []clash.Game{clash.GamePlane, clash.GameLoop, clash.GameFlag},
 	})
 	require.NoError(t, err)
 	return kept
@@ -627,6 +627,7 @@ func TestAChangeIsTheOrganisersAndKeepsToTheRules(t *testing.T) {
 
 	require.ErrorIs(t, l.Change(bob, clash.GameLoop, 2, rules(t)), clash.ErrNotOrganiser)
 	require.ErrorIs(t, l.Change(ada, clash.GameLoop, 2, only), clash.ErrGameRefused)
+	require.ErrorIs(t, l.Change(ada, clash.GameFlag, 2, only), clash.ErrGameRefused)
 	require.ErrorIs(t, l.Change(ada, clash.GamePlane, 0, rules(t)), clash.ErrTeamSize)
 	require.ErrorIs(t, l.Change(ada, clash.GamePlane, 6, rules(t)), clash.ErrTeamSize)
 	assert.Empty(t, l.Facts())
@@ -654,4 +655,28 @@ func TestNothingChangesOnceTheClashLocks(t *testing.T) {
 	lockAll(t, l)
 	require.ErrorIs(t, l.Change(ada, clash.GameLoop, 2, rules(t)), clash.ErrNotOpen)
 	assert.Equal(t, clash.GamePlane, l.Snapshot().Game)
+}
+
+func TestAChangeToFlagChaseAndBackClearsTheReadyMarks(t *testing.T) {
+	l := full(t)
+
+	require.NoError(t, l.Change(ada, clash.GameFlag, 2, rules(t)))
+	require.NoError(t, l.Change(ada, clash.GamePlane, 2, rules(t)))
+
+	snapshot := l.Snapshot()
+	assert.Equal(t, clash.GamePlane, snapshot.Game)
+	for _, player := range snapshot.Players {
+		assert.False(t, player.Ready, player.Account)
+	}
+	assert.Equal(t, []clash.Fact{
+		clash.Changed{
+			Clash: snapshot.ID, Version: snapshot.Version - 1, Game: clash.GameFlag, TeamSize: 2,
+			WasGame: clash.GamePlane, WasTeamSize: 2,
+		},
+		clash.ReadyCleared{Clash: snapshot.ID, Version: snapshot.Version - 1},
+		clash.Changed{
+			Clash: snapshot.ID, Version: snapshot.Version, Game: clash.GamePlane, TeamSize: 2,
+			WasGame: clash.GameFlag, WasTeamSize: 2,
+		},
+	}, l.Facts())
 }
