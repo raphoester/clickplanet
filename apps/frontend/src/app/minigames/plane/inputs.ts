@@ -1,5 +1,6 @@
 import {InputsRefused, type MinigamesBackend, type PlaneCommand} from "../../../backends/minigames.ts"
 import {type Answer, IDLE_MS, PingMeter} from "../ping.ts"
+import {netStats} from "../netStats.ts"
 
 const BATCH = 16
 const QUEUED_AT_MOST = 64
@@ -91,9 +92,11 @@ export class InputSender<C extends {seq: number} = PlaneCommand> {
         this.calls++
         this.commands += batch.length
         const id = this.meter.begin(at)
+        netStats.sent(at)
         this.post(this.matchId, batch).then(() => {
             this.meter.end(id, "heard")
             const took = performance.now() - at
+            netStats.roundTrip(took)
             this.measured = this.measured === 0 ? took : this.measured + (took - this.measured) * RTT_WEIGHT
         }, (e: unknown) => {
             this.meter.end(id, answerOf(e))

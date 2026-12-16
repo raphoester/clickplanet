@@ -314,3 +314,19 @@ saves a record for each ribbon at a handover or the final tick. `flight.ts` rebu
 live path from a snapshot and successive hooks. It predicts only the local plane and replays every unacknowledged steering command, up to 60
 (the server keeps that many): the server plays each one on its own step, so a cap below the commands in flight put a
 player 250 ms away behind on every tick (a 0.35-tile snap each tick). `motion.ts` mirrors the Go turn rate, wall direction and substeps.
+
+## `?net=1`: the net stats panel
+
+- **Why it exists**: players far from Frankfurt called every game laggy, and nothing on the page said which part lags:
+  the link, the server's ticks, the prediction, the drawing of the others or the frames. `?net=1` on the page's
+  address shows a small panel top-left over a live match, in all three games, refreshed each second over the last
+  10 s. Its "Copy" button copies the numbers as plain text, for the owner to paste to us. It is a debug tool: English
+  only, no strings for players, and it takes no tap but its button. Without the parameter it neither shows nor
+  records anything (`netStats.on`).
+- **What it shows** (`netStats.ts`, `NetPanel.tsx`): the input calls' round trip (p50, p90, max) and the time between
+  them as sent (p50, p95, max), from `InputSender`; the gaps between server ticks as they arrive (p50, p95, max, and
+  how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections
+  (per second, size p95 and max in tiles), where each game reconciles with a tick; how far in the past the other
+  pilots are drawn and the share of frames they were extrapolated (Dogfight and Loop past the last tick) or frozen (both
+  past 0.25 s of extrapolation, Flag Chase past their last tick); and the frames (FPS p50 and p5, frames
+  over 50 ms). Flag Chase draws the others from the newest tick, so its "behind" is that tick's age plus the blend.

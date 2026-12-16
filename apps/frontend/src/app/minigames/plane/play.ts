@@ -3,6 +3,7 @@ import type {Province} from "./province.ts"
 import {IDENTITY} from "./draw.ts"
 import {TAKEOVER_SEQ} from "./oneTab.ts"
 import {tuningOf} from "./tuning.ts"
+import {netStats} from "../netStats.ts"
 import type {PlaneCommand, PlaneEvent, PlaneMatch, PlaneState, PlaneTick} from "../../../backends/minigames.ts"
 
 const BULLET_LIFE = 0.32
@@ -252,6 +253,7 @@ export class NetPlay {
             const after = this.partial()
             const dx = before.x - after.x, dy = before.y - after.y
             const d = Math.hypot(dx, dy)
+            if (before.alive === after.alive && d > 0.002) netStats.corrected(d)
             if (d > TELEPORT || before.alive !== after.alive) {
                 this.err = {x: 0, y: 0, h: 0}
             } else {
@@ -511,6 +513,7 @@ export class NetPlay {
         while (this.queue.length > 0 && this.queue[0].time <= w) this.queue.shift()!.run()
         this.drawYou(dt)
         for (let k = this.watching ? 0 : 1; k < m.planes.length; k++) this.drawOther(k, dt)
+        this.measureOthers(w)
         m.player.cmd = this.seq
         if (m.player.alive && !this.watching) m.fire(m.player)
         for (let left = frameDt; left > 1e-6; left -= TICK / TICK_STEPS) {
@@ -649,6 +652,12 @@ export class NetPlay {
     }
 
     private lastFrame = 0
+
+    private measureOthers(w: number) {
+        if (!netStats.on || this.snaps.length === 0 || this.mirror.planes.length <= (this.watching ? 0 : 1)) return
+        const newest = this.snaps[this.snaps.length - 1].time
+        netStats.drawn(this.delay * 1000, w > newest + EXTRAPOLATE ? "frozen" : w > newest ? "extrapolated" : "interpolated")
+    }
 
     private landGuesses() {
         const m = this.mirror

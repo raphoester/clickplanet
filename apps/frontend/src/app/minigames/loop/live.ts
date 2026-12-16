@@ -1,8 +1,9 @@
 import type {LoopCommand, LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
 import type {Province} from "./province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
+import {netStats} from "../netStats.ts"
 import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, wrap} from "./sim.ts"
-import {move, TICK, Track} from "./motion.ts"
+import {EXTRAPOLATE, move, TICK, Track} from "./motion.ts"
 
 export {TICK}
 const CORRECTION_TILES = 0.3
@@ -418,6 +419,7 @@ export class LiveBattle implements Round {
             const track = this.tracks[this.match.pilot]
             if (predicting && oldMe?.alive && mine.alive) {
                 const distance = Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y)
+                if (distance > 0.002) netStats.corrected(distance)
                 if (distance > CORRECTION_TILES) this.stats.corrections++
                 if (distance >= this.match.rules.speed * LEAD_MOST) track.reset()
             } else {
@@ -450,6 +452,13 @@ export class LiveBattle implements Round {
         }
         this.show(dt)
         this.measureTurn()
+        this.measureOthers()
+    }
+
+    private measureOthers() {
+        if (!netStats.on || this.offset === -Infinity) return
+        const ahead = this.renderAt - this.server.time
+        netStats.drawn(this.delay * 1000, ahead > EXTRAPOLATE ? "frozen" : ahead > 0 ? "extrapolated" : "interpolated")
     }
 
     private measureTurn() {

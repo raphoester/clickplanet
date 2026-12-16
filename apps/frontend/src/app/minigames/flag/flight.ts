@@ -1,6 +1,7 @@
 import type {FlagMatch, FlagTick, FlagCommand} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
+import {netStats} from "../netStats.ts"
 import {commandPilot, flightRules, movePilot} from "./motion.ts"
 import {carriedBy} from "./objectives.ts"
 import {spend} from "./charges.ts"
@@ -68,8 +69,11 @@ export class Flight {
         if (this.flies) {
             if (tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             this.pending = this.pending.filter((cmd) => cmd.seq > tick.ack)
+            const before = this.predicted
             this.predicted = {...tick.state.pilots[this.match.pilot]}
             this.pending.forEach((cmd, i) => this.predict(cmd, i))
+            const d = before ? Math.hypot(before.x - this.predicted.x, before.y - this.predicted.y) : 0
+            if (d > 0.002) netStats.corrected(d)
         }
         return true
     }

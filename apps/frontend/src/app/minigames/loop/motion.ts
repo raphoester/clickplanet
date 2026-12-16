@@ -5,7 +5,7 @@ import {type Player, slide, turned, wrap} from "./sim.ts"
 export const TICK = 1 / 30
 const SUBSTEP = 0.1
 const SMOOTH_SECONDS = 0.12
-const EXTRAPOLATE = 0.25
+export const EXTRAPOLATE = 0.25
 const TELEPORT = 2
 const CATCH_UP_SPEED = 1.5
 const WALL_SPEED = 1.1
