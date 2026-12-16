@@ -41,7 +41,7 @@ export type ChatQuote = {
 
 export type ChatAnnouncement = BombAnnouncement | MuteAnnouncement | RoundAnnouncement | FortifyAnnouncement | ChampionAnnouncement
     | FlagMissionAnnouncement | KnockOutAnnouncement | RallyAnnouncement | WorldGrewAnnouncement | TsunamiAnnouncement
-    | MoveAnnouncement | ClashOpenedAnnouncement | ClashEndedAnnouncement
+    | MoveAnnouncement | ClashOpenedAnnouncement | ClashEndedAnnouncement | ClashFactAnnouncement
 
 export type BombAnnouncement = {
     kind: "bomb"
@@ -171,6 +171,22 @@ export type ClashEndedAnnouncement = {
     tiles: number
 }
 
+// A fact of one clash, told in its room alone. A fact this build does not know is no line.
+export type ClashFact =
+    | {fact: "joined", name: string, country: string}
+    | {fact: "left", name: string, reason: "chose" | "allegiance_changed"}
+    | {fact: "kicked", name: string}
+    | {fact: "bet", name: string, from: number, to: number}
+    | {fact: "locked"}
+    | {fact: "won", country: string}
+    | {fact: "cancelled", reason: string}
+
+export type ClashFactAnnouncement = {
+    kind: "clash_fact"
+    id: string
+    announcedAt: number
+} & ClashFact
+
 // The world's map moved onto a board of times as many tiles, its land carried over.
 export type WorldGrewAnnouncement = {
     kind: "board_switched"
@@ -192,6 +208,8 @@ export type ChatHistory = {
     messages: ChatMessage[]
     announcements: ChatAnnouncement[]
     seenUntil?: number
+    // Whether the caller may write in the room now. A server that knows no clash room says no.
+    mayWrite?: boolean
 }
 
 export type ReactionCount = {
@@ -254,7 +272,11 @@ export interface ChatFlagRooms {
     flagRoom(flag: string): ChatBackend
 }
 
-export type ChatRooms = ChatBackend & ChatFlagRooms
+export interface ChatClashRooms {
+    clashRoom(clashId: string): ChatBackend
+}
+
+export type ChatRooms = ChatBackend & ChatFlagRooms & ChatClashRooms
 
 export class ChatNotInRoomError extends Error {
     constructor(options?: {cause?: unknown}) {

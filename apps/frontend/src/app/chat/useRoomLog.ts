@@ -51,6 +51,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
     const [mutedUntil, setMutedUntil] = useState<number>()
     const [mine, setMine] = useState<ReadonlySet<string>>(NOTHING_SENT)
     const [seenAtLoad, setSeenAtLoad] = useState<SeenAtLoad>()
+    const [mayWrite, setMayWrite] = useState(false)
 
     const ownAccount = accountId ?? accountSentUnder(messages, mine)
     const own = useCallback((message: ChatMessage) =>
@@ -127,6 +128,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
                 await receive(history.messages, abort.signal, 'history')
                 if (abort.signal.aborted) return
                 setAnnouncements(current => addAnnouncements(current, history.announcements))
+                setMayWrite(history.mayWrite === true)
                 setSeenAtLoad(history.seenUntil !== undefined
                     ? {until: history.seenUntil, kept: true}
                     : {until: newestAt(history.messages, history.announcements) ?? 0, kept: false})
@@ -192,7 +194,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
         }
     }, [backend, leave])
 
-    return {messages, announcements, mine, own, ownAccount, seenAtLoad, status, failure, mutedUntil, send, react}
+    return {messages, announcements, mine, own, ownAccount, seenAtLoad, status, failure, mutedUntil, mayWrite, send, react}
 }
 
 function authorsOf(messages: readonly ChatMessage[]): string[] {

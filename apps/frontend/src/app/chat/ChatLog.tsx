@@ -1,6 +1,6 @@
 import {memo, ReactNode, useCallback, useEffect, useMemo} from "react";
 import {useShallow} from "zustand/react/shallow";
-import {BombAnnouncement, ChampionAnnouncement, ChatAnnouncement, ChatMessage, FlagMissionAnnouncement,
+import {BombAnnouncement, ChampionAnnouncement, ChatAnnouncement, ChatMessage, ClashFactAnnouncement, FlagMissionAnnouncement,
     FortifyAnnouncement, KnockOutAnnouncement, RallyAnnouncement, MuteAnnouncement, MuteKind, Reaction, RoundAnnouncement,
     TsunamiAnnouncement, WorldGrewAnnouncement, MoveAnnouncement, ClashOpenedAnnouncement, ClashEndedAnnouncement} from "../../backends/chat.ts";
 import SharedChatLog, {ChatLogWords, LinePicking} from "@clickplanet/ui/chat/ChatLog.tsx";
@@ -250,8 +250,40 @@ const AnnouncementLine = memo(function AnnouncementLine({announcement}: {announc
             return <ClashOpenedLine announcement={announcement}/>
         case "clash_ended":
             return <ClashEndedLine announcement={announcement}/>
+        case "clash_fact":
+            return <ClashFactLine announcement={announcement}/>
     }
 })
+
+function ClashFactLine({announcement}: {announcement: ClashFactAnnouncement}) {
+    const player = "name" in announcement ? <strong>{announcement.name}</strong> : undefined
+    const flag = announcement.fact === "joined" || announcement.fact === "won" ? announcement.country : undefined
+    const text = (() => {
+        switch (announcement.fact) {
+            case "joined":
+                return rich("announcement.clashJoined", {player, country: <strong>{countryName(announcement.country)}</strong>})
+            case "left":
+                return rich(announcement.reason === "allegiance_changed" ? "announcement.clashLeftFlag" : "announcement.clashLeft", {player})
+            case "kicked":
+                return rich("announcement.clashKicked", {player})
+            case "bet":
+                return rich("announcement.clashBet", {player, from: translator().number(announcement.from), count: announcement.to})
+            case "locked":
+                return t("announcement.clashLocked")
+            case "won":
+                return rich("announcement.clashWon", {country: <strong>{countryName(announcement.country)}</strong>})
+            case "cancelled":
+                return t("announcement.clashCancelled")
+        }
+    })()
+
+    return <li className="chat-announcement" data-at={announcement.announcedAt}>
+        <span className="chat-announcement-icon" aria-hidden="true">⚔️</span>
+        {flag && <CountryFlag code={flag}/>}
+        <span className="chat-announcement-text">{text}</span>
+        <AnnouncedAt at={announcement.announcedAt}/>
+    </li>
+}
 
 function ClashOpenedLine({announcement}: {announcement: ClashOpenedAnnouncement}) {
     const on = useClashDoor((door) => door.on)

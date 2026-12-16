@@ -312,6 +312,8 @@ export default function PlayScreen(props: PlayScreenProps) {
     const flagRoom = useMemo(() => {
         return heldFlag === undefined ? undefined : {country: {code: heldFlag}, backend: chatBackend.flagRoom(heldFlag)}
     }, [chatBackend, heldFlag])
+    const clashChat = useMemo(() => ({rooms: chatBackend, reporter: backends.support, gifs: backends.gifs}),
+        [chatBackend, backends.support, backends.gifs])
     const pickCountry = async (country: Country) => {
         if (country.code !== countryState.code) await backends.allegiance.pledgeAllegiance(country.code)
         handleSetCountry(country)
@@ -669,7 +671,8 @@ export default function PlayScreen(props: PlayScreenProps) {
                       play={sound.play}
                       accountId={ownAccountId}
                       country={countryState.code}
-                      level={level}/>
+                      level={level}
+                      chat={clashChat}/>
     </Suspense> : undefined
 
     return <>
