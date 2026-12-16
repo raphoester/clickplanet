@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/inputs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loops"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
@@ -18,8 +19,6 @@ import (
 const (
 	IntroSeconds = 2.2
 	MaxCommands  = 16
-	maxQueued    = 60
-	maxBehind    = 3
 )
 
 var (
@@ -82,9 +81,13 @@ func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Rank
 	if err != nil {
 		return nil, fmt.Errorf("failed to lay the match over province %d on %s: %w", setup.Province.ID, setup.Province.Board, err)
 	}
+	now := m.clock.Now()
+	for _, s := range seats {
+		s.inputs = inputs.New[loops.Command](kind{}, now)
+	}
 	found := &match{
 		setup: setup, ground: ground, battle: loops.NewBattle(loops.NewField(ground), teams, m.rules, setup.Seed),
-		seats: seats, intro: IntroSeconds, hub: m.hub, done: make(chan minigame.Ranking, 1),
+		seats: seats, intro: IntroSeconds, hub: m.hub, clock: m.clock, done: make(chan minigame.Ranking, 1),
 	}
 	if err := m.seat(found); err != nil {
 		return nil, err

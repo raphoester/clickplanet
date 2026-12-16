@@ -279,6 +279,8 @@ func (b *Dogfight) advance(p *Plane, dt float64) {
 	b.boostOver(p)
 }
 
+func (b *Dogfight) Alive(plane int) bool { return b.planes[plane].Alive }
+
 func (b *Dogfight) Freeze(plane int) { b.frozen.Add(plane) }
 
 func (b *Dogfight) Thaw() { b.frozen.Clear() }

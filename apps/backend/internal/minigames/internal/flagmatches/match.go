@@ -6,17 +6,12 @@ import (
 	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flags"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/inputs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
-
-type input struct {
-	queue []flags.Command
-	ack   uint32
-	last  uint32
-	heard bool
-}
 
 type match struct {
 	id       minigame.MatchID
@@ -30,12 +25,13 @@ type match struct {
 
 	mu     sync.Mutex
 	battle *flags.Battle
-	inputs []input
+	inputs []*inputs.Buffer[flags.Command]
+	clock  cptime.Clock
 	ticks  int
 	over   bool
 }
 
-func newMatch(setup minigame.Setup, world []planes.WorldTile, spacing float64, rules flags.Rules, hub Teller) (*match, error) {
+func newMatch(setup minigame.Setup, world []planes.WorldTile, spacing float64, rules flags.Rules, hub Teller, clock cptime.Clock) (*match, error) {
 	teams := make([]minigame.Country, len(setup.Teams))
 	var pilots []live.Pilot
 	var sides []int
@@ -51,10 +47,14 @@ func newMatch(setup minigame.Setup, world []planes.WorldTile, spacing float64, r
 		return nil, fmt.Errorf("failed to lay the match over province %d on %s: %w", setup.Province.ID, setup.Province.Board, err)
 	}
 	battle := flags.NewBattle(ground, sides, rules, setup.Seed)
+	buffers := make([]*inputs.Buffer[flags.Command], len(pilots))
+	for i := range buffers {
+		buffers[i] = inputs.New[flags.Command](kind{}, clock.Now())
+	}
 	return &match{
 		id: setup.Match, province: setup.Province, seed: setup.Seed, grid: ground.Grid, cells: battle.Cells(),
 		teams: teams, pilots: pilots, hub: hub, battle: battle,
-		inputs: make([]input, len(pilots)), ticks: -IntroSeconds * tickRate,
+		inputs: buffers, clock: clock, ticks: -IntroSeconds * tickRate,
 	}, nil
 }
 
@@ -73,7 +73,7 @@ func (mt *match) start() {
 func (mt *match) started(pilot int) live.FlagStarted {
 	var heard uint32
 	if pilot >= 0 {
-		heard = mt.inputs[pilot].last
+		heard = mt.inputs[pilot].Last()
 	}
 	return live.FlagStarted{
 		Match: mt.id, Province: mt.province, Grid: mt.grid, Cells: mt.cells,
@@ -89,52 +89,33 @@ func (mt *match) matchTime() float64 {
 	return mt.battle.Time()
 }
 
-func (in *input) receive(commands []flags.Command) {
-	for _, c := range commands {
-		if in.heard && c.Seq <= in.last {
-			continue
-		}
-		if len(in.queue) == maxQueued {
-			// The prefix will play in one catch-up tick. Keep the first use
-			// of each bonus. A second tap cannot refresh it in the same tick.
-			var kept [flags.FirePickup + 1]bool
-			for i, old := range in.queue {
-				if old.Activate == flags.NoPickup || kept[old.Activate] {
-					in.queue = slices.Delete(in.queue, i, i+1)
-					break
-				}
-				kept[old.Activate] = true
-			}
-		}
-		in.queue = append(in.queue, c)
-		in.last, in.heard = c.Seq, true
-	}
-}
-
 func (mt *match) tick() minigame.Ranking {
 	mt.mu.Lock()
 	defer mt.mu.Unlock()
 	mt.ticks++
 	if mt.ticks > 0 {
-		for i := range mt.inputs {
-			in := &mt.inputs[i]
-			for len(in.queue) > 0 {
-				mt.battle.Command(i, in.queue[0])
-				in.ack = in.queue[0].Seq
-				in.queue = in.queue[1:]
-				if len(in.queue) <= maxBehind {
-					break
+		now := mt.clock.Now()
+		for i, in := range mt.inputs {
+			turn := in.Next(now, true)
+			if turn.Hold {
+				mt.battle.Freeze(i)
+			}
+			for k, c := range turn.Commands {
+				if k > 0 {
+					mt.battle.Advance(i)
 				}
+				mt.battle.Command(i, c)
 			}
 		}
 		mt.battle.Step(flags.Tick)
+		mt.battle.Thaw()
 	}
 	tick := live.FlagTick{
 		Match: mt.id, Time: mt.matchTime(), State: mt.battle.State(), Watchers: mt.hub.Watchers(mt.id),
 	}
 	mt.hub.Show(mt.id, tick)
 	for i, p := range mt.pilots {
-		tick.Ack = mt.inputs[i].ack
+		tick.Ack = mt.inputs[i].Ack()
 		mt.hub.Tell(p.Account, tick)
 	}
 	// Count steps so rounding in the simulation's accumulated time cannot add a possession tick.
@@ -155,7 +136,7 @@ func (mt *match) ranking(scores []flags.Score) minigame.Ranking {
 	for _, team := range flags.Rank(scores, mt.seed) {
 		score := scores[team]
 		ranking = append(ranking, minigame.Standing{
-			Country: mt.teams[team], Tiles: score.Ticks, Kills: score.Best, Deaths: score.Interceptions,
+			Country: mt.teams[team], Tiles: score.Ticks, Kills: score.Best, Deaths: score.Interceptions, Lag: mt.lag(team),
 		})
 	}
 	return ranking
@@ -176,4 +157,14 @@ func (mt *match) end(event live.Event) {
 	}
 	mt.hub.Show(mt.id, event)
 	mt.hub.EndWatch(mt.id)
+}
+
+func (mt *match) lag(team int) []minigame.Lag {
+	var out []minigame.Lag
+	for i, p := range mt.pilots {
+		if p.Team == team && i < len(mt.inputs) {
+			out = append(out, mt.inputs[i].Lag())
+		}
+	}
+	return out
 }

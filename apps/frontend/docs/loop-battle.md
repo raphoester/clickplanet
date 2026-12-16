@@ -209,20 +209,24 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   (`turned`, `slideHeading`, `flood` in `sim.ts`). A difference is smoothed out over 0.12 s; one over 0.3 tile counts as
   a correction. Rivals are drawn from interpolated ticks, a p90 lateness plus one tick behind (0.05 to 0.3 s).
 - **The page starts flying before the server's time 0, by the measured round trip** (`heardBack`, `LEAD_MARGIN`).
-  The server steps a pilot with its last heading while its queue is empty, and each such tick moves the page's
-  timeline one tick forward: a 0.35-tile correction. Starting at the server's time 0 gave every tab one such tick for
-  each tick of the round trip, 5 to 12 corrections in the first second. So during the intro the page times empty
+  The server holds a pilot until its first command comes (at most 0.5 s), so a page that starts at the server's time 0
+  stands still for a round trip while its rivals fly, and past 0.5 s it is stepped with its last heading: a
+  0.35-tile correction a tick. So during the intro the page times empty
   `SendLoopInputs` calls (the fastest of at least 3, at most 0.5 s: one slow first call, while the page compiles its
-  shaders, would fill the queue past the drain) and starts its own pilot, and its "go", when the
+  shaders, would start it seconds early) and starts its own pilot, and its "go", when the
   server's time it last heard is that round trip plus 2 ticks before 0: its first commands wait in the server's queue
-  at time 0. Not more: a queue over 4 is drained in one tick, a correction backwards. Fewer than 3 answers before
-  time 0 (a page that loads late; a failed call is tried again): it starts at time 0, as before. The server's rule stays: an idle pilot flies.
-- **After a gap the own pilot comes back in one step** (`rebuild`, `STALE`). The server plays one queued command a
-  tick, and past 3 queued all but 3 in one tick. After a 5 s outage the page replayed every unacknowledged command as
-  a tick and rebuilt on each held tick as it came: the pilot ran seconds ahead and back, in jumps of up to 25 tiles and
-  over 100 corrections. So it replays as ticks only the commands a round trip plus the ticks' p90 lateness holds,
-  plus 4 (the server plays the older ones in one tick), and a tick over 0.33 s later than the earliest ones updates
-  the server's world without moving the prediction, unless the ticks have come that late for 1 s.
+  at time 0. A longer queue costs nothing: the server plays each command on its own step. Fewer than 3 answers before
+  time 0 (a page that loads late; a failed call is tried again): it starts at time 0. A pilot silent past the hold flies on.
+- **Every unacknowledged command is replayed as a tick** (`rebuild`), as the server plays each on its own step (the
+  backend's [Minigames](../../backend/docs/minigames.md#inputs-one-buffer-per-pilot-inputs)). Only past the server's
+  queue of 60 (a gap over 2 s) does the page step just the newest 60 and the ones a half round trip holds in flight,
+  and set the older ones' heading only: the server drops them. Replaying fewer, as when the server played the backlog in
+  one tick, left the prediction short of the server by the commands in flight.
+- **After a gap the own pilot comes back in one step** (`STALE`). After a 5 s outage the page rebuilt on each held
+  tick as it came: the pilot ran seconds ahead and back, in jumps of up to 25 tiles and over 100 corrections. So a
+  tick over 0.33 s later than the earliest ones updates the server's world without moving the prediction, unless the
+  ticks have come that late for 1 s. Past 2 s the server has dropped commands the page cannot name, so one or two small
+  corrections follow the big one.
 - **A tab that does not fly the pilot predicts nothing** (`land`, `fly`): another tab of the account flies it, so the
   own pilot is drawn from the server's ticks as a rival's (see [Minigames](minigames.md#one-sender-per-account)).
 - **A head at a wall remembers the way it first turned** (`slide`, the server's rule: the backend's
