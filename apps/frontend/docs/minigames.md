@@ -8,7 +8,7 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 
 - **Practice switches** are `?planeTest=1`, `?loopTest=1` and `?flagTest=1`. Each game has its own room.
   `rooms` in the store uses `Practice.game` as its key. A pilot can hold a seat in one room at a time.
-- **The clashes use the same layer** ([Clashes](clashes.md)): with `?clashes=1` the layer mounts only while
+- **The clashes use the same layer** ([Clashes](clashes.md)): once the server opens the clashes the layer mounts only while
   the player sits in a clash, and `practice={false}` hides the practice room's entry.
 - **Everything of it loads lazily**: `main.tsx` imports the backend with `import()`, and `PlayScreen` loads
   `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The layer loads the loop's match (`LoopLive`)
@@ -213,7 +213,7 @@ shows the resulting number of races. Online the server assigns the races and rep
 in the initial snapshot. Pilots from each country start spread across the sites.
 
 With a real backend, the same switch also offers online practice. For a wager use the regular Clash
-picker behind `?clashes=1` and the existing server gates. The Clash player needs no test switch.
+picker behind the server.s gates. The Clash player needs no test switch.
 A spectator follows the carrier by default. Select a country to follow its pilots in turn, or return to
 the carrier with the follow button.
 
