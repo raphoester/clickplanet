@@ -1370,6 +1370,7 @@
   "clashes.mapBusy": "O mapa está ocupado. Tente de novo em instantes.",
   "clashes.fighting": "O confronto está rolando",
   "clashes.settling": "Movendo as casas…",
+  "clashes.test": "Teste",
   "clashes.won": "Vitória",
   "clashes.lost": "Derrota",
   "clashes.calledOff": "Cancelado",

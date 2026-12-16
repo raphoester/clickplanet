@@ -299,6 +299,7 @@ export function clashOf(l: ClashPb): Clash {
         openedAt: Number(l.openedAtUnixMs),
         ...(l.startsAtUnixMs === undefined ? {} : {startsAt: Number(l.startsAtUnixMs)}),
         kicked: l.kickedAccountIds,
+        ...(l.test ? {test: true} : {}),
     }
 }
 

@@ -1370,6 +1370,7 @@
   "clashes.mapBusy": "マップが混雑中。少ししてからもう一度。",
   "clashes.fighting": "対決が始まった",
   "clashes.settling": "マスを移動中…",
+  "clashes.test": "テスト",
   "clashes.won": "勝利",
   "clashes.lost": "敗北",
   "clashes.calledOff": "中止",

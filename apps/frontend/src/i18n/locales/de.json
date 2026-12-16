@@ -1370,6 +1370,7 @@
   "clashes.mapBusy": "Die Karte ist gerade beschäftigt. Versuch es gleich nochmal.",
   "clashes.fighting": "Das Gefecht läuft",
   "clashes.settling": "Felder werden verschoben…",
+  "clashes.test": "Test",
   "clashes.won": "Sieg",
   "clashes.lost": "Niederlage",
   "clashes.calledOff": "Abgebrochen",

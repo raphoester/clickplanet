@@ -22,6 +22,7 @@ func Clash(s clash.Snapshot) *clashesv1.Clash {
 		ClashId: s.ID.String(), Version: s.Version, OrganiserAccountId: s.Organiser.String(), Board: s.Board,
 		ProvinceId: s.Province, CentreTileId: uint32(s.Centre), TeamSize: s.TeamSize, Game: Game(s.Game), Phase: Phase(s.Phase),
 		Players: players, OpenedAtUnixMs: s.OpenedAt.UnixMilli(), KickedAccountIds: accountIDs(s.Kicked),
+		Test: s.Kind == clash.KindTest,
 	}
 	if s.StartsAt != nil {
 		startsAt := s.StartsAt.UnixMilli()

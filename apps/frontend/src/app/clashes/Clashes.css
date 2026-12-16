@@ -898,3 +898,9 @@
     grid-row: 1 / span 2;
     align-self: start;
 }
+
+.clash-test-chip {
+    flex: none;
+    color: var(--text);
+    background: var(--panel-sunk);
+}

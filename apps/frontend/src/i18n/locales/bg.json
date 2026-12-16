@@ -1370,6 +1370,7 @@
   "clashes.mapBusy": "Картата е заета. Опитай пак след малко.",
   "clashes.fighting": "Сблъсъкът е в ход",
   "clashes.settling": "Местим клетките…",
+  "clashes.test": "Тест",
   "clashes.won": "Победа",
   "clashes.lost": "Загуба",
   "clashes.calledOff": "Отменен",

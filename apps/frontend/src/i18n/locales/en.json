@@ -1370,6 +1370,7 @@
   "clashes.mapBusy": "The map is busy. Try again in a moment.",
   "clashes.fighting": "The clash is on",
   "clashes.settling": "Moving the tiles…",
+  "clashes.test": "Test",
   "clashes.won": "Victory",
   "clashes.lost": "Defeat",
   "clashes.calledOff": "Called off",

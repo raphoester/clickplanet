@@ -40,6 +40,7 @@ export type Clash = {
     openedAt: number
     startsAt?: number
     kicked: string[]
+    test?: true
 }
 
 export type ClashRules = {

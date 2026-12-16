@@ -1370,6 +1370,7 @@
   "clashes.mapBusy": "Карта занята. Попробуй чуть позже.",
   "clashes.fighting": "Схватка идёт",
   "clashes.settling": "Двигаем клетки…",
+  "clashes.test": "Тест",
   "clashes.won": "Победа",
   "clashes.lost": "Поражение",
   "clashes.calledOff": "Отменена",

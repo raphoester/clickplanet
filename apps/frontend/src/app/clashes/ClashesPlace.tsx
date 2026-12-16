@@ -24,6 +24,7 @@ import {timeLeftTo} from "../../domain/seasonClock.ts"
 import ClashModeGate from "./ClashModeGate.tsx"
 import ClashGameCards from "./ClashGameCards.tsx"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashTestChip from "./ClashTestChip.tsx"
 import ClashChat, {ClashChatButton} from "./ClashChat.tsx"
 import {type ClashChatRooms, useClashChat} from "./useClashChat.ts"
 import "./Clashes.css"
@@ -183,6 +184,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
     return <li className={shown ? "clash-poster panel-box clash-poster--shown" : "clash-poster panel-box"}>
         <div className="clash-poster-top">
             <span className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</span>
+            <ClashTestChip clash={clash}/>
             <ClashGameTag game={clash.game}/>
             <span className="clash-poster-pot" role="img" aria-label={t("clashes.tilesBet", {count: bet})}>
                 <span className="clash-tile clash-tile--big"/>{translator().number(bet)}
@@ -297,7 +299,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
         <button type="button" className="button button-gold display" onClick={() => useClashes.getState().dismiss()}>{t("common.ok")}</button>
     </div>
     if (clash.phase === "playing" || clash.phase === "settling") return <div className="clash-note-card panel-box" role="status">
-        <p className="display">{t(clash.phase === "playing" ? "clashes.fighting" : "clashes.settling")}</p>
+        <p className="display">{t(clash.phase === "playing" ? "clashes.fighting" : clash.test ? "common.loading" : "clashes.settling")}</p>
         {chatButton}
     </div>
 
@@ -380,6 +382,7 @@ export function Result({clash, result, ground, accountId, onDone, chatButton}: {
         <h3 className={won ? "clash-result-head clash-result-head--won display" : "clash-result-head display"}>
             {t(won ? "clashes.won" : "clashes.lost")}
         </h3>
+        <ClashTestChip clash={clash}/>
         <p className="clash-room-region">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</p>
         <Takings clash={clash} result={result} accountId={accountId}/>
         {chatButton}

@@ -347,6 +347,13 @@ export class Clash extends Message<Clash> {
    */
   game = Game.UNSPECIFIED;
 
+  /**
+   * A tester's dry run: it moves no tile, so the page shows no tile count at its end.
+   *
+   * @generated from field: bool test = 14;
+   */
+  test = false;
+
   constructor(data?: PartialMessage<Clash>) {
     super();
     proto3.util.initPartial(data, this);
@@ -368,6 +375,7 @@ export class Clash extends Message<Clash> {
     { no: 11, name: "starts_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
     { no: 12, name: "kicked_account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 13, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 14, name: "test", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Clash {

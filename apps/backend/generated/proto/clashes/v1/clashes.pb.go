@@ -352,7 +352,9 @@ type Clash struct {
 	StartsAtUnixMs     *int64                 `protobuf:"varint,11,opt,name=starts_at_unix_ms,json=startsAtUnixMs,proto3,oneof" json:"starts_at_unix_ms,omitempty"`
 	KickedAccountIds   []string               `protobuf:"bytes,12,rep,name=kicked_account_ids,json=kickedAccountIds,proto3" json:"kicked_account_ids,omitempty"`
 	// The minigame that decides it; the organiser may change it until the lock.
-	Game          v1.Game `protobuf:"varint,13,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	Game v1.Game `protobuf:"varint,13,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	// A tester's dry run: it moves no tile, so the page shows no tile count at its end.
+	Test          bool `protobuf:"varint,14,opt,name=test,proto3" json:"test,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -476,6 +478,13 @@ func (x *Clash) GetGame() v1.Game {
 		return x.Game
 	}
 	return v1.Game(0)
+}
+
+func (x *Clash) GetTest() bool {
+	if x != nil {
+		return x.Test
+	}
+	return false
 }
 
 type Player struct {
@@ -3776,7 +3785,7 @@ var File_clashes_v1_clashes_proto protoreflect.FileDescriptor
 const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\n" +
 	"\x18clashes/v1/clashes.proto\x12\n" +
-	"clashes.v1\x1a\x16clashes/v1/rules.proto\x1a\x1cminigames/v1/minigames.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x86\x04\n" +
+	"clashes.v1\x1a\x16clashes/v1/rules.proto\x1a\x1cminigames/v1/minigames.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9a\x04\n" +
 	"\x05Clash\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x120\n" +
@@ -3792,7 +3801,8 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	" \x01(\x03R\x0eopenedAtUnixMs\x12.\n" +
 	"\x11starts_at_unix_ms\x18\v \x01(\x03H\x00R\x0estartsAtUnixMs\x88\x01\x01\x12,\n" +
 	"\x12kicked_account_ids\x18\f \x03(\tR\x10kickedAccountIds\x12&\n" +
-	"\x04game\x18\r \x01(\x0e2\x12.minigames.v1.GameR\x04gameB\x14\n" +
+	"\x04game\x18\r \x01(\x0e2\x12.minigames.v1.GameR\x04game\x12\x12\n" +
+	"\x04test\x18\x0e \x01(\bR\x04testB\x14\n" +
 	"\x12_starts_at_unix_ms\"\xd1\x01\n" +
 	"\x06Player\x12\x1d\n" +
 	"\n" +

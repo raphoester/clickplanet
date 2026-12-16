@@ -78,6 +78,8 @@ message Clash {
   repeated string kicked_account_ids = 12;
   // The minigame that decides it; the organiser may change it until the lock.
   minigames.v1.Game game = 13;
+  // A tester's dry run: it moves no tile, so the page shows no tile count at its end.
+  bool test = 14;
 }
 
 message Player {

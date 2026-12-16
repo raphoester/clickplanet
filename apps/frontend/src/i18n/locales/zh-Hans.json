@@ -1370,6 +1370,7 @@
   "clashes.mapBusy": "地图正忙，请稍后再试。",
   "clashes.fighting": "交锋进行中",
   "clashes.settling": "正在移动格子…",
+  "clashes.test": "测试",
   "clashes.won": "胜利",
   "clashes.lost": "失败",
   "clashes.calledOff": "已取消",

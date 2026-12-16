@@ -13,6 +13,7 @@ import type {BoardGround} from "../viewer/globe.ts"
 import {flashKey, rulesFlashKey, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashTestChip from "./ClashTestChip.tsx"
 import {WinnerIcon} from "./ClashIcons.tsx"
 import ClashStrip from "./ClashStrip.tsx"
 import {teamsOf} from "./clashTeams.ts"
@@ -131,6 +132,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
 function ClashRules({clash}: {clash: Clash}) {
     const flashing = useFlashing(useClashes((state) => state.flashes[rulesFlashKey(clash.id)]))
     return <span className={flashing ? "clash-rules clash-rules--flash" : "clash-rules"}>
+        <ClashTestChip clash={clash}/>
         <ClashGameTag game={clash.game}/>
         <span className="chip clash-rules-seats">{t("clashes.seatsVs", {count: clash.teamSize})}</span>
     </span>
