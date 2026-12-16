@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {Clash, ClashPlayer, EndedClash} from "../../backends/clashes.ts"
-import {closeBattle, endShown, flashKey, listedClashes, myClash, openClashes, useClashes} from "./clashesStore.ts"
+import {closeBattle, endShown, flashKey, listedClashes, myClash, openClashes, rulesFlashKey, useClashes} from "./clashesStore.ts"
 
 const ME = "acc-me"
 
@@ -33,6 +33,24 @@ describe("the clashes store", () => {
 
         expect(useClashes.getState().clashes.l1.players.map((p) => p.accountId)).toEqual(["acc-org", "acc-old", "acc-new"])
         expect(useClashes.getState().clashes.l1.version).toBe(4)
+    })
+
+    it("takes the organiser's new game and team size and flashes them, once", () => {
+        const {take, list} = useClashes.getState()
+        list([clash("l1", 3, [seat("acc-org", "fr", true), seat("acc-de", "de", true)])])
+
+        take({kind: "changed", clashId: "l1", version: 4, game: "loop", teamSize: 3, wasGame: "plane", wasTeamSize: 2})
+        take({kind: "readyCleared", clashId: "l1", version: 4})
+
+        const {clashes, flashes} = useClashes.getState()
+        expect(clashes.l1).toMatchObject({game: "loop", teamSize: 3, version: 4})
+        expect(clashes.l1.players.every((p) => !p.ready)).toBe(true)
+        expect(flashes[rulesFlashKey("l1")]).toBeDefined()
+
+        useClashes.setState({flashes: {}})
+        list([clash("l1", 4, [seat("acc-org", "fr"), seat("acc-de", "de")], {game: "loop", teamSize: 3})])
+        take({kind: "changed", clashId: "l1", version: 4, game: "loop", teamSize: 3, wasGame: "plane", wasTeamSize: 2})
+        expect(useClashes.getState().flashes[rulesFlashKey("l1")]).toBeUndefined()
     })
 
     it("keeps the level a player sat with, for its slot's badge", () => {

@@ -32,7 +32,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 - **A fact older than the clash the page holds is dropped; a fact of the version it holds applies again.** One version
   can tell several facts (a player left, the locking stopped, the ready marks cleared), and a clash read at that
-  version already holds them, so each fact must change nothing when applied twice. A bet told again does not flash.
+  version already holds them, so each fact must change nothing when applied twice. A bet or a change of the rules told
+  again does not flash.
+- **A fact this build does not know is skipped, never guessed** (`factOf` answers none for an unknown event, and an
+  unknown enum value reads as `unknown`, never as a known one). An old tab that skips a fact catches up at the next
+  version gap, by one read: it never loops on it. A refusal reason it does not know is a plain failure.
 - **A gap in the versions is applied, then the clashes are read again** (`rereads`). The server tells every version in
   order, but a restart can still leave a gap. A stream that opens again is a gap too: its first message counts as one.
 - **Facts before the first list wait in `pending`** and are replayed on it.
@@ -237,6 +241,11 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
+- **The organiser changes the game and the team size in the room until the lock** ("Change rules", beside the
+  room's game tag and "2v2" chip): the open form's game cards and seat choices, with the clash's settings picked.
+  The region is not there: it never changes. Every other player sees the tag and the chip flash (the bet's flash) and
+  its ready mark clear, so a yes is never for a fight it did not see. A size smaller than a country's seats is refused
+  (`seatsTaken`): the organiser kicks first. Players ask for a change in the clash's chat, not with a vote.
 - **The organiser's Leave asks first, as a kick does**: it calls the clash off for everyone, so one stray tap ended
   every player's room. Another player's Leave asks nothing: it ends only its own seat.
 - **The organiser picks no country**: any country may join, up to the rules' `mostCountries`. The strip's dashed "+"

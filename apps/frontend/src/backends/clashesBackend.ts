@@ -141,6 +141,10 @@ export class ConnectClashesBackend implements ClashesBackend {
         await this.refusing((headers) => this.clients.clashes.lockClash({clashId}, {headers}))
     }
 
+    public async change(clashId: string, game: ClashGame, teamSize: number): Promise<void> {
+        await this.refusing((headers) => this.clients.clashes.changeClash({clashId, game: GAME_PB[game], teamSize}, {headers}))
+    }
+
     public async heldTiles(near: number, signal?: AbortSignal): Promise<HeldTiles> {
         return this.paced(async () => {
             const {board, tileIds} = await this.clients.clicks.getHeldTiles({nearTileId: near}, {headers: await this.headers(), signal})
@@ -191,6 +195,7 @@ const REFUSALS: Partial<Record<ClashRefusalReasonPb, ClashRefusal>> = {
     [ClashRefusalReasonPb.NOT_READY]: "notReady",
     [ClashRefusalReasonPb.TEAMS_NOT_FULL]: "teamsNotFull",
     [ClashRefusalReasonPb.GAME_NOT_OFFERED]: "gameNotOffered",
+    [ClashRefusalReasonPb.SEATS_TAKEN]: "seatsTaken",
 }
 
 export function refusalOf(e: unknown): unknown {
@@ -226,6 +231,10 @@ export function factOf(message: ClashEventPb): ClashFact | undefined {
         case "betChanged": {
             const {clashId, version, accountId, bet, stakeTileIds, short} = event.value
             return {kind: "betChanged", clashId, version: Number(version), accountId, bet: betOf(bet), stake: stakeTileIds, short}
+        }
+        case "changed": {
+            const {clashId, version, game, teamSize, wasGame, wasTeamSize} = event.value
+            return {kind: "changed", clashId, version: Number(version), game: gameOf(game), teamSize, wasGame: gameOf(wasGame), wasTeamSize}
         }
         case "readyMarked":
             return {kind: "readyMarked", clashId: event.value.clashId, version: Number(event.value.version), accountId: event.value.accountId}

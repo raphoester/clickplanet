@@ -358,6 +358,47 @@
     translate: -50% -50%;
 }
 
+.clash-pot-rules {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    max-width: 100%;
+}
+
+.clash-rules {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    border-radius: var(--radius-pill);
+}
+
+.clash-rules-seats {
+    flex: none;
+    font-family: var(--font-display);
+}
+
+.clash-rules-edit {
+    position: relative;
+    min-height: 36px;
+    padding-inline: var(--space-3);
+    font-size: var(--text-s);
+}
+
+.clash-rules-edit::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+}
+
+.clash-rules--flash {
+    animation: clash-bump 0.3s ease-out;
+}
+
+.clash-rules--flash::after,
 .clash-slot--flash::after {
     content: "";
     position: absolute;
@@ -473,10 +514,12 @@
     .clash-room--set::before,
     .clash-start--set,
     .clash-pot-count[data-shake],
-    .clash-slot--flash {
+    .clash-slot--flash,
+    .clash-rules--flash {
         animation: none;
     }
 
+    .clash-rules--flash::after,
     .clash-slot--flash::after {
         animation: none;
         opacity: 0.6;

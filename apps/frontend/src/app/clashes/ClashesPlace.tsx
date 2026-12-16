@@ -242,6 +242,7 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
     const result = useClashes((state) => state.results[clash.id])
     const closed = useClashes((state) => state.closed[clash.id])
     const [betting, setBetting] = useState(false)
+    const [changing, setChanging] = useState(false)
     const [busy, setBusy] = useState(false)
     const done = () => {
         const payoff = result && payoffOf(clash, result, accountId)
@@ -284,6 +285,17 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
         }}
         onBack={() => setBetting(false)}/>
 
+    if (changing && organising && isOpen(clash)) return <Change clash={clash}
+                                                              busy={busy}
+                                                              onSave={(game, teamSize) => {
+                                                                  setBusy(true)
+                                                                  void act(() => backend.change(clash.id, game, teamSize)).then((changed) => {
+                                                                      setBusy(false)
+                                                                      if (changed) setChanging(false)
+                                                                  })
+                                                              }}
+                                                              onBack={() => setChanging(false)}/>
+
     return <Room clash={clash}
                  play={play}
                  ground={ground}
@@ -294,7 +306,31 @@ function Seated({clash, backend, ground, accountId, mostBet, act, reread, play}:
                      if (left) reread()
                  })}
                  onKick={(player) => void act(() => backend.kick(clash.id, player))}
-                 onLock={() => void act(() => backend.lock(clash.id))}/>
+                 onLock={() => void act(() => backend.lock(clash.id))}
+                 onChange={() => setChanging(true)}/>
+}
+
+function Change({clash, busy, onSave, onBack}: {
+    clash: Clash, busy: boolean, onSave: (game: ClashGame, teamSize: number) => void, onBack: () => void
+}) {
+    const rules = useClashes((state) => state.rules)!
+    const [game, setGame] = useState(clash.game)
+    const [seats, setSeats] = useState(clash.teamSize)
+    const same = game === clash.game && seats === clash.teamSize
+
+    return <div className="clash-create clash-change">
+        {rules.games.length > 1 && <ClashGameCards games={rules.games} picked={game} onPick={setGame}/>}
+        <Choices label={t("clashes.playersPerCountry")}
+                 options={Array.from({length: rules.mostTeamSize}, (_, i) => ({value: String(i + 1), label: t("clashes.seatsVs", {count: i + 1})}))}
+                 picked={String(seats)}
+                 onPick={(value) => setSeats(Number(value))}/>
+        <div className="clash-actions">
+            <button type="button" className="button button-secondary display" onClick={onBack}>{t("common.back")}</button>
+            <button type="button" className="button button-action display" disabled={busy || same} onClick={() => onSave(game, seats)}>
+                {t("common.save")}
+            </button>
+        </div>
+    </div>
 }
 
 export function Result({clash, result, ground, accountId, onDone}: {
