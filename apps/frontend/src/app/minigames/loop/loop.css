@@ -613,6 +613,14 @@
     color: var(--text-muted);
 }
 
+.loop-end-cuts {
+    font-weight: var(--weight-text);
+}
+
+.loop-end-tie {
+    font-weight: var(--weight-body);
+}
+
 .loop-side {
     position: absolute;
     top: calc(env(safe-area-inset-top) + var(--space-3));
