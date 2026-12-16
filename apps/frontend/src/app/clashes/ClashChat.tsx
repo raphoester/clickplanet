@@ -10,6 +10,7 @@ import {useChat} from "../chat/chatStore.ts"
 import type {ChatRoomState} from "../chat/useChatRoom.ts"
 import type {ClashChatRooms} from "./useClashChat.ts"
 import {useChatIdentity} from "../chat/useChatIdentity.ts"
+import {useNameplate} from "../nameplates/nameplatesStore.ts"
 import ReportMessageModal from "../support/ReportMessageModal.tsx"
 import "../chat/ChatPanel.css"
 import "./ClashChat.css"
@@ -46,6 +47,7 @@ export default function ClashChat({room, chat, seated, over, country, accountId,
     const [reporting, setReporting] = useState<ChatMessage>()
     const markReported = useChat((state) => state.markReported)
     const identity = useChatIdentity()
+    const own = useNameplate(accountId ?? "")
     const visible = usePageVisible()
     const closed = over || room.closed
     const writes = room.mayWrite && seated && !closed
@@ -90,6 +92,8 @@ export default function ClashChat({room, chat, seated, over, country, accountId,
                      own={room.own}/>
             {writes
                 ? <ChatComposer accountId={accountId}
+                                username={own && !own.guest ? own.name : undefined}
+                                guestName={own?.guest ? own.name : undefined}
                                 failure={room.failure}
                                 mutedUntil={room.mutedUntil}
                                 replyingTo={replyingTo}

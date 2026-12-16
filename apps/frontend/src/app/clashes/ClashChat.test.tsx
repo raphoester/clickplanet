@@ -22,7 +22,7 @@ const roomOf = (mayWrite: boolean, closed = false) => ({
 const chat = {reporter: {}} as unknown as ClashChatRooms
 
 describe("a clash's chat", () => {
-    beforeEach(() => useNameplates.setState({nameplates: {"a-9": {name: "Bob", color: "default", admin: false, guest: false}}} as never))
+    beforeEach(() => useNameplates.setState({nameplates: {"a-9": {name: "Bob", color: "default", admin: false, guest: false}, "a-1": {name: "Ada", color: "default", admin: false, guest: false}}} as never))
 
     it("gives a reader no reaction or reply, and keeps the report", () => {
         render(<ClashChat room={roomOf(false)} chat={chat} seated={false} over={false} country="fr" accountId="a-1" onBack={vi.fn()}/>)
@@ -37,6 +37,13 @@ describe("a clash's chat", () => {
 
         expect(screen.getByRole("button", {name: "Add a reaction"})).toBeTruthy()
         expect(screen.getByRole("button", {name: /^Reply to/})).toBeTruthy()
+    })
+
+    it("writes under the player's own name, not as a guest", () => {
+        render(<ClashChat room={roomOf(true)} chat={chat} seated over={false} country="fr" accountId="a-1" onBack={vi.fn()}/>)
+
+        expect(screen.getByText("as Ada")).toBeTruthy()
+        expect(screen.queryByText("as a guest")).toBeNull()
     })
 
     it("closes the room from the chat's word, while the clash still reads as running", () => {
