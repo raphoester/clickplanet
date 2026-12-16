@@ -416,5 +416,6 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   reaction, so a reader sees none of them, only Report. After the end the chat stays readable, with a line
   that it is closed: the server keeps its messages for reports. The chat's `closed` closes it, as does the clash's
   end: a test clash's room closes the same way.
+- **A test clash wears a "Test" chip** (`ClashTestChip`, from `Clash.test`) in the room's header, on its poster, its pin's card and its end cards. It moves no tile, so its end card shows the winner and the ranking with no tile count and never "Moving the tiles…", and its pin's burst names the winner with no count.
 - **What happened in the clash is told in its room**: joins, leaves, kicks, bet changes, a change of the rules (old → new game and team size), the lock and the end, as
   `clash_fact` lines. A fact this build does not know is dropped.

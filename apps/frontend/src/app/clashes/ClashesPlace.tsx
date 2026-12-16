@@ -184,8 +184,10 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
     return <li className={shown ? "clash-poster panel-box clash-poster--shown" : "clash-poster panel-box"}>
         <div className="clash-poster-top">
             <span className="clash-poster-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</span>
-            <ClashTestChip clash={clash}/>
-            <ClashGameTag game={clash.game}/>
+            <span className="clash-poster-tags">
+                <ClashGameTag game={clash.game}/>
+                <ClashTestChip clash={clash}/>
+            </span>
             <span className="clash-poster-pot" role="img" aria-label={t("clashes.tilesBet", {count: bet})}>
                 <span className="clash-tile clash-tile--big"/>{translator().number(bet)}
             </span>

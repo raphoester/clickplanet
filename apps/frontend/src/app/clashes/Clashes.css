@@ -888,9 +888,14 @@
     row-gap: var(--space-1);
 }
 
-.clash-poster-top .clash-game-tag {
+.clash-poster-tags {
+    display: flex;
+    flex-wrap: wrap;
     grid-column: 1;
     justify-self: start;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
 }
 
 .clash-poster-pot {
@@ -901,6 +906,8 @@
 
 .clash-test-chip {
     flex: none;
+    align-self: center;
+    width: max-content;
     color: var(--text);
     background: var(--panel-sunk);
 }
