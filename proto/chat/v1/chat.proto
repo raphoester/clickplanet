@@ -67,14 +67,7 @@ message ChatMessage {
   Quote reply_to = 13;
   // An account the other players can no longer name was deleted.
   string author_account_id = 14;
-  // What the caller may do in a clash's room changed: only that caller's stream hears it, or every stream of the room once
-// it closed. A client shows the input from it as from GetHistoryResponse.
-message RoomAccess {
-  bool may_write = 1;
-  bool closed = 2;
-}
-
-// An operator removed it: it keeps its place, with no body and no reactions.
+  // An operator removed it: it keeps its place, with no body and no reactions.
   bool removed = 15;
 }
 

@@ -1569,60 +1569,6 @@ func (*Heartbeat) Descriptor() ([]byte, []int) {
 	return file_chat_v1_chat_proto_rawDescGZIP(), []int{19}
 }
 
-// What the caller may do in a clash's room changed: only that caller's stream hears it, or every stream of the room once
-// it closed. A client shows the input from it as from GetHistoryResponse.
-type ChatMessage_RoomAccess struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MayWrite      bool                   `protobuf:"varint,1,opt,name=may_write,json=mayWrite,proto3" json:"may_write,omitempty"`
-	Closed        bool                   `protobuf:"varint,2,opt,name=closed,proto3" json:"closed,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChatMessage_RoomAccess) Reset() {
-	*x = ChatMessage_RoomAccess{}
-	mi := &file_chat_v1_chat_proto_msgTypes[20]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChatMessage_RoomAccess) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChatMessage_RoomAccess) ProtoMessage() {}
-
-func (x *ChatMessage_RoomAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_chat_proto_msgTypes[20]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChatMessage_RoomAccess.ProtoReflect.Descriptor instead.
-func (*ChatMessage_RoomAccess) Descriptor() ([]byte, []int) {
-	return file_chat_v1_chat_proto_rawDescGZIP(), []int{1, 0}
-}
-
-func (x *ChatMessage_RoomAccess) GetMayWrite() bool {
-	if x != nil {
-		return x.MayWrite
-	}
-	return false
-}
-
-func (x *ChatMessage_RoomAccess) GetClosed() bool {
-	if x != nil {
-		return x.Closed
-	}
-	return false
-}
-
 var File_chat_v1_chat_proto protoreflect.FileDescriptor
 
 const file_chat_v1_chat_proto_rawDesc = "" +
@@ -1632,7 +1578,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\breaction\x18\x01 \x01(\x0e2\x11.chat.v1.ReactionR\breaction\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\rR\x05count\x12\x12\n" +
 	"\x04mine\x18\x03 \x01(\bR\x04mine\x12.\n" +
-	"\x13reactor_account_ids\x18\x05 \x03(\tR\x11reactorAccountIdsJ\x04\b\x04\x10\x05R\breactors\"\xb0\x04\n" +
+	"\x13reactor_account_ids\x18\x05 \x03(\tR\x11reactorAccountIdsJ\x04\b\x04\x10\x05R\breactors\"\xed\x03\n" +
 	"\vChatMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
 	"\x0fsent_at_unix_ms\x18\x02 \x01(\x03R\fsentAtUnixMs\x12\x1d\n" +
@@ -1644,11 +1590,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x11reactions_version\x18\t \x01(\x04R\x10reactionsVersion\x12)\n" +
 	"\breply_to\x18\r \x01(\v2\x0e.chat.v1.QuoteR\areplyTo\x12*\n" +
 	"\x11author_account_id\x18\x0e \x01(\tR\x0fauthorAccountId\x12\x18\n" +
-	"\aremoved\x18\x0f \x01(\bR\aremoved\x1aA\n" +
-	"\n" +
-	"RoomAccess\x12\x1b\n" +
-	"\tmay_write\x18\x01 \x01(\bR\bmayWrite\x12\x16\n" +
-	"\x06closed\x18\x02 \x01(\bR\x06closedB\x06\n" +
+	"\aremoved\x18\x0f \x01(\bR\aremovedB\x06\n" +
 	"\x04bodyJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\a\x10\bJ\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rR\vauthor_nameR\n" +
 	"author_tagR\fauthor_adminR\fauthor_colorR\rauthor_streakR\fauthor_title\"E\n" +
@@ -1777,7 +1719,7 @@ func file_chat_v1_chat_proto_rawDescGZIP() []byte {
 }
 
 var file_chat_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_chat_v1_chat_proto_goTypes = []any{
 	(Reaction)(0),                  // 0: chat.v1.Reaction
 	(MuteKind)(0),                  // 1: chat.v1.MuteKind
@@ -1801,7 +1743,6 @@ var file_chat_v1_chat_proto_goTypes = []any{
 	(*MessageRemoved)(nil),         // 19: chat.v1.MessageRemoved
 	(*ReactionsChanged)(nil),       // 20: chat.v1.ReactionsChanged
 	(*Heartbeat)(nil),              // 21: chat.v1.Heartbeat
-	(*ChatMessage_RoomAccess)(nil), // 22: chat.v1.ChatMessage.RoomAccess
 }
 var file_chat_v1_chat_proto_depIdxs = []int32{
 	0,  // 0: chat.v1.ReactionCount.reaction:type_name -> chat.v1.Reaction
@@ -1871,7 +1812,7 @@ func file_chat_v1_chat_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_chat_proto_rawDesc), len(file_chat_v1_chat_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   21,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

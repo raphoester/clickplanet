@@ -302,52 +302,6 @@ export class ChatMessage extends Message<ChatMessage> {
 }
 
 /**
- * What the caller may do in a clash's room changed: only that caller's stream hears it, or every stream of the room once
- * it closed. A client shows the input from it as from GetHistoryResponse.
- *
- * @generated from message chat.v1.ChatMessage.RoomAccess
- */
-export class ChatMessage_RoomAccess extends Message<ChatMessage_RoomAccess> {
-  /**
-   * @generated from field: bool may_write = 1;
-   */
-  mayWrite = false;
-
-  /**
-   * @generated from field: bool closed = 2;
-   */
-  closed = false;
-
-  constructor(data?: PartialMessage<ChatMessage_RoomAccess>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chat.v1.ChatMessage.RoomAccess";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "may_write", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-    { no: 2, name: "closed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ChatMessage_RoomAccess {
-    return new ChatMessage_RoomAccess().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ChatMessage_RoomAccess {
-    return new ChatMessage_RoomAccess().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ChatMessage_RoomAccess {
-    return new ChatMessage_RoomAccess().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ChatMessage_RoomAccess | PlainMessage<ChatMessage_RoomAccess> | undefined, b: ChatMessage_RoomAccess | PlainMessage<ChatMessage_RoomAccess> | undefined): boolean {
-    return proto3.util.equals(ChatMessage_RoomAccess, a, b);
-  }
-}
-
-/**
  * A GIF from KLIPY, at the address KLIPY gave for it.
  *
  * @generated from message chat.v1.Gif
