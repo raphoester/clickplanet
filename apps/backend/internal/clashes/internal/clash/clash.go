@@ -50,6 +50,7 @@ type Player struct {
 	Ready      bool
 	Short      bool
 	ResultSeen bool
+	Network    Network
 }
 
 // Kept before planet is asked, so a lock planet made and the module never heard of is still given back.

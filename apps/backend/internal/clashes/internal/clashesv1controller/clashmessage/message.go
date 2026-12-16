@@ -267,7 +267,7 @@ func ToConnect(err error) error {
 		return Refused(connect.CodeInvalidArgument, err, reasonOf(err))
 	case errors.Is(err, clash.ErrNotFound):
 		return Refused(connect.CodeNotFound, err, reasonOf(err))
-	case errors.Is(err, clash.ErrNotOrganiser), errors.Is(err, clash.ErrKicked):
+	case errors.Is(err, clash.ErrNotOrganiser), errors.Is(err, clash.ErrKicked), errors.Is(err, clash.ErrSameNetwork):
 		return Refused(connect.CodePermissionDenied, err, reasonOf(err))
 	case errors.Is(err, clash.ErrDailyLimit), errors.Is(err, clash.ErrCountryFull),
 		errors.Is(err, clash.ErrTooManyCountries):

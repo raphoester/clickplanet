@@ -6,6 +6,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -69,7 +70,7 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 				return err //nolint:wrapcheck // the rule says why.
 			}
 		}
-		if err := target.Join(account, country, level, rules); err != nil {
+		if err := target.JoinFrom(account, country, level, clash.NetworkOf(cpctx.RateLimitKey(ctx)), rules); err != nil {
 			return err //nolint:wrapcheck // the clash says why.
 		}
 		return tx.Keep(ctx, target) //nolint:wrapcheck // the store names the clash.
