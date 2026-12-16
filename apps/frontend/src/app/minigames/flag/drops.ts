@@ -21,30 +21,43 @@ function place(province: Province, f: FlagFrame, random: () => number): Point | 
     }
 }
 
-// One lightning pickup for the current flight. The draw has its own stream
-// so steering frequency and contested pickups don't reroll the next drop.
+// Everyone can contest a drop, including a pilot refreshing an effect.
+// Use the same tie-breaker as the hook. A spin ends on its deadline.
+function collect(f: FlagFrame, order: number[], drop: Point, radius: number) {
+    let closest = -1, best = Infinity
+    for (const i of order) {
+        const p = f.pilots[i]
+        if (p.spinUntil > f.time) continue
+        const d = (p.x - drop.x) ** 2 + (p.y - drop.y) ** 2
+        if (d <= radius * radius && d < best - 1e-9) {
+            closest = i
+            best = d
+        }
+    }
+    return f.pilots[closest]
+}
+
 export class Gusts {
     private next = 0
 
     constructor(private readonly province: Province, private readonly random: () => number) {}
 
-    update(f: FlagFrame, tick: number) {
-        const p = f.pilots[f.carrier]
-        if (f.streak === 1) {
-            f.gust = undefined
-            f.gustUntil = 0
-            this.next = tick + 9 + Math.floor(this.random() * 18)
-        } else if (f.gust) {
-            if (Math.hypot(p.x - f.gust.x, p.y - f.gust.y) <= GUST_RADIUS) {
-                f.gustUntil = (tick + GUST_DURATION * FLAG_HZ) / FLAG_HZ
+    update(f: FlagFrame, tick: number, order: number[]) {
+        if (f.gust) {
+            const p = collect(f, order, f.gust, GUST_RADIUS)
+            if (p) {
+                p.pickupKind = "gust"
+                p.pickupTick = tick
+                p.gustUntil = (tick + GUST_DURATION * FLAG_HZ) / FLAG_HZ
             } else if (tick < this.next) return
             f.gust = undefined
             this.next = tick + 105 + Math.floor(this.random() * 75)
+        } else if (f.streak === 1) {
+            this.next = tick + 9 + Math.floor(this.random() * 18)
         } else if (tick >= this.next) {
             f.gust = place(this.province, f, this.random)
             this.next = tick + (f.gust ? 78 : 15)
         }
-        if (f.gustUntil && f.time >= f.gustUntil) f.gustUntil = 0
     }
 }
 
@@ -66,9 +79,7 @@ export class Supplies {
             for (const sign of [side, -side]) {
                 const q = this.flank(f, sign)
                 if (!q) continue
-                // Alternate the first pickup. In a duel there is nobody
-                // to fire at because the other pilot carries the flag.
-                if (this.offerFire && f.pilots.length > 2 && !f.volley) f.volley = q
+                if (this.offerFire && !f.volley) f.volley = q
                 else drops.push(q)
                 if (f.pilots.length < 6) break
             }
@@ -80,34 +91,24 @@ export class Supplies {
             }
         }
         if (f.volley) {
-            const i = this.closest(f, order, f.volley)
-            if (i >= 0) {
-                f.pilots[i].fireUntil = (tick + FIRE_DURATION * FLAG_HZ) / FLAG_HZ
+            const p = collect(f, order, f.volley, SHIELD_RADIUS)
+            if (p) {
+                p.pickupKind = "fire"
+                p.pickupTick = tick
+                p.fireUntil = (tick + FIRE_DURATION * FLAG_HZ) / FLAG_HZ
                 f.volley = undefined
             }
         }
         if (f.shields?.length) {
             f.shields = f.shields.filter(drop => {
-                const i = this.closest(f, order, drop)
-                if (i < 0) return true
-                f.pilots[i].shieldUntil = (tick + SHIELD_DURATION * FLAG_HZ) / FLAG_HZ
+                const p = collect(f, order, drop, SHIELD_RADIUS)
+                if (!p) return true
+                p.pickupKind = "shield"
+                p.pickupTick = tick
+                p.shieldUntil = (tick + SHIELD_DURATION * FLAG_HZ) / FLAG_HZ
                 return false
             })
         }
-    }
-
-    private closest(f: FlagFrame, order: number[], drop: Point) {
-        let closest = -1, best = Infinity
-        for (const i of order) {
-            const p = f.pilots[i]
-            if (i === f.carrier || p.spinUntil > f.time || (p.shieldUntil ?? 0) > f.time || (p.fireUntil ?? 0) > f.time) continue
-            const d = Math.hypot(p.x - drop.x, p.y - drop.y)
-            if (d <= SHIELD_RADIUS && d < best - 1e-9) {
-                closest = i
-                best = d
-            }
-        }
-        return closest
     }
 
     private flank(f: FlagFrame, side: number) {

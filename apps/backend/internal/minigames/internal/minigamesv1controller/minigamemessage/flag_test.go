@@ -48,7 +48,7 @@ func TestFlagSnapshotsAndTicksCarryTheSameStateButOnlyTheStartHasTheTrail(t *tes
 		Scores:  []*minigamesv1.FlagScore{{Ticks: 45, Best: 15, Interceptions: 2}}, HalfWidth: 0.125, TrailCount: 2,
 	}
 	assert.True(t, proto.Equal(want, tick.GetState()))
-	state.Gust, state.GustUntil = nil, 8.25
+	state.Gust, state.Pilots[0].GustUntil = nil, 8.25
 	state.Shields, state.Pilots[0].ShieldUntil = nil, 9.5
 	active := Event(live.FlagTick{State: state}).GetFlagTick().GetState()
 	assert.Nil(t, active.GetGust())
@@ -62,6 +62,39 @@ func TestFlagSnapshotsAndTicksCarryTheSameStateButOnlyTheStartHasTheTrail(t *tes
 	assert.Equal(t, int32(-1), before.GetState().GetCarrier())
 	assert.Nil(t, before.GetState().GetGust())
 	assert.Zero(t, before.GetState().GetGustUntil())
+}
+
+func TestFlagPickupTimingBelongsToEachPilotAcrossCarrierChanges(t *testing.T) {
+	state := flags.State{
+		Carrier: 1,
+		Pilots: []flags.Pilot{
+			{GustUntil: 8.5, PickupTick: 180, PickupKind: flags.GustPickup},
+			{GustUntil: 7.5, ShieldUntil: 11, PickupTick: 181, PickupKind: flags.ShieldPickup},
+			{FireUntil: 11.5, PickupTick: 195, PickupKind: flags.FirePickup},
+			{},
+		},
+	}
+	snapshot := Event(live.FlagStarted{State: state, Time: 6.5, Watching: true}).GetFlagMatch().GetState()
+	require.Len(t, snapshot.GetPilots(), 4)
+	assert.InDelta(t, 7.5, snapshot.GetGustUntil(), 1e-9)
+	assert.InDelta(t, 8.5, snapshot.GetPilots()[0].GetGustUntil(), 1e-9)
+	assert.InDelta(t, 7.5, snapshot.GetPilots()[1].GetGustUntil(), 1e-9)
+	kinds := []minigamesv1.FlagPickupKind{
+		minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_GUST, minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_SHIELD,
+		minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_FIRE, minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_UNSPECIFIED,
+	}
+	for i, pilot := range snapshot.GetPilots() {
+		assert.Equal(t, kinds[i], pilot.GetPickupKind())
+		assert.Equal(t, uint32(state.Pilots[i].PickupTick), pilot.GetPickupTick())
+	}
+	state.Carrier = 0
+	tick := Event(live.FlagTick{State: state, Time: 6.6}).GetFlagTick().GetState()
+	assert.InDelta(t, 8.5, tick.GetGustUntil(), 1e-9)
+	for i, pilot := range snapshot.GetPilots() {
+		assert.True(t, proto.Equal(pilot, tick.GetPilots()[i]))
+	}
+	state.Carrier = -1
+	assert.Zero(t, flagState(state).GetGustUntil())
 }
 
 func TestFlagVolleyPickupAndLiveShotsReachSpectators(t *testing.T) {

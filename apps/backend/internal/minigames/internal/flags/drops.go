@@ -3,36 +3,33 @@ package flags
 import "math"
 
 const (
-	gustRadius   = 2.1
+	shieldGrace  = 0.6
 	gustDuration = 1.2
 )
 
-// Each possession gets its own chance to break away. Pickups, deadlines
-// and boosts belong to this flight only. Mirrored by the local drops.ts.
+// A fresh possession gets a nearby escape route unless a lightning
+// pickup is already in play. Everyone can contest it until expiry.
 func (b *Battle) updateGust() {
 	s := &b.state
-	p := &s.Pilots[s.Carrier]
 	switch {
-	case s.Streak == 1:
-		s.Gust, s.GustUntil = nil, 0
-		b.nextDrop = b.ticks + 9 + b.drops.IntN(18)
 	case s.Gust != nil:
-		if distance2(p.point(), *s.Gust) <= gustRadius*gustRadius {
-			s.GustUntil = b.Time() + gustDuration
+		if i := b.collector(*s.Gust); i >= 0 {
+			p := &s.Pilots[i]
+			p.GustUntil = b.Time() + gustDuration
+			p.PickupTick, p.PickupKind = b.ticks, GustPickup
 		} else if b.ticks < b.nextDrop {
 			return
 		}
 		s.Gust = nil
 		b.nextDrop = b.ticks + 105 + b.drops.IntN(75)
+	case s.Streak == 1:
+		b.nextDrop = b.ticks + 9 + b.drops.IntN(18)
 	case b.ticks >= b.nextDrop:
-		s.Gust = b.placeGust(p)
+		s.Gust = b.placeGust(&s.Pilots[s.Carrier])
 		b.nextDrop = b.ticks + 78
 		if s.Gust == nil {
 			b.nextDrop = b.ticks + 15
 		}
-	}
-	if !b.before(s.GustUntil) {
-		s.GustUntil = 0
 	}
 }
 
@@ -81,14 +78,18 @@ func (b *Battle) updateSupplies() {
 	}
 	if s.Volley != nil {
 		if i := b.collector(*s.Volley); i >= 0 {
-			s.Pilots[i].FireUntil = b.Time() + fireDuration
+			p := &s.Pilots[i]
+			p.PickupTick, p.PickupKind = b.ticks, FirePickup
+			p.FireUntil = b.Time() + fireDuration
 			s.Volley = nil
 		}
 	}
 	remaining := s.Shields[:0]
 	for _, drop := range s.Shields {
 		if i := b.collector(drop); i >= 0 {
-			s.Pilots[i].ShieldUntil = b.Time() + shieldDuration
+			p := &s.Pilots[i]
+			p.PickupTick, p.PickupKind = b.ticks, ShieldPickup
+			p.ShieldUntil = b.Time() + shieldDuration
 		} else {
 			remaining = append(remaining, drop)
 		}
@@ -108,8 +109,7 @@ func (b *Battle) placeSupplies() {
 		if !ok {
 			continue
 		}
-		// In a duel the only other pilot carries the flag and is immune.
-		if b.offerFire && len(s.Pilots) > 2 && s.Volley == nil {
+		if b.offerFire && s.Volley == nil {
 			s.Volley = &drop
 		} else {
 			s.Shields = append(s.Shields, drop)
@@ -130,7 +130,7 @@ func (b *Battle) collector(drop Point) int {
 	closest, best := -1, math.Inf(1)
 	for _, i := range b.order {
 		p := &s.Pilots[i]
-		if i == s.Carrier || b.before(p.SpinUntil) || b.before(p.ShieldUntil) || b.before(p.FireUntil) {
+		if b.before(p.SpinUntil) {
 			continue
 		}
 		d := distance2(p.point(), drop)

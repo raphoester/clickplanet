@@ -23,8 +23,16 @@ export default function LoopLayer({country, sleep}: LoopLayerProps) {
 
     useEffect(() => {
         if (stage !== "open") return
-        const landed = window.setTimeout(() => globe.current(true), FADE_MS)
-        return () => window.clearTimeout(landed)
+        const pause = globe.current
+        let sleeping = false
+        const landed = window.setTimeout(() => {
+            sleeping = true
+            pause(true)
+        }, FADE_MS)
+        return () => {
+            window.clearTimeout(landed)
+            if (sleeping) pause(false)
+        }
     }, [stage])
 
     const open = () => {
@@ -37,7 +45,6 @@ export default function LoopLayer({country, sleep}: LoopLayerProps) {
         if (stage !== "open") return
         setStage("leaving")
         setShown(false)
-        globe.current(false)
         window.setTimeout(() => {
             hideGame(false)
             setStage("idle")

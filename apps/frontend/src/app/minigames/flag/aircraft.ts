@@ -169,7 +169,7 @@ export class Aircraft {
             const look = this.attitude[i]
             const spin = p.spinUntil > Math.max(0, time)
             const recovering = !spin && p.spinUntil > 0 && p.spinUntil + RECOVERY > time + 1e-9
-            const gust = i === frame.carrier && (frame.gustUntil ?? 0) > time
+            const gust = (p.gustUntil ?? 0) > Math.max(0, time)
             const boosted = (p.boosted || gust) && !spin
             const h = p.heading
             const delta = h - (look.heading ?? h)

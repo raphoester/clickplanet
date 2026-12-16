@@ -28,7 +28,7 @@ func TestShieldsOnBothFlanksRemainOnTheGroundAcrossASteal(t *testing.T) {
 	b.state.Pilots[2] = Pilot{X: before.Hook.X, ShieldUntil: 6}
 	b.Step(Tick)
 	assert.Equal(t, 2, b.state.Carrier)
-	assert.Zero(t, b.state.Pilots[2].ShieldUntil)
+	assert.InDelta(t, 6, b.state.Pilots[2].ShieldUntil, 1e-12)
 	assert.Equal(t, before.Shields, b.state.Shields)
 
 	small := straight(t, 0, 1)
@@ -36,7 +36,7 @@ func TestShieldsOnBothFlanksRemainOnTheGroundAcrossASteal(t *testing.T) {
 	assert.Len(t, small.state.Shields, 1)
 }
 
-func TestTheNearestEligiblePilotTakesOneShieldAndCannotStackIt(t *testing.T) {
+func TestTheNearestEligiblePilotCanRefreshAShieldIncludingTheCarrier(t *testing.T) {
 	b := straight(t, 0, 1, 1, 1)
 	b.Step(12 * Tick)
 	s := &b.state
@@ -45,15 +45,18 @@ func TestTheNearestEligiblePilotTakesOneShieldAndCannotStackIt(t *testing.T) {
 	s.Pilots[2] = Pilot{X: 4, Y: 7}
 	s.Pilots[3] = Pilot{X: 4, Y: 7, SpinUntil: 1.5}
 	b.updateSupplies()
-	require.Len(t, s.Shields, 1)
-	assert.Zero(t, s.Pilots[0].ShieldUntil)
+	require.Empty(t, s.Shields)
+	assert.InDelta(t, b.Time()+shieldDuration, s.Pilots[0].ShieldUntil, 1e-12)
+	assert.Equal(t, ShieldPickup, s.Pilots[0].PickupKind)
 	assert.Zero(t, s.Pilots[1].ShieldUntil)
 	assert.InDelta(t, b.Time()+6, s.Pilots[2].ShieldUntil, 1e-12)
 	assert.Zero(t, s.Pilots[3].ShieldUntil)
+	b.ticks++
 	s.Shields = []Point{{X: 4, Y: 7}}
 	b.updateSupplies()
 	assert.Empty(t, s.Shields)
-	assert.InDelta(t, b.Time()+6, s.Pilots[1].ShieldUntil, 1e-12)
+	assert.InDelta(t, b.Time()+6, s.Pilots[2].ShieldUntil, 1e-12)
+	assert.Zero(t, s.Pilots[1].ShieldUntil)
 }
 
 func TestAShieldAbsorbsOneCollisionAndOnlySuccessfulBlocksScore(t *testing.T) {
@@ -97,4 +100,25 @@ func TestTheShieldCanBreachTheNoseButCannotBeUsedTwice(t *testing.T) {
 	s.Pilots[1].X -= 4
 	b.Step(Tick)
 	assert.Greater(t, s.Pilots[1].SpinUntil, b.Time())
+}
+
+func TestCarrierShieldDeniesOneStealThenReopensTheRing(t *testing.T) {
+	b := straight(t, 0, 1)
+	b.Step(55 * Tick)
+	s := &b.state
+	s.Shields = []Point{s.Pilots[0].point()}
+	s.Pilots[1] = Pilot{X: s.Hook.X}
+	oldStreak := s.Streak
+	b.Step(Tick)
+	assert.Equal(t, 0, s.Carrier)
+	assert.Equal(t, oldStreak+1, s.Streak)
+	assert.Zero(t, s.Pilots[0].ShieldUntil)
+	assert.Zero(t, s.Pilots[1].Steals)
+	assert.InDelta(t, b.Time()+shieldGrace, s.SafeUntil, 1e-12)
+	b.Step(17 * Tick)
+	assert.Equal(t, 0, s.Carrier)
+	s.Pilots[1] = Pilot{X: s.Hook.X}
+	b.Step(Tick)
+	assert.Equal(t, 1, s.Carrier)
+	assert.Equal(t, 1, s.Pilots[1].Steals)
 }

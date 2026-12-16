@@ -15,7 +15,7 @@ vi.mock("../plane/PlaneScreen.tsx", () => ({BACK_ARM_MS: 1000}))
 
 const arena = {
     setup: {teams: ["fr", "de"], teamOf: [0, 1], rules: FLAG_RULES},
-    colours: ["blue", "orange"], province: {} as Province, name: "Ohio",
+    colours: ["blue", "orange"], province: {unit: 0.001} as Province, name: "Ohio",
 }
 const flagTrail = [{x: 3, y: 4}, {x: 6, y: 8}]
 const first = {country: "de", tiles: 210, kills: 120, deaths: 2, flagTrail}
@@ -30,7 +30,7 @@ describe("the record on a Flag Chase result", () => {
         render(<Result arena={arena} own={0} standings={[first, {country: "fr", tiles: 0, kills: 0, deaths: 0}]} onDone={vi.fn()}/>)
         const download = await screen.findByRole("button", {name: /download|save/i})
         expect(recordImage).toHaveBeenCalledWith(arena.province, arena.setup, {team: 1, trail: flagTrail},
-            expect.objectContaining({province: "Ohio", country: "Germany"}))
+            expect.objectContaining({province: "Ohio", country: "Germany", length: expect.stringMatching(/32\s*km/)}))
         fireEvent.click(download)
         expect(deliverShare).toHaveBeenCalledWith("download", expect.objectContaining({name: "clickplanet-flag-chase.png", type: "image/png"}), "Flag Chase")
         fireEvent.click(screen.getByText("France"))

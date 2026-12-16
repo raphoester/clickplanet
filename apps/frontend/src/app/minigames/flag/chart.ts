@@ -66,7 +66,23 @@ export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: num
             ctx.lineWidth = 3
             ctx.stroke()
         }
-        if (frame.volley) dot(frame.volley, "#ff762f", 10, CREAM)
+        if (frame.volley) {
+            const cx = x(frame.volley.x), cy = y(frame.volley.y)
+            ctx.beginPath()
+            ctx.moveTo(cx - 12, cy - 9)
+            ctx.lineTo(cx + 13, cy - 9)
+            ctx.lineTo(cx + 13, cy + 1)
+            ctx.lineTo(cx, cy + 1)
+            ctx.lineTo(cx - 4, cy + 11)
+            ctx.lineTo(cx - 13, cy + 11)
+            ctx.lineTo(cx - 10, cy + 1)
+            ctx.closePath()
+            ctx.fillStyle = "#ff762f"
+            ctx.fill()
+            ctx.lineWidth = 3
+            ctx.strokeStyle = CREAM
+            ctx.stroke()
+        }
         if (frame.gust) dot(frame.gust, "#30f7ea", 9, INK)
         dot(frame.hook, GOLD, 12, INK, frame.pilots[frame.carrier]?.heading)
         dot(frame.pilots[follow], colours[teamOf[follow]], 8, CREAM)

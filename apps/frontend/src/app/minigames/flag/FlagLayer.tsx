@@ -9,7 +9,7 @@ import {boardOf} from "../../viewer/boards.ts"
 import {CHOICES, provinceFor} from "../loop/province.ts"
 import {loadWorld} from "../loop/world.ts"
 import {useMinigames} from "../minigamesStore.ts"
-import {FIRE_DURATION, FLAG_DENSITY, FLAG_RULES} from "./types.ts"
+import {FIRE_DURATION, FLAG_DENSITY, FLAG_RULES, GUST_DURATION} from "./types.ts"
 import FlagScreen from "./FlagScreen.tsx"
 import "./flag.css"
 import "../MinigameLayer.css"
@@ -34,12 +34,13 @@ export default function FlagLayer({country, sleep}: FlagLayerProps) {
         if (!root) return
         root.inert = true
         root.classList.add("minigame-asleep")
-        globe.current(true)
+        const pause = globe.current
+        pause(true)
         return () => {
+            pause(false)
             if (useMinigames.getState().match) return
             root.inert = false
             root.classList.remove("minigame-asleep")
-            globe.current(false)
         }
     }, [active])
 
@@ -107,7 +108,7 @@ function Practice({country, onClose}: {country: string, onClose: () => void}) {
                 <ol className="fc-rules">
                     <li>{t("clashes.modeStepFlag")}</li>
                     <li>{t("clashes.modeFlagSteal")}</li>
-                    <li>{t("clashes.modeFlagBoost")}</li>
+                    <li>{t("clashes.modeFlagBoost", {seconds: GUST_DURATION})}</li>
                     <li>{t("clashes.modeFlagDefend")}</li>
                     <li>{t("clashes.modeFlagFire", {seconds: FIRE_DURATION})}</li>
                 </ol>

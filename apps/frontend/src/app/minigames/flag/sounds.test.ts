@@ -84,6 +84,25 @@ describe("Flag Chase audio", () => {
         expect(vi.mocked(tone).mock.calls.map(call => call[3].from)).toEqual(melody[0])
     })
 
+    it("plays the celebration once and respects mute on defeat", () => {
+        audio = flagSounds()
+        audio.finish(true)
+        audio.finish(false)
+        expect(tone).toHaveBeenCalledTimes(6)
+        expect(shatter).not.toHaveBeenCalled()
+        audio.dispose()
+        muted(true)
+        audio = flagSounds()
+        audio.finish(false)
+        expect(shatter).not.toHaveBeenCalled()
+    })
+
+    it("breaks the shield on defeat", () => {
+        audio = flagSounds()
+        audio.finish(false)
+        expect(shatter).toHaveBeenCalledOnce()
+    })
+
     it("plays one impact before the first pickup and one boost on collecting lightning", () => {
         audio = flagSounds()
         tick()
@@ -95,7 +114,9 @@ describe("Flag Chase audio", () => {
         for (let i = 0; i < 10; i++) tick()
         vi.mocked(filteredNoise).mockClear()
         vibrate.mockClear()
-        frame.gustUntil = frame.time + 1.2
+        frame.pilots[0].pickupKind = "gust"
+        frame.pilots[0].pickupTick = Math.round(frame.time * FLAG_HZ)
+        frame.pilots[0].gustUntil = frame.time + 1.2
         for (let i = 0; i < FLAG_HZ; i++) tick()
         expect(filteredNoise).toHaveBeenCalledOnce()
         expect(vibrate).toHaveBeenCalledOnce()

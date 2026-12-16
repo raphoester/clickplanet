@@ -3,8 +3,9 @@ import {PresenceBackend, RosterEntry, RosterEvent} from "../../backends/player.t
 import {useNameplates} from "../nameplates/nameplatesStore.ts"
 import {useRoster} from "./rosterStore.ts"
 
-export function useRosterFeed(backend: PresenceBackend): void {
+export function useRosterFeed(backend: PresenceBackend, asleep = false): void {
     useEffect(() => {
+        if (asleep) return
         const {follow, hear, lose} = useRoster.getState()
         follow()
         const stop = backend.listenForRoster((event) => {
@@ -17,7 +18,7 @@ export function useRosterFeed(backend: PresenceBackend): void {
             stop()
             lose()
         }
-    }, [backend])
+    }, [backend, asleep])
 }
 
 function linesOf(event: RosterEvent): readonly RosterEntry[] {

@@ -37,12 +37,24 @@ func flagPoints(points []flags.Point) []*minigamesv1.FlagPoint {
 	return out
 }
 
+func flagPickup(kind flags.PickupKind) minigamesv1.FlagPickupKind {
+	switch kind {
+	case flags.GustPickup:
+		return minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_GUST
+	case flags.ShieldPickup:
+		return minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_SHIELD
+	case flags.FirePickup:
+		return minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_FIRE
+	}
+	return minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_UNSPECIFIED
+}
+
 func flagState(state flags.State) *minigamesv1.FlagState {
 	out := &minigamesv1.FlagState{
 		Pilots:  make([]*minigamesv1.FlagPilot, len(state.Pilots)),
 		Carrier: int32(state.Carrier), Hook: flagPoint(state.Hook), SafeUntil: state.SafeUntil,
 		Streak: uint32(state.Streak), Scores: make([]*minigamesv1.FlagScore, len(state.Scores)),
-		HalfWidth: state.HalfWidth, TrailCount: uint32(state.TrailCount), GustUntil: state.GustUntil,
+		HalfWidth: state.HalfWidth, TrailCount: uint32(state.TrailCount),
 		Shields: flagPoints(state.Shields), Shots: make([]*minigamesv1.FlagShot, len(state.Shots)),
 	}
 	if state.Gust != nil {
@@ -60,7 +72,11 @@ func flagState(state flags.State) *minigamesv1.FlagState {
 		out.Pilots[i] = &minigamesv1.FlagPilot{
 			X: p.X, Y: p.Y, Heading: p.Heading, Want: p.Want, Boosted: p.Boosted, SpinUntil: p.SpinUntil,
 			Interceptions: uint32(p.Interceptions), Steals: uint32(p.Steals), Side: int32(p.Side),
-			ShieldUntil: p.ShieldUntil, FireUntil: p.FireUntil,
+			ShieldUntil: p.ShieldUntil, FireUntil: p.FireUntil, GustUntil: p.GustUntil,
+			PickupTick: uint32(p.PickupTick), PickupKind: flagPickup(p.PickupKind),
+		}
+		if i == state.Carrier {
+			out.GustUntil = p.GustUntil
 		}
 	}
 	for i, s := range state.Scores {

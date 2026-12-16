@@ -4,6 +4,7 @@ import {absent, clientTransport} from "./clientTransport.ts"
 import {MinigameService} from "../gen/grpc/minigames/v1/minigames_connect.ts"
 import {
     FlagMatch as FlagMatchPb,
+    FlagPickupKind as FlagPickupKindPb,
     FlagState as FlagStatePb,
     Game as GamePb,
     LoopEvent as LoopEventPb,
@@ -318,17 +319,27 @@ function flagMatchOf(m: FlagMatchPb): FlagMatch {
     }
 }
 
+const flagPickups = {
+    [FlagPickupKindPb.UNSPECIFIED]: undefined,
+    [FlagPickupKindPb.GUST]: "gust",
+    [FlagPickupKindPb.SHIELD]: "shield",
+    [FlagPickupKindPb.FIRE]: "fire",
+} as const
+
 function flagStateOf(s: FlagStatePb | undefined): FlagMatch["state"] {
     if (!s?.hook) throw new Error("Flag Chase needs a hook")
     return {
-        ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount", "gustUntil"),
+        ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
         hook: pick(s.hook, "x", "y"),
         gust: s.gust && pick(s.gust, "x", "y"),
         shields: s.shields.map((p) => pick(p, "x", "y")),
         volley: s.volley && pick(s.volley, "x", "y"),
         shots: s.shots.map((shot) => pick(shot, "x", "y", "heading", "owner", "until")),
-        pilots: s.pilots.map((p) => pick(p, "x", "y", "heading", "want", "boosted", "spinUntil",
-            "shieldUntil", "fireUntil", "interceptions", "steals", "side")),
+        pilots: s.pilots.map((p) => ({
+            ...pick(p, "x", "y", "heading", "want", "boosted", "spinUntil", "shieldUntil", "fireUntil",
+                "gustUntil", "pickupTick", "interceptions", "steals", "side"),
+            pickupKind: flagPickups[p.pickupKind],
+        })),
         scores: s.scores.map((score) => pick(score, "ticks", "best", "interceptions")),
     }
 }

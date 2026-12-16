@@ -29,14 +29,13 @@ func (b *Battle) fly(i int) {
 	// turn radius during a burst, too. See flightRules in motion.ts.
 	turn := b.rules.TurnRate * Tick
 	distance := b.rules.Speed * Tick
-	if i == b.state.Carrier {
-		if b.before(b.state.GustUntil) {
-			distance *= 1.55
-			turn *= 1.6
-		} else {
-			turn *= 1.25
-		}
-	} else if p.Boosted {
+	switch {
+	case b.before(p.GustUntil):
+		distance *= 1.55
+		turn *= 1.6
+	case i == b.state.Carrier:
+		turn *= 1.25
+	case p.Boosted:
 		distance *= b.rules.Boost
 	}
 	pull := wrap(p.Want - p.Heading)

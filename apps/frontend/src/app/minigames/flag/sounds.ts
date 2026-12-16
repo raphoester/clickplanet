@@ -67,32 +67,46 @@ const knockout: Synth = (ctx, at, {volume}) => {
     })
 }
 
+// Resolve the rising possession notes into a chord as the medal lands.
+// A loss has a short downward slide and the sound of the crest splitting.
+const victory: Synth = (ctx, at, {volume}) => {
+    for (const [i, from] of [392, 523.25, 659.25, 783.99, 1046.5].entries()) {
+        tone(ctx, at, volume, {type: "triangle", from, start: i * 0.095, length: i < 2 ? 0.22 : 0.71, gain: 0.155})
+    }
+    tone(ctx, at, volume, {type: "sine", from: 130.81, start: 0.37, length: 0.62, gain: 0.27})
+}
+
+const defeat: Synth = (ctx, at, options) => {
+    tone(ctx, at, options.volume, {type: "triangle", from: 311, to: 73, start: 0.06, length: 0.49, gain: 0.22})
+    shatter(ctx, at + 0.36, {...options, volume: options.volume * 0.45})
+    tone(ctx, at, options.volume, {type: "sine", from: 118, to: 42, start: 0.36, length: 0.62, gain: 0.41})
+}
+
 const STEP_TICKS = FLAG_HZ * 0.4
 
 // Snapshot only the counters we hear. A local round can mutate its pilot in place.
-function snapshot({time, carrier, streak, pilots, gustUntil, shots}: FlagFrame, follow: number) {
-    const {boosted, interceptions, spinUntil} = pilots[follow]
-    const turbo = carrier === follow && (gustUntil ?? 0) > time
+function snapshot({time, carrier, streak, pilots, shots}: FlagFrame, follow: number) {
+    const {boosted, interceptions, spinUntil, pickupTick, pickupKind} = pilots[follow]
     const shieldUntil = pilots[follow].shieldUntil ?? 0
-    const fireUntil = pilots[follow].fireUntil ?? 0
     const shot = shots?.find(s => s.owner === follow)?.until
-    return {time, carrier, follow, boosted, turbo, interceptions, spinUntil, shieldUntil, fireUntil, shot, beat: Math.floor(streak / STEP_TICKS)}
+    return {time, carrier, follow, boosted, pickupTick, pickupKind, interceptions, spinUntil, shieldUntil, shot, beat: Math.floor(streak / STEP_TICKS)}
 }
 
 export function flagSounds() {
     const watching = useMinigames.getState().match?.watching
     const enabled = () => useSoundSettings.getState().settings.enabled
     const player = createSoundPlayer({
-        synths: {step, tear, capture, boost, intercept, knockout, shield, pulse},
-        minGapMs: {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120, knockout: 200, shield: 200, pulse: 100},
+        synths: {step, tear, capture, boost, intercept, knockout, shield, pulse, victory, defeat},
+        minGapMs: {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120, knockout: 200, shield: 200, pulse: 100, victory: 0, defeat: 0},
         isAudible: enabled,
     })
     const buzz = createClickBuzz({isOn: enabled})
     let previous: ReturnType<typeof snapshot> | undefined
     let disposed = false
+    let finished = false
 
     function update(frame: FlagFrame, follow: number) {
-        if (disposed || document.hidden || !enabled() || !frame.pilots[follow]) return
+        if (disposed || finished || document.hidden || !enabled() || !frame.pilots[follow]) return
         const last = previous
         const now = snapshot(frame, follow)
         previous = now
@@ -111,12 +125,13 @@ export function flagSounds() {
         // Auto-follow changes pilots on a steal. Keep the global cues above,
         // but never compare one pilot's counters with another's.
         if (follow !== last.follow) return
-        const boosted = (now.boosted && !last.boosted) || (now.turbo && !last.turbo)
+        const pickup = now.pickupTick !== last.pickupTick && now.pickupKind
+        const boosted = (now.boosted && !last.boosted) || pickup === "gust"
         const hit = now.spinUntil > last.spinUntil
         const intercepted = now.interceptions > last.interceptions
-        const collected = now.shieldUntil > last.shieldUntil || now.fireUntil > last.fireUntil
-        const blocked = !own && !now.shieldUntil && last.shieldUntil > now.time
-        if (collected) player.play("shield", {pitch: now.fireUntil > now.time ? 1.25 : 1})
+        const collected = pickup === "shield" || pickup === "fire"
+        const blocked = !now.shieldUntil && last.shieldUntil > now.time
+        if (collected) player.play("shield", {pitch: pickup === "fire" ? 1.25 : 1})
         if (now.shot && now.shot !== last.shot) player.play("pulse")
         if (boosted) player.play("boost")
         if (intercepted) player.play("intercept")
@@ -153,6 +168,11 @@ export function flagSounds() {
 
     return {
         update,
+        finish(won: boolean) {
+            if (disposed || finished || watching) return
+            finished = true
+            player.play(won ? "victory" : "defeat")
+        },
         dispose() {
             disposed = true
             unsubscribe()

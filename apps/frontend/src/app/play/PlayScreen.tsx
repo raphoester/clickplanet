@@ -1,4 +1,5 @@
 import {type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useWorldSleep} from "./useWorldSleep.ts";
 import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
 import type {FlagLayerProps} from "../minigames/flag/FlagLayer.tsx";
@@ -278,6 +279,7 @@ export type Backends = {
     wallet: Wallet
     // Goes to Stripe's page.
     toCheckout: (url: string) => void
+    sleepWorld?: (asleep: boolean) => void
     minigames?: Promise<MinigamesBackend>
     clashes?: Promise<ClashesBackend>
     flagTest?: boolean
@@ -343,7 +345,6 @@ export default function PlayScreen(props: PlayScreenProps) {
     useNameplatesFeed(backends.nameplates)
     useCosmeticsFeed(backends.cosmetics, backends.account, backends.toCheckout, props.cosmeticVisit)
     useOwnNameplate(ownAccountId, username, color)
-    useRosterFeed(backends.presence)
     useProgressionEvents(backends.titles, linked, {
         titleEarned: (title) => {
             announce({kind: "title", title})
@@ -364,7 +365,6 @@ export default function PlayScreen(props: PlayScreenProps) {
     useWarningFeed(backends.warnings)
     useMoveOfferFeed(backends.moveOffer)
     const crowd = useRoster(onlineCount)
-    useScheduleFeed(backends.turn, backends.standings)
     useTeaserCardsFeed(backends.promo)
     useFlagsFeed(backends.flags)
     useFlagSubmissionsFeed(backends.flagSubmissions, backends.account)
@@ -380,7 +380,6 @@ export default function PlayScreen(props: PlayScreenProps) {
     const debrief = useSchedule((schedule) => schedule.debrief)
     const season = useSchedule(runningSeason)
     const bookId = seasons.current?.bookId ?? endedBookOf(debrief)
-    useRaceFeed(backends.standings, bookId, seasons.today?.roundId, battle?.roundId)
     const race = useRace((standings) => standings.race)
     const [accepted] = useState(acceptedClicks)
     useShopEligibility(accepted.listenForClicks, ownAccountId)
@@ -414,7 +413,6 @@ export default function PlayScreen(props: PlayScreenProps) {
         closeAll()
     }, [compact, closeAll])
 
-    useMissionsFeed(backends.missions, ownAccountId, allegiance?.countryId, accepted.listenForClicks)
     const missionsState = useMissions((missions) => missions.state)
     // Until the front is known the page holds what a first visit holds back.
     const guided = front?.guided ?? true
@@ -445,7 +443,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToMission,
         flyToTile,
         flyToPoint,
-        sleep,
+        sleep: sleepGlobe,
         setClashStage,
         peekStake,
         setClashPins,
@@ -481,6 +479,12 @@ export default function PlayScreen(props: PlayScreenProps) {
         rendering,
         ownAccountId,
     })
+
+    const {sleep, asleep} = useWorldSleep(sleepGlobe, backends.sleepWorld)
+    useScheduleFeed(backends.turn, backends.standings, asleep)
+    useRosterFeed(backends.presence, asleep)
+    useRaceFeed(backends.standings, asleep ? undefined : bookId, seasons.today?.roundId, battle?.roundId)
+    useMissionsFeed(backends.missions, ownAccountId, allegiance?.countryId, accepted.listenForClicks, asleep)
 
     // An upright phone's chat sheet hides the whole globe: it draws nothing under it while the player reads and types.
     const sideways = useLandscape()
@@ -553,7 +557,7 @@ export default function PlayScreen(props: PlayScreenProps) {
 
     const toll = rules?.toll ?? []
     const held = leaderboard.find((entry) => entry.country.code === countryState.code)?.tiles ?? 0
-    const boards = useMemo(() => bookId ? boardsOf(backends.standings, bookId) : undefined, [backends.standings, bookId])
+    const boards = useMemo(() => bookId && !asleep ? boardsOf(backends.standings, bookId) : undefined, [backends.standings, bookId, asleep])
     const standings: BoardStandings | undefined = boards && {
         backend: boards,
         caller: {accountId: ownAccountId, username, linked},
@@ -707,6 +711,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         </ClickBudgetMeter>}
 
         {ready && <ChatPanel
+            asleep={asleep}
             backend={backends.chatBackend}
             flagRoom={flagRoom}
             onSignIn={linkedMultiplier ? openPitch : undefined}

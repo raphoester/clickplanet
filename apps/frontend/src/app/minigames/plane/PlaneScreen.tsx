@@ -5,6 +5,7 @@ import {loadTerrain} from "@clickplanet/globe/terrain.ts"
 import CountryFlag from "../../components/CountryFlag.tsx"
 import {t, translator} from "../../../i18n/page.ts"
 import type {MatchOver, MinigamesBackend, PlaneMatch} from "../../../backends/minigames.ts"
+import MatchFinish from "../MatchFinish.tsx"
 import {useMinigames} from "../minigamesStore.ts"
 import {Field} from "./field.ts"
 import {Game, type Hud, type Phase, type Result} from "./run.ts"
@@ -289,24 +290,18 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
             </div>
         </div>}
 
-        {phase === "over" && result && <div className="plane-screen plane-screen-bottom">
-            <div className="panel plane-card">
-                <h1 className={watching ? "plane-result display" : result.won && title === undefined ? "plane-result display plane-won" : "plane-result display plane-lost"}>
-                    {title ?? (watching ? t("battleTest.matchOver") : result.won ? t("battleTest.victory") : t("battleTest.defeat"))}
-                </h1>
-                <ul className="plane-rows">
-                    {result.rows.map((row) => <li key={row.flag} className={row.player ? "plane-standing plane-standing-you" : "plane-standing"}>
-                        <CountryFlag code={row.flag}/>
-                        <span className="plane-bar"><span style={{width: `${Math.round(row.share * 100)}%`, "--identity": row.colour} as React.CSSProperties}/></span>
-                        <span className="plane-standing-share">{translator().number(row.share, {style: "percent", minimumFractionDigits: result.digits, maximumFractionDigits: result.digits})}</span>
-                        <span className="plane-standing-kills">{t("battleTest.killsCount", {count: row.kills})}</span>
-                        {row.tie && <span className="plane-standing-tie">{t(TIE_LINES[row.tie])}</span>}
-                    </li>)}
-                </ul>
-                {stakes}
-                <button className="button button-action display plane-back" type="button" disabled={!armed} onClick={onDone}>{t("battleTest.back")}</button>
-            </div>
-        </div>}
+        {phase === "over" && result && !cut && <MatchFinish won={result.won} watching={watching} title={title}
+            armed={armed} onDone={onDone} places={result.rows.map(row => ({
+                country: row.flag,
+                me: row.player,
+                colour: row.colour,
+                amount: row.share,
+                score: translator().number(row.share, {style: "percent", minimumFractionDigits: result.digits, maximumFractionDigits: result.digits}),
+                detail: t("battleTest.killsCount", {count: row.kills}),
+                tie: row.tie && t(TIE_LINES[row.tie]),
+            }))}>
+            {stakes}
+        </MatchFinish>}
     </div>
 }
 

@@ -94,6 +94,25 @@ describe("quizOf", () => {
 })
 
 describe("QuizzesBackend", () => {
+    it("ignores identity replies from an earlier match and never wakes after close", async () => {
+        const listenForEvents = quietQuizzes()
+        let resume: (token: string) => void = () => {}
+        const session = fixedSession("current")
+        session.identity = vi.fn().mockImplementationOnce(() => new Promise(resolve => resume = resolve))
+            .mockResolvedValue("current")
+        const backend = new QuizzesBackend(quizzesWith({listenForEvents}), new Grants(), new Sessions(), session)
+        backend.sleepWorld(true)
+        expect(listenForEvents.mock.calls[0][1].signal.aborted).toBe(true)
+        backend.sleepWorld(false)
+        resume("stale")
+        await Promise.resolve()
+        expect(tokensOpenedWith(listenForEvents)).toEqual(["current", "current"])
+        backend.close()
+        backend.sleepWorld(false)
+        expect(listenForEvents.mock.calls[1][1].signal.aborted).toBe(true)
+        expect(listenForEvents).toHaveBeenCalledTimes(2)
+    })
+
     it("hands each quiz offered on its stream to the quiz listeners, and nothing else", async () => {
         const listenForEvents = vi.fn(async function* () {
             yield heartbeat()

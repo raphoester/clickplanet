@@ -35,6 +35,7 @@ export type GridSource = {
 }
 
 type Lattice = {
+    unit?: number
     angle: number
     originX: number
     originY: number
@@ -64,7 +65,7 @@ export function provinceOfGrid(grid: GridSource, kindAt: (x: number, y: number, 
     const tiles = new Map(grid.cells.map((cell, k) => [cell, k]))
     const sphere = new THREE.Vector3()
     return new Province({
-        angle: 0,
+        angle: 0, unit: grid.unit,
         originX: grid.x0,
         originY: grid.y0,
         aMin: -Math.floor((grid.rows - 1) / 2),
@@ -128,7 +129,7 @@ function worldLattice(world: World, choice: Choice, density: number): Lattice {
     }
     const sphere = new THREE.Vector3()
     return {
-        angle, originX: 0, originY: 0, aMin, aMax, bMin, bMax, largestOnly: true,
+        angle, unit: spacing / density, originX: 0, originY: 0, aMin, aMax, bMin, bMax, largestOnly: true,
         sample: (_a, _b, x, y) => {
             if (x < lowX || x > highX || y < lowY || y > highY) return undefined
             sphere.copy(centre)
@@ -152,6 +153,8 @@ function axialOf({ax, ay, bx, by}: Axes, x: number, y: number): [number, number]
 }
 
 export class Province {
+    // Length of one tile step on the tangent plane of the unit globe.
+    readonly unit: number
     readonly count: number
     readonly xs: Float64Array
     readonly ys: Float64Array
@@ -178,6 +181,7 @@ export class Province {
     constructor(lattice: Lattice) {
         const {angle, aMin, aMax, bMin, bMax} = lattice
         this.latticeAngle = angle
+        this.unit = lattice.unit ?? 0
         this.axes = axesOf(angle)
         this.originX = lattice.originX
         this.originY = lattice.originY

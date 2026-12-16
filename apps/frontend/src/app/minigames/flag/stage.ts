@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import {BLANK_REGION, regions, SPRITE_WIDTH} from "@clickplanet/globe/atlas.ts"
+import {regions, SPRITE_WIDTH, type Region} from "@clickplanet/globe/atlas.ts"
 import {flagCatalog} from "../../flags/flagsStore.ts"
 import {terrainColours} from "@clickplanet/globe/terrain.ts"
 import type {Province} from "../loop/province.ts"
@@ -7,6 +7,7 @@ import {INK, loadAtlas} from "../plane/draw.ts"
 import {box} from "../plane/shapes.ts"
 import {Aircraft, ALTITUDE, painted} from "./aircraft.ts"
 import {Gust} from "./gust.ts"
+import {PickupEffects} from "./pickupEffects.ts"
 import {Ribbon} from "./ribbon.ts"
 import {ShieldEffects} from "./shields.ts"
 import {VolleyEffects} from "./volley.ts"
@@ -23,48 +24,57 @@ const HAZE = 0x9ab5cc
 const TILT = 38 * Math.PI / 180
 const FOV = 46
 
-// The globe can grow its texture when a new flag opens. Its new coordinates
-// do not exist on the original sheet. Pack only these teams for this match.
-async function teamAtlas(teams: string[]) {
+// Sample the shipped sprite sheet directly. Repacking each flag with a
+// cropped canvas draw can upload the wrong rectangle on mobile. Inset by
+// half a texel to keep linear filtering inside one country's borders.
+export function flagFrame({x, y, width, height}: Region, sheet: {width: number, height: number}) {
+    return new THREE.Vector4((x + 0.5) / sheet.width, 1 - (y + height - 0.5) / sheet.height,
+        (width - 1) / sheet.width, (height - 1) / sheet.height)
+}
+
+async function teamAtlas(teams: string[], colours: string[]) {
     const sheet = await loadAtlas()
-    const canvas = document.createElement("canvas")
-    const catalog = flagCatalog()
-    const sizes = teams.map((code) => {
-        const picture = catalog.pictureOf(code)
-        const sprite = regions.get(code) ?? BLANK_REGION
-        const {height, width} = picture ?? sprite
-        return {picture, sprite, h: Math.max(2, Math.min(2 * SPRITE_WIDTH, Math.round(height * SPRITE_WIDTH / width)))}
-    })
-    canvas.width = SPRITE_WIDTH * teams.length
-    canvas.height = Math.max(...sizes.map(s => s.h))
-    const ctx = canvas.getContext("2d")!
-    const atlas = new THREE.CanvasTexture(canvas)
+    const atlas = new THREE.Texture(sheet)
     atlas.colorSpace = THREE.SRGBColorSpace
     atlas.generateMipmaps = false
     atlas.minFilter = THREE.LinearFilter
-    const frames = sizes.map(({picture, sprite, h}, i) => {
-        const u = SPRITE_WIDTH * i
-        ctx.fillStyle = "white"
-        ctx.fillRect(u, 0, SPRITE_WIDTH, h)
-        ctx.drawImage(sheet, sprite.x, sprite.y, sprite.width, sprite.height, u, 0, SPRITE_WIDTH, h)
+    const catalog = flagCatalog()
+    // Only custom flags need extra space. Never move a built country's pixels.
+    let extra: CanvasRenderingContext2D | undefined
+    const sprites = teams.map((code, i) => {
+        const sprite = regions.get(code)
+        if (sprite) return sprite
+        if (!extra) {
+            const canvas = document.createElement("canvas")
+            canvas.width = sheet.naturalWidth
+            canvas.height = sheet.naturalHeight + SPRITE_WIDTH * 2
+            extra = canvas.getContext("2d")!
+            extra.drawImage(sheet, 0, 0)
+            atlas.image = canvas
+        }
+        const picture = catalog.pictureOf(code)
+        const width = SPRITE_WIDTH, x = i * width, y = sheet.naturalHeight
+        const height = picture ? Math.max(2, Math.min(2 * width, Math.round(picture.height * width / picture.width))) : 67
+        const ctx = extra
+        ctx.fillStyle = colours[i]
+        ctx.fillRect(x, y, width, height)
         if (picture) {
-            // Fly immediately. An unavailable custom picture leaves a blank.
             const image = new Image()
             image.crossOrigin = "anonymous"
             image.onload = () => {
-                ctx.drawImage(image, u, 0, SPRITE_WIDTH, h)
+                ctx.drawImage(image, x, y, width, height)
                 atlas.needsUpdate = true
             }
             image.src = picture.url
         }
-        return new THREE.Vector4((u + 0.5) / canvas.width, 1 - (h - 0.5) / canvas.height,
-            (SPRITE_WIDTH - 1) / canvas.width, (h - 1) / canvas.height)
+        return {x, y, width, height}
     })
-    return {frames, atlas}
+    atlas.needsUpdate = true
+    return {frames: sprites.map(sprite => flagFrame(sprite, atlas.image)), atlas}
 }
 
 export async function createFlagStage(host: HTMLElement, province: Province, setup: FlagSetup, colours: string[]): Promise<FlagStage> {
-    const {frames, atlas} = await teamAtlas(setup.teams)
+    const {frames, atlas} = await teamAtlas(setup.teams, colours)
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(HAZE)
     const fog = new THREE.Fog(HAZE)
@@ -80,16 +90,23 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
     const gust = new Gust(scene)
     const shields = new ShieldEffects(scene, setup.teamOf.length)
     const volley = new VolleyEffects(scene, setup.teamOf.length)
+    const pickups = new PickupEffects(scene, setup.teamOf.length)
     const view = new ChaseCamera()
     const renderer = new THREE.WebGLRenderer({antialias: true})
     const canvas = renderer.domElement
     Object.assign(canvas.style, {position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none"})
     host.prepend(canvas)
 
+    // Warm up even the hidden pickup effects before the first live frame.
+    // Avoid compiling their materials when the pilot reaches a bonus.
+    renderer.compile(scene, view.camera)
+    const resolution = new Resolution()
+    let width = 1, height = 1
     const resize = () => {
-        const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight)
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-        renderer.setSize(width, height, false)
+        width = Math.max(1, host.clientWidth)
+        height = Math.max(1, host.clientHeight)
+        resolution.resize(width, height, window.devicePixelRatio || 1)
+        renderer.setDrawingBufferSize(width, height, resolution.ratio)
         view.resize(width, height)
     }
     const observer = new ResizeObserver(resize)
@@ -98,6 +115,7 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
 
     return {
         draw(frame, follow, dt) {
+            if (resolution.adjust(dt)) renderer.setDrawingBufferSize(width, height, resolution.ratio)
             view.move(frame, follow, dt)
             fog.near = view.distance * 1.15
             fog.far = view.distance * 2.1
@@ -107,6 +125,7 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
             gust.update(frame)
             shields.update(frame)
             volley.update(frame)
+            pickups.update(frame, follow, dt)
             renderer.render(scene, view.camera)
         },
         project: (x, y) => view.project(x, y),
@@ -126,6 +145,34 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
             renderer.forceContextLoss()
             canvas.remove()
         },
+    }
+}
+
+// Keep the DOM, input and projections in CSS pixels. Reduce only the 3D
+// buffer under sustained load, and recover slowly to avoid oscillation.
+export class Resolution {
+    ratio = 1
+    private ceiling = 1
+    private seconds = 0
+    private frames = 0
+
+    resize(width: number, height: number, dpr: number) {
+        this.ratio = this.ceiling = Math.min(dpr, 2, Math.sqrt(1_600_000 / (width * height)))
+        this.seconds = this.frames = 0
+    }
+
+    adjust(dt: number) {
+        if (dt <= 0 || dt >= 0.15) return false
+        this.seconds += dt
+        this.frames++
+        if (this.seconds < 1.5) return false
+        const fps = this.frames / this.seconds
+        const previous = this.ratio
+        if (fps < 41) this.ratio = Math.max(Math.min(1, this.ceiling), this.ratio - 0.25)
+        else if (fps > 56 && this.seconds < 6) return false
+        else if (fps > 56) this.ratio = Math.min(this.ceiling, this.ratio + 0.25)
+        this.seconds = this.frames = 0
+        return this.ratio !== previous
     }
 }
 

@@ -129,16 +129,27 @@ describe("Flag Chase possession", () => {
         expect(f.scores.every(s => s.interceptions === 0)).toBe(true)
     })
 
-    it("offers a reachable drop, accelerates only the carrier and clears it on a steal", () => {
+    it("keeps the flag in open space instead of following a bonus to a cliff", () => {
+        const battle = new FlagBattle(province, duel, -1, 21)
+        let carrying = 0, near = 0
+        for (let i = 0; i < 60 * FLAG_HZ; i++) {
+            battle.step()
+            const frame = battle.frame()
+            if (frame.carrier < 0) continue
+            const p = frame.pilots[frame.carrier]
+            if (province.depth[province.tileAt(p.x, p.y)] <= 3) near++
+            carrying++
+        }
+        expect(carrying).toBeGreaterThan(55 * FLAG_HZ)
+        expect(near / carrying).toBeLessThan(0.08)
+    })
+
+    it("offers reachable lightning and boosts its collector for exactly 36 ticks", () => {
         const b = new FlagBattle(province, duel, -1, 21)
         let prev = b.frame(), drops = 0, hits = 0, expires = 0
         for (let i = 0; i < 60 * FLAG_HZ; i++) {
             b.step()
             const f = b.frame()
-            if (f.carrier !== prev.carrier) {
-                expect(f.gust).toBeUndefined()
-                expect(f.gustUntil).toBe(0)
-            }
             if (f.gust && !prev.gust) {
                 drops++
                 const d = distance(f.pilots[f.carrier], f.gust)
@@ -146,22 +157,20 @@ describe("Flag Chase possession", () => {
                 expect(d).toBeLessThanOrEqual(16)
                 expect(province.tileAt(f.gust.x, f.gust.y)).toBeGreaterThanOrEqual(0)
             }
-            if ((f.gustUntil ?? 0) > f.time && !prev.gustUntil) {
-                hits++
-                expect(f.gust).toBeUndefined()
-                expect(distance(prev.gust!, f.pilots[f.carrier])).toBeLessThanOrEqual(GUST_RADIUS)
-                expect(f.gustUntil).toBeCloseTo(f.time + GUST_DURATION)
-            }
-            if (prev.gustUntil && f.carrier === prev.carrier) {
-                const before = prev.pilots[f.carrier]
-                if (province.depth[province.tileAt(before.x, before.y)] > 2) {
-                    expect(distance(before, f.pilots[f.carrier])).toBeCloseTo(FLAG_RULES.speed * 1.55 * dt)
+            f.pilots.forEach((p, j) => {
+                const before = prev.pilots[j]
+                if (p.pickupKind === "gust" && p.pickupTick !== before.pickupTick) {
+                    hits++
+                    expect(f.gust).toBeUndefined()
+                    expect(distance(prev.gust!, p)).toBeLessThanOrEqual(GUST_RADIUS)
+                    expect(p.gustUntil).toBeCloseTo(f.time + GUST_DURATION)
                 }
-                if (!f.gustUntil) {
-                    expires++
-                    expect(f.time).toBeCloseTo(prev.gustUntil)
+                if ((before.gustUntil ?? 0) <= prev.time) return
+                if (p.spinUntil <= prev.time && province.depth[province.tileAt(before.x, before.y)] > 2) {
+                    expect(distance(before, p)).toBeCloseTo(FLAG_RULES.speed * 1.55 * dt)
                 }
-            }
+                if (f.time === before.gustUntil) expires++
+            })
             prev = f
         }
         expect(drops).toBeGreaterThan(0)

@@ -74,6 +74,58 @@ func (Game) EnumDescriptor() ([]byte, []int) {
 	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{0}
 }
 
+type FlagPickupKind int32
+
+const (
+	FlagPickupKind_FLAG_PICKUP_KIND_UNSPECIFIED FlagPickupKind = 0
+	FlagPickupKind_FLAG_PICKUP_KIND_GUST        FlagPickupKind = 1
+	FlagPickupKind_FLAG_PICKUP_KIND_SHIELD      FlagPickupKind = 2
+	FlagPickupKind_FLAG_PICKUP_KIND_FIRE        FlagPickupKind = 3
+)
+
+// Enum value maps for FlagPickupKind.
+var (
+	FlagPickupKind_name = map[int32]string{
+		0: "FLAG_PICKUP_KIND_UNSPECIFIED",
+		1: "FLAG_PICKUP_KIND_GUST",
+		2: "FLAG_PICKUP_KIND_SHIELD",
+		3: "FLAG_PICKUP_KIND_FIRE",
+	}
+	FlagPickupKind_value = map[string]int32{
+		"FLAG_PICKUP_KIND_UNSPECIFIED": 0,
+		"FLAG_PICKUP_KIND_GUST":        1,
+		"FLAG_PICKUP_KIND_SHIELD":      2,
+		"FLAG_PICKUP_KIND_FIRE":        3,
+	}
+)
+
+func (x FlagPickupKind) Enum() *FlagPickupKind {
+	p := new(FlagPickupKind)
+	*p = x
+	return p
+}
+
+func (x FlagPickupKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FlagPickupKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_minigames_v1_minigames_proto_enumTypes[1].Descriptor()
+}
+
+func (FlagPickupKind) Type() protoreflect.EnumType {
+	return &file_minigames_v1_minigames_proto_enumTypes[1]
+}
+
+func (x FlagPickupKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FlagPickupKind.Descriptor instead.
+func (FlagPickupKind) EnumDescriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{1}
+}
+
 type WatchMatchRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
@@ -4098,7 +4150,12 @@ type FlagPilot struct {
 	// Expiry of this pilot's shield in match seconds.
 	ShieldUntil float64 `protobuf:"fixed64,10,opt,name=shield_until,json=shieldUntil,proto3" json:"shield_until,omitempty"`
 	// Expiry of this pilot's firing bonus in match seconds.
-	FireUntil     float64 `protobuf:"fixed64,11,opt,name=fire_until,json=fireUntil,proto3" json:"fire_until,omitempty"`
+	FireUntil float64 `protobuf:"fixed64,11,opt,name=fire_until,json=fireUntil,proto3" json:"fire_until,omitempty"`
+	// Expiry of this pilot's speed burst in match seconds.
+	GustUntil float64 `protobuf:"fixed64,12,opt,name=gust_until,json=gustUntil,proto3" json:"gust_until,omitempty"`
+	// The latest pickup stays on the pilot. Its 30 Hz tick identifies each new animation.
+	PickupTick    uint32         `protobuf:"varint,13,opt,name=pickup_tick,json=pickupTick,proto3" json:"pickup_tick,omitempty"`
+	PickupKind    FlagPickupKind `protobuf:"varint,14,opt,name=pickup_kind,json=pickupKind,proto3,enum=minigames.v1.FlagPickupKind" json:"pickup_kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4210,6 +4267,27 @@ func (x *FlagPilot) GetFireUntil() float64 {
 	return 0
 }
 
+func (x *FlagPilot) GetGustUntil() float64 {
+	if x != nil {
+		return x.GustUntil
+	}
+	return 0
+}
+
+func (x *FlagPilot) GetPickupTick() uint32 {
+	if x != nil {
+		return x.PickupTick
+	}
+	return 0
+}
+
+func (x *FlagPilot) GetPickupKind() FlagPickupKind {
+	if x != nil {
+		return x.PickupKind
+	}
+	return FlagPickupKind_FLAG_PICKUP_KIND_UNSPECIFIED
+}
+
 // Possession and the longest uninterrupted run, in 30 Hz ticks.
 type FlagScore struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -4283,9 +4361,9 @@ type FlagState struct {
 	HalfWidth float64      `protobuf:"fixed64,7,opt,name=half_width,json=halfWidth,proto3" json:"half_width,omitempty"`
 	// Append the hook each tick of possession, then keep the newest trail_count points.
 	TrailCount uint32 `protobuf:"varint,8,opt,name=trail_count,json=trailCount,proto3" json:"trail_count,omitempty"`
-	// Present only while a lightning pickup is available to the carrier.
+	// Present while a lightning pickup is available.
 	Gust *FlagPoint `protobuf:"bytes,9,opt,name=gust,proto3" json:"gust,omitempty"`
-	// Expiry of the carrier's speed burst in match seconds, or zero when inactive.
+	// Mirrors the carrier's gust_until for older clients, or zero without a carrier.
 	GustUntil float64 `protobuf:"fixed64,10,opt,name=gust_until,json=gustUntil,proto3" json:"gust_until,omitempty"`
 	// Shield pickups still available on the ground.
 	Shields []*FlagPoint `protobuf:"bytes,11,rep,name=shields,proto3" json:"shields,omitempty"`
@@ -4911,7 +4989,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x05reach\x18\a \x01(\x01R\x05reach\"'\n" +
 	"\tFlagPoint\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
-	"\x01y\x18\x02 \x01(\x01R\x01y\"\xa2\x02\n" +
+	"\x01y\x18\x02 \x01(\x01R\x01y\"\xa1\x03\n" +
 	"\tFlagPilot\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
@@ -4926,7 +5004,13 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\fshield_until\x18\n" +
 	" \x01(\x01R\vshieldUntil\x12\x1d\n" +
 	"\n" +
-	"fire_until\x18\v \x01(\x01R\tfireUntil\"[\n" +
+	"fire_until\x18\v \x01(\x01R\tfireUntil\x12\x1d\n" +
+	"\n" +
+	"gust_until\x18\f \x01(\x01R\tgustUntil\x12\x1f\n" +
+	"\vpickup_tick\x18\r \x01(\rR\n" +
+	"pickupTick\x12=\n" +
+	"\vpickup_kind\x18\x0e \x01(\x0e2\x1c.minigames.v1.FlagPickupKindR\n" +
+	"pickupKind\"[\n" +
 	"\tFlagScore\x12\x14\n" +
 	"\x05ticks\x18\x01 \x01(\rR\x05ticks\x12\x12\n" +
 	"\x04best\x18\x02 \x01(\rR\x04best\x12$\n" +
@@ -4966,7 +5050,12 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\n" +
 	"GAME_PLANE\x10\x01\x12\r\n" +
 	"\tGAME_LOOP\x10\x02\x12\r\n" +
-	"\tGAME_FLAG\x10\x032\xf3\x04\n" +
+	"\tGAME_FLAG\x10\x03*\x85\x01\n" +
+	"\x0eFlagPickupKind\x12 \n" +
+	"\x1cFLAG_PICKUP_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15FLAG_PICKUP_KIND_GUST\x10\x01\x12\x1b\n" +
+	"\x17FLAG_PICKUP_KIND_SHIELD\x10\x02\x12\x19\n" +
+	"\x15FLAG_PICKUP_KIND_FIRE\x10\x032\xf3\x04\n" +
 	"\x0fMinigameService\x12U\n" +
 	"\fJoinPractice\x12!.minigames.v1.JoinPracticeRequest\x1a\".minigames.v1.JoinPracticeResponse\x12X\n" +
 	"\rLeavePractice\x12\".minigames.v1.LeavePracticeRequest\x1a#.minigames.v1.LeavePracticeResponse\x12O\n" +
@@ -4991,144 +5080,146 @@ func file_minigames_v1_minigames_proto_rawDescGZIP() []byte {
 	return file_minigames_v1_minigames_proto_rawDescData
 }
 
-var file_minigames_v1_minigames_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_minigames_v1_minigames_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
 var file_minigames_v1_minigames_proto_goTypes = []any{
 	(Game)(0),                      // 0: minigames.v1.Game
-	(*WatchMatchRequest)(nil),      // 1: minigames.v1.WatchMatchRequest
-	(*JoinPracticeRequest)(nil),    // 2: minigames.v1.JoinPracticeRequest
-	(*JoinPracticeResponse)(nil),   // 3: minigames.v1.JoinPracticeResponse
-	(*LeavePracticeRequest)(nil),   // 4: minigames.v1.LeavePracticeRequest
-	(*LeavePracticeResponse)(nil),  // 5: minigames.v1.LeavePracticeResponse
-	(*SendInputsRequest)(nil),      // 6: minigames.v1.SendInputsRequest
-	(*SendInputsResponse)(nil),     // 7: minigames.v1.SendInputsResponse
-	(*SendLoopInputsRequest)(nil),  // 8: minigames.v1.SendLoopInputsRequest
-	(*SendLoopInputsResponse)(nil), // 9: minigames.v1.SendLoopInputsResponse
-	(*SendFlagInputsRequest)(nil),  // 10: minigames.v1.SendFlagInputsRequest
-	(*SendFlagInputsResponse)(nil), // 11: minigames.v1.SendFlagInputsResponse
-	(*LoopCommand)(nil),            // 12: minigames.v1.LoopCommand
-	(*PlaneCommand)(nil),           // 13: minigames.v1.PlaneCommand
-	(*ListenForEventsRequest)(nil), // 14: minigames.v1.ListenForEventsRequest
-	(*MinigameEvent)(nil),          // 15: minigames.v1.MinigameEvent
-	(*Heartbeat)(nil),              // 16: minigames.v1.Heartbeat
-	(*Practice)(nil),               // 17: minigames.v1.Practice
-	(*PracticeSeat)(nil),           // 18: minigames.v1.PracticeSeat
-	(*PlaneMatch)(nil),             // 19: minigames.v1.PlaneMatch
-	(*PlaneGround)(nil),            // 20: minigames.v1.PlaneGround
-	(*PlaneTeam)(nil),              // 21: minigames.v1.PlaneTeam
-	(*PlanePilot)(nil),             // 22: minigames.v1.PlanePilot
-	(*PlaneRules)(nil),             // 23: minigames.v1.PlaneRules
-	(*PlaneFort)(nil),              // 24: minigames.v1.PlaneFort
-	(*PlanePad)(nil),               // 25: minigames.v1.PlanePad
-	(*PlaneTick)(nil),              // 26: minigames.v1.PlaneTick
-	(*PlaneState)(nil),             // 27: minigames.v1.PlaneState
-	(*PlaneEvent)(nil),             // 28: minigames.v1.PlaneEvent
-	(*PlaneShot)(nil),              // 29: minigames.v1.PlaneShot
-	(*PlaneHit)(nil),               // 30: minigames.v1.PlaneHit
-	(*PlaneKill)(nil),              // 31: minigames.v1.PlaneKill
-	(*PlaneDrop)(nil),              // 32: minigames.v1.PlaneDrop
-	(*PlaneLanding)(nil),           // 33: minigames.v1.PlaneLanding
-	(*PlaneShell)(nil),             // 34: minigames.v1.PlaneShell
-	(*LoopMatch)(nil),              // 35: minigames.v1.LoopMatch
-	(*LoopRules)(nil),              // 36: minigames.v1.LoopRules
-	(*LoopHome)(nil),               // 37: minigames.v1.LoopHome
-	(*LoopTrail)(nil),              // 38: minigames.v1.LoopTrail
-	(*LoopTick)(nil),               // 39: minigames.v1.LoopTick
-	(*LoopPilotState)(nil),         // 40: minigames.v1.LoopPilotState
-	(*LoopEvent)(nil),              // 41: minigames.v1.LoopEvent
-	(*LoopCapture)(nil),            // 42: minigames.v1.LoopCapture
-	(*LoopCut)(nil),                // 43: minigames.v1.LoopCut
-	(*LoopRespawn)(nil),            // 44: minigames.v1.LoopRespawn
-	(*MatchOver)(nil),              // 45: minigames.v1.MatchOver
-	(*MatchCalledOff)(nil),         // 46: minigames.v1.MatchCalledOff
-	(*Standing)(nil),               // 47: minigames.v1.Standing
-	(*FlagMatch)(nil),              // 48: minigames.v1.FlagMatch
-	(*FlagRules)(nil),              // 49: minigames.v1.FlagRules
-	(*FlagPoint)(nil),              // 50: minigames.v1.FlagPoint
-	(*FlagPilot)(nil),              // 51: minigames.v1.FlagPilot
-	(*FlagScore)(nil),              // 52: minigames.v1.FlagScore
-	(*FlagState)(nil),              // 53: minigames.v1.FlagState
-	(*FlagTick)(nil),               // 54: minigames.v1.FlagTick
-	(*FlagShot)(nil),               // 55: minigames.v1.FlagShot
+	(FlagPickupKind)(0),            // 1: minigames.v1.FlagPickupKind
+	(*WatchMatchRequest)(nil),      // 2: minigames.v1.WatchMatchRequest
+	(*JoinPracticeRequest)(nil),    // 3: minigames.v1.JoinPracticeRequest
+	(*JoinPracticeResponse)(nil),   // 4: minigames.v1.JoinPracticeResponse
+	(*LeavePracticeRequest)(nil),   // 5: minigames.v1.LeavePracticeRequest
+	(*LeavePracticeResponse)(nil),  // 6: minigames.v1.LeavePracticeResponse
+	(*SendInputsRequest)(nil),      // 7: minigames.v1.SendInputsRequest
+	(*SendInputsResponse)(nil),     // 8: minigames.v1.SendInputsResponse
+	(*SendLoopInputsRequest)(nil),  // 9: minigames.v1.SendLoopInputsRequest
+	(*SendLoopInputsResponse)(nil), // 10: minigames.v1.SendLoopInputsResponse
+	(*SendFlagInputsRequest)(nil),  // 11: minigames.v1.SendFlagInputsRequest
+	(*SendFlagInputsResponse)(nil), // 12: minigames.v1.SendFlagInputsResponse
+	(*LoopCommand)(nil),            // 13: minigames.v1.LoopCommand
+	(*PlaneCommand)(nil),           // 14: minigames.v1.PlaneCommand
+	(*ListenForEventsRequest)(nil), // 15: minigames.v1.ListenForEventsRequest
+	(*MinigameEvent)(nil),          // 16: minigames.v1.MinigameEvent
+	(*Heartbeat)(nil),              // 17: minigames.v1.Heartbeat
+	(*Practice)(nil),               // 18: minigames.v1.Practice
+	(*PracticeSeat)(nil),           // 19: minigames.v1.PracticeSeat
+	(*PlaneMatch)(nil),             // 20: minigames.v1.PlaneMatch
+	(*PlaneGround)(nil),            // 21: minigames.v1.PlaneGround
+	(*PlaneTeam)(nil),              // 22: minigames.v1.PlaneTeam
+	(*PlanePilot)(nil),             // 23: minigames.v1.PlanePilot
+	(*PlaneRules)(nil),             // 24: minigames.v1.PlaneRules
+	(*PlaneFort)(nil),              // 25: minigames.v1.PlaneFort
+	(*PlanePad)(nil),               // 26: minigames.v1.PlanePad
+	(*PlaneTick)(nil),              // 27: minigames.v1.PlaneTick
+	(*PlaneState)(nil),             // 28: minigames.v1.PlaneState
+	(*PlaneEvent)(nil),             // 29: minigames.v1.PlaneEvent
+	(*PlaneShot)(nil),              // 30: minigames.v1.PlaneShot
+	(*PlaneHit)(nil),               // 31: minigames.v1.PlaneHit
+	(*PlaneKill)(nil),              // 32: minigames.v1.PlaneKill
+	(*PlaneDrop)(nil),              // 33: minigames.v1.PlaneDrop
+	(*PlaneLanding)(nil),           // 34: minigames.v1.PlaneLanding
+	(*PlaneShell)(nil),             // 35: minigames.v1.PlaneShell
+	(*LoopMatch)(nil),              // 36: minigames.v1.LoopMatch
+	(*LoopRules)(nil),              // 37: minigames.v1.LoopRules
+	(*LoopHome)(nil),               // 38: minigames.v1.LoopHome
+	(*LoopTrail)(nil),              // 39: minigames.v1.LoopTrail
+	(*LoopTick)(nil),               // 40: minigames.v1.LoopTick
+	(*LoopPilotState)(nil),         // 41: minigames.v1.LoopPilotState
+	(*LoopEvent)(nil),              // 42: minigames.v1.LoopEvent
+	(*LoopCapture)(nil),            // 43: minigames.v1.LoopCapture
+	(*LoopCut)(nil),                // 44: minigames.v1.LoopCut
+	(*LoopRespawn)(nil),            // 45: minigames.v1.LoopRespawn
+	(*MatchOver)(nil),              // 46: minigames.v1.MatchOver
+	(*MatchCalledOff)(nil),         // 47: minigames.v1.MatchCalledOff
+	(*Standing)(nil),               // 48: minigames.v1.Standing
+	(*FlagMatch)(nil),              // 49: minigames.v1.FlagMatch
+	(*FlagRules)(nil),              // 50: minigames.v1.FlagRules
+	(*FlagPoint)(nil),              // 51: minigames.v1.FlagPoint
+	(*FlagPilot)(nil),              // 52: minigames.v1.FlagPilot
+	(*FlagScore)(nil),              // 53: minigames.v1.FlagScore
+	(*FlagState)(nil),              // 54: minigames.v1.FlagState
+	(*FlagTick)(nil),               // 55: minigames.v1.FlagTick
+	(*FlagShot)(nil),               // 56: minigames.v1.FlagShot
 }
 var file_minigames_v1_minigames_proto_depIdxs = []int32{
 	0,  // 0: minigames.v1.JoinPracticeRequest.game:type_name -> minigames.v1.Game
 	0,  // 1: minigames.v1.LeavePracticeRequest.game:type_name -> minigames.v1.Game
-	13, // 2: minigames.v1.SendInputsRequest.commands:type_name -> minigames.v1.PlaneCommand
-	12, // 3: minigames.v1.SendLoopInputsRequest.commands:type_name -> minigames.v1.LoopCommand
-	12, // 4: minigames.v1.SendFlagInputsRequest.commands:type_name -> minigames.v1.LoopCommand
-	16, // 5: minigames.v1.MinigameEvent.heartbeat:type_name -> minigames.v1.Heartbeat
-	17, // 6: minigames.v1.MinigameEvent.practice:type_name -> minigames.v1.Practice
-	19, // 7: minigames.v1.MinigameEvent.plane_match:type_name -> minigames.v1.PlaneMatch
-	26, // 8: minigames.v1.MinigameEvent.plane_tick:type_name -> minigames.v1.PlaneTick
-	45, // 9: minigames.v1.MinigameEvent.match_over:type_name -> minigames.v1.MatchOver
-	46, // 10: minigames.v1.MinigameEvent.match_called_off:type_name -> minigames.v1.MatchCalledOff
-	35, // 11: minigames.v1.MinigameEvent.loop_match:type_name -> minigames.v1.LoopMatch
-	39, // 12: minigames.v1.MinigameEvent.loop_tick:type_name -> minigames.v1.LoopTick
-	48, // 13: minigames.v1.MinigameEvent.flag_match:type_name -> minigames.v1.FlagMatch
-	54, // 14: minigames.v1.MinigameEvent.flag_tick:type_name -> minigames.v1.FlagTick
-	18, // 15: minigames.v1.Practice.seats:type_name -> minigames.v1.PracticeSeat
+	14, // 2: minigames.v1.SendInputsRequest.commands:type_name -> minigames.v1.PlaneCommand
+	13, // 3: minigames.v1.SendLoopInputsRequest.commands:type_name -> minigames.v1.LoopCommand
+	13, // 4: minigames.v1.SendFlagInputsRequest.commands:type_name -> minigames.v1.LoopCommand
+	17, // 5: minigames.v1.MinigameEvent.heartbeat:type_name -> minigames.v1.Heartbeat
+	18, // 6: minigames.v1.MinigameEvent.practice:type_name -> minigames.v1.Practice
+	20, // 7: minigames.v1.MinigameEvent.plane_match:type_name -> minigames.v1.PlaneMatch
+	27, // 8: minigames.v1.MinigameEvent.plane_tick:type_name -> minigames.v1.PlaneTick
+	46, // 9: minigames.v1.MinigameEvent.match_over:type_name -> minigames.v1.MatchOver
+	47, // 10: minigames.v1.MinigameEvent.match_called_off:type_name -> minigames.v1.MatchCalledOff
+	36, // 11: minigames.v1.MinigameEvent.loop_match:type_name -> minigames.v1.LoopMatch
+	40, // 12: minigames.v1.MinigameEvent.loop_tick:type_name -> minigames.v1.LoopTick
+	49, // 13: minigames.v1.MinigameEvent.flag_match:type_name -> minigames.v1.FlagMatch
+	55, // 14: minigames.v1.MinigameEvent.flag_tick:type_name -> minigames.v1.FlagTick
+	19, // 15: minigames.v1.Practice.seats:type_name -> minigames.v1.PracticeSeat
 	0,  // 16: minigames.v1.Practice.game:type_name -> minigames.v1.Game
-	20, // 17: minigames.v1.PlaneMatch.ground:type_name -> minigames.v1.PlaneGround
-	21, // 18: minigames.v1.PlaneMatch.teams:type_name -> minigames.v1.PlaneTeam
-	22, // 19: minigames.v1.PlaneMatch.pilots:type_name -> minigames.v1.PlanePilot
-	23, // 20: minigames.v1.PlaneMatch.rules:type_name -> minigames.v1.PlaneRules
-	24, // 21: minigames.v1.PlaneMatch.forts:type_name -> minigames.v1.PlaneFort
-	25, // 22: minigames.v1.PlaneMatch.pads:type_name -> minigames.v1.PlanePad
-	27, // 23: minigames.v1.PlaneTick.planes:type_name -> minigames.v1.PlaneState
-	28, // 24: minigames.v1.PlaneTick.events:type_name -> minigames.v1.PlaneEvent
-	29, // 25: minigames.v1.PlaneEvent.shot:type_name -> minigames.v1.PlaneShot
-	30, // 26: minigames.v1.PlaneEvent.hit:type_name -> minigames.v1.PlaneHit
-	31, // 27: minigames.v1.PlaneEvent.kill:type_name -> minigames.v1.PlaneKill
-	32, // 28: minigames.v1.PlaneEvent.drop:type_name -> minigames.v1.PlaneDrop
-	33, // 29: minigames.v1.PlaneEvent.landing:type_name -> minigames.v1.PlaneLanding
-	34, // 30: minigames.v1.PlaneEvent.shell:type_name -> minigames.v1.PlaneShell
-	20, // 31: minigames.v1.LoopMatch.ground:type_name -> minigames.v1.PlaneGround
-	21, // 32: minigames.v1.LoopMatch.teams:type_name -> minigames.v1.PlaneTeam
-	22, // 33: minigames.v1.LoopMatch.pilots:type_name -> minigames.v1.PlanePilot
-	36, // 34: minigames.v1.LoopMatch.rules:type_name -> minigames.v1.LoopRules
-	37, // 35: minigames.v1.LoopMatch.homes:type_name -> minigames.v1.LoopHome
-	38, // 36: minigames.v1.LoopMatch.trails:type_name -> minigames.v1.LoopTrail
-	40, // 37: minigames.v1.LoopTick.pilots:type_name -> minigames.v1.LoopPilotState
-	41, // 38: minigames.v1.LoopTick.events:type_name -> minigames.v1.LoopEvent
-	42, // 39: minigames.v1.LoopEvent.capture:type_name -> minigames.v1.LoopCapture
-	43, // 40: minigames.v1.LoopEvent.cut:type_name -> minigames.v1.LoopCut
-	44, // 41: minigames.v1.LoopEvent.respawn:type_name -> minigames.v1.LoopRespawn
-	47, // 42: minigames.v1.MatchOver.standings:type_name -> minigames.v1.Standing
-	50, // 43: minigames.v1.Standing.flag_trail:type_name -> minigames.v1.FlagPoint
-	20, // 44: minigames.v1.FlagMatch.ground:type_name -> minigames.v1.PlaneGround
-	21, // 45: minigames.v1.FlagMatch.teams:type_name -> minigames.v1.PlaneTeam
-	22, // 46: minigames.v1.FlagMatch.pilots:type_name -> minigames.v1.PlanePilot
-	49, // 47: minigames.v1.FlagMatch.rules:type_name -> minigames.v1.FlagRules
-	53, // 48: minigames.v1.FlagMatch.state:type_name -> minigames.v1.FlagState
-	50, // 49: minigames.v1.FlagMatch.trail:type_name -> minigames.v1.FlagPoint
-	51, // 50: minigames.v1.FlagState.pilots:type_name -> minigames.v1.FlagPilot
-	50, // 51: minigames.v1.FlagState.hook:type_name -> minigames.v1.FlagPoint
-	52, // 52: minigames.v1.FlagState.scores:type_name -> minigames.v1.FlagScore
-	50, // 53: minigames.v1.FlagState.gust:type_name -> minigames.v1.FlagPoint
-	50, // 54: minigames.v1.FlagState.shields:type_name -> minigames.v1.FlagPoint
-	50, // 55: minigames.v1.FlagState.volley:type_name -> minigames.v1.FlagPoint
-	55, // 56: minigames.v1.FlagState.shots:type_name -> minigames.v1.FlagShot
-	53, // 57: minigames.v1.FlagTick.state:type_name -> minigames.v1.FlagState
-	2,  // 58: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
-	4,  // 59: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
-	6,  // 60: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
-	8,  // 61: minigames.v1.MinigameService.SendLoopInputs:input_type -> minigames.v1.SendLoopInputsRequest
-	10, // 62: minigames.v1.MinigameService.SendFlagInputs:input_type -> minigames.v1.SendFlagInputsRequest
-	14, // 63: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
-	1,  // 64: minigames.v1.MinigameService.WatchMatch:input_type -> minigames.v1.WatchMatchRequest
-	3,  // 65: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
-	5,  // 66: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
-	7,  // 67: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
-	9,  // 68: minigames.v1.MinigameService.SendLoopInputs:output_type -> minigames.v1.SendLoopInputsResponse
-	11, // 69: minigames.v1.MinigameService.SendFlagInputs:output_type -> minigames.v1.SendFlagInputsResponse
-	15, // 70: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
-	15, // 71: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
-	65, // [65:72] is the sub-list for method output_type
-	58, // [58:65] is the sub-list for method input_type
-	58, // [58:58] is the sub-list for extension type_name
-	58, // [58:58] is the sub-list for extension extendee
-	0,  // [0:58] is the sub-list for field type_name
+	21, // 17: minigames.v1.PlaneMatch.ground:type_name -> minigames.v1.PlaneGround
+	22, // 18: minigames.v1.PlaneMatch.teams:type_name -> minigames.v1.PlaneTeam
+	23, // 19: minigames.v1.PlaneMatch.pilots:type_name -> minigames.v1.PlanePilot
+	24, // 20: minigames.v1.PlaneMatch.rules:type_name -> minigames.v1.PlaneRules
+	25, // 21: minigames.v1.PlaneMatch.forts:type_name -> minigames.v1.PlaneFort
+	26, // 22: minigames.v1.PlaneMatch.pads:type_name -> minigames.v1.PlanePad
+	28, // 23: minigames.v1.PlaneTick.planes:type_name -> minigames.v1.PlaneState
+	29, // 24: minigames.v1.PlaneTick.events:type_name -> minigames.v1.PlaneEvent
+	30, // 25: minigames.v1.PlaneEvent.shot:type_name -> minigames.v1.PlaneShot
+	31, // 26: minigames.v1.PlaneEvent.hit:type_name -> minigames.v1.PlaneHit
+	32, // 27: minigames.v1.PlaneEvent.kill:type_name -> minigames.v1.PlaneKill
+	33, // 28: minigames.v1.PlaneEvent.drop:type_name -> minigames.v1.PlaneDrop
+	34, // 29: minigames.v1.PlaneEvent.landing:type_name -> minigames.v1.PlaneLanding
+	35, // 30: minigames.v1.PlaneEvent.shell:type_name -> minigames.v1.PlaneShell
+	21, // 31: minigames.v1.LoopMatch.ground:type_name -> minigames.v1.PlaneGround
+	22, // 32: minigames.v1.LoopMatch.teams:type_name -> minigames.v1.PlaneTeam
+	23, // 33: minigames.v1.LoopMatch.pilots:type_name -> minigames.v1.PlanePilot
+	37, // 34: minigames.v1.LoopMatch.rules:type_name -> minigames.v1.LoopRules
+	38, // 35: minigames.v1.LoopMatch.homes:type_name -> minigames.v1.LoopHome
+	39, // 36: minigames.v1.LoopMatch.trails:type_name -> minigames.v1.LoopTrail
+	41, // 37: minigames.v1.LoopTick.pilots:type_name -> minigames.v1.LoopPilotState
+	42, // 38: minigames.v1.LoopTick.events:type_name -> minigames.v1.LoopEvent
+	43, // 39: minigames.v1.LoopEvent.capture:type_name -> minigames.v1.LoopCapture
+	44, // 40: minigames.v1.LoopEvent.cut:type_name -> minigames.v1.LoopCut
+	45, // 41: minigames.v1.LoopEvent.respawn:type_name -> minigames.v1.LoopRespawn
+	48, // 42: minigames.v1.MatchOver.standings:type_name -> minigames.v1.Standing
+	51, // 43: minigames.v1.Standing.flag_trail:type_name -> minigames.v1.FlagPoint
+	21, // 44: minigames.v1.FlagMatch.ground:type_name -> minigames.v1.PlaneGround
+	22, // 45: minigames.v1.FlagMatch.teams:type_name -> minigames.v1.PlaneTeam
+	23, // 46: minigames.v1.FlagMatch.pilots:type_name -> minigames.v1.PlanePilot
+	50, // 47: minigames.v1.FlagMatch.rules:type_name -> minigames.v1.FlagRules
+	54, // 48: minigames.v1.FlagMatch.state:type_name -> minigames.v1.FlagState
+	51, // 49: minigames.v1.FlagMatch.trail:type_name -> minigames.v1.FlagPoint
+	1,  // 50: minigames.v1.FlagPilot.pickup_kind:type_name -> minigames.v1.FlagPickupKind
+	52, // 51: minigames.v1.FlagState.pilots:type_name -> minigames.v1.FlagPilot
+	51, // 52: minigames.v1.FlagState.hook:type_name -> minigames.v1.FlagPoint
+	53, // 53: minigames.v1.FlagState.scores:type_name -> minigames.v1.FlagScore
+	51, // 54: minigames.v1.FlagState.gust:type_name -> minigames.v1.FlagPoint
+	51, // 55: minigames.v1.FlagState.shields:type_name -> minigames.v1.FlagPoint
+	51, // 56: minigames.v1.FlagState.volley:type_name -> minigames.v1.FlagPoint
+	56, // 57: minigames.v1.FlagState.shots:type_name -> minigames.v1.FlagShot
+	54, // 58: minigames.v1.FlagTick.state:type_name -> minigames.v1.FlagState
+	3,  // 59: minigames.v1.MinigameService.JoinPractice:input_type -> minigames.v1.JoinPracticeRequest
+	5,  // 60: minigames.v1.MinigameService.LeavePractice:input_type -> minigames.v1.LeavePracticeRequest
+	7,  // 61: minigames.v1.MinigameService.SendInputs:input_type -> minigames.v1.SendInputsRequest
+	9,  // 62: minigames.v1.MinigameService.SendLoopInputs:input_type -> minigames.v1.SendLoopInputsRequest
+	11, // 63: minigames.v1.MinigameService.SendFlagInputs:input_type -> minigames.v1.SendFlagInputsRequest
+	15, // 64: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
+	2,  // 65: minigames.v1.MinigameService.WatchMatch:input_type -> minigames.v1.WatchMatchRequest
+	4,  // 66: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
+	6,  // 67: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
+	8,  // 68: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
+	10, // 69: minigames.v1.MinigameService.SendLoopInputs:output_type -> minigames.v1.SendLoopInputsResponse
+	12, // 70: minigames.v1.MinigameService.SendFlagInputs:output_type -> minigames.v1.SendFlagInputsResponse
+	16, // 71: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
+	16, // 72: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
+	66, // [66:73] is the sub-list for method output_type
+	59, // [59:66] is the sub-list for method input_type
+	59, // [59:59] is the sub-list for extension type_name
+	59, // [59:59] is the sub-list for extension extendee
+	0,  // [0:59] is the sub-list for field type_name
 }
 
 func init() { file_minigames_v1_minigames_proto_init() }
@@ -5169,7 +5260,7 @@ func file_minigames_v1_minigames_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_minigames_v1_minigames_proto_rawDesc), len(file_minigames_v1_minigames_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   55,
 			NumExtensions: 0,
 			NumServices:   1,

@@ -160,14 +160,18 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         off?.()
         claim?.close()
         sender?.stop()
-        audio.dispose()
     }
 
     frameId = requestAnimationFrame(animate)
     return {
-        halt,
+        halt(won?: boolean) {
+            halt()
+            if (won === undefined || !inControl) audio.dispose()
+            else audio.finish(won)
+        },
         dispose() {
             halt()
+            audio.dispose()
             stage.dispose()
         },
         playHere() {

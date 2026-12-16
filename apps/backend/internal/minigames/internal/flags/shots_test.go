@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTheOrangeBonusLastsFiveSecondsAndNeverSpawnsInADuel(t *testing.T) {
+func TestTheOrangeBonusLastsFiveSecondsEvenInADuel(t *testing.T) {
 	duel := straight(t, 0, 1)
 	duel.Step(12 * Tick)
 	duel.offerFire = true
 	duel.placeSupplies()
-	require.Nil(t, duel.state.Volley)
-	require.Len(t, duel.state.Shields, 1)
+	require.NotNil(t, duel.state.Volley)
+	require.Empty(t, duel.state.Shields)
 
 	b := straight(t, 0, 0, 1, 1, 2, 2)
 	b.Step(12 * Tick)
@@ -31,7 +31,7 @@ func TestTheOrangeBonusLastsFiveSecondsAndNeverSpawnsInADuel(t *testing.T) {
 	b.updateSupplies()
 	require.Nil(t, s.Volley)
 	assert.InDelta(t, b.Time()+5, s.Pilots[1].FireUntil, 1e-12)
-	assert.Equal(t, -1, b.collector(s.Pilots[1].point()))
+	assert.Equal(t, 1, b.collector(s.Pilots[1].point()))
 	s.Pilots[1] = Pilot{X: -4, FireUntil: s.Pilots[1].FireUntil}
 	s.Pilots[2] = Pilot{X: 4}
 	b.ticks += 149
@@ -97,7 +97,7 @@ func TestShotsCheckTheCurrentCarrierAndShieldOnImpact(t *testing.T) {
 	assert.Empty(t, s.Shots)
 }
 
-func TestTakingTheFlagEndsAutoFireAndClearsThePilotsShots(t *testing.T) {
+func TestTakingTheFlagPreservesAutoFireAndLiveShots(t *testing.T) {
 	b := straight(t, 0, 1, 2)
 	b.Step(52 * Tick)
 	s := &b.state
@@ -105,6 +105,25 @@ func TestTakingTheFlagEndsAutoFireAndClearsThePilotsShots(t *testing.T) {
 	s.Shots = []Shot{{Owner: 1, Heading: math.Pi, Until: b.Time() + 0.3}}
 	b.Step(Tick)
 	assert.Equal(t, 1, s.Carrier)
-	assert.Zero(t, s.Pilots[1].FireUntil)
-	assert.Empty(t, s.Shots)
+	assert.InDelta(t, 10, s.Pilots[1].FireUntil, 1e-12)
+	assert.NotEmpty(t, s.Shots)
+}
+
+func TestCarrierCanCollectFireThroughAShieldAndFireAtAnOpponent(t *testing.T) {
+	b := straight(t, 0, 1)
+	b.Step(12 * Tick)
+	s := &b.state
+	s.Pilots[0] = Pilot{ShieldUntil: 5, GustUntil: 1}
+	s.Pilots[1] = Pilot{X: 3}
+	s.Volley = &Point{}
+	b.updateSupplies()
+	require.Nil(t, s.Volley)
+	assert.Equal(t, FirePickup, s.Pilots[0].PickupKind)
+	assert.Equal(t, b.ticks, s.Pilots[0].PickupTick)
+	assert.True(t, b.before(s.Pilots[0].ShieldUntil))
+	assert.True(t, b.before(s.Pilots[0].GustUntil))
+	b.launchShots()
+	require.Len(t, s.Shots, 1)
+	b.advanceShots()
+	assert.True(t, b.before(s.Pilots[1].SpinUntil))
 }

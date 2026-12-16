@@ -9,6 +9,7 @@ export function useMissionsFeed(
     account: string | undefined,
     pledged: string | undefined,
     listenForClicks: ListenForClicks | undefined,
+    asleep = false,
 ): void {
     const [read, setRead] = useState(0)
     const streamed = useRef(0)
@@ -16,6 +17,7 @@ export function useMissionsFeed(
     const nextAt = useMissions((missions) => missions.state.kind === "ready" ? missions.state.day.nextAt : undefined)
 
     useEffect(() => {
+        if (asleep) return
         let stale = false
         // A day the stream sent during the read is newer: the read could put a paid mission back to unpaid.
         const before = streamed.current
@@ -31,22 +33,22 @@ export function useMissionsFeed(
         return () => {
             stale = true
         }
-    }, [backend, account, pledged, read, reads])
+    }, [backend, account, pledged, read, reads, asleep])
 
     useEffect(() => {
-        if (!account) return
+        if (asleep || !account) return
         return backend.follow((day) => {
             streamed.current++
             useMissions.getState().hear(day)
         })
-    }, [backend, account])
+    }, [backend, account, asleep])
 
     // Once the account may finish missions again, the next ones are drawn at a read.
     useEffect(() => {
-        if (nextAt === undefined) return
+        if (asleep || nextAt === undefined) return
         const turn = setTimeout(() => setRead((n) => n + 1), Math.max(0, nextAt - Date.now()) + 1000)
         return () => clearTimeout(turn)
-    }, [nextAt])
+    }, [nextAt, asleep])
 
     useEffect(() => () => useMissions.setState(NO_MISSIONS), [])
 }

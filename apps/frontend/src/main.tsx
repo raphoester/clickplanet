@@ -686,6 +686,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
 
     start({
         board,
+        sleepWorld: (asleep) => fake.sleepWorld(asleep),
         ownershipsGetter: fake,
         tileClicker: clicker,
         updatesListener: fake,
@@ -788,6 +789,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
 
     start({
         board,
+        sleepWorld: (asleep) => {
+            backend.sleepWorld(asleep)
+            boxes.sleepWorld(asleep)
+            quizzes.sleepWorld(asleep)
+        },
         ownershipsGetter: backend,
         tileClicker: backend,
         updatesListener: backend,

@@ -27,8 +27,13 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   The main UI fades out and `#root` turns inert at the same time, so no tap reaches it.
 - **When the flight lands the globe sleeps** (`sleep(true)`: the frame loop stops, the controls turn off; see
   [Render on demand](render-on-demand.md)). The match fades in as a portal on `body`, above `#root`.
-- **Nothing of the main page unmounts**: its streams stay open and its stores keep listening, so the map, the chat and
-  the counts are current when the match ends.
+- **The hidden world goes quiet.** `useWorldSleep` stops map audio (including an anthem in transition),
+  planet updates and reads, quizzes, boxes, both chat rooms, the roster, standings, turn and mission feeds.
+  Solo practice also stops the simulated world timers. The match transport, Clash result and account session
+  remain live. A new stream opening on return reconciles missed map updates without replaying old effects.
+- **The result takes over the screen.** All three games use `MatchFinish` with a winged country medal for victory,
+  a red broken shield and rank for defeat, and a neutral finish for spectators and cancellations. The score
+  order comes from the game. Reduced motion keeps the final layout without the entrance sequence.
 - **At the end the match fades out and the globe wakes where it slept**, on the province; the main UI comes back.
 
 ## The page predicts only its own plane
@@ -215,16 +220,19 @@ for 0.6 s, followed by 1.2 s of translucent recovery. A crew member who knocks o
 defensive interception. A neutral pickup resolves before contact, an escort's block before a steal.
 
 * **Turquoise lightning** appears on a reachable route ahead of the carrier. Fly through it to go 55%
-  faster for 1.2 s. Only the carrier can collect it. A steal clears the pickup and the burst.
-* **Violet shields** let a pilot absorb one collision or shot in the next six seconds.
+  faster for 1.2 s. The burst supersedes the ribbon speed bonus.
+* **Violet shields** absorb one collision or shot within six seconds. On the carrier, a shield denies
+  one otherwise valid steal and protects the ring for another 0.6 s.
 * **Orange auto-fire** lasts five seconds. Point the plane at a rival to fire automatically. A hit
   causes the same knockout as a collision. Allies, the carrier and recovering pilots are immune.
-  An escort gets an interception for stopping a rival. No orange pickups appear in a duel.
+  The carrier can also fire, including in a duel. A defensive knockout earns one interception.
 
 The side pickups appear in waves, up to two at a time with six or more pilots. Every other wave
-offers auto-fire in place of one shield. Anyone without the flag can carry one of these bonuses at
-a time. Taking the flag removes it and clears that pilot's shots. Unclaimed pickups stay in place
-across steals until the next wave.
+offers auto-fire in place of one shield. Anyone flying can collect any bonus. Different bonuses run
+concurrently and picking up a duplicate refreshes its timer. When possession changes, pilots keep
+their effects, shots keep flying and unclaimed pickups stay where they were until they expire.
+The pickup tick and kind trigger an animated flash and sparks on the collecting plane. Each active
+bonus has its own countdown bar.
 
 The gold marker on the minimap points in the carrier's direction in both practice and online matches.
 Use it to cut across an upcoming bend while a teammate chases the ring.
@@ -234,7 +242,8 @@ already racing down the ribbon toward the ring, your teammates leave that route 
 spread out on both sides to cut off the carrier or cover an incoming attack. Bots estimate the next
 two seconds of flight from the visible heading, the curve of the cloth and the coastline. They
 reassign roles once a second and whenever the flag changes hands. They can dodge traffic and detour
-for a bonus, leaving it to a teammate with a better approach.
+for a bonus, leaving it to a teammate with a better approach. Carriers use a distance field from the
+province's open areas. They compare curved escapes over 1.6 seconds and check clearance beyond a pickup.
 
 The country with the most time holding the flag wins the two-minute round. A tie goes to the longest
 continuous hold, then the most defensive interceptions, then the match draw. A longer flag makes the
@@ -244,7 +253,9 @@ scale and follows the player's sound setting.
 ### Keep the record
 
 The camera follows the local pilot. The minimap, edge arrow and colour of the ring show where to go.
-The length display uses ten game metres per flight tile, independent of the real province area.
+The HUD, final result and shared image show the current cloth length in kilometres. The game projects
+every point of the visible trail back onto the globe using the province's grid spacing, sums the arcs
+between consecutive points, and uses an Earth radius of 6,371 km. This includes bends and speed bursts.
 The cloth keeps growing throughout a possession. On the result screen, select a country with a possession
 to save its longest flight as a 1080 × 1350 PNG. The image uses the actual ribbon path, the province and
 the country's flag. Compatible phones offer the share sheet. A computer downloads the image.

@@ -7,19 +7,17 @@ import {NO_SCHEDULE, useSchedule} from "./scheduleStore.ts"
 const LONGEST_TIMEOUT_MS = 2 ** 31 - 1
 
 // Follows the schedule into its store, ends the current season on this page's clock, and reads the last debrief's numbers.
-export function useScheduleFeed(turn: TurnBackend, standings: StandingsBackend): void {
+export function useScheduleFeed(turn: TurnBackend, standings: StandingsBackend, asleep = false): void {
     useEffect(() => {
+        if (asleep) return
         const {hearTurn, hearBattles, hearSeasons, hearDebrief} = useSchedule.getState()
-        const stop = turn.follow({onTurn: hearTurn, onBattles: hearBattles, onSeasons: hearSeasons, onDebrief: hearDebrief})
-        return () => {
-            stop()
-            useSchedule.setState(NO_SCHEDULE)
-        }
-    }, [turn])
+        return turn.follow({onTurn: hearTurn, onBattles: hearBattles, onSeasons: hearSeasons, onDebrief: hearDebrief})
+    }, [turn, asleep])
+    useEffect(() => () => useSchedule.setState(NO_SCHEDULE), [turn])
 
     const current = useSchedule((schedule) => schedule.seasons.current)
     useEffect(() => {
-        if (!current) return
+        if (asleep || !current) return
 
         let timer: ReturnType<typeof setTimeout> | undefined
         const waitForTheEnd = () => {
@@ -32,11 +30,11 @@ export function useScheduleFeed(turn: TurnBackend, standings: StandingsBackend):
         }
         waitForTheEnd()
         return () => clearTimeout(timer)
-    }, [current])
+    }, [current, asleep])
 
     const debrief = useSchedule((schedule) => schedule.debrief)
     useEffect(() => {
-        if (!debrief) return
+        if (asleep || !debrief) return
 
         let stale = false
         const numbers = numbersOf(debrief)
@@ -52,5 +50,5 @@ export function useScheduleFeed(turn: TurnBackend, standings: StandingsBackend):
         return () => {
             stale = true
         }
-    }, [standings, debrief])
+    }, [standings, debrief, asleep])
 }

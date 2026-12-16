@@ -140,7 +140,13 @@ func (b *Battle) step() {
 		b.collide()
 	}
 	if !b.before(s.SafeUntil) {
-		if winner := b.closest(); winner >= 0 {
+		winner := b.closest()
+		if winner >= 0 && !opening && b.before(s.Pilots[s.Carrier].ShieldUntil) {
+			// Spend one shield per contested ring, even if several thieves
+			// arrive at once. Allow time to separate before the next steal.
+			s.Pilots[s.Carrier].ShieldUntil = 0
+			s.SafeUntil = b.Time() + shieldGrace
+		} else if winner >= 0 {
 			if s.Carrier >= 0 {
 				team := b.teams[s.Carrier]
 				if s.Streak-1 == s.Scores[team].Best {
@@ -149,8 +155,6 @@ func (b *Battle) step() {
 				s.Pilots[winner].Steals++
 			}
 			s.Carrier, s.Streak = winner, 0
-			s.Pilots[winner].ShieldUntil, s.Pilots[winner].FireUntil = 0, 0
-			s.Shots = slices.DeleteFunc(s.Shots, func(shot Shot) bool { return shot.Owner == winner })
 			s.SafeUntil = b.Time() + b.rules.Grace
 			b.trail = b.trail[:0]
 			b.extend()

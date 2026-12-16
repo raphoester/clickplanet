@@ -14,7 +14,7 @@ import {createFlagStage} from "./stage.ts"
 import {runRound, type Arena, type Elsewhere, type Hud, type Running} from "./round.ts"
 import {FIRE_DURATION, FLAG_HZ, GUST_DURATION, SHIELD_DURATION, type FlagSetup} from "./types.ts"
 import Result from "./Result.tsx"
-import {metres, seconds} from "./score.ts"
+import {lengthOf, seconds} from "./score.ts"
 import "./flag.css"
 
 type Solo = {setup: FlagSetup, name: string, load: () => Promise<Province>}
@@ -106,8 +106,11 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
     }, [match])
 
     useEffect(() => {
-        if (cut || standings) running.current?.halt()
-    }, [arena, cut, standings])
+        if (!arena || (!cut && !standings)) return
+        const {teams, teamOf} = arena.setup
+        const player = teams[teamOf[match?.pilot ?? 0]]
+        running.current?.halt(cut || watching || title || !standings?.length ? undefined : standings[0].country === player)
+    }, [arena, cut, standings, match?.pilot, watching, title])
 
     useEffect(() => {
         const key = (e: KeyboardEvent) => {
@@ -162,21 +165,20 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
     const left = Math.max(0, Math.ceil(rules.roundSeconds - Math.max(time, 0)))
     const tr = translator()
     const clock = tr.number(Math.floor(left / 60)) + ":" + tr.number(left % 60, {minimumIntegerDigits: 2})
-    const turbo = carrier === pilot ? Math.max(0, (frame.gustUntil ?? 0) - time) : 0
-    const shield = Math.max(0, (pilots[pilot].shieldUntil ?? 0) - Math.max(time, 0))
-    const fire = Math.max(0, (pilots[pilot].fireUntil ?? 0) - Math.max(time, 0))
+    const {spinUntil, gustUntil, shieldUntil, fireUntil} = pilots[pilot]
+    const now = Math.max(0, time)
+    const effects = ([
+        {kind: "gust", label: "flagChase.gust", left: ((gustUntil ?? 0) - now) / GUST_DURATION},
+        {kind: "shield", label: "flagChase.shield", left: ((shieldUntil ?? 0) - now) / SHIELD_DURATION},
+        {kind: "fire", label: "flagChase.fire", left: ((fireUntil ?? 0) - now) / FIRE_DURATION},
+    ] as const).filter(bonus => bonus.left > 0)
     const status = watching ? "battleTest.watchingLabel"
-        : pilots[pilot].spinUntil > time && time >= 0 ? "flagChase.intercept"
-        : turbo ? "flagChase.gust"
-        : shield ? "flagChase.shield"
-        : fire ? "flagChase.fire"
+        : spinUntil > now ? "flagChase.intercept"
+        : effects.length ? undefined
         : hud.hint ? "loopTest.hint"
         : carrier === pilot ? "flagChase.carry"
         : carrier >= 0 && pilots[carrier].steals > 0 && streak < FLAG_HZ ? "flagChase.stolen"
         : undefined
-    const charge = status === "flagChase.gust" ? turbo / GUST_DURATION
-        : status === "flagChase.shield" ? shield / SHIELD_DURATION
-        : status === "flagChase.fire" ? fire / FIRE_DURATION : 0
     return <>
         <div className="fc-hud">
             <div className={left < 10 ? "fc-clock display fc-late" : "fc-clock display"} dir="ltr">{clock}</div>
@@ -195,14 +197,19 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
         </div>
         {time < 0 && <div className="fc-countdown display">{tr.number(Math.ceil(-time))}</div>}
         <div className="fc-info">
-            {status && <span className="fc-callout display" data-status={status}>
-                {t(status)}
-                {charge > 0 && <span className="fc-gauge" style={{transform: `scaleX(${charge})`}}/>}
-            </span>}
+            {status && <span className="fc-callout display">{t(status)}</span>}
+            {effects.length > 0 && <div className="fc-effects">
+                {effects.map(({kind, label, left}) =>
+                    <span className="fc-effect display" data-kind={kind}
+                          key={kind + (kind === "shield" ? shieldUntil : kind === "gust" ? gustUntil : fireUntil)}>
+                        {t(label)}
+                        <span className="fc-gauge" style={{transform: `scaleX(${Math.min(1, left)})`}}/>
+                    </span>)}
+            </div>}
             {carrier >= 0 && <div className="fc-run" style={{borderColor: colours[owner]}}>
                 <CountryFlag code={teams[owner]}/>
                 <span className="fc-length display" style={{scale: 1 + 0.18 * (1 - Math.exp(-streak / 450))}}>
-                    {metres(frame.trailCount, rules.speed)}
+                    {lengthOf(frame.trail, arena.province.unit)}
                 </span>
                 <bdi>{seconds(streak, 1)}</bdi>
             </div>}

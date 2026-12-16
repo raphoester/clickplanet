@@ -7,7 +7,7 @@ import "math"
 func (b *Battle) launchShots() {
 	s := &b.state
 	for i, p := range s.Pilots {
-		if i == s.Carrier || !b.before(p.FireUntil) || b.before(p.SpinUntil) || b.ticks < b.ready[i] {
+		if !b.before(p.FireUntil) || b.before(p.SpinUntil) || b.ticks < b.ready[i] {
 			continue
 		}
 		best, heading := 10.7, 0.0
@@ -40,7 +40,7 @@ func (b *Battle) advanceShots() {
 	s := &b.state
 	live := s.Shots[:0]
 	for _, shot := range s.Shots {
-		if !b.before(shot.Until) || shot.Owner == s.Carrier {
+		if !b.before(shot.Until) {
 			continue
 		}
 		dy, dx := math.Sincos(shot.Heading)

@@ -23,13 +23,39 @@ function ahead(p: FlagPilot, tiles: number): Point {
     return {x: p.x + tiles * Math.cos(p.heading), y: p.y + tiles * Math.sin(p.heading)}
 }
 
+// Reverse flood from every broad basin, once per map. A pilot in a bay
+// can find the way out around a headland even when the centre is across water.
+function routesToOpenGround({count, depth, first, neighbours}: Province) {
+    const room = Math.min(14, Math.floor(depth.reduce((a, b) => Math.max(a, b), 0) * 0.7))
+    const steps = new Int32Array(count).fill(-1)
+    const queue = new Int32Array(count)
+    let end = 0
+    for (let i = 0; i < count; i++) {
+        if (depth[i] < room) continue
+        steps[i] = 0
+        queue[end++] = i
+    }
+    for (let r = 0; r < end; r++) {
+        const i = queue[r]
+        for (let k = first[i]; k < first[i + 1]; k++) {
+            const j = neighbours[k]
+            if (steps[j] >= 0) continue
+            steps[j] = steps[i] + 1
+            queue[end++] = j
+        }
+    }
+    return steps
+}
+
 export class FlagBots {
+    private readonly inland: Int32Array
     private readonly brains: Brain[]
     private readonly pursuit?: Pursuit
     private offers: Point[] = []
     private spotted = 0
 
     constructor(private readonly province: Province, private readonly setup: FlagSetup, private readonly random: () => number) {
+        this.inland = routesToOpenGround(province)
         // Keep the direct pursuit of duels and two-on-two practice.
         if (setup.teamOf.length >= 6) this.pursuit = new Pursuit(province, setup)
         this.brains = setup.teamOf.map((team, i) => ({
@@ -79,16 +105,16 @@ export class FlagBots {
     private detour(f: FlagFrame, i: number): Point | undefined {
         const p = f.pilots[i]
         if ((!f.shields?.length && !f.volley) || f.time < this.spotted || distance(p, f.hook) < 5) return
-        if ((p.shieldUntil ?? 0) > f.time || (p.fireUntil ?? 0) > f.time) return
         const {teamOf} = this.setup
         let target: Point | undefined, best = this.pursuit ? 20 : 12
         for (const drop of this.offers) {
             if (drop !== f.volley && !f.shields?.includes(drop)) continue
+            if (((drop === f.volley ? p.fireUntil : p.shieldUntil) ?? 0) > f.time + 1) continue
             const cost = (q: FlagPilot) => distance(q, drop) + Math.abs(wrap(toward(q, drop) - q.heading)) * 3
             const d = cost(p)
             if (d >= best) continue
             if (f.pilots.some((q, j) => j !== i && j !== f.carrier && q.spinUntil <= f.time
-                && (q.shieldUntil ?? 0) <= f.time && (q.fireUntil ?? 0) <= f.time
+                && ((drop === f.volley ? q.fireUntil : q.shieldUntil) ?? 0) <= f.time + 1
                 && cost(q) < d - (teamOf[j] === teamOf[i] ? 0 : 3))) continue
             target = drop
             best = d
@@ -171,7 +197,6 @@ export class FlagBots {
 
     private escape(f: FlagFrame, p: FlagPilot, brain: Brain) {
         const {teamOf} = this.setup
-        if (f.gust && Math.abs(wrap(toward(p, f.gust) - p.heading)) < 1.3) return toward(p, f.gust)
         const enemies: Point[] = []
         f.pilots.forEach((q, i) => {
             if (teamOf[i] !== teamOf[f.carrier] && q.spinUntil <= f.time && distance(p, q) < 18) {
@@ -180,23 +205,50 @@ export class FlagBots {
         })
         const drift = Math.sin(f.time * 2.4 + brain.phase) * 0.45
         let best = -Infinity, want = p.heading
-        for (let k = -4; k <= 4; k++) {
-            const turn = k * 0.48
-            const angle = p.heading + turn
-            const dx = Math.cos(angle), dy = Math.sin(angle)
-            let room = 0
-            for (let d = 3; d <= 12; d += 3) {
-                const tile = this.province.tileAt(p.x + d * dx, p.y + d * dy)
-                if (tile < 0) break
-                room += Math.min(1, this.province.depth[tile] * 0.5)
+        const field = this.province
+        const start = this.inland[field.tileAt(p.x, p.y)]
+        const drops = [f.gust, f.volley, ...f.shields ?? []]
+        const turns = Array.from({length: 13}, (_, k) => (k - 6) * 0.46)
+        for (const drop of drops) {
+            if (drop) turns.push(wrap(toward(p, drop) - p.heading))
+        }
+        // Trace the turn before judging the exit. A tempting bonus near
+        // a wall must pay for the space needed to turn after collecting it.
+        for (const turn of turns) {
+            let x = p.x, y = p.y, heading = p.heading
+            let score = -Math.abs(turn - drift) * 1.5 + this.random() * 1.2
+            let reward = 0, gap = 10
+            for (let step = 1; step <= 16; step++) {
+                const gust = (p.gustUntil ?? 0) > f.time + (step - 1) * 0.1
+                const limit = this.setup.rules.turnRate * (gust ? 1.6 : 1.25) * 0.1
+                const delta = Math.max(-limit, Math.min(limit, p.heading + turn - heading))
+                const speed = this.setup.rules.speed * (gust ? 1.55 : 1)
+                x += 0.1 * speed * Math.cos(heading + delta / 2)
+                y += 0.1 * speed * Math.sin(heading + delta / 2)
+                heading += delta
+                const tile = field.tileAt(x, y)
+                if (tile < 0) {
+                    score -= (17 - step) * 1.3
+                    break
+                }
+                const depth = field.depth[tile]
+                score += 0.06 * Math.min(depth, 10) - 0.18 * Math.max(0, 5 - depth)
+                score += 0.045 * (start - this.inland[tile])
+                if (step === 4 || step === 8) {
+                    for (const q of enemies) gap = Math.min(gap, Math.hypot(x - q.x, y - q.y))
+                }
+                if (step % 2 === 0 && depth >= 3) {
+                    for (const drop of drops) {
+                        if (drop && (drop.x - x) ** 2 + (drop.y - y) ** 2 < 4) {
+                            reward = Math.max(reward, drop === f.gust ? 5 : drop === f.volley ? 2 : 3.5)
+                        }
+                    }
+                }
             }
-            const future = {x: p.x + 7 * dx, y: p.y + 7 * dy}
-            let gap = 10
-            for (const q of enemies) gap = Math.min(gap, distance(future, q))
-            const score = gap + room * 1.25 - Math.abs(turn - drift) * 1.7 + this.random() * 1.2
+            score += gap * 1.45 + reward
             if (score > best) {
                 best = score
-                want = angle
+                want = p.heading + turn
             }
         }
         return want

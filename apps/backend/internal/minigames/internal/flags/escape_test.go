@@ -56,7 +56,7 @@ func TestArmourRepelsAHeadOnHitButLeavesTheHookVulnerable(t *testing.T) {
 	}
 }
 
-func TestOnlyTheCarrierCanCollectAReachableLightningDrop(t *testing.T) {
+func TestEveryoneCanCollectAReachableLightningDrop(t *testing.T) {
 	b := straight(t, 0, 1)
 	b.Step(33 * Tick)
 	s := b.State()
@@ -70,14 +70,22 @@ func TestOnlyTheCarrierCanCollectAReachableLightningDrop(t *testing.T) {
 	assert.Equal(t, point, *b.state.Gust)
 	b.state.Pilots[1] = Pilot{X: point.X, Y: point.Y}
 	b.Step(Tick)
-	assert.Equal(t, point, *b.state.Gust)
-	assert.Zero(t, b.state.GustUntil)
+	require.Nil(t, b.state.Gust)
+	assert.Zero(t, b.state.Pilots[0].GustUntil)
+	assert.InDelta(t, b.Time()+gustDuration, b.state.Pilots[1].GustUntil, 1e-12)
+	assert.Equal(t, b.ticks, b.state.Pilots[1].PickupTick)
+	assert.Equal(t, GustPickup, b.state.Pilots[1].PickupKind)
+	b.state.Pilots[1].Boosted = true
+	beforeBoost := b.state.Pilots[1].point()
+	b.fly(1)
+	assert.InDelta(t, 1.55*b.rules.Speed*Tick, math.Sqrt(distance2(b.state.Pilots[1].point(), beforeBoost)), 1e-10)
+	b.state.Gust = &point
 
 	b.state.Pilots[1] = Pilot{X: -12, Y: 12}
 	b.state.Pilots[0] = Pilot{X: point.X, Y: point.Y}
 	b.Step(Tick)
 	require.Nil(t, b.state.Gust)
-	require.InDelta(t, b.Time()+1.2, b.state.GustUntil, 1e-12)
+	require.InDelta(t, b.Time()+1.2, b.state.Pilots[0].GustUntil, 1e-12)
 	b.Command(0, Command{Want: math.Pi / 2})
 	for tick := range 37 {
 		before := b.state.Pilots[0].point()
@@ -92,32 +100,36 @@ func TestOnlyTheCarrierCanCollectAReachableLightningDrop(t *testing.T) {
 		assert.InDelta(t, speed*Tick, math.Sqrt(distance2(before, b.state.Pilots[0].point())), 1e-10)
 		assert.False(t, b.state.Pilots[0].Boosted)
 	}
-	assert.Zero(t, b.state.GustUntil)
+	assert.False(t, b.before(b.state.Pilots[0].GustUntil))
 }
 
-func TestAMissExpiresAndNeitherDropNorSpeedSurvivesASteal(t *testing.T) {
+func TestAMissExpiresButBothDropAndSpeedSurviveASteal(t *testing.T) {
 	b := straight(t, 0, 1)
 	b.Step(54 * Tick)
 	b.state.Gust = &Point{Y: 10}
 	b.nextDrop = b.ticks + 1
 	b.Step(Tick)
 	assert.Nil(t, b.state.Gust)
-	assert.Zero(t, b.state.GustUntil)
+	assert.Zero(t, b.state.Pilots[0].GustUntil)
 	assert.Greater(t, b.nextDrop, b.ticks)
 	for _, burst := range []bool{false, true} {
 		b := straight(t, 0, 1)
 		b.Step(54 * Tick)
 		if burst {
 			b.state.Gust = nil
-			b.state.GustUntil = b.Time() + 1
+			b.state.Pilots[0].GustUntil = b.Time() + 1
 		} else {
 			b.state.Gust = &Point{Y: 10}
 		}
 		b.state.Pilots[1] = Pilot{X: b.state.Hook.X}
 		b.Step(Tick)
 		assert.Equal(t, 1, b.state.Carrier)
-		assert.Nil(t, b.state.Gust)
-		assert.Zero(t, b.state.GustUntil)
+		if burst {
+			assert.True(t, b.before(b.state.Pilots[0].GustUntil))
+			assert.Zero(t, b.state.Pilots[1].GustUntil)
+		} else {
+			assert.Equal(t, &Point{Y: 10}, b.state.Gust)
+		}
 	}
 }
 

@@ -472,6 +472,13 @@ message FlagPoint {
   double y = 2;
 }
 
+enum FlagPickupKind {
+  FLAG_PICKUP_KIND_UNSPECIFIED = 0;
+  FLAG_PICKUP_KIND_GUST = 1;
+  FLAG_PICKUP_KIND_SHIELD = 2;
+  FLAG_PICKUP_KIND_FIRE = 3;
+}
+
 message FlagPilot {
   double x = 1;
   double y = 2;
@@ -487,6 +494,11 @@ message FlagPilot {
   double shield_until = 10;
   // Expiry of this pilot's firing bonus in match seconds.
   double fire_until = 11;
+  // Expiry of this pilot's speed burst in match seconds.
+  double gust_until = 12;
+  // The latest pickup stays on the pilot. Its 30 Hz tick identifies each new animation.
+  uint32 pickup_tick = 13;
+  FlagPickupKind pickup_kind = 14;
 }
 
 // Possession and the longest uninterrupted run, in 30 Hz ticks.
@@ -507,9 +519,9 @@ message FlagState {
   double half_width = 7;
   // Append the hook each tick of possession, then keep the newest trail_count points.
   uint32 trail_count = 8;
-  // Present only while a lightning pickup is available to the carrier.
+  // Present while a lightning pickup is available.
   FlagPoint gust = 9;
-  // Expiry of the carrier's speed burst in match seconds, or zero when inactive.
+  // Mirrors the carrier's gust_until for older clients, or zero without a carrier.
   double gust_until = 10;
   // Shield pickups still available on the ground.
   repeated FlagPoint shields = 11;

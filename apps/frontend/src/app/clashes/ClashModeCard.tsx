@@ -1,7 +1,7 @@
 import {useState} from "react"
 import Modal from "@clickplanet/ui/Modal.tsx"
 import type {ClashGame} from "../../backends/clashes.ts"
-import {FIRE_DURATION} from "../../backends/flag.ts"
+import {FIRE_DURATION, GUST_DURATION} from "../../backends/flag.ts"
 import {t} from "../../i18n/page.ts"
 import Art from "../art/Art.tsx"
 import {BombIcon, LoopIcon} from "../minigames/plane/PlaneIcons.tsx"
@@ -9,6 +9,7 @@ import {CutIcon, DragIcon, GunsIcon, WinnerIcon} from "./ClashIcons.tsx"
 import ClashGameTag from "./ClashGameTag.tsx"
 import {useClashes} from "./clashesStore.ts"
 import {GAME_LOOKS} from "./clashGames.ts"
+import blaster from "./icons/flag-blaster.svg"
 import "./ClashModeCard.css"
 
 export type ClashModeCardProps = {game: ClashGame, games?: readonly ClashGame[], onClose: () => void, onGotIt: () => void}
@@ -63,9 +64,9 @@ function Controls({game}: {game: ClashGame}) {
             </>
         case "flag":
             return <>
-                <li><span className="clash-mode-key"><Art name="clock" className="clash-mode-svg"/></span>{t("clashes.modeFlagBoost")}</li>
+                <li><span className="clash-mode-key"><Art name="clock" className="clash-mode-svg"/></span>{t("clashes.modeFlagBoost", {seconds: GUST_DURATION})}</li>
                 <li><span className="clash-mode-key"><Art name="swords" className="clash-mode-svg"/></span>{t("clashes.modeFlagDefend")}</li>
-                <li><span className="clash-mode-key"><GunsIcon className="clash-mode-svg"/></span>{t("clashes.modeFlagFire", {seconds: FIRE_DURATION})}</li>
+                <li><span className="clash-mode-key"><img className="clash-mode-svg" src={blaster} alt="" draggable={false}/></span>{t("clashes.modeFlagFire", {seconds: FIRE_DURATION})}</li>
             </>
     }
 }

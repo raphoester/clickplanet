@@ -27,12 +27,24 @@ type Command struct {
 	Want float64
 }
 
+type PickupKind int
+
+const (
+	NoPickup PickupKind = iota
+	GustPickup
+	ShieldPickup
+	FirePickup
+)
+
 type Pilot struct {
 	X, Y, Heading, Want, Side float64
 	Boosted                   bool
 	SpinUntil                 float64
 	ShieldUntil               float64
 	FireUntil                 float64
+	GustUntil                 float64
+	PickupTick                int
+	PickupKind                PickupKind
 	Interceptions             int
 	Steals                    int
 }
@@ -50,8 +62,8 @@ type Score struct {
 }
 
 // Carrier is a pilot index, or -1 before the first pickup. The hook is the
-// target both on the ground and in flight. All durations except ticks, best
-// and streak are in seconds of match time.
+// target both on the ground and in flight. All durations except ticks, best,
+// streak and pickup tick are in seconds of match time.
 type State struct {
 	Pilots     []Pilot
 	Carrier    int
@@ -62,7 +74,6 @@ type State struct {
 	HalfWidth  float64
 	TrailCount int
 	Gust       *Point
-	GustUntil  float64
 	Shields    []Point
 	Volley     *Point
 	Shots      []Shot

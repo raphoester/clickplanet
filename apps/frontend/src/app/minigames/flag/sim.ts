@@ -124,7 +124,7 @@ export class FlagBattle {
             if (p.spinUntil > f.time) {
                 p.heading = wrap(p.heading + 2 * Math.PI / (FLAG_HZ * rules.spin))
             } else {
-                const flight = flightRules(rules, i === f.carrier, (f.gustUntil ?? 0) > f.time)
+                const flight = flightRules(rules, i === f.carrier, (p.gustUntil ?? 0) > f.time)
                 movePilot(this.province, p, flight, 1 / FLAG_HZ, this.paths[i])
             }
             return follow(this.province, this.paths[i], p)
@@ -142,11 +142,13 @@ export class FlagBattle {
         }
         if (f.time >= f.safeUntil) {
             const next = this.pickup()
-            if (next >= 0) {
+            const holder = f.pilots[f.carrier]
+            if (next >= 0 && (holder?.shieldUntil ?? 0) > f.time) {
+                holder.shieldUntil = 0
+                f.safeUntil = (this.tick + 0.6 * FLAG_HZ) / FLAG_HZ
+            } else if (next >= 0) {
                 if (f.carrier >= 0) f.pilots[next].steals++
                 f.carrier = next
-                f.pilots[next].shieldUntil = f.pilots[next].fireUntil = 0
-                if (f.shots?.length) f.shots = f.shots.filter(shot => shot.owner !== next)
                 f.safeUntil = (this.tick + rules.grace * FLAG_HZ) / FLAG_HZ
                 f.trail.length = f.streak = 0
                 this.extend(hooks[next])
@@ -155,7 +157,7 @@ export class FlagBattle {
         }
         if (opening) this.contacts()
         if (f.carrier >= 0) {
-            this.gusts.update(f, this.tick)
+            this.gusts.update(f, this.tick, this.order)
             this.fire.launch(f, this.tick)
             const score = f.scores[teamOf[f.carrier]]
             score.ticks++

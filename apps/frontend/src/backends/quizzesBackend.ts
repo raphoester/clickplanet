@@ -8,7 +8,7 @@ import {GrantSource, QuizMaster, SessionSource} from "./backend.ts"
 import {now as budgetNow} from "./clickBudget.ts"
 import {asBonusError} from "./planetBackend.ts"
 import {NoSession, SESSION_HEADER, SessionProvider} from "./session.ts"
-import {NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
+import {WorldOffers} from "./worldOffers.ts"
 
 export function quizOf(event: QuizEvent, at = budgetNow(), wallClock = Date.now()): QuizOffer | undefined {
     if (event.event.case !== "quizOffered") return undefined
@@ -25,9 +25,7 @@ export function quizOf(event: QuizEvent, at = budgetNow(), wallClock = Date.now(
 // on planet's stream, which the grants say.
 export class QuizzesBackend implements QuizMaster {
     private readonly quizCallbacks = new Map<string, (offer: QuizOffer) => void>()
-    private stopQuizzes: () => void
-    private readonly stopFollowing: () => void
-    private streamToken: string | undefined
+    private readonly offers: WorldOffers<QuizEvent>
 
     constructor(
         private client: PromiseClient<typeof QuizService>,
@@ -35,48 +33,24 @@ export class QuizzesBackend implements QuizMaster {
         sessions: SessionSource,
         private session: SessionProvider = new NoSession(),
     ) {
-        this.stopQuizzes = this.openQuizStream()
-        this.stopFollowing = sessions.listenForSessions((token) => this.followSession(token))
-        void this.followIdentity()
-    }
-
-    public close() {
-        this.stopFollowing()
-        this.stopQuizzes()
-        this.quizCallbacks.clear()
-    }
-
-    // Opened as the planet's is, and beside it: a quiz goes only to a caller with it open.
-    private openQuizStream(): () => void {
-        return openStream(
-            (signal) => {
-                const token = this.session.heldIdentity()
-                this.streamToken = token
-
-                const headers = new Headers()
-                if (token) headers.set(SESSION_HEADER, token)
-
-                return this.client.listenForEvents({}, {signal, headers, timeoutMs: NO_TIMEOUT})
-            },
-            (event) => {
-                const quiz = quizOf(event)
-                if (quiz) this.quizCallbacks.forEach(callback => callback(quiz))
+        this.offers = new WorldOffers(
+            session, sessions,
+            options => client.listenForEvents({}, options),
+            event => {
+                const offer = quizOf(event)
+                if (offer) this.quizCallbacks.forEach(callback => callback(offer))
             },
             "quiz events",
         )
     }
 
-    private async followIdentity(): Promise<void> {
-        this.followSession(await this.session.identity())
+    public sleepWorld(asleep: boolean) {
+        this.offers.sleepWorld(asleep)
     }
 
-    // The stream reads the token only when it opens: a new one, as a guest signs in, opens it again as that account.
-    private followSession(token: string | undefined): void {
-        if (!token || token === this.streamToken) return
-
-        this.streamToken = token
-        this.stopQuizzes()
-        this.stopQuizzes = this.openQuizStream()
+    public close() {
+        this.offers.close()
+        this.quizCallbacks.clear()
     }
 
     public listenForQuizzes(onOffered: (offer: QuizOffer) => void): () => void {
@@ -115,7 +89,7 @@ export class QuizzesBackend implements QuizMaster {
         const at = budgetNow()
         const wallClock = Date.now()
         const res = await this.client.openQuiz({token}, {headers})
-        this.followSession(sessionToken)
+        this.offers.followSession(sessionToken)
 
         return {
             text: res.question,
@@ -137,7 +111,7 @@ export class QuizzesBackend implements QuizMaster {
         } catch (e) {
             throw asBonusError(e)
         }
-        this.followSession(sessionToken)
+        this.offers.followSession(sessionToken)
 
         return {correct: res.correct, correctChoice: res.correctChoice}
     }

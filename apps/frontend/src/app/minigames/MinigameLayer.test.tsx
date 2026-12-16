@@ -6,7 +6,7 @@ import type {FlagMatch, LoopMatch, MinigamesBackend, PlaneMatch, Practice} from 
 import {useMinigames} from "./minigamesStore.ts"
 import MinigameLayer from "./MinigameLayer.tsx"
 
-vi.mock("./plane/PlaneScreen.tsx", () => ({default: ({match}: {match: PlaneMatch}) => <div data-testid="plane">{match.matchId}</div>}))
+vi.mock("./plane/PlaneScreen.tsx", () => ({default: ({match, onDone}: {match: PlaneMatch, onDone: () => void}) => <button data-testid="plane" onClick={onDone}>{match.matchId}</button>}))
 vi.mock("./flag/FlagScreen.tsx", () => ({default: ({match}: {match: FlagMatch}) => <div data-testid="flag">{match.matchId}</div>}))
 vi.mock("./loop/LoopLive.tsx", () => ({default: ({match}: {match: LoopMatch}) => <div data-testid="loop">{match.matchId}</div>}))
 
@@ -38,7 +38,7 @@ const backend: MinigamesBackend = {
     sendFlagInputs: () => Promise.resolve(),
 }
 
-function layer(props: {practice?: boolean, loopRoom?: boolean, flagRoom?: boolean} = {}) {
+function layer(props: {sleep?: (on: boolean) => void, practice?: boolean, loopRoom?: boolean, flagRoom?: boolean} = {}) {
     return render(<MinigameLayer backend={Promise.resolve(backend)} board={new Promise(() => undefined)} country="fr"
                                  flyToPoint={() => 0} sleep={() => undefined} {...props}/>)
 }
@@ -51,6 +51,27 @@ describe("the minigame layer", () => {
         useMinigames.getState().close()
         useMinigames.setState(useMinigames.getInitialState(), true)
         vi.useRealTimers()
+    })
+
+    it("sleeps only after landing and wakes even if the match is unmounted", async () => {
+        const sleep = vi.fn()
+        const view = layer({sleep})
+        await act(async () => useMinigames.getState().take({kind: "match", match: loop}))
+        expect(sleep).not.toHaveBeenCalled()
+        await act(async () => vi.advanceTimersByTime(400))
+        expect(sleep.mock.calls).toEqual([[true]])
+        view.unmount()
+        expect(sleep.mock.calls).toEqual([[true], [false]])
+    })
+
+    it("does not dismiss a new match that starts during the previous exit", async () => {
+        layer()
+        await act(async () => useMinigames.getState().take({kind: "match", match: plane}))
+        await act(async () => vi.advanceTimersByTime(400))
+        act(() => screen.getByTestId("plane").click())
+        await act(async () => useMinigames.getState().take({kind: "match", match: loop}))
+        await act(async () => vi.advanceTimersByTime(500))
+        expect(screen.getByTestId("loop").textContent).toBe("l1")
     })
 
     it("opens the loop's screen on a loop match and the plane's on a plane match", async () => {

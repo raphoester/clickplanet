@@ -45,6 +45,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     const [refusal, setRefusal] = useState<WatchRefused["reason"]>()
     const [refusedIn, setRefusedIn] = useState<Game>("plane")
     const flown = useRef<string>()
+    const leaving = useRef<number>()
     const unwatch = useRef<() => void>()
     const watching = watch !== undefined
 
@@ -81,12 +82,12 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     useEffect(() => {
         const started = useMinigames.getState().match
         if (!started || flown.current === started.matchId) return
+        window.clearTimeout(leaving.current)
         flown.current = started.matchId
         setStage("flying")
         hideGame(true)
         const seconds = globe.current.flyToPoint(centreOf(started))
         const landed = window.setTimeout(() => {
-            globe.current.sleep(true)
             setStage("playing")
             requestAnimationFrame(() => setShown(true))
         }, Math.max(FLIGHT_AT_LEAST_MS, seconds * 1000))
@@ -94,8 +95,16 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
     }, [matchId])
 
     useEffect(() => () => {
+        window.clearTimeout(leaving.current)
         hideGame(false)
     }, [])
+
+    useEffect(() => {
+        if (stage !== "playing" || !matchId) return
+        const pause = globe.current.sleep
+        pause(true)
+        return () => pause(false)
+    }, [stage, matchId])
 
     const startsAt = practice?.startsAt ?? loopPractice?.startsAt ?? flagPractice?.startsAt
     useEffect(() => {
@@ -118,8 +127,8 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
         }
         setStage("leaving")
         setShown(false)
-        globe.current.sleep(false)
-        window.setTimeout(() => {
+        leaving.current = window.setTimeout(() => {
+            if (useMinigames.getState().match?.matchId !== matchId) return
             hideGame(false)
             useMinigames.getState().close()
             setStage("idle")

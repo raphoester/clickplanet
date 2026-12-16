@@ -1,5 +1,6 @@
 import {useEffect, useState, type ReactNode} from "react"
-import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
+import CountryFlag from "../../components/CountryFlag.tsx"
+import MatchFinish from "../MatchFinish.tsx"
 import {DownloadIcon} from "@clickplanet/ui/icons.tsx"
 import type {Standing} from "../../../backends/minigames.ts"
 import {t, translator} from "../../../i18n/page.ts"
@@ -7,7 +8,7 @@ import {deliveriesOffered, deliverShare} from "../../share/deliverShare.ts"
 import {BACK_ARM_MS} from "../plane/PlaneScreen.tsx"
 import {recordImage} from "./record.ts"
 import type {Arena} from "./round.ts"
-import {metres, seconds} from "./score.ts"
+import {lengthOf, seconds} from "./score.ts"
 
 function tieLine([a, b]: Standing[]) {
     if (!b || a.tiles !== b.tiles) return
@@ -29,7 +30,7 @@ type ResultProps = {
 
 export default function Result({arena, standings, own, title, stakes, onDone, onAgain, onClose}: ResultProps) {
     const [armed, setArmed] = useState(false)
-    const {setup: {teams, rules}} = arena
+    const {setup: {teams}} = arena
     const winner = standings[0].country
     const me = own === undefined ? undefined : teams[own]
     const won = winner === me
@@ -86,7 +87,7 @@ export default function Result({arena, standings, own, title, stakes, onDone, on
             country: tr.country(result.country),
             province: arena.name,
             duration: seconds(result.kills, 2),
-            length: metres(trail.length, rules.speed),
+            length: lengthOf(trail, arena.province.unit),
             interceptions: t("flagChase.blocks", {count: result.deaths}),
         }
         void recordImage(arena.province, arena.setup, {team: choice, trail}, labels).then((blob) => {
@@ -95,7 +96,7 @@ export default function Result({arena, standings, own, title, stakes, onDone, on
             if (!stopped) setFailed(true)
         })
         return () => { stopped = true }
-    }, [trail, choice, arena, rules.speed, title, result.country, result.deaths, result.kills, tr])
+    }, [trail, choice, arena, title, result.country, result.deaths, result.kills, tr])
 
     const share = () => {
         if (!file) return
@@ -106,44 +107,29 @@ export default function Result({arena, standings, own, title, stakes, onDone, on
     const precision = standings.some((s, i) => i > 0 && s.tiles !== standings[i - 1].tiles
         && seconds(s.tiles, 1) === seconds(standings[i - 1].tiles, 1)) ? 2 : 1
 
-    return <div className="fc-overlay">
-        <section className="panel fc-result">
-            <h2 className={won && !title ? "fc-win" : ""}>{title ?? t(!me ? "battleTest.matchOver" : won ? "battleTest.victory" : "battleTest.defeat")}</h2>
-            <ol>
-                {standings.map((standing, i) => {
-                    const team = teams.indexOf(standing.country)
-                    return <li key={team}>
-                        <button className="fc-row" type="button" aria-pressed={team === choice} onClick={() => setChoice(team)}>
-                            <b>{tr.number(i + 1)}</b>
-                            <CountryFlag code={standing.country}/>
-                            <span className="fc-country" data-me={me === standing.country}>{tr.country(standing.country)}</span>
-                            <span className="fc-meter"><span style={{background: arena.colours[team], width: `${100 * standing.tiles / Math.max(1, standings[0].tiles)}%`}}/></span>
-                            <bdi>{seconds(standing.tiles, precision)}</bdi>
-                        </button>
-                    </li>
-                })}
-            </ol>
-            {tie && <p>{tie}</p>}
-            {!title && <div className="fc-record">
-                <CountryFlag code={result.country}/>
-                <div>
-                    <span>{t("flagChase.best")}</span>
-                    <strong>{seconds(result.kills, 2)} {!!trail?.length && <> · {metres(trail.length, rules.speed)}</>}</strong>
-                    <span>{t("flagChase.blocks", {count: result.deaths})}</span>
-                </div>
-                {file && <button className="button button-secondary button-mini" type="button" onClick={share}>
-                    {!sheet && <DownloadIcon/>}{t(sheet ? "common.share" : saved ? "share.downloaded" : "share.download")}
-                </button>}
-            </div>}
-            {failed && <p role="alert">{t("share.pictureFailed")}</p>}
-            {stakes}
-            <div className="fc-actions">
-                {onAgain && <button className="button button-secondary" type="button" disabled={!armed} onClick={onDone}>{t("loopTest.maps")}</button>}
-                {onAgain && <button className="button button-action" type="button" disabled={!armed} onClick={onAgain}>{t("loopTest.again")}</button>}
-                <button className={onAgain ? "button button-secondary" : "button button-action"} type="button" disabled={!armed} onClick={onClose ?? onDone}>
-                    {t("battleTest.back")}
-                </button>
+    const places = standings.map((standing) => ({
+        country: standing.country,
+        me: me === standing.country,
+        colour: arena.colours[teams.indexOf(standing.country)],
+        amount: standing.tiles / Math.max(1, standings[0].tiles),
+        score: seconds(standing.tiles, precision),
+    }))
+    return <MatchFinish won={won} watching={!me} title={title} places={places} armed={armed}
+                        record={{selected: result.country, select: (country) => setChoice(teams.indexOf(country))}}
+                        onDone={onClose ?? onDone} replay={onAgain && {again: onAgain, maps: onDone}}>
+        {tie && <p>{tie}</p>}
+        {!title && <div className="fc-record">
+            <CountryFlag code={result.country}/>
+            <div>
+                <span>{t("flagChase.best")}</span>
+                <strong>{seconds(result.kills, 2)} {!!trail?.length && <> · {lengthOf(trail, arena.province.unit)}</>}</strong>
+                <span>{t("flagChase.blocks", {count: result.deaths})}</span>
             </div>
-        </section>
-    </div>
+            {file && <button className="button button-secondary button-mini" type="button" onClick={share}>
+                {!sheet && <DownloadIcon/>}{t(sheet ? "common.share" : saved ? "share.downloaded" : "share.download")}
+            </button>}
+        </div>}
+        {failed && <p role="alert">{t("share.pictureFailed")}</p>}
+        {stakes}
+    </MatchFinish>
 }

@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import {Province} from "../loop/province.ts"
 import {AutoFire} from "./autoFire.ts"
-import {Supplies} from "./drops.ts"
+import {Gusts, Supplies} from "./drops.ts"
 import {between} from "./flight.ts"
 import {FlagBattle} from "./sim.ts"
 import {FLAG_HZ, FLAG_RULES, type FlagFrame, type FlagPilot} from "./types.ts"
@@ -37,21 +37,46 @@ describe("Flag Chase side pickups", () => {
         const bonus = f.volley!
         expect(bonus).toBeDefined()
         f.carrier = 2
-        Object.assign(f.pilots[2], bonus)
         drops.update(f, 157, order)
         expect(f.volley).toEqual(bonus)
-        Object.assign(f.pilots[4], bonus)
+        Object.assign(f.pilots[2], bonus)
         f.time = 158 / FLAG_HZ
         drops.update(f, 158, order)
-        expect(f.pilots[4].fireUntil).toBeCloseTo(f.time + 5)
+        expect(f.pilots[2].fireUntil).toBeCloseTo(f.time + 5)
+        expect(f.pilots[2]).toMatchObject({pickupTick: 158, pickupKind: "fire"})
         expect(f.volley).toBeUndefined()
-        Object.assign(f.pilots[4], f.shields![0])
+        Object.assign(f.pilots[2], f.shields![0])
         drops.update(f, 159, order)
-        expect(f.shields).toHaveLength(1)
-        Object.assign(f.pilots[1], f.shields![0])
-        drops.update(f, 159, order)
-        expect(f.pilots[1].shieldUntil).toBeCloseTo(159 / FLAG_HZ + 6)
+        expect(f.pilots[2]).toMatchObject({pickupTick: 159, pickupKind: "shield", shieldUntil: 159 / FLAG_HZ + 6})
+        expect(f.pilots[2].fireUntil).toBeCloseTo(f.time + 5)
         expect(f.shields).toHaveLength(0)
+    })
+
+    it("lets a chaser carrying other effects steal lightning and refresh a bonus", () => {
+        const f = eastbound(), p = f.pilots[1]
+        p.shieldUntil = p.fireUntil = 5
+        f.gust = {x: 0, y: 0}
+        new Gusts(province, () => 0).update(f, 30, order)
+        expect(f.gust).toBeUndefined()
+        expect(p).toMatchObject({pickupTick: 30, pickupKind: "gust", gustUntil: 2.2})
+        f.volley = {x: 0, y: 0}
+        new Supplies(province, () => 0).update(f, 31, order)
+        expect(p.fireUntil).toBeCloseTo(31 / FLAG_HZ + 5)
+        expect(p.shieldUntil).toBe(5)
+        expect(f.volley).toBeUndefined()
+    })
+
+    it("lets the carrier fire but never target its own team", () => {
+        const f = eastbound()
+        f.pilots[0].fireUntil = 4
+        f.pilots[1].x = 6
+        const fire = new AutoFire(setup)
+        fire.launch(f, 30)
+        expect(f.shots?.[0].owner).toBe(0)
+        const knock = vi.fn()
+        fire.advance(f, 31, knock)
+        fire.advance(f, 32, knock)
+        expect(knock).toHaveBeenCalledWith(2, 1, 0)
     })
 
     it("fires forward, never at the carrier, and smoothly animates a shot without moving the previous frame", () => {
@@ -92,7 +117,7 @@ describe("Flag Chase side pickups", () => {
         expect(f.shots).toHaveLength(0)
     })
 
-    it("keeps all sixteen pilots eligible for supplies, with single-use shields and no armed carrier", () => {
+    it("keeps all sixteen pilots eligible for supplies, with single-use shields and an immune carrier", () => {
         const teams = ["fr", "it", "br", "es"]
         const teamOf = teams.flatMap((_, i) => Array<number>(4).fill(i))
         const b = new FlagBattle(province, {teams, teamOf, rules: FLAG_RULES}, -1, 22)
@@ -102,10 +127,9 @@ describe("Flag Chase side pickups", () => {
             const f = b.frame()
             if (f.carrier >= 0) {
                 const carrier = f.pilots[f.carrier]
-                if (carrier.spinUntil > f.time || carrier.fireUntil || carrier.shieldUntil) throw Error("carrier effect")
+                if (carrier.spinUntil > f.time) throw Error("carrier effect")
             }
             f.pilots.forEach((p, j) => {
-                if ((p.fireUntil ?? 0) > f.time && (p.shieldUntil ?? 0) > f.time) throw Error("stacked pickups")
                 if ((prev.pilots[j].shieldUntil ?? 0) > f.time && !p.shieldUntil && j !== f.carrier) broken++
                 if ((p.fireUntil ?? 0) > f.time && !(prev.pilots[j].fireUntil! > prev.time)) hits++
             })

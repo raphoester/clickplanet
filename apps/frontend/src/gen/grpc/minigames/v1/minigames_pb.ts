@@ -41,6 +41,38 @@ proto3.util.setEnumType(Game, "minigames.v1.Game", [
 ]);
 
 /**
+ * @generated from enum minigames.v1.FlagPickupKind
+ */
+export enum FlagPickupKind {
+  /**
+   * @generated from enum value: FLAG_PICKUP_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: FLAG_PICKUP_KIND_GUST = 1;
+   */
+  GUST = 1,
+
+  /**
+   * @generated from enum value: FLAG_PICKUP_KIND_SHIELD = 2;
+   */
+  SHIELD = 2,
+
+  /**
+   * @generated from enum value: FLAG_PICKUP_KIND_FIRE = 3;
+   */
+  FIRE = 3,
+}
+// Retrieve enum metadata with: proto3.getEnumType(FlagPickupKind)
+proto3.util.setEnumType(FlagPickupKind, "minigames.v1.FlagPickupKind", [
+  { no: 0, name: "FLAG_PICKUP_KIND_UNSPECIFIED" },
+  { no: 1, name: "FLAG_PICKUP_KIND_GUST" },
+  { no: 2, name: "FLAG_PICKUP_KIND_SHIELD" },
+  { no: 3, name: "FLAG_PICKUP_KIND_FIRE" },
+]);
+
+/**
  * @generated from message minigames.v1.WatchMatchRequest
  */
 export class WatchMatchRequest extends Message<WatchMatchRequest> {
@@ -3248,6 +3280,25 @@ export class FlagPilot extends Message<FlagPilot> {
    */
   fireUntil = 0;
 
+  /**
+   * Expiry of this pilot's speed burst in match seconds.
+   *
+   * @generated from field: double gust_until = 12;
+   */
+  gustUntil = 0;
+
+  /**
+   * The latest pickup stays on the pilot. Its 30 Hz tick identifies each new animation.
+   *
+   * @generated from field: uint32 pickup_tick = 13;
+   */
+  pickupTick = 0;
+
+  /**
+   * @generated from field: minigames.v1.FlagPickupKind pickup_kind = 14;
+   */
+  pickupKind = FlagPickupKind.UNSPECIFIED;
+
   constructor(data?: PartialMessage<FlagPilot>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3267,6 +3318,9 @@ export class FlagPilot extends Message<FlagPilot> {
     { no: 9, name: "side", kind: "scalar", T: 17 /* ScalarType.SINT32 */ },
     { no: 10, name: "shield_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 11, name: "fire_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 12, name: "gust_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 13, name: "pickup_tick", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "pickup_kind", kind: "enum", T: proto3.getEnumType(FlagPickupKind) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagPilot {
@@ -3386,14 +3440,14 @@ export class FlagState extends Message<FlagState> {
   trailCount = 0;
 
   /**
-   * Present only while a lightning pickup is available to the carrier.
+   * Present while a lightning pickup is available.
    *
    * @generated from field: minigames.v1.FlagPoint gust = 9;
    */
   gust?: FlagPoint;
 
   /**
-   * Expiry of the carrier's speed burst in match seconds, or zero when inactive.
+   * Mirrors the carrier's gust_until for older clients, or zero without a carrier.
    *
    * @generated from field: double gust_until = 10;
    */

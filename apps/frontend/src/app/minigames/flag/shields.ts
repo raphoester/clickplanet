@@ -82,7 +82,7 @@ export class ShieldEffects {
         }
     }
 
-    update({time, shields, pilots, carrier}: FlagFrame) {
+    update({time, shields, pilots}: FlagFrame) {
         const {tokens, beacons, shells, shards, matrix, scale} = this
         tokens.count = beacons.count = Math.min(shields?.length ?? 0, 2)
         for (let i = 0; shields && i < tokens.count; i++) {
@@ -93,31 +93,32 @@ export class ShieldEffects {
                 .setPosition(x, y, ALTITUDE + 0.16 * bob))
         }
         shells.count = shards.count = 0
-        pilots.forEach((p, i) => {
+        for (let i = 0; i < pilots.length; i++) {
+            const p = pilots[i]
             const last = this.pilots[i]
-            const until = i === carrier ? 0 : p.shieldUntil ?? 0
+            const until = p.shieldUntil ?? 0
             if (until > 0 && until > time) {
                 this.fade.setX(shells.count, THREE.MathUtils.smoothstep(until - time, 0, 0.55))
                 shells.setMatrixAt(shells.count++, matrix.makeTranslation(p.x, p.y, ALTITUDE))
-            } else if (i !== carrier && last.until > time + 1 / FLAG_HZ && time >= 0) {
-                // A timer expiring or the pilot taking the flag isn't a collision.
+            } else if (last.until > time + 1 / FLAG_HZ && time >= 0) {
+                // Expiry can appear a tick early in the interpolated frame.
                 last.hit = time
                 last.x = p.x
                 last.y = p.y
             }
             last.until = until
             const t = (time - last.hit) / POP
-            if (t < 0 || t >= 1) return
+            if (t < 0 || t >= 1) continue
             const radius = 1.7 + 1.75 * t
             for (let j = 0; j < 8; j++) {
                 const angle = j * Math.PI / 4
                 shards.setMatrixAt(shards.count++, matrix.makeRotationZ(angle + 4 * t).scale(scale.setScalar(1 - t))
                     .setPosition(last.x + radius * Math.cos(angle), last.y + radius * Math.sin(angle), ALTITUDE + 0.4))
             }
-        })
-        if (shells.count) this.fade.needsUpdate = true
-        for (const mesh of [tokens, beacons, shells, shards]) {
-            if (mesh.count) mesh.instanceMatrix.needsUpdate = true
         }
+        if (shells.count) this.fade.needsUpdate = true
+        if (tokens.count) tokens.instanceMatrix.needsUpdate = beacons.instanceMatrix.needsUpdate = true
+        if (shells.count) shells.instanceMatrix.needsUpdate = true
+        if (shards.count) shards.instanceMatrix.needsUpdate = true
     }
 }

@@ -43,7 +43,7 @@ describe("online Flag Chase", () => {
     it("predicts the end of a turbo even when the last two inputs have not been acknowledged", () => {
         const match = join(), flight = new Flight(province, match, vi.fn())
         match.state.carrier = 0
-        match.state.gustUntil = 2 * dt
+        match.state.pilots[0].gustUntil = 2 * dt
         flight.receive(tick(match, 1))
         flight.step(0)
         flight.step(0)

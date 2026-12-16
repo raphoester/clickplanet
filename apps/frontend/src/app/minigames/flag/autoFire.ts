@@ -22,7 +22,7 @@ export class AutoFire {
     launch(f: FlagFrame, tick: number) {
         for (let i = 0; i < f.pilots.length; i++) {
             const p = f.pilots[i]
-            if (i === f.carrier || (p.fireUntil ?? 0) <= f.time || p.spinUntil > f.time || tick < this.ready[i]) continue
+            if ((p.fireUntil ?? 0) <= f.time || p.spinUntil > f.time || tick < this.ready[i]) continue
             let best = 10.7, heading: number | undefined
             f.pilots.forEach((q, j) => {
                 if (!this.rival(f, i, j)) return
@@ -47,7 +47,7 @@ export class AutoFire {
         const live: FlagShot[] = []
         const {teamOf} = this.setup
         for (const shot of f.shots) {
-            if (shot.until <= tick / FLAG_HZ || shot.owner === f.carrier) continue
+            if (shot.until <= tick / FLAG_HZ) continue
             const dx = Math.cos(shot.heading), dy = Math.sin(shot.heading)
             const x = shot.x + dx * 41 / FLAG_HZ, y = shot.y + dy * 41 / FLAG_HZ
             const i = f.pilots.findIndex((p, j) => this.rival(f, shot.owner, j) && (p.x - x) ** 2 + (p.y - y) ** 2 <= 1.1 ** 2)

@@ -58,7 +58,7 @@ export class Flight {
     private predict({want}: LoopCommand, offset: number) {
         if (!this.predicted || this.predicted.spinUntil > this.current.time + 1e-9) return
         commandPilot(this.predicted, want, this.match.rules)
-        const burst = (this.current.gustUntil ?? 0) > this.current.time + offset / FLAG_HZ + 1e-9
+        const burst = (this.predicted.gustUntil ?? 0) > this.current.time + offset / FLAG_HZ + 1e-9
         const rules = flightRules(this.match.rules, this.current.carrier === this.match.pilot, burst)
         movePilot(this.province, this.predicted, rules, 1 / FLAG_HZ)
     }
