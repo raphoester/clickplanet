@@ -88,6 +88,8 @@ func kindOf(game minigamesv1.Game) (records.Kind, error) {
 		return records.Planes, nil
 	case minigamesv1.Game_GAME_LOOP:
 		return records.Loops, nil
+	case minigamesv1.Game_GAME_FLAG:
+		return records.Flags, nil
 	case minigamesv1.Game_GAME_UNSPECIFIED:
 	}
 	return "", ErrNoGame

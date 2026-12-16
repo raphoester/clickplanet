@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render, screen} from "@testing-library/react"
-import type {LoopMatch, MinigamesBackend, PlaneMatch, Practice} from "../../backends/minigames.ts"
+import {FLAG_RULES} from "../../backends/flag.ts"
+import type {FlagMatch, LoopMatch, MinigamesBackend, PlaneMatch, Practice} from "../../backends/minigames.ts"
 import {useMinigames} from "./minigamesStore.ts"
 import MinigameLayer from "./MinigameLayer.tsx"
 
-vi.mock("./plane/PlaneScreen.tsx", () => ({default: ({match}: {match: PlaneMatch}) => <div data-testid="plane">{match.matchId}</div>}))
+vi.mock("./plane/PlaneScreen.tsx", () => ({default: ({match, onDone}: {match: PlaneMatch, onDone: () => void}) => <button data-testid="plane" onClick={onDone}>{match.matchId}</button>}))
+vi.mock("./flag/FlagScreen.tsx", () => ({default: ({match}: {match: FlagMatch}) => <div data-testid="flag">{match.matchId}</div>}))
 vi.mock("./loop/LoopLive.tsx", () => ({default: ({match}: {match: LoopMatch}) => <div data-testid="loop">{match.matchId}</div>}))
 
 const grid = {centre: {x: 0, y: 0, z: 1}, unit: 0.001, cols: 1, rows: 1, x0: 0, y0: 0, cells: [0]}
@@ -33,9 +35,10 @@ const backend: MinigamesBackend = {
     leavePractice: () => Promise.resolve(),
     sendInputs: () => Promise.resolve(),
     sendLoopInputs: () => Promise.resolve(),
+    sendFlagInputs: () => Promise.resolve(),
 }
 
-function layer(props: {practice?: boolean, loopRoom?: boolean} = {}) {
+function layer(props: {sleep?: (on: boolean) => void, practice?: boolean, loopRoom?: boolean, flagRoom?: boolean} = {}) {
     return render(<MinigameLayer backend={Promise.resolve(backend)} board={new Promise(() => undefined)} country="fr"
                                  flyToPoint={() => 0} sleep={() => undefined} {...props}/>)
 }
@@ -50,6 +53,27 @@ describe("the minigame layer", () => {
         vi.useRealTimers()
     })
 
+    it("sleeps only after landing and wakes even if the match is unmounted", async () => {
+        const sleep = vi.fn()
+        const view = layer({sleep})
+        await act(async () => useMinigames.getState().take({kind: "match", match: loop}))
+        expect(sleep).not.toHaveBeenCalled()
+        await act(async () => vi.advanceTimersByTime(400))
+        expect(sleep.mock.calls).toEqual([[true]])
+        view.unmount()
+        expect(sleep.mock.calls).toEqual([[true], [false]])
+    })
+
+    it("does not dismiss a new match that starts during the previous exit", async () => {
+        layer()
+        await act(async () => useMinigames.getState().take({kind: "match", match: plane}))
+        await act(async () => vi.advanceTimersByTime(400))
+        act(() => screen.getByTestId("plane").click())
+        await act(async () => useMinigames.getState().take({kind: "match", match: loop}))
+        await act(async () => vi.advanceTimersByTime(500))
+        expect(screen.getByTestId("loop").textContent).toBe("l1")
+    })
+
     it("opens the loop's screen on a loop match and the plane's on a plane match", async () => {
         layer()
         await act(async () => useMinigames.getState().take({kind: "match", match: loop}))
@@ -62,6 +86,32 @@ describe("the minigame layer", () => {
         await act(async () => vi.advanceTimersByTime(400))
         expect(screen.getByTestId("plane").textContent).toBe("p1")
         expect(screen.queryByTestId("loop")).toBeNull()
+    })
+
+    it("loads Flag Chase for a booking even with every practice switch off", async () => {
+        layer({practice: false})
+        const match: FlagMatch = {
+            game: "flag", matchId: "f1", board: loop.board, provinceId: loop.provinceId, grid,
+            teams: loop.teams, pilots: loop.pilots, pilot: 0, rules: FLAG_RULES, trail: [], time: -2, heard: 0, watching: false,
+            state: {carrier: -1, hook: {x: 0, y: 0}, pilots: [], safeUntil: 0, streak: 0, halfWidth: 0.95, scores: [], trailCount: 0},
+        }
+        await act(async () => useMinigames.getState().take({kind: "match", match}))
+        await act(async () => vi.advanceTimersByTime(400))
+        expect(screen.getByTestId("flag").textContent).toBe("f1")
+        expect(screen.queryByTestId("loop")).toBeNull()
+        expect(screen.queryByTestId("plane")).toBeNull()
+    })
+
+    it("keeps the online Flag Chase room independent of the other games", async () => {
+        layer({practice: false, flagRoom: true})
+        await act(async () => {
+            useMinigames.getState().take({kind: "practice", practice: room("loop", true)})
+            useMinigames.getState().take({kind: "practice", practice: room("flag", false)})
+        })
+        expect(screen.getByText("Flag Chase online")).toBeTruthy()
+        expect(screen.queryByText("Waiting for a rival…")).toBeNull()
+        await act(async () => useMinigames.getState().take({kind: "practice", practice: room("flag", true)}))
+        expect(screen.getByText("Waiting for a rival…")).toBeTruthy()
     })
 
     it("shows each room's own state: the loop room seated leaves the plane room's button free", async () => {

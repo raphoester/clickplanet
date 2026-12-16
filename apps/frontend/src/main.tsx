@@ -686,6 +686,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
 
     start({
         board,
+        sleepWorld: (asleep) => fake.sleepWorld(asleep),
         ownershipsGetter: fake,
         tileClicker: clicker,
         updatesListener: fake,
@@ -743,6 +744,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         takes: NO_TAKES,
         shop: fakeShop,
         wallet: fakeWallet,
+        flagTest: page.searchParams.get("flagTest") === "1",
         loopTest: page.searchParams.get("loopTest") === "1",
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
@@ -787,6 +789,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
 
     start({
         board,
+        sleepWorld: (asleep) => {
+            backend.sleepWorld(asleep)
+            boxes.sleepWorld(asleep)
+            quizzes.sleepWorld(asleep)
+        },
         ownershipsGetter: backend,
         tileClicker: backend,
         updatesListener: backend,
@@ -845,9 +852,10 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         shop: new ConnectShop(clients.shop, session),
         wallet: new ConnectWallet(clients.wallet, session),
         toCheckout: (url) => window.location.assign(url),
+        flagTest: page.searchParams.get("flagTest") === "1",
         loopTest: page.searchParams.get("loopTest") === "1",
         planeTest: page.searchParams.get("planeTest") === "1",
-        minigames: page.searchParams.get("planeTest") === "1" || page.searchParams.get("loopTest") === "1" || clashes
+        minigames: page.searchParams.get("planeTest") === "1" || page.searchParams.get("loopTest") === "1" || page.searchParams.get("flagTest") === "1" || clashes
             ? import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))
             : undefined,
         clashes: clashes

@@ -1,0 +1,649 @@
+#root:has(.minigame-entry:where(:not(.fc-entry))) .fc-entry {
+    top: calc(max(var(--status-bar-top), env(safe-area-inset-top)) + var(--status-bar-height) + var(--space-5) + 52px);
+}
+
+#root:has(.loop-entry, .minigame-entry-flag) .fc-entry {
+    top: calc(max(var(--status-bar-top), env(safe-area-inset-top)) + var(--status-bar-height) + var(--space-5) + 208px);
+}
+
+.fc-menu, .fc-screen, .fc-overlay, .fc-surface {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.fc-overlay, .fc-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(env(safe-area-inset-top), var(--space-3)) max(env(safe-area-inset-right), var(--space-3))
+             max(env(safe-area-inset-bottom), var(--space-3)) max(env(safe-area-inset-left), var(--space-3));
+    background: var(--scrim);
+}
+
+.fc-menu {
+    padding-top: max(calc(env(safe-area-inset-top) + 56px), var(--space-6));
+    background: radial-gradient(ellipse at 50% 30%, var(--ground-glow), var(--ground) 75%);
+}
+
+.fc-menu button, .fc-screen button {
+    touch-action: manipulation;
+}
+
+.fc-menu .icon-button, .fc-screen .icon-button {
+    height: 44px;
+    width: 44px;
+}
+
+.fc-ping {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+    left: calc(env(safe-area-inset-left) + var(--space-3));
+}
+
+.fc-quit, .fc-tools {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+    right: calc(env(safe-area-inset-right) + var(--space-3));
+    display: flex;
+    gap: var(--space-2);
+}
+
+.fc-lobby {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.94fr);
+    gap: var(--space-5);
+    width: min(810px, 100%);
+    padding: var(--space-5);
+    max-height: 100%;
+    overflow: auto;
+}
+
+.fc-brief, .fc-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    justify-content: center;
+}
+
+.fc-cover {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    text-align: center;
+    border-radius: var(--radius-m);
+    border: var(--outline) solid var(--ink);
+    box-shadow: var(--drop-s);
+    min-height: 170px;
+    background: linear-gradient(transparent 46%, var(--scrim)), url("../../clashes/clash-flag.jpg") center center / cover;
+    flex: 1;
+}
+
+.fc-cover h1 {
+    margin: 0;
+    color: var(--gold);
+    font-size: clamp(var(--display-l), 5vw, var(--display-xxl));
+    padding: var(--space-2);
+    line-height: var(--display-leading);
+}
+
+.fc-instructions summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    font-weight: var(--weight-body);
+    cursor: pointer;
+    list-style: none;
+}
+
+.fc-instructions summary::-webkit-details-marker {
+    display: none;
+}
+
+.fc-instructions summary svg {
+    flex-shrink: 0;
+    color: var(--gold);
+}
+
+.fc-instructions summary svg:last-child {
+    margin-inline-start: auto;
+}
+
+.fc-instructions[open] summary svg:last-child {
+    transform: rotate(180deg);
+}
+
+.fc-rules {
+    font-size: var(--text-l);
+    padding-inline-start: var(--space-5);
+    margin: var(--space-2) 0 0;
+    line-height: 1.35;
+}
+
+.fc-rules li + li {
+    margin-top: var(--space-2);
+}
+
+.fc-rules li::marker {
+    color: var(--gold);
+}
+
+.fc-options h2 {
+    margin: 0;
+    text-align: center;
+}
+
+.fc-maps {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.fc-maps button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text);
+    font: inherit;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    text-align: start;
+    cursor: pointer;
+}
+
+.fc-count, .fc-options .choices {
+    gap: var(--space-1);
+}
+
+.fc-count {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+}
+
+.fc-flag-total {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    gap: var(--space-1);
+    color: var(--gold);
+    font-size: var(--text-m);
+    margin-inline-start: var(--space-1);
+}
+
+.fc-count .segment {
+    min-height: 40px;
+    padding-inline: var(--space-1);
+}
+
+.fc-play {
+    min-height: 52px;
+}
+
+.fc-surface {
+    touch-action: none;
+}
+
+.fc-surface canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.fc-stick, .fc-arrow, .fc-map, .fc-hud, .fc-info, .fc-loading, .fc-countdown {
+    position: absolute;
+    pointer-events: none;
+}
+
+.fc-stick {
+    top: -36px;
+    left: -36px;
+    height: 72px;
+    width: 72px;
+    border: var(--outline-thin) solid var(--text);
+    border-radius: 50%;
+    background: var(--scrim);
+    opacity: 0.72;
+}
+
+.fc-stick::after {
+    content: "";
+    position: absolute;
+    inset: 27%;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    background: var(--text);
+    transform: translate(var(--dx),var(--dy));
+}
+
+.fc-arrow {
+    top: -13px;
+    left: -13px;
+    width: 26px;
+    height: 26px;
+    filter: drop-shadow(var(--drop-xs));
+}
+
+.fc-arrow::after, .fc-arrow::before {
+    content: "";
+    position: absolute;
+    inset: -10%;
+    background: var(--ink);
+    clip-path: polygon(0 0, 100% 50%, 0 100%, 16% 50%);
+}
+
+.fc-arrow::after {
+    inset: 9%;
+    background: var(--gold);
+}
+
+.fc-arrow.fc-turbo::after {
+    background: var(--fc-gust);
+}
+
+.fc-effects {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+    gap: var(--space-2);
+}
+
+.fc-effect {
+    padding: var(--space-1) var(--space-2) var(--space-2);
+    background: var(--panel);
+    border-radius: var(--radius-m);
+    box-shadow: 0 0 0 var(--outline-thin) var(--ink);
+    font-size: clamp(14px, 4vmin, var(--display-m));
+    line-height: 1.15;
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fc-effect {
+        animation: fc-collect 320ms ease-out;
+    }
+}
+
+@keyframes fc-collect {
+    from { transform: translateY(6px) scale(0.75); }
+    45% { transform: translateY(-4px) scale(1.13); }
+}
+
+.fc-effect[data-kind="fire"] {
+    color: var(--fc-fire);
+}
+
+.fc-effect[data-kind="shield"] {
+    color: color-mix(in srgb, var(--fc-shield) 65%, var(--text));
+}
+
+.fc-effect[data-kind="gust"] {
+    color: var(--fc-gust);
+}
+
+.fc-gauge {
+    margin-top: var(--space-1);
+    transform-origin: left;
+    display: block;
+    height: 5px;
+    background: currentColor;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 0 0 2px var(--ink);
+}
+
+.fc-hud, .fc-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    left: 50%;
+    transform: translateX(-50%);
+    font-variant-numeric: tabular-nums;
+}
+
+.fc-hud {
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+}
+
+.fc-info {
+    bottom: calc(env(safe-area-inset-bottom) + var(--space-4));
+}
+
+.fc-clock, .fc-team, .fc-run {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border-radius: var(--radius-pill);
+    color: var(--text);
+    background: var(--panel);
+    border: var(--outline) solid var(--ink);
+    box-shadow: var(--drop-xs);
+    white-space: nowrap;
+    padding: var(--space-1) var(--space-3);
+}
+
+.fc-clock {
+    padding-top: var(--space-2);
+    font-size: var(--display-l);
+    line-height: 1;
+}
+
+.fc-scores {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.fc-colours {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Team paint must remain legible beside the thinner structural keyline. */
+.fc-team, .fc-run {
+    border-width: 2px;
+}
+
+.fc-team {
+    font: inherit;
+    font-size: var(--text-m);
+    padding: var(--space-1) var(--space-2);
+    gap: var(--space-1);
+    min-height: 36px;
+    box-shadow: var(--drop-xs), 0 0 0 var(--outline-thin) var(--ink);
+}
+
+.fc-team[data-me="true"], .fc-team[aria-pressed="true"] {
+    box-shadow: var(--drop-xs), 0 0 0 var(--outline-thin) var(--text);
+}
+
+.fc-owner {
+    color: var(--gold-ink);
+    background: var(--gold);
+}
+
+.fc-hud button, .fc-info button {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.fc-run {
+    min-height: 45px;
+    padding-inline: var(--space-4);
+    box-shadow: var(--drop-s), 0 0 0 var(--outline-thin) var(--ink);
+}
+
+.fc-length {
+    font-size: var(--display-l);
+    padding: var(--space-1) var(--space-2) 0;
+    color: var(--gold);
+    line-height: var(--display-leading);
+}
+
+.fc-callout {
+    font-size: var(--display-m);
+    text-align: center;
+    text-wrap: balance;
+}
+
+.fc-countdown, .fc-loading {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: var(--display-xl);
+}
+
+.fc-countdown {
+    font-size: var(--display-hero);
+    color: var(--gold);
+    text-shadow: var(--display-drop-l);
+    -webkit-text-stroke-width: var(--stroke-l);
+}
+
+.fc-map {
+    bottom: calc(env(safe-area-inset-bottom) + var(--space-4));
+    left: calc(env(safe-area-inset-left) + var(--space-4));
+    width: clamp(86px, 21vmin, 156px);
+    aspect-ratio: 1;
+    background: color-mix(in srgb, var(--panel) 84%, transparent);
+    border-radius: var(--radius-m);
+    border: var(--outline) solid var(--ink);
+    box-shadow: var(--drop-s);
+}
+
+.fc-notice {
+    width: min(540px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    text-align: center;
+}
+
+.fc-notice p {
+    margin: 0;
+}
+
+.fc-record {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    background: var(--panel);
+    border-radius: var(--radius-m);
+    border: var(--outline) solid var(--ink);
+    box-shadow: var(--depth-box);
+    padding: var(--space-2) var(--space-3);
+    text-align: start;
+    gap: var(--space-2);
+}
+
+.fc-record > .country-flag {
+    font-size: var(--display-l);
+    margin: 0;
+}
+
+.fc-record div {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 110px;
+    font-size: var(--text-s);
+}
+
+.fc-record strong {
+    color: var(--gold);
+    font-size: var(--text-l);
+}
+
+.fc-record .button {
+    min-height: 44px;
+}
+
+@media (max-width: 360px) {
+    .fc-record {
+        padding: var(--space-2);
+    }
+
+    .fc-record > .country-flag {
+        display: none;
+    }
+
+    .fc-record strong {
+        font-size: var(--text-m);
+    }
+}
+
+@media (max-width: 640px) {
+    .fc-lobby {
+        width: min(420px, 100%);
+        grid-template-columns: 1fr;
+        padding: var(--space-3);
+        gap: var(--space-3);
+    }
+
+    .fc-cover {
+        min-height: clamp(48px, 100dvh - 648px, 180px);
+    }
+
+    .fc-rules {
+        font-size: var(--text-m);
+        margin-top: 0;
+    }
+
+    .fc-rules li + li {
+        margin-top: var(--space-1);
+    }
+
+    .fc-maps, .fc-options, .fc-brief {
+        gap: var(--space-2);
+    }
+
+    .fc-options h2 {
+        font-size: var(--display-l);
+    }
+
+    .fc-team {
+        flex-direction: column;
+        font-size: var(--text-xs);
+        gap: 0;
+    }
+
+    .fc-info {
+        left: calc(50% + 42px);
+        width: calc(100% - 112px);
+    }
+
+    .fc-run {
+        padding-inline: var(--space-2);
+        font-size: var(--text-s);
+        gap: var(--space-1);
+    }
+
+    .fc-length {
+        font-size: var(--display-m);
+    }
+
+}
+
+@media (max-width: 640px), (max-height: 600px) {
+    .fc-maps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fc-maps button:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-height: 680px) {
+    .fc-lobby {
+        padding: var(--space-2);
+        gap: var(--space-2);
+    }
+
+    .fc-brief, .fc-options, .fc-maps {
+        gap: var(--space-1);
+    }
+
+    .fc-options h2 {
+        font-size: var(--display-m);
+    }
+
+    .fc-maps button, .fc-instructions summary {
+        font-size: var(--text-m);
+    }
+
+    .fc-maps button, .fc-play {
+        min-height: 40px;
+        padding-block: var(--space-1);
+    }
+
+    .fc-count .segment {
+        min-height: 36px;
+    }
+
+    .fc-count .segments {
+        padding: 2px;
+    }
+}
+
+@media (max-height: 600px) {
+    .fc-lobby {
+        padding-block: var(--space-1);
+        row-gap: var(--space-1);
+    }
+
+    .fc-menu {
+        padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    }
+}
+
+@media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
+    .fc-menu {
+        padding-top: var(--space-2);
+        padding-right: calc(env(safe-area-inset-right) + 68px);
+    }
+
+    .fc-lobby {
+        width: min(810px, 100%);
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr);
+    }
+
+    .fc-options {
+        display: contents;
+    }
+
+    /* Maps sit under the rules, beside difficulty and Play. */
+    .fc-brief {
+        grid-row: 1 / 5;
+    }
+
+    .fc-maps {
+        grid-column: 1;
+        grid-row: 5 / 7;
+    }
+
+    .fc-cover {
+        min-height: 80px;
+    }
+
+    .fc-rules {
+        font-size: var(--text-s);
+    }
+
+    .fc-scores {
+        gap: var(--space-1);
+    }
+
+    .fc-hud, .fc-info {
+        gap: var(--space-1);
+    }
+}
+
+@media (min-width: 481px) and (max-height: 348px) {
+    .fc-options h2 {
+        display: none;
+    }
+
+    .fc-brief {
+        grid-row: 1 / 4;
+    }
+
+    .fc-maps {
+        grid-row: 4 / 6;
+    }
+
+    .fc-cover {
+        min-height: 52px;
+    }
+}

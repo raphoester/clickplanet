@@ -164,6 +164,7 @@ const FAKE_QUIZZES: {subject: string, text: string, choices: string[], correct: 
 ]
 
 const BOT_BOMB_EVERY_MS = 25_000
+const MAP_READ_SLICE_MS = 8
 
 const BOT_CLICKS_PER_SECOND = 4
 // One of the named players takes a tile this often, each in turn.
@@ -224,6 +225,13 @@ export type FakeBackendOptions = {
     landmasses: () => Promise<{landmasses: Cut, provinces: Cut}>
 }
 
+type WorldTimer = {
+    tick: () => void
+    ms: number
+    handle?: ReturnType<typeof setTimeout>
+    onClose?: () => void
+}
+
 export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, BoxCatcher, QuizMaster, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ArenaFinishSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
     private tileBindings: Map<number, string> = new Map()
     private holders: Map<number, TileHolder> = new Map()
@@ -271,8 +279,13 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     private quiz: {token: string, expiresAt: number, asked: typeof FAKE_QUIZZES[number], deadline?: number} | undefined
 
-    private readonly timers: ReturnType<typeof setInterval>[] = []
-    private crowdTimer: ReturnType<typeof setInterval> | undefined
+    private readonly timers = new Set<WorldTimer>()
+    private stopCrowd?: () => void
+    private crowdVersion = 0
+    private sleeping?: Promise<void>
+    private wake?: () => void
+    private generation = 0
+    private closed = false
     private tokens = CLICK_BURST
     // What the last click took, as the server's answer says.
     private spent = 1
@@ -301,13 +314,13 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.lengths = lengthsOf(scaleOf(options.board))
         this.rules = rulesOf(this.lengths)
         this.tilePositions = options.tilePositions
-        this.ready = options.landmasses().then(({landmasses, provinces}) => {
+        this.ready = options.landmasses().then(async ({landmasses, provinces}) => {
+            while (this.sleeping) await this.sleeping
+            if (this.closed) return
             const {assignment, count} = landmasses
-            const tally = new FakeTally(landmasses, provinces)
-            for (let tile = 1; tile <= assignment.length; tile++) {
-                this.tileBindings.set(tile, "fr")
-                tally.moved(tile, undefined, "fr")
-            }
+            const initialOwner = "fr"
+            const tally = new FakeTally(landmasses, provinces, initialOwner)
+            for (let tile = 1; tile <= assignment.length; tile++) this.tileBindings.set(tile, initialOwner)
             this.tally = tally
             this.tileCount = assignment.length
             this.landmasses = new Landmasses(assignment, count)
@@ -318,38 +331,32 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             this.pendingUpdates.push(update)
         })
 
-        this.timers.push(setInterval(() => this.flushUpdates(), batchUpdateDurationMs))
+        this.schedule(batchUpdateDurationMs, () => this.flushUpdates())
 
-        this.timers.push(setInterval(() => this.offerBox(), BONUS_EVERY_MS))
+        this.schedule(BONUS_EVERY_MS, () => this.offerBox())
 
-        this.timers.push(setInterval(() => {
-            if (this.quiz) return
-
-            const asked = FAKE_QUIZZES[Math.floor(Math.random() * FAKE_QUIZZES.length)]
-            this.quiz = {token: UUIDv4(), expiresAt: budgetNow() + QUIZ_OFFER_TTL_MS, asked}
-
-            const offer: QuizOffer = {token: this.quiz.token, expiresAt: this.quiz.expiresAt}
-            this.quizCallbacks.forEach(callback => callback(offer))
-        }, QUIZ_EVERY_MS))
+        this.schedule(QUIZ_EVERY_MS, () => {
+            if (!this.quiz) this.offerQuiz()
+        })
 
         const codes = [...Countries.keys()]
 
         if (this.tilePositions) {
-            this.timers.push(setInterval(() => {
+            this.schedule(BOT_BOMB_EVERY_MS, () => {
                 if (this.tileCount === 0) return
                 const tile = Math.floor(Math.random() * this.tileCount) + 1
                 void this.botBomb(tile, codes[Math.floor(Math.random() * codes.length)])
-            }, BOT_BOMB_EVERY_MS))
+            })
         }
 
         const runs = codes.map(() => ({tile: Math.floor(Math.random() * 2 ** 30), gap: 1 + Math.floor(Math.random() * 100)}))
-        this.timers.push(setInterval(() => {
+        this.schedule(1000 / BOT_CLICKS_PER_SECOND, () => {
             if (this.tileCount === 0) return
             const index = Math.floor(Math.random() * codes.length)
             const run = runs[index]
             run.tile = (run.tile + run.gap) % this.tileCount + 1
             this.applyClick(run.tile, codes[index], true, undefined, false)
-        }, 1000 / BOT_CLICKS_PER_SECOND))
+        })
 
         // The named players, each taking the tiles of one place one after another for its flag: their tags stay where
         // they play, as a real player's do.
@@ -357,12 +364,62 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             by, flag: codes[(index * 37) % codes.length], tile: Math.floor(Math.random() * 2 ** 30),
         }))
         let turn = 0
-        this.timers.push(setInterval(() => {
+        this.schedule(WALKER_CLICK_EVERY_MS, () => {
             if (this.tileCount === 0) return
             const walker = walkers[turn++ % walkers.length]
             walker.tile = walker.tile % this.tileCount + 1
             this.applyClick(walker.tile, walker.flag, true, walker.by)
-        }, WALKER_CLICK_EVERY_MS))
+        })
+    }
+
+    // Keep the simulation state, including walkers and active infections, but
+    // run no timers behind a match. Restart at normal cadence without catch-up.
+    public sleepWorld(asleep: boolean) {
+        if (this.closed || asleep === !!this.sleeping) return
+        if (asleep) {
+            this.generation++
+            this.sleeping = new Promise(resolve => { this.wake = resolve })
+            for (const timer of this.timers) {
+                clearTimeout(timer.handle)
+                timer.handle = undefined
+            }
+        } else {
+            this.resumeWaiting()
+            if (this.quiz && (this.quiz.deadline ?? this.quiz.expiresAt) < budgetNow()) this.quiz = undefined
+            for (const timer of this.timers) timer.handle = setTimeout(timer.tick, timer.ms)
+            // A match can now interrupt a map read between batches. As on the live
+            // stream, an opening lets the globe request just the missing ranges.
+            if (this.openingCallbacks.size && !this.boards?.opened(this.board)) {
+                this.flushUpdates()
+                const version = this.version()
+                this.openingCallbacks.forEach(callback => callback(version))
+            }
+        }
+    }
+
+    private resumeWaiting() {
+        this.sleeping = undefined
+        this.wake?.()
+        this.wake = undefined
+    }
+
+    private schedule(ms: number, run: () => void, mode: "repeat" | "once" = "repeat", onClose?: () => void) {
+        const timer: WorldTimer = {
+            ms, onClose, tick: () => {
+                if (mode === "once") this.timers.delete(timer)
+                else timer.handle = setTimeout(timer.tick, ms)
+                run()
+            },
+        }
+        if (this.closed) onClose?.()
+        else {
+            this.timers.add(timer)
+            if (!this.sleeping) timer.handle = setTimeout(timer.tick, ms)
+        }
+        return () => {
+            clearTimeout(timer.handle)
+            this.timers.delete(timer)
+        }
     }
 
     private version(): MapVersion {
@@ -376,6 +433,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     // The updates go out first, then the counts they moved, as the server's tick would.
     private flushUpdates() {
+        if (this.sleeping || this.closed) return
         if (this.pendingUpdates.length > 0) {
             const updates = this.pendingUpdates
             this.pendingUpdates = []
@@ -386,8 +444,15 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     }
 
     public close() {
-        this.timers.forEach(clearInterval)
-        this.timers.length = 0
+        this.closed = true
+        this.generation++
+        this.resumeWaiting()
+        for (const timer of this.timers) {
+            clearTimeout(timer.handle)
+            timer.onClose?.()
+        }
+        this.timers.clear()
+        this.stopCrowd = undefined
         this.updateListeners.clear()
         this.updateBatchCallbacks.clear()
         this.budgetCallbacks.clear()
@@ -395,14 +460,17 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     }
 
     public async clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF) {
+        while (this.sleeping) await this.sleeping
+        if (this.closed) return
         if (switches.spread && switches.enclose) throw new Error("spread and enclose switched on together")
         this.refuseBanned()
         if (this.frozen) throw new FrozenError()
         countryId = this.play(countryId)
 
         const cost = this.tilePositions
-            ? clickCostOf(tileId, countryId, this.rallies.on(budgetNow()), await this.loadPositions(), this.rules.rallyCost)
+            ? clickCostOf(tileId, countryId, this.rallies.on(budgetNow()), await this.positionsWhenAwake(), this.rules.rallyCost)
             : 1
+        if (this.closed) return
         const allowed = this.allow(countryId, cost)
         this.reportBudget()
 
@@ -500,7 +568,8 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async botSpread(tile: number, countryId: string) {
         if (!this.tilePositions) return
-        const positions = await this.loadPositions()
+        const positions = await this.positionsWhenAwake()
+        if (this.closed) return
 
         const reach = (this.spreadRings + 0.3) * this.lengths.spreadRing
         const spread = tilesWithin(positions, tile, reach).filter(id => id !== tile)
@@ -725,7 +794,8 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         const flag = this.allegiance?.countryId
         const tile = [...this.tileBindings].find(([, owner]) => owner === flag)?.[0] ?? (this.tileCount > 0 ? 1 : undefined)
         if (tile === undefined) return false
-        const positions = await this.loadPositions()
+        const positions = await this.positionsWhenAwake()
+        if (this.closed) return false
         const at = (tile - 1) * 3
         this.tellRally({
             id: UUIDv4(), accountId: FAKE_TAKERS[1], countryId: flag === "de" ? "fr" : "de",
@@ -751,7 +821,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         const flag = this.mines.get(tile)
         if (flag === undefined || flag === taker) return
         this.mines.delete(tile)
-        setTimeout(() => void this.detonate(tile, flag), 0)
+        this.schedule(0, () => void this.detonate(tile, flag), "once")
     }
 
     private spring(tile: number, taker: string, by: string) {
@@ -768,13 +838,14 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             this.reportBudget()
         }
         const sprung = {tile, countryId: flag, clicks, yours}
-        setTimeout(() => this.bonusCallbacks.forEach(handlers => handlers.onTrapSprung(sprung)), 0)
+        this.schedule(0, () => this.bonusCallbacks.forEach(handlers => handlers.onTrapSprung(sprung)), "once")
     }
 
     // Each blast takes its tile and the rings around it for its flag, but the flag's own; a shielded tile loses one shield
     // instead. Every mine it reaches goes off after it.
     private async detonate(tile: number, flag: string) {
-        const positions = await this.loadPositions()
+        const positions = await this.positionsWhenAwake()
+        if (this.closed) return
         const waiting = [{tile, flag}]
         const blasts: MineBlast[] = []
         for (let mine = waiting.shift(); mine; mine = waiting.shift()) {
@@ -1108,20 +1179,21 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         const virus = UUIDv4()
         this.viruses.set(virus, {flag: countryId, victim: owner ?? "", infected: [], infections: 0})
         this.infect(virus, [tileId], FAKE_YOU)
-        const timer = setInterval(() => {
+        const stop = this.schedule(VIRUS_EVERY_MS, () => {
             if (!this.viruses.has(virus)) {
-                clearInterval(timer)
+                stop()
                 return
             }
             void this.spreadVirus(virus)
-        }, VIRUS_EVERY_MS)
-        this.timers.push(timer)
+        })
     }
 
     private async spreadVirus(id: string) {
         const virus = this.viruses.get(id)
         if (!virus || !this.tilePositions) return
+        const generation = this.generation
         const positions = await this.loadPositions()
+        if (generation !== this.generation) return
         virus.infected = virus.infected.filter((tile) => this.tileBindings.get(tile) === virus.flag)
         const targets: number[] = []
         for (const from of virus.infected) {
@@ -1229,10 +1301,12 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         }
 
         this.offered = undefined
-        await new Promise((resolve) => setTimeout(resolve, FAKE_REWARD_DELAY_MS))
-
-        const kinds = this.offerable()
-        return this.grant(kinds[Math.floor(Math.random() * kinds.length)]).reward
+        return new Promise(resolve => {
+            this.schedule(FAKE_REWARD_DELAY_MS, () => {
+                const kinds = this.offerable()
+                resolve(this.grant(kinds[Math.floor(Math.random() * kinds.length)]).reward)
+            }, "once", () => resolve(undefined))
+        })
     }
 
     public listenForQuizzes(onOffered: (offer: QuizOffer) => void): () => void {
@@ -1263,7 +1337,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.quiz = undefined
 
         const correct = budgetNow() <= quiz.deadline && choice === quiz.asked.correct
-        if (correct) setTimeout(() => this.payRightAnswer(), FAKE_REWARD_DELAY_MS)
+        if (correct) this.schedule(FAKE_REWARD_DELAY_MS, () => this.payRightAnswer(), "once")
 
         return {correct, correctChoice: quiz.asked.correct}
     }
@@ -1325,28 +1399,35 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         if (this.charges.bombs === 0) throw new BonusLostError()
 
         this.hold({...this.charges, bombs: this.charges.bombs - 1})
-        await this.explode(target, countryId, FAKE_YOU)
+        if (!this.tilePositions) return
+        const positions = await this.positionsWhenAwake()
+        if (!this.closed) this.explode(positions, target, countryId, FAKE_YOU)
     }
 
     public async botBomb(tile: number, countryId: string) {
-        if (!this.tilePositions) return
+        if (!this.tilePositions || this.sleeping || this.closed) return
+        const generation = this.generation
         const positions = await this.loadPositions()
+        if (generation !== this.generation) return
         const o = (tile - 1) * 3
         const by = FAKE_TAKERS[tile % FAKE_TAKERS.length]
-        await this.explode({x: positions[o], y: positions[o + 1], z: positions[o + 2]}, countryId, by === "" ? undefined : by)
+        this.explode(positions, {x: positions[o], y: positions[o + 1], z: positions[o + 2]}, countryId, by === "" ? undefined : by)
     }
 
     // A crowd of named players around a tile, each taking a tile near it in turn, for the tags on the map. It stops
     // when called again with no player.
     public async crowd(accounts: readonly string[], around: number): Promise<void> {
-        if (this.crowdTimer !== undefined) clearInterval(this.crowdTimer)
-        this.crowdTimer = undefined
+        const version = ++this.crowdVersion
+        this.stopCrowd?.()
+        this.stopCrowd = undefined
         if (accounts.length === 0 || !this.tilePositions) return
         const positions = await this.loadPositions()
-        const near = tilesWithin(positions, around, this.lengths.spreadRing * 14)
+        if (version !== this.crowdVersion || this.closed) return
         const codes = [...Countries.keys()]
+        let near: number[] | undefined
         let turn = 0
-        this.crowdTimer = setInterval(() => {
+        this.stopCrowd = this.schedule(CROWD_CLICK_EVERY_MS, () => {
+            near ??= tilesWithin(positions, around, this.lengths.spreadRing * 14)
             const index = turn++ % accounts.length
             // Each player keeps to its own part of the place, and takes it for a flag and then for another.
             const part = Math.floor(near.length / accounts.length) || 1
@@ -1354,17 +1435,13 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             const flag = codes[(index + Math.floor(turn / accounts.length)) % codes.length]
             this.shields.delete(tile)
             this.applyClick(tile, flag, true, accounts[index])
-        }, CROWD_CLICK_EVERY_MS)
-        this.timers.push(this.crowdTimer)
+        })
     }
 
     // The tile the page clicked last, or a tile in France before any click.
     public lastClicked = 1
 
-    private async explode(target: GlobePoint, countryId: string, by?: string) {
-        if (!this.tilePositions) return
-        const positions = await this.loadPositions()
-
+    private explode(positions: Float32Array, target: GlobePoint, countryId: string, by?: string) {
         const {tile, arc, point} = nearestTile(positions, target)
         const onLand = tile !== undefined && arc <= this.lengths.seaReach
         const waves = !onLand && arc < this.lengths.waveReach
@@ -1416,6 +1493,14 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     private loadPositions(): Promise<Float32Array> {
         this.positions ??= this.tilePositions!()
         return this.positions
+    }
+
+    // A player's accepted action waits for the map. Autonomous actions instead
+    // check the generation after loading and skip a tick that crossed a match.
+    private async positionsWhenAwake(): Promise<Float32Array> {
+        const positions = await this.loadPositions()
+        while (this.sleeping) await this.sleeping
+        return positions
     }
 
     public listenForUpdates(
@@ -1497,7 +1582,8 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public async getHoldings(signal?: AbortSignal): Promise<Counts> {
         await this.ready
         signal?.throwIfAborted()
-        return this.tally!.read(this.version())
+        if (!this.tally) throw new DOMException("Map closed", "AbortError")
+        return this.tally.read(this.version())
     }
 
     // The board the fake plays, as GetMap names it.
@@ -1511,8 +1597,17 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         signal?: AbortSignal,
     ) {
         await this.ready
+        let yieldAt = performance.now() + MAP_READ_SLICE_MS
         for (const range of ranges) {
+            // Unlike network responses, the fake can deliver a whole planet in
+            // one task. Give input and drawing a turn between expensive batches.
+            if (performance.now() >= yieldAt) {
+                await new Promise<void>(resolve => setTimeout(resolve, 0))
+                yieldAt = performance.now() + MAP_READ_SLICE_MS
+            }
+            while (this.sleeping && !signal?.aborted) await this.sleeping
             signal?.throwIfAborted()
+            if (this.closed) return
             if ((this.boards?.answered(this.board) ?? "drawn") !== "drawn") continue
 
             const bindings = new Map<number, string>()

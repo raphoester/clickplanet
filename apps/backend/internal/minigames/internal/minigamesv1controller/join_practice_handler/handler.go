@@ -10,6 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigamesv1controller/caller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/practice"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/records"
 )
 
 const longestCountry = 32
@@ -17,17 +18,15 @@ const longestCountry = 32
 var ErrLongCountry = errors.New("a country id is a flag's short id")
 
 type Practice interface {
-	Join(ctx context.Context, account minigame.AccountID, country minigame.Country) error
-	Leave(account minigame.AccountID)
+	Join(ctx context.Context, kind records.Kind, account minigame.AccountID, country minigame.Country) error
 }
 
-func New(planes Practice, loops Practice) JoinPracticeHandler {
-	return JoinPracticeHandler{planes: planes, loops: loops}
+func New(rooms Practice) JoinPracticeHandler {
+	return JoinPracticeHandler{rooms: rooms}
 }
 
 type JoinPracticeHandler struct {
-	planes Practice
-	loops  Practice
+	rooms Practice
 }
 
 func (h JoinPracticeHandler) JoinPractice(
@@ -43,12 +42,14 @@ func (h JoinPracticeHandler) JoinPractice(
 		return nil, connect.NewError(connect.CodeInvalidArgument, ErrLongCountry)
 	}
 
-	room, other := h.planes, h.loops
-	if req.Msg.GetGame() == minigamesv1.Game_GAME_LOOP {
-		room, other = h.loops, h.planes
+	kind := records.Planes
+	switch req.Msg.GetGame() {
+	case minigamesv1.Game_GAME_LOOP:
+		kind = records.Loops
+	case minigamesv1.Game_GAME_FLAG:
+		kind = records.Flags
 	}
-	other.Leave(pilot)
-	err = room.Join(ctx, pilot, minigame.Country(country))
+	err = h.rooms.Join(ctx, kind, pilot, minigame.Country(country))
 	switch {
 	case errors.Is(err, practice.ErrClosed):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)

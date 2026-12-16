@@ -10,6 +10,7 @@ import {FlagCatalog} from "../../domain/flags.ts"
 import {useFlags} from "../flags/flagsStore.ts"
 import {useAnthem} from "./useAnthem.ts"
 import {useSoundSettings} from "../sound/soundSettingsStore.ts"
+import {setWorldAudioPaused} from "../sound/worldAudio.ts"
 
 type Shown = {board: LeaderboardEntry[], order: CountryOrder}
 
@@ -25,6 +26,8 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
+    setWorldAudioPaused(false)
+    vi.restoreAllMocks()
     vi.useRealTimers()
     useFlags.setState({catalog: FlagCatalog.BUILT_IN})
 })
@@ -36,6 +39,20 @@ const sold = (anthem?: string) => FlagCatalog.BUILT_IN.withFlags([{
 }])
 
 describe("useAnthem", () => {
+    it("silences the anthem immediately for the match and respects a mute on return", () => {
+        const {result} = follow({board: board("fr"), order: "points"})
+        const setAudible = vi.spyOn(result.current.player, "setAudible")
+        setWorldAudioPaused(true)
+        expect(setAudible).toHaveBeenLastCalledWith(false, true)
+        setWorldAudioPaused(false)
+        expect(setAudible).toHaveBeenLastCalledWith(true, false)
+
+        setWorldAudioPaused(true)
+        act(() => useSoundSettings.setState({settings: {...DEFAULT_SOUND_SETTINGS, enabled: false}}))
+        setWorldAudioPaused(false)
+        expect(setAudible).toHaveBeenLastCalledWith(false, false)
+    })
+
     it("plays nothing before there is a board", () => {
         const {result} = follow({board: [], order: "points"})
         expect(result.current.code).toBeUndefined()

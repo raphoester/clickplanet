@@ -40,6 +40,7 @@ export type FlagRoom = {
 }
 
 export type ChatPanelProps = {
+    asleep?: boolean
     backend: ChatBackend
     flagRoom?: FlagRoom
     onLeftRoom?: () => void
@@ -71,7 +72,7 @@ export default function ChatPanel(props: ChatPanelProps) {
     const setOpen = useCallback((open: boolean) => onOpenChange ? onOpenChange(open) : setChosen(open), [onOpenChange, setChosen])
     const [view, setView] = useState<View>("world")
     const online = useRoster(onlineCount)
-    const visible = usePageVisible()
+    const visible = usePageVisible() && !props.asleep
     const looking = isOpen && visible
 
     const [replyingTo, setReplyingTo] = useState<ChatMessage>()
@@ -85,10 +86,12 @@ export default function ChatPanel(props: ChatPanelProps) {
     const {accountId, username, playSound, flagRoom, onSignIn} = props
     const locked = onSignIn !== undefined
     const world = useChatRoom({
+        asleep: props.asleep,
         backend: props.backend, accountId, playSound,
         seeing: looking && (view === "world" || (view === "online" && online === undefined)),
     })
     const flag = useChatRoom({
+        asleep: props.asleep,
         backend: flagRoom?.backend, accountId, playSound: locked ? undefined : playSound, onLeft: props.onLeftRoom,
         seeing: looking && view === "flag" && !locked,
     })

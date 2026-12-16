@@ -120,7 +120,7 @@ func checkGames(games []Game) error {
 
 func known(game Game) bool {
 	switch game {
-	case GamePlane, GameLoop:
+	case GamePlane, GameLoop, GameFlag:
 		return true
 	}
 	return false

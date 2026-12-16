@@ -6,6 +6,7 @@ import (
 	"math"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"connectrpc.com/connect"
@@ -14,6 +15,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flagmatches"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loopmatches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loops"
@@ -79,6 +82,7 @@ type world struct {
 	hub     *live.Hub
 	matches *planematches.Matches
 	loops   *loopmatches.Matches
+	flags   *flagmatches.Matches
 	setup   minigame.Setup
 }
 
@@ -88,10 +92,13 @@ func worldOf(t *testing.T, seconds float64) world {
 	rules.RoundSeconds = seconds
 	loopRules := loops.DefaultRules()
 	loopRules.RoundSeconds = seconds
+	flagRules := flags.DefaultRules()
+	flagRules.RoundSeconds = seconds
 	hub := live.NewHub()
 	return world{
 		hub: hub, matches: planematches.New(square{}, hub, rules, cptime.SystemClock{}),
 		loops: loopmatches.New(square{}, hub, loopRules, cptime.SystemClock{}),
+		flags: flagmatches.New(square{}, hub, flagRules, cptime.SystemClock{}),
 		setup: minigame.Setup{
 			Match: minigame.NewMatchID(), Province: minigame.Province{Board: "earth-2", ID: 173}, Seed: 7,
 			Teams: []minigame.Team{{Country: "fr", Players: []minigame.AccountID{ada}}, {Country: "de", Players: []minigame.AccountID{bob}}},
@@ -111,7 +118,7 @@ func (w world) play(ctx context.Context, t *testing.T) <-chan error {
 }
 
 func handlerOf(w world, caps live.Caps) watch_match_handler.WatchMatchHandler {
-	return watch_match_handler.New(w.hub, w.matches, w.loops, caps, time.Minute)
+	return watch_match_handler.New(w.hub, w.matches, w.loops, w.flags, caps, time.Minute)
 }
 
 var roomy = live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 200}
@@ -419,4 +426,74 @@ func TestAJSONClientIsToldAWatchIsBinary(t *testing.T) {
 
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	assert.ErrorIs(t, err, watch_match_handler.ErrJSON)
+}
+
+func TestAFlagWatchOpensMidMatchAndEndsWithTheRanking(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := worldOf(t, 1)
+		ended := make(chan error, 1)
+		go func() {
+			_, err := w.flags.Play(t.Context(), w.setup)
+			ended <- err
+		}()
+		time.Sleep(2700 * time.Millisecond)
+		require.NoError(t, w.flags.Send(w.setup.Match, ada, []flags.Command{{Seq: 8, Want: 1}}))
+		handler := handlerOf(w, roomy)
+		err := handler.Watch(t.Context(), ada, w.setup.Match, &heard{})
+		require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+		stream := &heard{}
+
+		require.NoError(t, handler.Watch(t.Context(), eve, w.setup.Match, stream))
+
+		require.NoError(t, <-ended)
+		events := stream.all()
+		require.Len(t, events, 18)
+		assert.NotNil(t, events[0].GetHeartbeat())
+		started := events[1].GetFlagMatch()
+		require.NotNil(t, started)
+		assert.True(t, started.GetWatching())
+		assert.InDelta(t, 0.5, started.GetTime(), 1e-9)
+		assert.Len(t, started.GetPilots(), 2)
+		assert.Len(t, started.GetTrail(), int(started.GetState().GetTrailCount()))
+		for i, event := range events[2 : len(events)-1] {
+			tick := event.GetFlagTick()
+			require.NotNil(t, tick)
+			assert.InDelta(t, 0.5+float64(i+1)*flags.Tick, tick.GetTime(), 1e-9)
+			assert.Zero(t, tick.GetAck())
+			assert.Equal(t, uint32(1), tick.GetWatchers())
+			assert.Len(t, tick.GetState().GetPilots(), 2)
+			assert.Len(t, tick.GetState().GetScores(), 2)
+		}
+		assert.Len(t, events[len(events)-1].GetMatchOver().GetStandings(), 2)
+		assert.Zero(t, w.hub.Watchers(w.setup.Match))
+	})
+}
+
+type openingFlagWatch struct{ hub *live.Hub }
+
+func (w openingFlagWatch) Watch(id minigame.MatchID, _ minigame.AccountID) (live.FlagStarted, error) {
+	// The match advances between subscribing to the hub and reading the start.
+	for i := 1; i <= 3; i++ {
+		w.hub.Show(id, live.FlagTick{Match: id, Time: float64(i) * flags.Tick, State: flags.State{
+			Objective: flags.Objective{Hook: flags.Point{X: float64(i)}, TrailCount: i},
+		}})
+	}
+	w.hub.EndWatch(id)
+	return live.FlagStarted{
+		Match: id, Watching: true, Time: 2 * flags.Tick,
+		State: flags.State{Objective: flags.Objective{Hook: flags.Point{X: 2}, TrailCount: 2, Trail: []flags.Point{{X: 1}, {X: 2}}}},
+	}, nil
+}
+
+func TestAFlagWatcherAppendsOnlyHooksAfterTheSnapshot(t *testing.T) {
+	w := worldOf(t, 1)
+	handler := watch_match_handler.New(w.hub, w.matches, w.loops, openingFlagWatch{hub: w.hub}, roomy, time.Minute)
+	stream := &heard{}
+
+	require.NoError(t, handler.Watch(t.Context(), eve, w.setup.Match, stream))
+
+	events := stream.all()
+	require.Len(t, events, 3)
+	assert.Len(t, events[1].GetFlagMatch().GetTrail(), 2)
+	assert.InDelta(t, 3, events[2].GetFlagTick().GetState().GetHook().GetX(), 1e-9)
 }
