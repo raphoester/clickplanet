@@ -126,7 +126,6 @@
     width: 100%;
     margin: 0;
     padding: var(--space-2) 0 0;
-    margin-top: auto;
     border-top: var(--outline-thin) solid var(--panel-raised);
     list-style: none;
 }
@@ -171,7 +170,7 @@
 }
 
 .clash-mode-key--loop {
-    background: var(--secondary);
+    background: var(--secondary-light);
     box-shadow: var(--drop-s), inset 0 calc(-1 * var(--lip-s)) 0 color-mix(in srgb, var(--secondary) 70%, var(--ink));
 }
 

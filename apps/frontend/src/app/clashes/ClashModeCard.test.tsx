@@ -45,4 +45,30 @@ describe("the clash's mode card", () => {
         render(<ClashModeCard game="loop" games={["loop"]} onClose={noop} onGotIt={noop}/>)
         expect(screen.queryByRole("radiogroup")).toBeNull()
     })
+
+    it("focuses the picked game on open, so a ring never sits on another game", () => {
+        render(<ClashModeCard game="flag" games={["plane", "loop", "flag"]} onClose={noop} onGotIt={noop}/>)
+        const [plane, loop, flag] = screen.getAllByRole("radio")
+        expect(document.activeElement).toBe(flag)
+        expect([plane, loop, flag].map((radio) => radio.tabIndex)).toEqual([-1, -1, 0])
+
+        fireEvent.click(loop)
+
+        expect(document.activeElement).toBe(loop)
+        expect([plane, loop, flag].map((radio) => radio.tabIndex)).toEqual([-1, 0, -1])
+    })
+
+    it("moves the pick with the arrow keys", () => {
+        render(<ClashModeCard game="plane" games={["plane", "loop", "flag"]} onClose={noop} onGotIt={noop}/>)
+        const [plane, loop, flag] = screen.getAllByRole("radio")
+
+        fireEvent.keyDown(plane, {key: "ArrowRight"})
+        expect(loop.getAttribute("aria-checked")).toBe("true")
+        expect(document.activeElement).toBe(loop)
+
+        fireEvent.keyDown(loop, {key: "ArrowLeft"})
+        fireEvent.keyDown(plane, {key: "ArrowLeft"})
+        expect(flag.getAttribute("aria-checked")).toBe("true")
+        expect(document.activeElement).toBe(flag)
+    })
 })

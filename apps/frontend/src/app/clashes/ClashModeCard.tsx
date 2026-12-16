@@ -1,4 +1,4 @@
-import {type ReactNode, useState} from "react"
+import {type KeyboardEvent, type ReactNode, useState} from "react"
 import Modal from "@clickplanet/ui/Modal.tsx"
 import type {ClashGame, ClashRules} from "../../backends/clashes.ts"
 import {t} from "../../i18n/page.ts"
@@ -89,15 +89,32 @@ function Controls({game}: {game: ClashGame}) {
 }
 
 function GameSwitch({games, picked, onPick}: {games: readonly ClashGame[], picked: ClashGame, onPick: (game: ClashGame) => void}) {
+    const pick = (game: ClashGame, button: HTMLElement | null | undefined) => {
+        onPick(game)
+        button?.focus()
+    }
+    const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+        const step = STEPS[event.key]
+        if (step === undefined) return
+        event.preventDefault()
+        const flip = /Left|Right/.test(event.key) && getComputedStyle(event.currentTarget).direction === "rtl"
+        const dir = flip ? -step : step
+        const next = (games.indexOf(picked) + dir + games.length) % games.length
+        pick(games[next], event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[role=radio]")[next])
+    }
     return <span className="segments clash-mode-switch" role="radiogroup" aria-label={t("clashes.game.pick")}>
         {games.map((game) => <button key={game}
                                      type="button"
                                      role="radio"
                                      aria-checked={game === picked}
+                                     tabIndex={game === picked ? 0 : -1}
+                                     onKeyDown={onKeyDown}
                                      className="segment clash-mode-choice"
-                                     onClick={() => onPick(game)}>
+                                     onClick={(event) => pick(game, event.currentTarget)}>
             <img className="clash-game-tag-icon" src={GAME_LOOKS[game].icon} draggable={false} alt="" aria-hidden="true"/>
             <span className="clash-mode-choice-name">{t(GAME_LOOKS[game].name)}</span>
         </button>)}
     </span>
 }
+
+const STEPS: Record<string, number> = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}
