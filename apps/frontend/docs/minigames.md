@@ -118,8 +118,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
   numbered means the same (a second window opened while the first flew): the tab numbers above it. A capture it
   predicted stays matched for 1 s after it lands, so the server's is not drawn twice.
 - **A plane tab that takes the match back numbers its commands the same way** (`Game.takeOver`, and on a tick that
-  acks more than it numbered): a tab hidden while
-  another flew stopped its count, and the server dropped all it sent until the count caught up.
+  acks more than it numbered): a tab hidden while another flew stopped its count, and the server dropped all it sent
+  until the count caught up. A plane tab that does not fly still predicts its own plane under its card.
 - **Another device is known only by the server's refusals**: the server takes 20 calls of commands a second per
   account, with a burst of 10, and a tab sends at most 15, so three refused calls within 3 s mean another sender. That
   tab stops sending, as a tab that lost the claim does, and says the plane is flown from another device too, with "Play
