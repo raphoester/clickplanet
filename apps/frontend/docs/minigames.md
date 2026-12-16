@@ -114,8 +114,11 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **A loop tab that does not fly draws its own pilot from the server, as a rival** (`LiveBattle.land`): it predicted
   on with a want no one sent, about 15 corrections a second under its card. When it flies again (`fly`), it numbers
   its commands 300 above the last the server played, above any the other tab still has in flight: the server drops a
-  number at or below the last it took, and the tab's own count had stopped.
-- **A plane tab that takes the match back numbers its commands the same way** (`Game.takeOver`): a tab hidden while
+  number at or below the last it took, and the tab's own count had stopped. A tick that acks more than the tab ever
+  numbered means the same (a second window opened while the first flew): the tab numbers above it. A capture it
+  predicted stays matched for 1 s after it lands, so the server's is not drawn twice.
+- **A plane tab that takes the match back numbers its commands the same way** (`Game.takeOver`, and on a tick that
+  acks more than it numbered): a tab hidden while
   another flew stopped its count, and the server dropped all it sent until the count caught up.
 - **Another device is known only by the server's refusals**: the server takes 20 calls of commands a second per
   account, with a burst of 10, and a tab sends at most 15, so three refused calls within 3 s mean another sender. That

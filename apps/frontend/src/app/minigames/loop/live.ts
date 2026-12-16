@@ -375,7 +375,6 @@ export class LiveBattle implements Round {
     land() {
         this.flying = false
         this.pending = []
-        this.predictedCaptures = []
         this.err.x = this.err.y = 0
         this.predicted = cloneWorld(this.server)
         this.show()
@@ -436,6 +435,7 @@ export class LiveBattle implements Round {
             if (list.length > SNAPSHOTS) list.shift()
         })
         if (!this.watching) {
+            if (this.flies && tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             if (!this.heard || tick.ack >= this.ack) {
                 this.ack = tick.ack
                 this.heard = true
@@ -461,6 +461,7 @@ export class LiveBattle implements Round {
                 this.err.x = this.err.y = 0
             }
         } else {
+            this.predictedCaptures = this.predictedCaptures.filter((capture) => capture.time > this.server.time - 1)
             this.predicted = cloneWorld(this.server)
         }
         this.clock = now

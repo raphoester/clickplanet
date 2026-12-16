@@ -242,6 +242,7 @@ export class NetPlay {
         this.base = base
         this.baseTime = time
         this.baseShift = w - time
+        if (ack > this.seq) this.seq = ack + TAKEOVER_SEQ
         this.ack = ack
         this.cmds = this.cmds.filter((c) => c.seq > ack)
         const p = clonePlane(base)

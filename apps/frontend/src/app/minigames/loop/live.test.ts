@@ -217,3 +217,32 @@ describe("a tab that does not fly the pilot", () => {
         expect(sent[0].seq).toBeGreaterThan(50 + 64)
     })
 })
+
+describe("a tab that flies while another sent", () => {
+    it("numbers its commands above the server's when a tick acks more than it ever sent", () => {
+        const match = matchOf()
+        const sent: LoopCommand[] = []
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, (command) => sent.push(command))
+        const tick = tickOf(ticks[0], 0)
+        battle.receive({...tick, ack: 90}, 0)
+        battle.step(TICK)
+
+        expect(sent.length).toBeGreaterThan(0)
+        expect(sent[0].seq).toBeGreaterThan(90 + 64)
+    })
+
+    it("draws a capture it predicted once when it stops flying before the server's capture comes", () => {
+        const match = matchOf()
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, () => undefined)
+        const k = ticks.findIndex((t) => (t.Events ?? []).some((e) => e.Kind === "capture" && e.Pilot === 0))
+        for (let j = 0; j < k + LAG; j++) {
+            battle.players[0].want = ticks[j].Wants[0]
+            battle.step(TICK)
+            if (j >= LAG) battle.receive(tickOf(ticks[j - LAG], j - LAG), (j - LAG) * TICK)
+        }
+        battle.land()
+        for (let j = k; j <= k + 2; j++) battle.receive(tickOf(ticks[j], j), j * TICK)
+
+        expect(battle.events.filter((e) => e.kind === "capture" && e.player === 1)).toHaveLength(1)
+    })
+})
