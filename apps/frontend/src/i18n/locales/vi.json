@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "Bạn không thể mở clash ở đây.",
   "clashes.refused.gameNotOffered": "Game này hiện không mở cho clash.",
   "clashes.refused.seatsTaken": "Một quốc gia đã có nhiều người chơi hơn con số đó. Hãy đuổi bớt vài người trước.",
+  "clashes.refused.sameNetwork": "Có người trong mạng của bạn đã chơi trong clash này rồi.",
   "clashes.refused.full": "Clash này đã đầy với cờ của bạn.",
   "clashes.refused.kicked": "Bạn đã bị đuổi khỏi clash này.",
   "clashes.refused.notOpen": "Clash này đã bắt đầu.",

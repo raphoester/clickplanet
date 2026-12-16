@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "Orada clash açamazsın.",
   "clashes.refused.gameNotOffered": "Bu oyun şimdi clash'lara kapalı.",
   "clashes.refused.seatsTaken": "Bir ülkede zaten bundan fazla oyuncu var. Önce bazılarını çıkar.",
+  "clashes.refused.sameNetwork": "Ağında biri bu clash'te zaten oynuyor.",
   "clashes.refused.full": "Bu clash bayrağın için dolu.",
   "clashes.refused.kicked": "Bu clash'tan çıkarıldın.",
   "clashes.refused.notOpen": "Bu clash zaten başladı.",

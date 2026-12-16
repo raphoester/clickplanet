@@ -320,6 +320,8 @@ func reasonOf(err error) clashesv1.ClashRefusalReason {
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_GAME_NOT_OFFERED
 	case errors.Is(err, clash.ErrSeatsTaken):
 		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SEATS_TAKEN
+	case errors.Is(err, clash.ErrSameNetwork):
+		return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_SAME_NETWORK
 	}
 	return clashesv1.ClashRefusalReason_CLASH_REFUSAL_REASON_UNSPECIFIED
 }

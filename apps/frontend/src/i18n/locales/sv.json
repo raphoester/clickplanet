@@ -1388,6 +1388,7 @@
   "clashes.refused.mayNotOrganise": "Du kan inte öppna en clash där.",
   "clashes.refused.gameNotOffered": "Det här spelet är stängt för clasher just nu.",
   "clashes.refused.seatsTaken": "Ett land har redan fler spelare än så. Ta bort några först.",
+  "clashes.refused.sameNetwork": "Någon på ditt nätverk spelar redan i den här clashen.",
   "clashes.refused.full": "Clashen är full för din flagga.",
   "clashes.refused.kicked": "Du blev utskickad från clashen.",
   "clashes.refused.notOpen": "Clashen har redan startat.",

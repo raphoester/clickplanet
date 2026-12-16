@@ -255,6 +255,11 @@ export enum ClashRefusalReason {
    * @generated from enum value: CLASH_REFUSAL_REASON_SEATS_TAKEN = 15;
    */
   SEATS_TAKEN = 15,
+
+  /**
+   * @generated from enum value: CLASH_REFUSAL_REASON_SAME_NETWORK = 16;
+   */
+  SAME_NETWORK = 16,
 }
 // Retrieve enum metadata with: proto3.getEnumType(ClashRefusalReason)
 proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
@@ -274,6 +279,7 @@ proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
   { no: 13, name: "CLASH_REFUSAL_REASON_TEAMS_NOT_FULL" },
   { no: 14, name: "CLASH_REFUSAL_REASON_GAME_NOT_OFFERED" },
   { no: 15, name: "CLASH_REFUSAL_REASON_SEATS_TAKEN" },
+  { no: 16, name: "CLASH_REFUSAL_REASON_SAME_NETWORK" },
 ]);
 
 /**
