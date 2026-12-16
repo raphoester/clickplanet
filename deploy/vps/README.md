@@ -31,6 +31,8 @@ skipped update, use **Run workflow** on `main` for each affected backend, one at
 - **No Prometheus.** It holds 80–150 MB, and the job is to compare two samples a day apart. `cp-metrics-poller` appends
   the series to a volume. If you need `histogram_quantile` or a reset-aware `rate()`, delete the poller and run a real
   Prometheus. Do not extend the poller.
+- **A deploy waits up to 8 minutes for the clashes in `locking`, `locked` or `playing`.** A restart ends every running
+  match and so cancels its clash. The wait fails open: when postgres cannot answer, the deploy goes at once.
 
 ## Traps
 
