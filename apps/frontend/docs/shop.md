@@ -46,7 +46,7 @@ for this buyer and currency. The game never asks a player to choose a payment pr
 - **Compare durations by daily price.** Round each daily price up for display. Award Best value only for a unique
   lowest rate before daily rounding, using first charges after any sale. Only an active sale earns a percentage
   badge. A difference between the daily rates of two terms is easy to mistake for a discount on the bill.
-- **Keep the currency clear.** Show the price on the button. Use gold for coins, blue for euros and pearl for
+- **Keep the currency clear.** Show the price on the button. Use gold for coins, blue for euros and turquoise for
   Shekels. Gold marks the selected plan, the best value and discount tags (see [Design](../DESIGN.md)).
 - **One unchecked consent box: the EU's waiver of the right of withdrawal for digital content**, worded for when what
   is bought starts. The server refuses a checkout without `starts_now`, so Pay stays off until the box is checked. A

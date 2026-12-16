@@ -58,6 +58,27 @@ function stylesOf(html: string): string {
 }
 
 describe("the design tokens", () => {
+    it("keeps clicks, XP, coins and Shekels distinct from each other and primary actions", () => {
+        const colors = new Map<string, string>()
+        for (const dir of [UI, SRC]) {
+            const root = read(`${dir}tokens.css`).match(/:root\s*(\{[^}]*})/)?.[1] ?? ""
+            for (const {property, value} of declarationsOf(root)) colors.set(property, value)
+        }
+
+        function color(token: string): string {
+            const value = colors.get(token) ?? ""
+            const alias = value.match(/^var\((--[\w-]+)\)$/)
+            if (alias) return color(alias[1])
+            expect(value, token).toMatch(/^#[\da-f]{6}$/i)
+            return value.toLowerCase()
+        }
+
+        const roles = ["--clicks", "--xp", "--gold", "--shekels", "--action"]
+        expect(new Set(roles.map(color)).size).toBe(roles.length)
+        expect(color("--shekels")).not.toBe(color("--pearl"))
+        expect(color("--refill")).toBe(color("--clicks"))
+    })
+
     it("are the only place a stylesheet of the game names a color or a font", () => {
         const found = filesUnder(SRC, /\.css$/)
             .filter((file) => file !== "tokens.css")

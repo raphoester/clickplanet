@@ -1,6 +1,6 @@
 # Design system
 
-**Navy surfaces, white text, gold for status and turquoise for actions.** Unread chat counts use white on red.
+**Navy surfaces, white text, gold for status and white for primary actions.** Unread chat counts use white on red.
 Use hierarchy, spacing and type to separate the other controls. Keep the globe, flags, illustrated rewards and
 gameplay feedback recognizable. A player should be able to read a list of titles and see the progression at a glance.
 
@@ -31,13 +31,13 @@ Use the fill's `-light` and `-shade` tokens for its edges where available.
 | `--ink`, `--line`, `--shadow` | Dark text and control outlines, quiet separators, translucent drops |
 | `--text`, `--text-soft`, `--text-muted`, `--text-faint` | Text, from the main line down to what is locked or off |
 | `--gold` | Selected tabs and controls, progress, first place, rewards and the shop entry |
-| `--action` | Turquoise for the primary action |
+| `--action` | White for primary actions such as Go |
 | `--alert` | Gold for featured rewards and offers |
 | `--chat-unread` | Vivid red for unread chat counts only. The mission count is pearl and the country rank is gold on navy |
-| `--clicks` | Turquoise for the click balance, pips, bar and refills. Low, empty and debt warnings take priority |
+| `--clicks` | Orange for the click balance, pips, bar and refills. Low, empty and debt warnings take priority |
 | `--xp` | Lime for levels, XP progress, rates, gains and mission payouts |
 | `--gold` for coins | Coin balance, rewards and purchase buttons. The shared red `--coins` stays in illustrations |
-| `--shekels` | Pearl for Shekel amounts and purchase buttons |
+| `--shekels` | Turquoise for Shekel amounts and purchase buttons, matching the token |
 | `--euros` (blue) | A button that pays real money |
 | `--secondary` (navy) | Every other button |
 | `--gain`, `--loss` | Green for gains and correct answers, orange-red for losses and wrong answers. The leaderboard uses more saturated shades for signed numbers |
@@ -52,10 +52,10 @@ Use the fill's `-light` and `-shade` tokens for its edges where available.
 | `--bronze`, `--silver`, `--title-gold`, `--platinum`, `--title-max` | Title lettering by rank, with warm ivory for the maximum |
 | `--title-aura` | Static white glow behind the platinum shield |
 
-- **Give the primary action priority.** Use a turquoise primary button and navy secondary choices. Use one focal element per
+- **Give the primary action priority.** Use a white primary button and navy secondary choices. Use one focal element per
   screen, such as a framed reward, a burst or a large title. Use `segments` for the first row of tabs and
   `segments segments-quiet` for nested rows.
-- **Dark ink on bright fills.** Gold, turquoise and pearl controls keep dark lettering on hover. Leave strokes and shadows off
+- **Dark ink on bright fills.** Gold, turquoise and white controls keep dark lettering on hover. Leave strokes and shadows off
   those labels. Disabled controls retain the subdued `--panel-off` treatment.
 - **A name's color is only a hue.** The saturation and the lightness are tokens (`--author-*`), so no pick can be
   unreadable on a panel. A guest, or a player with no pick, is grey.
@@ -130,14 +130,14 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `panel-box` | A row, card or slot inside a panel |
 | `panel-box-picked` + `panel-box-name` | A gold border and name on the selected card, with `aria-pressed` or `aria-checked` on the control |
 | `well` | A sunk track inside a panel: a meter, a list's frame |
-| `bar` + `bar-fill` (`--bar-value` 0–1), `bar-xp`, `bar-action` | A progress bar in a well. Gold by default, turquoise during an action and lime for XP |
+| `bar` + `bar-fill` (`--bar-value` 0–1), `bar-xp`, `bar-action` | A progress bar in a well. Gold by default, white during an action and lime for XP |
 | `button` | The base class paired with a button role |
-| `button-action` | The primary action, in turquoise |
+| `button-action` | The primary action, in white |
 | `button-gold` | Take a reward or wear a title |
 | `button-secondary` | Every other button (navy) |
 | `button-coins` | Buy with coins. Dark lettering on gold shows the price |
 | `button-euros` | Buy with real money; the price is on the button |
-| `button-shekels` | Buy with Shekels. Dark lettering on pearl shows the price |
+| `button-shekels` | Buy with Shekels. Dark lettering on turquoise shows the price |
 | `button-discord` | A door to Discord: Discord's blurple, so the brand reads before the words |
 | `button-mini` | With a colour above: a small button inside a row or card |
 | `icon-button`, `icon-button-gold` | A button that is only an icon: close, back, a chevron; gold for the shop's door. Where Close and a title sit: Layout |

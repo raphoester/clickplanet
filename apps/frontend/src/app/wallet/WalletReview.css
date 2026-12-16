@@ -217,6 +217,10 @@
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     box-shadow: var(--depth-well);
+    color: var(--pearl);
+}
+
+.wallet-consent-shekels {
     color: var(--shekels);
 }
 

@@ -28,7 +28,7 @@
 
 ## The click meter
 
-- **Turquoise links the click count to its meter and refills.** Low and empty balances retain the warning color.
+- **Orange links the click count to its meter and refills.** Low and empty balances retain the warning color.
   A negative count keeps the trap color until the player repays the debt.
 - **Its shape is the server's policy**: one pip per click in the burst (one bar past 12), refilled at the server's
   rate. A change of the rule set's `clicks.burst` reaches it with no release.

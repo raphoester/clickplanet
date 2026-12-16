@@ -40,7 +40,7 @@
     min-width: 0;
 }
 
-/* A place's title: yellow and upright. The store's own is pearl, the Shekels' colour, beside the face. */
+/* The Shekels heading matches the token beside it. */
 .wallet-heading h2 {
     display: flex;
     align-items: center;
@@ -197,14 +197,14 @@
     translate: 0 calc(-1 * var(--icon-rise));
 }
 
-/* A receipt's outcome: the amount big, pearl, in the display face. */
+/* The receipt status stays neutral. Only its Shekel amounts carry the currency colour. */
 .wallet-status {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: var(--space-2);
     margin: 0;
-    color: var(--shekels);
+    color: var(--pearl);
     font-family: var(--font-display);
     font-size: var(--display-l);
     line-height: 1.15;

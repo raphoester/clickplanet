@@ -171,8 +171,8 @@ body {
 /* The shared theme links Shekels to XP and paints coin prices red. */
 .button-shekels {
     --button-fill: var(--shekels);
-    --button-light: var(--pearl-light);
-    --button-shade: var(--pearl-shade);
+    --button-light: var(--shekels-light);
+    --button-shade: var(--shekels-shade);
 }
 
 .pill-shekels {
@@ -242,6 +242,10 @@ body {
 
 .panel-box.panel-box-picked {
     border-color: var(--gold);
+}
+
+:root .switch-input:checked {
+    background: var(--gold);
 }
 
 :root .choice[aria-checked="true"],
