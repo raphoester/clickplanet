@@ -35,23 +35,15 @@
     touch-action: manipulation;
 }
 
-.fc-menu .icon-button, .fc-screen .icon-button {
+.fc-menu .icon-button {
     height: 44px;
     width: 44px;
 }
 
-.fc-ping {
-    position: absolute;
-    top: calc(env(safe-area-inset-top) + var(--space-2));
-    left: calc(env(safe-area-inset-left) + var(--space-3));
-}
-
-.fc-quit, .fc-tools {
+.fc-quit {
     position: absolute;
     top: calc(env(safe-area-inset-top) + var(--space-2));
     right: calc(env(safe-area-inset-right) + var(--space-3));
-    display: flex;
-    gap: var(--space-2);
 }
 
 .fc-lobby {
@@ -195,30 +187,9 @@
     height: 100%;
 }
 
-.fc-stick, .fc-arrow, .fc-map, .fc-hud, .fc-info, .fc-loading, .fc-countdown {
+.fc-arrow, .fc-map, .fc-info {
     position: absolute;
     pointer-events: none;
-}
-
-.fc-stick {
-    top: -36px;
-    left: -36px;
-    height: 72px;
-    width: 72px;
-    border: var(--outline-thin) solid var(--text);
-    border-radius: 50%;
-    background: var(--scrim);
-    opacity: 0.72;
-}
-
-.fc-stick::after {
-    content: "";
-    position: absolute;
-    inset: 27%;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: 50%;
-    background: var(--text);
-    transform: translate(var(--dx),var(--dy));
 }
 
 .fc-arrow {
@@ -302,20 +273,16 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    left: 50%;
-    transform: translateX(-50%);
     font-variant-numeric: tabular-nums;
 }
 
-.fc-hud {
-    top: calc(env(safe-area-inset-top) + var(--space-2));
-}
-
 .fc-info {
+    left: 50%;
+    transform: translateX(-50%);
     bottom: calc(env(safe-area-inset-bottom) + var(--space-4));
 }
 
-.fc-clock, .fc-team, .fc-run {
+.fc-team, .fc-run {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -327,12 +294,6 @@
     box-shadow: var(--drop-xs);
     white-space: nowrap;
     padding: var(--space-1) var(--space-3);
-}
-
-.fc-clock {
-    padding-top: var(--space-2);
-    font-size: var(--display-l);
-    line-height: 1;
 }
 
 .fc-scores {
@@ -391,20 +352,6 @@
     font-size: var(--display-m);
     text-align: center;
     text-wrap: balance;
-}
-
-.fc-countdown, .fc-loading {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: var(--display-xl);
-}
-
-.fc-countdown {
-    font-size: var(--display-hero);
-    color: var(--gold);
-    text-shadow: var(--display-drop-l);
-    -webkit-text-stroke-width: var(--stroke-l);
 }
 
 .fc-map {

@@ -1,6 +1,6 @@
 import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
-import {createSoundPlayer, type SoundPlayer} from "@clickplanet/globe/soundPlayer.ts"
-import {blastRig, click, detune, enclose, filteredNoise, shatter, type Synth, tone} from "@clickplanet/globe/synths.ts"
+import {matchPlayer} from "../matchSounds.ts"
+import {blastRig, click, detune, filteredNoise, shatter, type Synth, tone} from "@clickplanet/globe/synths.ts"
 
 
 const fill: Synth = (ctx, at, {volume, pitch}) => {
@@ -46,26 +46,12 @@ const danger: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "sine", from: 70, to: 48, start: 0.14, length: 0.08, gain: 0.35})
 }
 
-const tick: Synth = (ctx, at, {volume}) => click(ctx, at, {volume: volume * 0.5, onWater: false, pitch: 1.8})
+const go: Synth = (ctx, at, {volume}) => click(ctx, at, {volume: volume * 0.5, onWater: false, pitch: 1.8})
 
-const win: Synth = enclose
-
-const lose: Synth = (ctx, at, options) => {
-    tone(ctx, at, options.volume, {type: "triangle", from: 392, to: 370, start: 0, length: 0.2, gain: 0.2})
-    tone(ctx, at, options.volume, {type: "triangle", from: 311, to: 290, start: 0.2, length: 0.25, gain: 0.2})
-    tone(ctx, at, options.volume, {type: "triangle", from: 233, to: 196, start: 0.45, length: 0.5, gain: 0.22})
-}
-
-const SYNTHS = {fill, fall, kill, death, far: mine, leave, danger, tick, win, lose, go: tick}
-export type BattleSound = keyof typeof SYNTHS
-
-const GAPS: Record<BattleSound, number> = {fill: 60, fall: 400, kill: 80, death: 200, far: 300, leave: 150, danger: 350, tick: 200, win: 500, lose: 500, go: 0}
-
-export const sounds: SoundPlayer<BattleSound> = createSoundPlayer({
-    synths: SYNTHS,
-    minGapMs: GAPS,
-    isAudible: () => useSoundSettings.getState().settings.enabled,
-})
+export const sounds = matchPlayer(
+    {fill, fall, kill, death, far: mine, leave, danger, go},
+    {fill: 60, fall: 400, kill: 80, death: 200, far: 300, leave: 150, danger: 350, go: 0},
+)
 
 export function buzz(pattern: number | number[]) {
     if (!useSoundSettings.getState().settings.enabled || typeof navigator.vibrate !== "function") return

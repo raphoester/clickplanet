@@ -1,7 +1,7 @@
 import {createClickBuzz} from "@clickplanet/globe/clickBuzz.ts"
-import {createSoundPlayer} from "@clickplanet/globe/soundPlayer.ts"
 import {filteredNoise, shatter, type Synth, tone} from "@clickplanet/globe/synths.ts"
 import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
+import {matchPlayer, matchSounds} from "../matchSounds.ts"
 import {useMinigames} from "../minigamesStore.ts"
 import {FLAG_HZ, FLAG_RULES, type FlagFrame} from "./types.ts"
 
@@ -57,16 +57,6 @@ const pulse: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "sine", from: 1520, to: 260, start: 0.015, length: 0.08, gain: 0.055})
 }
 
-// A short, low drum under the higher possession scale. The final three
-// land a softer second stroke, leaving room for the result chord.
-const clockPitch = (left: number) => 2 ** ((10 - left) / 12)
-
-const clock: Synth = (ctx, at, {volume, pitch}) => {
-    tone(ctx, at, volume, {type: "sine", from: 213 * pitch, to: 73, start: 0, length: 0.21, gain: 0.35})
-    tone(ctx, at, volume, {type: "triangle", from: 529 * pitch, to: 230, start: 0, length: 0.08, gain: 0.13})
-    if (pitch >= clockPitch(3)) tone(ctx, at, volume, {type: "sine", from: 182 * pitch, to: 95, start: 0.2, length: 0.15, gain: 0.21})
-}
-
 const collect: Synth = (ctx, at, {volume, pitch}) => {
     tone(ctx, at, volume, {type: "sine", from: 659 * pitch, start: 0, length: 0.11, gain: 0.15})
     tone(ctx, at, volume, {type: "sine", from: 988 * pitch, start: 0.05, length: 0.16, gain: 0.12})
@@ -78,21 +68,6 @@ const knockout: Synth = (ctx, at, {volume}) => {
         filter: "bandpass", from: 1250, to: 180, q: 1.2,
         start: 0, length: 0.15, attack: 0.003, gain: 0.42 * volume,
     })
-}
-
-// Resolve the rising possession notes into a chord as the medal lands.
-// A loss has a short downward slide and the sound of the crest splitting.
-const victory: Synth = (ctx, at, {volume}) => {
-    for (const [i, from] of [392, 523.25, 659.25, 783.99, 1046.5].entries()) {
-        tone(ctx, at, volume, {type: "triangle", from, start: i * 0.095, length: i < 2 ? 0.22 : 0.71, gain: 0.155})
-    }
-    tone(ctx, at, volume, {type: "sine", from: 130.81, start: 0.37, length: 0.62, gain: 0.27})
-}
-
-const defeat: Synth = (ctx, at, options) => {
-    tone(ctx, at, options.volume, {type: "triangle", from: 311, to: 73, start: 0.06, length: 0.49, gain: 0.22})
-    shatter(ctx, at + 0.36, {...options, volume: options.volume * 0.45})
-    tone(ctx, at, options.volume, {type: "sine", from: 118, to: 42, start: 0.36, length: 0.62, gain: 0.41})
 }
 
 const STEP_TICKS = FLAG_HZ * 0.4
@@ -109,33 +84,24 @@ function snapshot({time, carrier, streak, pilots, shots}: FlagFrame, follow: num
 export function flagSounds(roundSeconds = FLAG_RULES.roundSeconds) {
     const watching = useMinigames.getState().match?.watching
     const enabled = () => useSoundSettings.getState().settings.enabled
-    const player = createSoundPlayer({
-        synths: {step, tear, capture, boost, intercept, knockout, shield, pulse, collect, clock, victory, defeat},
-        minGapMs: {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120, knockout: 200, shield: 200,
-            pulse: 100, collect: 100, clock: 400, victory: 0, defeat: 0},
-        isAudible: enabled,
-    })
+    const player = matchPlayer(
+        {step, tear, capture, boost, intercept, knockout, shield, pulse, collect},
+        {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120, knockout: 200, shield: 200, pulse: 100, collect: 100},
+    )
     const buzz = createClickBuzz({isOn: enabled})
     let previous: ReturnType<typeof snapshot> | undefined
-    let disposed = false
-    let finished = false
-    let lastSecond = 11
+    const audio = matchSounds(player, () => { previous = undefined })
+    let stopped = false
 
     function update(frame: FlagFrame, follow: number, index = 0) {
-        if (disposed || finished || document.hidden || !enabled() || !frame.pilots[follow]) return
+        if (stopped || document.hidden || !enabled()) return
+        audio.countdown({duration: roundSeconds, elapsed: frame.time})
+        if (!frame.pilots[follow]) return
         const last = previous
         const now = snapshot(frame, follow, index)
         previous = now
         // A join or reconnect gives us a baseline, never a burst of old events.
         if (!last || now.time <= last.time || now.time - last.time > 0.3) return
-
-        // Use the match clock, never a second wall timer. A resync or late join
-        // cannot replay missed beats, even when the server clock moves backwards.
-        const left = Math.ceil(roundSeconds - now.time)
-        if (now.time >= 0 && left > 0 && left < lastSecond && left < Math.ceil(roundSeconds - last.time)) {
-            lastSecond = left
-            player.play("clock", {volume: 0.64 + (10 - left) * 0.04, pitch: clockPitch(left)})
-        }
 
         const sameFlag = now.index === last.index
         // Auto-follow can change pilots on a steal. Spectators hear that
@@ -174,47 +140,16 @@ export function flagSounds(roundSeconds = FLAG_RULES.roundSeconds) {
         }
     }
 
-    function silence() {
-        previous = undefined
-        player.dispose()
-    }
-
-    function unlock() {
-        if (!document.hidden) player.unlock()
-    }
-
-    function sync() {
-        if (document.hidden || !enabled()) silence()
-        // A reloaded match can start before this page has seen any gesture.
-        else if (navigator.userActivation?.hasBeenActive !== false) unlock()
-    }
-
-    const unsubscribe = useSoundSettings.subscribe(({settings}, before) => {
-        if (settings.enabled !== before.settings.enabled) sync()
-    })
-    window.addEventListener("pointerdown", unlock, true)
-    window.addEventListener("keydown", unlock, true)
-    window.addEventListener("pagehide", silence)
-    window.addEventListener("pageshow", sync)
-    document.addEventListener("visibilitychange", sync)
-    sync()
-
     return {
         update,
+        resync: audio.resync,
         finish(won: boolean) {
-            if (disposed || finished || watching) return
-            finished = true
-            player.play(won ? "victory" : "defeat")
+            stopped = true
+            if (!watching) audio.finish(won)
         },
         dispose() {
-            disposed = true
-            unsubscribe()
-            window.removeEventListener("pointerdown", unlock, true)
-            window.removeEventListener("keydown", unlock, true)
-            window.removeEventListener("pagehide", silence)
-            window.removeEventListener("pageshow", sync)
-            document.removeEventListener("visibilitychange", sync)
-            silence()
+            stopped = true
+            audio.dispose()
         },
     }
 }

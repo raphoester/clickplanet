@@ -1,0 +1,22 @@
+.match-stick {
+    position: absolute;
+    pointer-events: none;
+    top: -36px;
+    left: -36px;
+    height: 72px;
+    width: 72px;
+    border: var(--outline-thin) solid var(--text);
+    border-radius: 50%;
+    background: var(--scrim);
+    opacity: 0.72;
+}
+
+.match-stick::after {
+    content: "";
+    position: absolute;
+    inset: 27%;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    background: var(--text);
+    transform: translate(var(--dx),var(--dy));
+}

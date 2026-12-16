@@ -5,6 +5,7 @@ import {netStats} from "../netStats.ts"
 import type {Pinger} from "../PingChip.tsx"
 import {InputSender} from "../plane/inputs.ts"
 import {claimMatch} from "../plane/oneTab.ts"
+import {STEER_HINT_SECONDS} from "../steering.ts"
 import {aim, chart} from "./chart.ts"
 import {steerOn} from "./controls.ts"
 import {Flight} from "./flight.ts"
@@ -178,7 +179,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
             lastHud = now
             map(frame, follow)
             tell.hud({board: current, frame: focusOf(current, follow, teamOf), follow, watchers, pinger: sender,
-                hint: want === undefined && !watching && current.time < 8})
+                hint: want === undefined && !watching && current.time < STEER_HINT_SECONDS})
         }
         if (local && current.time >= rules.roundSeconds) {
             halt()
@@ -222,6 +223,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         },
         resync(join: FlagMatch) {
             if (!net || halted) return
+            audio.resync()
             queued.length = 0
             net.resync(join)
             heardAt = NaN

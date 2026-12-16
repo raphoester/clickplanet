@@ -264,7 +264,7 @@ export class LiveBattle implements Round {
     readonly stats: LiveStats = {corrections: 0, steps: 0, commands: 0, captures: 0, turnsSeen: 0, turnsOnNextFrame: 0}
     encounters = 0
     ended: boolean | undefined = false
-    won = false
+    won?: boolean
     watchers = 0
     delay = DELAY_LEAST
     followed: number
@@ -518,7 +518,7 @@ export class LiveBattle implements Round {
         this.followed = pilot
     }
 
-    finish(won: boolean) {
+    finish(won?: boolean) {
         this.won = won
         this.ended = true
     }

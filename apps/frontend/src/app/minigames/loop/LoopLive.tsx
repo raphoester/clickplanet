@@ -4,12 +4,12 @@ import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {loadTerrain} from "@clickplanet/globe/terrain.ts"
 import {cellOf, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
-import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import {nameOf} from "../../nameplates/nameplate.ts"
 import {useNameplate} from "../../nameplates/nameplatesStore.ts"
 import {t, translator} from "../../../i18n/page.ts"
 import type {LoopCommand, LoopMatch, MatchOver, MinigamesBackend} from "../../../backends/minigames.ts"
 import MatchFinish from "../MatchFinish.tsx"
+import {MatchLoading} from "../MatchHeader.tsx"
 import {useMinigames} from "../minigamesStore.ts"
 import {InputSender} from "../plane/inputs.ts"
 import PingChip from "../PingChip.tsx"
@@ -17,7 +17,8 @@ import {claimMatch, type MatchClaim} from "../plane/oneTab.ts"
 import {BACK_ARM_MS} from "../plane/PlaneScreen.tsx"
 import {tieBreakOf} from "../plane/standings.ts"
 import {LiveBattle} from "./live.ts"
-import {apartPercents} from "./percents.ts"
+import LoopHud from "./LoopHud.tsx"
+import {apartPercents, percentOf} from "./percents.ts"
 import {DEFAULT_KNOBS} from "./tuning.ts"
 import {type BattleView, type Hud, startLive} from "./view.ts"
 import "./loop.css"
@@ -136,7 +137,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     }, [board, backend])
 
     useEffect(() => {
-        if (match !== first.current) running.current?.battle.resync(match)
+        if (match !== first.current) running.current?.view.resync(match)
     }, [match])
 
     useEffect(() => {
@@ -144,8 +145,9 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
         if (!now || !over) return
         now.sender?.stop()
         const m = first.current
-        now.battle.finish(!m.watching && over.standings[0]?.country === m.teams[m.pilots[m.pilot]?.team ?? 0])
-    }, [over, loaded])
+        now.battle.finish(m.watching || title !== undefined || !over.standings.length
+            ? undefined : over.standings[0].country === m.teams[m.pilots[m.pilot]?.team ?? 0])
+    }, [over, loaded, title])
 
     useEffect(() => {
         const now = running.current
@@ -198,8 +200,6 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     }
 
     const shares = hud?.shares ?? []
-    const mine = shares[0] ?? 0
-    const leader = shares.length > 0 && mine >= Math.max(...shares)
     const own = watching ? undefined : match.teams[match.pilots[match.pilot]?.team ?? 0]
     const won = over !== undefined && own !== undefined && over.standings[0]?.country === own
     const total = Math.max(1, match.grid.cells.length)
@@ -208,31 +208,14 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     return <div className="loop-app">
         <div className="loop-round" ref={host}>
             <canvas className="loop-layer loop-layer-top" ref={top}/>
-            <canvas className={shown ? "loop-minimap loop-minimap--hidden" : "loop-minimap"} ref={map}/>
-            {hud && !shown && <div className="loop-hud">
-                <div className="loop-hud-row">
-                    {watching
-                        ? <span className="chip">{t("battleTest.watchingLabel")}</span>
-                        : <div className={leader ? "loop-mine loop-mine--lead" : "loop-mine"}>
-                            <CountryFlag code={codes[0] ?? ""}/>
-                            <span>{percentOf(mine)}</span>
-                        </div>}
-                    <div className={hud.seconds < 10 ? "loop-clock loop-clock--late" : "loop-clock"}>{clockOf(hud.seconds)}</div>
-                </div>
-                <div className="loop-share-bar">
-                    {shares.map((share, i) => <span key={i} style={{width: `${share * 100}%`, background: colours[i]}}/>)}
-                </div>
-            </div>}
-            {hud && !shown && <div className="loop-side">
+            {!hud && !failed && !cut && !over && <MatchLoading onClose={watching ? onDone : undefined}/>}
+            <LoopHud hud={cut || over || failed ? null : hud} map={map} colours={colours} flag={codes[0]}
+                     watching={watching} onClose={watching ? onDone : undefined}>
                 {!watching && watchers > 0 && <span className="chip">{t("battleTest.watchers", {count: watchers})}</span>}
-                {watching && <>
-                    <button type="button" className="icon-button" aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
-                    {codes.map((code, k) => <FollowButton key={k} code={code} accountId={accounts[k] ?? ""} on={k === followed}
-                                                          share={shares[codes.indexOf(code)] ?? 0} onClick={() => follow(k)}/>)}
-                </>}
+                {watching && codes.map((code, k) => <FollowButton key={k} code={code} accountId={accounts[k] ?? ""} on={k === followed}
+                                                            share={shares[codes.indexOf(code)] ?? 0} onClick={() => follow(k)}/>)}
                 {sender && !over && !elsewhere && !cut && <PingChip pinger={sender} idleCalls className="loop-ping"/>}
-            </div>}
-            {hud?.hint && !watching && !shown && <div className="loop-hint">{t("loopTest.hint")}</div>}
+            </LoopHud>
             {elsewhere && !over && !cut && <div className="loop-end">
                 <div className="loop-end-card panel" role="alert">
                     <p>{t(elsewhere === "tab" ? "battleTest.elsewhereTab" : "battleTest.elsewhereDevice")}</p>
@@ -288,13 +271,4 @@ async function measureRoundTrip(backend: MinigamesBackend, matchId: string, batt
 
 function probed(): boolean {
     return import.meta.env.DEV || new URLSearchParams(window.location.search).get("loopTest") === "1"
-}
-
-function percentOf(share: number): string {
-    return translator().number(share, {style: "percent", maximumFractionDigits: share < 0.1 ? 1 : 0})
-}
-
-function clockOf(seconds: number): string {
-    const s = Math.ceil(seconds)
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }

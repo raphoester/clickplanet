@@ -6,6 +6,7 @@ import CountryFlag from "../../components/CountryFlag.tsx"
 import {t, translator} from "../../../i18n/page.ts"
 import type {MatchOver, MinigamesBackend, PlaneMatch} from "../../../backends/minigames.ts"
 import MatchFinish from "../MatchFinish.tsx"
+import MatchHeader, {MatchLoading} from "../MatchHeader.tsx"
 import {useMinigames} from "../minigamesStore.ts"
 import {Field} from "./field.ts"
 import {Game, type Hud, type Phase, type Result} from "./run.ts"
@@ -16,7 +17,6 @@ import {claimMatch, type MatchClaim} from "./oneTab.ts"
 import {BombIcon, LoopIcon} from "./PlaneIcons.tsx"
 import type {Link} from "./play.ts"
 import {leaderOf} from "./standings.ts"
-import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import PingChip from "../PingChip.tsx"
 import "./plane.css"
 
@@ -52,6 +52,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const colourSeat = useRef(seat)
     seatNow.current = seat
     const [watchers, setWatchers] = useState(0)
+    const [clock, setClock] = useState({duration: match.rules.roundSeconds, elapsed: match.time})
     const fieldRef = useRef<HTMLDivElement>(null)
     const overlayRef = useRef<HTMLCanvasElement>(null)
     const hudRef = useRef<HTMLDivElement>(null)
@@ -85,7 +86,8 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
             const pick = (selector: string) => root.querySelector(selector) as HTMLElement
             const hud: Hud = {
                 root,
-                timer: pick(".plane-timer"),
+                timer: setClock,
+                stick: pick(".match-stick"),
                 shares: pick(".plane-shares"),
                 kills: pick(".plane-kills-count"),
                 health: pick(".plane-health"),
@@ -217,8 +219,8 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         const now = running.current
         if (!now || !over) return
         now.sender?.stop()
-        now.game.finishNet(over)
-    }, [over, loaded])
+        now.game.finishNet(over, !cut && !elsewhere && title === undefined)
+    }, [over, loaded, cut, elsewhere, title])
 
     useEffect(() => {
         const now = running.current
@@ -227,11 +229,13 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         now.game.halt()
     }, [cut, loaded])
 
+    const playing = (phase === "intro" || phase === "play") && !over && !cut && !failed
     return <div className="plane-screen">
         <div className="plane-field" ref={fieldRef}/>
         <canvas className="plane-overlay" ref={overlayRef}/>
-        <div className="plane-hud" ref={hudRef} data-phase="loading" data-watching={watching || undefined}>
-            <div className="plane-top">
+        <div className="plane-hud" ref={hudRef} data-phase="loading" data-watching={watching || undefined} hidden={!playing}>
+            <div className="match-stick" hidden aria-hidden="true"/>
+            <div className="match-top plane-top">
                 <div className="plane-shares">
                     {flags.map((flag, k) => watching
                         ? <button key={flag} type="button" className={flag === followed ? "plane-share plane-share-you" : "plane-share"}
@@ -247,19 +251,15 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                             <span className="plane-share-pct"/>
                         </div>)}
                 </div>
-                <div className="plane-row">
-                    <span className="plane-timer display"/>
-                    {!watching && watchers > 0 && <span className="plane-watchers">{t("battleTest.watchers", {count: watchers})}</span>}
-                    <span className="plane-row-end">
-                        {sender && (phase === "intro" || phase === "play") && !over && !elsewhere && !cut && <PingChip pinger={sender} idleCalls={false} className="plane-ping"/>}
+                <MatchHeader clock={playing ? clock : undefined}
+                    status={<>
                         <span className="plane-kills">{t("battleTest.killsLabel")} <span className="plane-kills-count">0</span></span>
-                    </span>
-                    {watching && <span className="plane-watch">
-                        <span className="chip plane-watch-label">{t("battleTest.watchingLabel")}</span>
-                        <button type="button" className="button button-secondary button-mini plane-watch-close"
-                                aria-label={t("common.close")} onClick={onDone}><CloseIcon/></button>
-                    </span>}
-                </div>
+                        {watching && <span className="chip">{t("battleTest.watchingLabel")}</span>}
+                        {!watching && watchers > 0 && <span className="chip">{t("battleTest.watchers", {count: watchers})}</span>}
+                    </>}
+                    tools={sender && playing && !elsewhere && <PingChip pinger={sender} idleCalls={false} className="plane-ping"/>}
+                    onClose={watching ? onDone : undefined}/>
+                <div className="plane-hint display">{t("battleTest.hint")}</div>
             </div>
             <div className="plane-health"><div className="plane-health-fill"/></div>
             <button className="plane-bomb" type="button" aria-label={t("battleTest.bomb")}>
@@ -269,12 +269,13 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
             <button className="plane-loop" type="button" aria-label={t("battleTest.loop")}>
                 <LoopIcon className="plane-loop-icon"/>
             </button>
-            <div className="plane-hint display">{t("battleTest.hint")}</div>
             <div className="plane-banner" data-kind="kill">
                 <span className="plane-banner-flag">{bannerFlag !== "" && <CountryFlag code={bannerFlag}/>}</span>
                 <span className="plane-banner-text display">{t("battleTest.shotDown")}</span>
             </div>
         </div>
+
+        {!loaded && !failed && !cut && !over && <MatchLoading onClose={watching ? onDone : undefined}/>}
 
         {elsewhere && phase !== "over" && !cut && <div className="plane-screen">
             <div className="panel plane-card" role="alert">

@@ -32,10 +32,6 @@
 }
 
 .plane-top {
-    position: absolute;
-    top: max(var(--space-2), env(safe-area-inset-top));
-    left: var(--space-3);
-    right: var(--space-3);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -78,25 +74,23 @@
     text-shadow: var(--text-drop);
 }
 
-.plane-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.plane-kills {
     font-weight: var(--weight-text);
     font-size: var(--text-s);
     text-shadow: var(--text-drop);
 }
 
-.plane-timer {
-    font-size: var(--display-l);
-    line-height: 1;
-    -webkit-text-stroke: var(--stroke-m) var(--ink);
-    paint-order: stroke fill;
-    text-shadow: var(--display-drop-s);
+.plane-top .match-status, .plane-top .match-tools {
+    row-gap: var(--space-1);
 }
 
-.plane-timer.hurry {
-    color: var(--loss);
+.plane-top .match-status .chip {
+    font-size: var(--text-xs);
+}
+
+.plane-hud:not([data-watching]) .match-tools {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
 }
 
 .plane-kills-count {
@@ -260,10 +254,6 @@
 }
 
 .plane-hint {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 17%;
     padding: 0 var(--space-4);
     text-align: center;
     text-wrap: balance;
@@ -277,6 +267,20 @@
 
 .plane-hint.on {
     opacity: 1;
+}
+
+@media (max-height: 420px) {
+    .plane-hint {
+        font-size: var(--display-s);
+        padding-inline: var(--space-1);
+    }
+}
+
+/* On the shortest screens, let the hint appear as soon as the start count clears. */
+@media (max-height: 319px) {
+    .plane-hud[data-phase="intro"] .plane-hint {
+        opacity: 0;
+    }
 }
 
 .plane-banner {
@@ -437,34 +441,7 @@
     border-end-end-radius: var(--radius-s);
 }
 
-.plane-hud[data-watching] .plane-timer {
-    position: relative;
-    top: calc(0.156em - var(--display-sink-digits) - var(--lip-s) / 2);
-}
-
-.plane-watch {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    pointer-events: auto;
-}
-
-.plane-watch-close {
-    min-width: 44px;
-    min-height: 44px;
-}
-
-.plane-watch-label {
-    align-self: stretch;
-    margin-bottom: var(--lip-s);
-    text-shadow: none;
-}
-
-/* Lifted to the timer's digits, which ride (0.156em - sink) above their box's centre; 26 / 12 is --display-l / --text-xs. */
-.plane-watchers {
-    position: relative;
-    top: calc((var(--display-sink-digits) - 0.156em) * 26 / 12);
-    font-size: var(--text-xs);
+.plane-hud[data-watching] .plane-top {
+    /* Leave the extra 11px of the country buttons free to tap. */
+    gap: var(--space-3);
 }

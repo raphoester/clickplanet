@@ -3,15 +3,13 @@ import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {loadTerrain} from "@clickplanet/globe/terrain.ts"
 import {cellOf, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
-import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import type {FlagMatch, MatchOver, MinigamesBackend, Standing} from "../../../backends/minigames.ts"
 import {t, translator} from "../../../i18n/page.ts"
 import {provinceNamesOf} from "../../../i18n/load.ts"
-import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
+import MatchHeader, {MatchLoading} from "../MatchHeader.tsx"
 import PingChip from "../PingChip.tsx"
 import {provinceOfGrid, type Province} from "../loop/province.ts"
 import {flightColours} from "./colours.ts"
-import Countdown from "./Countdown.tsx"
 import Inventory from "./Inventory.tsx"
 import {flagsOf} from "./objectives.ts"
 import {createFlagStage} from "./stage.ts"
@@ -124,21 +122,22 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
         return () => window.removeEventListener("keydown", key, true)
     }, [watching, solo, onDone, failed, standings])
 
+    const close = watching || solo ? onDone : undefined
     return <div className="fc-screen">
         <div className="fc-surface" ref={host}/>
-        <div className="fc-stick" ref={stick} hidden/>
+        <div className="match-stick" ref={stick} hidden aria-hidden="true"/>
         <div className="fc-arrow" ref={arrow} hidden/>
         <canvas className="fc-map" ref={map} hidden={!hud || !!standings || cut}/>
         {!failed && !cut && !standings && <>
-            {!hud && <div className="fc-loading display">{t("common.loading")}</div>}
-            {arena && hud && <Dashboard arena={arena} hud={hud} watching={watching} follow={(team) => running.current?.follow(team)}/>}
+            {arena && hud
+                ? <Dashboard arena={arena} hud={hud} watching={watching} follow={(team) => running.current?.follow(team)}>
+                    <MatchHeader clock={{duration: arena.setup.rules.roundSeconds, elapsed: hud.frame.time}}
+                                 status={hud.pinger && !elsewhere && !watching && <PingChip pinger={hud.pinger} idleCalls className="fc-ping"/>}
+                                 onClose={close}/>
+                </Dashboard>
+                : <MatchLoading onClose={close}/>}
             {hud && !watching && !elsewhere && <Inventory pilot={hud.frame.pilots[hud.follow]} time={hud.frame.time}
                 activate={kind => running.current?.activate(kind)}/>}
-            {hud?.pinger && !elsewhere && !watching && <PingChip pinger={hud.pinger} idleCalls className="fc-ping"/>}
-            <div className="fc-tools">
-                <Sound/>
-                {(watching || solo) && <button className="icon-button" type="button" onClick={onDone} aria-label={t("common.close")}><CloseIcon/></button>}
-            </div>
             {elsewhere && <div className="fc-overlay">
                 <div className="panel fc-notice" role="alert">
                     <p>{t(elsewhere === "tab" ? "battleTest.elsewhereTab" : "battleTest.elsewhereDevice")}</p>
@@ -159,16 +158,14 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
     </div>
 }
 
-function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watching: boolean, follow: (team: number) => void}) {
-    const {setup: {teams, teamOf, rules}, colours} = arena
+function Dashboard({arena, hud, watching, follow, children}: {arena: Arena, hud: Hud, watching: boolean, follow: (team: number) => void, children: ReactNode}) {
+    const {setup: {teams, teamOf}, colours} = arena
     const {frame, follow: pilot, watchers} = hud
     const {time, carrier, scores, streak, pilots} = frame
     const owner = teamOf[carrier]
     const holders = flagsOf(hud.board).map(flag => teamOf[flag.carrier])
     const mine = teamOf[pilot]
-    const left = Math.max(0, Math.ceil(rules.roundSeconds - Math.max(time, 0)))
     const tr = translator()
-    const clock = tr.number(Math.floor(left / 60)) + ":" + tr.number(left % 60, {minimumIntegerDigits: 2})
     const {spinUntil, gustUntil, shieldUntil, fireUntil} = pilots[pilot]
     const now = Math.max(0, time)
     const effects = ([
@@ -184,8 +181,8 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
         : carrier >= 0 && pilots[carrier].steals > 0 && streak < FLAG_HZ ? "flagChase.stolen"
         : undefined
     return <>
-        <div className="fc-hud">
-            <Countdown left={left} clock={clock}/>
+        <div className="match-top fc-hud">
+            {children}
             <div className="fc-scores">
                 {teams.map((code, i) => {
                     const held = holders.filter(team => team === i).length
@@ -205,7 +202,6 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
             </div>
             {watchers > 0 && !watching && <span className="chip">{t("battleTest.watchers", {count: watchers})}</span>}
         </div>
-        {time < 0 && <div className="fc-countdown display">{tr.number(Math.ceil(-time))}</div>}
         <div className="fc-info">
             {status && <span className="fc-callout display">{t(status)}</span>}
             {watching && effects.length > 0 && <div className="fc-effects">
@@ -226,18 +222,4 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
             {watching && <button className="button button-secondary button-mini" type="button" onClick={() => follow(-1)}>{t("flagChase.follow")}</button>}
         </div>
     </>
-}
-
-function Sound() {
-    const enabled = useSoundSettings((s) => s.settings.enabled)
-    const toggle = () => {
-        const {settings, setSettings} = useSoundSettings.getState()
-        setSettings({...settings, enabled: !settings.enabled})
-    }
-    return <button type="button" className="icon-button" onClick={toggle} aria-label={t(enabled ? "loopTest.soundOff" : "loopTest.soundOn")}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
-            {enabled ? <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/> : <path d="M17 9l5 6M22 9l-5 6"/>}
-        </svg>
-    </button>
 }
