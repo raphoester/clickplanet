@@ -331,7 +331,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
                  play={play}
                  ground={ground}
                  accountId={accountId}
-                 onReady={() => void act(() => backend.markReady(clash.id))}
+                 onReady={() => useClashDoor.getState().first("place", clash.game, () => void act(() => backend.markReady(clash.id)))}
                  onBet={() => setBetting(true)}
                  onLeave={() => void act(() => backend.leave(clash.id)).then((left) => {
                      if (left) reread()

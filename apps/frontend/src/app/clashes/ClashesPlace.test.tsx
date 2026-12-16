@@ -161,6 +161,22 @@ describe("the mode card", () => {
         expect(join).toHaveBeenCalledWith("l-4")
     })
 
+    it("shows a seated player the new game's card at Ready, after the organiser changed the game", async () => {
+        const markReady = vi.fn(() => Promise.resolve())
+        const seated = {...clashOf([player("a-4", "de"), {...player("a-1", "fr"), ready: false}]), id: "l-5", organiser: "a-4", game: "loop" as const}
+        fresh({[seated.id]: seated})
+        useGuides.getState().mark("clash", "mode")
+        useClashes.setState({mine: seated.id})
+        render(at({...opener(), markReady, mine: () => Promise.resolve(seated)} as unknown as ClashesBackend))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Ready"}))
+        expect(markReady).not.toHaveBeenCalled()
+        expect(await screen.findByText("Fly loops to take land, cut their trails")).toBeTruthy()
+        fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
+        expect(markReady).toHaveBeenCalledWith("l-5")
+        useClashes.setState({mine: undefined})
+    })
+
     it("stands in front of a first Join, which joins after Got it", async () => {
         const join = vi.fn(() => Promise.resolve())
         const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}

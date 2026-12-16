@@ -315,7 +315,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   player who knows the dogfight still has never seen the loop. The game is the clash's, so the card stands in front
   of the player's first "Join" of a clash of that game (the place's or a pin card's) and the organiser's first "Open
   the clash" of that game, not "Open a clash": the game is picked inside the form, so before it the card would
-  not know which game to explain. Its "Got it" carries on with that tap: a card that dropped the tap made them ask
+  not know which game to explain. A seated player meets it at "Ready" after the organiser changed the game: a change
+  clears every ready mark, so each player taps Ready again before the match. Its "Got it" carries on with that tap: a card that dropped the tap made them ask
   again. Closed any other way (its close button, a tap outside, Escape), it carries on with nothing.
 - **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
