@@ -18,7 +18,7 @@ func TestEachCountryIsDealtEvenlyAcrossOpenSitesOnRealProvinces(t *testing.T) {
 		t.Run(province.Name, func(t *testing.T) {
 			t.Parallel()
 			for _, test := range []struct{ pilots, countries, flags int }{
-				{6, 2, 1}, {7, 2, 2}, {12, 3, 2}, {13, 3, 3}, {16, 4, 3}, {18, 4, 3}, {19, 4, 4}, {20, 4, 4},
+				{8, 2, 1}, {9, 3, 2}, {12, 3, 2}, {16, 4, 2}, {17, 4, 3}, {20, 4, 3},
 			} {
 				label := fmt.Sprintf("%d pilots", test.pilots)
 				teams := make([]int, test.pilots)
@@ -88,7 +88,7 @@ func twoRings(t testing.TB) *Battle {
 	t.Helper()
 	rules := DefaultRules()
 	rules.Speed = 0
-	b := NewBattle(arena(t, 12000), []int{0, 0, 0, 1, 1, 1, 2}, rules, 19)
+	b := newBattle(arena(t, 12000), []int{0, 0, 0, 1, 1, 1, 2}, rules, 19, 2)
 	b.flags[0].Hook, b.flags[1].Hook = Point{X: -20}, Point{X: 20}
 	for i := range b.state.Pilots {
 		b.state.Pilots[i] = Pilot{X: -18 + 5*float64(i), Y: 26}

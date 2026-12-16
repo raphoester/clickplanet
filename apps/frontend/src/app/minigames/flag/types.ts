@@ -28,7 +28,7 @@ export type FlagSetup = {
     level?: Level
 }
 
-export const PLAYERS_PER_FLAG = 6
+export const PLAYERS_PER_FLAG = 8
 
 export function flagCount(pilots: number, playersPerFlag = PLAYERS_PER_FLAG) {
     return Math.max(1, Math.ceil(pilots / playersPerFlag))

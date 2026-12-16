@@ -72,7 +72,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   `endStrayFingers` for iOS. No renderer: a second WebGL context would cost a phone's GPU memory. `globe.ground()`
   hands over the positions, the cells, the chunks and the scale it already holds: nothing is copied.
 - **Only the drawing is the picker's own**: a dark sea disc, grey land darkening toward the rim, the player's tiles
-  light, the bet's tiles in `--gold` (the "at stake" look), the epicentre ringed. The picture keeps its own colours, as
+  light, the bet's tiles in `--gold` (the "at stake" look), the epicentre ringed in `--ink`. A legend by the planet names
+  the two colours; its dots take the same tokens (`--gold`, `--text`), so they cannot drift apart. The ring stays out of
+  both: a white ring read as one of the player's tiles. The picture keeps its own colours, as
   the globe does (DESIGN.md).
 - **The land is solid at every zoom.** Past a budget of tiles a frame, one tile of each run of tiles is drawn, as wide
   as the run: drawing fewer, smaller dots left gaps that read as bands. When a tile is under a pixel, the land is drawn
@@ -323,18 +325,26 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 - **The card shows the game's clip, objective and controls** alongside the shared bet and award rules. The level and
   region share needed to open one come from the rules and stay hidden until those arrive. The place's "?" opens
   on the first game and lets the player switch between all offered games. A guide shown before joining stays on
-  that particular game. All three games use drag to steer. Dogfight explains its guns, bomb and loop buttons.
-  Loop battle explains closing loops and cutting trails.
-- **Flag Chase adds up the time a team holds each flag.** Its guide shows where to steal a flag and how to use
-  stored pickups. When all three games are offered, the switch has its own line on a phone. In the creation form,
+  that particular game. Every game lists its controls the same way: one icon and one short line each, drag to steer
+  first. Dogfight says what its guns, bomb and loop do, Loop battle closing loops and cutting trails.
+- **Flag Chase adds up the time a team holds each flag.** Its guide shows where to steal a flag, ramming, and how to
+  use stored pickups. When all three games are offered, the switch has its own line on a phone. In the creation form,
   the game names sit below the clips so translated names can wrap without covering the pictures.
-- **Record clips from a watched match** at 960 × 540 and pixel ratio 2, without its HUD. The frame fills the
+- **The card keeps one size whichever game is picked.** Every game's panel sits in the same grid cell; the others are
+  hidden (`visibility`, `inert`, `aria-hidden`) and only the picked one has a video. The tallest game sets the
+  height in each language, so switching tabs never moves the card. Each panel runs from the top and leaves the spare
+  space at the bottom: controls pinned to the bottom left a hole in the middle of the shorter games.
+- **The switch is a radio group with one tab stop.** Only the picked game takes focus (arrows move the pick), and a
+  tap focuses the game it picks: the dialog focuses its first stop on open, and a focus ring left on Dogfight read as
+  a second picked game.
+- **Record clips from a watched match** at 960 × 540 and pixel ratio 2, without its HUD. A clip shows the game's point:
+  two countries fight and tiles change hands, a flag is stolen. Bots that chase the nearest enemy (Dogfight) or a
+  local round with bots in every seat and the camera on the carrier (Flag Chase) give such footage. The frame fills the
   card's width and crops the clip (`object-fit: cover`), so a button in the recording could get cut off. Use
   H.264 for iPhone playback and keep each muted loop under 600 KB. Vite gives it a hashed name under `/assets/`,
   cached for a year.
-- **On short screens held sideways the clip and the steps share a row.** The steps set the clip's height, with
-  controls underneath. On the smallest landscape screens, Flag Chase trades the badges for dividers to keep
-  all four tips visible.
+- **On short screens held sideways the card has three columns**: the clip, the steps, then the controls in one
+  column. The steps and the controls set the clip's height.
 
 ## Refusals are plain
 

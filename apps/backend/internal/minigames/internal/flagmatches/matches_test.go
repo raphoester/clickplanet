@@ -253,8 +253,8 @@ func TestAQueuedTapAppliesBeforeFlightAndItsRetryCannotSpendAnotherCharge(t *tes
 
 func TestAllFlagTrailsReachARejoinAndAWatcherButStayOutOfTicks(t *testing.T) {
 	setup := setupOf()
-	setup.Teams[0].Players = append(setup.Teams[0].Players, minigame.AccountID{15: 5}, minigame.AccountID{15: 6})
-	setup.Teams[1].Players = append(setup.Teams[1].Players, minigame.AccountID{15: 7}, minigame.AccountID{15: 8})
+	setup.Teams[0].Players = append(setup.Teams[0].Players, minigame.AccountID{15: 5}, minigame.AccountID{15: 6}, minigame.AccountID{15: 9})
+	setup.Teams[1].Players = append(setup.Teams[1].Players, minigame.AccountID{15: 7}, minigame.AccountID{15: 8}, minigame.AccountID{15: 10})
 	hub := live.NewHub()
 	m := New(island{}, hub, flags.DefaultRules(), cptime.SystemClock{})
 	world, spacing, err := m.grounds.Ground(t.Context(), setup.Province)
