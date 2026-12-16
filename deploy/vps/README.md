@@ -60,6 +60,15 @@ skipped update, use **Run workflow** on `main` for each affected backend, one at
 - **The SSL/TLS mode is Full (strict).** Flexible talks HTTP to the origin, Caddy redirects to HTTPS, and the page
   loops.
 - **A silent stream dies at ~125 s** behind Cloudflare (524). `httpServer.streamHeartbeat` keeps each one talking.
+- **The live streams pass Caddy unbuffered, and must stay so.** connect-go flushes after each `Send`. A stream has no
+  Content-Length, so `reverse_proxy` flushes each write at once without `flush_interval`. `encode`'s default types skip
+  `application/connect+proto`, so it never holds a tick. Measured with Caddy 2.11, 300 streams at 30 Hz: Chrome read
+  each tick on its own, with no bursts. The gaps were the same with or without `encode`, and with or without
+  `flush_interval -1`. So never add `application/connect+proto` to an `encode` match, and never add
+  `buffer_responses` or a positive `flush_interval` to a block that carries streams.
+- **Caddy keeps only 32 idle connections to the backend.** In a burst of unary calls, it opens and closes the rest. At
+  1,500 calls a second it opened about 150 connections a second. A pool of 1,024, or h2c to the backend, cut that to
+  almost none but did not change the round trip. So the default stays.
 - **The backend image is amd64 only.** On an ARM droplet it does not run, and `bootstrap.sh` refuses `aarch64`.
 - **A droplet has no swap.** A spike (apt, Docker unpacking layers) is then an OOM kill, and the killer picks the
   biggest process: the API with the game. `bootstrap.sh` adds 2 GB of swap at `vm.swappiness=10`, as a buffer only.
