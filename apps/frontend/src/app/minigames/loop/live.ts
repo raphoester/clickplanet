@@ -14,6 +14,9 @@ const PATH_GAP = 0.25
 const LEAD_MARGIN = 2 * TICK
 const LEAD_SAMPLES = 3
 const LEAD_MOST = 0.5
+const SERVER_BEHIND = 3
+const STALE = DELAY_MOST + TICK
+const REBUILD_MOST = 1
 
 export type Pilot = {
     x: number
@@ -304,6 +307,7 @@ export class LiveBattle implements Round {
     private readonly snapshots: Snapshot[][]
     private readonly lateness: number[] = []
     private pending: LoopCommand[] = []
+    private staleSince = Infinity
     private seq: number
     private ack = 0
     private heard = false
@@ -394,6 +398,9 @@ export class LiveBattle implements Round {
         const before = this.server.pilots.map((p) => ({alive: p.alive, trail: p.trail.slice(), x: p.x, y: p.y}))
         this.eventsOf(tick, before)
         applyTick(this.server, tick)
+        const late = this.offset - (tick.time - now) > STALE
+        this.staleSince = late ? Math.min(this.staleSince, now) : Infinity
+        const stale = late && now - this.staleSince < REBUILD_MOST
         this.offset = Math.max(this.offset - 0.002, tick.time - now)
         this.lateness.push(this.offset - (tick.time - now))
         if (this.lateness.length > JITTER_SAMPLES) this.lateness.shift()
@@ -411,6 +418,10 @@ export class LiveBattle implements Round {
             }
             const predicting = this.pending.length > 0
             this.pending = this.pending.filter((c) => c.seq > this.ack)
+            if (stale) {
+                this.clock = now
+                return
+            }
             this.rebuild()
             const mine = this.predicted.pilots[this.match.pilot]
             if (predicting && oldMe && oldMe.alive && mine.alive) {
@@ -551,10 +562,12 @@ export class LiveBattle implements Round {
         const me = this.match.pilot
         this.predicted = cloneWorld(this.server)
         if (this.pending.length > 0) this.predicted.time = Math.max(0, this.predicted.time)
-        for (const command of this.pending) {
+        const replayed = Math.ceil((Math.min(this.roundTrip, LEAD_MOST) + this.delay) / TICK) + SERVER_BEHIND + 1
+        const merged = Math.max(0, this.pending.length - replayed)
+        this.pending.forEach((command, k) => {
             this.predicted.pilots[me].want = command.want
-            this.mirror.step(this.predicted, me, TICK)
-        }
+            if (k >= merged) this.mirror.step(this.predicted, me, TICK)
+        })
     }
 
     private eventsOf(tick: LoopTick, before: {alive: boolean, trail: number[], x: number, y: number}[]) {

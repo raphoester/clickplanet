@@ -217,6 +217,12 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   server's time it last heard is that round trip plus 2 ticks before 0: its first commands wait in the server's queue
   at time 0. Not more: a queue over 4 is drained in one tick, a correction backwards. Fewer than 3 answers before
   time 0 (a page that loads late; a failed call is tried again): it starts at time 0, as before. The server's rule stays: an idle pilot flies.
+- **After a gap the own pilot comes back in one step** (`rebuild`, `STALE`). The server plays one queued command a
+  tick, and past 3 queued all but 3 in one tick. After a 5 s outage the page replayed every unacknowledged command as
+  a tick and rebuilt on each held tick as it came: the pilot ran seconds ahead and back, in jumps of up to 25 tiles and
+  over 100 corrections. So it replays as ticks only the commands a round trip plus the ticks' p90 lateness holds,
+  plus 4 (the server plays the older ones in one tick), and a tick over 0.33 s later than the earliest ones updates
+  the server's world without moving the prediction, unless the ticks have come that late for 1 s.
 - **A head at a wall remembers the way it first turned** (`slide`, the server's rule: the backend's
   [Minigames](../../backend/docs/minigames.md)). That memory is the pilot's state too: a rebuild from the server's state
   without it would turn the other way at the wall and correct, so every tick carries it (`side`).

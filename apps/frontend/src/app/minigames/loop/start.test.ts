@@ -7,6 +7,7 @@ import run from "./goRun.json"
 const INTRO = 1
 const FRAME = 1 / 60
 const MAX_BEHIND = 3
+const MAX_QUEUED = 60
 
 function matchOf(): LoopMatch {
     const {start} = run
@@ -55,30 +56,42 @@ class Server {
     }
 }
 
-function play(up: number, down: number, roundTrip: number | undefined, seconds: number) {
+type Outage = {from: number, to: number}
+
+function play(up: number, down: number, roundTrip: number | undefined, seconds: number, outage?: Outage) {
     const match = matchOf()
     const server = new Server(match)
     const inFlight: {at: number, deliver: () => void}[] = []
     let clock = 0
     vi.spyOn(performance, "now").mockImplementation(() => clock * 1000)
-    const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, (c) => inFlight.push({at: clock + up, deliver: () => server.queue.push(c)}))
+    const held = (at: number) => outage && at >= outage.from && at < outage.to ? outage.to + (at - outage.from) * 0.01 : at
+    const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, (c) => inFlight.push({at: held(clock + up), deliver: () => {
+        server.queue.push(c)
+        if (server.queue.length > MAX_QUEUED) server.queue.splice(0, server.queue.length - MAX_QUEUED)
+    }}))
     if (roundTrip !== undefined) for (let k = 0; k < 3; k++) battle.heardBack(roundTrip + k * 0.2)
     let nextTick = 0
     const firstSeconds: number[] = []
+    const jumps: number[] = []
+    let last = {x: battle.players[0].x, y: battle.players[0].y, alive: true}
     while (server.world.time < seconds) {
         clock += FRAME
         while (nextTick <= clock) {
             nextTick += TICK
             const tick = server.tick()
-            inFlight.push({at: nextTick + down, deliver: () => battle.receive(tick, performance.now() / 1000)})
+            inFlight.push({at: held(nextTick + down), deliver: () => battle.receive(tick, performance.now() / 1000)})
         }
         inFlight.sort((a, b) => a.at - b.at)
         while (inFlight.length > 0 && inFlight[0].at <= clock) inFlight.shift()!.deliver()
         battle.players[0].want = -1 + Math.sin(clock * 1.3)
         battle.step(FRAME)
         if (server.world.time <= 2) firstSeconds.push(battle.stats.corrections)
+        const p = battle.players[0]
+        const extra = Math.hypot(p.x - last.x, p.y - last.y) - match.rules.speed * FRAME
+        if (outage && clock >= outage.to && extra > 0.5 && p.alive && last.alive) jumps.push(extra)
+        last = {x: p.x, y: p.y, alive: p.alive}
     }
-    return {first: firstSeconds.at(-1) ?? 0, total: battle.stats.corrections, queue: server.queue.length}
+    return {first: firstSeconds.at(-1) ?? 0, total: battle.stats.corrections, queue: server.queue.length, jumps}
 }
 
 describe("the start of a server match", () => {
@@ -110,5 +123,17 @@ describe("the start of a server match", () => {
 
     it("grows its lead by late commands when no round trip was measured, as before", () => {
         expect(play(0.075, 0.075, undefined, 3).first).toBeGreaterThan(1)
+    })
+})
+
+describe("a network outage", () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+    })
+
+    it("brings the own pilot back in one step, not in a storm of corrections", () => {
+        for (const from of [1.5, 3, 4, 6, 8]) {
+            expect(play(0.075, 0.075, 0.15, from + 9, {from, to: from + 5}).jumps.length).toBeLessThanOrEqual(2)
+        }
     })
 })
